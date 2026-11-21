@@ -10,6 +10,8 @@ keinen Fremddienst. Die Sprache folgt ``Accept-Language`` wie die übrigen Studi
 ``GET /api/config/ablaeufe`` (AS-0) — je Ablauf-Dokument (``06-ablaeufe/<id>``) eine Zeile für die
 Liste: Kennung, Titel, aktiv, Arten der Auslöser, benutzte Module und die Zahl der Befunde der
 Prüfung. Aus der Datenbank gelesen, nicht aus dem Cache einer Replika (wie ``GET /config/data``).
+Seit Paket F (Plan 2026-11-20) dazu, wodurch der Ablauf startet und was er verwendet
+(``services/ablauf/uebersicht``) — Zahlen, ein Beispiel und Namen, nie das Dokument.
 Ein Dokument, das das Modell nicht besteht, steht mit ``lesbar: false`` in der Liste — so bleibt es
 im Studio erreichbar und lässt sich reparieren oder löschen.
 """
@@ -24,8 +26,16 @@ from pydantic import BaseModel, ValidationError
 from boerdi.api.deps import Lang, require_studio_key
 from boerdi.domain.config_models.ablauf import AblaufArea
 from boerdi.services import config_loader as cl
-from boerdi.services.ablauf import ausloeser, datensicht, pruefung, simulation
-from boerdi.ui_module import katalog
+from boerdi.services.ablauf import (
+    ausloeser,
+    datensicht,
+    pruefung,
+    seiten_hosts,
+    simulation,
+    uebersicht,
+)
+from boerdi.services.auftraege import client as auftraege
+from boerdi.services.config_loader.widget import load_website_tour_config
 
 router = APIRouter(prefix="/api/config", tags=["config"],
                    dependencies=[Security(require_studio_key)])
@@ -76,6 +86,8 @@ async def ablauf_pruefen(ablauf: AblaufArea, lang: Lang) -> AblaufPruefung:
         warnungen=[*pruefung.wendungs_warnungen(ablauf, ausloeser.katalog(), lang),
                    *pruefung.tour_chip_warnungen(ablauf, ausloeser.katalog(), lang),
                    *pruefung.agent_warnungen(ablauf, ausloeser.katalog(), lang),
+                   # F0/A-Review, Befunde 8 und 9: wohin die Seiten führen
+                   *seiten_hosts.warnungen(ablauf, lang),
                    *pruefung.warnungen(ablauf, lang)],
         teile=[AblaufTeil(**vars(z)) for z in datensicht.tabelle(ablauf)])
 
@@ -122,6 +134,30 @@ class AblaufZeile(BaseModel):
     lesbar: bool
     #: Paket R2-a: die KI startet den Ablauf direkt (``modus: direkt`` am Auslöser ``agent``).
     direkt: bool = False
+    #: Paket A (FS-3, Plan 2026-11-20): der Ablauf trägt ``tour_chip`` — aktiv ersetzt er die
+    #: eingebaute Web-Tour (``ausloeser.ersetzt_tour``); die Übersicht im Studio sagt es.
+    tour_chip: bool = False
+    # ── Paket F (Plan 2026-11-20): „Startet durch“ und „Verwendet“ (``uebersicht.Uebersicht``) ──
+    #: Die Wendungen der Text-Auslöser (ohne Doppelte) und die erste als Beispiel, gekürzt.
+    wendungen: int = 0
+    wendung_beispiel: str = ""
+    #: Die Seitenmuster der Auslöser ``seite`` (ohne Doppelte).
+    seiten_muster: int = 0
+    #: Die Module, auf deren Antwort der Ablauf startet (Auslöser ``modul``).
+    start_module: list[str] = []
+    #: Mit ``tour_chip``, aus Sicht einer nicht angemeldeten Person (``uebersicht._tour_stand``):
+    #: ``ersetzt`` (er ersetzt die eingebaute Tour), ``nur_angemeldet`` (nur für Angemeldete),
+    #: ``eingebaut`` (sie gilt: Ablauf aus oder nicht startbar), ``keine`` (dasselbe, die Tour ist
+    #: aber aus: keine Führung aktiv), ``anderer`` (ein früherer Ablauf mit Tour-Chip geht vor),
+    #: ``aus`` (Ablauf aus, ein anderer hält den Chip). Sonst leer.
+    tour_stand: str = ""
+    #: Was die Schritte verwenden, je einmal: Werkzeuge (auch die der KI-Schritte), UI-Module,
+    #: Kestra-Flows — und ob ein Auftragsschritt ins Repository schreibt (Vermerk am Schritt oder
+    #: ein schreibender Flow, ``client.schreibende_flows``).
+    werkzeuge: list[str] = []
+    ui_module: list[str] = []
+    flows: list[str] = []
+    flow_schreibt: bool = False
 
 
 class AblaufListe(BaseModel):
@@ -131,26 +167,22 @@ class AblaufListe(BaseModel):
 @router.get("/ablaeufe", response_model=AblaufListe)
 async def ablauf_liste(lang: Lang) -> AblaufListe:
     stand = await cl.current_config()
-    return AblaufListe(ablaeufe=[_zeile(key, data, lang) for key, data in sorted(stand.items())
+    # Paket F: einmal je Liste — wer den Tour-Chip hält, ob die Web-Tour an ist (Review F/G, F7),
+    # welche Flows schreiben.
+    # Review F/G (F11): die Zeilen kommen aus der Datenbank, Tour-Lage und Kennzeichnung aus dem
+    # Zwischenspeicher des Prozesses — so, wie die Laufzeit sie gerade sieht. Unmittelbar nach
+    # einem Speichern auf einer anderen Kopie können beide um einen Stand auseinanderliegen; die
+    # nächste Abfrage stimmt wieder. Hingenommen: die Angaben sind Hinweise, keine Sperre.
+    tour = uebersicht.TourLage(*ausloeser.tour_lage(),
+                               tour_an=bool(load_website_tour_config().get("enabled")))
+    schreibende = auftraege.schreibende_flows()
+    return AblaufListe(ablaeufe=[_zeile(key, data, lang, tour, schreibende)
+                                 for key, data in sorted(stand.items())
                                  if key.startswith(ausloeser.PRAEFIX)])
 
 
-def _module(ablauf: AblaufArea) -> list[str]:
-    """Die UI-Module, die ein Ablauf zeigt oder auf die er hört — für die Querverweise am Modul
-    (AS-2c, Review AS-2): ``modul``-Schritte, UI-Module unter den Werkzeugen eines
-    ``agent``-Schritts und Auslöser ``art: modul``."""
-    bekannt = katalog.katalog()
-    namen: list[str] = []
-    for s in ablauf.schritte:
-        if s.typ == "modul" and s.modul:
-            namen.append(s.modul)
-        if s.typ == "agent" and s.agent:
-            namen.extend(w for w in s.agent.werkzeuge if w in bekannt)
-    namen.extend(a.modul for a in ablauf.ausloeser if a.art == "modul" and a.modul)
-    return list(dict.fromkeys(namen))
-
-
-def _zeile(key: str, data: Any, lang: str) -> AblaufZeile:
+def _zeile(key: str, data: Any, lang: str, tour: uebersicht.TourLage,
+           schreibende: frozenset[str]) -> AblaufZeile:
     kennung = key[len(ausloeser.PRAEFIX):]
     try:
         ablauf = AblaufArea.model_validate(data)
@@ -160,9 +192,13 @@ def _zeile(key: str, data: Any, lang: str) -> AblaufZeile:
                            lesbar=False, titel={k: str(v) for k, v in titel.items()
                                                 if isinstance(v, str)}
                            if isinstance(titel, dict) else {})
+    sicht = uebersicht.uebersicht(ablauf, tour=tour, schreibende=schreibende)
     return AblaufZeile(
         key=key, id=ablauf.id, titel=dict(ablauf.titel), aktiv=ablauf.aktiv,
         ausloeser=list(dict.fromkeys(a.art for a in ablauf.ausloeser)),
-        module=_module(ablauf),
+        # Die UI-Module, die der Ablauf zeigt oder auf die er hört — für die Querverweise am Modul
+        # (AS-2c, Review AS-2): Schritte, UI-Module der KI-Schritte und Auslöser ``art: modul``.
+        module=list(dict.fromkeys([*sicht.ui_module, *sicht.start_module])),
         befunde=len(pruefung.pruefe_gegliedert(ablauf, lang)), lesbar=True,
-        direkt=any(a.art == "agent" and a.modus == "direkt" for a in ablauf.ausloeser))
+        direkt=any(a.art == "agent" and a.modus == "direkt" for a in ablauf.ausloeser),
+        tour_chip=bool(ablauf.tour_chip), **vars(sicht))

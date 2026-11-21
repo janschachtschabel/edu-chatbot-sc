@@ -32,6 +32,16 @@ export const ABLAEUFE_SEITE: CataloguePart = {
       'Je Eintrag namespace/flowId, etwa edusharing.chatbot/node-metadata-write. Leer: es gelten '
       + 'die Flows des Servers (B_API_JOBS_FLOWS), sonst keine. Ist B_API_JOBS_FLOWS gesetzt, '
       + 'wirken hier nur Flows aus dieser Liste.',
+    'feld.KestraFlowsSettings.schreibende_flows.label': 'Davon: schreiben ins Repository',
+    'feld.KestraFlowsSettings.schreibende_flows.hint':
+      'Freigegebene Flows, die im Repository etwas ändern — aus der Liste darüber; ist sie leer, '
+      + 'aus der Freigabe des Servers (B_API_JOBS_FLOWS). Ein '
+      + 'Auftragsschritt mit einem solchen Flow braucht „Flow schreibt ins Repository“ — dann '
+      + 'startet ihn der WLO-MCP mit der Anmeldung der Person, erst nach ihrer Freigabe. '
+      + 'Die Kennzeichnung gibt nichts frei; sie ist eine Angabe der Redaktion: ein schreibender '
+      + 'Flow, der hier fehlt, startet ohne Freigabe. '
+      + 'edusharing.chatbot/node-metadata-write gilt immer als schreibend, auch ohne Eintrag. '
+      + 'Jeder schreibende Flow muss außerdem beim WLO-MCP in WLO_BAPI_FLOWS stehen.',
     'curated.ablaeufe.liste.hint':
       'Gestartet per Knopf (Direktaktion ablauf_starten), auf Vorschlag der KI, durch eine Wendung '
       + 'oder die Antwort eines Moduls. Daten gehen als Teile des Vorgangs weiter '
@@ -39,16 +49,43 @@ export const ABLAEUFE_SEITE: CataloguePart = {
     'ablaeufe.notiz.an': 'an',
     'ablaeufe.notiz.aus': 'aus',
     'ablaeufe.notiz.unlesbar': 'passt nicht zum Modell — öffnen und reparieren',
-    'ablaeufe.notiz.module': 'Module: {module}',
     'ablaeufe.notiz.befunde.one': '{count} Befund',
     'ablaeufe.notiz.befunde.other': '{count} Befunde',
-    'ablaeufe.ausloeser.knopf': 'Knopf',
-    'ablaeufe.ausloeser.text': 'Wendung',
-    'ablaeufe.ausloeser.agent': 'KI',
-    'ablaeufe.ausloeser.agentDirekt': 'KI (startet direkt)',
-    'ablaeufe.ausloeser.modul': 'Modul',
-    'ablaeufe.ausloeser.extern': 'Gastseite',
-    'ablaeufe.ausloeser.seite': 'Seite',
+    // Paket F (Plan 2026-11-20): wodurch ein Ablauf startet und was er verwendet
+    'ablaeufe.start.durch': 'Startet durch: {liste}',
+    'ablaeufe.start.keiner': 'Startet durch: nichts (kein Auslöser eingerichtet)',
+    'ablaeufe.start.aus': 'Startet nicht (aus)',
+    'ablaeufe.start.ausMit': 'Startet nicht (aus) – eingerichtet: {liste}',
+    'ablaeufe.start.knopf': 'Knopf',
+    'ablaeufe.start.text.one': 'getippt („{beispiel}“)',
+    'ablaeufe.start.text.other': 'getippt ({count} Wendungen, z. B. „{beispiel}“)',
+    'ablaeufe.start.textLeer': 'getippt (keine Wendung eingetragen)',
+    'ablaeufe.start.agent': 'KI schlägt vor',
+    'ablaeufe.start.agentDirekt': 'KI startet direkt',
+    'ablaeufe.start.modul': 'Modul-Antwort ({module})',
+    'ablaeufe.start.modulOhne': 'Modul-Antwort',
+    'ablaeufe.start.extern': 'Gastseite',
+    'ablaeufe.start.seite.one': 'Seite ({count} Muster)',
+    'ablaeufe.start.seite.other': 'Seite ({count} Muster)',
+    'ablaeufe.start.tour.ersetzt': 'Tour-Chip (ersetzt die eingebaute Tour)',
+    'ablaeufe.start.tour.eingebaut': 'Tour-Chip (eingebaute Tour gilt: Ablauf nicht startbar)',
+    'ablaeufe.start.tour.aus': 'Tour-Chip (eingebaute Tour gilt: Ablauf aus)',
+    // Review F/G (F6–F8): nur für Angemeldete, ohne eingebaute Tour, hinter einem früheren Ablauf
+    'ablaeufe.start.tour.nurAngemeldet': 'Tour-Chip (ersetzt die eingebaute Tour nur für Angemeldete)',
+    'ablaeufe.start.tour.keine': 'Tour-Chip (keine Führung aktiv: Ablauf nicht startbar)',
+    'ablaeufe.start.tour.keineAus': 'Tour-Chip (keine Führung aktiv: Ablauf aus)',
+    'ablaeufe.start.tour.anderer': 'Tour-Chip (ein früherer Ablauf mit Tour-Chip geht vor)',
+    'ablaeufe.start.tour.chip': 'Tour-Chip',
+    'ablaeufe.verwendet': 'Verwendet: {liste}',
+    'ablaeufe.verwendet.flows.one': '{count} Kestra-Flow',
+    'ablaeufe.verwendet.flows.other': '{count} Kestra-Flows',
+    'ablaeufe.verwendet.flowsSchreibt.one': '{count} Kestra-Flow (schreibt ins Repository)',
+    'ablaeufe.verwendet.flowsSchreibt.other':
+      '{count} Kestra-Flows (mindestens einer schreibt ins Repository)',
+    'ablaeufe.verwendet.werkzeuge.one': '{count} Werkzeug',
+    'ablaeufe.verwendet.werkzeuge.other': '{count} Werkzeuge',
+    'ablaeufe.verwendet.module.one': '{count} UI-Modul ({namen})',
+    'ablaeufe.verwendet.module.other': '{count} UI-Module ({namen})',
     'ablaufPruefen.warnungen': 'Hinweise',
     'ablaufPruefen.warnung': 'Hinweis: {text}',
     'ablaufPruefen.okMitHinweisen.one': 'Keine Befunde, {count} Hinweis.',
@@ -85,9 +122,11 @@ export const ABLAEUFE_SEITE: CataloguePart = {
     'ablaufDaten.typName.abdeckung': 'Abdeckung je Punkt',
     'ablaufDaten.typName.angelegt': 'Angelegte Sammlungen',
     'ablaufDaten.typName.baum': 'Baum zum Anlegen',
+    'ablaufDaten.typName.gliederung': 'Gliederungsdateien in WLO',
+    'ablaufDaten.typName.geloescht': 'Gelöschte eigene Dateien',
+    'ablaufDaten.typName.gliederungBericht': 'Bericht zum Löschen der Gliederungsdateien',
     'ablaufDaten.typErgebnis': 'Ergebnis von {werkzeug}',
     'ablaufBild.titel': 'Ablaufbild',
-    'ablaufBild.nurGrafik': '(Grafik — dieselbe Auskunft steht in der Liste darunter)',
     'ablaufBild.fehler': 'bei Fehler',
     'ablaufBild.zum': 'Zum Schritt',
     'ablaufBild.zumSchritt': 'Zum Schritt {id}',
@@ -111,6 +150,8 @@ export const ABLAEUFE_SEITE: CataloguePart = {
     'weiter.ziel': 'Ziel',
     'weiter.zielN': 'Ziel der Regel {n}',
     'weiter.zielWaehlen': '— Ziel wählen —',
+    // Paket C: ein optionales Ziel („Bei Fehler“, „Beginnen ab“) lässt sich leeren
+    'weiter.keiner': '— keiner —',
     'weiter.unbekannt': '{id} (unbekannt)',
     'weiter.bedingung': 'Bedingung der Regel {n}',
     'weiter.bedingung.gewaehlt': 'gewählt ist',
@@ -193,6 +234,16 @@ export const ABLAEUFE_SEITE: CataloguePart = {
       'One namespace/flowId per entry, such as edusharing.chatbot/node-metadata-write. Empty: the '
       + 'server’s flows apply (B_API_JOBS_FLOWS), otherwise none. If B_API_JOBS_FLOWS is set, only '
       + 'flows from that list take effect here.',
+    'feld.KestraFlowsSettings.schreibende_flows.label': 'Of these: write to the repository',
+    'feld.KestraFlowsSettings.schreibende_flows.hint':
+      'Enabled flows that change something in the repository — from the list above; if it is '
+      + 'empty, from the server’s release (B_API_JOBS_FLOWS). A job step '
+      + 'with such a flow needs “Flow writes to the repository” — then the WLO MCP starts it with '
+      + 'the person’s sign-in, only after their approval. Marking a flow enables nothing; it is '
+      + 'the editors’ statement: a writing flow that is not listed here starts without approval. '
+      + 'edusharing.chatbot/node-metadata-write '
+      + 'always counts as writing, even without an entry. Every writing flow must also be listed '
+      + 'in WLO_BAPI_FLOWS at the WLO MCP.',
     'curated.ablaeufe.liste.hint':
       'Started by a button (direct action ablauf_starten), on the AI’s suggestion, by a phrase or '
       + 'by a module answer. Data passes on as parts of the work item ({"$teil": "name"}). The id '
@@ -200,16 +251,43 @@ export const ABLAEUFE_SEITE: CataloguePart = {
     'ablaeufe.notiz.an': 'on',
     'ablaeufe.notiz.aus': 'off',
     'ablaeufe.notiz.unlesbar': 'does not fit the model — open and repair',
-    'ablaeufe.notiz.module': 'modules: {module}',
     'ablaeufe.notiz.befunde.one': '{count} finding',
     'ablaeufe.notiz.befunde.other': '{count} findings',
-    'ablaeufe.ausloeser.knopf': 'button',
-    'ablaeufe.ausloeser.text': 'phrase',
-    'ablaeufe.ausloeser.agent': 'AI',
-    'ablaeufe.ausloeser.agentDirekt': 'AI (starts directly)',
-    'ablaeufe.ausloeser.modul': 'module',
-    'ablaeufe.ausloeser.extern': 'host page',
-    'ablaeufe.ausloeser.seite': 'page',
+    'ablaeufe.start.durch': 'Started by: {liste}',
+    'ablaeufe.start.keiner': 'Started by: nothing (no trigger set up)',
+    'ablaeufe.start.aus': 'Does not start (off)',
+    'ablaeufe.start.ausMit': 'Does not start (off) – set up: {liste}',
+    'ablaeufe.start.knopf': 'button',
+    'ablaeufe.start.text.one': 'typed (“{beispiel}”)',
+    'ablaeufe.start.text.other': 'typed ({count} phrases, e.g. “{beispiel}”)',
+    'ablaeufe.start.textLeer': 'typed (no phrase entered)',
+    'ablaeufe.start.agent': 'AI suggests',
+    'ablaeufe.start.agentDirekt': 'AI starts directly',
+    'ablaeufe.start.modul': 'module answer ({module})',
+    'ablaeufe.start.modulOhne': 'module answer',
+    'ablaeufe.start.extern': 'host page',
+    'ablaeufe.start.seite.one': 'page ({count} pattern)',
+    'ablaeufe.start.seite.other': 'page ({count} patterns)',
+    'ablaeufe.start.tour.ersetzt': 'tour chip (replaces the built-in tour)',
+    'ablaeufe.start.tour.eingebaut': 'tour chip (built-in tour applies: workflow cannot start)',
+    'ablaeufe.start.tour.aus': 'tour chip (built-in tour applies: workflow off)',
+    'ablaeufe.start.tour.nurAngemeldet':
+      'tour chip (replaces the built-in tour only for signed-in people)',
+    'ablaeufe.start.tour.keine': 'tour chip (no guide active: workflow cannot start)',
+    'ablaeufe.start.tour.keineAus': 'tour chip (no guide active: workflow off)',
+    'ablaeufe.start.tour.anderer':
+      'tour chip (an earlier workflow with the tour chip takes precedence)',
+    'ablaeufe.start.tour.chip': 'tour chip',
+    'ablaeufe.verwendet': 'Uses: {liste}',
+    'ablaeufe.verwendet.flows.one': '{count} Kestra flow',
+    'ablaeufe.verwendet.flows.other': '{count} Kestra flows',
+    'ablaeufe.verwendet.flowsSchreibt.one': '{count} Kestra flow (writes to the repository)',
+    'ablaeufe.verwendet.flowsSchreibt.other':
+      '{count} Kestra flows (at least one writes to the repository)',
+    'ablaeufe.verwendet.werkzeuge.one': '{count} tool',
+    'ablaeufe.verwendet.werkzeuge.other': '{count} tools',
+    'ablaeufe.verwendet.module.one': '{count} UI module ({namen})',
+    'ablaeufe.verwendet.module.other': '{count} UI modules ({namen})',
     'ablaufPruefen.warnungen': 'Notes',
     'ablaufPruefen.warnung': 'Note: {text}',
     'ablaufPruefen.okMitHinweisen.one': 'No findings, {count} note.',
@@ -246,9 +324,11 @@ export const ABLAEUFE_SEITE: CataloguePart = {
     'ablaufDaten.typName.abdeckung': 'Coverage per item',
     'ablaufDaten.typName.angelegt': 'Created collections',
     'ablaufDaten.typName.baum': 'Tree to create',
+    'ablaufDaten.typName.gliederung': 'Outline files in WLO',
+    'ablaufDaten.typName.geloescht': 'Deleted own files',
+    'ablaufDaten.typName.gliederungBericht': 'Report on deleting the outline files',
     'ablaufDaten.typErgebnis': 'Result of {werkzeug}',
     'ablaufBild.titel': 'Flow chart',
-    'ablaufBild.nurGrafik': '(graphic — the list below gives the same information)',
     'ablaufBild.fehler': 'on error',
     'ablaufBild.zum': 'Go to step',
     'ablaufBild.zumSchritt': 'Go to step {id}',
@@ -272,6 +352,7 @@ export const ABLAEUFE_SEITE: CataloguePart = {
     'weiter.ziel': 'Target',
     'weiter.zielN': 'Target of rule {n}',
     'weiter.zielWaehlen': '— choose a target —',
+    'weiter.keiner': '— none —',
     'weiter.unbekannt': '{id} (unknown)',
     'weiter.bedingung': 'Condition of rule {n}',
     'weiter.bedingung.gewaehlt': 'chosen is',

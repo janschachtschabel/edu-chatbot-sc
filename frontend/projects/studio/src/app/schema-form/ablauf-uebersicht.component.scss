@@ -1,0 +1,104 @@
+// Die Prozessansicht eines Ablaufs (Paket B, Plan 2026-11-20): der Rahmen um das Ablaufbild — Titel,
+// Hinweis, Umschaltung der Wege, Legende, die rollbare Fläche — und „Übersicht überspringen“.
+// Aus `ablauf-bild.component.scss` gelöst (Review Studio, Befund 15). Jeder Wert ist ein
+// Studio-Token; den Fokusring zeichnet die eine Regel in `styles.scss`.
+@use '../views/visually-hidden';
+@use 'ablauf-marke';
+
+:host {
+  display: block;
+}
+
+// Befund 10: der Sprung über die ganze Übersicht („Verwendet“ und Bild) steht vor beidem.
+.au-sprung {
+  margin-block: var(--st-2);
+}
+
+.ab-rahmen {
+  margin-block: var(--st-3);
+}
+
+.ab-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--st-1) var(--st-3);
+}
+
+.ab-titel,
+.ab-hinweis {
+  margin: 0;
+}
+
+.ab-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--st-1) var(--st-4);
+  margin: var(--st-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--st-text-muted);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--st-1);
+  }
+}
+
+// Die gestrichelte Linie der Legende — dieselbe Strichelung wie der Bogen „bei Fehler“.
+.ab-legende-strich {
+  inline-size: 1.5rem;
+  border-block-start: 2px dashed var(--st-text-muted);
+}
+
+// Die gepunktete Linie der Legende — wie die Wege herein.
+.ab-legende-punkte {
+  inline-size: 1.5rem;
+  border-block-start: 2px dotted var(--st-text);
+}
+
+// Befund 22: „✎“ und „⚠“ stehen im Bild als Zeichen — die Legende sagt, was sie heißen.
+.ab-legende-zeichen {
+  color: var(--st-text);
+}
+
+// Immer sichtbar, auch bei 40 Schritten: die Fläche rollt in sich, statt die Seite zu füllen.
+// Die Kästen darin sind fokussierbar — die Fläche ist damit auch per Tastatur zu rollen.
+.ab-flaeche {
+  max-block-size: 60vh;
+  margin-block-start: var(--st-2);
+  padding: var(--st-2);
+  overflow: auto;
+  border: 1px solid var(--st-rule);
+  border-radius: var(--st-radius);
+  background: var(--st-bg);
+}
+
+// Das Ziel von „Übersicht überspringen“: verborgen, bis der Fokus darauf steht — dann sichtbar,
+// damit der Fokus nicht im Nichts landet (SC 2.4.7).
+.ab-ende {
+  display: inline-block;
+  margin-block-start: var(--st-1);
+  font-size: 0.75rem;
+  color: var(--st-text-muted);
+
+  &:not(:focus) {
+    @extend .sr;
+  }
+}
+
+// „Nur Wege des gewählten Schritts“ │ „Alle Wege zeigen“: zwei Knöpfe, der gedrückte mit Rand UND Fläche.
+.ab-wege {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--st-1);
+}
+
+.ab-wege-knopf[aria-pressed='true'] {
+  border-color: var(--st-accent);
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 -3px 0 var(--st-accent);
+  font-weight: 600;
+}
