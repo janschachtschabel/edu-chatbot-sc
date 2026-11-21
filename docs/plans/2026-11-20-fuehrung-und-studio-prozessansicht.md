@@ -2516,3 +2516,17 @@ Doku; **kein Widget-Code**. Zeilenenden keiner Datei geändert. Nicht committet,
   **Agent mit `write_mode: execute`** — unverändert offen (§23).
 - **Deploy:** nur das Backend-Image. Keine Migration, keine Variable, kein Bündel.
 - Keine Probe am laufenden System (kein Server gestartet).
+
+### Gegenprüfung der dritten Runde (21.11.)
+
+Derselbe Prüfer hat die Behebungen gegengeprüft: **0 CRITICAL, 0 MAJOR, 1 MINOR, 5 NIT** — die
+Behebungen tragen, kein neuer Weg zu einer ungewollten Zustimmung. Damit endet die Reihe der
+unabhängigen Reviews zu H und S1. Belegt wurde unter anderem: die Sitzungszeile existiert vor jeder
+Antwort (`setup` ruft zuerst `get_or_create_session`), das Endereignis des Stroms trägt die gekürzte
+Liste, `ohne_text_chips` nimmt keinen Chip, den die Person zum Weiterkommen braucht, und das
+aktuelle Widget sendet `plan_weiter` nie zusammen mit Tour- oder Seiten-Signal.
+
+Nicht behoben, in `offene-befunde-und-todo.md` §1 geführt: der vorbestehende Fall „Direktstart und
+Schreib-Vorschau im selben Zug“ (MINOR, ohne Schreibwirkung) und vier Kleinigkeiten. Richtiggestellt
+wurde nur der veraltete Kommentar am Bestätigungs-Chip in `turn_persist.py`.
+

@@ -569,11 +569,11 @@ async def persist_and_build_response(
     quick_replies = wahl_zuerst(list(quick_replies or []))
 
     # S3: Steht eine Schreib-Abnahme an, ist die Zustimmung die kürzeste
-    # mögliche Antwort — sie bekommt einen Knopf. Hier und nicht unten bei der
-    # Box, damit der Deckel gleich darunter auch für sie gilt: ``max_count: 0``
-    # heißt „keine Pillen" und ist eine Entscheidung der Redaktion, kein
-    # Platzproblem. Gelesen und nicht verbraucht — verbraucht wird der Text
-    # dort, wo die Box entsteht.
+    # mögliche Antwort — sie bekommt einen Knopf. Kein Deckel streicht ihn
+    # (Steuer-Knopf, ``wahl_knopf._STEUER_AKTIONEN``; drittes Bestätigungs-Review,
+    # Plan 2026-11-20 §25): am Löschschritt und nach „bitte den Knopf" bestätigt
+    # nur er. Gelesen und nicht verbraucht — verbraucht wird der Text dort, wo
+    # die Box entsteht.
     if session_state.get("_write_preview"):
         # S1 (Plan 2026-11-20): eine Direkt-Aktion mit der Kennung der offenen Abnahme, nie
         # gewöhnlicher Text — der gälte im Folgezug jeder Vorschau. Ohne offene Abnahme kein Chip.

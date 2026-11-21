@@ -91,8 +91,23 @@ Die zugehörigen Pläne:
     Plan §25:** der Deckel der Schnellantworten strich den Bestätigungs-Chip (MAJOR, siehe unten
     „Der Deckel der Schnellantworten“); fällt das Merken der Schnellantworten aus, gehen die
     Text-Chips der Antwort nicht mehr mit hinaus; „Plan fortsetzen“ gilt nur als Klick der
-    Person; die Studio-Ansicht zeigt die Menge einer Abnahme als Zahl. **Offen danach:** wieder
-    ein MAJOR — nach der Regel ein weiteres unabhängiges Review.
+    Person; die Studio-Ansicht zeigt die Menge einer Abnahme als Zahl. ~~**Offen danach:** wieder
+    ein MAJOR — nach der Regel ein weiteres unabhängiges Review.~~
+    **Gegenprüfung 2026-11-21 (0 CRITICAL, 0 MAJOR, 1 MINOR, 5 NIT):** die Behebungen tragen, kein
+    neuer Weg zu einer ungewollten Zustimmung. Offen aus dieser Runde, alles ohne Schreibwirkung:
+    - **MINOR, vorbestehend — Direktstart und Schreib-Vorschau im selben Zug**
+      (`services/turn_persist.py`, Zweig `_direkt`): steht der Direktknopf unter den
+      Schnellantworten, bleibt nur er, der Bestätigungs-Chip fällt; das Widget drückt den Knopf
+      selbst, der Zug mit `ablauf_starten` verwirft die Abnahme. Die Box fragt dann nach einer
+      Bestätigung, die niemand geben kann. Am Code gelesen, nicht nachgestellt. Abhilfe: mit
+      `_write_preview` keinen Direktstart, der Start-Knopf bleibt ein Vorschlag neben dem Chip.
+    - NIT: die Fehlerblase verliert „Nochmal versuchen“, wenn das Merken ausfällt (feste
+      Server-Chips statisch als Klick erkennen, dann muss er nicht gemerkt werden).
+    - NIT: der Widget-Nachlauf rechnet Steuer-Knöpfe auf den Deckel an, `begrenze_pillen` nicht —
+      mit Werks-Deckel 2 bleibt neben dem Chip ein Vorschlag statt zwei (nur Anzeige).
+    - NIT: Warnung „0 von N Text-Chips nicht ausgeliefert“ ohne Inhalt (`api/chat.py`).
+    - NIT, Tests: echte Zeilensperre an `festhalten`, Fehlerblase ohne gespeicherte Nachricht,
+      `__fuehrung__|`/`__auth__`/Wahl-Chips in `ohne_text_chips`, der Direktstart-Fall oben.
   - **Empfohlener Strukturschritt (eigenes Paket): ein positives Merkmal für getippte Eingaben.**
     Der Rückfall für Clients ohne `environment.eingabe` (altes Widget-Bündel, fremde Clients) —
     Fenster der letzten drei Antworten, dazu die Menge an der offenen Abnahme — bleibt eine

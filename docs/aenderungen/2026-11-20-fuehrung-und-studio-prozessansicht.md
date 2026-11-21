@@ -835,6 +835,13 @@ Schema-Abzug unverändert. Nicht gelaufen: `ng test`, E2E; kein Server, kein ech
 Gesprächs anklickbar, das Fenster des Servers reicht nur drei Antworten zurück (Plan §25 „Offen“,
 `docs/offene-befunde-und-todo.md` §1).
 
+## Gegenprüfung der dritten Runde (21.11.)
+
+Ergebnis: **0 CRITICAL, 0 MAJOR, 1 MINOR, 5 NIT.** Die Behebungen tragen. Offen bleibt ein
+vorbestehender Fall ohne Schreibwirkung (Direktstart und Schreib-Vorschau im selben Zug) und vier
+Kleinigkeiten — geführt in `docs/offene-befunde-und-todo.md` §1. Geändert wurde nur ein veralteter
+Kommentar in `services/turn_persist.py`.
+
 ## Schlussprüfung über den Endstand (21.11.)
 
 - **Backend:** volle Suite `13241 passed, 5 skipped` (28:34 min, nach dem dritten
