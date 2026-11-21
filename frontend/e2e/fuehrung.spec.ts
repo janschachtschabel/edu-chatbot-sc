@@ -73,3 +73,32 @@ test('der Weg-Knopf führt auf die Zielseite; dort kommt die Ankunft, und die Le
   expect(pings.at(-1)!.session_id).toBe(SITZUNG);          // dieselbe Sitzung, kein neues Gespräch
   await expect(page.locator('.ablauf-leiste__weg')).toHaveCount(0);
 });
+
+/**
+ * FS-1 (Plan 2026-11-20, F0; Entscheid 20.11. abends): die `seite`-Schritte der Führung tragen volle
+ * Adressen wie die eingebaute Tour. Liegt das Ziel auf einer anderen Herkunft, geht der Führungs-Chip
+ * genau wie der Lotsen-Chip der Tour: im selben Tab, mit Übergabe der Sitzung (`bsid`) — nicht auf
+ * den Host, auf dem das Widget läuft.
+ */
+for (const praefix of ['__fuehrung__', '__guide__']) {
+  test(`ein ${praefix}-Chip mit voller Adresse öffnet die Zielseite auf deren Host, mit der Sitzung`, async ({ page }) => {
+    const w = await mount(page, { url: `${HOST}/start`, session: SITZUNG });
+    // die Zielseite auf einer anderen Herkunft (Subdomain des vertrauten Hosts)
+    await page.route((url) => url.host === 'ziel.host.test', (route) => route.fulfill({
+      contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>Ziel</title><h1>Zielseite</h1>',
+    }));
+    w.enqueue(chatResponse({
+      content: 'Zuerst zur Startseite.',
+      quick_replies: [`${praefix}|Zur Startseite|https://ziel.host.test/home/`],
+    }));
+    await w.open();
+    await page.locator('.chat-input').fill('Führung starten');
+    await page.locator('.chat-input').press('Enter');
+    await page.locator('.qr-btn--guide', { hasText: 'Zur Startseite' }).click();
+    await page.waitForURL((url) => url.host === 'ziel.host.test');
+    const ziel = new URL(page.url());
+    expect(ziel.pathname).toBe('/home/');
+    expect(ziel.searchParams.get('bsid')).toBe(SITZUNG);
+    expect(ziel.searchParams.get('bgm')).toBe('1');
+  });
+}

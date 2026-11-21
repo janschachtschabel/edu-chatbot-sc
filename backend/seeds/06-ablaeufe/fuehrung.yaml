@@ -7,9 +7,13 @@
 # Redaktion die Tour im Studio, bleibt die Führung, bis jemand den Seed nachzieht und das Skript
 # neu laufen lässt.
 #
+# Adressen wie die Tour (FS-1, Entscheid 20.11. abends): jeder seite-Schritt trägt die volle Adresse
+# (base_host der Tour + Pfad), ebenso die Links in den Texten — im Studio je Schritt frei änderbar
+# (auch auf eine andere Domain, etwa das Repositorium). ankunft und die Umschau-Muster bleiben
+# Pfade: die Seite meldet das Widget ohne Host. Ein relativer Pfad (/home/) bleibt erlaubt; er
+# öffnet die Seite auf dem Host, auf dem das Widget läuft.
+#
 # Was eine Führung als Ablauf anders macht als die eingebaute Tour:
-# - Pfade relativ statt base_host — der Chip und die Links in den Texten öffnen die Seite auf dem
-#   Host, auf dem das Widget läuft (in einer Studio-Probe oder Fremdeinbettung der Chatbot-Host).
 # - Die Ablauf-Leiste („Schritt n von m“, „Ablauf abbrechen“) steht über dem Chat.
 # - Die Antworten tragen nicht das Etikett „KI-generierte Antwort“ (fester Text der Redaktion).
 # Sonst Zug für Zug wie die Tour (tests/test_fuehrung_durchspiel.py): „Bin mir nicht sicher“ zählt
@@ -17,8 +21,9 @@
 # Tour-Chip (tour_chip) beginnt neu an der aktuellen Seite, eine Wendung zeigt den wartenden
 # Schritt neu gerendert wie die Tour (text_erneut) — Plan 2026-11-20, G2a–G2d und Review G2.
 #
-# Aus, bis die Redaktion sie einschaltet (aktiv) und die eingebaute Tour abschaltet
-# (Tour & Lotse: website_tour.enabled = false).
+# Aus, bis die Redaktion sie einschaltet (aktiv). Eingeschaltet ersetzt sie die eingebaute Tour
+# (Paket A, FS-3): Tour-Chip der Begrüßung und getippte Bitten starten dann diesen Ablauf, auch wenn
+# die Tour unter „Tour & Lotse“ noch an ist; ausgeschaltet gilt wieder die eingebaute Tour.
 id: fuehrung
 titel:
   de: Führung durch WLO
@@ -140,7 +145,7 @@ schritte:
       where you can send an enquiry or get involved. Let''s start on the home
 
       page. 👇'
-  url: /home/
+  url: https://wp-test.wirlernenonline.de/home/
   label:
     de: Zur Startseite
     en: To the home page
@@ -421,7 +426,7 @@ schritte:
     en: 'Great — **Editorial teams**. I''ll take you straight to your page, where
 
       everything is gathered for you. 👇'
-  url: /home/redaktionen/
+  url: https://wp-test.wirlernenonline.de/home/redaktionen/
   label:
     de: Zur Seite für Redaktionen
     en: To the page for Editorial teams
@@ -438,7 +443,7 @@ schritte:
     en: 'Great — **Press**. I''ll take you straight to your page, where
 
       everything is gathered for you. 👇'
-  url: /mitmachen/ueber-wlo/
+  url: https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/
   label:
     de: Zur Seite für Presse
     en: To the page for Press
@@ -455,7 +460,7 @@ schritte:
     en: 'Great — **Content providers**. I''ll take you straight to your page, where
 
       everything is gathered for you. 👇'
-  url: /home/contentanbieter/
+  url: https://wp-test.wirlernenonline.de/home/contentanbieter/
   label:
     de: Zur Seite für Contentanbieter
     en: To the page for Content providers
@@ -472,7 +477,7 @@ schritte:
     en: 'Great — **Content consumers**. I''ll take you straight to your page, where
 
       everything is gathered for you. 👇'
-  url: /home/abnehmer-bildungs-und-wissensinhalte/
+  url: https://wp-test.wirlernenonline.de/home/abnehmer-bildungs-und-wissensinhalte/
   label:
     de: Zur Seite für Content-Abnehmer
     en: To the page for Content consumers
@@ -489,7 +494,7 @@ schritte:
     en: 'Great — **Teachers**. I''ll take you straight to your page, where
 
       everything is gathered for you. 👇'
-  url: /home/oer-community/
+  url: https://wp-test.wirlernenonline.de/home/oer-community/
   label:
     de: Zur Seite für Lehrkraft
     en: To the page for Teachers
@@ -506,7 +511,7 @@ schritte:
     en: 'Great — **Learners**. I''ll take you straight to your page, where
 
       everything is gathered for you. 👇'
-  url: /home/oer-community/
+  url: https://wp-test.wirlernenonline.de/home/oer-community/
   label:
     de: Zur Seite für Lernende
     en: To the page for Learners
@@ -523,7 +528,7 @@ schritte:
     en: 'Great — **Parents**. I''ll take you straight to your page, where
 
       everything is gathered for you. 👇'
-  url: /home/oer-community/
+  url: https://wp-test.wirlernenonline.de/home/oer-community/
   label:
     de: Zur Seite für Eltern
     en: To the page for Parents
@@ -540,7 +545,7 @@ schritte:
     en: 'Great — **OER community**. I''ll take you straight to your page, where
 
       everything is gathered for you. 👇'
-  url: /home/oer-community/
+  url: https://wp-test.wirlernenonline.de/home/oer-community/
   label:
     de: Zur Seite für OER-Community
     en: To the page for OER community
@@ -557,7 +562,7 @@ schritte:
     en: 'Great — **Infrastructure operators**. I''ll take you straight to your page, where
 
       everything is gathered for you. 👇'
-  url: /home/software-betreiber/
+  url: https://wp-test.wirlernenonline.de/home/software-betreiber/
   label:
     de: Zur Seite für Infrastruktur-Betreiber
     en: To the page for Infrastructure operators
@@ -574,7 +579,7 @@ schritte:
     en: 'Great — **Developers**. I''ll take you straight to your page, where
 
       everything is gathered for you. 👇'
-  url: /home/bildungsinfrastruktur-mitgestalten/
+  url: https://wp-test.wirlernenonline.de/home/bildungsinfrastruktur-mitgestalten/
   label:
     de: Zur Seite für Entwickler
     en: To the page for Developers
@@ -591,7 +596,7 @@ schritte:
     en: 'Great — **Policy makers**. I''ll take you straight to your page, where
 
       everything is gathered for you. 👇'
-  url: /home/wlo-fuer-politik/
+  url: https://wp-test.wirlernenonline.de/home/wlo-fuer-politik/
   label:
     de: Zur Seite für Politik / Rahmensetzer
     en: To the page for Policy makers
@@ -614,7 +619,7 @@ schritte:
       OER statistics. Have a look, then we''ll go on to the solutions for
 
       **{wahl.gruppe}**. 👇'
-  url: /bildungsinhalte/
+  url: https://wp-test.wirlernenonline.de/bildungsinhalte/
   label:
     de: Zu den Bildungsinhalten
     en: To the educational content
@@ -658,17 +663,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Redaktionen besonders relevant:**
 
-      - [WLO-Redaktionssoftware](/angebote/wlo-redaktionssoftware/)
+      - [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)
 
-      - [Redaktionelle Arbeiten](/angebote/redaktionelle-arbeiten/)
+      - [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)
 
-      - [Metadaten verbessern lassen](/angebote/metadaten-verbessern-lassen/)'
+      - [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)'
     en: 'These are the solutions that are particularly relevant for **Editorial teams**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -676,18 +681,19 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Editorial teams:**
 
-      - [WLO editorial software](/angebote/wlo-redaktionssoftware/)
+      - [WLO editorial software](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)
 
-      - [Editorial services](/angebote/redaktionelle-arbeiten/)
+      - [Editorial services](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)
 
-      - [Metadata improvement](/angebote/metadaten-verbessern-lassen/)'
-  url: /mitmachen/
+      - [Metadata improvement](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -722,15 +728,15 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Presse besonders relevant:**
 
-      - [Über WLO](/mitmachen/ueber-wlo/)
+      - [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/)
 
-      - [FAQ](/mitmachen/faq/)'
+      - [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)'
     en: 'These are the solutions that are particularly relevant for **Press**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -738,16 +744,17 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Press:**
 
-      - [About WLO](/mitmachen/ueber-wlo/)
+      - [About WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/)
 
-      - [FAQ](/mitmachen/faq/)'
-  url: /mitmachen/
+      - [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -774,17 +781,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Contentanbieter besonders relevant:**
 
-      - [WLO-Inhalte für deine Suchmaschine](/angebote/wlo-inhalte-fuer-deine-suchmaschine/)
+      - [WLO-Inhalte für deine Suchmaschine](https://wp-test.wirlernenonline.de/angebote/wlo-inhalte-fuer-deine-suchmaschine/)
 
-      - [Automatisierte Quellenerschließung](/angebote/automatisierte-quellenerschliessung/)
+      - [Automatisierte Quellenerschließung](https://wp-test.wirlernenonline.de/angebote/automatisierte-quellenerschliessung/)
 
-      - [Metadaten verbessern lassen](/angebote/metadaten-verbessern-lassen/)'
+      - [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)'
     en: 'These are the solutions that are particularly relevant for **Content providers**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -792,18 +799,19 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Content providers:**
 
-      - [WLO content for your search engine](/angebote/wlo-inhalte-fuer-deine-suchmaschine/)
+      - [WLO content for your search engine](https://wp-test.wirlernenonline.de/angebote/wlo-inhalte-fuer-deine-suchmaschine/)
 
-      - [Automated source indexing](/angebote/automatisierte-quellenerschliessung/)
+      - [Automated source indexing](https://wp-test.wirlernenonline.de/angebote/automatisierte-quellenerschliessung/)
 
-      - [Metadata improvement](/angebote/metadaten-verbessern-lassen/)'
-  url: /mitmachen/
+      - [Metadata improvement](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -832,17 +840,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Content-Abnehmer besonders relevant:**
 
-      - [Integrationen für Lernplattformen & Web-CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
+      - [Integrationen für Lernplattformen & Web-CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
 
-      - [Bildungs-API](/angebote/bildungs-api/)
+      - [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [WLO-Inhalte für deine Suchmaschine](/angebote/wlo-inhalte-fuer-deine-suchmaschine/)'
+      - [WLO-Inhalte für deine Suchmaschine](https://wp-test.wirlernenonline.de/angebote/wlo-inhalte-fuer-deine-suchmaschine/)'
     en: 'These are the solutions that are particularly relevant for **Content consumers**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -850,18 +858,19 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Content consumers:**
 
-      - [Integrations for learning platforms & web CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
+      - [Integrations for learning platforms & web CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
 
-      - [Education API](/angebote/bildungs-api/)
+      - [Education API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [WLO content for your search engine](/angebote/wlo-inhalte-fuer-deine-suchmaschine/)'
-  url: /mitmachen/
+      - [WLO content for your search engine](https://wp-test.wirlernenonline.de/angebote/wlo-inhalte-fuer-deine-suchmaschine/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -890,17 +899,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Lehrkraft besonders relevant:**
 
-      - [Fachportale](/fachportale/)
+      - [Fachportale](https://wp-test.wirlernenonline.de/fachportale/)
 
-      - [Bildungsinhalte entdecken](/bildungsinhalte/)
+      - [Bildungsinhalte entdecken](https://wp-test.wirlernenonline.de/bildungsinhalte/)
 
-      - [Was ist OER?](/bildungsinhalte/oer/)'
+      - [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)'
     en: 'These are the solutions that are particularly relevant for **Teachers**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -908,18 +917,19 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Teachers:**
 
-      - [Subject portals](/fachportale/)
+      - [Subject portals](https://wp-test.wirlernenonline.de/fachportale/)
 
-      - [Discover educational content](/bildungsinhalte/)
+      - [Discover educational content](https://wp-test.wirlernenonline.de/bildungsinhalte/)
 
-      - [What is OER?](/bildungsinhalte/oer/)'
-  url: /mitmachen/
+      - [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -946,17 +956,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Lernende besonders relevant:**
 
-      - [Fachportale](/fachportale/)
+      - [Fachportale](https://wp-test.wirlernenonline.de/fachportale/)
 
-      - [Bildungsinhalte entdecken](/bildungsinhalte/)
+      - [Bildungsinhalte entdecken](https://wp-test.wirlernenonline.de/bildungsinhalte/)
 
-      - [Was ist OER?](/bildungsinhalte/oer/)'
+      - [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)'
     en: 'These are the solutions that are particularly relevant for **Learners**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -964,18 +974,19 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Learners:**
 
-      - [Subject portals](/fachportale/)
+      - [Subject portals](https://wp-test.wirlernenonline.de/fachportale/)
 
-      - [Discover educational content](/bildungsinhalte/)
+      - [Discover educational content](https://wp-test.wirlernenonline.de/bildungsinhalte/)
 
-      - [What is OER?](/bildungsinhalte/oer/)'
-  url: /mitmachen/
+      - [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -1002,17 +1013,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Eltern besonders relevant:**
 
-      - [Fachportale](/fachportale/)
+      - [Fachportale](https://wp-test.wirlernenonline.de/fachportale/)
 
-      - [Bildungsinhalte entdecken](/bildungsinhalte/)
+      - [Bildungsinhalte entdecken](https://wp-test.wirlernenonline.de/bildungsinhalte/)
 
-      - [Was ist OER?](/bildungsinhalte/oer/)'
+      - [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)'
     en: 'These are the solutions that are particularly relevant for **Parents**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -1020,18 +1031,19 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Parents:**
 
-      - [Subject portals](/fachportale/)
+      - [Subject portals](https://wp-test.wirlernenonline.de/fachportale/)
 
-      - [Discover educational content](/bildungsinhalte/)
+      - [Discover educational content](https://wp-test.wirlernenonline.de/bildungsinhalte/)
 
-      - [What is OER?](/bildungsinhalte/oer/)'
-  url: /mitmachen/
+      - [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -1058,15 +1070,15 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für OER-Community besonders relevant:**
 
-      - [Redaktionelle Arbeiten](/angebote/redaktionelle-arbeiten/)
+      - [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)
 
-      - [Think Tank](/angebote/think-tank/)'
+      - [Think Tank](https://wp-test.wirlernenonline.de/angebote/think-tank/)'
     en: 'These are the solutions that are particularly relevant for **OER community**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -1074,16 +1086,17 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for OER community:**
 
-      - [Editorial services](/angebote/redaktionelle-arbeiten/)
+      - [Editorial services](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)
 
-      - [Think tank](/angebote/think-tank/)'
-  url: /mitmachen/
+      - [Think tank](https://wp-test.wirlernenonline.de/angebote/think-tank/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -1111,17 +1124,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Infrastruktur-Betreiber besonders relevant:**
 
-      - [Integrationen für Lernplattformen & Web-CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
+      - [Integrationen für Lernplattformen & Web-CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
 
-      - [Bildungs-API](/angebote/bildungs-api/)
+      - [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [Souveränes KI-Ökosystem](/angebote/souveraenes-ki-oekosystem/)'
+      - [Souveränes KI-Ökosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)'
     en: 'These are the solutions that are particularly relevant for **Infrastructure operators**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -1129,18 +1142,19 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Infrastructure operators:**
 
-      - [Integrations for learning platforms & web CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
+      - [Integrations for learning platforms & web CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
 
-      - [Education API](/angebote/bildungs-api/)
+      - [Education API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [Sovereign AI ecosystem](/angebote/souveraenes-ki-oekosystem/)'
-  url: /mitmachen/
+      - [Sovereign AI ecosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -1169,17 +1183,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Entwickler besonders relevant:**
 
-      - [Bildungs-API](/angebote/bildungs-api/)
+      - [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [Souveränes KI-Ökosystem](/angebote/souveraenes-ki-oekosystem/)
+      - [Souveränes KI-Ökosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)
 
-      - [Integrationen für Lernplattformen & Web-CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)'
+      - [Integrationen für Lernplattformen & Web-CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)'
     en: 'These are the solutions that are particularly relevant for **Developers**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -1187,18 +1201,19 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Developers:**
 
-      - [Education API](/angebote/bildungs-api/)
+      - [Education API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [Sovereign AI ecosystem](/angebote/souveraenes-ki-oekosystem/)
+      - [Sovereign AI ecosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)
 
-      - [Integrations for learning platforms & web CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)'
-  url: /mitmachen/
+      - [Integrations for learning platforms & web CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -1227,17 +1242,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Politik / Rahmensetzer besonders relevant:**
 
-      - [Souveränes KI-Ökosystem](/angebote/souveraenes-ki-oekosystem/)
+      - [Souveränes KI-Ökosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)
 
-      - [Think Tank](/angebote/think-tank/)
+      - [Think Tank](https://wp-test.wirlernenonline.de/angebote/think-tank/)
 
-      - [Bildungs-API](/angebote/bildungs-api/)'
+      - [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)'
     en: 'These are the solutions that are particularly relevant for **Policy makers**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -1245,18 +1260,19 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Policy makers:**
 
-      - [Sovereign AI ecosystem](/angebote/souveraenes-ki-oekosystem/)
+      - [Sovereign AI ecosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)
 
-      - [Think tank](/angebote/think-tank/)
+      - [Think tank](https://wp-test.wirlernenonline.de/angebote/think-tank/)
 
-      - [Education API](/angebote/bildungs-api/)'
-  url: /mitmachen/
+      - [Education API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -1289,11 +1305,11 @@ schritte:
 
       **Für Redaktionen besonders relevant:**
 
-      - [WLO-Redaktionssoftware](/angebote/wlo-redaktionssoftware/)
+      - [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)
 
-      - [Redaktionelle Arbeiten](/angebote/redaktionelle-arbeiten/)
+      - [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)
 
-      - [Metadaten verbessern lassen](/angebote/metadaten-verbessern-lassen/)'
+      - [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)'
     en: 'You''re already right in the middle of WLO! 🎉 So let''s pick up
 
       here — no need to start from the beginning. These are the solutions that
@@ -1305,12 +1321,12 @@ schritte:
 
       **Particularly relevant for Editorial teams:**
 
-      - [WLO editorial software](/angebote/wlo-redaktionssoftware/)
+      - [WLO editorial software](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)
 
-      - [Editorial services](/angebote/redaktionelle-arbeiten/)
+      - [Editorial services](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)
 
-      - [Metadata improvement](/angebote/metadaten-verbessern-lassen/)'
-  url: /mitmachen/
+      - [Metadata improvement](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -1337,17 +1353,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Redaktionen besonders relevant:**
 
-      - [WLO-Redaktionssoftware](/angebote/wlo-redaktionssoftware/)
+      - [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)
 
-      - [Redaktionelle Arbeiten](/angebote/redaktionelle-arbeiten/)
+      - [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)
 
-      - [Metadaten verbessern lassen](/angebote/metadaten-verbessern-lassen/)'
+      - [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)'
     en: 'These are the solutions that are particularly relevant for **Editorial teams**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -1355,17 +1371,18 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Editorial teams:**
 
-      - [WLO editorial software](/angebote/wlo-redaktionssoftware/)
+      - [WLO editorial software](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)
 
-      - [Editorial services](/angebote/redaktionelle-arbeiten/)
+      - [Editorial services](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)
 
-      - [Metadata improvement](/angebote/metadaten-verbessern-lassen/)'
+      - [Metadata improvement](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)'
 - id: einstieg_presse
   typ: seite
   text:
@@ -1380,9 +1397,9 @@ schritte:
 
       **Für Presse besonders relevant:**
 
-      - [Über WLO](/mitmachen/ueber-wlo/)
+      - [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/)
 
-      - [FAQ](/mitmachen/faq/)'
+      - [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)'
     en: 'You''re already right in the middle of WLO! 🎉 So let''s pick up
 
       here — no need to start from the beginning. These are the solutions that
@@ -1394,10 +1411,10 @@ schritte:
 
       **Particularly relevant for Press:**
 
-      - [About WLO](/mitmachen/ueber-wlo/)
+      - [About WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/)
 
-      - [FAQ](/mitmachen/faq/)'
-  url: /mitmachen/
+      - [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -1422,15 +1439,15 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Presse besonders relevant:**
 
-      - [Über WLO](/mitmachen/ueber-wlo/)
+      - [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/)
 
-      - [FAQ](/mitmachen/faq/)'
+      - [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)'
     en: 'These are the solutions that are particularly relevant for **Press**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -1438,15 +1455,16 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Press:**
 
-      - [About WLO](/mitmachen/ueber-wlo/)
+      - [About WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/)
 
-      - [FAQ](/mitmachen/faq/)'
+      - [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)'
 - id: einstieg_contentanbieter
   typ: seite
   text:
@@ -1461,11 +1479,11 @@ schritte:
 
       **Für Contentanbieter besonders relevant:**
 
-      - [WLO-Inhalte für deine Suchmaschine](/angebote/wlo-inhalte-fuer-deine-suchmaschine/)
+      - [WLO-Inhalte für deine Suchmaschine](https://wp-test.wirlernenonline.de/angebote/wlo-inhalte-fuer-deine-suchmaschine/)
 
-      - [Automatisierte Quellenerschließung](/angebote/automatisierte-quellenerschliessung/)
+      - [Automatisierte Quellenerschließung](https://wp-test.wirlernenonline.de/angebote/automatisierte-quellenerschliessung/)
 
-      - [Metadaten verbessern lassen](/angebote/metadaten-verbessern-lassen/)'
+      - [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)'
     en: 'You''re already right in the middle of WLO! 🎉 So let''s pick up
 
       here — no need to start from the beginning. These are the solutions that
@@ -1477,12 +1495,12 @@ schritte:
 
       **Particularly relevant for Content providers:**
 
-      - [WLO content for your search engine](/angebote/wlo-inhalte-fuer-deine-suchmaschine/)
+      - [WLO content for your search engine](https://wp-test.wirlernenonline.de/angebote/wlo-inhalte-fuer-deine-suchmaschine/)
 
-      - [Automated source indexing](/angebote/automatisierte-quellenerschliessung/)
+      - [Automated source indexing](https://wp-test.wirlernenonline.de/angebote/automatisierte-quellenerschliessung/)
 
-      - [Metadata improvement](/angebote/metadaten-verbessern-lassen/)'
-  url: /mitmachen/
+      - [Metadata improvement](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -1509,17 +1527,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Contentanbieter besonders relevant:**
 
-      - [WLO-Inhalte für deine Suchmaschine](/angebote/wlo-inhalte-fuer-deine-suchmaschine/)
+      - [WLO-Inhalte für deine Suchmaschine](https://wp-test.wirlernenonline.de/angebote/wlo-inhalte-fuer-deine-suchmaschine/)
 
-      - [Automatisierte Quellenerschließung](/angebote/automatisierte-quellenerschliessung/)
+      - [Automatisierte Quellenerschließung](https://wp-test.wirlernenonline.de/angebote/automatisierte-quellenerschliessung/)
 
-      - [Metadaten verbessern lassen](/angebote/metadaten-verbessern-lassen/)'
+      - [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)'
     en: 'These are the solutions that are particularly relevant for **Content providers**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -1527,17 +1545,18 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Content providers:**
 
-      - [WLO content for your search engine](/angebote/wlo-inhalte-fuer-deine-suchmaschine/)
+      - [WLO content for your search engine](https://wp-test.wirlernenonline.de/angebote/wlo-inhalte-fuer-deine-suchmaschine/)
 
-      - [Automated source indexing](/angebote/automatisierte-quellenerschliessung/)
+      - [Automated source indexing](https://wp-test.wirlernenonline.de/angebote/automatisierte-quellenerschliessung/)
 
-      - [Metadata improvement](/angebote/metadaten-verbessern-lassen/)'
+      - [Metadata improvement](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)'
 - id: einstieg_abnehmer
   typ: seite
   text:
@@ -1552,11 +1571,11 @@ schritte:
 
       **Für Content-Abnehmer besonders relevant:**
 
-      - [Integrationen für Lernplattformen & Web-CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
+      - [Integrationen für Lernplattformen & Web-CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
 
-      - [Bildungs-API](/angebote/bildungs-api/)
+      - [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [WLO-Inhalte für deine Suchmaschine](/angebote/wlo-inhalte-fuer-deine-suchmaschine/)'
+      - [WLO-Inhalte für deine Suchmaschine](https://wp-test.wirlernenonline.de/angebote/wlo-inhalte-fuer-deine-suchmaschine/)'
     en: 'You''re already right in the middle of WLO! 🎉 So let''s pick up
 
       here — no need to start from the beginning. These are the solutions that
@@ -1568,12 +1587,12 @@ schritte:
 
       **Particularly relevant for Content consumers:**
 
-      - [Integrations for learning platforms & web CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
+      - [Integrations for learning platforms & web CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
 
-      - [Education API](/angebote/bildungs-api/)
+      - [Education API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [WLO content for your search engine](/angebote/wlo-inhalte-fuer-deine-suchmaschine/)'
-  url: /mitmachen/
+      - [WLO content for your search engine](https://wp-test.wirlernenonline.de/angebote/wlo-inhalte-fuer-deine-suchmaschine/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -1600,17 +1619,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Content-Abnehmer besonders relevant:**
 
-      - [Integrationen für Lernplattformen & Web-CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
+      - [Integrationen für Lernplattformen & Web-CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
 
-      - [Bildungs-API](/angebote/bildungs-api/)
+      - [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [WLO-Inhalte für deine Suchmaschine](/angebote/wlo-inhalte-fuer-deine-suchmaschine/)'
+      - [WLO-Inhalte für deine Suchmaschine](https://wp-test.wirlernenonline.de/angebote/wlo-inhalte-fuer-deine-suchmaschine/)'
     en: 'These are the solutions that are particularly relevant for **Content consumers**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -1618,17 +1637,18 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Content consumers:**
 
-      - [Integrations for learning platforms & web CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
+      - [Integrations for learning platforms & web CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
 
-      - [Education API](/angebote/bildungs-api/)
+      - [Education API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [WLO content for your search engine](/angebote/wlo-inhalte-fuer-deine-suchmaschine/)'
+      - [WLO content for your search engine](https://wp-test.wirlernenonline.de/angebote/wlo-inhalte-fuer-deine-suchmaschine/)'
 - id: einstieg_lehrkraft
   typ: seite
   text:
@@ -1643,11 +1663,11 @@ schritte:
 
       **Für Lehrkraft besonders relevant:**
 
-      - [Fachportale](/fachportale/)
+      - [Fachportale](https://wp-test.wirlernenonline.de/fachportale/)
 
-      - [Bildungsinhalte entdecken](/bildungsinhalte/)
+      - [Bildungsinhalte entdecken](https://wp-test.wirlernenonline.de/bildungsinhalte/)
 
-      - [Was ist OER?](/bildungsinhalte/oer/)'
+      - [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)'
     en: 'You''re already right in the middle of WLO! 🎉 So let''s pick up
 
       here — no need to start from the beginning. These are the solutions that
@@ -1659,12 +1679,12 @@ schritte:
 
       **Particularly relevant for Teachers:**
 
-      - [Subject portals](/fachportale/)
+      - [Subject portals](https://wp-test.wirlernenonline.de/fachportale/)
 
-      - [Discover educational content](/bildungsinhalte/)
+      - [Discover educational content](https://wp-test.wirlernenonline.de/bildungsinhalte/)
 
-      - [What is OER?](/bildungsinhalte/oer/)'
-  url: /mitmachen/
+      - [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -1689,17 +1709,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Lehrkraft besonders relevant:**
 
-      - [Fachportale](/fachportale/)
+      - [Fachportale](https://wp-test.wirlernenonline.de/fachportale/)
 
-      - [Bildungsinhalte entdecken](/bildungsinhalte/)
+      - [Bildungsinhalte entdecken](https://wp-test.wirlernenonline.de/bildungsinhalte/)
 
-      - [Was ist OER?](/bildungsinhalte/oer/)'
+      - [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)'
     en: 'These are the solutions that are particularly relevant for **Teachers**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -1707,17 +1727,18 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Teachers:**
 
-      - [Subject portals](/fachportale/)
+      - [Subject portals](https://wp-test.wirlernenonline.de/fachportale/)
 
-      - [Discover educational content](/bildungsinhalte/)
+      - [Discover educational content](https://wp-test.wirlernenonline.de/bildungsinhalte/)
 
-      - [What is OER?](/bildungsinhalte/oer/)'
+      - [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)'
 - id: einstieg_oer_community
   typ: seite
   text:
@@ -1732,9 +1753,9 @@ schritte:
 
       **Für OER-Community besonders relevant:**
 
-      - [Redaktionelle Arbeiten](/angebote/redaktionelle-arbeiten/)
+      - [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)
 
-      - [Think Tank](/angebote/think-tank/)'
+      - [Think Tank](https://wp-test.wirlernenonline.de/angebote/think-tank/)'
     en: 'You''re already right in the middle of WLO! 🎉 So let''s pick up
 
       here — no need to start from the beginning. These are the solutions that
@@ -1746,10 +1767,10 @@ schritte:
 
       **Particularly relevant for OER community:**
 
-      - [Editorial services](/angebote/redaktionelle-arbeiten/)
+      - [Editorial services](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)
 
-      - [Think tank](/angebote/think-tank/)'
-  url: /mitmachen/
+      - [Think tank](https://wp-test.wirlernenonline.de/angebote/think-tank/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -1775,15 +1796,15 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für OER-Community besonders relevant:**
 
-      - [Redaktionelle Arbeiten](/angebote/redaktionelle-arbeiten/)
+      - [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)
 
-      - [Think Tank](/angebote/think-tank/)'
+      - [Think Tank](https://wp-test.wirlernenonline.de/angebote/think-tank/)'
     en: 'These are the solutions that are particularly relevant for **OER community**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -1791,15 +1812,16 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for OER community:**
 
-      - [Editorial services](/angebote/redaktionelle-arbeiten/)
+      - [Editorial services](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)
 
-      - [Think tank](/angebote/think-tank/)'
+      - [Think tank](https://wp-test.wirlernenonline.de/angebote/think-tank/)'
 - id: einstieg_software_betreiber
   typ: seite
   text:
@@ -1814,11 +1836,11 @@ schritte:
 
       **Für Infrastruktur-Betreiber besonders relevant:**
 
-      - [Integrationen für Lernplattformen & Web-CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
+      - [Integrationen für Lernplattformen & Web-CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
 
-      - [Bildungs-API](/angebote/bildungs-api/)
+      - [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [Souveränes KI-Ökosystem](/angebote/souveraenes-ki-oekosystem/)'
+      - [Souveränes KI-Ökosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)'
     en: 'You''re already right in the middle of WLO! 🎉 So let''s pick up
 
       here — no need to start from the beginning. These are the solutions that
@@ -1830,12 +1852,12 @@ schritte:
 
       **Particularly relevant for Infrastructure operators:**
 
-      - [Integrations for learning platforms & web CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
+      - [Integrations for learning platforms & web CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
 
-      - [Education API](/angebote/bildungs-api/)
+      - [Education API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [Sovereign AI ecosystem](/angebote/souveraenes-ki-oekosystem/)'
-  url: /mitmachen/
+      - [Sovereign AI ecosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -1862,17 +1884,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Infrastruktur-Betreiber besonders relevant:**
 
-      - [Integrationen für Lernplattformen & Web-CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
+      - [Integrationen für Lernplattformen & Web-CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
 
-      - [Bildungs-API](/angebote/bildungs-api/)
+      - [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [Souveränes KI-Ökosystem](/angebote/souveraenes-ki-oekosystem/)'
+      - [Souveränes KI-Ökosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)'
     en: 'These are the solutions that are particularly relevant for **Infrastructure operators**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -1880,17 +1902,18 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Infrastructure operators:**
 
-      - [Integrations for learning platforms & web CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
+      - [Integrations for learning platforms & web CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)
 
-      - [Education API](/angebote/bildungs-api/)
+      - [Education API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [Sovereign AI ecosystem](/angebote/souveraenes-ki-oekosystem/)'
+      - [Sovereign AI ecosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)'
 - id: einstieg_software_hersteller
   typ: seite
   text:
@@ -1905,11 +1928,11 @@ schritte:
 
       **Für Entwickler besonders relevant:**
 
-      - [Bildungs-API](/angebote/bildungs-api/)
+      - [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [Souveränes KI-Ökosystem](/angebote/souveraenes-ki-oekosystem/)
+      - [Souveränes KI-Ökosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)
 
-      - [Integrationen für Lernplattformen & Web-CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)'
+      - [Integrationen für Lernplattformen & Web-CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)'
     en: 'You''re already right in the middle of WLO! 🎉 So let''s pick up
 
       here — no need to start from the beginning. These are the solutions that
@@ -1921,12 +1944,12 @@ schritte:
 
       **Particularly relevant for Developers:**
 
-      - [Education API](/angebote/bildungs-api/)
+      - [Education API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [Sovereign AI ecosystem](/angebote/souveraenes-ki-oekosystem/)
+      - [Sovereign AI ecosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)
 
-      - [Integrations for learning platforms & web CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)'
-  url: /mitmachen/
+      - [Integrations for learning platforms & web CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -1953,17 +1976,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Entwickler besonders relevant:**
 
-      - [Bildungs-API](/angebote/bildungs-api/)
+      - [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [Souveränes KI-Ökosystem](/angebote/souveraenes-ki-oekosystem/)
+      - [Souveränes KI-Ökosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)
 
-      - [Integrationen für Lernplattformen & Web-CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)'
+      - [Integrationen für Lernplattformen & Web-CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)'
     en: 'These are the solutions that are particularly relevant for **Developers**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -1971,17 +1994,18 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Developers:**
 
-      - [Education API](/angebote/bildungs-api/)
+      - [Education API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)
 
-      - [Sovereign AI ecosystem](/angebote/souveraenes-ki-oekosystem/)
+      - [Sovereign AI ecosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)
 
-      - [Integrations for learning platforms & web CMS](/angebote/integrationen-fuer-lernplattformen-und-web-cms/)'
+      - [Integrations for learning platforms & web CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)'
 - id: einstieg_politik
   typ: seite
   text:
@@ -1996,11 +2020,11 @@ schritte:
 
       **Für Politik / Rahmensetzer besonders relevant:**
 
-      - [Souveränes KI-Ökosystem](/angebote/souveraenes-ki-oekosystem/)
+      - [Souveränes KI-Ökosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)
 
-      - [Think Tank](/angebote/think-tank/)
+      - [Think Tank](https://wp-test.wirlernenonline.de/angebote/think-tank/)
 
-      - [Bildungs-API](/angebote/bildungs-api/)'
+      - [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)'
     en: 'You''re already right in the middle of WLO! 🎉 So let''s pick up
 
       here — no need to start from the beginning. These are the solutions that
@@ -2012,12 +2036,12 @@ schritte:
 
       **Particularly relevant for Policy makers:**
 
-      - [Sovereign AI ecosystem](/angebote/souveraenes-ki-oekosystem/)
+      - [Sovereign AI ecosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)
 
-      - [Think tank](/angebote/think-tank/)
+      - [Think tank](https://wp-test.wirlernenonline.de/angebote/think-tank/)
 
-      - [Education API](/angebote/bildungs-api/)'
-  url: /mitmachen/
+      - [Education API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)'
+  url: https://wp-test.wirlernenonline.de/mitmachen/
   label:
     de: Weiter zur Anfrage
     en: On to the enquiry
@@ -2044,17 +2068,17 @@ schritte:
       Anfrage. 👇
 
 
-      **Mehr zu den Inhalten:** [Fachportale](/fachportale/) · [OER-Statistik](/bildungsinhalte/oer-statistik/)
-      · [Datenquellen](/bildungsinhalte/datenquellen/) · [Was ist OER?](/bildungsinhalte/oer/)
+      **Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/)
+      · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Für Politik / Rahmensetzer besonders relevant:**
 
-      - [Souveränes KI-Ökosystem](/angebote/souveraenes-ki-oekosystem/)
+      - [Souveränes KI-Ökosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)
 
-      - [Think Tank](/angebote/think-tank/)
+      - [Think Tank](https://wp-test.wirlernenonline.de/angebote/think-tank/)
 
-      - [Bildungs-API](/angebote/bildungs-api/)'
+      - [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)'
     en: 'These are the solutions that are particularly relevant for **Policy makers**.
 
       Take your time with one — and if something fits, I''ll take you straight
@@ -2062,17 +2086,18 @@ schritte:
       to the enquiry. 👇
 
 
-      **More about the content:** [Subject portals](/fachportale/) · [OER statistics](/bildungsinhalte/oer-statistik/)
-      · [Data sources](/bildungsinhalte/datenquellen/) · [What is OER?](/bildungsinhalte/oer/)
+      **More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) ·
+      [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/)
+      · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)
 
 
       **Particularly relevant for Policy makers:**
 
-      - [Sovereign AI ecosystem](/angebote/souveraenes-ki-oekosystem/)
+      - [Sovereign AI ecosystem](https://wp-test.wirlernenonline.de/angebote/souveraenes-ki-oekosystem/)
 
-      - [Think tank](/angebote/think-tank/)
+      - [Think tank](https://wp-test.wirlernenonline.de/angebote/think-tank/)
 
-      - [Education API](/angebote/bildungs-api/)'
+      - [Education API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)'
 - id: kontakt
   typ: ende
   text:
@@ -2085,7 +2110,8 @@ schritte:
       dich jederzeit, wenn noch etwas offen ist!
 
 
-      **Das brauchst du noch:** [Über WLO](/mitmachen/ueber-wlo/) · [FAQ](/mitmachen/faq/)'
+      **Das brauchst du noch:** [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/) ·
+      [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)'
     en: 'Almost there! 🎯 Here on the **get-involved page** you can send
 
       your enquiry or get in touch directly — everything that matters is
@@ -2095,7 +2121,8 @@ schritte:
       time if anything is still open!
 
 
-      **You might still need this:** [About WLO](/mitmachen/ueber-wlo/) · [FAQ](/mitmachen/faq/)'
+      **You might still need this:** [About WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/)
+      · [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)'
 tests:
 - name: Von der Startseite mit Chip bis zur Anfrage
   seite: /home/

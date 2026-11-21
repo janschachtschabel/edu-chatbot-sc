@@ -741,8 +741,16 @@ async def _postprocess_response_for_widget_modes(
         _ce_flag = getattr(env, "cards_enabled", None)
         _legacy_inline_mode = (_ce_flag is False) and (_ig_flag is False)
         _grouping_on = (_ig_flag is not False) and (not _legacy_inline_mode)
+        # Durchtest-Befund B-1 (2026-11-21): der feste Text eines Ablaufs (``ui.fester_text``,
+        # ``ablauf/zug_basis``) ist von der Redaktion geschrieben — seine Links gehören in den
+        # Text, wie bei der Tour (Freibrief ganz oben). Ausgelagert wird nur Modelltext: sonst
+        # fielen die Aufzählungszeilen mit Link weg (die Überschrift stand ohne Liste da), die
+        # Linkbox zeigte höchstens drei davon, und live sah die Blase anders aus als im Verlauf.
+        # Nur diese eine Stufe: Karten haben feste Antworten keine, und die Deckel der
+        # Schnellantworten gelten weiter (Steuer-Knöpfe überstehen sie ohnehin).
+        _fester_text = bool(getattr(getattr(resp, "ui", None), "fester_text", False))
 
-        if _grouping_on:
+        if _grouping_on and not _fester_text:
             _existing_links = [l.model_dump() if hasattr(l, "model_dump") else dict(l)
                                for l in (resp.web_links or [])]  # noqa: E741
             _final_txt, _new_links = _extract_web_links_from_text(txt, cards=cards_out)

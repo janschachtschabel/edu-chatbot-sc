@@ -281,6 +281,9 @@ def test_zweites_review_1_eine_url_die_ihre_ankunft_nie_erreicht_ist_ein_befund(
     assert pruefe(_ablauf({**_HIN, "ankunft": ["/mitmachen/*"]}, _ENDE)) == []
     https = {**_HIN, "url": "https://wirlernenonline.de/mitmachen/", "ankunft": ["/mitmachen/*"]}
     assert pruefe(_ablauf(https, _ENDE)) == []
+    # FS-1 (Plan 2026-11-20): volle Adressen je Schritt — verglichen wird ihr Pfad, auch hier
+    fremd = {**https, "ankunft": ["/anderswo*"]}
+    assert any("ankunft" in b.lower() for b in pruefe(_ablauf(fremd, _ENDE)))
 
 
 # ── AS-7c: Beispiel-Ablauf „Führung“ (F-8) ─────────────────────────────────────────────────────

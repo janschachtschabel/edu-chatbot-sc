@@ -23,6 +23,7 @@ from boerdi.services.ablauf import (
     auftrag_spaeter,
     auftrag_zug,
     freigabe_zug,
+    gliederung_loeschen,
     ki_schritt,
     seite_zug,
     wahl_zug,
@@ -176,6 +177,9 @@ async def antwort(ctx: TurnContext, session: AsyncSession, a: Ausloeser,
         return Antwort(await freigabe_zug.erneut(session, req, state, blocked_tools=gesperrt))
     if req.action == freigabe_zug.AKTION_ABBRECHEN:
         return Antwort(await freigabe_zug.abbrechen(session, req, state))
+    if req.action == freigabe_zug.AKTION_BEHALTEN:
+        # H-Review (Plan 2026-11-20, Befund 6): „In WLO behalten“ am wartenden Löschschritt
+        return Antwort(await freigabe_zug.behalten(session, req, state, blocked_tools=gesperrt))
     if req.action == auftrag_freigabe_zug.AKTION_FREIGEBEN:
         return Antwort(await auftrag_freigabe_zug.freigeben(session, req, state,
                                                            blocked_tools=gesperrt))
@@ -185,7 +189,12 @@ async def antwort(ctx: TurnContext, session: AsyncSession, a: Ausloeser,
     if req.action == plan_fortsetzen.AKTION:
         # Paket S4: gehörte der Plan zu einem Lauf, geht der weiter, wenn der Plan fertig ist
         vorher = (state.get("entities") or {}).get(plan_fortsetzen.KEY)
-        antwort_plan = await plan_fortsetzen.weiter(session, req, state, blocked_tools=gesperrt)
+        # Plan 2026-11-20, Paket H: auch die Fortsetzung löscht — nur mit der Bindung an den Lauf
+        # (H-Review, Befund 2: ohne sie wird nicht fortgesetzt, der Plan bleibt)
+        antwort_plan = await gliederung_loeschen.mit_erlaubnis(
+            session, req, state, vorher,
+            lambda: plan_fortsetzen.weiter(session, req, state, blocked_tools=gesperrt),
+            plan=True)
         return Antwort(await freigabe_zug.nach_plan(session, req, state, vorher, antwort_plan,
                                                     blocked_tools=gesperrt))
     if req.action == wahl_zug.AKTION:

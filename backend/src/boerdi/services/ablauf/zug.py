@@ -224,24 +224,32 @@ AUSSTIEG_ZUEGE = basis.AUSSTIEG_ZUEGE
 def text_ausloeser(nachricht: str | None, ohne: str | None = None) -> AblaufArea | None:
     """Der Ablauf, dessen Wendung in ``nachricht`` vorkommt (für den Preflight) — nur mit erfüllten
     Voraussetzungen: sonst bekäme eine anonyme Frage mit der Wendung nur „bitte anmelden“ und bliebe
-    unbeantwortet (Querschnitts-Review). Nie ``ohne`` (der eben abgelehnte, :func:`abgelehnt`)."""
+    unbeantwortet (Querschnitts-Review). Nie ``ohne`` (der eben abgelehnte, :func:`abgelehnt`).
+
+    Ausnahme (zweites F0/A-Review, Plan 2026-11-20, Befund 2): der Ablauf, der die eingebaute Tour
+    ersetzt (``ausloeser.ersetzt_tour``). Für seine Wendung tritt die Tour zurück
+    (``graph/nodes/tour``) — bliebe er nach einem Ausstieg ausgelassen, startete
+    :data:`AUSSTIEG_ZUEGE` Züge lang weder Tour noch Ablauf. Die getippte Bitte um die Führung ist
+    ausdrücklich wie der Druck auf den Tour-Chip (:func:`tour_chip`)."""
     ablauf = ausloeser.per_text(nachricht)
-    if ablauf is None or ablauf.id == ohne:
+    if ablauf is None:
         return None
+    if ablauf.id == ohne:
+        ersatz = ausloeser.ersetzt_tour()
+        if ersatz is None or ersatz.id != ablauf.id:
+            return None
     return ablauf if ausloeser.erfuellt(ablauf) else None
 
 
 def tour_chip(req: ChatRequest) -> AblaufArea | None:
-    """Plan 2026-11-20, G2c: der Tour-Chip der Begrüßung (``tour_action: start``), den die
-    eingebaute Tour nicht genommen hat (sie ist aus) — der aktive Ablauf mit dem Merkmal
-    ``tour_chip`` (Review G2, MINOR 7: nicht mehr über eine Wendung im Text des Chips), mit Knopf
-    und erfüllten Voraussetzungen. Ein Druck ist ausdrücklich — auch ein eben abgelehnter
-    startet."""
+    """Plan 2026-11-20, G2c: der Tour-Chip der Begrüßung (``tour_action: start``) — der aktive
+    Ablauf mit dem Merkmal ``tour_chip`` (Review G2, MINOR 7: nicht mehr über eine Wendung im Text
+    des Chips), mit Knopf und erfüllten Voraussetzungen (``ausloeser.ersetzt_tour``). Seit Paket A
+    (FS-3) hat er Vorrang: die eingebaute Tour lässt ihm den Chip, auch wenn sie an ist. Ein Druck
+    ist ausdrücklich — auch ein eben abgelehnter startet."""
     if req.action or (req.environment.tour_action or "").strip().lower() != "start":
         return None
-    ablauf = ausloeser.per_tour_chip()
-    return (ablauf if ablauf is not None and ausloeser.per_knopf(ablauf)
-            and ausloeser.erfuellt(ablauf) else None)
+    return ausloeser.ersetzt_tour()
 
 
 async def per_tour_chip(session: Any, req: ChatRequest, session_state: dict, ablauf: AblaufArea,

@@ -33,6 +33,29 @@ SCHRITT = {s.id: s for s in ABLAUF.schritte}
 GRUPPEN = [g["id"] for g in CFG["groups"]]
 
 
+def test_fs1_adressen_wie_die_tour_mit_base_host():
+    """FS-1 (Plan 2026-11-20, F0; Entscheid 20.11. abends): die Führung trägt volle Adressen wie die
+    eingebaute Tour — der Chip „Zur Startseite“ öffnete sonst ``/home/`` auf dem Host des Chatbots
+    (404) statt auf der Zielseite. Kein Basis-Feld: jede Adresse steht ganz am Schritt."""
+    import re
+
+    basis = yaml.safe_load((_BACKEND / "seeds" / "01-base" / "website-tour.yaml")
+                           .read_text(encoding="utf-8"))["website_tour"]["base_host"]
+    assert basis.startswith("https://") and CFG["base_host"] == basis
+    seiten = [s for s in ABLAUF.schritte if s.typ == "seite"]
+    assert seiten and all(s.url.startswith(basis + "/") for s in seiten)
+    assert SCHRITT["intro"].url == tour.render("intro", CFG)["quick_replies"][0].split("|")[2]
+    # … und kein Link in einem Text bleibt relativ (Umschau, Angebote, Mitmach-Seite)
+    texte = [t for s in ABLAUF.schritte
+             for feld in (s.text, s.text_erneut, s.kein_treffer, s.abweichung,
+                          s.umsehen.text if s.umsehen else None)
+             for t in (feld or {}).values()]
+    ziele = [z for t in texte for z in re.findall(r"\]\(([^)]+)\)", t)]
+    assert ziele and all(z.startswith(basis + "/") for z in ziele)
+    # die Ankunft bleibt am Pfad: die Seite meldet das Widget ohne Host
+    assert all(m.startswith("/") for s in seiten for m in s.ankunft)
+
+
 def test_der_seed_ist_der_frisch_erzeugte_stand():
     """Wer die Tour oder den Erzeuger ändert, muss das Skript laufen lassen."""
     assert ROH == erzeuger.erzeugen(CFG)
@@ -247,3 +270,79 @@ def test_rueckmeldung_20_11_getippte_fuehrung_startet_tour_und_ablauf(satz):
                                   "Wer hat die Führung im Projekt?"])
 def test_rueckmeldung_20_11_kein_fehlalarm(satz):
     assert not tour.ist_ausloeser(satz, CFG)
+
+
+# ── F0/A-Review (Plan 2026-11-20), Befund 8: der Host der Zielseite als Argument ───────────────
+# Der Werks-Seed trägt die Adressen der Testseite (``base_host`` der Tour). Für die Produktion
+# erzeugt ``--base-host`` dieselbe Führung mit dem Host der echten Seite.
+
+def test_befund_8_base_host_als_argument_ersetzt_den_host_der_tour():
+    prod = "https://wirlernenonline.de"
+    cfg = erzeuger.tour_config(prod)
+    assert cfg["base_host"] == prod and CFG["base_host"] != prod
+    ablauf = erzeuger.erzeugen(cfg)
+    gedruckt = yaml.safe_dump(ablauf, allow_unicode=True)
+    assert CFG["base_host"] not in gedruckt
+    seiten = [s for s in ablauf["schritte"] if s["typ"] == "seite"]
+    assert seiten and all(s["url"].startswith(prod + "/") for s in seiten)
+    # sonst dieselbe Führung: nur der Host unterscheidet sie vom Seed
+    assert yaml.safe_load(gedruckt.replace(prod, CFG["base_host"])) == ROH
+
+
+@pytest.mark.parametrize(("wert", "erwartet"), [
+    ("https://wirlernenonline.de", "https://wirlernenonline.de"),
+    ("https://WirLernenOnline.de/", "https://wirlernenonline.de"),      # Schrägstrich am Ende
+    ("https://wlo.example:8443", "https://wlo.example:8443"),
+    ("https://xn--mller-kva.example", "https://xn--mller-kva.example"),   # Umlaut als Punycode
+    ("https://[2001:db8::1]:8443", "https://[2001:db8::1]:8443"),
+])
+def test_befund_8_base_host_ist_eine_https_herkunft(wert, erwartet):
+    assert erzeuger.basis_host(wert) == erwartet
+
+
+@pytest.mark.parametrize("wert", [
+    "http://wirlernenonline.de", "wirlernenonline.de", "https://", "https://wlo.de/home/",
+    "https://wlo.de?x=1", "https://wlo.de#a", "https://nutzer:geheim@wlo.de", "https://wlo .de",
+    "https://wlo.de:keinport", "",
+])
+def test_befund_8_base_host_weist_anderes_ab(wert):
+    with pytest.raises(ValueError):
+        erzeuger.basis_host(wert)
+
+
+@pytest.mark.parametrize("wert", [
+    "https://host\\evil.de",          # Browser lesen den Rückstrich als Schrägstrich: Host ``host``
+    "https://host|x", "https://host:", "https://wlo.de:",
+    "https://wlo\u200b.de", "https://wlo.de\u200b", "https://\ufeffwlo.de",   # Zeichen ohne Breite
+    "https://\u212aiwi.de",              # Kelvin-Zeichen: sieht aus wie K, klein wird es zu k
+    "https://müller.de", "https://wlo_x.de", "https://-wlo.de", "https://wlo.de.", "https://[::1",
+])
+def test_zweites_review_5_base_host_nimmt_nur_host_zeichen(wert):
+    """Zweites F0/A-Review (Plan 2026-11-20), Befund 5: im Host-Teil nur Buchstaben, Ziffern, Punkt
+    und Bindestrich (oder eine IPv6-Adresse in eckigen Klammern), dazu höchstens ein Port aus
+    Ziffern. Alles andere stünde sonst in jeder Adresse der erzeugten Führung."""
+    with pytest.raises(ValueError):
+        erzeuger.basis_host(wert)
+
+
+def test_befund_8_das_skript_nennt_die_geschriebenen_hosts(tmp_path, monkeypatch, capsys):
+    ziel = tmp_path / "fuehrung.yaml"
+    monkeypatch.setattr(erzeuger, "ZIEL", ziel)
+
+    erzeuger.main(["--base-host", "https://wirlernenonline.de"])
+    aus = capsys.readouterr().out
+    assert "Hosts: wirlernenonline.de (" in aus and "wp-test" not in aus
+    assert "https://wirlernenonline.de/home/" in ziel.read_text(encoding="utf-8")
+
+    erzeuger.main([])                       # ohne Argument: der Host der Tour, wie der Seed
+    assert f"Hosts: {CFG['base_host'].removeprefix('https://')} (" in capsys.readouterr().out
+    assert yaml.safe_load(ziel.read_text(encoding="utf-8")) == ROH
+
+
+def test_befund_8_ein_ungueltiger_host_schreibt_nichts(tmp_path, monkeypatch, capsys):
+    ziel = tmp_path / "fuehrung.yaml"
+    monkeypatch.setattr(erzeuger, "ZIEL", ziel)
+    with pytest.raises(SystemExit) as fehler:
+        erzeuger.main(["--base-host", "http://wirlernenonline.de"])
+    assert fehler.value.code == 2 and not ziel.exists()
+    assert "https" in capsys.readouterr().err

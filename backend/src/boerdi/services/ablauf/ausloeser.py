@@ -30,7 +30,7 @@ from typing import Any, Final
 
 from boerdi.domain.config_models.ablauf import AblaufArea
 from boerdi.services.ablauf import startdaten
-from boerdi.services.ablauf.pruefung import VORAUSSETZUNGEN, modul_start, wendung
+from boerdi.services.ablauf.pruefung import KNOPF_ARTEN, VORAUSSETZUNGEN, modul_start, wendung
 from boerdi.services.arbeitsstand import teile_aus_antwort
 from boerdi.services.config_loader._store import area, cached_keys
 from boerdi.services.config_loader.upload import load_upload_config
@@ -248,7 +248,34 @@ def per_tour_chip() -> AblaufArea | None:
 
 def per_knopf(ablauf: AblaufArea) -> bool:
     """Review A2a (Vorbefund aus A1): die Liste der Auslöser gilt auch für den Knopf."""
-    return ablauf.aktiv and any(a.art in ("knopf", "agent", "seite") for a in ablauf.ausloeser)
+    return ablauf.aktiv and any(a.art in KNOPF_ARTEN for a in ablauf.ausloeser)
+
+
+def ersetzt_tour() -> AblaufArea | None:
+    """Paket A (FS-3, Plan 2026-11-20): der Ablauf, der die eingebaute Web-Tour ersetzt — der
+    aktive Ablauf mit ``tour_chip`` (:func:`per_tour_chip`), wenn er startbar ist: mit Knopf und
+    erfüllten Voraussetzungen. Solange es ihn gibt, tritt die Tour zurück (``graph/nodes/tour``):
+    der Tour-Chip startet ihn (``zug.tour_chip``), getippte Bitten gehen an seine Wendungen — eine
+    Phrase, die nur die Tour kennt, bleibt bei ihr (F0/A-Review, Befund 5). Sonst ``None`` — dann
+    gilt die eingebaute Tour wie bisher."""
+    ablauf = per_tour_chip()
+    return ablauf if ablauf is not None and per_knopf(ablauf) and erfuellt(ablauf) else None
+
+
+def tour_lage() -> tuple[str | None, str]:
+    """Review F/G (F6, F8), für die Liste im Studio: die Kennung des Ablaufs, den der Tour-Chip
+    startet (:func:`per_tour_chip`), und was er für die eingebaute Tour heißt — ``ersetzt`` (wie
+    :func:`ersetzt_tour` für eine nicht angemeldete Person: das Studio hat keine),
+    ``nur_angemeldet`` (seine Voraussetzungen erfüllt erst die Anmeldung; ohne sie gilt die Tour),
+    leer: er startet über den Chip nicht. ``(None, "")`` ohne einen solchen Ablauf."""
+    ablauf = per_tour_chip()
+    if ablauf is None:
+        return None, ""
+    if not per_knopf(ablauf):
+        return ablauf.id, ""
+    if fehlt(ablauf, person=False) is None:
+        return ablauf.id, "ersetzt"
+    return ablauf.id, "nur_angemeldet" if fehlt(ablauf, person=True) is None else ""
 
 
 def seiten_angebote() -> list[dict[str, Any]]:

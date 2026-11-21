@@ -358,3 +358,117 @@ def test_ein_speicherfehler_steht_als_warnung_im_log(monkeypatch, caplog):
     warnungen = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert len(warnungen) == 2  # Nutzer- und Antwortzeile
     assert all("Los geht" not in r.getMessage() for r in warnungen)
+
+
+# ── Paket A (FS-3, Plan 2026-11-20): ein startbarer Ablauf mit ``tour_chip`` ersetzt die Tour ──
+# Rückmeldung vom Staging: die Führung als Ablauf einzuschalten überschrieb die eingebaute Tour
+# nicht — sie nahm Chip und getippte Bitten weiter, solange sie unter „Tour & Lotse“ an war.
+# Entscheid: neue Starts gehen an den Ablauf; eine schon laufende Tour läuft zu Ende.
+
+_FUEHRUNG = {
+    "id": "fuehrung", "titel": {"de": "Führung"}, "aktiv": True, "tour_chip": True,
+    "ausloeser": [{"art": "knopf"}, {"art": "text", "wendungen": ["web-tour"]}],
+    "schritte": [{"id": "e", "typ": "ende", "text": {"de": "Fertig."}}],
+}
+
+
+def _mit_ablauf(monkeypatch, **mehr):
+    from boerdi.services.ablauf import ausloeser
+
+    monkeypatch.setattr(ausloeser, "_roh_liste", lambda: [{**_FUEHRUNG, **mehr}])
+
+
+def test_a_der_tour_chip_geht_an_den_ablauf_auch_wenn_die_tour_an_ist(monkeypatch):
+    upd, save = _patch(monkeypatch)
+    _mit_ablauf(monkeypatch)
+    out = _run(_ctx("start", message="Web-Tour starten", page="/home/"))
+
+    assert out.early_response is None          # der Vorlauf startet den Ablauf (``zug.tour_chip``)
+    assert upd.calls == [] and save.calls == []
+
+
+def test_a_eine_getippte_bitte_geht_an_den_ablauf(monkeypatch):
+    upd, save = _patch(monkeypatch)
+    _mit_ablauf(monkeypatch)
+    out = _run(_ctx(None, message="Starte bitte die Web-Tour", page="/home/"))
+
+    assert out.early_response is None          # der Vorlauf nimmt die Wendung des Ablaufs
+    assert upd.calls == [] and save.calls == []
+
+
+def test_a_eine_tour_phrase_ohne_wendung_des_ablaufs_bleibt_bei_der_tour(monkeypatch):
+    """F0/A-Review, Befund 5: die Phrasen der Tour und die Wendungen des Ablaufs sind beide im
+    Studio pflegbar und können auseinanderlaufen. Der Ablauf startet nur auf SEINE Wendungen —
+    trägt er die getippte Phrase nicht, träte die Tour zurück und nichts startete. Dann nimmt die
+    eingebaute Tour die Phrase wie bisher; eine Phrase, die beide tragen, geht an den Ablauf."""
+    upd, save = _patch(monkeypatch)
+    _mit_ablauf(monkeypatch)    # Wendung nur „web-tour“; die Tour kennt auch „zeig mir die seite“
+
+    nur_tour = _run(_ctx(None, message="Zeig mir die Seite", page="/home/"))
+    assert nur_tour.early_response.debug.pattern == "TOUR:group"
+
+    upd.calls.clear()
+    save.calls.clear()
+    beide = _run(_ctx(None, message="Starte bitte die Web-Tour", page="/home/"))
+    assert beide.early_response is None
+    assert upd.calls == [] and save.calls == []
+
+
+def test_a_der_chip_geht_an_den_ablauf_auch_ohne_passende_wendung(monkeypatch):
+    """Befund 5 ändert den Chip nicht: ``tour_action: start`` gehört dem Ablauf, gleich welcher
+    Text mitkommt."""
+    _patch(monkeypatch)
+    _mit_ablauf(monkeypatch)
+    out = _run(_ctx("start", message="Zeig mir die Seite", page="/home/"))
+
+    assert out.early_response is None
+
+
+@pytest.mark.parametrize("mehr", [
+    {"aktiv": False},                                             # Ablauf aus
+    {"tour_chip": None},                                          # ohne das Merkmal
+    {"ausloeser": [{"art": "text", "wendungen": ["web-tour"]}]},  # kein Knopf-Auslöser
+    {"voraussetzungen": ["anmeldung"]},                           # anonym nicht startbar
+    {"start": [{"name": "sammlung", "typ": "nodeid", "pflicht": True}]},   # braucht Startdaten
+], ids=["aus", "ohne_merkmal", "ohne_knopf", "anmeldung_fehlt", "pflichtfeld"])
+def test_a_ohne_startbaren_ablauf_gilt_die_tour_wie_bisher(monkeypatch, mehr):
+    _patch(monkeypatch)
+    _mit_ablauf(monkeypatch, **mehr)
+
+    chip = _run(_ctx("start", message="Web-Tour starten", page="/home/"))
+    getippt = _run(_ctx(None, message="Starte bitte die Web-Tour", page="/home/"))
+
+    assert chip.early_response.debug.pattern == "TOUR:group"
+    assert getippt.early_response.debug.pattern == "TOUR:group"
+
+
+def test_a_eine_laufende_tour_laeuft_zu_ende(monkeypatch):
+    """Lief die Tour schon, als der Ablauf eingeschaltet wurde: Tick, Gruppenantwort und eine
+    Bitte mitten in der Tour gehören weiter ihr — sie bricht nicht mitten im Weg ab."""
+    _patch(monkeypatch)
+    _mit_ablauf(monkeypatch)
+
+    tick = _run(_ctx("tick", message="[tour-tick]", page="/home/",
+                     tour_state={"active": True, "step": "intro", "group": ""}))
+    assert tick.early_response.tour == {"active": True, "step": "group", "group": ""}
+
+    gruppe = _run(_ctx(None, message="Lehrkräfte", page="/home/",
+                       tour_state={"active": True, "step": "group", "group": "", "misses": 0}))
+    assert gruppe.early_response.tour == {"active": True, "step": "group_page", "group": "lehrer"}
+
+    bitte = _run(_ctx(None, message="zeig mir die seite", page="/home/",
+                      tour_state={"active": True, "step": "group_page", "group": "lehrer"}))
+    assert bitte.early_response.debug.pattern == "TOUR:group_page"     # der Schritt erneut
+
+
+def test_a_der_chip_in_einer_laufenden_tour_beendet_sie_und_geht_an_den_ablauf(monkeypatch):
+    """Ein neuer Start gehört dem Ablauf — die alte Tour endet dabei, sonst liefen zwei Führungen
+    (ihr Tick beantwortete weiter jeden Seitenaufruf)."""
+    upd, save = _patch(monkeypatch)
+    _mit_ablauf(monkeypatch)
+    out = _run(_ctx("start", message="Web-Tour starten", page="/home/",
+                    tour_state={"active": True, "step": "group_page", "group": "lehrer"}))
+
+    assert out.early_response is None
+    assert [c["kwargs"]["tour_state"]["active"] for c in upd.calls] == [False]
+    assert save.calls == []

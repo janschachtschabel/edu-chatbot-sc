@@ -5,26 +5,34 @@ Tour-Chip der Begrüßung (``Web-Tour starten`` mit ``tour_action: start``), ein
 Chip, getippten Text und einen Seitenaufruf. Die Tour bekommt ihn als Tick, solange sie läuft;
 der Ablauf als Seiten-Ping, solange sein Stand es verlangt (``wartet_seite``, an der Frage einer
 Führung auch ``wartet_wahl``). Verglichen wird je Zug, was erscheint: Text, Chips (Beschriftung,
-Reihenfolge, Ziel) — oder dass der Zug an die KI geht. Die Tour läuft ohne ``base_host`` (wie der
-Erzeuger ``scripts/fuehrung_aus_tour.py``), ihre Links sind dann so relativ wie die des Ablaufs.
+Reihenfolge, Ziel) — oder dass der Zug an die KI geht. Die Tour läuft mit ihrem ``base_host``
+(wie der Erzeuger ``scripts/fuehrung_aus_tour.py``, FS-1, Entscheid 20.11. abends): Chips und Links
+tragen in beiden Maschinen dieselben vollen Adressen.
 
 Ändert jemand eine Seite (Tour-Seed, Erzeuger, Führungs-Seed oder Baukasten), fällt es hier auf.
+
+Durchtest-Befund B-1 (21.11.): derselbe Vergleich noch einmal an der HTTP-Grenze — nach dem Nachlauf
+fürs Widget (``services/widget_postprocess``) und ``antwort_fuer``. Dort verlor der feste Text des
+Ablaufs seine Links; die Vergleiche davor sahen es nicht.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
 
+from boerdi.api.publikum import antwort_fuer
 from boerdi.api.schemas import ChatRequest, ChatResponse, Environment, SafetyDecision
 from boerdi.graph import state as state_mod
 from boerdi.graph.nodes import preflight as preflight_mod
 from boerdi.graph.nodes import tour as tour_mod
 from boerdi.services import arbeitsstand
+from boerdi.services import widget_postprocess as nachlauf_mod
 from boerdi.services.ablauf import fortschritt, seite_zug
 from boerdi.services.rate_limits import RateVerdict
 from boerdi.services.safety.regex_gate import regex_gate
@@ -138,11 +146,13 @@ class _Tour:
     zustand: dict[str, Any] = field(default_factory=dict)
     letzte: ChatResponse | None = None
     frueher: list[str] = field(default_factory=list)
+    anfrage: ChatRequest | None = None      # die Anfrage des letzten Zuges (für die HTTP-Grenze)
 
     def zug(self, message: str, seite: str, aktion: str | None = None):
         ctx = state_mod.TurnContext(req=ChatRequest(
             session_id=_SID, message=message, environment=Environment(
                 tour_action=aktion, page=seite, locale="en-US" if self.sprache == "en" else "de")))
+        self.anfrage = ctx.req
         ctx.session_state = {"tour_state": dict(self.zustand)}
         gespeichert: list[dict[str, Any]] = []
 
@@ -151,6 +161,9 @@ class _Tour:
 
         with pytest.MonkeyPatch.context() as mp:
             mp.setattr(tour_mod, "update_session", speichern)
+            # Paket A (FS-3): im Betrieb ersetzt die aktive Führung die Tour. Hier läuft die Tour
+            # als Vergleichsmaschine — so, wie sie ohne den Ablauf liefe.
+            mp.setattr(tour_mod.ausloeser, "ersetzt_tour", lambda: None)
             antwort = asyncio.run(tour_mod.tour(ctx, object())).early_response
         if gespeichert:          # der Zustand, wie die Tour ihn festschreibt (mit ``misses``)
             self.zustand = gespeichert[-1]
@@ -177,12 +190,14 @@ class _Ablauf:
     zustand: dict[str, Any] = field(default_factory=lambda: {"entities": {}})
     letzte: ChatResponse | None = None
     frueher: list[str] = field(default_factory=list)
+    anfrage: ChatRequest | None = None      # die Anfrage des letzten Zuges (für die HTTP-Grenze)
 
     def _req(self, message: str, seite: str, **mehr) -> ChatRequest:
         env = {"page": seite, "locale": "en-US" if self.sprache == "en" else "de",
                **mehr.pop("env", {})}
-        return ChatRequest(session_id=_SID, message=message, environment=Environment(**env),
-                           **mehr)
+        self.anfrage = ChatRequest(session_id=_SID, message=message,
+                                   environment=Environment(**env), **mehr)
+        return self.anfrage
 
     def _preflight(self, req: ChatRequest):
         """Der echte Vorlauf-Knoten (Sicherheitsprüfung nur mit dem Regex-Gate, ohne Netz):
@@ -254,8 +269,9 @@ def _chip_der_tour(t: _Tour, wert: str) -> None:
     assert wert in (t.letzte.quick_replies if t.letzte else []), wert
 
 
-@pytest.mark.parametrize("name", sorted(WEGE))
-def test_jeder_zug_zeigt_dasselbe_wie_die_tour(maschinen, name):
+def _durchspielen(name: str, sicht: Callable[[Any, ChatResponse | None], Any]) -> None:
+    """Einen Weg in beiden Maschinen fahren; ``sicht(maschine, antwort)`` ist, was verglichen
+    wird."""
     sprache, start, eingaben = WEGE[name]
     t, a = _Tour(sprache), _Ablauf(sprache)
     zuege = [("start", start), *eingaben]
@@ -263,11 +279,73 @@ def test_jeder_zug_zeigt_dasselbe_wie_die_tour(maschinen, name):
     for nr, (art, wert) in enumerate(zuege):
         if art == "chip":
             _chip_der_tour(t, wert)
-        tour = _sichtbar(t.eingabe(art, wert, seite))
-        ablauf = _sichtbar(a.eingabe(art, wert, seite))
+        tour = sicht(t, t.eingabe(art, wert, seite))
+        ablauf = sicht(a, a.eingabe(art, wert, seite))
         assert ablauf == tour, f"{name}, Zug {nr} ({art} {wert!r})"
         if art in ("seite", "start"):
             seite = wert
+
+
+@pytest.mark.parametrize("name", sorted(WEGE))
+def test_jeder_zug_zeigt_dasselbe_wie_die_tour(maschinen, name):
+    _durchspielen(name, lambda _maschine, antwort: _sichtbar(antwort))
+
+
+# ── Durchtest-Befund B-1: dasselbe an der HTTP-Grenze ────────────────────────────────────────────
+
+def an_der_grenze(req: ChatRequest, antwort: ChatResponse, *,
+                  durchlaufen: bool = False) -> ChatResponse:
+    """Was ``POST /api/chat`` (``api/chat.chat``) und das Strom-``result`` aus der Antwort eines
+    Zuges machen: der Nachlauf fürs Widget, dann ``antwort_fuer``. Auf einer Kopie — die Maschinen
+    lesen ihre letzte Antwort weiter.
+
+    ``durchlaufen``: der Nachlauf fängt jeden Fehler und gibt dann seine Eingabe zurück — ein
+    Vergleich danach prüfte nichts. Eine Antwort ohne Freibrief muss als Kopie zurückkommen."""
+    kopie = antwort.model_copy(deep=True)
+    fertig = asyncio.run(nachlauf_mod._postprocess_response_for_widget_modes(req, kopie))
+    if durchlaufen:
+        assert fertig is not kopie, "der Nachlauf lief nicht durch (Fehler geschluckt?)"
+    return antwort_fuer(fertig, False)
+
+
+def grenz_sicht(antwort: ChatResponse) -> tuple[Any, ...]:
+    """Was das Widget von der fertigen Antwort bekommt: Text und Chips, dazu ausgelagerte Links,
+    Karten und abgeleitete Blöcke (Linkbox)."""
+    return (_sichtbar(antwort), [(link.title, link.url) for link in antwort.web_links],
+            len(antwort.cards), [b.modul for b in antwort.ui.ui_bloecke])
+
+
+@pytest.fixture
+def grenze(monkeypatch):
+    """Der Nachlauf mit dem Werksstand der Anzeige-Regeln (Zielzahl 2 der Schnellantworten) und
+    ohne Netz. Eine Rückfall-Suche fände hier etwas — Karten unter einem Text der Führung fielen
+    im Vergleich auf, und die Liste nennt die Nachricht dazu."""
+    gesucht: list[str] = []
+
+    async def suche(nachricht, *_a, **_k):
+        gesucht.append(nachricht)
+        return [{"node_id": "rueckfall", "node_type": "content", "title": "Treffer"}]
+
+    monkeypatch.setattr(nachlauf_mod, "_fallback_inline_search", suche)
+    monkeypatch.setattr(nachlauf_mod, "card_pipeline_v2_enabled", lambda: False)
+    monkeypatch.setattr("boerdi.services.config_loader.load_display_rules_config",
+                        lambda: {"quick_replies": {"max_count": 2}})
+    return gesucht
+
+
+@pytest.mark.parametrize("name", sorted(WEGE))
+def test_b1_jeder_zug_zeigt_auch_an_der_http_grenze_dasselbe_wie_die_tour(maschinen, grenze, name):
+    """Befund B-1: Text samt Links, Chips, ``web_links``, Karten und Blöcke — nach dem Nachlauf."""
+    def sicht(maschine: Any, antwort: ChatResponse | None) -> Any:
+        if antwort is None:
+            return KI
+        if antwort is _NICHTS:                  # kein Zug: nichts geht über die Grenze
+            return grenz_sicht(antwort)
+        return grenz_sicht(an_der_grenze(maschine.anfrage, antwort,
+                                         durchlaufen=isinstance(maschine, _Ablauf)))
+
+    _durchspielen(name, sicht)
+    assert grenze == [], f"{name}: Rückfall-Suche unter einem festen Text ({grenze})"
 
 
 # ── Review G2 (MAJOR 1/2): neben einem anderen wartenden Ablauf — die Tour kennt keinen ──────────

@@ -308,3 +308,53 @@ async def test_web_links_serialize_without_pydantic_warning(monkeypatch):
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         out.model_dump()
+
+
+# --- Durchtest-Befund B-1 (Plan 2026-11-20): feste Texte eines Ablaufs ------------------------
+
+_FESTER_TEXT = (
+    "Hier findest du die Angebote für Redaktionen. Mehr steht unter "
+    "[Fachportale](https://wp-test.wirlernenonline.de/fachportale/) und "
+    "[Was ist OER?](https://wp-test.wirlernenonline.de/oer/).\n\n"
+    "**Für Redaktionen besonders relevant:**\n"
+    "- [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)\n"
+    "- [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)\n"
+    "- [Themenseiten](https://wp-test.wirlernenonline.de/angebote/themenseiten/)\n"
+    "- [OER-Statistik](https://wp-test.wirlernenonline.de/oer-statistik/)"
+)
+
+
+async def test_b1_der_feste_text_eines_ablaufs_behaelt_seine_links(monkeypatch):
+    """Durchtest 21.11., Befund B-1: der Text eines Ablauf-Schritts ist von der Redaktion
+    geschrieben (``ui.fester_text``, ``ablauf/zug_basis``). Der Nachlauf behandelte ihn wie
+    Modelltext: Aufzählungszeilen mit Link fielen weg (die Überschrift stand ohne Liste da), die
+    Links wanderten nach ``web_links`` (höchstens 5) und in eine abgeleitete Linkbox (zeigt 3).
+    Die eingebaute Tour ist davon ausgenommen (``resp.tour``) — der Ablauf zeigt dasselbe."""
+    from boerdi.api.publikum import antwort_fuer
+    from boerdi.api.schemas_ui import UiInfo
+
+    _no_v2(monkeypatch)
+    chips = ["__fuehrung__|Zur Startseite|https://wp-test.wirlernenonline.de/home/"]
+    resp = ChatResponse(session_id="s1", content=_FESTER_TEXT, quick_replies=chips,
+                        ui=UiInfo(fester_text=True))
+    out = antwort_fuer(await _postprocess_response_for_widget_modes(_req("Web-Tour starten"), resp),
+                       False)
+    assert out.content == _FESTER_TEXT
+    assert out.web_links == []
+    assert [b.modul for b in out.ui.ui_bloecke] == []
+    assert out.quick_replies == chips and out.ui.fester_text is True
+
+
+async def test_b1_gegenprobe_modelltext_wird_weiter_ausgelagert(monkeypatch):
+    """Die Ausnahme gilt nur dem festen Text: derselbe Text als Antwort des Modells verliert
+    seine Link-Zeilen wie bisher an ``web_links`` und die Linkbox."""
+    from boerdi.api.publikum import antwort_fuer
+
+    _no_v2(monkeypatch)
+    out = antwort_fuer(await _postprocess_response_for_widget_modes(
+        _req("Was bietet WLO für Redaktionen?"), _resp(content=_FESTER_TEXT)), False)
+    assert out.content.endswith("**Für Redaktionen besonders relevant:**")
+    assert "](" not in out.content
+    assert len(out.web_links) == 5                         # ``max_links`` der Auslagerung
+    assert [b.modul for b in out.ui.ui_bloecke] == ["ui_linkbox"]
+
