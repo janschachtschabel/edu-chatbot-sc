@@ -45,6 +45,16 @@ SCHREIBENDE_FLOWS: Final = frozenset({METADATEN_FLOW})
 MAX_FLOWS: Final = 50
 
 
+#: Eine Flow-Kennung der Freigabe — dieselbe Form für die Liste und für ihre Kennzeichnung.
+_Form = Annotated[str, Field(pattern=FLOW_FORM, max_length=201), AfterValidator(_flow)]
+#: Vorschläge der Freigabe: was die b-api meldet (``kestra_flows``).
+_FlowKennung = Annotated[_Form, Catalog("kestra_flows")]
+#: Review F/G (G4) — Vorschläge der Kennzeichnung: die wirksam freigegebenen Flows
+#: (``ablauf_flows``, der Katalog des Auftragsschritts), denn nur die lassen sich kennzeichnen.
+#: Offen, nicht fest: ein Flow, der im selben Speichern erst freigegeben wird, lässt sich tippen.
+_Schreibender = Annotated[_Form, Catalog("ablauf_flows")]
+
+
 class KestraFlowsSettings(AreaModel):
     """Die freigegebenen Flows — leer: es gelten die der Server-Umgebung (``B_API_JOBS_FLOWS``)."""
 
@@ -53,11 +63,20 @@ class KestraFlowsSettings(AreaModel):
     #: auf die Umgebung zurück).
     an: bool = True
 
-    flows: list[Annotated[str, Catalog("kestra_flows"),
-                          Field(pattern=FLOW_FORM, max_length=201), AfterValidator(_flow)]] = Field(
-        default_factory=list, max_length=MAX_FLOWS)
+    flows: list[_FlowKennung] = Field(default_factory=list, max_length=MAX_FLOWS)
 
-    @field_validator("flows", mode="before")
+    #: Paket G (Plan 2026-11-20, FS-6): die freigegebenen Flows, die ins Repository schreiben —
+    #: zusätzlich zu :data:`SCHREIBENDE_FLOWS` (die Code-Liste bleibt Mindestmenge;
+    #: ``client.schreibende_flows``). Eine zweite Liste statt Einträgen ``{flow, repo_schreibt}``:
+    #: ``flows`` behält seine Form (Bestand, Seeds, Wächter, Kataloge lesen Zeichenketten), und
+    #: ein Bestand ohne das Feld bleibt gültig.
+    #: Review F/G (G2): das Modell prüft nur die Form. Dass ein gekennzeichneter Flow freigegeben
+    #: ist — in ``flows``, bei leerer Liste in der Freigabe der Umgebung (``B_API_JOBS_FLOWS``,
+    #: sonst die Werksvorgabe) —, prüft das Speichern (``config_guards``): die Umgebung kennt das
+    #: Modell nicht, und eine Anlage ohne Studio-Liste könnte sonst keinen Flow kennzeichnen.
+    schreibende_flows: list[_Schreibender] = Field(default_factory=list, max_length=MAX_FLOWS)
+
+    @field_validator("flows", "schreibende_flows", mode="before")
     @classmethod
     def _ohne_doppelte(cls, wert: object) -> object:
         """Leerraum am Rand und Doppelte fallen weg — die Reihenfolge der Redaktion bleibt."""

@@ -107,10 +107,12 @@ def _assert_area_document_safe(key: str, data: object, lang: Locale, *,
         _assert_ablauf_ausfuehrbar(data, lang)
     if key == _KESTRA_AREA and isinstance(data, dict):
         _assert_flows_in_obergrenze(data, lang)
+        _assert_kennzeichnung_ist_freigegeben(data, lang)
         # Review TW-6, Befund 5: nur beim Speichern dieses einen Bereichs — ein Satz Bereiche
         # (Werksabgleich, Wiederherstellen) ändert die Abläufe womöglich mit
         if einzeln:
             _assert_aktive_ablaeufe_behalten_ihre_flows(data, lang)
+            _assert_schreibende_flows_tragen_den_vermerk(data, lang)
 
 
 #: Paket KF: die Freigabe der Kestra-Flows (``01-base/kestra-flows``).
@@ -133,6 +135,34 @@ def _assert_flows_in_obergrenze(data: dict, lang: Locale) -> None:
     if draussen:
         raise HTTPException(400, msg(lang, "kestra.ausserhalb", value=", ".join(draussen)[:300],
                                      erlaubt=", ".join(sorted(obergrenze))[:300]))
+
+
+def _assert_kennzeichnung_ist_freigegeben(data: dict, lang: Locale) -> None:
+    """Paket G, Review F/G (G2, G4): als „schreibt ins Repository“ lässt sich nur ein freigegebener
+    Flow kennzeichnen — eine Kennzeichnung ohne Freigabe wirkte auf nichts und bliebe stehen, bis
+    der Flow aus anderem Grund freigegeben wird. Freigegeben heißt: in ``flows``; ist die Liste
+    leer, in der Freigabe der Umgebung (``B_API_JOBS_FLOWS``, sonst die Werksvorgabe) — eine
+    Anlage, die nur dort freigibt, könnte sonst keinen Flow kennzeichnen.
+
+    Hier und nicht im Modell: die Umgebung kennt das Modell nicht. Die Regel hängt nur am Dokument
+    und an der Umgebung, gilt also auch für einen Satz Bereiche. Die Antwort ist ein Einwand am
+    Feld (422 wie ein Modellfehler), in der Sprache des Studios."""
+    from boerdi.domain.config_models.kestra_flows import KestraFlowsArea
+    from boerdi.services.auftraege import client
+
+    try:
+        kestra = KestraFlowsArea.model_validate(data).kestra
+    except ValidationError:
+        return   # die Modellprüfung meldet das
+    frei = frozenset(kestra.flows) or client.obergrenze() or client.WERKSVORGABE
+    fremd = [f for f in kestra.schreibende_flows if f not in frei]
+    if fremd:
+        # ein Einwand in der Form der Modellfehler (``modell_fehler``): Bereich, Stelle, Art, Satz
+        einwand = {
+            "area": _KESTRA_AREA, "loc": ["kestra", "schreibende_flows"], "type": "value_error",
+            "msg": msg(lang, "kestra.kennzeichnung_ohne_freigabe", value=", ".join(fremd)[:300],
+                       erlaubt=", ".join(sorted(frei))[:300])}
+        raise HTTPException(422, [einwand])
 
 
 def _assert_aktive_ablaeufe_behalten_ihre_flows(data: dict, lang: Locale) -> None:
@@ -164,6 +194,26 @@ def _assert_aktive_ablaeufe_behalten_ihre_flows(data: dict, lang: Locale) -> Non
                         if s.typ == "auftrag" and s.flow in entzogen and not s.bei_fehler})
     if betroffen:
         raise HTTPException(400, msg(lang, "kestra.genutzt", value=", ".join(betroffen)[:400]))
+
+
+def _assert_schreibende_flows_tragen_den_vermerk(data: dict, lang: Locale) -> None:
+    """Paket G (Plan 2026-11-20): wer einen Flow als „schreibt ins Repository“ kennzeichnet, den
+    ein **eingeschalteter** Ablauf ohne den Vermerk ``repo_schreibt`` startet, bekäme eine
+    Kennzeichnung ohne Wirkung — der Ablauf liefe weiter den Direktweg ohne Rückfrage, bis ihn
+    jemand öffnet und prüft. Also beim Speichern abweisen und die Abläufe nennen."""
+    from boerdi.domain.config_models.kestra_flows import KestraFlowsArea
+    from boerdi.services.ablauf import ausloeser
+
+    try:
+        neu = frozenset(KestraFlowsArea.model_validate(data).kestra.schreibende_flows)
+    except ValidationError:
+        return   # die Modellprüfung meldet das
+    betroffen = sorted({f"{a.id} ({s.flow})" for a in ausloeser.katalog() if a.aktiv
+                        for s in a.schritte
+                        if s.typ == "auftrag" and s.flow in neu and not s.repo_schreibt})
+    if betroffen:
+        raise HTTPException(400, msg(lang, "kestra.ohne_vermerk",
+                                     value=", ".join(betroffen)[:400]))
 
 
 def _assert_ablauf_ausfuehrbar(data: dict, lang: Locale) -> None:

@@ -35,3 +35,21 @@ def load_kestra_flows() -> list[str] | None:
         return []
     gueltig = (f.strip() for f in liste if isinstance(f, str) and ist_flow(f.strip()))
     return list(dict.fromkeys(gueltig))
+
+
+def load_schreibende_flows() -> frozenset[str]:
+    """Paket G (Plan 2026-11-20): die im Studio als „schreibt ins Repository“ gekennzeichneten
+    Flows (``kestra.schreibende_flows``). Ein Bestand am Validator vorbei behält seine gültigen
+    Kennzeichnungen: sie schützen — ohne sie ginge ein schreibender Flow den Direktweg ohne
+    Rückfrage (``pruefung``, Befund ``auftrag_repo_schreibt``)."""
+    roh = area(BEREICH)
+    try:
+        return frozenset(KestraFlowsArea.model_validate(roh).kestra.schreibende_flows)
+    except Exception:
+        logger.warning("kestra-flows: %s ist unlesbar — nur gültige Kennzeichnungen gelten",
+                       BEREICH, exc_info=True)
+    kestra = roh.get("kestra") if isinstance(roh, dict) else None
+    liste = kestra.get("schreibende_flows") if isinstance(kestra, dict) else None
+    if not isinstance(liste, list):
+        return frozenset()
+    return frozenset(f.strip() for f in liste if isinstance(f, str) and ist_flow(f.strip()))
