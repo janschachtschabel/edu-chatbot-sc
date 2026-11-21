@@ -113,7 +113,8 @@ jobs:
           { echo "sha=$HEAD_SHA"; echo "name=$HEAD_BRANCH"; } >> "$GITHUB_OUTPUT"
           if [ "$HEAD_BRANCH" = main ]; then
             echo "art=main" >> "$GITHUB_OUTPUT"
-          elif ziel=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$HEAD_BRANCH" \n                        --jq '.object.type + " " + .object.sha' 2>/dev/null); then
+          elif ziel=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$HEAD_BRANCH" \
+                        --jq '.object.type + " " + .object.sha' 2>/dev/null); then
             # Ein annotierter Tag zeigt auf ein Tag-Objekt, erst das auf den Commit.
             read -r typ obj <<< "$ziel"
             if [ "$typ" = tag ]; then
