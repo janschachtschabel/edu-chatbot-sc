@@ -46,6 +46,23 @@ def client(monkeypatch):
     get_settings.cache_clear()
 
 
+@pytest.fixture(autouse=True)
+def _schnellantworten_merken_gelingt(monkeypatch):
+    """Drittes Bestätigungs-Review (Plan 2026-11-20 §25, Befund 2c): das Merken der
+    Schnellantworten ist eine weitere Datenbank-Kante des Endpunkts. Mit der Sentinel-Sitzung
+    dieser Datei fiele es aus — und der Endpunkt nähme dann die Text-Chips (auch „Nochmal
+    versuchen“ der Fehlerblase) aus der Antwort. Hier gelingt es gegen eine leere Sitzung; den
+    Ausfall prüft ``tests/test_bestaetigung_runde3.py``."""
+    async def _frisch(*_a, **_k):
+        return {}
+
+    async def _speichern(*_a, **_k):
+        return None
+
+    monkeypatch.setattr(chat_api.schnellantwort_merker, "sitzung_entities_frisch", _frisch)
+    monkeypatch.setattr(chat_api.schnellantwort_merker, "update_session", _speichern)
+
+
 class _FakeGraph:
     """Stand-in compiled graph: ``ainvoke`` returns a preset state dict or raises."""
 

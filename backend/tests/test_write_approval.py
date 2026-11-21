@@ -40,6 +40,7 @@ from boerdi.services import zustimmung_pruefen as _zp
 from boerdi.services.llm_parallel import LlmAusgelastet
 from boerdi.services.write_approval import discard_stale_approval, redeem_write_approval
 from tests._boxen import boxen
+from tests._chip import bestaetigungs_chip, chip_teile
 
 # Die echte Prüfung — ``conftest`` ersetzt sie für alle Tests (kein Netz).
 _ECHTES_URTEIL = _zp._llm_urteil
@@ -705,7 +706,9 @@ class TestUnklareZustimmung:
         assert mcp.calls == []  # unklar schreibt NIE
         assert antwort.content.startswith(bot_text("de", "error.llmBusy"))
         assert bot_text("de", "write.consentUnclear") in antwort.content
-        assert antwort.quick_replies == [bot_text("de", "action.write.confirmChip")]
+        # S1: der Chip trägt die Kennung genau dieser Abnahme
+        assert antwort.quick_replies == [
+            bestaetigungs_chip(zustand["entities"]["_pending_write"])]
         # Review 19-5 (2): die Vorschau steht wieder darunter — der Chip meint genau sie.
         assert [d.kind for d in boxen(antwort)] == ["schreib_vorschau"]
         assert _VORSCHAU in boxen(antwort)[0].content
@@ -721,12 +724,14 @@ class TestUnklareZustimmung:
         _echtes_urteil(TimeoutError())
         zustand = _mit_vorschau(_zustand())
         await discard_stale_approval(_SESSION, _req("ja, rein damit"), zustand)
-        await redeem_write_approval(_SESSION, _req("ja, rein damit"), zustand)
-        # Folgezug: der Chip ist ein Listenwort — kein Modell nötig.
+        antwort = await redeem_write_approval(_SESSION, _req("ja, rein damit"), zustand)
+        # Folgezug: der Chip trägt die Kennung der Abnahme (S1) — kein Modell nötig.
         folge = {"persona_id": "P-AND", "entities": dict(zustand["entities"])}
-        chip = bot_text("de", "action.write.confirmChip")
-        assert await discard_stale_approval(_SESSION, _req(chip), folge) is False
-        assert await redeem_write_approval(_SESSION, _req(chip), folge) is not None
+        label, aktion, params = chip_teile(antwort.quick_replies[0])
+        klick = ChatRequest(session_id="bb-1", message=label, action=aktion,
+                            action_params=params, environment=Environment(locale="de"))
+        assert await discard_stale_approval(_SESSION, klick, folge) is False
+        assert await redeem_write_approval(_SESSION, klick, folge) is not None
         assert mcp.calls[0][0][0] == _WERKZEUG
 
     @pytest.mark.asyncio

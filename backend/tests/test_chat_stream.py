@@ -57,6 +57,23 @@ def _fester_handschlag(monkeypatch):
     monkeypatch.setattr(chat_api, "handschlag", _fest)
 
 
+@pytest.fixture(autouse=True)
+def _schnellantworten_merken_gelingt(monkeypatch):
+    """Drittes Bestätigungs-Review (Plan 2026-11-20 §25, Befund 2c): das Merken der
+    Schnellantworten ist eine weitere Datenbank-Kante des Endpunkts. Mit der Sentinel-Sitzung
+    dieser Datei fiele es aus — und der Endpunkt nähme dann die Text-Chips (auch „Nochmal
+    versuchen“ der Fehlerblase) aus der Antwort. Hier gelingt es gegen eine leere Sitzung; den
+    Ausfall prüft ``tests/test_bestaetigung_runde3.py``."""
+    async def _frisch(*_a, **_k):
+        return {}
+
+    async def _speichern(*_a, **_k):
+        return None
+
+    monkeypatch.setattr(chat_api.schnellantwort_merker, "sitzung_entities_frisch", _frisch)
+    monkeypatch.setattr(chat_api.schnellantwort_merker, "update_session", _speichern)
+
+
 def _fabrik(log: list | None = None):
     """Stand-in for ``app.state.session_factory`` (Review A-1): the stream turn
     opens its OWN session — the request-scoped one closes when the response ends,

@@ -92,6 +92,7 @@ from boerdi.api.schemas_mcp_curation import (
     MetadataSuggestArgs,
     MetadataSuggestion,
     NodeOnlyArgs,
+    OwnContentDeleteArgs,
     SuggestionDecideArgs,
     SuggestionsListArgs,
     TopicPageSetArgs,
@@ -113,7 +114,7 @@ __all__ = [
     "CompendiumUpdateArgs", "ConfigFile", "ContentCreateArgs", "ContentSubmitArgs",
     "ContentUpdateArgs", "ContentsUpdateArgs", "FulltextAttachArgs", "FulltextsAttachArgs",
     "ContextSnapshot", "DebugInfo", "Environment", "MAX_RESULT_SCHEMA_CHARS",
-    "MetadataSuggestArgs", "MetadataSuggestion", "NodeOnlyArgs",
+    "MetadataSuggestArgs", "MetadataSuggestion", "NodeOnlyArgs", "OwnContentDeleteArgs",
     "SuggestionDecideArgs", "SuggestionsListArgs", "TopicPageSetArgs",
     "HealthCheckArgs", "InlineDocument", "LookupVocabularyArgs", "MemoryEntry",
     "CollectionOverviewArgs", "ContentCountArgs", "FindByUrlArgs", "NodeBreadcrumbArgs",
@@ -307,6 +308,16 @@ class Environment(BaseModel):
     # None / "" → kein Kontext-Signal (normaler Turn). Der Dispatcher greift NUR
     # bei "context_open"; getippte Rückfragen laufen weiter den Normalfluss.
     page_event: str | None = None
+    # S1-Review (Plan 2026-11-20, Befund 5): wie die Nachricht entstand. ``"chip"`` = die Person
+    # hat eine Schnellantwort angeklickt; ihr Text ist dann NIE eine Zustimmung zu einer offenen
+    # Schreib-Vorschau (``services/write_approval.nicht_getippt``) — bestätigen können nur der
+    # Chip unter der Vorschau (Aktion mit ihrer Kennung) und getippter Text. ``None`` heißt
+    # getippt oder gesprochen. Ein Merkmal, kein Recht: es nimmt nur etwas weg.
+    # Abschluss-Review (2026-11-21), berichtigt: „Gastseite, älteres Widget, fremder Client
+    # zählen wie getippt“ gilt nicht mehr — Text der Gastseite (``from_host``) und Züge mit
+    # ``tour_action``/``page_event`` stimmen nie zu, und ohne das Merkmal erkennt der Server den
+    # Text einer eben gezeigten Schnellantwort selbst (``services/schnellantwort_merker``).
+    eingabe: str | None = Field(default=None, max_length=16)
     # Review U1-d1, Befund 8 (Plan §3.4): die UI-Module, die dieses Widget zeigen kann (Namen aus
     # seinem Register). Die Agent-Schleife bietet ein Modul-Werkzeug nur an, wenn es hier steht;
     # ``None`` (Widget von vor U1, Gastanwendung, Studio-Probelauf) heißt: keins.
@@ -339,8 +350,10 @@ class ChatRequest(BaseModel):
     # Paket U1-d1: Antwort auf einen abfragenden UI-Block (``ui_entscheidung``). ``message`` trägt
     # dazu die lesbare Fassung. Geprüft in ``graph/nodes/setup``; ungültig → verworfen.
     ui_antwort: UiAntwort | None = None
-    # Paket RB-3: der Zug kam von der Gastseite (``startTask``/``startAblauf``) — nur Anzeige, kein
-    # Recht: das Widget zeigt die Blase auch nach dem Neuladen als „Auftrag der Seite“.
+    # Paket RB-3: der Zug kam von der Gastseite (``startTask``/``startAblauf``) — kein Recht: das
+    # Widget zeigt die Blase auch nach dem Neuladen als „Auftrag der Seite“. Abschluss-Review S1
+    # (B-1, 2026-11-21): es nimmt dem Zug zudem etwas weg — sein Text ist nie eine Zustimmung zu
+    # einer offenen Schreib-Vorschau (``services/write_approval.nicht_getippt``).
     from_host: bool = False
     # Paket AS-8a: aus der Studio-Vorschau (Attribut ``probe``) — gilt nur mit Studio-Cookie
     # (``api/probe_anfrage``); dann Trockenlauf: nichts wird geschrieben, kein Auftrag startet.

@@ -111,7 +111,7 @@ from boerdi.services.tool_loop_module import (
     nimm_module_an,
     offene_frage,
 )
-from boerdi.services.zustimmung_pruefen import zugestimmt
+from boerdi.services.zustimmung_pruefen import MERKER as ZUSTIMMUNG_MERKER
 from boerdi.ui_module.antwort import NACH_DER_FRAGE
 from boerdi.ui_module.datenquelle import ANTWORT_UMGELENKT, ANTWORT_VERWORFEN
 from boerdi.ui_module.werkzeuge import ist_abfragendes_modul, ist_modul_werkzeug
@@ -265,15 +265,9 @@ async def _run_tool_loop(
     _direkt_angeboten = angebotene_namen(active_tools)
     _ablauf_abgewiesen: set[str] = set()
     # S4 (2026-08-14): Die Zustimmung steht in der Nachricht des Menschen, nicht
-    # in den Argumenten des Modells — siehe ``domain/write_confirm``. Die letzte
-    # Nachricht mit ``role: "user"`` IST die dieses Zugs: ``_assemble_messages``
-    # haengt sie zuletzt an, und der Loop ergaenzt darunter nur noch
-    # ``assistant``/``tool``. Einmal gelesen, bevor der Loop laeuft.
-    _nutzernachricht = next(
-        (str(m.get("content") or "")
-         for m in reversed(messages) if m.get("role") == "user"),
-        "",
-    )
+    # in den Argumenten des Modells — siehe ``domain/write_confirm``. Über sie
+    # urteilt ``setup`` einmal je Zug (``write_approval.discard_stale_approval``);
+    # hier zählt nur dieses gespeicherte Urteil (Bestätigungs-Review, Befund 4).
 
     for iteration in range(max_iterations):  # noqa: B007 — verbatim ALT (unused index)
         tool_choice: Any = None
@@ -896,10 +890,17 @@ async def _run_tool_loop(
                     # gemerkt wurde (zu grosse Argumente).
                     # Paket M5 (Re-Review, Befund 1): einen Plan löst nur der Vorlauf ein — er
                     # kennt das Fortsetzen; hier bleibt sein Aufruf eine Vorschau.
-                    _selbst = not is_plan(tool_name)
+                    # S1-Review (Plan 2026-11-20): auch der Fingerabdruck-Weg nur nach einem Ja.
+                    # Im Graphen verwirft ``setup`` den Vorgang vorher; hier gilt es jedem Weg.
+                    # Bestätigungs-Review (Befund 4): dieser Leser FÜHRT AUS — er verlangt das
+                    # gespeicherte Ja-Urteil des Zugs (``setup``). Ohne Urteil nahm er bis hier
+                    # die Erlaubnisliste über die Nachricht, ohne zu wissen, woher sie kam
+                    # (Schnellantwort, Gastseite, Tour — ``write_approval.nicht_getippt``).
+                    _selbst = not is_plan(tool_name) and session_state.get(
+                        ZUSTIMMUNG_MERKER) is True
                     _abgenommen = (
                         confirmed_args(_pending_at_turn_start, tool_name, now=_jetzt)
-                        if _selbst and zugestimmt(session_state, _nutzernachricht) else None
+                        if _selbst else None
                     )
                     _confirm = None if (_abgenommen or not _selbst) else token_for(
                         _pending_at_turn_start, tool_name, tool_args, now=_jetzt)

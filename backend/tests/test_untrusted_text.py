@@ -252,6 +252,8 @@ _STRUKTURIERT_GEPARST = {
             "wlo_submit_contents", "wlo_remove_from_collections", "wlo_delete_collections",
             "wlo_move_collection", "wlo_order_collection", "wlo_list_collection_proposals",
             "wlo_decide_collection_proposal",
+            # Paket H: nur im Ablauf — die Vorschau steht in der Freigabe-Box, kein Modell liest sie
+            "wlo_delete_own_content",
         ],
         "Aenderungs-Vorschau: Feld-Diff, je Wert geflacht und gekappt (600/120)",
     ),

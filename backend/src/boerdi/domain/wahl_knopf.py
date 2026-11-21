@@ -83,6 +83,12 @@ def ist_wahl_knopf(qr: Any) -> bool:
 _STEUER_AKTIONEN: Final = frozenset({
     "ablauf_auftrag_pruefen", "ablauf_auftrag_abbrechen", "ablauf_auftrag_spaeter",
     "ablauf_freigabe_erneut",
+    # H-Review (Plan 2026-11-20, Befund 6): „In WLO behalten“ — die Absage am Löschschritt
+    "ablauf_freigabe_behalten",
+    # Drittes Bestätigungs-Review (Plan 2026-11-20, §25): der an die Vorschau gebundene
+    # Bestätigungs-Chip (``abnahme_chip.AKTION``) — am Löschschritt und nach „bitte den Knopf“
+    # bestätigt nur er; der Werks-Deckel 2 strich ihn neben zwei Steuer-Knöpfen
+    "abnahme_bestaetigen",
     "ablauf_freigabe_abbrechen", "vorgang_neu", "plan_weiter", _WEITER_AKTION})
 
 

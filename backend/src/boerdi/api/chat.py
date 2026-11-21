@@ -45,7 +45,7 @@ from boerdi.i18n import bot_text, msg, resolve_locale
 from boerdi.obs import metrics
 from boerdi.obs.log_inhalt import kennung
 from boerdi.obs.progress import TurnProgress
-from boerdi.services import arbeitsstand, betriebsschalter, prompt_ablage
+from boerdi.services import arbeitsstand, betriebsschalter, prompt_ablage, schnellantwort_merker
 from boerdi.services.ablauf import auftrag_zug, fortschritt
 from boerdi.services.db_sessions import save_message, sitzung_entities
 from boerdi.services.engine_choice import ENGINE_HEADER, choose_engine
@@ -105,6 +105,26 @@ async def _record_usage(session: AsyncSession, session_id: str, state: dict) -> 
         logger.warning("usage: Verbrauch dieses Zuges nicht erfasst", exc_info=True)
 
 
+async def _schnellantworten_merken(session: AsyncSession, session_id: str, zustand: dict) -> None:
+    """Die Text-Chips der Antwort dieses Zuges merken (``services/schnellantwort_merker``) — hier,
+    wo jeder Zug vorbeikommt (Abschluss-Review S1, B-4), auch die Fehlerblase.
+
+    Drittes Bestätigungs-Review (Befund 2c): ließen sie sich NICHT merken (Sperrfrist,
+    Datenbankfehler), gehen sie auch nicht hinaus — ein ungemerkter Text-Chip zählte aus einem
+    Widget ohne Klick-Merkmal wie getippt und könnte eine offene Schreib-Vorschau bestätigen.
+    Aktions-Chips und Steuer-Knöpfe bleiben. Wirft nie."""
+    if await schnellantwort_merker.festhalten(session, session_id, zustand):
+        return
+    antwort = zustand.get("early_response") or zustand.get("response")
+    vorher = list(getattr(antwort, "quick_replies", None) or [])
+    if not vorher:
+        return
+    antwort.quick_replies = schnellantwort_merker.ohne_text_chips(vorher)
+    # nur Zahlen, kein Inhalt
+    logger.warning("Schnellantworten nicht gemerkt — %d von %d Text-Chips nicht ausgeliefert",
+                   len(vorher) - len(antwort.quick_replies), len(vorher))
+
+
 @public_router.post("/api/chat", response_model=ChatResponse)
 @zug_rate_limit
 async def chat(
@@ -138,6 +158,9 @@ async def chat(
                 result = await run_turn(graph, turn_kontext(req, probe_recht,
                                                             vorschau=vorschau))
                 await _record_usage(session, req.session_id, result)
+                # Abschluss-Review S1 (B-4): welche Text-Chips diese Antwort zeigt — hier, wo
+                # jeder Zug vorbeikommt (auch jeder frühe Ausgang)
+                await _schnellantworten_merken(session, req.session_id, result)
                 resp = _anmeldestand(result.get("early_response") or result.get("response"),
                                      req, result)
                 return antwort_fuer(await _postprocess_response_for_widget_modes(req, resp),
@@ -279,6 +302,15 @@ async def _fehlerblase(
     except Exception as stand_fehler:  # noqa: BLE001 — die Blase geht in jedem Fall hinaus
         # DEBUG: nach einem Fehler ist die Datenbank oft gerade der Grund — kein zweiter Alarm
         logger.debug("Ablauf-Stand an der Fehlerblase fehlt (%s)", type(stand_fehler).__name__)
+    if gespeichert:
+        # Folgerunde zum Bestätigungs-Review (Beobachtung b): „Nochmal versuchen“ ist ein
+        # Text-Chip, und die Blase geht am Merken der beiden Zug-Wege vorbei — ohne das fragte sein
+        # Klick aus einem Widget ohne Merkmal bei offener Vorschau das Modell. Wirft nie.
+        await _schnellantworten_merken(session, req.session_id, {"response": blase})
+    else:
+        # Drittes Bestätigungs-Review (2c): ohne Datenbank kein Merken — und kein zweiter Versuch
+        # (siehe oben). Dann steht der Text-Chip nicht da.
+        blase.quick_replies = schnellantwort_merker.ohne_text_chips(blase.quick_replies)
     return blase
 
 
@@ -335,6 +367,7 @@ async def _stream_turn(
                 )
                 state = await run_turn(graph, turn_kontext(req, probe, vorschau=vorschau))
                 await _record_usage(session, req.session_id, state)
+                await _schnellantworten_merken(session, req.session_id, state)  # B-4
                 return _anmeldestand(state.get("early_response") or state.get("response"),
                                      req, state)
             except LlmAusgelastet:

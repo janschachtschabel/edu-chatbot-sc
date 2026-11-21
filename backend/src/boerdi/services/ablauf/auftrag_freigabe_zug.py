@@ -5,9 +5,11 @@ Nur als Direktaktion (Knopf der Box), nie über einen Text — weder der Person 
 
 - **Freigeben** löst ein nur mit persönlicher Anmeldung und Schreibrecht, nur für denselben
   Aufrufer (``auftrag_freigabe.offen``: Muster ``caller_fingerprint``), nur für die Vorlage, auf
-  die der Lauf gerade wartet (``freigabe_id``). Die Freigabe wird **vor** dem Aufruf des MCP aus der
-  Sitzung genommen und festgeschrieben: ein zweites „Freigeben“ findet nichts mehr und startet
-  keinen zweiten Job (bis zum MCP durchgerutscht, antwortet er ``replayed`` mit demselben Job).
+  die der Lauf gerade wartet (``freigabe_id``), und nie aus einem Zug der Gastseite oder mit
+  Tour- oder Seiten-Signal (``write_approval.nicht_von_der_person``). Die Freigabe wird **vor**
+  dem Aufruf des MCP aus der Sitzung genommen und festgeschrieben: ein zweites „Freigeben“ findet
+  nichts mehr und startet keinen zweiten Job (bis zum MCP durchgerutscht, antwortet er
+  ``replayed`` mit demselben Job).
 - Abgelaufen (eigene Frist oder ``confirm_expired``/``confirm_mismatch`` des MCP): eine neue
   Vorschau, die Person gibt neu frei — nichts scheitert.
 - **Abbrechen** startet nichts; der Lauf nimmt den Ersatzweg (``bei_fehler``) mit einem Satz.
@@ -140,10 +142,22 @@ async def starten(ablauf: Any, lauf: dict[str, Any], umgebung: treiber.Umgebung,
 
 async def freigeben(session: Any, req: ChatRequest, state: dict, *,
                     blocked_tools: Iterable[str] = ()) -> ChatResponse:
+    from boerdi.services import write_approval  # zyklenfrei erst zur Laufzeit
+
     entities = state.setdefault("entities", {})
     # nur die persönliche Anmeldung, nie das Gastkonto (``schreiben_erlaubt`` ließe es zu)
     if not mcp_auth.has_personal_auth():
         return await basis.nur_text(session, req, "action.ablauf.freigabeOhneAnmeldung")
+    if write_approval.nicht_von_der_person(req):
+        # Folgerunde zum Bestätigungs-Review (Beobachtung a): „Freigeben“ startet einen
+        # schreibenden Auftrag — dieselbe Regel wie am Bestätigungs-Chip einer Schreib-Vorschau.
+        # Ein Zug der Gastseite (``from_host``) oder mit Tour- oder Seiten-Signal ist nicht der
+        # Klick der Person: nichts starten, die Freigabe bleibt für sie offen.
+        logger.info("Ablauf: Freigabe eines Auftrags nicht aus einem Klick der Person")
+        lang = resolve_locale(req.environment.locale)
+        return await basis.fester_text(session, req,
+                                       bot_text(lang, "action.ablauf.freigabeNurKnopf"),
+                                       entities, _knoepfe_jetzt(req.session_id, entities, lang))
     params = req.action_params or {}
     offen = auftrag_freigabe.offen(entities, params.get("ablauf"))
     marke = (offen or {}).get("marke") or {}

@@ -33,6 +33,7 @@ from boerdi.services.turn_persist import (
 )
 from boerdi.services.zugakte import aktuelle_zugakte, binde_zugakte
 from tests._boxen import boxen
+from tests._chip import bestaetigungs_chip
 
 _SESSION = object()
 
@@ -659,6 +660,15 @@ _VORSCHAU = (
     "Sammlung anlegen: „Bruchrechnung Klasse 6“\n"
     "Titel: (leer) → „Bruchrechnung Klasse 6“"
 )
+# S1: Vorschau und offene Abnahme entstehen zusammen (``tool_loop``, ``merke_abnahme``) — der
+# Bestätigungs-Chip trägt die Kennung dieser Abnahme.
+_OFFEN = {"id": "Kennung-0123456x", "tool": "wlo_create_collection", "token": "t" * 24,
+          "minted_at": 0.0, "caller": ""}
+
+
+def _mit_vorschau() -> dict:
+    return {"turn_count": 4, "entities": {"_pending_write": dict(_OFFEN)},
+            "_write_preview": _VORSCHAU}
 
 
 def test_persist_schreib_vorschau_wird_eine_box(monkeypatch):
@@ -668,7 +678,7 @@ def test_persist_schreib_vorschau_wird_eine_box(monkeypatch):
     # unabhängig davon, was das Modell darüber sagt.
     resp, _ = _run2(
         monkeypatch,
-        session_state={"turn_count": 4, "entities": {}, "_write_preview": _VORSCHAU},
+        session_state=_mit_vorschau(),
         _final_text="Ich würde folgendes ändern:",
         _qr_mode="none",
     )
@@ -688,7 +698,7 @@ def test_persist_vorschau_nennt_die_frist(monkeypatch):
     # wird abgeschnitten (``preview_for_display``).
     resp, _ = _run2(
         monkeypatch,
-        session_state={"turn_count": 4, "entities": {}, "_write_preview": _VORSCHAU},
+        session_state=_mit_vorschau(),
         _final_text="x", _qr_mode="none",
     )
     assert "Die Freigabe gilt 10 Minuten ab dieser Vorschau." in boxen(resp)[0].content
@@ -701,10 +711,12 @@ def test_persist_vorschau_fragt_und_bietet_beides_an(monkeypatch):
     # eine Frage, die nur im Prompt steht, kann ausfallen.
     resp, _ = _run2(
         monkeypatch,
-        session_state={"turn_count": 4, "entities": {}, "_write_preview": _VORSCHAU},
+        session_state=_mit_vorschau(),
         _final_text="x", _qr_mode="none",
     )
-    assert resp.quick_replies[0] == "Ja, so ausführen"
+    # S1: eine Direkt-Aktion mit der Kennung der offenen Abnahme — das Label bleibt
+    assert resp.quick_replies[0] == bestaetigungs_chip(_OFFEN)
+    assert resp.quick_replies[0].split("|")[1] == "Ja, so ausführen"
     inhalt = boxen(resp)[0].content
     assert inhalt.rstrip().endswith(
         "Soll ich das so ausführen? Wenn etwas nicht stimmt, sag mir, was anders sein soll."
@@ -720,23 +732,39 @@ def test_persist_vorschau_laesst_keine_zweite_zustimmung_stehen(monkeypatch):
     # Auftrag, der den offenen Vorgang verwirft, und darf stehen bleiben.
     resp, _ = _run2(
         monkeypatch,
-        session_state={"turn_count": 4, "entities": {}, "_write_preview": _VORSCHAU},
+        session_state=_mit_vorschau(),
         quick_replies=["Ja, gerne", "Ja, zeig mir mehr Videos", "Nein, abbrechen"],
         _final_text="x", _qr_mode="none",
     )
-    assert resp.quick_replies == ["Ja, so ausführen", "Ja, zeig mir mehr Videos", "Nein, abbrechen"]
+    assert resp.quick_replies == [bestaetigungs_chip(_OFFEN), "Ja, zeig mir mehr Videos",
+                                  "Nein, abbrechen"]
 
-def test_persist_vorschau_chip_beugt_sich_dem_deckel(monkeypatch):
-    # ``max_count: 0`` heisst „keine Pillen" — eine Entscheidung der Redaktion
-    # und kein Platzproblem. Auch die Zustimmung ist dann ein Satz, kein Knopf.
+
+def test_persist_vorschau_ohne_offene_abnahme_zeigt_keinen_chip(monkeypatch):
+    # S1: ein Chip ohne Abnahme könnte nichts einlösen — und als gewöhnlicher Text gälte er im
+    # Folgezug jeder Vorschau, die dann offen ist. Die Box bleibt.
+    resp, _ = _run2(
+        monkeypatch,
+        session_state={"turn_count": 4, "entities": {}, "_write_preview": _VORSCHAU},
+        quick_replies=["Nein, abbrechen"], _final_text="x", _qr_mode="none",
+    )
+    assert resp.quick_replies == ["Nein, abbrechen"]
+    assert boxen(resp)
+
+def test_persist_vorschau_chip_uebersteht_den_deckel(monkeypatch):
+    # ``max_count: 0`` heisst „keine Pillen" — eine Entscheidung der Redaktion. Der an die Vorschau
+    # gebundene Bestätigungs-Chip bleibt trotzdem (drittes Bestätigungs-Review, Plan §25): er ist
+    # ein Steuer-Knopf wie „Vorschau erneut zeigen“; am Löschschritt und nach „bitte den Knopf“
+    # bestätigt nur er. Bis S1 war die Zustimmung dann ein Satz — das trug, solange Text immer galt.
     dr = {"groups": {}, "quick_replies": {"max_count": 0},
           "single_content_box": {"enabled": True}}
     resp, _ = _run2(
         monkeypatch, sp=_patch2(monkeypatch, dr=dr),
-        session_state={"turn_count": 4, "entities": {}, "_write_preview": _VORSCHAU},
+        session_state=_mit_vorschau(),
         _final_text="x", _qr_mode="none",
     )
-    assert resp.quick_replies == []
+    assert len(resp.quick_replies) == 1
+    assert "|abnahme_bestaetigen|" in resp.quick_replies[0]
     assert boxen(resp), "Die Box bleibt — sie ist die Abnahme, nicht die Pille"
 
 
@@ -749,7 +777,7 @@ def test_persist_verbraucht_die_vorschau(monkeypatch):
     # Die Box gehört dem Zug, der sie erzeugt hat. Bliebe der Text stehen,
     # zeigte ihn jeder Folgezug erneut — auch einer, der von etwas ganz
     # anderem handelt.
-    st = {"turn_count": 4, "entities": {}, "_write_preview": _VORSCHAU}
+    st = _mit_vorschau()
     _resp, _ = _run2(monkeypatch, session_state=st, _final_text="x", _qr_mode="none")
     assert "_write_preview" not in st
 
@@ -1094,12 +1122,11 @@ def test_unter_der_blase_bleibt_die_zustimmung_zur_abnahme(monkeypatch):
     try:
         resp, _ = _run2(
             monkeypatch,
-            session_state={"turn_count": 4, "entities": {}, "_write_preview": _VORSCHAU},
+            session_state=_mit_vorschau(),
             _final_text=bot_text("de", "error.llmBusy"), _qr_mode="exact")
     finally:
         llm_parallel._zug.set(None)
-    assert resp.quick_replies == [bot_text("de", "action.write.confirmChip"),
-                                  bot_text("de", "error.retryChip")]
+    assert resp.quick_replies == [bestaetigungs_chip(_OFFEN), bot_text("de", "error.retryChip")]
 
 
 def test_persist_speichert_die_ui_bloecke_und_gibt_sie_live_mit(monkeypatch):

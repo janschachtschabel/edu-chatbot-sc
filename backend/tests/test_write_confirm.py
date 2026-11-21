@@ -39,6 +39,7 @@ from boerdi.domain.write_confirm import (
     token_for,
 )
 from boerdi.domain.zustimmung import is_affirmation
+from boerdi.services.zustimmung_pruefen import MERKER as ZUSTIMMUNG_MERKER
 
 # Der Wortlaut stammt aus ``previewReply`` (curation-shared.ts) des Servers —
 # abgeschrieben statt erfunden, denn genau an diesem Text hängt die Extraktion.
@@ -315,10 +316,17 @@ def _lauf(monkeypatch, aufrufe, *, session_state=None, ergebnis=_ECHTE_VORSCHAU,
     outcome = _OutcomeFake({werkzeug: ergebnis})
     antworten = [_resp_tools([a]) for a in aufrufe] + [_resp_text("fertig")]
     extra = {}
+    zustand = session_state if session_state is not None else {}
     if nachricht is not None:
         # Ohne ``nachricht`` bleibt der Harness-Standard (nur ``system``) —
-        # dann gibt es keine Zustimmung, und die Alt-Tests messen weiter genau
-        # den Fingerabdruck-Weg, den sie messen wollen.
+        # dann gibt es keine Zustimmung. Seit dem S1-Review (Plan 2026-11-20) setzt
+        # auch der Fingerabdruck-Weg den Schlüssel nur nach einem Ja ein: Tests, die
+        # eine Einlösung erwarten, geben die Nachricht der Person mit.
+        # Bestätigungs-Review (Befund 4): die Schleife liest dazu das GESPEICHERTE Urteil
+        # des Zugs, nicht mehr die Nachricht. Hier gesetzt wie in ``setup``
+        # (``write_approval.discard_stale_approval`` → ``zustimmung_pruefen.MERKER``);
+        # das Urteil ist die Erlaubnisliste über die Nachricht, ohne Modell.
+        zustand[ZUSTIMMUNG_MERKER] = is_affirmation(nachricht)
         extra["messages"] = [
             {"role": "system", "content": "sys"},
             {"role": "user", "content": nachricht},
@@ -328,7 +336,7 @@ def _lauf(monkeypatch, aufrufe, *, session_state=None, ergebnis=_ECHTE_VORSCHAU,
         antworten,
         outcome=outcome,
         active_tools=[{"type": "function", "function": {"name": werkzeug}}],
-        session_state=session_state if session_state is not None else {},
+        session_state=zustand,
         **extra,
     )
     return outcome, st
@@ -431,6 +439,7 @@ class TestNaht:
         outcome, st = _lauf(
             monkeypatch, [("tc1", _WERKZEUG, _ARGS)],
             session_state=vorher, ergebnis="Die Sammlung wurde angelegt.",
+            nachricht="Ja, so ausführen",
         )
         assert outcome.calls[0][1].get("confirmToken") == _TOKEN
         assert st["session_state"]["entities"].get("_pending_write") is None, (
@@ -444,7 +453,8 @@ class TestNaht:
         # Zustimmung ueber den Fingerabdruck-Weg sonst ins Leere.
         from tests.test_tool_loop import _OutcomeFake, _resp_text, _resp_tools, _run_loop
 
-        vorher = {"entities": {"_pending_write": remember_pending(
+        # Bestätigungs-Review (Befund 4): das Ja-Urteil des Zugs, wie ``setup`` es speichert
+        vorher = {ZUSTIMMUNG_MERKER: True, "entities": {"_pending_write": remember_pending(
             _WERKZEUG, {"title": "Bruchrechnung Klasse 6"}, _TOKEN, now=time.time())}}
         outcome = _OutcomeFake({_WERKZEUG: "Die Sammlung wurde angelegt."})
         _run_loop(
@@ -453,6 +463,8 @@ class TestNaht:
             outcome=outcome,
             active_tools=[{"type": "function", "function": {"name": "search_wlo_content"}}],
             session_state=vorher,
+            messages=[{"role": "system", "content": "sys"},
+                      {"role": "user", "content": "Ja, so ausführen"}],
         )
         assert outcome.calls[0][1].get("confirmToken") == _TOKEN
 
