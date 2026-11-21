@@ -256,6 +256,10 @@ describe('STUDIO_EN', () => {
       'evalV2.mb.ohne', 'evalV2.vgl.ohne',
       'evalV2.mb.judge', 'evalV2.zeiten.median', 'evalV2.tr.latenz', 'evalV2.zeiten.p95',
       'evalV2.zeile.persona',
+      // Review Studio (U2): „Start“ am ersten Kasten des Ablaufbilds — in beiden Sprachen dasselbe Wort
+      'ablaufBild.start',
+      // Befund 22: ein Begriff, „Repository“ — als Beschriftung in beiden Sprachen dasselbe Wort
+      'feld.CardPipelineBlock.repo_base_url.label',
     ]);
     const kopien = Object.keys(STUDIO_DE)
       .filter((k) => !gleichErlaubt.has(k) && STUDIO_EN[k] === STUDIO_DE[k]);

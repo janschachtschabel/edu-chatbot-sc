@@ -36,6 +36,18 @@
   background: var(--st-panel);
 }
 
+// Paket C: ein Chip, dessen Wert der geschlossene Katalog nicht (mehr) kennt — gestrichelter Rand,
+// Zeichen und die Worte dahinter (nicht nur Farbe).
+.sf-chip--fremd {
+  border-style: dashed;
+}
+
+.sf-chip-warn,
+.sf-chip-fremd {
+  font-size: 0.75rem;
+  color: var(--st-warn-text);
+}
+
 .sf-chip-text {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.8125rem;

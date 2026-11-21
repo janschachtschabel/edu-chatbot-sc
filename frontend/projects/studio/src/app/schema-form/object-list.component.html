@@ -7,18 +7,36 @@
     [query]="query()"
     [label]="label()"
     [baseId]="baseId()"
-    [emptyText]="query() ? t('objectList.noMatch') : t('schemaField.emptyList')"
+    [emptyText]="query() ? t('objectList.noMatch') : (leerText() ?? t('schemaField.emptyList'))"
     (queryChange)="query.set($event)"
-    (pick)="select($event)"
+    (pick)="waehlen($event)"
   >
     <div class="ol-actions">
       <button
         type="button"
-        class="sf-add"
+        class="sf-add ol-neu"
         [attr.aria-label]="t('objectList.newIn', { group: label() })"
+        [attr.aria-expanded]="art() ? artWahlOffen() : null"
         (click)="add()"
       >{{ t('objectList.new') }}</button>
       @if (current(); as entry) {
+        @if (!isMap()) {
+          <!-- Paket D: `aria-disabled` statt `disabled` — am Rand bleibt der Knopf im Fokus -->
+          <button
+            type="button"
+            class="sf-add"
+            [attr.aria-label]="t('objectList.moveUpEntry', { title: entry.title })"
+            [attr.aria-disabled]="kannHoch() ? null : 'true'"
+            (click)="move(-1)"
+          >{{ t('objectList.moveUp') }}</button>
+          <button
+            type="button"
+            class="sf-add"
+            [attr.aria-label]="t('objectList.moveDownEntry', { title: entry.title })"
+            [attr.aria-disabled]="kannRunter() ? null : 'true'"
+            (click)="move(1)"
+          >{{ t('objectList.moveDown') }}</button>
+        }
         <button
           type="button"
           class="sf-add"
@@ -32,11 +50,34 @@
           (click)="remove()"
         >{{ t('objectList.remove') }}</button>
       }
+      @if (!isMap()) {
+        <p class="sr ol-moved" role="status">{{ moved() }}</p>
+      }
+      @if (istAblauf()) {
+        <!-- Befund 13: wessen Weg sich durch Verschieben, Einfügen oder Entfernen geändert hat —
+             sichtbar UND als Statusmeldung. Die Fläche steht immer da: eine Live-Region muss vor
+             ihrem Inhalt existieren, sonst sagt ein Screenreader die erste Meldung nicht an. -->
+        <div class="ol-wege" role="status">
+          @if (wege().length) {
+            <p class="ol-wege-titel">{{ t('objectList.wegeTitel') }}</p>
+            <ul class="ol-wege-liste">
+              @for (weg of wege(); track $index) {
+                <li>{{ weg }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
     </div>
   </studio-entry-list>
 
-  @if (current(); as entry) {
+  @if (artWahlOffen() || current()) {
     <div class="ol-editor">
+      @if (artWahlOffen()) {
+        <studio-art-wahl [titel]="artWahlTitel()" [arten]="arten()" [titelId]="baseId() + '-artwahl'"
+          (waehlen)="addMitArt($event)" (abbrechen)="artWahlZu()" />
+      }
+      @if (current(); as entry) {
       @if (isMap()) {
         <div class="sf-row">
           <label class="sf-label" [for]="baseId() + '-key'">{{ t('schemaField.key') }}</label>
@@ -61,6 +102,7 @@
         [labelOverride]="entry.title"
         (edit)="edit.emit($event)"
       />
+      }
     </div>
   }
 </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { alsTabelleLesbar, type TeilZeile, vorigeTeile, wertAus, zeilenAus } from './teil-werte';
+import { alsTabelleLesbar, type TeilZeile, verweisTeile, vorigeTeile, wertAus, zeilenAus } from './teil-werte';
 
 /** Paket K2c-3: Regeln der Tabelle „Argumente“ — Lesen, Schreiben, Fehler, Teile der vorigen Schritte. */
 describe('teil-werte (K2c-3)', () => {
@@ -115,5 +115,29 @@ describe('alsTabelleLesbar — Auswahl (Review AS-Da, Befund 1)', () => {
   it('eine Auswahl als ganze Daten ist keine Tabelle mit Zeilen „$teil“, „liste“, „feld“', () => {
     expect(alsTabelleLesbar({ $teil: 'ablage', liste: 'inhalte', feld: 'node_id' })).toBe(false);
     expect(alsTabelleLesbar({ frage: 'x' })).toBe(true);
+  });
+});
+
+describe('verweisTeile — Bedienbarkeit U4: ein Verweis in seinen Teilen (Plan 2026-11-20)', () => {
+  it('eine Auswahl: Teil, Liste, Bedingungen und Feld', () => {
+    expect(verweisTeile({ $teil: 'ablage', liste: 'inhalte', wo: { stand: 'stored', art: 'datei' }, feld: 'node_id' }))
+      .toEqual({ teil: 'ablage', liste: 'inhalte', wo: [['stand', 'stored'], ['art', 'datei']], feld: 'node_id' });
+  });
+
+  it('ein Verweis mit Pfad, ein ganzer Teil, die Sprache der Person', () => {
+    expect(verweisTeile({ $teil: 'volltext', pfad: 'outputs.markdown' })).toEqual({ teil: 'volltext', pfad: 'outputs.markdown' });
+    expect(verweisTeile({ $teil: 'ablage' })).toEqual({ teil: 'ablage' });
+    expect(verweisTeile({ $sprache: true })).toEqual({ sprache: true });
+  });
+
+  it('alles andere ist kein Verweis', () => {
+    for (const wert of ['text', 3, null, undefined, [1], { a: 1 }, { $teil: 7 }, { $sprache: false }]) {
+      expect(verweisTeile(wert)).toBeNull();
+    }
+  });
+
+  it('Bedingungen, die keine Texte oder Zahlen sind, stehen als JSON da — nichts wird verschwiegen', () => {
+    expect(verweisTeile({ $teil: 'a', liste: 'l', wo: { ok: true, n: 2 } }))
+      .toEqual({ teil: 'a', liste: 'l', wo: [['ok', 'true'], ['n', '2']] });
   });
 });

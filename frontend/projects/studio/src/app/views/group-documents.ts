@@ -16,6 +16,7 @@ import type { ConfigApi } from '../core/config-api.service';
 import type { SnapshotsApi } from '../core/snapshots-api.service';
 import type { StudioApi } from '../core/studio-api.service';
 import type { ListEntry } from '../schema-form/entry-list.component';
+import type { AblaufZusatz } from './ablauf-notiz';
 
 export interface GroupEntry extends ListEntry {
   /** Bereichsschlüssel ohne Endung — so wird das Dokument angesprochen. */
@@ -33,8 +34,9 @@ const ABLAUF_KENNUNG_MAX = 40;
 export interface GroupOptions {
   /** Die Sprache des Studios: welcher Titel eines Ablaufs gilt. */
   readonly sprache?: () => string;
-  /** Der Zusatz einer Ablauf-Zeile (Kennung, an/aus, Auslöser, Befunde). */
-  readonly ablaufNotiz?: (zeile: AblaufZeile) => string;
+  /** Der Zusatz einer Ablauf-Zeile: an/aus als Etikett, die Kennung und die Fließzeilen „Startet
+   *  durch“ und „Verwendet“. */
+  readonly ablaufZusatz?: (zeile: AblaufZeile) => AblaufZusatz;
 }
 
 interface ElementsResponse {
@@ -98,7 +100,7 @@ export class GroupDocuments {
     const name = zeile.titel[sprache] || zeile.titel['de'] || Object.values(zeile.titel)[0] || zeile.id;
     return {
       id: zeile.key, title: name, kennung: zeile.id, name,
-      note: this.optionen.ablaufNotiz?.(zeile) ?? zeile.id,
+      ...(this.optionen.ablaufZusatz?.(zeile) ?? { note: zeile.id }),
       problem: !zeile.lesbar || zeile.befunde > 0,
     };
   }

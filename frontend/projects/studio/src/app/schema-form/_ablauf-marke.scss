@@ -1,0 +1,13 @@
+// Die Marke einer Sorte (Werkzeug, UI-Modul, Kestra-Flow, Seite) — dieselbe Form im Ablaufbild, in
+// seiner Legende und in „Verwendet“. Ein Umriss in der Textfarbe: die Form unterscheidet, nicht die
+// Farbe (SC 1.4.1). Geteilt von den drei Komponenten der Prozessansicht (Review Studio, Befund 15:
+// bis dahin trug `ablauf-bild.component.scss` die Stile aller drei).
+.ab-marke {
+  flex: none;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}

@@ -111,6 +111,13 @@ describe('lockText (ST-8b)', () => {
     expect(lockText({ code: 'server_lacks' }, wörter('en')))
       .toBe('The deployed MCP server does not provide this tool. It is offered as soon as the '
         + 'server does.');
+    // Paket H: ein Werkzeug, das nur ein Ablauf-Schritt mit Freigabe ruft.
+    expect(lockText({ code: 'workflow_only' }, de))
+      .toBe('Die KI bekommt dieses Werkzeug nie. Nur ein Ablauf-Schritt mit Freigabe ruft es — '
+        + 'für Dateien, die der Ablauf selbst abgelegt hat.');
+    expect(lockText({ code: 'workflow_only' }, wörter('en')))
+      .toBe('The AI never gets this tool. Only a workflow step with approval calls it — for '
+        + 'files the workflow stored itself.');
   });
 
   it('nennt Policy-Regeln mit ihrer Kennung, in Einzahl und Mehrzahl', () => {

@@ -109,7 +109,9 @@ describe('Feldtexte der kuratierten Seiten (ST-1)', () => {
       .filter((key) => key.startsWith('feld.'))
       .filter((key) => (key.includes('.wahl.')
         ? !werte.has(key)
-        : !bekannt.has(key.replace(/\.(label|hint|zone\.(unter|mitte|ueber))$/, ''))));
+        // U3 (Plan 2026-11-20): dazu `.technik` (technischer Hinweis) und `.dazu.<wert>` (die
+        // Erklärung eines Auswahlwerts unter der Auswahl)
+        : !bekannt.has(key.replace(/\.(label|hint|technik|dazu\.[a-z0-9_]+|zone\.(unter|mitte|ueber))$/, ''))));
     expect(verwaist).toEqual([]);
   });
 
@@ -142,8 +144,9 @@ describe('Paket D (b-api seit 10.11.): kein abgeschaffter Kopf im Studio-Text', 
     }
   });
 
+  // Bedienbarkeit U3 (Plan 2026-11-20): der Satz steht weiter am Feld — im technischen Hinweis.
   it('sagt, dass das Repository die Person nachweist', () => {
-    expect(STUDIO_DE['feld.Schritt.repo_schreibt.hint']).toContain('Das Repository weist sie nach');
-    expect(STUDIO_EN['feld.Schritt.repo_schreibt.hint']).toContain('the repository vouches for them');
+    expect(STUDIO_DE['feld.Schritt.repo_schreibt.technik']).toContain('Das Repository weist die Person nach');
+    expect(STUDIO_EN['feld.Schritt.repo_schreibt.technik']).toContain('The repository vouches for the person');
   });
 });

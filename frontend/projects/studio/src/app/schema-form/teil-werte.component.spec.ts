@@ -15,7 +15,7 @@ import { TeilWerteComponent } from './teil-werte.component';
  * davor und Module), ein halber Stand schreibt nichts, „Als JSON“, und im echten Ablaufschema.
  */
 const CHOICES = { entries: (name: string) => (name === 'vorgang_teile' ? [{ value: 'document', label: 'document (ui_upload)', area: '' }] : []),
-  prime: async () => undefined, areaFor: () => '', catalogs: signal({}) };
+  geladen: () => null, prime: async () => undefined, areaFor: () => '', catalogs: signal({}) };
 
 interface Harness {
   fixture: ComponentFixture<TeilWerteComponent>;
@@ -310,5 +310,48 @@ describe('Argumente im echten Ablaufschema (K2c-3)', () => {
     await fixture.whenStable();
     expect(el.querySelector('.tw[id="sf-schritte.1.argumente"]')).not.toBeNull();
     expect(gesperrt.at(-1)).toEqual([]);
+  });
+});
+
+describe('TeilWerteComponent — Bedienbarkeit U4: der Verweis in Worten', () => {
+  const satz = (el: HTMLElement) => [...el.querySelectorAll('.tw-satz')].map((s) => s.textContent?.trim());
+
+  it('unter jeder Zeile mit einem Verweis steht, was er liest — auch unter einer Auswahl (JSON-Zeile)', () => {
+    const { el } = mount({
+      titel: 'fest',
+      knoten: { $teil: 'ablage', liste: 'inhalte', wo: { stand: 'stored' }, feld: 'node_id' },
+      text: { $teil: 'volltext', pfad: 'outputs.markdown' },
+      alles: { $teil: 'ablage' },
+      sprache: { $sprache: true },
+    });
+    expect(satz(el)).toEqual([
+      'Aus Teil ablage: Liste inhalte, nur stand = stored, Feld node_id',
+      'Aus Teil volltext: Stelle outputs.markdown',
+      'Aus Teil ablage (der ganze Teil)',
+      'Die Sprache der Person (de oder en)',
+    ]);
+    // ein fester Text braucht keine Erklärung
+    expect(el.querySelectorAll('.tw-zeile')[0].nextElementSibling?.classList.contains('tw-satz')).toBe(false);
+  });
+
+  it('der Satz gehört zur Beschreibung des Werts der Zeile (aria-describedby)', () => {
+    const { el } = mount({ knoten: { $teil: 'ablage', liste: 'inhalte', feld: 'node_id' } });
+    const wert = el.querySelector<HTMLElement>('.tw-zeile .tw-wert')!;
+    const s = el.querySelector<HTMLElement>('.tw-satz')!;
+    expect(s.id).toBeTruthy();
+    expect(wert.getAttribute('aria-describedby')?.split(' ')).toContain(s.id);
+  });
+
+  it('ein Wert, der als Ganzes ein Verweis ist, zeigt die JSON-Box — mit dem Satz darüber', () => {
+    const { el } = mount({ $teil: 'draft', pfad: 'gliederung' });
+    expect(el.querySelector('.tw-zeile')).toBeNull();
+    expect(satz(el)).toEqual(['Aus Teil draft: Stelle gliederung']);
+  });
+
+  it('folgt dem Tippen: wird aus dem Teil ein anderer, sagt der Satz den neuen', () => {
+    const h = mount({ dok: { $teil: 'document' } });
+    tippe(h.el.querySelector('.tw-wert') as HTMLInputElement, 'volltext.outputs.md');
+    h.fixture.detectChanges();
+    expect(satz(h.el)).toEqual(['Aus Teil volltext: Stelle outputs.md']);
   });
 });

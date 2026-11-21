@@ -15,7 +15,7 @@ import { TeilWerteComponent } from './teil-werte.component';
  * Plan 2026-11-20, P6: unter „Daten“ eines Modul-Schritts stehen die Parameter des Moduls (aus dem
  * Manifest, `dienst.parameter`) als Hilfe zum Lesen — Name, Beschreibung, erlaubte Werte, Vorgabe.
  */
-const CHOICES = { entries: () => [], prime: async () => undefined, areaFor: () => '', catalogs: signal({}) };
+const CHOICES = { entries: () => [], geladen: () => null, prime: async () => undefined, areaFor: () => '', catalogs: signal({}) };
 
 const UPLOAD = { name: 'ui_upload', dienst: { name: 'upload_angebot', parameter: {
   type: 'object', required: ['zweck'],

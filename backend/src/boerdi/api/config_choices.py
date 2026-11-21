@@ -15,12 +15,17 @@ zeigt das Formular keinen toten Link.
 Sortiert wird durchgehend nach dem Wert: eine Vorschlagsliste wird
 nachgeschlagen, nicht als Reihenfolge gelesen, und die Antwort soll nicht von
 der Speicherreihenfolge abhängen.
+
+Review Studio, Befund 9 (Plan 2026-11-20): die Kataloge eines Ablaufs (Werkzeuge, UI-Module, Flows)
+tragen ihre Angaben zusätzlich EINZELN — ``art``, ``schreibt``, ``titel`` je Sprache. ``label``
+bleibt die fertige deutsche Beschriftung (andere Nutzer des Endpunkts lesen sie weiter); das Studio
+setzt seine Beschriftung daraus je Sprache zusammen und gruppiert die Auswahl der Werkzeuge.
 """
 
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Any, Literal, NotRequired, TypedDict
 
 from fastapi import APIRouter, Security
 
@@ -35,10 +40,28 @@ router = APIRouter(
     dependencies=[Security(require_studio_key)],
 )
 
-Choice = dict[str, str]
+Art = Literal["dienst", "lesend", "schreibend", "modul", "flow"]
 
 
-def _entry(value: Any, label: Any, area: str) -> Choice | None:
+class Choice(TypedDict):
+    """Ein Katalog-Eintrag. ``value``, ``label`` und ``area`` trägt jeder; die übrigen Angaben nur
+    die Kataloge eines Ablaufs (Befund 9)."""
+
+    value: str
+    #: Die fertige Beschriftung, deutsch — der Rückfall für alle, die die Einzelangaben nicht lesen.
+    label: str
+    area: str
+    #: Was der Eintrag ist: ein Dienst, ein lesendes oder schreibendes WLO-Werkzeug, ein UI-Modul,
+    #: ein Kestra-Flow.
+    art: NotRequired[Art]
+    #: Der Eintrag schreibt ins Repository (schreibendes Werkzeug, so gekennzeichneter Flow).
+    schreibt: NotRequired[bool]
+    #: Der Titel je Sprache (ein UI-Modul).
+    titel: NotRequired[dict[str, str]]
+
+
+def _entry(value: Any, label: Any, area: str, *, art: Art | None = None,
+           schreibt: bool | None = None, titel: dict[str, str] | None = None) -> Choice | None:
     """Ein Katalog-Eintrag, oder ``None`` wenn er keinen Wert trägt.
 
     Eine leere Beschriftung fällt auf den Wert zurück — eine leere Zeile in
@@ -47,7 +70,14 @@ def _entry(value: Any, label: Any, area: str) -> Choice | None:
     wert = str(value or "").strip()
     if not wert:
         return None
-    return {"value": wert, "label": str(label or "").strip() or wert, "area": area}
+    eintrag: Choice = {"value": wert, "label": str(label or "").strip() or wert, "area": area}
+    if art is not None:
+        eintrag["art"] = art
+    if schreibt is not None:
+        eintrag["schreibt"] = schreibt
+    if titel:
+        eintrag["titel"] = titel
+    return eintrag
 
 
 def _sorted(entries: list[Choice | None]) -> list[Choice]:
@@ -148,8 +178,21 @@ def _ablauf_flows() -> list[Choice]:
     Fremddienst."""
     from boerdi.services.auftraege import client
 
+    # Paket C (Plan 2026-11-20, FS-6): die Auswahl am Auftragsschritt zeigt den kurzen Namen (nach
+    # dem letzten ``/``) und sagt, welcher Flow ins Repository schreibt (Code-Liste und
+    # Kennzeichnung im Studio). Teilen sich zwei Flows den kurzen Namen, stehen sie mit dem vollen
+    # da — sonst wären sie in der Auswahl nicht zu unterscheiden.
+    flows = client.freigeschaltete_flows()
+    schreibende = client.schreibende_flows()
+    kurz = [f.rsplit("/", 1)[-1] for f in flows]
+
+    def label(flow: str, name: str) -> str:
+        anzeige = name if kurz.count(name) == 1 else flow
+        return f"{anzeige} – schreibt ins Repository" if flow in schreibende else anzeige
+
     # Kein Sprungziel: ein Flow wird in Kestra gepflegt, nicht im Studio.
-    return _sorted([_entry(f, f, "") for f in client.freigeschaltete_flows()])
+    return _sorted([_entry(f, label(f, name), "", art="flow", schreibt=f in schreibende)
+                    for f, name in zip(flows, kurz, strict=True)])
 
 
 async def _kestra_flows() -> list[Choice]:
@@ -169,11 +212,54 @@ def _ablauf_werkzeuge() -> list[Choice]:
     from boerdi.domain.write_confirm import CURATION_TOOLS
     from boerdi.services.ablauf import werkzeuge
 
-    eintraege = [_entry(n, f"{n} (Dienst)", "") for n in werkzeuge.DIENSTE]
-    eintraege += [_entry(n, f"{n} (lesend)", "") for n in werkzeuge.LESENDE_MCP]
-    eintraege += [_entry(n, f"{n} (schreibend, mit Freigabe)", "") for n in CURATION_TOOLS
-                  if werkzeuge.freigebbar(n)]
+    eintraege = [_entry(n, f"{n} (Dienst)", "", art="dienst", schreibt=False)
+                 for n in werkzeuge.DIENSTE]
+    eintraege += [_entry(n, f"{n} (lesend)", "", art="lesend", schreibt=False)
+                  for n in werkzeuge.LESENDE_MCP]
+    eintraege += [_entry(n, f"{n} (schreibend, mit Freigabe)", "", art="schreibend", schreibt=True)
+                  for n in CURATION_TOOLS if werkzeuge.freigebbar(n)]
     return _sorted(eintraege)
+
+
+def _modul_label(name: str, manifest: dict[str, Any]) -> str:
+    """„ui_upload: Ordner und Dateien“ — ohne Titel im Manifest der Name allein."""
+    titel = str((manifest.get("titel") or {}).get("de") or "").strip()
+    return f"{name}: {titel}" if titel else name
+
+
+def _modul_titel(manifest: dict[str, Any]) -> dict[str, str]:
+    """Der Titel eines Moduls je Sprache — nur die Sprachen, in denen das Manifest einen nennt."""
+    roh = manifest.get("titel") or {}
+    return {sprache: text for sprache in ("de", "en")
+            if (text := str(roh.get(sprache) or "").strip())}
+
+
+def _modul_eintrag(name: str, manifest: dict[str, Any]) -> Choice | None:
+    return _entry(name, _modul_label(name, manifest), "", art="modul",
+                  titel=_modul_titel(manifest))
+
+
+def _ablauf_module() -> list[Choice]:
+    """Paket C (Plan 2026-11-20): jedes UI-Modul des Katalogs mit seinem Titel — die Auswahl
+    ``modul`` an einem Modul-Schritt und am Auslöser ``modul``. Alle, nicht nur die abgeleiteten
+    (``ui_module``): die Prüfung nimmt jedes Modul, das der Katalog kennt (``pruefung._modul``)."""
+    from boerdi.ui_module import katalog
+
+    return _sorted([_modul_eintrag(name, m) for name, m in katalog.katalog().items()])
+
+
+def _agent_werkzeuge() -> list[Choice]:
+    """Paket C: was die KI in einem ``agent``-Schritt bekommen darf — lesende WLO-Werkzeuge und
+    UI-Module mit Agent-Freigabe, nie ein schreibendes. Eine Quelle mit der Prüfung
+    (``pruefung.agent_werkzeug``): die Auswahl bietet nichts an, was „Prüfen“ danach abweist."""
+    from boerdi.services.ablauf import pruefung, werkzeuge
+    from boerdi.ui_module import katalog
+
+    module = katalog.katalog()
+    lesend = [_entry(n, f"{n} (lesend)", "", art="lesend", schreibt=False)
+              for n in werkzeuge.LESENDE_MCP if pruefung.agent_werkzeug(n, module)]
+    ui = [_modul_eintrag(n, m) for n, m in module.items() if pruefung.agent_werkzeug(n, module)]
+    return _sorted([*lesend, *ui])
 
 
 def _vorgang_teile() -> list[Choice]:
@@ -209,6 +295,8 @@ _SOURCES: dict[str, Callable[[], list[Choice]]] = {
     "ui_module": _ui_module,
     "ablauf_flows": _ablauf_flows,
     "ablauf_werkzeuge": _ablauf_werkzeuge,
+    "ablauf_module": _ablauf_module,
+    "agent_werkzeuge": _agent_werkzeuge,
     "vorgang_teile": _vorgang_teile,
     "guardrails": _guardrails,
 }

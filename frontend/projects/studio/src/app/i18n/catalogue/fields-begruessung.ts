@@ -32,7 +32,8 @@ export const FIELDS_BEGRUESSUNG: CataloguePart = {
     'feld.WelcomeBlock.tour_reply.hint':
       'Der Start-Chip, der die Web-Tour startet, statt seinen Text zu senden. Muss wörtlich einem '
       + 'der Start-Chips gleichen; leer gilt nur ein Chip mit genau „Web-Tour starten“ als '
-      + 'Tour-Chip.',
+      + 'Tour-Chip. Ist ein Ablauf mit „Startet über den Tour-Chip“ eingeschaltet (Abläufe), '
+      + 'startet der Chip diesen Ablauf statt der eingebauten Tour.',
     'feld.WelcomeBlock.greeting_en.label': 'Englischer Begrüßungstext',
     'feld.WelcomeBlock.greeting_en.hint':
       'Begrüßungstext für die englische Oberfläche; auch hier gehört der KI-Hinweis hinein. Leer: '
@@ -88,7 +89,7 @@ export const FIELDS_BEGRUESSUNG: CataloguePart = {
     'feld.ContextActionsBlock.duplicate_pill_label.label': 'Dubletten-Pill',
     'feld.ContextActionsBlock.duplicate_pill_label.hint':
       'Text der einzigen Pill unter der Dubletten-Begrüßung; sie öffnet den vorhandenen Eintrag '
-      + 'im Repositorium. Leer: eingebauter Text.',
+      + 'im Repository. Leer: eingebauter Text.',
     'feld.ContextActionsBlock.duplicate_pill_label_en.label': 'Englische Dubletten-Pill',
     'feld.ContextActionsBlock.duplicate_pill_label_en.hint':
       'Text dieser Pill für die englische Oberfläche. Leer: deutscher Text.',
@@ -139,7 +140,8 @@ export const FIELDS_BEGRUESSUNG: CataloguePart = {
     'feld.WelcomeBlock.tour_reply.hint':
       'The starting chip that starts the site tour instead of sending its text. Must match one of '
       + 'the starting chips word for word; if empty, only a chip reading exactly “Web-Tour '
-      + 'starten” counts as the tour chip.',
+      + 'starten” counts as the tour chip. If a workflow with “Started by the tour chip” is '
+      + 'switched on (Workflows), the chip starts that workflow instead of the built-in tour.',
     'feld.WelcomeBlock.greeting_en.label': 'English greeting text',
     'feld.WelcomeBlock.greeting_en.hint':
       'Greeting text for the English interface; the AI notice belongs here too. Empty: the German '

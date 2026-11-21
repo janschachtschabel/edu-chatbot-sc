@@ -26,6 +26,7 @@ from boerdi.domain.config_models._shared import (
     Choices,
     NurBei,
     SchrittZiel,
+    Sprachen,
     TeilWerte,
     Textarea,
     WeiterRegeln,
@@ -95,12 +96,12 @@ class AgentSchritt(AreaModel):
     """Paket A2b: was die KI in einem ``agent``-Schritt darf — Grenzen prüft ``pruefung``."""
 
     #: Lesende WLO-Werkzeuge und UI-Module (mit Agent-Freigabe), 1 bis 10.
-    werkzeuge: list[str] = []
+    werkzeuge: list[Annotated[str, Catalog("agent_werkzeuge", fest=True)]] = []
     #: Hinweis an die KI je Sprache (steht in der Zeile ``[ABLAUFSCHRITT — …]``).
-    hinweis: dict[str, Annotated[str, Textarea()]] | None = None
+    hinweis: Annotated[dict[str, Annotated[str, Textarea()]] | None, Sprachen()] = None
     #: Der Teil, den der Schritt hervorbringen soll; fehlt er bei „Weiter“: ``bei_fehler``, sonst
     #: wartet der Lauf weiter.
-    ausgabe: str | None = None
+    ausgabe: Annotated[str, Catalog("vorgang_teile")] | None = None
     #: Züge am Schritt, bis die KI auf „Weiter“ verweist (1 bis 20).
     zuege: int = 5
     #: Plan 2026-11-11, TW-2: Vorgaben der Redaktion für die Module dieses Schritts, je Sprache
@@ -108,11 +109,11 @@ class AgentSchritt(AreaModel):
     #: wie ``ui_strukturentwurf`` — Text der Redaktion, nie Eingabe der Person. Vorgabe ``None``
     #: (wegen ``treiber.fassung``).
     vorgaben: Annotated[dict[str, Annotated[str, Textarea(), Field(max_length=2000)]] | None,
-                        BeforeValidator(_ohne_leere_saetze)] = None
+                        BeforeValidator(_ohne_leere_saetze), Sprachen()] = None
     #: Plan 2026-11-11, TW-3: eine Schnellantwort beim Eintritt in den Schritt (je Sprache) — ihr
     #: Text geht als Nachricht der Person an die KI, die dann loslegt. Vorgabe ``None``.
     startknopf: Annotated[dict[str, Annotated[str, Field(max_length=STARTKNOPF_ZEICHEN)]] | None,
-                          BeforeValidator(_ohne_leere_saetze)] = None
+                          BeforeValidator(_ohne_leere_saetze), Sprachen()] = None
     #: Plan 2026-11-16, TG-5 (G-E8): die Antworten dieses Laufs belegen die Argumente von
     #: ``ui_strukturentwurf`` vor (``umfang`` → ``tiefe``/``anzahl_oben``, ``stufe`` →
     #: ``bildungsstufe``, ``thema``; ``zweck``, ``publikum``, ``soll_ist``, ``hinweise`` als
@@ -136,7 +137,7 @@ class Umsehen(AreaModel):
 
     #: Leer ist ein Befund der Prüfung (``minItems`` kennt das Schema-Formular des Studios nicht).
     muster: list[Annotated[str, Field(max_length=200)]]
-    text: dict[str, Annotated[str, Textarea(), Field(max_length=600)]]
+    text: Annotated[dict[str, Annotated[str, Textarea(), Field(max_length=600)]], Sprachen()]
 
 
 class Schnellantwort(AreaModel):
@@ -144,7 +145,7 @@ class Schnellantwort(AreaModel):
     führt zum Schritt ``ziel``."""
 
     id: str = Field(pattern=_ID)
-    label: dict[str, Annotated[str, Field(max_length=60)]]
+    label: Annotated[dict[str, Annotated[str, Field(max_length=60)]], Sprachen()]
     ziel: Annotated[str, SchrittZiel()] = Field(pattern=_ID)
     #: WF-2 (Plan 2026-11-15): getippter Text trifft diese Option auch per Teilwort — ihre
     #: Beschriftungen und diese Wörter, ohne Groß/Klein (``treiber.wahl_aus_text``). Vorgabe
@@ -155,7 +156,8 @@ class Schnellantwort(AreaModel):
     #: Plan 2026-11-16, zweites Review TG-2 (MAJOR 1): Teile, die diese Wahl aus dem Vorgang
     #: entfernt, bevor es weitergeht — etwa „Andere wählen“ das schon bereitgestellte ``document``.
     #: Vorgabe ``None`` wie ``synonyme`` (``treiber.fassung``).
-    verwirft: Annotated[Annotated[list[Annotated[str, Field(pattern=_ID)]],
+    verwirft: Annotated[Annotated[list[Annotated[str, Field(pattern=_ID),
+                                                 Catalog("vorgang_teile")]],
                                   Field(max_length=10)] | None,
                         BeforeValidator(_leer_ist_nicht_gesetzt)] = None
 
@@ -165,7 +167,7 @@ class TextAntwort(AreaModel):
     nimmt ihn wie jeden Text: trifft er keine Option, kommt ``kein_treffer``, danach endet ein
     Ablauf mit ``endet_bei_text`` (in der Tour ist „Bin mir nicht sicher“ ein Fehlversuch)."""
 
-    label: dict[str, Annotated[str, Field(max_length=60)]]
+    label: Annotated[dict[str, Annotated[str, Field(max_length=60)]], Sprachen()]
 
 
 class Freitext(AreaModel):
@@ -173,7 +175,7 @@ class Freitext(AreaModel):
     dann geht es zum Schritt ``ziel``."""
 
     ziel: Annotated[str, SchrittZiel()] = Field(pattern=_ID)
-    schreibt: str = Field(max_length=40)
+    schreibt: Annotated[str, Catalog("vorgang_teile")] = Field(max_length=40)
 
 
 class Aufteilen(AreaModel):
@@ -195,19 +197,22 @@ class Schritt(AreaModel):
     # ``pruefung`` gelesen; Wächter ``tests/test_ablauf_studio_k2c1.py``). Nur Schema — die Fassung
     # eines Ablaufs hängt an den Daten, nicht an der Auszeichnung.
     #: ``nachricht``/``ende``: der Text je Sprache; bei ``modul`` der Satz über dem Modul.
-    text: Annotated[dict[str, Annotated[str, Textarea()]] | None,
+    text: Annotated[dict[str, Annotated[str, Textarea()]] | None, Sprachen(),
                     NurBei("typ", "nachricht", "modul", "agent", "auftrag", "seite", "ende")] = None
-    modul: Annotated[str | None, NurBei("typ", "modul")] = None
+    #: Paket C (Plan 2026-11-20): eine feste Auswahl der UI-Module im Studio.
+    modul: Annotated[Annotated[str, Catalog("ablauf_module", fest=True)] | None,
+                     NurBei("typ", "modul")] = None
     #: Daten des Moduls (ein Werkzeug nimmt ``argumente``); ``{"$teil": "<name>"}`` liest aus dem
     #: Vorgang, mit ``"pfad": "a.b"`` eine Stelle darin (K2d-1), als Auswahl (``liste``/``wo``/
     #: ``feld``, AS-Da) eine Liste — nur innerhalb von ``daten``, nie als Ganzes.
     daten: Annotated[Annotated[dict[str, Any], TeilWerte()] | None, NurBei("typ", "modul")] = None
-    #: Querschnitts-Review AS-D: eine Vorschlagsliste im Studio (offen wie jeder Katalog).
-    werkzeug: Annotated[Annotated[str, Catalog("ablauf_werkzeuge")] | None,
+    #: Querschnitts-Review AS-D: eine Auswahl im Studio — seit Paket C (Plan 2026-11-20) fest:
+    #: nur, was ein Schritt rufen darf; ein Bestandswert außerhalb bleibt sichtbar und markiert.
+    werkzeug: Annotated[Annotated[str, Catalog("ablauf_werkzeuge", fest=True)] | None,
                         NurBei("typ", "werkzeug")] = None
     #: ``auftrag`` (Paket K1a): der Kestra-Flow hinter der b-api — nur, was der Betrieb
     #: freischaltet (K2c-1; seit Paket KF die Freigabe im Studio, ``01-base/kestra-flows``).
-    flow: Annotated[Annotated[str, Catalog("ablauf_flows")] | None,
+    flow: Annotated[Annotated[str, Catalog("ablauf_flows", fest=True)] | None,
                     NurBei("typ", "auftrag")] = None
     argumente: Annotated[Annotated[dict[str, Any], TeilWerte()] | None,
                          NurBei("typ", "werkzeug", "auftrag")] = None
@@ -244,12 +249,13 @@ class Schritt(AreaModel):
     #: Wohin das Ergebnis eines Werkzeugs geht (Teil des Vorgangs). An einer ``nachricht`` mit
     #: Schnellantworten (Plan 2026-11-10, TB-T1): das Label der gewählten Option als Text-Teil —
     #: so erreichen die Antworten auf die Kernfragen die Werkzeuge späterer Schritte.
-    schreibt: Annotated[str | None, NurBei("typ", "werkzeug", "auftrag", "nachricht")] = None
+    schreibt: Annotated[Annotated[str, Catalog("vorgang_teile")] | None,
+                        NurBei("typ", "werkzeug", "auftrag", "nachricht")] = None
     #: ``werkzeug`` (Paket S): der Satz über der Vorschau eines schreibenden WLO-Werkzeugs, je
     #: Sprache. Ohne ihn ist ein schreibendes Werkzeug nicht erlaubt (``pruefung``); mit ihm legt
     #: der Schritt die Änderung vor und wartet auf die Freigabe der Person. Vorgabe ``None`` (wegen
     #: ``treiber.fassung``); leer (``""``/``{}`` aus dem Studio) ist nicht gesetzt.
-    freigabe: Annotated[dict[str, str] | None, BeforeValidator(_ohne_leere_saetze),
+    freigabe: Annotated[dict[str, str] | None, BeforeValidator(_ohne_leere_saetze), Sprachen(),
                         NurBei("typ", "werkzeug")] = None
     #: ``auftrag`` (Paket K2d-2): die Dateien des Ergebnisses (``outputId``), die beim Abholen
     #: geholt und als Text lesbar werden — im Teil unter ``texte.<outputId>``. Höchstens drei;
@@ -263,7 +269,8 @@ class Schritt(AreaModel):
     weiter: Annotated[str | list[Weiter] | None,
                       NurBei("typ", "nachricht", "modul", "werkzeug", "verzweigung", "agent",
                              "auftrag", "seite"), WeiterRegeln()] = None
-    bei_fehler: Annotated[str | None, NurBei("typ", "modul", "werkzeug", "agent", "auftrag")] = None
+    bei_fehler: Annotated[str | None, NurBei("typ", "modul", "werkzeug", "agent", "auftrag"),
+                          SchrittZiel()] = None
     #: AS-3a: Schnellantworten (höchstens 12, ``pruefung``; WF-2) — mit ihnen wartet der Schritt,
     #: und die Wahl verzweigt direkt. Vorgabe ``None`` (wegen ``treiber.fassung``).
     optionen: Annotated[Annotated[list[Schnellantwort], Field(max_length=50)] | None,
@@ -287,7 +294,7 @@ class Schritt(AreaModel):
     #: einmal je Lauf und Schritt, mit denselben Chips; danach geht Text wie sonst an die KI. Nur
     #: an einem Schritt mit ``optionen`` und ohne ``freitext`` (``pruefung``).
     kein_treffer: Annotated[dict[str, Annotated[str, Textarea(), Field(max_length=600)]] | None,
-                            BeforeValidator(_ohne_leere_saetze),
+                            BeforeValidator(_ohne_leere_saetze), Sprachen(),
                             NurBei("typ", "nachricht")] = None
     #: ``agent``: Werkzeuge, Hinweis, Ausgabe-Teil und Budget des freien Abschnitts.
     agent: Annotated[AgentSchritt | None, NurBei("typ", "agent")] = None
@@ -297,21 +304,23 @@ class Schritt(AreaModel):
     url: Annotated[Annotated[str, Field(max_length=500)] | None,
                    BeforeValidator(lambda w: w.strip() if isinstance(w, str) else w),
                    NurBei("typ", "seite")] = None
-    label: Annotated[dict[str, Annotated[str, Field(max_length=60)]] | None,
+    label: Annotated[dict[str, Annotated[str, Field(max_length=60)]] | None, Sprachen(),
                      NurBei("typ", "seite")] = None
     ankunft: Annotated[list[Annotated[str, Field(max_length=200)]] | None,
                        BeforeValidator(_leer_ist_nicht_gesetzt), NurBei("typ", "seite")] = None
     #: WF-4 (Plan 2026-11-15): Hinweis je Sprache, wenn die Person auf einer anderen Seite landet,
     #: während der Schritt wartet — mit demselben Chip; der Lauf wartet weiter.
     abweichung: Annotated[dict[str, Annotated[str, Textarea(), Field(max_length=600)]] | None,
-                          BeforeValidator(_ohne_leere_saetze), NurBei("typ", "seite")] = None
+                          BeforeValidator(_ohne_leere_saetze), Sprachen(),
+                          NurBei("typ", "seite")] = None
     #: WF-4: Seiten, auf denen sich die Person in Ruhe umsehen soll (eigener Text, derselbe Chip).
     umsehen: Annotated[Umsehen | None, NurBei("typ", "seite")] = None
     #: Review G2 (Plan 2026-11-20, MINOR 3): der Text je Sprache, wenn der wartende Schritt auf eine
     #: Wendung hin erneut erscheint (``seite_zug.wiederholen``) — die Tour zeigt dann den Schritt
     #: neu gerendert, nicht ihre Einstiegsbegrüßung. Leer: ``text``.
     text_erneut: Annotated[dict[str, Annotated[str, Textarea()]] | None,
-                           BeforeValidator(_ohne_leere_saetze), NurBei("typ", "seite")] = None
+                           BeforeValidator(_ohne_leere_saetze), Sprachen(),
+                           NurBei("typ", "seite")] = None
 
 
 class Ausloeser(AreaModel):
@@ -331,8 +340,8 @@ class Ausloeser(AreaModel):
     wendungen: list[str] = []
     #: ``modul``: dessen geprüfte Antwort startet den Ablauf nach dem Modul-Schritt, wenn sie den
     #: Teil ``wenn_teil`` bringt.
-    modul: str | None = None
-    wenn_teil: str | None = None
+    modul: Annotated[str, Catalog("ablauf_module", fest=True)] | None = None
+    wenn_teil: Annotated[str, Catalog("vorgang_teile")] | None = None
     #: AS-7a (F-7): ``seite`` — Pfadmuster; passt die Seite beim Öffnen, bietet das Widget den
     #: Ablauf unter der Begrüßung an (kein Start von selbst).
     muster: list[Annotated[str, Field(max_length=200)]] = []
@@ -348,7 +357,7 @@ class StartFeld(AreaModel):
         pattern=r"^(text|nodeid|zahl|ja_nein)$")
     pflicht: bool = False
     #: Wird in AS-5 die Beschreibung des Werkzeug-Parameters.
-    beschreibung: dict[str, Annotated[str, Field(max_length=200)]] = {}
+    beschreibung: Annotated[dict[str, Annotated[str, Field(max_length=200)]], Sprachen()] = {}
     #: Nur ``text``: längere Texte werden abgewiesen. Höchstens 500 — so prüft das Safety-Gate einer
     #: Direktaktion jedes Feld ganz (Querschnitts-Review AS-4, Befund 3). Im Text zeigt
     #: ``{start.name}`` höchstens 200 Zeichen (``platzhalter.MAX_ZEICHEN``).
@@ -370,7 +379,7 @@ class TestEingabe(AreaModel):
     davon."""
 
     #: Der Schritt, an dem der Lauf dann wartet.
-    bei: str = Field(pattern=_ID)
+    bei: Annotated[str, SchrittZiel()] = Field(pattern=_ID)
     #: Die Antwort eines abfragenden Moduls (seine ``daten``, etwa ``{"gewaehlt": ["a"]}``).
     antwort: dict[str, Any] | None = None
     #: Das Ergebnis eines Auftrags oder einer eingelösten Freigabe.
@@ -428,7 +437,7 @@ class AblaufTest(AreaModel):
     angemeldet: bool = True
     #: Beginnen ab diesem Schritt — wie ein Modul-Auslöser nach dem beantworteten Modul; dazu die
     #: Wahl jenes Moduls (``gewaehlt``). Ohne ``ab``: ab dem ersten Schritt.
-    ab: str | None = Field(default=None, pattern=_ID)
+    ab: Annotated[str | None, SchrittZiel()] = Field(default=None, pattern=_ID)
     gewaehlt: list[_Kennung] = Field(default_factory=list, max_length=20)
     #: AS-7a (F-6): die Seite der Person beim Start (für ``wenn_seite`` und die Ankunft).
     seite: str = Field(default="/", max_length=500)
@@ -441,7 +450,7 @@ class AblaufArea(AreaModel):
     model_config = ConfigDict(extra="allow", json_schema_extra={"x-widget": "ablauf"})
 
     id: str = Field(pattern=_ID)
-    titel: dict[str, _Titel]
+    titel: Annotated[dict[str, _Titel], Sprachen()]
     #: AS-7c: Fließtext (bis 600 Zeichen) — eine Textfläche im Studio (Wächter ST-2f).
     beschreibung: Annotated[str, Textarea()] = Field(default="", max_length=600)
     wann: list[_Wann] = Field(default_factory=list, max_length=5)
@@ -454,9 +463,10 @@ class AblaufArea(AreaModel):
     #: nicht an den Schritten: die Fassung wartender Läufe bleibt.
     endet_bei_text: bool | None = None
     #: Review G2 (Plan 2026-11-20, MINOR 7): diesen Ablauf startet der Tour-Chip der Begrüßung
-    #: (``tour_action: start``), wenn die eingebaute Tour aus ist — wie sein Knopf
-    #: (``zug.tour_chip``). Höchstens ein aktiver Ablauf (Warnung der Prüfung). Abgewählt ist nicht
-    #: gesetzt.
+    #: (``tour_action: start``) wie sein Knopf (``zug.tour_chip``). Seit Paket A (FS-3) auch, wenn
+    #: die eingebaute Tour eingeschaltet ist: aktiv und startbar ersetzt er sie
+    #: (``ausloeser.ersetzt_tour``). Höchstens ein aktiver Ablauf (Warnung der Prüfung). Abgewählt
+    #: ist nicht gesetzt.
     tour_chip: Annotated[bool | None, BeforeValidator(lambda w: None if w is False else w)] = None
     ausloeser: list[Ausloeser] = []
     voraussetzungen: list[Annotated[str, Choices("anmeldung", "dokument_lesen")]] = []
@@ -464,7 +474,7 @@ class AblaufArea(AreaModel):
     #: wie nicht gesetzt.
     start: Annotated[Annotated[list[StartFeld], Field(max_length=10)] | None,
                      BeforeValidator(_leer_ist_nicht_gesetzt)] = None
-    #: 1–40 Schritte — geprüft in ``services/ablauf/pruefung`` (das Studio-Schema kennt kein
+    #: 1–45 Schritte — geprüft in ``services/ablauf/pruefung`` (das Studio-Schema kennt kein
     #: ``minItems``/``maxItems``).
     schritte: list[Schritt] = []
     #: AS-1: Testfälle — „Tests ausführen“ im Studio (``POST /api/config/ablauf-testen``). Die

@@ -31,7 +31,7 @@ export const FIELDS_UPLOAD: CataloguePart = {
     'feld.UploadSettings.dokument_ohne_anmeldung.label': '„Nur hier im Chat lesen“ auch ohne WLO-Anmeldung',
     'feld.UploadSettings.dokument_ohne_anmeldung.hint':
       'An (Vorgabe) = jede Person kann Dateien „Nur hier im Chat lesen“ hochladen und damit weiterarbeiten; '
-      + 'das Repositorium ist dabei nicht beteiligt. Aus = nur angemeldete Personen — jede '
+      + 'das Repository ist dabei nicht beteiligt. Aus = nur angemeldete Personen — jede '
       + 'Umwandlung kostet Rechenzeit auf dem Server.',
     'feld.UploadSettings.ablage_in_wlo.label': '„In WLO ablegen und erschließen“ anbieten',
     'feld.UploadSettings.ablage_in_wlo.hint':

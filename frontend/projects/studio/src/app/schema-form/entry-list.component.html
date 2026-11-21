@@ -1,13 +1,17 @@
-<p class="ol-count" [id]="baseId() + '-count'" aria-live="polite">{{ countText() }}</p>
-<input
-  class="sf-input ol-search"
-  type="search"
-  [id]="baseId() + '-search'"
-  [value]="query()"
-  [attr.aria-label]="t('objectList.searchIn', { group: label() })"
-  [attr.placeholder]="t('objectList.search')"
-  (input)="onSearch($event)"
-/>
+<!-- Paket E: in einer leeren Sammlung gibt es nichts zu zählen und nichts zu suchen — die kurze
+     Zeile darunter sagt es. Mit einer Suche ohne Treffer bleibt beides stehen. -->
+@if (entries().length || query()) {
+  <p class="ol-count" [id]="baseId() + '-count'" aria-live="polite">{{ countText() }}</p>
+  <input
+    class="sf-input ol-search"
+    type="search"
+    [id]="baseId() + '-search'"
+    [value]="query()"
+    [attr.aria-label]="t('objectList.searchIn', { group: label() })"
+    [attr.placeholder]="t('objectList.search')"
+    (input)="onSearch($event)"
+  />
+}
 @if (entries().length) {
   <ul class="ol-entries" [attr.aria-label]="t('objectList.entries', { group: label() })">
     @for (entry of entries(); track entry.id) {
@@ -15,16 +19,30 @@
         <button
           type="button"
           class="ol-entry"
+          [class.ol-entry--prosa]="zeilen(entry).length > 0"
           [attr.aria-current]="entry.id === current() ? 'true' : null"
           (click)="pick.emit(entry.id)"
         >
           <span class="ol-title">{{ entry.title }}</span>
+          @if (entry.badge) {
+            <span class="ol-badge">{{ entry.badge }}</span>
+          }
           @if (entry.note) {
             <span class="ol-note">{{ entry.note }}</span>
           }
           @if (entry.problem) {
             <span class="ol-problem" aria-hidden="true">⚠</span>
             <span class="sr">{{ t('objectList.hasProblem') }}</span>
+          }
+          @if (entry.kurz) {
+            <span class="ol-kurz">{{ entry.kurz }}</span>
+          }
+          <!-- Paket F: ganze Sätze („Startet durch: …“) — höchstens zweizeilig, ganz im Tooltip.
+               Review Studio, Befund 11: am gewählten Eintrag (und mit dem Fokus, per CSS) stehen sie
+               ganz da — ein Tooltip erreicht weder die Tastatur noch einen Touchscreen. -->
+          @for (zeile of zeilen(entry); track $index) {
+            <span class="ol-zeile" [class.ol-zeile--ganz]="entry.id === current()"
+              [attr.title]="entry.id === current() ? null : zeile">{{ zeile }}</span>
           }
         </button>
       </li>

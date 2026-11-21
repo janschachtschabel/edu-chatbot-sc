@@ -361,13 +361,16 @@ describe('rootField — against the real area schemas', () => {
       // Plan 2026-11-19, A2 (E4): je Werkzeug ein freies Objekt — „Prüfen“ hält es am Schema.
       '06-ablaeufe:schritte[].agent.feste_argumente[]', // dict[str, dict[str, Any]]
       '06-ablaeufe:schritte[].argumente', // dict[str, Any]
+      '06-ablaeufe:schritte[].bei_fehler', // Paket C: Zielauswahl (x-widget: schritt-ziel)
       '06-ablaeufe:schritte[].daten', // dict[str, Any]
       '06-ablaeufe:schritte[].freitext.ziel', // AS-3a: Zielauswahl (x-widget: schritt-ziel)
       '06-ablaeufe:schritte[].optionen[].ziel', // AS-3a: Zielauswahl (x-widget: schritt-ziel)
       '06-ablaeufe:schritte[].weiter', // str | list[Weiter]
       // AS-1: Testfälle — Teile, Werkzeug-Ergebnisse und Antworten sind frei (jeder Wert, den ein
       // Ablauf in Wirklichkeit bekäme); die Simulation liest sie wie der Treiber.
+      '06-ablaeufe:tests[].ab', // Paket C: Zielauswahl (x-widget: schritt-ziel)
       '06-ablaeufe:tests[].eingaben[].antwort', // dict[str, Any] | None
+      '06-ablaeufe:tests[].eingaben[].bei', // Paket C: Zielauswahl (x-widget: schritt-ziel)
       '06-ablaeufe:tests[].eingaben[].ergebnis', // dict[str, Any] | None
       '06-ablaeufe:tests[].eingaben[].teile', // dict[str, Any]
       '06-ablaeufe:tests[].start', // dict[str, Any]
@@ -647,5 +650,22 @@ describe('rootField — Vorgabe oder leer (Paket 4c, B2)', () => {
     expect(child(kopf, 'sources').vorgabe).toBe(true);
     expect(child(kopf, 'rag_areas').vorgabe).toBe(true);
     expect(child(kopf, 'tools').vorgabe).toBeUndefined();
+  });
+});
+
+describe('rootField — die Schritte eines Ablaufs (Paket B, Plan 2026-11-20)', () => {
+  it('die Liste der Schritte eines Ablaufs trägt die Auszeichnung für Bild und „Verwendet“', () => {
+    const ablauf = rootField(AREA_SCHEMAS['06-ablaeufe']);
+    expect(ablauf.widget).toBe('ablauf');
+    expect(child(ablauf, 'schritte').widget).toBe('ablauf-schritte');
+    expect(child(ablauf, 'tests').widget).toBeUndefined();
+  });
+
+  it('eine Liste „schritte“ in einem anderen Modell bleibt eine gewöhnliche Liste', () => {
+    const schema: JsonSchema = {
+      type: 'object',
+      properties: { schritte: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' } } } } },
+    };
+    expect(child(rootField(schema), 'schritte').widget).toBeUndefined();
   });
 });

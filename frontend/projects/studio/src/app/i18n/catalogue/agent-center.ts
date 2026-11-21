@@ -43,9 +43,9 @@ export const AGENT_CENTER: CataloguePart = {
       + 'Moderation, antwortet statt der Schleife das Schutzmuster — in diesem Zug gibt es dann '
       + 'kein Werkzeug. Die Sperren unten gelten für Züge, in denen die Schleife antwortet.',
     'agentTools.group.read': 'Lesend',
-    'agentTools.group.read.hint': 'Repositorium und Web',
+    'agentTools.group.read.hint': 'Repository und Web',
     'agentTools.group.curation': 'Kuratierend',
-    'agentTools.group.curation.hint': 'schreiben im Repositorium, brauchen einen hinterlegten Zugang',
+    'agentTools.group.curation.hint': 'schreiben im Repository, brauchen einen hinterlegten Zugang',
     'agentTools.group.external': 'Extern',
     'agentTools.group.external.hint':
       'lesende Werkzeuge weiterer MCP-Server, übernommen unter Wissen → MCP-Server',
@@ -79,14 +79,17 @@ export const AGENT_CENTER: CataloguePart = {
     'agentTools.lock.serverLacks':
       'Der bereitgestellte MCP-Server führt dieses Werkzeug nicht. Es wird angeboten, sobald er '
       + 'es kann.',
+    'agentTools.lock.workflowOnly':
+      'Die KI bekommt dieses Werkzeug nie. Nur ein Ablauf-Schritt mit Freigabe ruft es — für '
+      + 'Dateien, die der Ablauf selbst abgelegt hat.',
 
     'curated.agent.skills.label': 'Skill-Verzeichnis',
     'curated.agent.skills.hint':
       'Welche Skills eine Sammlung für den Agenten freigibt — aus ihrem Registry-Dokument im '
-      + 'Repositorium.',
+      + 'Repository.',
     'agentSkills.field': 'Sammlungs-ID',
     'agentSkills.fieldHint':
-      'Die Kennung (nodeId) einer Sammlung — in der Adresse ihrer Seite im Repositorium '
+      'Die Kennung (nodeId) einer Sammlung — in der Adresse ihrer Seite im Repository '
       + 'hinter „id=“.',
     'agentSkills.lookup': 'Skills anzeigen',
     'agentSkills.loading': 'Wird geholt …',
@@ -195,6 +198,9 @@ export const AGENT_CENTER: CataloguePart = {
     'agentTools.lock.serverLacks':
       'The deployed MCP server does not provide this tool. It is offered as soon as the server '
       + 'does.',
+    'agentTools.lock.workflowOnly':
+      'The AI never gets this tool. Only a workflow step with approval calls it — for files the '
+      + 'workflow stored itself.',
 
     'curated.agent.skills.label': 'Skill directory',
     'curated.agent.skills.hint':

@@ -1,12 +1,15 @@
 /**
- * Die Schrittfolge eines Ablaufs — als Text (Paket K2c-4) und als Bild (AS-2b), unter „Prüfen“.
+ * Die Schrittfolge eines Ablaufs als Text (Paket K2c-4), unter „Prüfen“.
  *
  * Live aus dem Entwurf (`ablauf-folge.ts`): je Schritt die Pfeile zum nächsten, bei Fehler, je
  * Regel; unbekannte Ziele sind markiert, die Befunde der letzten Prüfung stehen am Schritt.
  *
- * AS-2b: Ein Klick auf einen Kasten des Bilds und „Zum Schritt“ (die Tastatur-Entsprechung) wählen
- * den Schritt in der Liste der Schritte (`FORM_LISTENWAHL`). Das Bild ist bei mehr als zwölf
- * Schritten zugeklappt — dann ist es eher eine Wand als ein Überblick.
+ * AS-2b: „Zum Schritt“ wählt den Schritt in der Liste der Schritte (`FORM_LISTENWAHL`).
+ *
+ * Paket B (Plan 2026-11-20): Das Ablaufbild steht nicht mehr hier, sondern oben im Abschnitt
+ * „Schritte“ (`ablauf-uebersicht.component.ts`) — diese Liste ist seine vollständige
+ * Textalternative: wohin ein Schritt führt, steht nur hier als Text. Sie nennt je Schritt auch, was
+ * an ihm hängt (Werkzeug, Flow, die Werkzeuge der KI, die Zielseite).
  *
  * AS-2c: Ein Modul-Schritt verweist auf die Seite seines Moduls (`/ui-module?modul=…`) — nur im
  * Studio mit Router; ein Formular ohne Router (Tests, Vorschau) zeigt den Namen ohne Verweis.
@@ -15,17 +18,16 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { StudioLanguageService } from '../i18n/studio-language.service';
-import { AblaufBildComponent } from './ablauf-bild.component';
 import { type FolgePfeil, type FolgeZeile } from './ablauf-folge';
+import { anhangVoll, type SchrittAnhang } from './ablauf-schritt';
 import { FORM_LISTENWAHL } from './form-listenwahl';
 import type { ValuePath } from './form-value';
 
-const BILD_OFFEN_BIS = 12;
 const KEINE: ReadonlyMap<number, readonly string[]> = new Map();
 
 @Component({
   selector: 'studio-ablauf-schrittfolge',
-  imports: [AblaufBildComponent, RouterLink],
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './schema-form.scss',
   template: `
@@ -33,12 +35,7 @@ const KEINE: ReadonlyMap<number, readonly string[]> = new Map();
     @if (!folge().length) {
       <p class="sf-desc">{{ t('ablaufPruefen.keineSchritte') }}</p>
     } @else {
-      <details class="ab-rahmen" [open]="bildOffen()">
-        <summary class="ab-kopf">{{ t('ablaufBild.titel') }}<span class="sr"> {{ t('ablaufBild.nurGrafik') }}</span></summary>
-        <div class="ab-flaeche">
-          <studio-ablauf-bild [folge]="folge()" (waehlen)="zeigen($event)" />
-        </div>
-      </details>
+      <p class="sf-desc">{{ t('ablaufBild.oben') }}</p>
       <ol class="ap-folge">
         @for (z of folge(); track z.nr) {
           <li class="ap-zeile" [class.ap-mit-befund]="befundeAn(z.nr).length > 0">
@@ -51,6 +48,8 @@ const KEINE: ReadonlyMap<number, readonly string[]> = new Map();
                 } @else {
                   <span class="ap-modul">{{ t('ablaufBild.modul', { modul: z.modul }) }}</span>
                 }
+              } @else if (z.anhang; as a) {
+                <span class="ap-modul">{{ anhangText(a) }}</span>
               }
               @if (listenwahl) {
                 <button type="button" class="sf-add ap-zum"
@@ -89,12 +88,9 @@ export class AblaufSchrittfolgeComponent {
   /** Die Befunde der letzten gültigen Prüfung je Stelle in `schritte`. */
   readonly befunde = input<ReadonlyMap<number, readonly string[]>>(KEINE);
 
-  /** Review AS-2, Befund 8: nur der Anfangszustand — wer das Bild selbst auf- oder zuklappt,
-   *  behält es so, auch wenn der Ablauf über zwölf Schritte wächst. */
-  private anfangsOffen: boolean | null = null;
-  protected bildOffen(): boolean {
-    this.anfangsOffen ??= this.folge().length <= BILD_OFFEN_BIS;
-    return this.anfangsOffen;
+  /** Paket B: der Anhang ausgeschrieben — das Modul hat seinen eigenen Verweis. */
+  protected anhangText(anhang: SchrittAnhang): string {
+    return anhangVoll(anhang, this.lang);
   }
 
   protected befundeAn(nr: number): readonly string[] {

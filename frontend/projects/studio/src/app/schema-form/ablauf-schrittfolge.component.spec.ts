@@ -46,6 +46,49 @@ describe('AblaufSchrittfolgeComponent (AS-2c)', () => {
   });
 });
 
+describe('AblaufSchrittfolgeComponent — Paket B (Plan 2026-11-20)', () => {
+  function zeilen(ablauf: unknown): { el: HTMLElement; texte: (string | null)[][] } {
+    TestBed.resetTestingModule();
+    sessionStorage.setItem(STUDIO_LOCALE_STORAGE_KEY, 'de');
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(AblaufSchrittfolgeComponent);
+    fixture.componentRef.setInput('folge', schrittFolge(ablauf));
+    fixture.componentRef.setInput('pfad', []);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    // Kennung, Art, Anhang — einzeln gelesen: zwischen den Elementen steht kein Leerzeichen im DOM
+    const teil = (s: Element, was: string): string | null => s.querySelector(was)?.textContent?.trim() ?? null;
+    return { el, texte: [...el.querySelectorAll('.ap-schritt')].map(
+      (s) => [teil(s, 'code'), teil(s, '.ap-typ'), teil(s, '.ap-modul')]) };
+  }
+
+  it('die Textliste nennt auch Werkzeug, Flow, die Werkzeuge der KI und die Zielseite', () => {
+    const { texte } = zeilen({ schritte: [
+      { id: 'w', typ: 'werkzeug', werkzeug: 'search_wlo_content' },
+      { id: 'a', typ: 'auftrag', flow: 'wlo/node-metadata-write', repo_schreibt: true },
+      { id: 'k', typ: 'agent', agent: { werkzeuge: ['x', 'y'] } },
+      { id: 's', typ: 'seite', url: 'https://wirlernenonline.de/mitmachen/' },
+      { id: 'n', typ: 'nachricht' },
+    ] });
+    expect(texte).toEqual([
+      ['w', 'Werkzeug', 'search_wlo_content'],
+      ['a', 'Auftrag (b-api)', 'wlo/node-metadata-write, schreibt ins Repository'],
+      ['k', 'KI-Abschnitt', 'KI: 2 Werkzeuge (x, y)'],
+      ['s', 'Seite (Führung)', 'https://wirlernenonline.de/mitmachen/'],
+      ['n', 'Nachricht', null],
+    ]);
+  });
+
+  it('zeichnet das Bild nicht mehr selbst — es steht oben im Abschnitt „Schritte“ — und sagt, wo', () => {
+    const { el } = zeilen({ schritte: [
+      ...Array.from({ length: 13 }, (_, i) => ({ id: `s${i}`, typ: 'nachricht' }))] });
+    expect(el.querySelector('studio-ablauf-bild')).toBeNull();
+    expect(el.querySelector('details')).toBeNull();
+    expect(el.querySelectorAll('.ap-folge > li').length).toBe(13);
+    expect(el.textContent).toContain('Das Ablaufbild steht oben im Abschnitt „Schritte“');
+  });
+});
+
 describe('AblaufSchrittfolgeComponent — wenn_wert (Review AS-3c, Befund 5)', () => {
   it.each([
     ['de', 'teil.zahlen.n ist größer als „10“'],

@@ -101,7 +101,7 @@ describe("MasterSkillComponent", () => {
     const { el } = await mount();
     const link = el.querySelector<HTMLAnchorElement>("a.ms-view");
     expect(link?.getAttribute("href")).toBe(STATUS.view_url);
-    expect(link?.textContent).toContain("Im Repositorium ansehen");
+    expect(link?.textContent).toContain("Im Repository ansehen");
     expect(link?.target).toBe("_blank");
     expect(link?.rel).toContain("noopener");
     expect(link?.rel).toContain("noreferrer");

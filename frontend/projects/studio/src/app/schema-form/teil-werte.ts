@@ -37,13 +37,48 @@ export function istTeil(wert: unknown): wert is { readonly $teil: string; readon
     || (schluessel.length === 2 && typeof w[PFAD_SCHLUESSEL] === 'string');
 }
 
+/** Die Sprache der Person als Wert eines Arguments (`auftrag_teile.SPRACHE`). */
+export const SPRACHE_SCHLUESSEL = '$sprache';
+
+/** Bedienbarkeit U4 (Plan 2026-11-20): was ein Verweis liest — für den Satz unter der Zeile. */
+export interface VerweisTeile {
+  readonly teil?: string;
+  /** Eine Stelle im Teil (`pfad`). */
+  readonly pfad?: string;
+  /** Eine Auswahl: die Liste im Teil, die Bedingungen (`wo`, Pfad → Wert) und das Feld je Eintrag. */
+  readonly liste?: string;
+  readonly wo?: readonly (readonly [string, string])[];
+  readonly feld?: string;
+  /** `{"$sprache": true}` — die Sprache der Person. */
+  readonly sprache?: true;
+}
+
+/**
+ * Die Teile eines Verweises (`{"$teil": …}` mit `pfad` oder mit der Auswahl `liste`/`wo`/`feld`,
+ * `{"$sprache": true}`) — `null`, wenn `wert` keiner ist. Nur zum Erklären: ob die Form gültig ist,
+ * sagt die Prüfung des Ablaufs.
+ */
+export function verweisTeile(wert: unknown): VerweisTeile | null {
+  if (typeof wert !== 'object' || wert === null || Array.isArray(wert)) return null;
+  const w = wert as Record<string, unknown>;
+  if (w[SPRACHE_SCHLUESSEL] === true) return { sprache: true };
+  const teil = w[TEIL_SCHLUESSEL];
+  if (typeof teil !== 'string') return null;
+  const text = (key: string) => (typeof w[key] === 'string' ? { [key]: w[key] as string } : {});
+  const wo = w['wo'];
+  const bedingungen = typeof wo === 'object' && wo !== null && !Array.isArray(wo)
+    ? Object.entries(wo).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)] as const) : [];
+  return { teil, ...text(PFAD_SCHLUESSEL), ...text('liste'), ...(bedingungen.length ? { wo: bedingungen } : {}),
+           ...text('feld') };
+}
+
 /** Der Wert einer Teil-Zeile: der Name, mit Pfad `name.pfad`. */
 function teilText(w: { readonly $teil: string; readonly pfad?: string }): string {
   return w.pfad === undefined ? w.$teil : `${w.$teil}.${w.pfad}`;
 }
 
 /** Der Verweis zu einer Teil-Zeile — das erste Glied ist der Teil, der Rest (wenn da) der Pfad. */
-function verweisAus(text: string): Record<string, string> {
+export function verweisAus(text: string): Record<string, string> {
   const punkt = text.indexOf('.');
   return punkt < 0
     ? { [TEIL_SCHLUESSEL]: text }
@@ -141,4 +176,16 @@ export function vorigeTeile(dokument: unknown, pfad: readonly (string | number)[
     }
   }
   return aus;
+}
+
+/**
+ * Paket C (Plan 2026-11-20): die Teile, die irgendein Schritt des Ablaufs schreibt — Vorschläge für
+ * die Felder, in denen ein Teilname steht (`schreibt`, `agent.ausgabe`, `verwirft`, `wenn_teil`).
+ * Dort zählt die Reihenfolge nicht: verworfen oder geprüft wird auch, was ein späterer Schritt
+ * schreibt (ein Ablauf kann zurückspringen).
+ */
+export function alleTeile(ablauf: unknown): string[] {
+  const schritte = typeof ablauf === 'object' && ablauf !== null
+    ? (ablauf as Record<string, unknown>)['schritte'] : undefined;
+  return vorigeTeile(ablauf, ['schritte', Array.isArray(schritte) ? schritte.length : 0]);
 }

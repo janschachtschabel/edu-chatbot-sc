@@ -79,7 +79,7 @@ export const CURATED_AGENT: CataloguePart = {
       'der feste Kopf des Systemteils, dazu Runden, Zeit und Budget der Schleife',
     'agentUebersicht.schicht.skill': 'Master-Skill und Skills',
     'agentUebersicht.schicht.skill.desc':
-      'das Vorgehen aus dem Repositorium, nachgeladene Skills je Aufgabe',
+      'das Vorgehen aus dem Repository, nachgeladene Skills je Aufgabe',
     'agentUebersicht.schicht.werkzeuge': 'Werkzeuge',
     'agentUebersicht.schicht.werkzeuge.desc':
       'Suche und Schreiben über den WLO-MCP, weitere Server nur lesend',

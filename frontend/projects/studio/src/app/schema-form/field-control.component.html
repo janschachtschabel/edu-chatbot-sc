@@ -1,16 +1,59 @@
 @switch (field().kind) {
   @case ('text') {
-    <input
-      class="sf-input"
-      type="text"
-      [id]="controlId()"
-      [value]="asText()"
-      [attr.list]="datalistId()"
-      [attr.aria-describedby]="describedBy()"
-      [attr.aria-invalid]="invalid() ? 'true' : null"
-      [attr.aria-required]="field().required ? 'true' : null"
-      (input)="onText($event)"
-    />
+    @if (fest() === 'auswahl' || fest() === 'leer') {
+      <!-- Paket C: ein GESCHLOSSENER Katalog (Modul, Werkzeug, freigegebener Flow) ist eine echte
+           Auswahl. Ein gespeicherter Wert außerhalb bleibt als markierte Option stehen.
+           Befund 3: ist der Katalog geladen, aber leer, gibt es nichts zu wählen — die Auswahl ist
+           gesperrt (außer es steht noch ein Wert da: der muss sich leeren lassen), der Satz darunter
+           sagt, wo man etwas freigibt. Befund 9: Werkzeuge stehen in Gruppen nach ihrer Art. -->
+      <select
+        class="sf-input"
+        [id]="controlId()"
+        [disabled]="fest() === 'leer' && !asText()"
+        [attr.aria-describedby]="describedByFest()"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-required]="field().required ? 'true' : null"
+        (change)="onFestWahl($event)"
+      >
+        <option value="" [selected]="asText() === ''">{{ t('schemaField.noChoice') }}</option>
+        @for (gruppe of festGruppen(); track $index) {
+          @if (gruppe.label) {
+            <optgroup [label]="gruppe.label">
+              @for (option of gruppe.optionen; track option.value) {
+                <option [value]="option.value" [selected]="option.value === asText()">{{ option.label }}</option>
+              }
+            </optgroup>
+          } @else {
+            @for (option of gruppe.optionen; track option.value) {
+              <option [value]="option.value" [selected]="option.value === asText()">{{ option.label }}</option>
+            }
+          }
+        }
+        @if (fremd()) {
+          <option [value]="asText()" selected>{{ t('schemaField.katalogFremdWahl', { current: asText() }) }}</option>
+        }
+      </select>
+    } @else {
+      <input
+        class="sf-input"
+        type="text"
+        [id]="controlId()"
+        [value]="asText()"
+        [attr.list]="datalistId()"
+        [attr.aria-describedby]="describedByFest()"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-required]="field().required ? 'true' : null"
+        (input)="onText($event)"
+      />
+    }
+    @if (fremd()) {
+      <!-- Ein Hinweis, kein Fehler des Servers (kein roter Rand): als Satz mit Zeichen, nicht nur
+           als Farbe (SC 1.4.1) — und Teil der Beschreibung des Felds. -->
+      <p class="sf-fremd" [id]="fremdId()">{{ t('schemaField.katalogFremd', { current: asText() }) }}</p>
+    }
+    @if (leerText(); as leer) {
+      <p class="sf-katalog-leer" [id]="leerId()">{{ leer }}</p>
+    }
     <!-- Eine Vorschlagsliste (vom Formular gerendert), kein Auswahlfeld:
          ein Muster entsteht durch Anlegen, ein RAG-Bereich durch
          Einlesen — wer den Namen schon kennt, muss ihn tippen dürfen. -->
@@ -24,7 +67,7 @@
     <select
       class="sf-input sf-select"
       [id]="controlId()"
-      [attr.aria-describedby]="describedBy()"
+      [attr.aria-describedby]="describedByWahl()"
       [attr.aria-invalid]="invalid() ? 'true' : null"
       [attr.aria-required]="field().required ? 'true' : null"
       (change)="onText($event)"
@@ -35,6 +78,10 @@
         </option>
       }
     </select>
+    @if (wahlDazu(); as dazu) {
+      <!-- U3: was der gewählte Wert bedeutet — unter der Auswahl statt als langer Name darin -->
+      <p class="sf-desc sf-wahl-dazu" [id]="dazuId()">{{ dazu }}</p>
+    }
   }
   @case ('multiline') {
     <textarea
@@ -163,6 +210,7 @@
         [value]="value()"
         [invalid]="invalid()"
         [pflicht]="field().required"
+        [leerErlaubt]="field().nullable"
         [describedBy]="describedBy()"
         [beschriftetVon]="controlId() + '-label'"
         [pfad]="pfad()"

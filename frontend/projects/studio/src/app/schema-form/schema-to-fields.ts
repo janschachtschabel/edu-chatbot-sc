@@ -14,7 +14,7 @@
  * Free-form config stays editable; it just gets no typed controls.
  */
 import {
-  bounds, fixed, nurBei, primary, slider, stringKind, vorgabe, withTextKey,
+  bounds, fixed, nurBei, primary, slider, sprachen, stringKind, vorgabe, withTextKey,
 } from './field-hints';
 import type { JsonSchema } from './json-schema';
 
@@ -39,7 +39,12 @@ export interface SchemaField {
   readonly required: boolean;
   /** The schema allowed `null` (a pydantic `X | None`). */
   readonly nullable: boolean;
+  /** Die Beschreibung der EIGENSCHAFT (`Field(description=…)`) — nie der Docstring eines Modells
+   *  (Bedienbarkeit U5: der ist für Entwickelnde geschrieben, `feld-hinweis.ts`). */
   readonly description?: string;
+  /** `group` only: der Name des Modells (pydantic setzt ihn als `title`) — für den Hilfetext eines
+   *  Elements ohne eigenen Schlüssel (`modell.<Modell>.hint`). */
+  readonly modell?: string;
   /** `group` only. */
   readonly children?: readonly SchemaField[];
   /** `list` and `map` only: the template for one element. */
@@ -48,6 +53,9 @@ export interface SchemaField {
   readonly choices?: readonly string[];
   /** `text` with a live suggestion list — the catalog name to look up. */
   readonly catalog?: string;
+  /** Paket C (`x-catalog-fest`): der Katalog ist geschlossen — eine Auswahl statt Vorschlägen, ein
+   *  Wert außerhalb wird ausgewiesen (`katalog-auswahl.ts`). */
+  readonly catalogFest?: boolean;
   /**
    * Katalog-Schlüssel der Feldtexte (ST-1): `feld.<Modell>.<feld>`, darunter
    * `.label` und `.hint`. Nach dem MODELL und nicht nach Bereich und Pfad:
@@ -80,7 +88,7 @@ export interface SchemaField {
   /** `number` only (ST-2h): drawn as a slider — only with both bounds. `step`
    *  is its step; `thresholds` are where the value changes what it does (the
    *  slider names the zone the value is in). */
-  readonly widget?: 'slider' | 'teil-werte' | 'ablauf' | 'weiter' | 'schritt-ziel';
+  readonly widget?: 'slider' | 'teil-werte' | 'ablauf' | 'ablauf-schritte' | 'weiter' | 'schritt-ziel';
   readonly step?: number;
   readonly thresholds?: readonly number[];
   /** `integer`/`number` only (ST-2c): the schema's bounds, shown at the field and
@@ -98,6 +106,8 @@ export interface SchemaField {
   /** Paket K2c-2 (`x-nur-bei`): the field applies only while the sibling `feld` holds one of
    *  `werte` (a workflow step shows the fields of its type). Hidden only while empty. */
   readonly nurBei?: { readonly feld: string; readonly werte: readonly string[] };
+  /** `map` only (Paket E, `x-sprachen`): Sprache → Text — feste Zeilen Deutsch und Englisch. */
+  readonly sprachen?: boolean;
   /** `group` only (Paket 15): the section heading already names it — no second legend. */
   readonly ohneLegende?: boolean;
   /** `group` only (Paket 15, Review-Runde 2): the defaults of ALL its children, by key —
@@ -137,10 +147,13 @@ function fieldFor(
     label: key,
     required,
     nullable,
-    description: raw.description ?? node?.description,
+    // U5: nur die Beschreibung der Eigenschaft. Was am aufgelösten Knoten steht (hinter `$ref`
+    // oder im Zweig eines `X | None`) oder an der Wurzel, ist der Docstring des Modells.
+    description: raw === root ? undefined : raw.description,
     ...primary(raw, node),
     ...vorgabe(raw),
     ...nurBei(raw),
+    ...sprachen(raw, node),
     ...explicitDefault(raw, node),
   };
   const blank = (fallback: unknown): unknown => {
@@ -186,7 +199,7 @@ function fieldFor(
 
 type FieldBase = Pick<
   SchemaField, 'key' | 'label' | 'required' | 'nullable' | 'description' | 'primary' | 'vorgabe'
-  | 'nurBei'
+  | 'nurBei' | 'sprachen'
 >;
 
 function objectField(
@@ -212,8 +225,19 @@ function objectField(
     const kinderVorgaben = Object.fromEntries(
       children.filter((c) => c.defaultValue !== undefined).map((c) => [c.key, c.defaultValue]));
     // Paket K2c-4: ein Ablauf (`x-widget: ablauf`) bekommt „Prüfen“ und die Schrittfolge.
-    const widget = node['x-widget'] === 'ablauf' ? { widget: 'ablauf' as const } : {};
-    return { ...base, kind: 'group', children, kinderVorgaben, ...widget, blank: blank(fromChildren) };
+    const istAblauf = node['x-widget'] === 'ablauf';
+    const widget = istAblauf ? { widget: 'ablauf' as const } : {};
+    // Paket B (Plan 2026-11-20): über der Liste der Schritte eines Ablaufs stehen „Verwendet“ und
+    // das Ablaufbild. Am Ablauf erkannt, nicht am Namen allein — `schritte` heißt die Liste, weil
+    // Treiber und Schrittfolge (`ablauf-folge.ts`) sie so lesen.
+    const kinder = istAblauf
+      ? children.map((c) => (c.key === 'schritte' && c.kind === 'list'
+        ? { ...c, widget: 'ablauf-schritte' as const } : c))
+      : children;
+    return {
+      ...base, kind: 'group', children: kinder, kinderVorgaben, ...widget,
+      ...(node.title ? { modell: node.title } : {}), blank: blank(fromChildren),
+    };
   }
   // `additionalProperties` as a *schema* is a typed map (RootModel[dict[str, X]]);
   // as `true` it is a free-form bag with nothing to render.

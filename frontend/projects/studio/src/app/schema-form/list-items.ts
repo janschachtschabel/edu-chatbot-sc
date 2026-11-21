@@ -9,8 +9,11 @@
  */
 import { computed, signal } from '@angular/core';
 
+import type { ChoiceEntry } from '../core/choices-api.service';
 import type { StudioLanguageService } from '../i18n/studio-language.service';
 import type { ValuePath } from './form-value';
+import { festArt, istFremd, nochFrei } from './katalog-auswahl';
+import { eintragGruppen, eintragLabel, type KatalogSprache } from './katalog-label';
 import type { DocumentEdit, FormEdit } from './schema-field.component';
 import type { SchemaField } from './schema-to-fields';
 
@@ -23,6 +26,9 @@ export interface ListHost {
   readonly markerValue: () => unknown;
   readonly groupLabel: () => string;
   readonly edit: { emit(edit: FormEdit): void };
+  /** Paket C: die Einträge eines Katalogs (`ChoicesApi.geladen`) — für geschlossene Chip-Listen;
+   *  `null`, solange er nicht geladen ist (Review Studio, Befund 3). */
+  readonly katalog?: (name: string | undefined) => readonly ChoiceEntry[] | null;
 }
 
 export class ListItems {
@@ -40,6 +46,40 @@ export class ListItems {
   /** Ein doppelter Wert, beim Eingabefeld gemeldet statt still verworfen. */
   readonly chipError = signal('');
 
+  // ── Paket C: Chips aus einem GESCHLOSSENEN Katalog (`katalog-auswahl.ts`) ──
+  private readonly geladen = computed(
+    () => this.host.katalog?.(this.host.field().item?.catalog) ?? null);
+  private readonly eintraege = computed(() => this.geladen() ?? []);
+  /** `auswahl`: hinzugefügt wird aus einer Auswahl · `vorschlag`: Feld mit Vorschlägen, nur Werte
+   *  des Katalogs · `leer`: geladen, aber nichts zu wählen · `null`: offen (oder nicht geladen) —
+   *  jeder Name darf hinein. */
+  readonly chipFest = computed(() => festArt(this.host.field().item, this.geladen()));
+  private readonly katalogSprache = computed<KatalogSprache>(
+    () => ({ t: this.lang.t, sprache: this.lang.i18n.locale() }));
+  /** Was sich noch hinzufügen lässt — ohne die schon gewählten; Beschriftung je Sprache, mehrere
+   *  Arten in Gruppen (Review Studio, Befund 9). */
+  readonly chipFrei = computed(
+    () => eintragGruppen(nochFrei(this.eintraege(), this.items()), this.katalogSprache()));
+  /** Befund 3: der geschlossene Katalog ist geladen, aber leer — der Satz dazu, sonst `null`. */
+  readonly chipLeerText = computed(() => {
+    if (this.chipFest() !== 'leer') return null;
+    const eigen = `katalog.leer.${this.host.field().item?.catalog}`;
+    return this.lang.t(this.lang.has(eigen) ? eigen : 'katalog.leer');
+  });
+
+  /** Was auf dem Chip steht: bei einem Eintrag des Katalogs seine Beschriftung (ein UI-Modul mit
+   *  seinem Titel, Befund 6), sonst der Wert, wie er im Dokument steht. */
+  chipLabel(item: unknown): string {
+    const eintrag = this.eintraege().find((e) => e.value === item);
+    return eintrag?.art === 'modul' ? eintragLabel(eintrag, this.katalogSprache()) : String(item);
+  }
+
+  /** Ein gespeicherter Wert, den der geschlossene Katalog nicht (mehr) kennt — markiert, nie
+   *  verworfen. */
+  chipFremd(item: unknown): boolean {
+    return istFremd(this.chipFest(), this.eintraege(), item);
+  }
+
   /** Der Name des hervorhebenden Nachbarfelds („Tour-Chip") für die Radios. */
   readonly markerLabel = computed(() => {
     const key = this.host.field().markerTextKey;
@@ -50,7 +90,7 @@ export class ListItems {
 
   constructor(
     private readonly host: ListHost,
-    private readonly lang: Pick<StudioLanguageService, 't' | 'has'>,
+    private readonly lang: Pick<StudioLanguageService, 't' | 'has' | 'i18n'>,
   ) {}
 
   addItem(): void {
@@ -64,9 +104,15 @@ export class ListItems {
     this.host.edit.emit(unmark ? { kind: 'batch', edits: [remove, unmark] } : remove);
   }
 
-  addChip(input: HTMLInputElement): void {
+  addChip(input: HTMLInputElement | HTMLSelectElement): void {
     const value = input.value.trim();
     if (!value) return;
+    // Paket C: in einen geschlossenen Katalog kommt nur, was darin steht (das Filterfeld eines
+    // langen Katalogs nähme sonst jeden getippten Namen).
+    if (istFremd(this.chipFest(), this.eintraege(), value)) {
+      this.chipError.set(this.lang.t('schemaField.chipNichtImKatalog', { value }));
+      return;
+    }
     if (this.items().includes(value)) {
       this.chipError.set(
         this.lang.t('schemaField.chipTaken', { value, group: this.host.groupLabel() }),

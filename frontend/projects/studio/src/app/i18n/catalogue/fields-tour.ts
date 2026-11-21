@@ -23,7 +23,12 @@ export const FIELDS_TOUR: CataloguePart = {
     'feld.WebsiteTourBlock.enabled.label': 'Tour aktiv',
     'feld.WebsiteTourBlock.enabled.hint':
       'Schaltet die Web-Tour ein oder aus. Aus: Tour-Chip und Auslöser-Phrasen starten keine '
-      + 'Tour, die Nachricht beantwortet der normale Chat.',
+      + 'Tour, die Nachricht beantwortet der normale Chat. Ein eingeschalteter Ablauf mit '
+      + '„Startet über den Tour-Chip“ (Abläufe) übernimmt den Tour-Chip, auch wenn die Tour hier '
+      + 'an ist. Ausnahmen: Eine schon laufende Tour läuft zu Ende; wer den Ablauf nicht starten '
+      + 'kann (etwa ohne Anmeldung), bekommt die Tour; getippte Bitten gehen nur an den Ablauf, '
+      + 'wenn er sie als eigene Wendung trägt, sonst an die Tour. Abläufe → Liste zeigt, welche '
+      + 'Führung gilt.',
     'feld.WebsiteTourBlock.base_host.label': 'Website-Adresse',
     'feld.WebsiteTourBlock.base_host.hint':
       'Adresse, die die Tour vor jeden Pfad setzt, etwa https://wirlernenonline.de. Das Widget '
@@ -230,7 +235,12 @@ export const FIELDS_TOUR: CataloguePart = {
     'feld.WebsiteTourBlock.enabled.label': 'Tour active',
     'feld.WebsiteTourBlock.enabled.hint':
       'Switches the site tour on or off. Off: neither the tour chip nor trigger phrases start a '
-      + 'tour; the normal chat answers the message.',
+      + 'tour; the normal chat answers the message. A switched-on workflow with “Started by the '
+      + 'tour chip” (Workflows) takes over the tour chip, even while the tour is on here. '
+      + 'Exceptions: a tour already running finishes; anyone who cannot start the workflow (e.g. '
+      + 'without sign-in) gets the tour; typed requests go to the workflow only if it carries '
+      + 'them as its own phrase, otherwise to the tour. Workflows → the list shows which tour '
+      + 'applies.',
     'feld.WebsiteTourBlock.base_host.label': 'Website address',
     'feld.WebsiteTourBlock.base_host.hint':
       'Address the tour puts in front of every path, such as https://wirlernenonline.de. The '

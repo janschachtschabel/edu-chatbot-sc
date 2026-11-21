@@ -1,0 +1,138 @@
+// „Verwendet“ (Paket B, Plan 2026-11-20): Werkzeuge, UI-Module, Kestra-Flows, Seiten eines Ablaufs.
+// Aus `ablauf-bild.component.scss` gelöst (Review Studio, Befund 15). Jeder Wert ist ein
+// Studio-Token; den Fokusring zeichnet die eine Regel in `styles.scss`.
+@use 'ablauf-marke';
+
+:host {
+  display: block;
+}
+
+.av {
+  container-type: inline-size; // die Gruppen brechen nach dem Platz DIESES Rahmens um
+  margin-block: var(--st-2) var(--st-3);
+  padding: var(--st-3);
+  border: 1px solid var(--st-rule);
+  border-radius: var(--st-radius);
+  background: var(--st-bg);
+}
+
+.av-titel {
+  margin: 0 0 var(--st-2);
+}
+
+.av-gruppen {
+  display: grid;
+  gap: var(--st-2) var(--st-4);
+  margin: 0;
+}
+
+// Sorte links, Einträge rechts — schmal untereinander (der Rahmen sitzt oft in einer Spalte).
+.av-gruppe {
+  display: grid;
+  grid-template-columns: minmax(8rem, 11rem) minmax(0, 1fr);
+  gap: var(--st-1) var(--st-3);
+  align-items: baseline;
+}
+
+@container (max-width: 34rem) {
+  .av-gruppe {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.av-art {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--st-1);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.av-zahl {
+  font-weight: 400;
+  color: var(--st-text-muted);
+}
+
+.av-werte {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.av-liste {
+  display: grid;
+  gap: var(--st-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.av-eintrag,
+.av-seiten,
+.av-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--st-1) var(--st-2);
+}
+
+// Befund 6: der Titel eines UI-Moduls — Klartext vorn, der technische Name klein dahinter.
+.av-klar {
+  font-weight: 600;
+}
+
+.av-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+// „schreibt ins Repository“: als Wort, mit Stift davor — nie nur ein Zeichen oder eine Farbe.
+.av-schreibt {
+  padding-inline: var(--st-1);
+  border: 1px solid var(--st-warn-dot);
+  border-radius: var(--st-radius);
+  font-size: 0.75rem;
+  color: var(--st-warn-text);
+}
+
+.av-schritte {
+  color: var(--st-text-muted);
+  font-size: 0.8125rem;
+}
+
+// Befund 10: viele Schritte je Eintrag stehen hinter einem Aufklapper — zugeklappt sind ihre
+// Knöpfe kein Tab-Stopp.
+.av-mehr {
+  flex: 1 0 100%;
+  font-size: 0.8125rem;
+
+  summary {
+    inline-size: fit-content;
+    min-block-size: 1.5rem; // 24 px (SC 2.5.8)
+    color: var(--st-text);
+    cursor: pointer;
+  }
+
+  .av-knoepfe {
+    margin-block-start: var(--st-1);
+  }
+}
+
+// Der Knopf zum Schritt — 24 × 24 auch bei kurzer Kennung (SC 2.5.8).
+.av-schritt {
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+  padding: 0 var(--st-1);
+  border: 1px solid var(--st-text-muted);
+  border-radius: var(--st-radius);
+  background: var(--st-panel);
+  color: var(--st-text);
+  font: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--st-accent-soft);
+  }
+}

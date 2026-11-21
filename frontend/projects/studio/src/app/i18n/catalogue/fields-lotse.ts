@@ -43,7 +43,7 @@ export const FIELDS_LOTSE: CataloguePart = {
     'feld.GuideModeBlock.allowed_hosts.hint':
       'Hosts, auf denen der Lotse erscheint und zu denen er führt; *.openeduhub.net deckt alle '
       + 'Subdomains ab, nicht openeduhub.net selbst. Kartenlinks zu anderen Hosts ersetzt der '
-      + 'Chat durch den Link ins Repositorium.',
+      + 'Chat durch den Link ins Repository.',
     'feld.GuideModeBlock.trusted_domains.label': 'Vertraute Domains',
     'feld.GuideModeBlock.trusted_domains.hint':
       'Links zu diesen Domains nehmen die Sitzung mit — das Gespräch läuft auf der Zielseite '

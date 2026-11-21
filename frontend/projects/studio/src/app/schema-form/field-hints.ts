@@ -23,16 +23,22 @@ import type { SchemaField } from './schema-to-fields';
  *
  * An empty list stays a text field: a select without options could not be
  * operated, and free text is the better fallback.
+ *
+ * `x-catalog` nennt einen Katalog aus dem laufenden Betrieb — offen (Vorschläge)
+ * oder mit `x-catalog-fest` geschlossen (Auswahl, Paket C).
  */
 export function stringKind(
   raw: JsonSchema,
   node: JsonSchema,
-): Pick<SchemaField, 'kind' | 'choices' | 'catalog'> {
+): Pick<SchemaField, 'kind' | 'choices' | 'catalog' | 'catalogFest'> {
   const choices = node.enum?.length ? node.enum : node['x-choices'];
   if (choices?.length) return { kind: 'select', choices };
   const kind = textarea(raw, node) ? 'multiline' : 'text';
   const catalog = node['x-catalog'];
-  return catalog ? { kind, catalog } : { kind };
+  if (!catalog) return { kind };
+  // Paket C: ein geschlossener Katalog bleibt `text` — ob er als Auswahl erscheint, hängt an den
+  // geladenen Einträgen (`katalog-auswahl.ts`), und die kennt erst das Bedienelement.
+  return node['x-catalog-fest'] ? { kind, catalog, catalogFest: true } : { kind, catalog };
 }
 
 /**
@@ -108,6 +114,11 @@ export function nurBei(raw: JsonSchema): Pick<SchemaField, 'nurBei'> {
   const marke = raw['x-nur-bei'];
   if (!marke || typeof marke.feld !== 'string' || !Array.isArray(marke.werte)) return {};
   return { nurBei: { feld: marke.feld, werte: [...marke.werte] } };
+}
+
+/** Paket E: eine Map Sprache → Text (`x-sprachen`) — an der Eigenschaft oder am Objekt selbst. */
+export function sprachen(raw: JsonSchema, node: JsonSchema | null): Pick<SchemaField, 'sprachen'> {
+  return (raw['x-sprachen'] ?? node?.['x-sprachen']) ? { sprachen: true } : {};
 }
 
 /** Ob ein Wert „gesetzt“ ist: nicht leer, keine leere Liste, kein leeres Objekt. */

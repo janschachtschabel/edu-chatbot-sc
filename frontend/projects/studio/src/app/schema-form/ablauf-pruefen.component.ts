@@ -8,8 +8,9 @@
  * - Die Befunde sind ein **Stand**: Ändert sich der Ablauf, nimmt das Feld sie aus dem Formular und
  *   bittet um eine neue Prüfung. Ein anderer Ablauf in derselben Instanz (die Liste zeigt einen
  *   Eintrag nach dem anderen) und „Verwerfen“ setzen alles zurück.
- * - Die **Schrittfolge** (Text und Bild) steht darunter (`ablauf-schrittfolge.component.ts`), mit
- *   den Befunden der Prüfung am Schritt.
+ * - Die **Schrittfolge** als Text steht darunter (`ablauf-schrittfolge.component.ts`), mit den
+ *   Befunden der Prüfung am Schritt. Das Ablaufbild steht seit Paket B (Plan 2026-11-20) oben im
+ *   Abschnitt „Schritte“ (`ablauf-uebersicht.component.ts`).
  *
  * Die Befunde sperren das Speichern nicht (`FORM_BEFUNDE`); das Speichern prüft ohnehin selbst.
  */

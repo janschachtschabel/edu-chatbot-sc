@@ -1,0 +1,128 @@
+<div class="ab" [style.width.px]="breite()" [style.height.px]="bild().hoehe">
+  <svg class="ab-linien" aria-hidden="true" focusable="false"
+    [attr.viewBox]="'0 0 ' + breite() + ' ' + bild().hoehe"
+    [attr.width]="breite()" [attr.height]="bild().hoehe">
+    <defs>
+      <marker [attr.id]="marke" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7"
+        orient="auto-start-reverse">
+        <path class="ab-spitze" d="M0,0 L8,4 L0,8 z" />
+      </marker>
+    </defs>
+    <!-- vor dem Beginn eines Zweigs: ein feiner Strich — hier führt kein Weg von oben weiter -->
+    @for (z of zweige(); track z.nr) {
+      <line class="ab-zweig" [attr.x1]="z.x1" [attr.x2]="z.x2" [attr.y1]="z.y" [attr.y2]="z.y" />
+    }
+    @for (l of gerade(); track l.von) {
+      <path class="ab-linie" [class.ab-aktiv]="l.von === gezeigt()" [attr.d]="l.d"
+        [attr.marker-end]="'url(#' + marke + ')'" />
+    }
+    @for (b of boegen(); track $index) {
+      <path class="ab-linie ab-bogen" [class.ab-fehler]="b.fehler" [class.ab-aktiv]="b.aktiv" [class.ab-ein]="b.ein"
+        [attr.d]="b.d" [attr.marker-end]="'url(#' + marke + ')'" />
+    }
+    <!-- die Beschriftungen nach allen Linien: keine Linie läuft über einen Text -->
+    @for (text of beschriftungen(); track $index) {
+      <text class="ab-beschriftung" [attr.x]="text.x" [attr.y]="text.y">{{ text.text }}</text>
+    }
+  </svg>
+  <ol class="ab-kaesten" [attr.aria-label]="t('ablaufBild.label')">
+    @for (s of sicht(); track s.k.nr) {
+      @let k = s.k;
+      <li class="ab-box" [class.ab-unbekannt]="k.unbekannt" [class.ab-offen]="k.nr === aktuell()"
+        [class.ab-ende]="k.ende"
+        [style.left.px]="k.x" [style.top.px]="k.y" [style.width.px]="k.breite" [style.height.px]="k.hoehe"
+        (mouseenter)="schwebt.set(k.nr)" (mouseleave)="schwebt.set(null)"
+        (focusin)="fokus.set(k.nr)" (focusout)="fokusAus($event)">
+        <button type="button" class="ab-kasten" [style.height.px]="m.kastenH"
+          [attr.aria-current]="k.nr === aktuell() ? 'true' : null"
+          [attr.aria-label]="s.name" [attr.title]="s.name"
+          (click)="waehlen.emit(k.nr)" (keydown)="taste($event, k.nr)">
+          <svg class="ab-symbol" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path [attr.d]="symbol(k.typ)" />
+          </svg>
+          <!-- U1: oben, was die Person an diesem Schritt liest — sonst was an ihm hängt (mit der Marke
+               seiner Sorte), sonst die Kennung. U2: der erste Kasten ist der Start. -->
+          <span class="ab-oben">
+            @if (s.hauptAus === 'anhang' && k.anhang; as a) {
+              <span class="ab-haupt ab-haupt-anhang">
+                @if (s.mitMarke) {
+                  <svg class="ab-marke" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                    <path [attr.d]="markeVon(a.art)" />
+                  </svg>
+                }
+                <span class="ab-anhang-text">{{ s.haupt }}</span>
+                @if (a.schreibt) { <span class="ab-schreibt">✎</span> }
+              </span>
+            } @else {
+              <span class="ab-haupt" [class.ab-id]="s.hauptAus === 'id'">{{ s.haupt }}</span>
+            }
+            @if (k.unbekannt) { <span class="ab-warn">⚠</span> }
+            @if (k.start) { <span class="ab-start">{{ t('ablaufBild.start') }}</span> }
+          </span>
+          <span class="ab-zeile">
+            <span class="ab-art">{{ s.art }}</span>
+            @if (s.hauptAus !== 'id') { <span class="ab-id">{{ k.id || '—' }}</span> }
+            @if (s.schild !== null && k.anhang; as a) {
+              <span class="ab-anhang">
+                <svg class="ab-marke" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <path [attr.d]="markeVon(a.art)" />
+                </svg>
+                <span class="ab-anhang-text">{{ s.schild }}</span>
+                @if (a.schreibt) { <span class="ab-schreibt">✎</span> }
+              </span>
+            }
+            @if (k.von.length) {
+              <span class="ab-von" [attr.title]="s.vonText">← {{ k.von.length }}</span>
+            }
+          </span>
+        </button>
+        @if (s.ziele.length || s.fehlerZiel || k.aufklappbar || s.endet) {
+          <ul class="ab-ziele" [style.grid-auto-rows.px]="zielHoehe" [style.row-gap.px]="m.zielAbstand"
+            [attr.aria-label]="s.zieleName">
+            @for (z of s.ziele; track $index) {
+              <li><ng-container *ngTemplateOutlet="ziel; context: { $implicit: z, nr: k.nr }" /></li>
+            }
+            @if (k.aufklappbar) {
+              <li>
+                <button type="button" class="ab-ziel ab-mehr" [attr.tabindex]="tab(k.nr)"
+                  [attr.aria-expanded]="offen().has(k.nr)" [attr.aria-label]="s.mehrName"
+                  (click)="umschalten(k.nr)">{{ s.mehrText }}</button>
+              </li>
+            }
+            <!-- Befund 17: der Fehlerweg steht immer da, auch wenn „+n“ Ziele verbirgt -->
+            @if (s.fehlerZiel; as z) {
+              <li><ng-container *ngTemplateOutlet="ziel; context: { $implicit: z, nr: k.nr }" /></li>
+            }
+            <!-- Befund 5: hier kann der Lauf enden, ohne ein Ende zu erreichen — kein Knopf (es gibt
+                 kein Ziel), mit Zeichen und Text -->
+            @if (s.endet; as text) {
+              <li>
+                <span class="ab-ziel ab-ziel-endet">
+                  <svg class="ab-halt" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 3h10v10H3z" /></svg>
+                  <span class="ab-ziel-wie">{{ text }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </li>
+    }
+  </ol>
+</div>
+
+<!-- Ein Ziel: ein Knopf zum Schritt — oder, wenn es das Ziel nicht gibt, ein markierter Text.
+     U1: davor, WIE man dorthin kommt („Ja“, „sonst“, „Teil ablage da“). -->
+<ng-template #ziel let-z let-nr="nr">
+  @if (z.nach !== null) {
+    <button type="button" class="ab-ziel" [class.ab-ziel-fehler]="z.fehler" [attr.tabindex]="tab(nr)"
+      [attr.aria-label]="z.name" [attr.title]="z.name" (click)="springen(z.nach)">
+      @if (z.wie) { <span class="ab-ziel-wie">{{ z.wie }}</span>&ngsp; }
+      <span class="ab-ziel-nach">→ {{ z.ziel }}</span>
+    </button>
+  } @else {
+    <span class="ab-ziel ab-ziel-unbekannt" [class.ab-ziel-fehler]="z.fehler" [attr.title]="z.name">
+      @if (z.wie) { <span class="ab-ziel-wie">{{ z.wie }}</span>&ngsp; }
+      <span class="ab-ziel-nach">→ {{ z.ziel }} ⚠</span>
+    </span>
+  }
+</ng-template>

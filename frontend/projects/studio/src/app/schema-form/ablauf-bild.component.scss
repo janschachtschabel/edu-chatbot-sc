@@ -1,0 +1,323 @@
+// Das Ablaufbild (Paket B, Plan 2026-11-20): Bögen als Zeichnung, darüber die Kästen als Knöpfe.
+// Rahmen, Legende und „Verwendet“ haben seit dem Review ihre eigenen Dateien
+// (`ablauf-uebersicht.component.scss`, `ablauf-verwendet.component.scss`; Befund 15).
+// Jeder Wert ist ein Studio-Token; den Fokusring zeichnet die eine Regel in `styles.scss`.
+//
+// Befund 4 (SC 1.4.4): die Schrift steht in `rem`, die Maße der Kästen rechnet die Komponente aus
+// der Grundschrift (`ablauf-bild.ts`, `masse`) — hier steht darum keine Höhe in Pixeln.
+@use 'ablauf-marke';
+
+:host {
+  display: block;
+}
+
+.ab {
+  position: relative;
+}
+
+.ab-linien {
+  position: absolute;
+  inset: 0;
+  display: block;
+  max-inline-size: none;
+  pointer-events: none;
+}
+
+.ab-kaesten {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Der Kasten: ein Rahmen um den Kopf (ein Knopf: öffnet den Schritt) und die Ziele darunter (je ein
+// Knopf: öffnet das Ziel). Knöpfe in Knöpfen gibt es nicht — darum trägt der Rahmen Rand und Fläche.
+.ab-box {
+  position: absolute;
+  box-sizing: border-box;
+  // der Rand ist die Kante, an der man den Knopf erkennt (SC 1.4.11) — nicht das Trennlinien-Token
+  border: 1px solid var(--st-text-muted);
+  border-radius: var(--st-radius);
+  background: var(--st-panel);
+
+  // Der geöffnete Schritt trägt Rand UND Fläche, nicht nur Farbe (SC 1.4.1) — wie in der Liste.
+  &.ab-offen {
+    border-inline-start: 5px solid var(--st-accent);
+    background: var(--st-accent-soft);
+  }
+}
+
+// U2: ein Ende-Schritt — doppelter Rand, wie der Doppelkreis seines Zeichens. Form, nicht Farbe.
+// Die zweite Linie ist ein Schatten nach innen: ein breiterer Rand nähme dem Kopf die Höhe, mit der
+// die Geometrie rechnet (Sichtprüfung bei 20 px Grundschrift: der Kopf lief über den Rand).
+.ab-ende {
+  box-shadow: inset 0 0 0 2px var(--st-panel), inset 0 0 0 3px var(--st-text-muted);
+}
+
+.ab-unbekannt {
+  border: 2.5px solid var(--st-warn-dot);
+}
+
+.ab-kasten {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: var(--st-2);
+  inline-size: 100%;
+  // der Rahmen zeichnet den Rand: der Kopf ist um ihn niedriger als sein Maß
+  margin-block: -1px;
+  padding: var(--st-1) var(--st-2);
+  border: 0;
+  border-radius: var(--st-radius);
+  background: none;
+  color: var(--st-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--st-accent-soft);
+  }
+}
+
+.ab-symbol {
+  grid-row: 1 / span 2;
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+// ── Der Kopf: oben, was die Person liest (U1) — darunter klein Art, Kennung, Anhang, „← n“ ─────
+.ab-oben {
+  display: flex;
+  align-items: center;
+  gap: var(--st-2);
+  min-inline-size: 0;
+}
+
+.ab-haupt {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// Die Hauptzeile ist, was am Schritt hängt: der technische Name mit der Marke seiner Sorte davor.
+.ab-haupt-anhang {
+  display: flex;
+  align-items: center;
+  gap: var(--st-1);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.ab-anhang-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Die Kennung: technischer Name, Schreibmaschinenschrift — als Hauptzeile kräftig, sonst klein
+// neben der Art.
+.ab-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.ab-warn {
+  flex: none;
+}
+
+// U2: „Start“ — ein Wort im Rahmen am ersten Kasten.
+.ab-start {
+  flex: none;
+  padding-inline: var(--st-1);
+  border: 1px solid var(--st-text);
+  border-radius: var(--st-radius);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.ab-zeile {
+  display: flex;
+  align-items: center;
+  gap: var(--st-2);
+  min-inline-size: 0;
+  font-size: 0.75rem;
+  white-space: nowrap;
+
+  .ab-id {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--st-text-muted);
+    text-overflow: ellipsis;
+  }
+}
+
+// Die Art steht immer ganz da — gekürzt werden Kennung und Anhang (ungekürzt im Tooltip).
+.ab-art {
+  flex: 0 0 auto;
+  color: var(--st-text-muted);
+}
+
+// Was am Schritt hängt: ein kleines Schild mit der Marke seiner Sorte.
+.ab-anhang {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--st-1);
+  min-inline-size: 0;
+  padding-inline: var(--st-1);
+  border: 1px solid var(--st-rule-strong);
+  border-radius: var(--st-radius);
+}
+
+// „← 4“: so viele Schritte springen hierher — am Ende der Zeile, damit es in jedem Kasten an
+// derselben Stelle steht.
+.ab-von {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  color: var(--st-text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+// ── Die Ziele im Kasten: je Ziel eine Zeile („Ja → grundlage“) ────────────────────────────────
+// Zeilenhöhe und Abstand setzt die Komponente (sie rechnet daraus die Höhe des Kastens).
+.ab-ziele {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0 var(--st-2);
+  list-style: none;
+
+  li {
+    display: grid;
+    min-inline-size: 0;
+  }
+}
+
+// So hoch wie die Zeile (24 px bei 16 px Grundschrift, SC 2.5.8); was nicht passt, kürzt mit
+// Auslassungspunkten — ungekürzt steht es im Tooltip und im Namen des Knopfs.
+.ab-ziel {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--st-1);
+  min-inline-size: 0;
+  padding: 0 var(--st-1);
+  overflow: hidden;
+  border: 1px solid var(--st-text-muted);
+  border-radius: var(--st-radius);
+  background: var(--st-bg);
+  color: var(--st-text);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: start;
+  white-space: nowrap;
+}
+
+// Wie man dorthin kommt — in der Schrift der Oberfläche; gekürzt wird zuerst dieser Teil …
+.ab-ziel-wie {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// … das Ziel selbst (eine Kennung) bleibt lesbar, solange es geht.
+.ab-ziel-nach {
+  flex: 0 0 auto;
+  max-inline-size: 75%;
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-overflow: ellipsis;
+}
+
+button.ab-ziel {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--st-accent-soft);
+  }
+}
+
+// Der Fehlerweg: gestrichelter Rand — dieselbe Strichelung wie sein Bogen, nicht nur ein anderes Wort.
+.ab-ziel-fehler {
+  border-style: dashed;
+}
+
+.ab-ziel-unbekannt {
+  border: 2px solid var(--st-warn-dot);
+}
+
+// Befund 5: „endet hier“ — kein Ziel, kein Knopf: doppelter Rand (wie ein Ende) und ein Halt-Zeichen.
+.ab-ziel-endet {
+  border: 3px double var(--st-text-muted);
+  background: none;
+}
+
+.ab-halt {
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  fill: currentColor;
+}
+
+// „+2 weitere“ / „weniger“: ein Schalter, kein Ziel — ohne Rahmen.
+.ab-mehr {
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+}
+
+// ── Die Zeichnung ─────────────────────────────────────────────────────────────────────────────
+.ab-linie {
+  fill: none;
+  stroke: var(--st-text-muted);
+  stroke-width: 1.25;
+}
+
+.ab-fehler {
+  stroke-dasharray: 5 3;
+}
+
+// Die Wege des gezeigten Schritts hinaus: kräftiger und in der Textfarbe — Strichstärke, nicht nur Farbe.
+path.ab-aktiv {
+  stroke: var(--st-text);
+  stroke-width: 2.25;
+}
+
+// … und die Wege zu ihm herein: fein gepunktet (die Legende nennt es).
+path.ab-ein {
+  stroke: var(--st-text);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 3;
+}
+
+.ab-spitze {
+  fill: var(--st-text-muted);
+}
+
+// Vor dem Beginn eines Zweigs: ein feiner Strich — Schmuck, darum das Trennlinien-Token.
+.ab-zweig {
+  stroke: var(--st-rule-strong);
+  stroke-width: 1;
+}
+
+.ab-beschriftung {
+  fill: var(--st-text);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--st-bg);
+  stroke-width: 3px;
+}

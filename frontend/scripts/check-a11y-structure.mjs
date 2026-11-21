@@ -21,20 +21,26 @@
  * Fall schließt die zwei gefundenen Stellen, nicht die Klasse. Gebaut im
  * Muster von `check-tokens.mjs` (gleiche Wurzel-Übergabe für Fixtures).
  *
- * Aufruf: node scripts/check-a11y-structure.mjs [wurzel]
- * Ohne Argument: `projects/studio/src/app/views`.
+ * Review Studio, Befund 14 (Plan 2026-11-20): geprüft wurde nur `views/` — die Formulare
+ * (`schema-form/`) mit ihren Tabellen (Map-Tabelle, Daten eines Ablaufs) liefen ungeprüft mit, und
+ * die meisten ihrer Vorlagen stehen INLINE in der Komponente (`template: \`…\``), die ein Blick
+ * nur auf `.html` nie sah. Jetzt: beide Verzeichnisse, `.html` und die Komponenten-Dateien
+ * (`.ts`, ohne Tests; Kommentare ausgeblendet — sie nennen `<th>` im Fließtext).
+ *
+ * Aufruf: node scripts/check-a11y-structure.mjs [wurzel …]
+ * Ohne Argument: `projects/studio/src/app/views` und `projects/studio/src/app/schema-form`.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
-const STANDARD_WURZEL = 'projects/studio/src/app/views';
+const STANDARD_WURZELN = ['projects/studio/src/app/views', 'projects/studio/src/app/schema-form'];
 
 /** `<h1` mit Wortgrenze — `<h1>` und `<h1 class=…>` treffen, `<h10` nicht. */
 const H1 = /<h1\b/gi;
 /** Ein vollständiges `<th …>`-Start-Tag, damit die Attribute lesbar sind. */
 const TH = /<th\b[^>]*>/gi;
 
-const wurzel = resolve(process.argv[2] ?? STANDARD_WURZEL);
+const wurzeln = (process.argv.length > 2 ? process.argv.slice(2) : STANDARD_WURZELN).map((w) => resolve(w));
 
 /**
  * HTML-Kommentare ausblenden, ZEILENTREU (jedes Zeichen außer `\n` wird ein
@@ -48,11 +54,27 @@ function ohneKommentare(quelle) {
   return quelle.replace(/<!--[\s\S]*?-->/g, (block) => block.replace(/[^\n]/g, ' '));
 }
 
+/**
+ * Kommentare einer Komponenten-Datei ausblenden, zeilentreu wie `ohneKommentare`: Block- und
+ * Zeilenkommentare erklären oft genau die Elemente, die hier gesucht werden. Ein `//` in einer
+ * Zeichenkette (eine Adresse) blendet den Rest der Zeile mit aus — für diese Suche unschädlich.
+ */
+function ohneTsKommentare(quelle) {
+  return quelle
+    .replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, ' '))
+    .replace(/\/\/[^\n]*/g, (zeile) => ' '.repeat(zeile.length));
+}
+
+/** Vorlagen: `.html` und Komponenten mit Inline-Vorlage (`.ts`, keine Tests). */
+function istVorlage(name) {
+  return name.endsWith('.html') || (name.endsWith('.ts') && !name.endsWith('.spec.ts'));
+}
+
 function* wandern(verzeichnis) {
   for (const eintrag of readdirSync(verzeichnis)) {
     const pfad = join(verzeichnis, eintrag);
     if (statSync(pfad).isDirectory()) yield* wandern(pfad);
-    else if (eintrag.endsWith('.html')) yield pfad;
+    else if (istVorlage(eintrag)) yield pfad;
   }
 }
 
@@ -61,11 +83,12 @@ const verstoesse = [];
 let dateien = 0;
 let thGesamt = 0;
 
-for (const pfad of wandern(wurzel)) {
+for (const wurzel of wurzeln) for (const pfad of wandern(wurzel)) {
   dateien += 1;
-  const zeilen = ohneKommentare(readFileSync(pfad, 'utf8')).split('\n');
+  const roh = readFileSync(pfad, 'utf8');
+  const zeilen = ohneKommentare(pfad.endsWith('.ts') ? ohneTsKommentare(roh) : roh).split('\n');
   zeilen.forEach((zeile, index) => {
-    const ort = `${relative(wurzel, pfad).replace(/\\/g, '/')}:${index + 1}`;
+    const ort = `${relative(process.cwd(), pfad).replace(/\\/g, '/')}:${index + 1}`;
     for (const [treffer] of zeile.matchAll(H1)) {
       verstoesse.push({ regel: 'h1', ort, ausschnitt: treffer });
     }
@@ -78,8 +101,8 @@ for (const pfad of wandern(wurzel)) {
   });
 }
 
-console.log(`Wurzel:     ${wurzel}`);
-console.log(`Templates:  ${dateien}`);
+for (const wurzel of wurzeln) console.log(`Wurzel:     ${wurzel}`);
+console.log(`Vorlagen:   ${dateien}`);
 console.log(`<th>:       ${thGesamt}`);
 
 if (verstoesse.length) {
