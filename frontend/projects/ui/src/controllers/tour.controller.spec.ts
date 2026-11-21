@@ -18,10 +18,11 @@ interface Calls {
   scroll: string[];
   debug: unknown[];
   loading: boolean[];
+  ungefragt: number;
 }
 
 function makeCtx(over: Partial<TourContext> = {}): { ctx: TourContext; calls: Calls } {
-  const calls: Calls = { user: [], bot: [], removed: [], scroll: [], debug: [], loading: [] };
+  const calls: Calls = { user: [], bot: [], removed: [], scroll: [], debug: [], loading: [], ungefragt: 0 };
   let loading = false;
   let n = 0;
   const ctx: TourContext = {
@@ -33,6 +34,7 @@ function makeCtx(over: Partial<TourContext> = {}): { ctx: TourContext; calls: Ca
       loading = v;
       calls.loading.push(v);
     },
+    ungefragt: () => { calls.ungefragt++; },
     addUserMessage: (c) => calls.user.push(c),
     addBotMessage: (c, isLoading, ...rest) => {
       const id = 'b' + ++n;
@@ -125,6 +127,43 @@ describe('TourController', () => {
     expect(calls2).toBe(1);
     expect(sentEnv).toEqual({ tour_action: 'tick' });
     expect(calls.bot.some((b) => b.content === 'Schritt 2')).toBe(true);
+  });
+
+  // Drittes Review (Plan 2026-11-20, „Warteschlange vereinfacht“), Regel B: der Tick ist von Anfang
+  // an ein Zug wie jeder der Person — die Chips sind so lange gesperrt, nichts wird vorgemerkt.
+  // Vorher: „Hintergrund“ bis zur Antwort, dann umgeschaltet (`[true, true] → [true] → [false]`).
+  it('B: der Tick lädt wie ein Zug der Person — ohne Angabe, mit Antwort, still und im Fehlerfall', async () => {
+    for (const sendMessage of [
+      async () => makeResp({ content: '', quick_replies: ['Weiter'] }),
+      async () => makeResp({ content: ' ', quick_replies: [] }),
+      async () => { throw new Error('Netz'); },
+    ]) {
+      const { ctx } = makeCtx({ sendMessage });
+      const laden = vi.spyOn(ctx, 'setLoading');
+      await new TourController(ctx).sendTourTick();
+      expect(laden.mock.calls).toEqual([[true], [false]]);
+    }
+  });
+
+  it('B: der Typ lässt die Angabe „Chip“ am Laden nicht zu (nur der Kontext-Gruß kennt sie)', () => {
+    const laden: TourContext['setLoading'] = vi.fn();
+    // @ts-expect-error — ein zweites Argument gibt es hier nicht; ließe der Typ es zu, bräche der Bau
+    laden(true, true);
+    expect(laden).toHaveBeenCalled();
+  });
+
+  it('C: die gezeigte Antwort eines Ticks ist ungefragt (Schonfrist der Chips); still und beim Start nicht', async () => {
+    const mit = makeCtx({ sendMessage: async () => makeResp({ content: '', quick_replies: ['Weiter'] }) });
+    await new TourController(mit.ctx).sendTourTick();
+    expect(mit.calls.ungefragt).toBe(1);
+
+    const still = makeCtx({ sendMessage: async () => makeResp({ content: ' ', quick_replies: [] }) });
+    await new TourController(still.ctx).sendTourTick();
+    expect(still.calls.ungefragt).toBe(0);
+
+    const start = makeCtx();                       // der Tour-Start ist ein Zug der Person
+    await new TourController(start.ctx).startTour();
+    expect(start.calls.ungefragt).toBe(0);
   });
 
   it('sendTourTick: leere Antwort (kein content, keine QR) → NICHT gerendert', async () => {

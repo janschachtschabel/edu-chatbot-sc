@@ -44,7 +44,12 @@ export interface ShellHost {
   /** `parsedPageContext` — Seiten-Kontext für Tour-/Ping-Envs. */
   pageContext: () => Record<string, any>;
   isLoading: () => boolean;
-  setLoading: (v: boolean) => void;
+  /** `chip` (Regel A der Chip-Warteschlange, Plan 2026-11-20 „Drittes Review“): nur der
+   *  Kontext-Gruß sagt es dazu (`ContextGreetingContext.setLoading`) — hinter ihm darf ein
+   *  Chip-Klick warten. Jedes andere Laden gilt als Zug der Person. */
+  setLoading: (v: boolean, chip?: boolean) => void;
+  /** Regel C: eine Antwort erscheint, um die niemand bat — Schonfrist für die Standard-Chips. */
+  ungefragt: () => void;
   messages: () => ChatMessage[];
   updateMessages: (updater: (msgs: ChatMessage[]) => ChatMessage[]) => void;
   addUserMessage: (content: string) => void;
@@ -80,6 +85,7 @@ export interface ShellHost {
 /** Die fünf Controller-Contexts, die die Shell aus einem `ShellHost` baut. */
 export interface ControllerContexts {
   tour: TourContext;
+  /** Auch der Kontext des Seiten-Pings — dem der Typ `SeitenPingContext` die Angabe „Chip“ nimmt. */
   contextGreeting: ContextGreetingContext;
   speech: SpeechContext;
   collectionActions: CollectionActionsContext;
@@ -96,6 +102,7 @@ export function buildControllerContexts(host: ShellHost): ControllerContexts {
     host.api().post(host.sessionId(), message, env);
   const post = (message: string, env: any, action?: string, actionParams?: Record<string, any>) =>
     host.api().post(host.sessionId(), message, env, action, actionParams);
+  const ungefragt = () => host.ungefragt();
 
   const tour: TourContext = {
     sendMessage: send,
@@ -103,6 +110,7 @@ export function buildControllerContexts(host: ShellHost): ControllerContexts {
     sessionId: () => host.sessionId(),
     isLoading: () => host.isLoading(),
     setLoading: (v) => host.setLoading(v),
+    ungefragt,
     addUserMessage: (content) => host.addUserMessage(content),
     addBotMessage: (...args) => host.addBotMessage(...args),
     removeMessage: (id) => host.removeMessage(id),
@@ -116,7 +124,8 @@ export function buildControllerContexts(host: ShellHost): ControllerContexts {
     pageContext: () => host.pageContext(),
     sessionId: () => host.sessionId(),
     isLoading: () => host.isLoading(),
-    setLoading: (v) => host.setLoading(v),
+    setLoading: (v, chip) => host.setLoading(v, chip),
+    ungefragt,
     addBotMessage: (...args) => host.addBotMessage(...args),
     removeMessage: (id) => host.removeMessage(id),
     setScrollTarget: (id) => host.setScrollTarget(id),
@@ -133,6 +142,7 @@ export function buildControllerContexts(host: ShellHost): ControllerContexts {
     sessionId: () => host.sessionId(),
     isLoading: () => host.isLoading(),
     setLoading: (v) => host.setLoading(v),
+    ungefragt,
     messages: () => host.messages(),
     updateMessages: (updater) => host.updateMessages(updater),
     addBotMessage: (...args) => host.addBotMessage(...args),

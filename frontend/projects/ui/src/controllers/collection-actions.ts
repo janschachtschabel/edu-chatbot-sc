@@ -52,6 +52,9 @@ export interface CollectionActionsContext {
   /** Globales ``isLoading``-Flag der Komponente (Turn-Serialisierung). */
   isLoading: () => boolean;
   setLoading: (v: boolean) => void;
+  /** Regel C der Chip-Warteschlange (Plan 2026-11-20 „Drittes Review“): gleich erscheint eine
+   *  Antwort, um die niemand bat (das automatische Abholen) — Schonfrist für die Standard-Chips. */
+  ungefragt: () => void;
   /** Message-Signal der Komponente: Snapshot-Read + Update-Reducer. */
   messages: () => ChatMessage[];
   updateMessages: (updater: (msgs: ChatMessage[]) => ChatMessage[]) => void;
@@ -123,6 +126,7 @@ async function runCardAction(
       ctx.updateMessages(offeneFragenSchliessen);
     }
     ctx.removeMessage(loadingId);
+    if (auftrag.fragenOffen) ctx.ungefragt();   // von selbst geschickt: die Antwort kann eine Vorschau sein
     const botMsgId = ctx.addBotMessage(resp.content, false, resp.cards, resp.quick_replies, resp.ui, resp.pagination, undefined, resp.web_links, resp.display_rules);
     ctx.setScrollTarget(botMsgId);
     ctx.setLatestDebug(resp.debug, resp.ui);

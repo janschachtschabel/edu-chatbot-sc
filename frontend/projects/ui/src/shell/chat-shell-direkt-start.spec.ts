@@ -89,4 +89,61 @@ describe('ChatShellComponent — Ablauf direkt starten (TB-E3)', () => {
       await vi.waitFor(() => expect(api.stream).toHaveBeenCalledTimes(3));
       expect(api.stream.mock.calls[1][4]).toBe('ablauf_starten');
     });
+  it('drittes Review, Regel C: die Schonfrist gilt Klicks der Person — den Direktstart drückt das Widget selbst',
+    async () => {
+      // Eine ungefragte Antwort (Tour-Tick) sperrt die Chips eine Frist lang. Kommt in dieser Frist
+      // die Antwort eines Zugs mit `ui.direkt_start`, startet der Ablauf trotzdem.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });   // die Frist läuft nicht ab
+      try {
+        const c = make();
+        const api = fakeApi({ content: 'Ich starte den Ablauf.', quick_replies: [KNOPF],
+                              ui: { direkt_start: KNOPF } as never });
+        (c as any)._api = api;
+        api.post.mockResolvedValueOnce(
+          { content: 'Station 2.', session_id: 's1', cards: [], quick_replies: ['Weiter'] } as unknown as ChatResponse);
+        await (c as any)._tour.sendTourTick();
+        expect(c.chipsGesperrt()).toBe(true);
+
+        await c.sendMessage('Bau mir einen Themenbaum');
+        TestBed.tick();
+        await vi.waitFor(() => expect(api.stream).toHaveBeenCalledTimes(2), { interval: 5 });
+
+        expect(c.chipsGesperrt()).toBe(true);                  // die Schonfrist lief noch
+        expect(api.stream).toHaveBeenCalledTimes(2);
+        expect(api.stream.mock.calls[1][4]).toBe('ablauf_starten');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  it('F0-Review 2: derselbe Knopf, von der Person gedrückt, während sein eigener Zug lädt, startet nicht doppelt',
+    async () => {
+      // Das Widget drückt den Knopf selbst; wer ihn danach (nach der alten 700-ms-Frist) noch einmal
+      // drückt, solange der Start lädt, löste einen zweiten Start aus.
+      vi.useFakeTimers({ toFake: ['Date'] });
+      try {
+        const c = make();
+        const api = fakeApi({ content: 'Ich starte den Ablauf.', quick_replies: [KNOPF],
+                              ui: { direkt_start: KNOPF } as never });
+        (c as any)._api = api;
+        let fertig: () => void = () => undefined;
+        const danach = { content: 'Los.', session_id: 's1', cards: [], quick_replies: [] };
+        await c.sendMessage('Bau mir einen Themenbaum');
+        api.stream.mockImplementationOnce(
+          () => new Promise<ChatResponse>((f) => { fertig = () => f(danach as unknown as ChatResponse); }));
+        TestBed.tick();
+        await vi.waitFor(() => expect(api.stream).toHaveBeenCalledTimes(2));   // der Start lädt
+
+        vi.setSystemTime(Date.now() + 5_000);
+        c.onQuickReply(KNOPF);
+        expect(c.vorgemerkterChip()).toBeNull();
+        fertig();
+        await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+        TestBed.tick();
+        await new Promise((r) => setTimeout(r, 30));
+
+        expect(api.stream.mock.calls.filter((a) => a[4] === 'ablauf_starten')).toHaveLength(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
 });

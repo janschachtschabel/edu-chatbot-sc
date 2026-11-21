@@ -115,6 +115,74 @@ describe('QuickRepliesComponent', () => {
     expect(host.querySelector('.qr-btn--guide')).toBeNull();
   });
 
+  /** Der Text, auf den `aria-describedby` des Knopfs zeigt. */
+  function beschreibung(host: HTMLElement, knopf: Element): string | null {
+    const id = knopf.getAttribute('aria-describedby');
+    return id ? (host.querySelector('#' + id)?.textContent ?? '').trim() : null;
+  }
+
+  it('ein vorgemerkter Chip zeigt es: gedrückt, mit Erklärung — die übrigen nicht (FS-2)', async () => {
+    // Plan 2026-11-20, F0: ein Klick, während der Kontext-Gruß lädt, wartet; der Chip sagt es, statt
+    // dass nichts passiert. Nicht nur über Farbe: `aria-pressed` und eine Erklärung. F0-Review 4:
+    // die Erklärung als Beschreibung (`aria-describedby`), nicht nur als Titel — den liest nicht
+    // jeder Screenreader vor, und Tastatur und Touch sehen ihn nie.
+    const fixture = await render({ quickReplies: ['Ja', 'Nein'] });
+    fixture.componentRef.setInput('vorgemerkt', 'Nein');
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const [ja, nein] = Array.from(host.querySelectorAll('button.qr-btn'));
+    expect(nein.getAttribute('aria-pressed')).toBe('true');
+    expect(nein.classList.contains('qr-btn--vorgemerkt')).toBe(true);
+    expect(nein.getAttribute('title')).toBe(DE['chips.vorgemerkt']);
+    expect(beschreibung(host, nein)).toBe(DE['chips.vorgemerkt']);
+    expect(ja.hasAttribute('aria-pressed')).toBe(false);
+    expect(ja.classList.contains('qr-btn--vorgemerkt')).toBe(false);
+    expect(ja.hasAttribute('title')).toBe(false);
+    expect(ja.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('F0-Review 1: im Zug der Person sind die Chips sichtbar gesperrt — und bleiben in der Tab-Folge', async () => {
+    const fixture = await render({ quickReplies: ['Ja, so ausführen', GUIDE_QR, '__auth__'] });
+    fixture.componentRef.setInput('gesperrt', true);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const alle = Array.from(host.querySelectorAll<HTMLButtonElement>('button.qr-btn'));
+    const anmelden = alle.find((b) => b.textContent?.trim() === DE['auth.signIn'])!;
+    const lotse = host.querySelector('button.qr-btn--guide')!;
+    const chip = alle.find((b) => b.textContent?.trim() === 'Ja, so ausführen')!;
+
+    expect(chip.getAttribute('aria-disabled')).toBe('true');
+    expect(chip.disabled).toBe(false);                      // nicht aus der Tab-Folge genommen
+    expect(chip.tabIndex).toBe(0);
+    expect(beschreibung(host, chip)).toBe(DE['chips.gesperrt']);
+    expect(chip.getAttribute('title')).toBe(DE['chips.gesperrt']);
+    // Anmelden und der Lotsen-Chip senden nichts — sie bleiben bedienbar
+    expect(anmelden.hasAttribute('aria-disabled')).toBe(false);
+    expect(lotse.hasAttribute('aria-disabled')).toBe(false);
+
+    const gesendet: string[] = [];
+    fixture.componentInstance.quickReply.subscribe((v) => gesendet.push(v));
+    chip.click();
+    expect(gesendet).toEqual([]);                           // der Klick bleibt wirkungslos
+
+    fixture.componentRef.setInput('gesperrt', false);
+    fixture.detectChanges();
+    expect(chip.hasAttribute('aria-disabled')).toBe(false);
+    expect(chip.hasAttribute('aria-describedby')).toBe(false);
+    chip.click();
+    expect(gesendet).toEqual(['Ja, so ausführen']);
+  });
+
+  it('F0-Review 4: zwei Chip-Reihen teilen sich keine Kennung der Beschreibung', async () => {
+    const a = await render({ quickReplies: ['Ja'] });
+    const b = await render({ quickReplies: ['Ja'] });
+    for (const f of [a, b]) { f.componentRef.setInput('gesperrt', true); f.detectChanges(); }
+    const kennung = (f: ComponentFixture<QuickRepliesComponent>) =>
+      (f.nativeElement as HTMLElement).querySelector('button.qr-btn')!.getAttribute('aria-describedby');
+    expect(kennung(a)).toBeTruthy();
+    expect(kennung(a)).not.toBe(kennung(b));
+  });
+
   it('Klick auf Standard-Chip emittiert den rohen qr-String über quickReply', async () => {
     const fixture = await render({ quickReplies: [ACTION_QR] });
     const emitted: string[] = [];

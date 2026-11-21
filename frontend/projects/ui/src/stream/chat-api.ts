@@ -50,6 +50,9 @@ export interface Environment {
   tour_action?: string;
   /** Seitenkontext-Ping "context_open" (proaktive Kontext-Begrüßung). */
   page_event?: string;
+  /** S1-Review (Plan 2026-11-20, Befund 5): ein Klick auf eine Schnellantwort hat den Zug gesendet.
+   *  Solchen Text nimmt der Server nie als Zustimmung zu einer offenen Schreib-Vorschau. */
+  eingabe?: 'chip';
   /** G1 — der unsichtbare Rahmen der Gastanwendung für DIESEN Zug; siehe
    *  {@link ChatApiClient.setHostInstruction}. */
   host_instruction?: string;
@@ -419,6 +422,7 @@ export class ChatApiClient {
       host: env?.host ?? this.guideHost,
       tour_action: env?.tour_action,
       page_event: env?.page_event,
+      eingabe: env?.eingabe,
     };
   }
 

@@ -32,6 +32,9 @@ import { guideQuickReplyLabel, isGuideQuickReply, shouldHideGuideQuickReply } fr
  * (dekorative Icons `aria-hidden`) ist der koordinierte Sweep 8-6 — hier DOM
  * verbatim wie ALT.
  */
+/** Zähler für die Kennungen der Chip-Beschreibungen (`hinweisId`). */
+let reihen = 0;
+
 @Component({
   selector: 'boerdi-quick-replies',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,12 +81,32 @@ import { guideQuickReplyLabel, isGuideQuickReply, shouldHideGuideQuickReply } fr
                 <span>{{ guideLabel(qr) }}</span>
               </button>
             } @else {
-              <button matButton="tonal" type="button" class="qr-btn" (click)="quickReply.emit(qr)">
+              <!-- FS-2 (Plan 2026-11-20): ein Chip, der gedrueckt wurde, waehrend der Kontext-Gruss
+                   lud, wartet - und zeigt es (gedrueckt, Beschreibung), statt dass nichts passiert.
+                   In jedem anderen Laden und kurz nach einer ungefragten Antwort ist er gesperrt
+                   (drittes Review, Regel B und C). disabledInteractive setzt
+                   aria-disabled statt disabled - der Chip bleibt in der Tab-Folge, sein Zustand
+                   wird vorgelesen; der Klick bleibt wirkungslos. -->
+              <button
+                matButton="tonal"
+                type="button"
+                class="qr-btn"
+                [disabled]="gesperrt()"
+                disabledInteractive
+                [class.qr-btn--vorgemerkt]="qr === vorgemerkt()"
+                [attr.aria-pressed]="qr === vorgemerkt() ? 'true' : null"
+                [attr.aria-describedby]="hinweis(qr) ? hinweisId : null"
+                [attr.title]="hinweis(qr)"
+                (click)="gesperrt() || quickReply.emit(qr)"
+              >
                 {{ label(qr) }}
               </button>
             }
           }
         }
+        <!-- Die Beschreibung der Chips (aria-describedby): versteckt, damit der Verlauf (role=log)
+             sie nicht mit ansagt - eine Beschreibung gilt auch aus einem versteckten Element. -->
+        <span hidden [id]="hinweisId">{{ translate()(gesperrt() ? 'chips.gesperrt' : 'chips.vorgemerkt') }}</span>
       </div>
     }
   `,
@@ -95,6 +118,15 @@ export class QuickRepliesComponent {
   readonly enabled = input(true);
   /** ALT `guideModeActive` (Compat-Konstante, immer true) → an die guide-qr-Helfer. */
   readonly guideModeActive = input(true);
+  /** FS-2 (Plan 2026-11-20, F0): der rohe qr-String des Chips, der auf das Ende des
+   *  Kontext-Grußes wartet (Shell `vorgemerkterChip`) — er steht als gedrückt da; ein zweiter
+   *  Klick hebt es auf. Gleiche Chips in älteren Blasen zeigen es mit; gesendet wird einer. */
+  readonly vorgemerkt = input<string | null>(null);
+  /** Shell `chipsGesperrt`: eine Antwort steht aus (jedes Laden außer dem Kontext-Gruß) oder
+   *  eine ungefragte Antwort steht erst seit einem Augenblick da — die Standard-Chips sind
+   *  gesperrt (`aria-disabled`, gedämpft) und senden nichts. Anmelde- und Lotsen-Chip bleiben:
+   *  sie senden keinen Zug. */
+  readonly gesperrt = input(false);
   /** Übersetzer (C1-b4) — nur für den Rückfall-Text eines Guide-Chips ohne
    *  Label. PFLICHT wie an der Shell: eine vergessene Bindung soll ein Fehler
    *  sein, keine stumm deutsche Beschriftung. */
@@ -106,6 +138,14 @@ export class QuickRepliesComponent {
   readonly guideQuickReply = output<string>();
 
   protected readonly exploreIcon = ICONS.explore;
+  /** Kennung der Beschreibung dieser Reihe — je Reihe eine eigene (mehrere Blasen tragen Chips). */
+  protected readonly hinweisId = `bb-qr-hinweis-${++reihen}`;
+
+  /** Was der Chip gerade erklärt: gesperrt, vorgemerkt — oder nichts (`null`). */
+  protected hinweis(qr: string): string | null {
+    const key = this.gesperrt() ? 'chips.gesperrt' : qr === this.vorgemerkt() ? 'chips.vorgemerkt' : null;
+    return key && this.translate()(key);
+  }
 
   /** Anmelde-Chip (C5-c2)? Er wird VOR dem Lotsen-Chip geprüft, weil er ein
    *  eigener Marker ist und sonst als gewöhnliche Antwort durchginge. */

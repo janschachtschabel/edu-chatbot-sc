@@ -111,6 +111,8 @@ export interface LifecycleContext {
   /** Globales `isLoading` der Shell. Ein Neustart gibt es frei, auch wenn
    *  noch ein Zug läuft: der verwirft sein Ergebnis selbst (`send-message.ts`). */
   isLoading: () => boolean;
+  /** Immer ein Zug der Person (zweites F0/A-Review, Befund 3): was der Lebenszyklus lädt — der
+   *  Verlauf eines Gesprächswechsels —, hat sie noch nicht gesehen; Chips sind so lange gesperrt. */
   setLoading: (v: boolean) => void;
   /** Paket RB-3: `false`, solange der Verlauf einer fortgesetzten Sitzung lädt — Aufträge der
    *  Gastseite warten so lange (ihre Blase gehört hinter das alte Gespräch). Eigenes Signal statt
@@ -289,7 +291,8 @@ export class ShellLifecycle {
     if (this._persist()) writeSessionEverywhere(id, this._cookieCfg());
     this.ctx.setMessages([]);
     this.ctx.setLatestDebug(null);
-    // Review K2a, Befund 4: bis der Verlauf da ist, nimmt die Eingabe nichts an.
+    // Review K2a, Befund 4: bis der Verlauf da ist, nimmt die Eingabe nichts an — und kein Chip
+    // (zweites F0/A-Review, Befund 3): der Verlauf, der kommt, ist ungesehen.
     this.ctx.setLoading(true);
     try {
       const fertig = await this._restoreHistory();

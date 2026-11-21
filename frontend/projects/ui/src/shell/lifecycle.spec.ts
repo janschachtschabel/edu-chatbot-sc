@@ -22,7 +22,7 @@ const KEY = 'boerdi_session_id';
 interface Rec {
   speech: boolean[]; parsedPC: Record<string, any>[]; sessionIds: string[];
   viaBsid: boolean[]; messages: unknown[]; latestDebug: unknown[]; bots: unknown[][]; scroll: number;
-  loading: boolean[];
+  loading: boolean[]; hintergrund: number;
 }
 
 function makeCtx(overrides: Partial<LifecycleContext> = {}): {
@@ -30,7 +30,7 @@ function makeCtx(overrides: Partial<LifecycleContext> = {}): {
 } {
   const rec: Rec = {
     speech: [], parsedPC: [], sessionIds: [], viaBsid: [], messages: [], latestDebug: [], bots: [], scroll: 0,
-    loading: [],
+    loading: [], hintergrund: 0,
   };
   let pc: Record<string, any> = {};
   let sid = '';
@@ -53,7 +53,7 @@ function makeCtx(overrides: Partial<LifecycleContext> = {}): {
     addBotMessage: (...a: unknown[]) => { rec.bots.push(a); return 'id'; },
     setLatestDebug: (d) => { rec.latestDebug.push(d); },
     isLoading: () => false,
-    setLoading: (v) => { rec.loading.push(v); },
+    setLoading: (...a: boolean[]) => { rec.loading.push(a[0]); if (a[1]) rec.hintergrund++; },
     tour: tour as unknown as TourController,
     contextGreeting: cg as unknown as ContextGreetingController,
     scrollToLatest: () => { rec.scroll++; },
@@ -225,6 +225,9 @@ describe('ShellLifecycle (8-4S-e4)', () => {
     expect(rec.messages).toEqual([[]]);
     // Review K2a, Befund 4: das Laden hält, bis der Verlauf da ist.
     expect(rec.loading).toEqual([true, false]);
+    // Zweites F0-Review 3: kein Hintergrund-Zug — der Verlauf, der kommt, ist ungesehen; ein Chip
+    // wird währenddessen nicht vorgemerkt (die Shell sperrt die Chips).
+    expect(rec.hintergrund).toBe(0);
     expect(api.loadHistory).toHaveBeenCalledWith(VALID_SID, 20);
     expect(localStorage.getItem(KEY)).toBe(VALID_SID);
   });
