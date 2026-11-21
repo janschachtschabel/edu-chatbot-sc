@@ -104,7 +104,8 @@
               "type": "string"
             },
             "title": "Titel",
-            "type": "object"
+            "type": "object",
+            "x-sprachen": true
           },
           "tour_chip": {
             "anyOf": [
@@ -390,7 +391,8 @@
                 "type": "null"
               }
             ],
-            "title": "Ab"
+            "title": "Ab",
+            "x-widget": "schritt-ziel"
           },
           "angemeldet": {
             "default": true,
@@ -525,6 +527,19 @@
             "title": "Direkt",
             "type": "boolean"
           },
+          "flow_schreibt": {
+            "default": false,
+            "title": "Flow Schreibt",
+            "type": "boolean"
+          },
+          "flows": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Flows",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -544,12 +559,61 @@
             "title": "Module",
             "type": "array"
           },
+          "seiten_muster": {
+            "default": 0,
+            "title": "Seiten Muster",
+            "type": "integer"
+          },
+          "start_module": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Start Module",
+            "type": "array"
+          },
           "titel": {
             "additionalProperties": {
               "type": "string"
             },
             "title": "Titel",
             "type": "object"
+          },
+          "tour_chip": {
+            "default": false,
+            "title": "Tour Chip",
+            "type": "boolean"
+          },
+          "tour_stand": {
+            "default": "",
+            "title": "Tour Stand",
+            "type": "string"
+          },
+          "ui_module": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Ui Module",
+            "type": "array"
+          },
+          "wendung_beispiel": {
+            "default": "",
+            "title": "Wendung Beispiel",
+            "type": "string"
+          },
+          "wendungen": {
+            "default": 0,
+            "title": "Wendungen",
+            "type": "integer"
+          },
+          "werkzeuge": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Werkzeuge",
+            "type": "array"
           }
         },
         "required": [
@@ -709,7 +773,8 @@
           "ausgabe": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "x-catalog": "vorgang_teile"
               },
               {
                 "type": "null"
@@ -745,7 +810,8 @@
                 "type": "null"
               }
             ],
-            "title": "Hinweis"
+            "title": "Hinweis",
+            "x-sprachen": true
           },
           "startknopf": {
             "anyOf": [
@@ -760,7 +826,8 @@
                 "type": "null"
               }
             ],
-            "title": "Startknopf"
+            "title": "Startknopf",
+            "x-sprachen": true
           },
           "vorbelegen": {
             "anyOf": [
@@ -787,12 +854,15 @@
                 "type": "null"
               }
             ],
-            "title": "Vorgaben"
+            "title": "Vorgaben",
+            "x-sprachen": true
           },
           "werkzeuge": {
             "default": [],
             "items": {
-              "type": "string"
+              "type": "string",
+              "x-catalog": "agent_werkzeuge",
+              "x-catalog-fest": true
             },
             "title": "Werkzeuge",
             "type": "array"
@@ -878,7 +948,9 @@
           "modul": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "x-catalog": "ablauf_module",
+                "x-catalog-fest": true
               },
               {
                 "type": "null"
@@ -915,7 +987,8 @@
           "wenn_teil": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "x-catalog": "vorgang_teile"
               },
               {
                 "type": "null"
@@ -1458,6 +1531,52 @@
           "content"
         ],
         "title": "ChatResponse",
+        "type": "object"
+      },
+      "Choice": {
+        "description": "Ein Katalog-Eintrag. ``value``, ``label`` und ``area`` trägt jeder; die übrigen Angaben nur\ndie Kataloge eines Ablaufs (Befund 9).",
+        "properties": {
+          "area": {
+            "title": "Area",
+            "type": "string"
+          },
+          "art": {
+            "enum": [
+              "dienst",
+              "lesend",
+              "schreibend",
+              "modul",
+              "flow"
+            ],
+            "title": "Art",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "schreibt": {
+            "title": "Schreibt",
+            "type": "boolean"
+          },
+          "titel": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Titel",
+            "type": "object"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "area"
+        ],
+        "title": "Choice",
         "type": "object"
       },
       "ConfigFile": {
@@ -2137,6 +2256,18 @@
             "title": "Device",
             "type": "string"
           },
+          "eingabe": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eingabe"
+          },
           "forced_quick_replies": {
             "items": {
               "type": "string"
@@ -2335,7 +2466,8 @@
           "schreibt": {
             "maxLength": 40,
             "title": "Schreibt",
-            "type": "string"
+            "type": "string",
+            "x-catalog": "vorgang_teile"
           },
           "ziel": {
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
@@ -3142,7 +3274,8 @@
               "type": "string"
             },
             "title": "Label",
-            "type": "object"
+            "type": "object",
+            "x-sprachen": true
           },
           "synonyme": {
             "anyOf": [
@@ -3166,7 +3299,8 @@
               {
                 "items": {
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
-                  "type": "string"
+                  "type": "string",
+                  "x-catalog": "vorgang_teile"
                 },
                 "maxItems": 10,
                 "type": "array"
@@ -3215,7 +3349,8 @@
               "werte": [
                 "seite"
               ]
-            }
+            },
+            "x-sprachen": true
           },
           "agent": {
             "anyOf": [
@@ -3325,7 +3460,8 @@
                 "modul",
                 "werkzeug"
               ]
-            }
+            },
+            "x-widget": "schritt-ziel"
           },
           "dateien_holen": {
             "anyOf": [
@@ -3372,7 +3508,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "x-catalog": "ablauf_flows"
+                "x-catalog": "ablauf_flows",
+                "x-catalog-fest": true
               },
               {
                 "type": "null"
@@ -3404,7 +3541,8 @@
               "werte": [
                 "werkzeug"
               ]
-            }
+            },
+            "x-sprachen": true
           },
           "freitext": {
             "anyOf": [
@@ -3448,7 +3586,8 @@
               "werte": [
                 "nachricht"
               ]
-            }
+            },
+            "x-sprachen": true
           },
           "label": {
             "anyOf": [
@@ -3469,12 +3608,15 @@
               "werte": [
                 "seite"
               ]
-            }
+            },
+            "x-sprachen": true
           },
           "modul": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "x-catalog": "ablauf_module",
+                "x-catalog-fest": true
               },
               {
                 "type": "null"
@@ -3530,7 +3672,8 @@
           "schreibt": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "x-catalog": "vorgang_teile"
               },
               {
                 "type": "null"
@@ -3587,7 +3730,8 @@
                 "nachricht",
                 "seite"
               ]
-            }
+            },
+            "x-sprachen": true
           },
           "text_antworten": {
             "anyOf": [
@@ -3629,7 +3773,8 @@
               "werte": [
                 "seite"
               ]
-            }
+            },
+            "x-sprachen": true
           },
           "typ": {
             "pattern": "^(nachricht|modul|werkzeug|verzweigung|agent|auftrag|seite|ende)$",
@@ -3736,7 +3881,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "x-catalog": "ablauf_werkzeuge"
+                "x-catalog": "ablauf_werkzeuge",
+                "x-catalog-fest": true
               },
               {
                 "type": "null"
@@ -3916,7 +4062,8 @@
             },
             "default": {},
             "title": "Beschreibung",
-            "type": "object"
+            "type": "object",
+            "x-sprachen": true
           },
           "max_zeichen": {
             "default": 200,
@@ -4075,7 +4222,8 @@
           "bei": {
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
             "title": "Bei",
-            "type": "string"
+            "type": "string",
+            "x-widget": "schritt-ziel"
           },
           "ergebnis": {
             "anyOf": [
@@ -4279,7 +4427,8 @@
               "type": "string"
             },
             "title": "Label",
-            "type": "object"
+            "type": "object",
+            "x-sprachen": true
           }
         },
         "required": [
@@ -4751,7 +4900,8 @@
               "x-widget": "textarea"
             },
             "title": "Text",
-            "type": "object"
+            "type": "object",
+            "x-sprachen": true
           }
         },
         "required": [
@@ -5902,10 +6052,7 @@
                 "schema": {
                   "additionalProperties": {
                     "items": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
+                      "$ref": "#/components/schemas/Choice"
                     },
                     "type": "array"
                   },

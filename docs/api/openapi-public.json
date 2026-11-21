@@ -754,6 +754,18 @@
             "title": "Device",
             "type": "string"
           },
+          "eingabe": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eingabe"
+          },
           "forced_quick_replies": {
             "items": {
               "type": "string"

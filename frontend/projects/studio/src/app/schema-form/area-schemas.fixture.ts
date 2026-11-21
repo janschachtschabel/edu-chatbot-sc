@@ -98,7 +98,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
               }
             ],
             "default": null,
-            "title": "Ab"
+            "title": "Ab",
+            "x-widget": "schritt-ziel"
           },
           "gewaehlt": {
             "default": [],
@@ -130,7 +131,9 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
           "werkzeuge": {
             "default": [],
             "items": {
-              "type": "string"
+              "type": "string",
+              "x-catalog": "agent_werkzeuge",
+              "x-catalog-fest": true
             },
             "title": "Werkzeuge",
             "type": "array"
@@ -149,12 +152,14 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
               }
             ],
             "default": null,
-            "title": "Hinweis"
+            "title": "Hinweis",
+            "x-sprachen": true
           },
           "ausgabe": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "x-catalog": "vorgang_teile"
               },
               {
                 "type": "null"
@@ -183,7 +188,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
               }
             ],
             "default": null,
-            "title": "Vorgaben"
+            "title": "Vorgaben",
+            "x-sprachen": true
           },
           "startknopf": {
             "anyOf": [
@@ -199,7 +205,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
               }
             ],
             "default": null,
-            "title": "Startknopf"
+            "title": "Startknopf",
+            "x-sprachen": true
           },
           "vorbelegen": {
             "anyOf": [
@@ -292,7 +299,9 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
           "modul": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "x-catalog": "ablauf_module",
+                "x-catalog-fest": true
               },
               {
                 "type": "null"
@@ -304,7 +313,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
           "wenn_teil": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "x-catalog": "vorgang_teile"
               },
               {
                 "type": "null"
@@ -342,7 +352,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
           "schreibt": {
             "maxLength": 40,
             "title": "Schreibt",
-            "type": "string"
+            "type": "string",
+            "x-catalog": "vorgang_teile"
           }
         },
         "required": [
@@ -367,7 +378,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
               "type": "string"
             },
             "title": "Label",
-            "type": "object"
+            "type": "object",
+            "x-sprachen": true
           },
           "ziel": {
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
@@ -398,7 +410,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
               {
                 "items": {
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
-                  "type": "string"
+                  "type": "string",
+                  "x-catalog": "vorgang_teile"
                 },
                 "maxItems": 10,
                 "type": "array"
@@ -467,12 +480,15 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
                 "nachricht",
                 "seite"
               ]
-            }
+            },
+            "x-sprachen": true
           },
           "modul": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "x-catalog": "ablauf_module",
+                "x-catalog-fest": true
               },
               {
                 "type": "null"
@@ -511,7 +527,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
             "anyOf": [
               {
                 "type": "string",
-                "x-catalog": "ablauf_werkzeuge"
+                "x-catalog": "ablauf_werkzeuge",
+                "x-catalog-fest": true
               },
               {
                 "type": "null"
@@ -530,7 +547,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
             "anyOf": [
               {
                 "type": "string",
-                "x-catalog": "ablauf_flows"
+                "x-catalog": "ablauf_flows",
+                "x-catalog-fest": true
               },
               {
                 "type": "null"
@@ -651,7 +669,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
           "schreibt": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "x-catalog": "vorgang_teile"
               },
               {
                 "type": "null"
@@ -687,7 +706,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
               "werte": [
                 "werkzeug"
               ]
-            }
+            },
+            "x-sprachen": true
           },
           "dateien_holen": {
             "anyOf": [
@@ -779,7 +799,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
                 "modul",
                 "werkzeug"
               ]
-            }
+            },
+            "x-widget": "schritt-ziel"
           },
           "optionen": {
             "anyOf": [
@@ -883,7 +904,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
               "werte": [
                 "nachricht"
               ]
-            }
+            },
+            "x-sprachen": true
           },
           "agent": {
             "anyOf": [
@@ -941,7 +963,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
               "werte": [
                 "seite"
               ]
-            }
+            },
+            "x-sprachen": true
           },
           "ankunft": {
             "anyOf": [
@@ -986,7 +1009,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
               "werte": [
                 "seite"
               ]
-            }
+            },
+            "x-sprachen": true
           },
           "umsehen": {
             "anyOf": [
@@ -1025,7 +1049,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
               "werte": [
                 "seite"
               ]
-            }
+            },
+            "x-sprachen": true
           }
         },
         "required": [
@@ -1067,7 +1092,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
             },
             "default": {},
             "title": "Beschreibung",
-            "type": "object"
+            "type": "object",
+            "x-sprachen": true
           },
           "max_zeichen": {
             "default": 200,
@@ -1097,7 +1123,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
           "bei": {
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
             "title": "Bei",
-            "type": "string"
+            "type": "string",
+            "x-widget": "schritt-ziel"
           },
           "antwort": {
             "anyOf": [
@@ -1272,7 +1299,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
               "type": "string"
             },
             "title": "Label",
-            "type": "object"
+            "type": "object",
+            "x-sprachen": true
           }
         },
         "required": [
@@ -1300,7 +1328,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
               "x-widget": "textarea"
             },
             "title": "Text",
-            "type": "object"
+            "type": "object",
+            "x-sprachen": true
           }
         },
         "required": [
@@ -1450,7 +1479,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
           "type": "string"
         },
         "title": "Titel",
-        "type": "object"
+        "type": "object",
+        "x-sprachen": true
       },
       "beschreibung": {
         "default": "",
@@ -3239,6 +3269,18 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
             "maxItems": 50,
             "title": "Flows",
             "type": "array"
+          },
+          "schreibende_flows": {
+            "default": [],
+            "items": {
+              "maxLength": 201,
+              "pattern": "^[A-Za-z0-9_.\\-]{1,100}(/[A-Za-z0-9_.\\-]{1,100})?$",
+              "type": "string",
+              "x-catalog": "ablauf_flows"
+            },
+            "maxItems": 50,
+            "title": "Schreibende Flows",
+            "type": "array"
           }
         },
         "title": "KestraFlowsSettings",
@@ -3251,7 +3293,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
         "$ref": "#/$defs/KestraFlowsSettings",
         "default": {
           "an": true,
-          "flows": []
+          "flows": [],
+          "schreibende_flows": []
         }
       }
     },
