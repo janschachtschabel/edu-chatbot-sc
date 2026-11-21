@@ -34,6 +34,7 @@ function fakeHost(): {
     pageContext: () => ({ node_id: 'n1' }),
     isLoading: () => false,
     setLoading: rec('setLoading'),
+    ungefragt: rec('ungefragt'),
     messages: () => msgs,
     updateMessages: rec('updateMessages'),
     addUserMessage: rec('addUserMessage'),
@@ -85,6 +86,28 @@ describe('buildControllerContexts', () => {
     expect(calls['setLoading'][0]).toEqual([true]);
     expect(calls['setScrollTarget'][0]).toEqual(['sid']);
     expect(calls['removeMessage'][0]).toEqual(['r']);
+  });
+
+  it('drittes Review, Regel A/B: die Angabe „Chip“ reicht NUR der Kontext-Gruß durch', () => {
+    // Tour-Tick und Karten-Aktionen laden wie ein Zug der Person: selbst wer die Angabe am Typ
+    // vorbei mitgäbe, käme damit nicht bei der Shell an. (Der Seiten-Ping teilt den Kontext des
+    // Grußes; ihm verbietet sie der Typ `SeitenPingContext` — `seiten-ping.spec.ts`.)
+    const { host, calls } = fakeHost();
+    const { tour, contextGreeting, collectionActions } = buildControllerContexts(host);
+    const mitAngabe = (c: { setLoading: (v: boolean) => void }) =>
+      (c.setLoading as (v: boolean, chip?: boolean) => void)(true, true);
+    contextGreeting.setLoading(true, true);
+    contextGreeting.setLoading(false, true);
+    mitAngabe(tour);
+    mitAngabe(collectionActions);
+    expect(calls['setLoading']).toEqual([[true, true], [false, true], [true], [true]]);
+  });
+
+  it('drittes Review, Regel C: „ungefragt“ melden Gruß (samt Seiten-Ping), Tour und Karten-Aktionen an die Shell', () => {
+    const { host, calls } = fakeHost();
+    const { tour, contextGreeting, collectionActions } = buildControllerContexts(host);
+    for (const c of [tour, contextGreeting, collectionActions]) c.ungefragt();
+    expect(calls['ungefragt']).toHaveLength(3);
   });
 
   it('contextGreeting nutzt dieselbe sendMessage-Seam (post) + keine addUserMessage', () => {

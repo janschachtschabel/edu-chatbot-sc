@@ -60,6 +60,30 @@
   color: var(--st-text-muted);
 }
 
+// Paket E: der Stand am Kopf eines Abschnitts („optional – nichts eingetragen“, „3 Einträge“) —
+// als Wort, gedämpft neben der Überschrift.
+.sf-stand {
+  margin-inline-start: var(--st-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--st-text-muted);
+}
+
+// Paket E: der Hilfetext einer leeren Liste wartet hinter „Wozu dient das?“ — ebenso (U3) der
+// technische Hinweis eines Felds.
+.sf-wozu,
+.sf-technik {
+  margin-block: var(--st-1);
+  font-size: 0.8125rem;
+
+  > summary {
+    inline-size: fit-content;
+    min-block-size: 1.5rem; // Zielgröße (SC 2.5.8)
+    color: var(--st-text-muted);
+    cursor: pointer;
+  }
+}
+
 .sf-row {
   display: flex;
   flex-direction: column;
@@ -82,7 +106,10 @@
   > studio-field-control { grid-area: 1 / 1; }
   > .sf-label { grid-area: 1 / 2; }
   > .sf-desc { grid-area: 2 / 2; }
-  > .sf-error { grid-area: 3 / 2; }
+  // U3: der technische Hinweis und „Vermerk setzen“ stehen unter dem Hilfetext, die Meldung zuletzt
+  > .sf-technik { grid-area: 3 / 2; }
+  > .sf-flow-vermerk { grid-area: 4 / 2; }
+  > .sf-error { grid-area: 5 / 2; }
 }
 
 .sf-label {
@@ -153,4 +180,49 @@
   font-size: 0.75rem;
   font-weight: 400;
   color: var(--st-text-muted);
+}
+
+// Review Studio, Befund 7: ein freiwilliger Block, den es (noch) nicht gibt — sein Stand und der
+// Knopf „Anlegen“ in einer Zeile; gibt es ihn, steht „Entfernen“ über seinen Feldern.
+.sf-block-leer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--st-2);
+}
+
+.sf-block-weg {
+  margin: var(--st-1) 0 var(--st-2);
+}
+
+// Bedienbarkeit U3: „Dieser Flow ist als schreibend freigegeben — der Vermerk muss gesetzt sein“ —
+// ein Hinweis mit Zeichen und Randstrich (nicht nur Farbe) und dem Knopf, der den Vermerk setzt.
+.sf-flow-vermerk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--st-2);
+  margin: 0;
+  padding-inline-start: var(--st-2);
+  border-inline-start: 4px solid var(--st-warn-dot);
+  font-size: 0.8125rem;
+  color: var(--st-warn-text);
+
+  > span::before {
+    content: '⚠ ';
+  }
+}
+
+// U4: was ein Verweis liest, in Worten — unter seiner Zeile, eingerückt wie ihr Wert.
+.tw-satz {
+  margin-block: calc(-1 * var(--st-1)) var(--st-2);
+  padding-inline-start: var(--st-2);
+  border-inline-start: 2px solid var(--st-rule-strong);
+}
+
+// Sichtprüfung (Review Studio): „typ(Pflichtfeld)“ und „optionen(2)“ — zwischen Rohschlüssel und
+// Zusatz fehlte der Abstand (die Vorlage setzt sie ohne Leerzeichen hintereinander).
+.sf-key + .sf-required,
+.sf-key + .sf-count {
+  margin-inline-start: var(--st-1);
 }

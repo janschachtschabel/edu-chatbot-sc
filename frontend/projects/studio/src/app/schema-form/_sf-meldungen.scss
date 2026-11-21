@@ -21,6 +21,31 @@
   content: '⚠ ';
 }
 
+// Paket C: ein gespeicherter Wert, den der geschlossene Katalog nicht (mehr) kennt. Ein Hinweis
+// wie `.sf-mismatch` — nichts ist abgewiesen, aber wer speichert, soll es wissen. Zeichen und Satz,
+// nicht nur Farbe (SC 1.4.1).
+.sf-fremd {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--st-warn-text);
+}
+
+.sf-fremd::before {
+  content: '⚠ ';
+}
+
+// Review Studio, Befund 3: ein geschlossener Katalog ist leer — der Satz sagt, wo es etwas zu wählen
+// gäbe. Ein Hinweis (kein Fehler des Servers): gedämpft, mit einem Zeichen davor, nicht nur als Farbe.
+.sf-katalog-leer {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--st-text-muted);
+}
+
+.sf-katalog-leer::before {
+  content: 'ⓘ ';
+}
+
 // "Kein gültiges JSON" also gets a shape cue, so the message does not depend
 // on the red alone.
 .sf-error::before {
@@ -284,8 +309,6 @@
   font-size: 0.8125rem;
 }
 
-// AS-2b: das Ablaufbild — Kästen untereinander, Bögen rechts; „bei Fehler“ gestrichelt, ein
-// unbekanntes Ziel mit kräftigem Rand und ⚠ (nie nur Farbe). Breiter als der Platz: es scrollt.
 // AS-Dc: die Sicht „Daten“ — eine Tabelle, die schmal seitlich rollt
 .ad {
   margin-block: var(--st-2);
@@ -342,69 +365,4 @@ span.ad-schritt {
 
 .ad-beispiel {
   overflow-wrap: anywhere;
-}
-
-.ab-rahmen {
-  margin-block: var(--st-2);
-}
-
-.ab-kopf {
-  cursor: pointer;
-  font-size: 0.875rem;
-}
-
-.ab-flaeche {
-  overflow-x: auto;
-  padding-block: var(--st-2);
-}
-
-.ab {
-  display: block;
-  max-inline-size: none;
-}
-
-.ab-kasten {
-  cursor: pointer;
-
-  rect {
-    fill: var(--st-panel);
-    stroke: var(--st-rule-strong);
-    stroke-width: 1;
-  }
-
-  &:hover rect {
-    fill: var(--st-accent-soft);
-  }
-}
-
-.ab-unbekannt rect {
-  stroke: var(--st-warn-dot);
-  stroke-width: 2.5;
-}
-
-.ab-text {
-  fill: var(--st-text);
-  font-size: 0.75rem;
-}
-
-.ab-linie {
-  fill: none;
-  stroke: var(--st-text-muted);
-  stroke-width: 1.25;
-}
-
-.ab-fehler {
-  stroke-dasharray: 4 3;
-}
-
-.ab-spitze {
-  fill: var(--st-text-muted);
-}
-
-.ab-beschriftung {
-  fill: var(--st-text-muted);
-  font-size: 0.6875rem;
-  paint-order: stroke;
-  stroke: var(--st-bg);
-  stroke-width: 3px;
 }

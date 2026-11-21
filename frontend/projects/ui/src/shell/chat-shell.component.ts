@@ -28,6 +28,12 @@ export const START_SCHLUESSEL_MAX = 20;
 export const START_JSON_MAX = 16_000;
 /** B4: so lang höchstens ein Name aus der Antwort eines Zuges (wie das Backend, `anmeldung.py`). */
 const NAME_AUS_DEM_ZUG_MAX = 120;
+/** Ein Auftrag, der auf das Ende des Ladens wartet — für das Gespräch `sid`, in dem er kam. */
+interface WartenderAuftrag { starte: () => Promise<void>; fertig: () => void; sid: string }
+/** Die Frist der Chips (Plan 2026-11-20, „Drittes Review“): so lange bleiben die Standard-Chips
+ *  nach einer ungefragten Antwort gesperrt (Regel C, `_ungefragt`) — und so lange zählt ein zweiter
+ *  Klick auf den vorgemerkten Chip als Doppelklick, danach hebt er die Vormerkung auf. */
+export const CHIP_FRIST_MS = 600;
 
 /** AS-4b: Kennung und Startdaten der Gastseite — als reines JSON kopiert, oder `null`. Leere Daten
  *  zählen als keine (Review AS-4b, Befund 9: sonst wiese das Backend einen Knopf-Ablauf ab). */
@@ -83,6 +89,7 @@ function _aktuellerPfad(): string {
   try { return window.location.pathname; } catch { return '/'; }
 }
 import { FUEHRUNG_QR_PREFIX } from '../chips/guide-qr';
+import { actionQuickReplyLabel } from '../chips/action-qr';
 import { TourController } from '../controllers/tour.controller';
 import { SpeechService } from '../speech/speech.service';
 import { CORE_TRUSTED_DOMAINS } from '../session/trusted-host';
@@ -110,7 +117,7 @@ import {
   clearAccessBlock, clearSignedOut, isSignedOut, markSignedOut, readAccessBlock, sessionBlockOwner,
 } from '../session/mcp-access';
 import { AnmeldeFrist } from '../session/anmelde-frist';
-import { AUTH_QR_MARKER } from '../chips/auth-qr';
+import { AUTH_QR_MARKER, isAuthQuickReply } from '../chips/auth-qr';
 import { anmeldeSperre, runTicketLogin } from '../session/ticket-login';
 import { readSessionPerson, runSessionLogin, sessionLoginTarget } from '../session/session-login';
 import { SitzungsWache, WACHE_FRAGE_MS, WACHE_TAUSCH_MS } from '../session/sitzungs-wache';
@@ -443,7 +450,8 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   protected readonly modulTreffer: ShellTreffer = {
     kontext: this.render.resultGroupsCtx,
     kacheln: () => this.cardsVisible,
-    beschaeftigt: () => this.isLoading(),
+    // S1-Review 7: auch in der Schonfrist (Regel C) — „Freigeben“ in der Box eines Auftrags
+    beschaeftigt: () => this.isLoading() || !!this._schonfrist(),
     volltext: (nodeId, title) => void this.showContentText(nodeId, title),
     sammlung: (nodeId, title) => void this.browseCollection(nodeId, title),
     lernpfad: (nodeId, title) => void this.generateLearningPath(nodeId, title),
@@ -553,7 +561,8 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     sessionId: () => this.sessionId,
     pageContext: () => this.parsedPageContext,
     isLoading: () => this.isLoading(),
-    setLoading: (v) => this.isLoading.set(v),
+    setLoading: (v, chip) => this._laden(v, chip),
+    ungefragt: () => this._ungefragt(),
     messages: () => this.messages(),
     updateMessages: (u) => this._store.update(u),
     // Nur der Tour-Start legt hierüber eine Blase an — ein Zug der Person wie im Eingabefeld:
@@ -582,8 +591,11 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   private readonly _contexts: ControllerContexts = buildControllerContexts(this._host);
   private readonly _tour = new TourController(this._contexts.tour);
   private readonly _contextGreeting = new ContextGreetingController(this._contexts.contextGreeting);
-  /** AS-7b: der Seiten-Ping einer wartenden Führung (teilt den Kontext mit dem Kontext-Ping). */
-  private readonly _seitenPing = new SeitenPing(this._contexts.contextGreeting);
+  /** AS-7b: der Seiten-Ping einer wartenden Führung — der Kontext des Kontext-Pings, aber mit
+   *  eigenem `setLoading` (S1-Review 8): die Angabe „Chip“ kommt hier auch zur Laufzeit nicht durch,
+   *  nicht nur dem Typ nach (`SeitenPingContext`). */
+  private readonly _seitenPing = new SeitenPing(
+    { ...this._contexts.contextGreeting, setLoading: (v) => this._laden(v) });
   private readonly _speech = new SpeechService(this._contexts.speech);
 
   /** Lebenszyklus-Seam (8-4S-e4). Objekt-Literal deferred Arrows (Muster `_host`);
@@ -606,7 +618,12 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     },
     showWelcome: () => _attrIsTrue(this.showWelcome()),
     sessionId: () => this.sessionId,
-    setSessionId: (id) => { this.sessionId = id; },
+    // F0-Review (Befund 3): ein vorgemerkter Chip gehört zum alten Gespräch — er verfällt sofort
+    // (der Gruß des alten Gesprächs meldet sich nicht mehr, `sitzungsWache`).
+    setSessionId: (id) => {
+      this._chipFaellt();
+      this.sessionId = id;
+    },
     resumedViaBsid: () => this._resumedViaBsid,
     setResumedViaBsid: (v) => { this._resumedViaBsid = v; },
     parsedPageContext: () => this.parsedPageContext,
@@ -619,7 +636,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     addBotMessage: (...args) => this._store.addBotMessage(...args),
     setLatestDebug: (d, ui) => this._setzeLetzte(d, ui),
     isLoading: () => this.isLoading(),
-    setLoading: (v) => this.isLoading.set(v),
+    setLoading: (v) => this._laden(v),
     setVerlaufBereit: (v) => this._verlaufBereit.set(v),
     gastAuftragWartet: () => this._wartendeAuftraege.length > 0,
     tour: this._tour,
@@ -683,7 +700,15 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     setInput: (text) => this.userInput.set(text),
     sessionId: () => this.sessionId,
     isLoading: () => this.isLoading(),
-    setLoading: (v) => this.isLoading.set(v),
+    setLoading: (v) => {
+      // S1-Review 7: endet ein Zug, um den die Person nicht bat (`_ungebeten`), steht seine Antwort
+      // ungefragt da — Schonfrist für Chips und Block-Knöpfe (Regel C), bevor das Laden endet
+      if (!v && this._ungebeten) {
+        this._ungebeten = false;
+        this._ungefragt();
+      }
+      this._laden(v);
+    },
     // Jeder Zug der Person schließt offene Fragen (U1-d1) — wie im Backend (`services/ui_antwort`).
     addUserMessage: (content) => {
       this._store.update(offeneFragenSchliessen);
@@ -697,8 +722,12 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     setScrollTarget: (id) => { this._scroll.setScrollTarget(id); },
     // Nach einem Zug nicht von der Gastseite weg (Paket 10, L-9).
     focusInput: () => { if (fokusZurueckholen(this._element.nativeElement)) this.focusInput(); },
-    pageContextEnv: () => Object.keys(this.parsedPageContext).length
-      ? { page_context: this.parsedPageContext } : undefined,
+    pageContextEnv: () => {
+      const env = Object.keys(this.parsedPageContext).length
+        ? { page_context: this.parsedPageContext } : undefined;
+      // S1-Review 5: per Klick gesendet — solchen Text nimmt der Server nie als Zustimmung
+      return this._chip ? { ...env, eingabe: 'chip' } : env;
+    },
     stream: (msg, onEvent, env, action, actionParams, uiAntwort, ...mehr) =>
       this._api.stream(this.sessionId, msg, onEvent, env as any, action, actionParams, uiAntwort, ...mehr),
     // Review zu M-15: der POST-Rückfall eines Zugs hat keine Fortschrittsrahmen
@@ -765,8 +794,19 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     // Spread erhält die Aufruf-Arität (1 Arg für Text/Label, 3 für Action-Pill),
     // sonst würden trailing `undefined` weitergereicht — verhaltensgleich, aber
     // die Aufrufer-Signatur bliebe unsauber.
-    sendMessage: (...args) => { this.sendMessage(...args); },
+    // S1-Review 5: über diese Weiche geht nur, was ein Chip sendet — der Merker gilt, solange der
+    // Zug entsteht (synchron, wie `_hostTurn`), und färbt keine getippte Nachricht mit.
+    sendMessage: (...args) => {
+      this._chip = true;
+      try {
+        this.sendMessage(...args);
+      } finally {
+        this._chip = false;
+      }
+    },
   };
+  /** S1-Review 5: der Zug, der gerade entsteht, kommt von einem Chip (`_routingCtx.sendMessage`). */
+  private _chip = false;
 
   // ── Turn-Ausführung (8-4S-d2a) ──────────────────────────────────
   /** Einen Chat-Turn senden. `text` leer → Eingabefeld; optionale Direct-
@@ -872,7 +912,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
    *  entsteht. Im `finally`, nicht nach dem `await`: die Blase entsteht synchron, und ein
    *  Merker, der bis zum Ende des Zuges stünde, färbte die nächste getippte Nachricht mit. */
   private _alsGastgeber(senden: () => Promise<void>): Promise<void> {
-    this._hostTurn = true;
+    this._hostTurn = this._ungebeten = true;
     try {
       return senden();
     } finally {
@@ -880,9 +920,14 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     }
   }
 
+  /** S1-Review 7: der Zug, der gleich beginnt oder läuft, ist einer, um den die Person nicht bat —
+   *  Auftrag oder Ablauf-Start der Gastseite, „Stand prüfen“, der Direktstart. Anders als
+   *  `_hostTurn` gilt er bis zum Ende des Zugs (`_sendCtx.setLoading`): dann beginnt die Schonfrist. */
+  private _ungebeten = false;
+
   /** Aufträge und Abläufe des Gastgebers, die während eines Zugs kamen — in ihrer Reihenfolge
    *  (H-2). */
-  private readonly _wartendeAuftraege: { starte: () => Promise<void>; fertig: () => void; sid: string }[] = [];
+  private readonly _wartendeAuftraege: WartenderAuftrag[] = [];
 
   /** Den nächsten wartenden Auftrag starten; die übrigen folgen je nach Zugende. */
   private _auftragNachholen(): void {
@@ -943,7 +988,12 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     // Review TB-E3, Befund 5: vorn in der Reihe — „gleich nach der Antwort“, vor Aufträgen der
     // Gastseite, die schon warten (wie „Stand prüfen“)
     this._wartendeAuftraege.unshift({
-      starte: async () => this.onQuickReply(knopf), fertig: () => undefined, sid: this.sessionId,
+      // nicht `onQuickReply`: dessen Tore (gesperrt, Schonfrist) gelten Klicks der Person
+      starte: async () => {
+        this._ungebeten = true;            // S1-Review 7: das Widget drückt selbst
+        routeQuickReply(knopf, this._routingCtx);
+      },
+      fertig: () => undefined, sid: this.sessionId,
     });
   }
 
@@ -1166,8 +1216,10 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     if (gewechselt) this.eingabeGesperrt.set(false);
     if (gewechselt && v.status === 'wartet_auftrag' && v.ablauf) {
       const ablauf = v.ablauf;
-      const pruefen = () => this.sendMessage(
-        this.t('fortsetzen.pruefen'), 'ablauf_auftrag_pruefen', { ablauf });
+      const pruefen = () => {
+        this._ungebeten = true;            // S1-Review 7: die Antwort auf „Stand prüfen“
+        return this.sendMessage(this.t('fortsetzen.pruefen'), 'ablauf_auftrag_pruefen', { ablauf });
+      };
       // Kam nach dem Wechsel schon ein anderer Zug in Gang, wartet „Stand prüfen“ vorn in der
       // Reihe statt still auszufallen (Review AS-4c, Befund 2) — ebenso hinter dem Verlauf.
       if (this._mussWarten()) {
@@ -1235,7 +1287,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     // (synchron) wieder. Querschnitts-Review AS-4, Befund 4: abbrechbar und nur für das Gespräch,
     // in dem gefragt wurde.
     const veraltet = sitzungsWache(() => this.sessionId);
-    this.isLoading.set(true);
+    this._laden(true);
     let v = null;
     let status: number | null = null;
     try {
@@ -1245,7 +1297,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
       status = typeof (e as { status?: unknown })?.status === 'number' ? (e as { status: number }).status : 0;
     } finally {
       // ein Neustart hat das Laden selbst freigegeben — und vielleicht schon einen neuen Zug
-      if (!veraltet()) this.isLoading.set(false);
+      if (!veraltet()) this._laden(false);
     }
     if (veraltet() || this._zerstoert) return 'verworfen';
     if (!v) {
@@ -1668,9 +1720,123 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     });
   }
 
-  /** Klick auf einen Standard-Quick-Reply (Tour-Start | Action-Pill | Text). */
+  /** FS-2 (Plan 2026-11-20, F0): der Chip, der gedrückt wurde, während der Kontext-Gruß lud — er
+   *  geht ab, wenn der Gruß gelungen ist (`_laden`); die Chip-Reihe zeigt ihn als gedrückt. */
+  readonly vorgemerkterChip = signal<string | null>(null);
+  /** Wann er gedrückt wurde — ein Doppelklick hebt die Vormerkung nicht gleich wieder auf. */
+  private _chipUm = 0;
+  /** F0-Review (Befund 4): was mit dem vorgemerkten Chip geschah (vorgemerkt, gesendet,
+   *  aufgehoben) — der Text der Live-Region neben dem Verlauf. */
+  readonly chipMeldung = signal('');
+  /** Regel A: lädt gerade der Kontext-Gruß? Nur er sagt es dazu (`_laden`). */
+  private readonly _gruss = signal(false);
+  /** Regel C: die Uhr der Schonfrist — sie läuft, solange eine ungefragte Antwort erst seit
+   *  weniger als `CHIP_FRIST_MS` im Bild steht (`_ungefragt`); sonst leer. */
+  private readonly _schonfrist = signal<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Die Standard-Chips sind gesperrt (`aria-disabled`, ein Klick bleibt wirkungslos): während
+   *  jedes Ladens außer dem Kontext-Gruß (Regel B) und in der Schonfrist nach einer ungefragten
+   *  Antwort (Regel C). Ein Chip darf nie etwas beantworten, das die Person nicht gesehen hat. */
+  readonly chipsGesperrt = computed(() => !!this._schonfrist() || (this.isLoading() && !this._gruss()));
+
+  /** Das Laden setzen. `chip` sagt nur der Kontext-Gruß dazu (Regel A): beim Start darf dann ein
+   *  Chip-Klick warten; am Ende heißt es, der Gruß ist gelungen — der vorgemerkte Chip geht ab,
+   *  hier und nur hier. Wartet schon ein anderer Auftrag (Gastseite, „Stand prüfen“), hat der den
+   *  Vortritt: der Chip gälte sonst dessen Antwort.
+   *
+   *  Jeder andere Wechsel lässt den vorgemerkten Chip verfallen — im Zweifel zu: ein Zug der
+   *  Person beginnt, oder der Gruß endet ohne Erfolg (Fehler, Frist: was auf dem Server geschah,
+   *  ist unbekannt). */
+  private _laden(an: boolean, chip = false): void {
+    const reif = !an && chip && !this._wartendeAuftraege.length && this.vorgemerkterChip();
+    if (!reif) this._chipFaellt();
+    this._gruss.set(an && chip);
+    this.isLoading.set(an);
+    if (reif) {
+      this.vorgemerkterChip.set(null);
+      this.chipMeldung.set(this.t('chips.gesendet'));
+      // nicht `onQuickReply`: die Schonfrist nach der Antwort des Grußes (Regel C) gilt neuen
+      // Klicks — dieser Chip wurde vorher gewählt
+      routeQuickReply(reif, this._routingCtx);
+    }
+  }
+
+  /** Regel C: eine Antwort erscheint, um die niemand bat (Kontext-Gruß, Seiten-Ping, Tour-Tick,
+   *  automatisches Abholen; seit dem S1-Review auch Auftrag und Ablauf-Start der Gastseite, „Stand
+   *  prüfen“ und der Direktstart: `_ungebeten`). Das Laden endet im selben Augenblick — ein Klick,
+   *  der schon unterwegs war, träfe einen Chip, bevor jemand die Antwort lesen konnte (auch einen
+   *  neuen, der unter den Zeiger rutschte). Die Standard-Chips und die Knöpfe in den Blöcken
+   *  (`modulTreffer.beschaeftigt`) bleiben deshalb eine kurze Frist gesperrt. */
+  private _ungefragt(): void {
+    clearTimeout(this._schonfrist());
+    const uhr = (ms: number) => setTimeout(() => this._schonfrist.set(undefined), ms);
+    // S1-Review 9: gesperrt ist sofort, gezählt wird erst ab dem nächsten Bild — die Blase ist beim
+    // Aufruf noch nicht gezeichnet, und eine lange Antwort braucht dafür spürbar. Die erste Uhr ist
+    // der Rückfall für einen verdeckten Tab (dort kommt kein Bild): sie läuft länger.
+    const rueckfall = uhr(3 * CHIP_FRIST_MS);
+    this._schonfrist.set(rueckfall);
+    requestAnimationFrame(() => {
+      // neu begonnen, schon zu Ende — oder das Widget ist weg (dann läuft keine Uhr nach)
+      if (this._zerstoert || this._schonfrist() !== rueckfall) return;
+      clearTimeout(rueckfall);
+      this._schonfrist.set(uhr(CHIP_FRIST_MS));
+    });
+  }
+
+  /** Klick der Person auf einen Standard-Quick-Reply (Tour-Start | Action-Pill | Text).
+   *
+   *  Die Regel (Plan 2026-11-20, „Drittes Review: Warteschlange vereinfacht“) — ein Chip
+   *  beantwortet nie etwas, das die Person nicht gesehen hat:
+   *   A  Vorgemerkt wird ein Klick NUR, während der Kontext-Gruß lädt (`sendContextPing`, auch der
+   *      Neugruß nach einem Sprachwechsel; FS-2: er zeigt keine Lade-Blase, der Klick fiele sonst
+   *      still weg). Der Server beantwortet ihn ohne LLM; er öffnet weder Freigabe noch Frage und
+   *      führt keinen Ablauf weiter. Gesendet wird der vorgemerkte Chip nur, wenn der Gruß
+   *      gelungen ist; bei Fehler, Frist oder unbekanntem Ausgang verfällt er — angesagt
+   *      („Vormerkung aufgehoben“).
+   *   B  Jedes andere Laden gilt als Zug der Person — auch Seiten-Ping und Tour-Tick, die einen
+   *      Ablauf bzw. die Tour weiterführen: die Chips sind gesperrt (`chipsGesperrt`,
+   *      `aria-disabled`), der Klick bleibt wirkungslos und wird nicht nachgeholt.
+   *   C  Nach einer ungefragten Antwort bleiben sie noch `CHIP_FRIST_MS` gesperrt (`_ungefragt`),
+   *      gezählt ab dem nächsten Bild.
+   *  Was hier als Text hinausgeht, trägt `environment.eingabe: 'chip'` (S1-Review 5): der Server
+   *  nimmt per Klick gesendeten Text nie als Zustimmung zu einer offenen Schreib-Vorschau — das
+   *  kann nur der Chip unter der Vorschau (Aktion mit ihrer Kennung) und getippter Text.
+   *  Bleibt: ein zweiter Klick hebt die Vormerkung auf; sie verfällt mit dem Gespräch und sobald
+   *  ein Zug der Person beginnt. Der Anmelde-Chip geht immer sofort: er sendet nichts, und das
+   *  Anmeldefenster braucht den Klick selbst (sonst blockt es der Browser). Lotsen-Chips
+   *  (`__guide__`, `__fuehrung__`) kommen hier nicht an — sie navigieren (`onGuideQuickReply`). */
   onQuickReply(reply: string): void {
+    if (!isAuthQuickReply(reply)) {
+      if (this.chipsGesperrt()) return;
+      if (this.isLoading()) {
+        this._chipVormerken(reply);
+        return;
+      }
+    }
     routeQuickReply(reply, this._routingCtx);
+  }
+
+  /** FS-2: den Chip merken — nach einem gelungenen Kontext-Gruß geht er ab (`_laden`). Ein Zug je
+   *  Wartezeit: der letzte Klick gilt. Derselbe Chip noch einmal hebt die Vormerkung auf
+   *  (Umschalter, passend zu `aria-pressed`); ein Doppelklick nicht. */
+  private _chipVormerken(reply: string): void {
+    const um = Date.now();
+    if (this.vorgemerkterChip() === reply) {
+      if (um - this._chipUm >= CHIP_FRIST_MS) this._chipFaellt();
+      return;
+    }
+    this._chipUm = um;
+    this.vorgemerkterChip.set(reply);
+    // Mit dem Namen des Chips: ersetzt ein zweiter den vorgemerkten, wechselt der Text der
+    // Live-Region — ein gleicher Text würde nicht noch einmal angesagt.
+    this.chipMeldung.set(`${actionQuickReplyLabel(reply)}: ${this.t('chips.vorgemerkt')}`);
+  }
+
+  /** Der vorgemerkte Chip verfällt (aufgehoben, Gespräch gewechselt, Zug der Person, Gruß
+   *  gescheitert, Widget weg). Angesagt, nicht still. */
+  private _chipFaellt(): void {
+    if (this.vorgemerkterChip() === null) return;
+    this.vorgemerkterChip.set(null);
+    this.chipMeldung.set(this.t('chips.verworfen'));
   }
 
   /** Klick auf einen Guide-Quick-Reply (`__guide__|…`) — Same-Tab-Navigation. */
@@ -1919,6 +2085,8 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
    *  trennen. Verbatim-Teilung aus ALT ngOnDestroy 428-446. */
   ngOnDestroy(): void {
     this._zerstoert = true;
+    clearTimeout(this._schonfrist());
+    this._chipFaellt();   // ein Gruß, der noch lädt, sendet danach nichts mehr
     this._frist.vergessen();
     for (const steuerung of this._nachfragen) steuerung.abort();
     // Wartende Aufträge gehen mit dem Widget; ihr Promise hängt nicht für immer.

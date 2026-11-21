@@ -29,6 +29,7 @@ from boerdi.domain.host_capabilities import erlaubt
 from boerdi.domain.inline_documents import dokument_werkzeug
 from boerdi.domain.result_delivery import ergebnis_werkzeug
 from boerdi.domain.werkzeug_freigabe import VORGABE_AUS, verborgen
+from boerdi.domain.write_confirm import NUR_IM_ABLAUF
 from boerdi.services.config_loader import load_mcp_servers
 from boerdi.services.config_loader.mcp import _PRIMARY_ID
 from boerdi.services.mcp import angebot, fremdwerkzeuge
@@ -113,8 +114,10 @@ def _mcp_werkzeuge(
              if t["function"]["name"] not in aus]
     if allow_curation and has_auth_token():
         # SW-3: ohne die Kuratier-Werkzeuge, die der bereitgestellte Server nicht führt.
+        # Paket H: und nie eines, das nur ein Ablauf-Schritt mit Freigabe rufen darf.
         tools.extend(angebot.nach_faehigkeit(t) for t in CURATION_TOOL_DEFINITIONS
                      if t["function"]["name"] not in aus
+                     and t["function"]["name"] not in NUR_IM_ABLAUF
                      and angebot.gefuehrt(t["function"]["name"]))
     # Paket 11 (E): lesende Werkzeuge fremder MCP-Server, im eigenen Namensraum.
     tools.extend(fremdwerkzeuge.definitionen())

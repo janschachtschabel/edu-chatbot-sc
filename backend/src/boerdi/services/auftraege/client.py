@@ -45,9 +45,12 @@ from typing import Any, Final
 
 import httpx
 
-from boerdi.domain.config_models.kestra_flows import ist_flow
+from boerdi.domain.config_models.kestra_flows import SCHREIBENDE_FLOWS, ist_flow
 from boerdi.obs.trace_id import ausgehende_koepfe
-from boerdi.services.config_loader.kestra_flows import load_kestra_flows
+from boerdi.services.config_loader.kestra_flows import (
+    load_kestra_flows,
+    load_schreibende_flows,
+)
 from boerdi.services.llm_auth import KeinDelegationsToken, b_api_schluessel, zug_art
 from boerdi.settings import get_settings
 
@@ -195,6 +198,15 @@ def _flows() -> frozenset[str]:
 def studio_flows() -> list[str] | None:
     """Die im Studio freigegebenen Flows (``01-base/kestra-flows``), ``None`` ohne Freigabe."""
     return load_kestra_flows()
+
+
+def schreibende_flows() -> frozenset[str]:
+    """Paket G (Plan 2026-11-20, FS-6): die Flows, die ins Repository schreiben — die Code-Liste
+    (``SCHREIBENDE_FLOWS``, Mindestmenge: sie lässt sich im Studio nicht abwählen) und die in der
+    Freigabe des Studios so gekennzeichneten. Ein Auftragsschritt mit einem davon braucht
+    ``repo_schreibt`` (``pruefung``). Die Zustimmung durch den Upload-Klick hängt nicht daran: sie
+    gilt nur für den Metadaten-Flow (``upload_zustimmung``)."""
+    return SCHREIBENDE_FLOWS | load_schreibende_flows()
 
 
 def freigegebene_flows() -> frozenset[str]:

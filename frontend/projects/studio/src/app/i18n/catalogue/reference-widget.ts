@@ -115,7 +115,7 @@ export const REFERENCE_WIDGET: CataloguePart = {
     'rw.attr.emitQueryMeta':
       'true: Suchmetadaten je Zug (Suchbegriff, Such-URL) als boerdi:query-meta an window',
     'rw.attr.ticket':
-      'edu-sharing-Ticket der Gastgeberseite (Betriebsform „das Repositorium '
+      'edu-sharing-Ticket der Gastgeberseite (Betriebsform „das Repository '
       + 'bettet ein"): einmal gelesen, sofort aus dem DOM entfernt und beim '
       + 'MCP-Server gegen einen Zugangsblock getauscht — die auf der Seite '
       + 'angemeldete Person ist dann auch im Chat angemeldet',

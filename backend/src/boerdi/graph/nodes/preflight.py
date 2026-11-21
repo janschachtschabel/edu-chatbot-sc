@@ -58,12 +58,19 @@ from boerdi.graph.nodes import preflight_ablauf
 from boerdi.graph.state import TurnContext
 from boerdi.i18n import bot_text, resolve_locale
 from boerdi.obs.quality_events import log_safety_event
-from boerdi.services import abnahme_hinweis, arbeitsstand, plan_fortsetzen, vorgang_aktion
+from boerdi.services import (
+    abnahme_chip_zug,
+    abnahme_hinweis,
+    arbeitsstand,
+    plan_fortsetzen,
+    vorgang_aktion,
+)
 from boerdi.services.ablauf import (
     abbruch_zug,
     auftrag_freigabe_zug,
     auftrag_zug,
     freigabe_zug,
+    gliederung_loeschen,
     wahl_zug,
 )
 from boerdi.services.ablauf import zug as ablauf_zug
@@ -86,7 +93,7 @@ from boerdi.services.safety.service import (
 from boerdi.services.strukturentwurf_aktion import handle_edit_collection_as_draft
 from boerdi.services.themenbaum_aktion import handle_show_collection_tree
 from boerdi.services.turn_quality import log_turn_quality
-from boerdi.services.write_approval import redeem_write_approval
+from boerdi.services.write_approval import chip_kennung, redeem_write_approval
 from boerdi.ui_module.antwort import protokoll_text, sicherheits_teile
 
 logger = logging.getLogger(__name__)
@@ -120,6 +127,8 @@ _DIRECT_ACTIONS = {
     # Paket S: am Freigabe-Schritt „Vorschau erneut zeigen“ und „Ablauf abbrechen“.
     freigabe_zug.AKTION_ERNEUT,
     freigabe_zug.AKTION_ABBRECHEN,
+    # H-Review (Plan 2026-11-20, Befund 6): „In WLO behalten“ am wartenden Löschschritt.
+    freigabe_zug.AKTION_BEHALTEN,
     # Paket N4: „Freigeben“ und „Abbrechen“ in der Freigabe-Box eines schreibenden Auftrags.
     *auftrag_freigabe_zug.AKTIONEN,
     # Paket AS-Ua: „Abbrechen“ in der Ablauf-Leiste (mit Rückfrage).
@@ -134,6 +143,7 @@ _DIRECT_ACTIONS = {
 _STEUER_OHNE_TEXT = frozenset({
     auftrag_zug.AKTION, auftrag_zug.AKTION_ABBRECHEN, auftrag_zug.AKTION_SPAETER,
     abbruch_zug.AKTION, freigabe_zug.AKTION_ABBRECHEN, freigabe_zug.AKTION_ERNEUT,
+    freigabe_zug.AKTION_BEHALTEN,
     vorgang_aktion.AKTION_NEU, vorgang_aktion.AKTION_LOESCHEN, *auftrag_freigabe_zug.AKTIONEN,
 })
 
@@ -189,7 +199,14 @@ async def preflight(ctx: TurnContext, session: AsyncSession) -> TurnContext:
     # keine glatte Zustimmung), hat schon ``setup`` verworfen — vor Tour und
     # Kontext-Gruß, die den Zug vor diesem Knoten beenden (Audit 2026-09-29,
     # Review Paket 2).
-    if not req.action:
+    #
+    # S1 (Plan 2026-11-20): die eine Ausnahme ist der Bestätigungs-Chip — eine Direkt-Aktion mit
+    # der Kennung der Vorschau, zu der er gezeigt wurde. Er geht denselben Weg wie das getippte
+    # Ja; eingelöst wird nur bei passender Kennung (``write_approval``, ``domain/abnahme_chip``).
+    # S1-Review (Befund 6): mit dem Zustand des Zugs — neben einer Modul-Antwort (auch einer in
+    # ``setup`` verworfenen) ist es hier wie dort kein Chip-Zug
+    chip_zug = chip_kennung(req, ctx.session_state) is not None
+    if not req.action or chip_zug:
         # Paket 10: ein „ja“ zu einer Vorschau unter einer anderen Anmeldung —
         # erklären statt die Frage ohne Zusammenhang ans Modell zu geben.
         hinweis = await abnahme_hinweis.antwort(session, req, ctx.session_state, lang)
@@ -204,7 +221,13 @@ async def preflight(ctx: TurnContext, session: AsyncSession) -> TurnContext:
             await _log_early_quality(ctx, session)
             return ctx
         vorher = (ctx.session_state.get("entities") or {}).get("_pending_write")
-        eingeloest = await redeem_write_approval(session, req, ctx.session_state)
+        # Plan 2026-11-20, Paket H: ``wlo_delete_own_content`` geht nur hinaus, wenn die Abnahme
+        # an einen wartenden Lauf gebunden ist und dessen eigene Gliederungsdateien nennt.
+        # H-Review (Befund 2): steht die Bindung nicht mehr, wird gar nicht erst eingelöst — die
+        # Antwort ist dann der Satz dazu, und der Lauf wartet weiter
+        eingeloest = await gliederung_loeschen.mit_erlaubnis(
+            session, req, ctx.session_state, vorher,
+            lambda: redeem_write_approval(session, req, ctx.session_state))
         if eingeloest is not None:
             # Paket S: gehörte die Abnahme zu einem Lauf, geht er weiter (oder wartet).
             eingeloest = await freigabe_zug.nach_einloesen(session, req, ctx.session_state,
@@ -213,6 +236,16 @@ async def preflight(ctx: TurnContext, session: AsyncSession) -> TurnContext:
             ctx.session_state.pop(freigabe_zug.ERGEBNIS, None)
         if eingeloest is not None:
             ctx.early_response = eingeloest
+            await _log_early_quality(ctx, session)
+            return ctx
+        if chip_zug and abnahme_chip_zug.als_text(req, ctx.session_state):
+            # Angaben zu groß zum Merken: einlösen kann nur die Werkzeug-Schleife — der Chip
+            # zählt ab hier wie das getippte Ja (das Urteil fiel in ``setup`` an der Kennung).
+            ctx.req = req.model_copy(update={"action": None, "action_params": {}})
+        elif chip_zug:
+            # Nichts eingelöst, nichts neu gezeigt: ein fester Satz, nie das Modell.
+            ctx.early_response = await abnahme_chip_zug.gilt_nicht_mehr(
+                session, req, ctx.session_state)
             await _log_early_quality(ctx, session)
             return ctx
 

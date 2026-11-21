@@ -69,7 +69,7 @@ export const AGENT: CataloguePart = {
     'agent.result.noStructured':
       'Keines — das entsteht nur, wenn ein Ergebnis-Schema mitgegeben wurde.',
 
-    // AG-2 (2026-09-26): der Master-Skill, nur lesend — er bleibt im Repositorium.
+    // AG-2 (2026-09-26): der Master-Skill, nur lesend — er bleibt im Repository.
     'masterSkill.loading': 'Lade den Master-Skill …',
     'masterSkill.noNode':
       'Kein Master-Skill hinterlegt. Die Kennung setzt der Betrieb in der Umgebung '
@@ -77,7 +77,7 @@ export const AGENT: CataloguePart = {
     'masterSkill.state': 'Zustand',
     'masterSkill.state.on': 'Aktiv',
     'masterSkill.state.off': 'Abgeschaltet',
-    'masterSkill.node': 'Knoten im Repositorium',
+    'masterSkill.node': 'Knoten im Repository',
     'masterSkill.fetched': 'Zuletzt geholt',
     'masterSkill.notFetched': 'noch nicht',
     'masterSkill.length': 'Länge',
@@ -93,7 +93,7 @@ export const AGENT: CataloguePart = {
     'masterSkill.reloaded': 'Neu geladen.',
     'masterSkill.reloadFailed': 'Neu laden ist gescheitert: {error}',
     'masterSkill.edit': 'Im Editor bearbeiten',
-    'masterSkill.view': 'Im Repositorium ansehen',
+    'masterSkill.view': 'Im Repository ansehen',
     'masterSkill.editHint': 'Speichern setzt eine edu-sharing-Anmeldung in diesem Browser voraus.',
     'masterSkill.linkOf': ': Master-Skill',
     'masterSkill.newTab': '(öffnet einen neuen Tab)',

@@ -22,6 +22,14 @@ const VORSCHAU = [
   'Soll ich das so ausführen? Wenn etwas nicht stimmt, sag mir, was anders sein soll.',
 ].join('\n');
 
+/**
+ * S1 (Plan 2026-11-20): der Bestätigungs-Chip ist eine Direkt-Aktion mit der Kennung der
+ * Abnahme, zu der er gezeigt wurde — kein gewöhnlicher Text mehr. So baut ihn das Backend
+ * (`domain/abnahme_chip.knopf`).
+ */
+const KENNUNG = 'Kennung-0123456x';
+const CHIP = `__action__|Ja, so ausführen|abnahme_bestaetigen|{"id": "${KENNUNG}"}`;
+
 /** Seit U1-b2 reist die Vorschau als Inhaltsrahmen-Block (Art `schreib_vorschau`). */
 function vorschauUi() {
   return {
@@ -39,7 +47,7 @@ test('die Vorschau erreicht den Nutzer wörtlich, nicht nacherzählt', async ({ 
     // Was das Modell sagt: EIN einordnender Satz — mehr soll es seit S4 nicht.
     content: 'Ich würde folgendes anlegen:',
     ui: vorschauUi(),
-    quick_replies: ['Ja, so ausführen'],
+    quick_replies: [CHIP],
   }));
   await w.open();
 
@@ -60,22 +68,27 @@ test('die Vorschau erreicht den Nutzer wörtlich, nicht nacherzählt', async ({ 
   // Die Frage hat zwei Ausgänge, und beide sind erreichbar: der Satz im Fuß
   // lädt zum Ändern ein, der Chip ist die kürzeste Zustimmung.
   await expect(kasten).toContainText('sag mir, was anders sein soll');
-  await expect(page.locator('.qr-btn', { hasText: 'Ja, so ausführen' })).toBeVisible();
+  // Auf dem Chip steht nur das Label — nie die rohe Aktion mit der Kennung.
+  const chip = page.locator('.qr-btn', { hasText: 'Ja, so ausführen' });
+  await expect(chip).toBeVisible();
+  await expect(chip).not.toContainText('__action__');
+  await expect(chip).not.toContainText(KENNUNG);
 
   // Und der Begleittext bleibt daneben stehen — der Kasten ERSETZT die Worte
   // des Bots nicht, er belegt sie (Nutzer-Entscheid 2026-08-11).
   await expect(page.locator('.msg-bubble').last()).toContainText('Ich würde folgendes anlegen:');
 });
 
-test('der Zustimmungs-Chip sendet genau seinen Text als nächste Nachricht', async ({ page }) => {
-  // Die zweite Hälfte des Wegs: Der Klick muss als gewöhnliche Nutzer-Nachricht
-  // ankommen — daran hängt, dass das Modell im FOLGEZUG dasselbe Werkzeug mit
-  // denselben Argumenten aufruft und die Bestätigung greift.
+test('der Zustimmungs-Chip sendet die Aktion mit der Kennung seiner Vorschau', async ({ page }) => {
+  // Die zweite Hälfte des Wegs (S1): Der Klick kommt als Direkt-Aktion mit der Kennung
+  // der Abnahme an, unter der der Chip stand — der Server löst nur diese ein. Bis S1 ging
+  // er als gewöhnlicher Text „Ja, so ausführen“ hinaus und galt jeder Vorschau, die im
+  // Folgezug gerade offen war (auch einer neueren, die die Person nie sah).
   const w = await mount(page);
   w.enqueue(chatResponse({
     content: 'Ich würde folgendes anlegen:',
     ui: vorschauUi(),
-    quick_replies: ['Ja, so ausführen'],
+    quick_replies: [CHIP],
   }));
   w.enqueue(chatResponse({ content: 'Die Sammlung ist angelegt.' }));
   await w.open();
@@ -87,5 +100,44 @@ test('der Zustimmungs-Chip sendet genau seinen Text als nächste Nachricht', asy
   await page.locator('.qr-btn', { hasText: 'Ja, so ausführen' }).click();
   await w.waitForTurns(2);
 
-  expect(w.turnRequests()[1].message).toBe('Ja, so ausführen');
+  const zug = w.turnRequests()[1];
+  expect(zug.action).toBe('abnahme_bestaetigen');
+  expect(zug.action_params).toEqual({ id: KENNUNG });
+  // S1-Review 5: jeder Chip-Klick trägt das Merkmal; den einen, der bestätigt, erkennt der Server
+  // an Aktion und Kennung
+  expect(zug.environment['eingabe']).toBe('chip');
+  // Die Nachricht ist das Label: es steht als Blase der Person im Verlauf — nicht die Aktion.
+  expect(zug.message).toBe('Ja, so ausführen');
+  await expect(page.locator('.user-bubble').last()).toHaveText('Ja, so ausführen');
+  const blasen = page.locator('.msg-bubble');
+  await expect(blasen.filter({ hasText: '__action__' })).toHaveCount(0);
+  await expect(blasen.filter({ hasText: KENNUNG })).toHaveCount(0);
+});
+
+test('ein Text-Chip sagt dem Server, dass er per Klick kam — getippter Text nicht', async ({ page }) => {
+  // S1-Review (Befund 5): „Ja, bitte“ per Klick ging als gewöhnlicher Text hinaus und löste auf dem
+  // Server ein, was gerade offen war. Jetzt trägt der Zug `environment.eingabe: 'chip'`; der Server
+  // nimmt solchen Text nie als Zustimmung. Dieselben Worte getippt bleiben der bewusste Weg.
+  const w = await mount(page);
+  w.enqueue(chatResponse({ content: 'Soll ich dir mehr zeigen?', quick_replies: ['Ja, bitte'] }));
+  w.enqueue(chatResponse({ content: 'Hier ist mehr.' }));
+  w.enqueue(chatResponse({ content: 'Gern.' }));
+  await w.open();
+
+  await page.locator('.chat-input').fill('Zeig mir etwas zu Brüchen');
+  await page.locator('.btn-send').click();
+  await w.waitForTurns(1);
+  await page.locator('.qr-btn', { hasText: 'Ja, bitte' }).click();
+  await w.waitForTurns(2);
+  await page.locator('.chat-input').fill('Ja, bitte');
+  await page.locator('.btn-send').click();
+  await w.waitForTurns(3);
+
+  const [getippt, geklickt, wiederGetippt] = w.turnRequests();
+  expect(geklickt.message).toBe('Ja, bitte');
+  expect(geklickt.action).toBeUndefined();
+  expect(geklickt.environment['eingabe']).toBe('chip');
+  expect('eingabe' in getippt.environment).toBe(false);
+  expect(wiederGetippt.message).toBe('Ja, bitte');
+  expect('eingabe' in wiederGetippt.environment).toBe(false);
 });

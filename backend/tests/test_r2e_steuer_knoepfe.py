@@ -51,12 +51,16 @@ def test_der_deckel_laesst_steuer_knoepfe_stehen(monkeypatch):
 
 def test_review_r2_11_die_namen_folgen_den_konstanten():
     """Review R2, NIT 11: eine Umbenennung ließe den Deckel sonst still wieder greifen."""
-    from boerdi.domain import wahl_knopf
+    from boerdi.domain import abnahme_chip, wahl_knopf
     from boerdi.services import plan_fortsetzen, vorgang_aktion
     from boerdi.services.ablauf import auftrag_zug, freigabe_zug, ki_schritt
 
     assert wahl_knopf._STEUER_AKTIONEN == {
         auftrag_zug.AKTION, auftrag_zug.AKTION_ABBRECHEN, auftrag_zug.AKTION_SPAETER,
         freigabe_zug.AKTION_ERNEUT,
+        # Plan 2026-11-20, H-Review (Befund 6): „In WLO behalten“ am wartenden Löschschritt
+        freigabe_zug.AKTION_BEHALTEN,
+        # drittes Bestätigungs-Review: der gebundene Bestätigungs-Chip
+        abnahme_chip.AKTION,
         freigabe_zug.AKTION_ABBRECHEN, vorgang_aktion.AKTION_NEU, plan_fortsetzen.AKTION,
         ki_schritt.AKTION}

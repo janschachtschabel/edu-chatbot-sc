@@ -9,5 +9,10 @@
 #   (services/auftraege/client.WERKSVORGABE), der Metadaten-Flow edusharing.chatbot/node-metadata-write
 #   des Ablaufs „Themenbaum erstellen“ (Grundlage: eigene Inhalte). Bewusst nicht hier: ein Eintrag wirkte als
 #   Studio-Liste und nähme einer Anlage mit gesetzter Variable alle anderen Flows.
+# - schreibende_flows (Paket G, Plan 2026-11-20): freigegebene Flows, die ins Repository schreiben —
+#   zusätzlich zur Liste im Code (domain/config_models/kestra_flows.SCHREIBENDE_FLOWS, die Mindestmenge).
+#   Ein Auftragsschritt mit einem solchen Flow braucht repo_schreibt (beim Speichern geprüft, beim
+#   Start erzwungen). Nur freigegebene Flows: aus `flows`, bei leerer Liste aus B_API_JOBS_FLOWS
+#   (ohne sie die Werksvorgabe). Die Kennzeichnung gibt nichts frei.
 kestra:
   flows: []

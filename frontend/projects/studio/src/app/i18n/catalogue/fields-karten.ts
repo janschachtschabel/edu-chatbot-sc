@@ -4,7 +4,7 @@
  * (`WidgetModesArea`, `WidgetModesBlock`).
  *
  * Schlüsselschema wie in `fields-layer-doc.ts`. Unbedingt wirken nur die zwei
- * Repositorium-Felder (`services/config_loader/repo_and_cards.py`). Die
+ * Repository-Felder (`services/config_loader/repo_and_cards.py`). Die
  * Nachauswahl (`domain/cards/select.py`) läuft nur mit `CARD_PIPELINE_V2` und auch
  * dann auf dem schon gefundenen Pool (`services/widget_postprocess.py`): darum
  * greift `pool_size` nicht, `llm_curation_pool` und `enable_llm_curation` wertet
@@ -50,13 +50,13 @@ export const FIELDS_KARTEN: CataloguePart = {
     'feld.CardPipelineBlock.known_repo_hosts.label': 'Umzuschreibende Adressen',
     'feld.CardPipelineBlock.known_repo_hosts.hint':
       'Links in Treffern, die mit einer dieser Adressen beginnen (samt https://), zeigen danach '
-      + 'auf das geltende Repositorium; andere bleiben. Leer = drei feste '
+      + 'auf das geltende Repository; andere bleiben. Leer = drei feste '
       + 'openeduhub.net-Adressen.',
-    'feld.CardPipelineBlock.repo_base_url.label': 'Repositorium',
+    'feld.CardPipelineBlock.repo_base_url.label': 'Repository',
     'feld.CardPipelineBlock.repo_base_url.hint':
       'Adresse, auf die Treffer-Links zeigen; muss zu dem passen, was der MCP-Server abfragt. '
       + 'Leer oder ohne http(s):// gilt die Umgebungsvariable REPO_BASE_URL, ab Werk das '
-      + 'Staging-Repositorium.',
+      + 'Staging-Repository.',
 
     // ── Trefferliste im Text ────────────────────────────────────────
     'feld.WidgetModesArea.widget_modes.label': 'Trefferliste im Text',

@@ -21,6 +21,8 @@ from boerdi.domain.write_confirm import (
 #: Schlüssel der Vorschau-Kopie im Merkposten (Paket 19, Review 19-5) und ihr Deckel.
 VORSCHAU_KOPIE = "vorschau"
 _KOPIE_ZEICHEN = 4000
+#: S1-Review (Befund 1): ``True``, wenn die Kopie am Deckel abgeschnitten wurde.
+VORSCHAU_GEKUERZT = "vorschau_gekuerzt"
 
 # Der Anschluss, ab dem die Vorschau nur noch den Aufrufer angeht: „ Dazu
 # denselben Aufruf mit confirmToken: … wiederholen.\nDer Schlüssel gilt …"
@@ -130,10 +132,35 @@ def merke_vorschau(merkposten: dict[str, Any], vorschau: str) -> dict[str, Any]:
     Die Box selbst lebt nur einen Zug (``session_state["_write_preview"]``, S2). Konnte die
     Zustimmungsprüfung im Folgezug nicht urteilen, zeigt der Vorlauf sie aus dieser Kopie
     erneut — der Bestätigungs-Chip meint dann sichtbar genau das. Ohne Schlüssel, ohne den
-    Anschluss an den Aufrufer, gedeckelt. Gibt ``merkposten`` zurück."""
-    merkposten[VORSCHAU_KOPIE] = preview_for_display(
-        redact_confirm_token(vorschau or ""))[:_KOPIE_ZEICHEN]
+    Anschluss an den Aufrufer, gedeckelt. Gibt ``merkposten`` zurück.
+
+    S1-Review (Plan 2026-11-20, Befund 1): der Deckel schnitt still ab. Ob abgeschnitten wurde,
+    steht jetzt daneben (:data:`VORSCHAU_GEKUERZT`, gelesen über :func:`vorschau_gekuerzt`) —
+    wer die Kopie zeigt, sagt es dazu, und über einer gekürzten Kopie entsteht kein Chip für
+    eine Vorschau, die die Person noch nie ganz gesehen hat (``write_approval``)."""
+    ganz = preview_for_display(redact_confirm_token(vorschau or ""))
+    merkposten[VORSCHAU_KOPIE] = ganz[:_KOPIE_ZEICHEN]
+    merkposten[VORSCHAU_GEKUERZT] = len(ganz) > _KOPIE_ZEICHEN
     return merkposten
+
+
+def vorschau_gekuerzt(merkposten: Any) -> bool:
+    """Ist die gemerkte Kopie der Vorschau am Deckel abgeschnitten?
+
+    Ein Merkposten von vor dem S1-Review trägt das Merkmal nicht (er lebt höchstens zehn Minuten
+    über den Deploy): dann entscheidet die Länge — eine Kopie in voller Deckel-Länge gilt als
+    gekürzt (im Zweifel zu)."""
+    if not isinstance(merkposten, dict):
+        return False
+    merkmal = merkposten.get(VORSCHAU_GEKUERZT)
+    if isinstance(merkmal, bool):
+        return merkmal
+    return len(str(merkposten.get(VORSCHAU_KOPIE) or "")) >= _KOPIE_ZEICHEN
+
+
+#: Feld der offenen Abnahme mit den Abdrücken gezeigter Schnellantworten — derselbe Name wie
+#: ``services/schnellantwort_merker.AN_ABNAHME`` (ein Test hält beide gleich).
+_ABDRUECKE = "qr"
 
 
 def entities_for_display(entities: dict[str, Any]) -> dict[str, Any]:
@@ -143,8 +170,15 @@ def entities_for_display(entities: dict[str, Any]) -> dict[str, Any]:
     Schlüssel weicht :data:`TOKEN_PLACEHOLDER`: er löst eine bestätigte Änderung
     aus und gehört allein dem Vorlauf (Review Paket 2, 2026-10-01). Eine Kopie;
     die Sitzung selbst bleibt unberührt.
+
+    Die Menge der gemerkten Schnellantworten an der offenen Abnahme (:data:`_ABDRUECKE`, bis
+    zu 200 Abdrücke) erscheint als Zahl — die Liste sagt einem Menschen nichts (drittes
+    Bestätigungs-Review, Befund 4).
     """
     gezeigt = dict(entities)
+    abnahme = gezeigt.get("_pending_write")
+    if isinstance(abnahme, dict) and isinstance(abnahme.get(_ABDRUECKE), list):
+        gezeigt["_pending_write"] = {**abnahme, _ABDRUECKE: len(abnahme[_ABDRUECKE])}
     # Paket M5 (Review, Befund 6): der Fortsetzungs-Schlüssel eines Plans schreibt ebenso.
     # Review N4 (MAJOR): ebenso die Freigabe-Box eines Auftrags (``auftrag_freigabe.KEY``).
     for schluessel in ("_pending_write", OFFENER_PLAN_KEY, "_auftrag_freigabe"):

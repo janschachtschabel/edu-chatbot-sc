@@ -26,7 +26,8 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.AblaufArea.aktiv.hint': 'Aus = startet nicht. Neue Abläufe sind aus.',
     // Review G2 (Plan 2026-11-20)
     'feld.AblaufArea.tour_chip.label': 'Startet über den Tour-Chip',
-    'feld.AblaufArea.tour_chip.hint': 'An: Ist die eingebaute Web-Tour aus (Tour & Lotse), startet der Tour-Chip der Begrüßung diesen Ablauf wie sein Knopf (Auslöser „Knopf“, „Vorschlag der KI“ oder „Seite“ nötig); ein zweiter Druck beginnt neu an der aktuellen Seite. Nur ein aktiver Ablauf sollte es tragen.',
+    // Paket A (FS-3): der Vorrang steht hier, nicht nur in einer stillen Regel
+    'feld.AblaufArea.tour_chip.hint': 'An und Ablauf eingeschaltet: Dieser Ablauf ersetzt die eingebaute Web-Tour (Tour & Lotse) – der Tour-Chip der Begrüßung startet ihn wie sein Knopf (Auslöser „Knopf“, „Vorschlag der KI“ oder „Seite“ nötig), getippte Bitten starten ihn über seine eigenen Wendungen (Auslöser „Wendung“; eine Phrase, die nur die Tour kennt, bleibt bei der Tour), auch wenn die Tour dort eingeschaltet ist. Eine schon laufende Tour läuft zu Ende; ein zweiter Druck beginnt neu an der aktuellen Seite. Aus oder Ablauf ausgeschaltet: die eingebaute Tour gilt. Nur ein aktiver Ablauf sollte es tragen.',
     'feld.Schritt.text_erneut.label': 'Text beim erneuten Zeigen',
     'feld.Schritt.text_erneut.hint': 'Je Sprache: erscheint statt des Texts, wenn der wartende Schritt auf eine Wendung hin noch einmal gezeigt wird. Leer: der Text.',
     'feld.AblaufArea.ausloeser.label': 'Auslöser',
@@ -36,7 +37,7 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.AblaufArea.voraussetzungen.wahl.anmeldung': 'WLO-Anmeldung',
     'feld.AblaufArea.voraussetzungen.wahl.dokument_lesen': 'Dokument im Chat (Datei-Upload)',
     'feld.AblaufArea.schritte.label': 'Schritte',
-    'feld.AblaufArea.schritte.hint': '1 bis 40 Schritte, der Reihe nach, wenn kein „weiter“ etwas anderes sagt.',
+    'feld.AblaufArea.schritte.hint': '1 bis 45 Schritte, der Reihe nach, wenn kein „weiter“ etwas anderes sagt.',
     'feld.Ausloeser.art.label': 'Art',
     'feld.Ausloeser.art.hint':
       'Knopf (Direktaktion), KI (schlägt vor), Wendung (in der Nachricht), Modul (dessen Antwort startet), Gastseite (Widget, bringt Startdaten mit) oder Seite (Angebot unter der Begrüßung, wenn die Seite passt).',
@@ -76,9 +77,10 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.Ausloeser.modus.wahl.direkt': 'direkt',
     'feld.Ausloeser.modul.label': 'Modul',
     'feld.Ausloeser.modul.hint':
-      'Bei „Modul“: dessen geprüfte Antwort startet den Ablauf nach seinem Schritt mit diesem Modul.',
+      'Bei „Modul“: dessen geprüfte Antwort startet den Ablauf nach seinem Schritt mit diesem Modul. '
+      + 'Zur Wahl stehen die UI-Module des Katalogs.',
     'feld.Ausloeser.wenn_teil.label': 'Wenn Teil vorhanden',
-    'feld.Ausloeser.wenn_teil.hint': 'Nur starten, wenn dieser Teil danach im Vorgang liegt.',
+    'feld.Ausloeser.wenn_teil.hint': 'Nur starten, wenn dieser Teil danach im Vorgang liegt. Vorschläge: die Teile, die Module schreiben.',
     'feld.Schritt.id.label': 'Kennung',
     'feld.Schritt.id.hint': 'Eindeutig im Ablauf; Ziel von „weiter“ und „bei Fehler“.',
     'feld.Schritt.typ.label': 'Art',
@@ -87,7 +89,8 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.Schritt.typ.wahl.auftrag': 'Auftrag (b-api)',
     'feld.Schritt.typ.wahl.seite': 'Seite (Führung)',
     'feld.Schritt.url.label': 'Ziel',
-    'feld.Schritt.url.hint': 'Wohin der Chip führt: ein Pfad mit / oder eine https-Adresse.',
+    // FS-1 (Plan 2026-11-20, Entscheid 20.11. abends): volle Adressen je Schritt
+    'feld.Schritt.url.hint': 'Wohin der Chip führt: die volle https-Adresse der Seite (etwa https://wirlernenonline.de/mitmachen/) – auch auf einer anderen Domain, wenn sie auf der Vertrauensliste steht. Ein Pfad mit / (etwa /mitmachen/) öffnet die Seite auf dem Host, auf dem der Chat gerade läuft; richtig nur, wenn er auf der Zielseite selbst eingebettet ist.',
     'feld.Schritt.label.label': 'Aufschrift',
     'feld.Schritt.label.hint': 'Text des Chips je Sprache, etwa „Zur Mitmach-Seite“.',
     'feld.Schritt.ankunft.label': 'Ankunft',
@@ -104,11 +107,15 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.Umsehen.text.label': 'Text',
     'feld.Umsehen.text.hint': 'Je Sprache; mindestens Deutsch.',
     'feld.Schritt.flow.label': 'Flow',
+    // Bedienbarkeit U3 (Plan 2026-11-20): der Hauptsatz sagt, was das Feld tut; Umgebungsvariablen
+    // und der Weg über den MCP stehen hinter „Technischer Hinweis“ (`.technik`).
     'feld.Schritt.flow.hint':
-      'Bei „Auftrag“: der Kestra-Flow hinter der b-api — nur freigegebene Flows '
-      + '(unten: „Kestra-Flows freigeben“). Braucht die Voraussetzung Anmeldung; „Stand prüfen“ '
-      + 'holt das Ergebnis. Mit Anmeldung startet der WLO-MCP den Flow — welche Flows der MCP '
-      + 'wirklich startet, legt dort WLO_BAPI_FLOWS fest.',
+      'Welchen Kestra-Flow der Schritt startet. Zur Auswahl stehen die freigegebenen Flows '
+      + '(Abläufe › „Kestra-Flows freigeben“); die Auswahl sagt, welcher ins Repository schreibt. '
+      + 'Ein Auftrag braucht die Voraussetzung „WLO-Anmeldung“; „Stand prüfen“ holt sein Ergebnis.',
+    'feld.Schritt.flow.technik':
+      'Der Flow läuft in Kestra hinter der b-api. Mit Anmeldung startet ihn der WLO-MCP — welche '
+      + 'Flows der MCP wirklich startet, legt dort WLO_BAPI_FLOWS fest.',
     'feld.Schritt.warten.label': 'Während der Auftrag läuft',
     'feld.Schritt.warten.hint':
       'Nur bei „Auftrag“. „Frei“: das Gespräch geht weiter. „Gesperrt“: bis der Auftrag fertig ist, '
@@ -124,12 +131,14 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
       + 'setzt fort.',
     'feld.AgentSchritt.werkzeuge.label': 'Werkzeuge',
     'feld.AgentSchritt.werkzeuge.hint':
-      '1 bis 10: lesende WLO-Werkzeuge oder UI-Module, die die KI nutzen darf — nie schreibende.',
+      '1 bis 10: lesende WLO-Werkzeuge oder UI-Module, die die KI nutzen darf — nie schreibende. '
+      + 'Die Auswahl bietet an, was die Prüfung erlaubt.',
     'feld.AgentSchritt.hinweis.label': 'Hinweis an die KI',
     'feld.AgentSchritt.hinweis.hint': 'Je Sprache: was die KI in diesem Schritt tun soll und was nicht.',
     'feld.AgentSchritt.ausgabe.label': 'Ergebnis-Teil',
     'feld.AgentSchritt.ausgabe.hint':
-      'Teil, der vorliegen muss, bevor „Weiter“ fortsetzt; fehlt er: „Bei Fehler“ oder weiter warten.',
+      'Teil, der vorliegen muss, bevor „Weiter“ fortsetzt; fehlt er: „Bei Fehler“ oder weiter warten. '
+      + 'Vorschläge: bekannte Teile — ein neuer Name darf getippt werden.',
     'feld.AgentSchritt.zuege.label': 'Züge',
     'feld.AgentSchritt.zuege.hint':
       '1 bis 20: danach bittet die KI die Person, mit „Weiter im Ablauf“ fortzufahren.',
@@ -153,41 +162,74 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.Schritt.text.label': 'Text',
     'feld.Schritt.text.hint': 'Je Sprache; bei einem Modul der Satz darüber. {teil.name} oder {teil.name.pfad} setzt einen Wert aus dem Vorgang ein, {start.name} einen der Startdaten (als Text, gekürzt; fehlt er: —).',
     'feld.Schritt.modul.label': 'Modul',
-    'feld.Schritt.modul.hint': 'Name des UI-Moduls, z. B. ui_upload.',
+    'feld.Schritt.modul.hint': 'Das UI-Modul, das der Schritt zeigt, z. B. ui_upload — aus den Modulen des Katalogs.',
     'feld.Schritt.daten.label': 'Daten',
-    'feld.Schritt.daten.hint': 'Daten des Moduls (JSON); {"$teil": "name"} liest einen Teil des Vorgangs. Nimmt das Modul die Daten als Parameter (etwa ui_upload), stehen diese mit erlaubten Werten darunter, und „Prüfen“ meldet unbekannte Namen und Werte; sonst sind es Blockdaten, die „Prüfen“ mit der Eingabe des Moduls vergleicht.',
+    // Bedienbarkeit U4: der Hauptsatz sagt, was die Tabelle ist; die JSON-Formen stehen technisch
+    'feld.Schritt.daten.hint': 'Was das Modul mitbekommt — je Zeile ein Name und ein Wert: ein fester Text, ein Teil des Vorgangs oder JSON. Nimmt das Modul die Daten als Parameter (etwa ui_upload), stehen diese mit erlaubten Werten darunter, und „Prüfen“ meldet unbekannte Namen und Werte; sonst sind es Blockdaten, die „Prüfen“ mit der Eingabe des Moduls vergleicht.',
+    'feld.Schritt.daten.technik': 'Im Dokument steht JSON: {"$teil": "name"} liest einen Teil des Vorgangs.',
     'feld.Schritt.werkzeug.label': 'Werkzeug',
-    'feld.Schritt.werkzeug.hint': 'Ein Dienst (strukturentwurf_aus_ordnern, abdeckung_zaehlen, baum_aus_entwurf, struktur_mit_nodeids, metadaten_lesen, bereitgestellt, inhalte_aus_dateien) oder ein WLO-Werkzeug — ein schreibendes nur mit Freigabe.',
+    'feld.Schritt.werkzeug.hint': 'Ein Dienst des Chatbots (etwa metadaten_lesen, bereitgestellt) oder ein WLO-Werkzeug — ein schreibendes nur mit Freigabe. Die Auswahl nennt bei jedem Eintrag, was er ist.',
     'feld.Schritt.argumente.label': 'Argumente',
-    'feld.Schritt.argumente.hint': 'JSON; {"$teil": "name"} setzt einen Teil des Vorgangs ein. Eine Auswahl filtert eine Liste und zieht ein Feld heraus: {"$teil": "ablage", "liste": "inhalte", "wo": {"stand": "stored"}, "feld": "node_id"}. {"$sprache": true} (nur am Auftrag, oberste Ebene) wird die Sprache der Person (de/en).',
+    'feld.Schritt.argumente.hint': 'Was das Werkzeug oder der Flow mitbekommt — je Zeile ein Name und ein Wert: ein fester Text, ein Teil des Vorgangs oder JSON. Unter einer Zeile, die aus dem Vorgang liest, steht in Worten, was sie liest.',
+    'feld.Schritt.argumente.technik': 'Im Dokument steht JSON: {"$teil": "name"} setzt einen Teil des Vorgangs ein. Eine Auswahl filtert eine Liste und zieht ein Feld heraus: {"$teil": "ablage", "liste": "inhalte", "wo": {"stand": "stored"}, "feld": "node_id"}. {"$sprache": true} (nur am Auftrag, oberste Ebene) wird die Sprache der Person (de/en).',
     'feld.Schritt.schreibt.label': 'Ergebnis als Teil',
     'feld.Schritt.schreibt.hint':
-      'Name des Teils, unter dem das Ergebnis gespeichert wird. An einer Nachricht mit Schnellantworten: das Label der gewählten Antwort.',
+      'Name des Teils, unter dem das Ergebnis gespeichert wird. An einer Nachricht mit Schnellantworten: das Label der gewählten Antwort. Vorschläge: bekannte Teile — ein neuer Name darf getippt werden.',
     'feld.Schritt.freigabe.label': 'Freigabe (Satz über der Vorschau)',
     'feld.Schritt.freigabe.hint':
       'Nur bei einem schreibenden WLO-Werkzeug: der Schritt zeigt diesen Satz und die Vorschau des Servers und wartet, bis die Person zustimmt. Mindestens auf Deutsch. Platzhalter wie {teil.name} gehen auch hier.',
     'feld.Schritt.ausstieg.label': 'Ausstieg aus dem Ablauf',
     'feld.Schritt.ausstieg.hint':
       'Ankreuzen, wenn die Person hier ohne den Ablauf weiterarbeiten will. Danach startet er nicht wieder von selbst (Wendung, Modul, KI) — ein Knopf startet ihn weiter.',
-    'feld.Schritt.repo_schreibt.label': 'Flow schreibt ins Repositorium',
+    'feld.Schritt.repo_schreibt.label': 'Flow schreibt ins Repository',
     'feld.Schritt.repo_schreibt.hint':
-      'Ankreuzen, wenn der Flow in WLO schreibt (Metadaten, Sammlungen …). Der Chatbot sieht nicht in '
-      + 'den Flow — hier steht es für alle sichtbar. Der Flow arbeitet mit den Rechten der angemeldeten '
-      + 'Person: Das Repository weist sie nach (Start über seinen Proxy). Ein Auftrag braucht immer '
-      + 'die WLO-Anmeldung. Nur angekreuzte Schritte startet der WLO-MCP (die Frage davor ist die '
-      + 'Zustimmung); der Flow muss dort auch in WLO_BAPI_FLOWS stehen — ab Werk nur '
-      + 'node-metadata-write. Ohne Kreuz geht der Flow den direkten Weg zur b-api.',
+      'Einschalten, wenn der Flow in WLO schreibt (Metadaten, Sammlungen …). Der Chatbot sieht nicht '
+      + 'in den Flow — hier steht es für alle sichtbar, und die Person wird vor dem Start gefragt '
+      + '(„Zustimmung zum Start“). Der Flow arbeitet mit den Rechten der angemeldeten Person.',
+    'feld.Schritt.repo_schreibt.technik':
+      'Das Repository weist die Person nach (Start über seinen Proxy). Nur Schritte mit diesem '
+      + 'Vermerk startet der WLO-MCP; der Flow muss dort auch in WLO_BAPI_FLOWS stehen — ab Werk nur '
+      + 'node-metadata-write. Ohne den Vermerk geht der Flow den direkten Weg zur b-api.',
     'feld.Schritt.zustimmung.label': 'Zustimmung zum Start',
+    // U3: kurze Namen in der Auswahl (sie wurden abgeschnitten), die Erklärung der gewählten
+    // darunter (`.dazu.<wert>`)
     'feld.Schritt.zustimmung.hint':
-      'Nur bei „Auftrag“ mit „Flow schreibt ins Repositorium“. „Freigabe“ (Vorgabe): die Person sieht '
-      + 'die Liste und klickt „Freigeben“. „Upload“ (nur für den Metadaten-Flow node-metadata-write): '
-      + 'der Klick „In WLO ablegen und erschließen“ ist die Zustimmung — nur für Inhalte, die genau '
+      'Wie die Person dem Start zustimmt — nur bei einem Flow, der ins Repository schreibt. '
+      + 'Vorgabe ist die Freigabe-Box.',
+    'feld.Schritt.zustimmung.technik':
+      'Der Upload-Klick gilt nur für den Metadaten-Flow node-metadata-write. Die Knoten kommen aus '
+      + 'dem Teil ablage (liste: inhalte); ein Upload-Schritt liegt davor.',
+    'feld.Schritt.zustimmung.wahl.freigabe': 'Freigabe-Box',
+    'feld.Schritt.zustimmung.wahl.upload': 'Upload-Klick',
+    'feld.Schritt.zustimmung.dazu.freigabe':
+      'Die Person sieht die Liste der Inhalte und klickt „Freigeben“.',
+    'feld.Schritt.zustimmung.dazu.upload':
+      'Der Klick „In WLO ablegen und erschließen“ ist die Zustimmung — nur für Inhalte, die genau '
       + 'dieser Upload im selben Lauf neu angelegt hat, mit Häkchen „Metadaten von WLO erzeugen '
-      + 'lassen“ und derselben Anmeldung. Die Knoten kommen aus dem '
-      + 'Teil ablage (liste: inhalte), ein Upload-Schritt liegt davor. Passt etwas nicht (andere oder '
-      + 'schon vorhandene Inhalte), kommt doch die Freigabe-Box.',
-    'feld.Schritt.zustimmung.wahl.freigabe': 'Freigabe (Box)',
-    'feld.Schritt.zustimmung.wahl.upload': 'Upload (Klick „In WLO ablegen und erschließen“)',
+      + 'lassen“ und derselben Anmeldung. Passt etwas nicht (andere oder schon vorhandene Inhalte), '
+      + 'kommt doch die Freigabe-Box.',
+    // Bedienbarkeit U5: was ein Eintrag ist — am Element einer Liste stand sonst der Docstring des
+    // Modells („AS-3a (Plan 2026-11-09, D2): …“). Wächter: `schema-form/feld-hinweis.spec.ts`.
+    'modell.Schritt.hint':
+      'Ein Schritt des Ablaufs. Seine Art bestimmt, was er tut und welche Felder er zeigt; ohne '
+      + '„Weiter“ folgt der nächste Schritt der Liste.',
+    'modell.Schnellantwort.hint':
+      'Ein Knopf unter dem Text des Schritts: die Person tippt darauf, und der Ablauf geht beim '
+      + 'Zielschritt weiter.',
+    'modell.TextAntwort.hint':
+      'Ein Knopf, der wie getippter Text zählt — keine Wahl mit eigenem Ziel. Der Schritt nimmt ihn '
+      + 'wie jede Eingabe im Textfeld.',
+    'modell.Ausloeser.hint':
+      'Ein Weg, auf dem der Ablauf startet: ein Knopf, ein Vorschlag der KI, eine getippte Wendung, '
+      + 'die Antwort eines Moduls, die Gastseite oder eine Seite.',
+    'modell.StartFeld.hint':
+      'Eine Angabe, die der Ablauf beim Start mitbekommt (von der Gastseite oder von der KI). Im Text '
+      + 'eines Schritts steht sie als {start.name}.',
+    'modell.AblaufTest.hint':
+      'Ein Testfall: der Ablauf wird mit diesen Eingaben durchgespielt — ohne KI, ohne WLO und ohne '
+      + 'Kestra — und mit dem verglichen, was danach gelten soll.',
+    'modell.TestEingabe.hint':
+      'Was der Testfall an einem wartenden Schritt eingibt — je nach Wartepunkt genau eines davon.',
     'feld.Schritt.dateien_holen.label': 'Dateien holen',
     'feld.Schritt.dateien_holen.hint':
       'Bis zu drei Dateien des Ergebnisses (ihre outputId), die beim Abholen geholt und wie ein Upload '
@@ -236,9 +278,9 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.Freitext.ziel.label': 'Ziel',
     'feld.Freitext.ziel.hint': 'Der Schritt nach dem getippten Text.',
     'feld.Freitext.schreibt.label': 'Schreibt Teil',
-    'feld.Freitext.schreibt.hint': 'Unter diesem Namen steht der Text im Vorgang (Kleinbuchstaben, Ziffern, Unterstrich).',
+    'feld.Freitext.schreibt.hint': 'Unter diesem Namen steht der Text im Vorgang (Kleinbuchstaben, Ziffern, Unterstrich). Vorschläge: bekannte Teile — ein neuer Name darf getippt werden.',
     'feld.Schritt.bei_fehler.label': 'Bei Fehler',
-    'feld.Schritt.bei_fehler.hint': 'Schritt, wenn Daten fehlen oder das Werkzeug nichts liefert; sonst endet der Ablauf.',
+    'feld.Schritt.bei_fehler.hint': 'Schritt, wenn Daten fehlen oder das Werkzeug nichts liefert. „— keiner —“: der Ablauf endet dann.',
     'feld.AblaufArea.tests.label': 'Tests',
     'feld.AblaufArea.tests.hint': 'Testfälle, die „Tests ausführen“ mit dem echten Ablauf durchspielt — ohne KI, WLO und Kestra. Ändern die Fassung eines laufenden Ablaufs nicht.',
     'feld.AblaufTest.name.label': 'Name',
@@ -254,7 +296,7 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.AblaufTest.angemeldet.label': 'Angemeldet',
     'feld.AblaufTest.angemeldet.hint': 'Aus = ohne Anmeldung: ein Ablauf mit der Voraussetzung Anmeldung startet nicht, Aufträge und Freigaben gehen zu „Bei Fehler“.',
     'feld.AblaufTest.ab.label': 'Beginnen ab',
-    'feld.AblaufTest.ab.hint': 'Schritt, ab dem der Testfall beginnt — wie ein Modul-Auslöser nach dem beantworteten Modul. Leer = ab dem ersten Schritt.',
+    'feld.AblaufTest.ab.hint': 'Schritt, ab dem der Testfall beginnt — wie ein Modul-Auslöser nach dem beantworteten Modul. „— keiner —“ = ab dem ersten Schritt.',
     'feld.AblaufTest.gewaehlt.label': 'Gewählt',
     'feld.AblaufTest.gewaehlt.hint': 'Die Wahl des Moduls, nach dem der Testfall beginnt (mit „Beginnen ab“).',
     'feld.AblaufTest.seite.label': 'Seite beim Start',
@@ -320,7 +362,7 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
       'On: if the person types something at a question or on the way to a page that the workflow does not take, it ends quietly and the chat answers. At a question without free text, a phrase of this workflow then also counts as typed text (first the hint without a hit). For tours that should not linger under every answer.',
     'feld.AblaufArea.aktiv.hint': 'Off = does not start. New workflows are off.',
     'feld.AblaufArea.tour_chip.label': 'Started by the tour chip',
-    'feld.AblaufArea.tour_chip.hint': 'On: if the built-in web tour is off (Tour & guide), the welcome tour chip starts this workflow like its button (needs the “button”, “AI suggestion” or “page” trigger); a second press starts over at the current page. Only one active workflow should carry it.',
+    'feld.AblaufArea.tour_chip.hint': 'On and workflow switched on: this workflow replaces the built-in web tour (Tour & guide) – the welcome tour chip starts it like its button (needs the “button”, “AI suggestion” or “page” trigger), typed requests start it through its own phrases (“phrase” trigger; a phrase only the tour knows stays with the tour), even while the tour is switched on there. A tour already running finishes; a second press starts over at the current page. Off, or workflow switched off: the built-in tour applies. Only one active workflow should carry it.',
     'feld.Schritt.text_erneut.label': 'Text when shown again',
     'feld.Schritt.text_erneut.hint': 'Per language: shown instead of the text when the waiting step appears again after a phrase. Empty: the text.',
     'feld.AblaufArea.ausloeser.label': 'Triggers',
@@ -330,7 +372,7 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.AblaufArea.voraussetzungen.wahl.anmeldung': 'WLO sign-in',
     'feld.AblaufArea.voraussetzungen.wahl.dokument_lesen': 'Document in chat (file upload)',
     'feld.AblaufArea.schritte.label': 'Steps',
-    'feld.AblaufArea.schritte.hint': '1 to 40 steps, in order unless “next” says otherwise.',
+    'feld.AblaufArea.schritte.hint': '1 to 45 steps, in order unless “next” says otherwise.',
     'feld.Ausloeser.art.label': 'Kind',
     'feld.Ausloeser.art.hint':
       'Button (direct action), AI (suggests), phrase (in the message), module (its answer starts it) host page (widget, brings start data) or page (offer below the greeting when the page matches).',
@@ -370,9 +412,10 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.Ausloeser.modus.wahl.direkt': 'direct',
     'feld.Ausloeser.modul.label': 'Module',
     'feld.Ausloeser.modul.hint':
-      'For “module”: its checked answer starts the workflow after its step with this module.',
+      'For “module”: its checked answer starts the workflow after its step with this module. '
+      + 'The list offers the UI modules of the catalogue.',
     'feld.Ausloeser.wenn_teil.label': 'If part present',
-    'feld.Ausloeser.wenn_teil.hint': 'Only start if this part is in the work item afterwards.',
+    'feld.Ausloeser.wenn_teil.hint': 'Only start if this part is in the work item afterwards. Suggestions: the parts modules write.',
     'feld.Schritt.id.label': 'Id',
     'feld.Schritt.id.hint': 'Unique within the workflow; target of “next” and “on error”.',
     'feld.Schritt.typ.label': 'Kind',
@@ -380,7 +423,7 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.Schritt.typ.wahl.auftrag': 'Job (b-api)',
     'feld.Schritt.typ.wahl.seite': 'Page (guided tour)',
     'feld.Schritt.url.label': 'Target',
-    'feld.Schritt.url.hint': 'Where the chip leads: a path starting with / or an https address.',
+    'feld.Schritt.url.hint': 'Where the chip leads: the full https address of the page (e.g. https://wirlernenonline.de/mitmachen/) – also on another domain if it is on the trusted list. A path starting with / (e.g. /mitmachen/) opens the page on the host the chat is currently running on; only right when it is embedded on the target page itself.',
     'feld.Schritt.label.label': 'Caption',
     'feld.Schritt.label.hint': 'Text of the chip per language, such as “To the page”.',
     'feld.Schritt.ankunft.label': 'Arrival',
@@ -398,10 +441,12 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.Umsehen.text.hint': 'Per language; German at least.',
     'feld.Schritt.flow.label': 'Kestra flow',
     'feld.Schritt.flow.hint':
-      'For “job”: the Kestra flow behind the b-api — only enabled flows '
-      + '(below: “Enable Kestra flows”). Needs the sign-in requirement; “Check status” fetches '
-      + 'the result. With a sign-in the WLO MCP starts the flow — which flows the MCP actually '
-      + 'starts is set there by WLO_BAPI_FLOWS.',
+      'Which Kestra flow the step starts. You can choose from the enabled flows (Workflows › “Enable '
+      + 'Kestra flows”); the list says which one writes to the repository. A job needs the requirement '
+      + '“WLO sign-in”; “Check status” fetches its result.',
+    'feld.Schritt.flow.technik':
+      'The flow runs in Kestra behind the b-api. With a sign-in the WLO MCP starts it — which flows '
+      + 'the MCP actually starts is set there by WLO_BAPI_FLOWS.',
     'feld.Schritt.warten.label': 'While the job runs',
     'feld.Schritt.warten.hint':
       'Only for “job”. “Open”: the conversation goes on. “Locked”: until the job is done, the widget '
@@ -416,12 +461,14 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
       + 'moves on.',
     'feld.AgentSchritt.werkzeuge.label': 'Tools',
     'feld.AgentSchritt.werkzeuge.hint':
-      '1 to 10: read-only WLO tools or UI modules the AI may use — never writing ones.',
+      '1 to 10: read-only WLO tools or UI modules the AI may use — never writing ones. '
+      + 'The list offers what the check allows.',
     'feld.AgentSchritt.hinweis.label': 'Hint to the AI',
     'feld.AgentSchritt.hinweis.hint': 'Per language: what the AI should and should not do in this step.',
     'feld.AgentSchritt.ausgabe.label': 'Result part',
     'feld.AgentSchritt.ausgabe.hint':
-      'Part that must exist before “Continue” moves on; if missing: “On error” or keep waiting.',
+      'Part that must exist before “Continue” moves on; if missing: “On error” or keep waiting. '
+      + 'Suggestions: known parts — a new name may be typed.',
     'feld.AgentSchritt.zuege.label': 'Turns',
     'feld.AgentSchritt.zuege.hint':
       '1 to 20: then the AI asks the person to go on with “Continue workflow”.',
@@ -445,16 +492,18 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.Schritt.text.label': 'Message text',
     'feld.Schritt.text.hint': 'Per language; for a module the sentence above it. {teil.name} or {teil.name.pfad} inserts a value from the case, {start.name} one of the start data (as text, shortened; if missing: —).',
     'feld.Schritt.modul.label': 'Module',
-    'feld.Schritt.modul.hint': 'Name of the UI module, e.g. ui_upload.',
+    'feld.Schritt.modul.hint': 'The UI module the step shows, e.g. ui_upload — from the modules of the catalogue.',
     'feld.Schritt.daten.label': 'Data',
-    'feld.Schritt.daten.hint': 'Data of the module (JSON); {"$teil": "name"} reads a part of the work item. If the module takes the data as parameters (such as ui_upload), they are listed below with allowed values and “Check” reports unknown names and values; otherwise they are block data that “Check” compares with the module’s input.',
+    'feld.Schritt.daten.hint': 'What the module receives — one name and one value per row: a fixed text, a part of the work item or JSON. If the module takes the data as parameters (such as ui_upload), they are listed below with allowed values and “Check” reports unknown names and values; otherwise they are block data that “Check” compares with the module’s input.',
+    'feld.Schritt.daten.technik': 'The document holds JSON: {"$teil": "name"} reads a part of the work item.',
     'feld.Schritt.werkzeug.label': 'Tool',
-    'feld.Schritt.werkzeug.hint': 'A service (strukturentwurf_aus_ordnern, abdeckung_zaehlen, baum_aus_entwurf, struktur_mit_nodeids, metadaten_lesen, bereitgestellt, inhalte_aus_dateien) or a WLO tool — a writing one only with approval.',
+    'feld.Schritt.werkzeug.hint': 'A service of the chatbot (such as metadaten_lesen, bereitgestellt) or a WLO tool — a writing one only with approval. The list says for each entry what it is.',
     'feld.Schritt.argumente.label': 'Arguments',
-    'feld.Schritt.argumente.hint': 'JSON; {"$teil": "name"} inserts a part of the work item. A selection filters a list and extracts a field: {"$teil": "ablage", "liste": "inhalte", "wo": {"stand": "stored"}, "feld": "node_id"}. {"$sprache": true} (auftrag only, top level) becomes the language of the person (de/en).',
+    'feld.Schritt.argumente.hint': 'What the tool or the flow receives — one name and one value per row: a fixed text, a part of the work item or JSON. Below a row that reads from the work item, a sentence says what it reads.',
+    'feld.Schritt.argumente.technik': 'The document holds JSON: {"$teil": "name"} inserts a part of the work item. A selection filters a list and extracts a field: {"$teil": "ablage", "liste": "inhalte", "wo": {"stand": "stored"}, "feld": "node_id"}. {"$sprache": true} (auftrag only, top level) becomes the language of the person (de/en).',
     'feld.Schritt.schreibt.label': 'Result as part',
     'feld.Schritt.schreibt.hint':
-      'Name of the part the result is stored under. On a message with quick replies: the label of the chosen reply.',
+      'Name of the part the result is stored under. On a message with quick replies: the label of the chosen reply. Suggestions: known parts — a new name may be typed.',
     'feld.Schritt.freigabe.label': 'Approval (sentence above the preview)',
     'feld.Schritt.freigabe.hint':
       'Only for a writing WLO tool: the step shows this sentence and the server preview and waits until the person agrees. At least in German. Placeholders such as {teil.name} work here too.',
@@ -463,23 +512,49 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
       'Tick if the person wants to continue without the workflow here. It then does not start again by itself (phrase, module, AI) — a button still starts it.',
     'feld.Schritt.repo_schreibt.label': 'Flow writes to the repository',
     'feld.Schritt.repo_schreibt.hint':
-      'Tick if the flow writes to WLO (metadata, collections …). The chatbot cannot see into the flow — '
-      + 'this makes it visible. The flow acts with the rights of the signed-in person: the repository '
-      + 'vouches for them (start via its proxy). A job always needs the WLO sign-in. Only ticked steps '
-      + 'are started by the WLO MCP (the question before them is the consent); the flow must also be '
-      + 'listed there in WLO_BAPI_FLOWS — by default only node-metadata-write. Without the tick the '
-      + 'flow goes straight to the b-api.',
+      'Switch on if the flow writes to WLO (metadata, collections …). The chatbot cannot see into the '
+      + 'flow — this makes it visible to everyone, and the person is asked before the start (“Consent '
+      + 'to the start”). The flow acts with the rights of the signed-in person.',
+    'feld.Schritt.repo_schreibt.technik':
+      'The repository vouches for the person (start via its proxy). Only steps with this mark are '
+      + 'started by the WLO MCP; the flow must also be listed there in WLO_BAPI_FLOWS — by default '
+      + 'only node-metadata-write. Without the mark the flow goes straight to the b-api.',
     'feld.Schritt.zustimmung.label': 'Consent to the start',
     'feld.Schritt.zustimmung.hint':
-      'Only for “job” with “flow writes to the repository”. “Approval” (default): the person sees the '
-      + 'list and clicks “Approve”. “Upload” (only for the metadata flow node-metadata-write): the '
-      + 'click “Store and index in WLO” is the consent — only for content that exactly this upload '
-      + 'newly created in the same run, with the tick “Let WLO create metadata” and the same '
-      + 'sign-in. The nodes come from the part ablage (liste: '
-      + 'inhalte), an upload step comes before. If anything does not fit (other or existing content), '
-      + 'the approval box comes after all.',
-    'feld.Schritt.zustimmung.wahl.freigabe': 'Approval (box)',
-    'feld.Schritt.zustimmung.wahl.upload': 'Upload (click “Store and index in WLO”)',
+      'How the person consents to the start — only for a flow that writes to the repository. '
+      + 'The default is the approval box.',
+    'feld.Schritt.zustimmung.technik':
+      'The upload click applies only to the metadata flow node-metadata-write. The nodes come from '
+      + 'the part ablage (liste: inhalte); an upload step comes before.',
+    'feld.Schritt.zustimmung.wahl.freigabe': 'Approval box',
+    'feld.Schritt.zustimmung.wahl.upload': 'Upload click',
+    'feld.Schritt.zustimmung.dazu.freigabe':
+      'The person sees the list of contents and clicks “Approve”.',
+    'feld.Schritt.zustimmung.dazu.upload':
+      'The click “Store and index in WLO” is the consent — only for content that exactly this upload '
+      + 'newly created in the same run, with the tick “Let WLO create metadata” and the same sign-in. '
+      + 'If anything does not fit (other or existing content), the approval box comes after all.',
+    'modell.Schritt.hint':
+      'One step of the workflow. Its kind decides what it does and which fields it shows; without '
+      + '“next”, the following step in the list comes next.',
+    'modell.Schnellantwort.hint':
+      'A button below the step’s text: the person taps it and the workflow continues at the target '
+      + 'step.',
+    'modell.TextAntwort.hint':
+      'A button that counts as typed text — not a choice with its own target. The step takes it like '
+      + 'any input in the text field.',
+    'modell.Ausloeser.hint':
+      'One way the workflow starts: a button, a suggestion by the AI, a typed phrase, the answer of a '
+      + 'module, the host page or a page.',
+    'modell.StartFeld.hint':
+      'A value the workflow receives at the start (from the host page or from the AI). In a step’s '
+      + 'text it is written as {start.name}.',
+    'modell.AblaufTest.hint':
+      'A test case: the workflow is run with these inputs — without AI, WLO or Kestra — and compared '
+      + 'with what should hold afterwards.',
+    'modell.TestEingabe.hint':
+      'What the test case enters at a waiting step — exactly one of these, depending on the waiting '
+      + 'point.',
     'feld.Schritt.dateien_holen.label': 'Fetch files',
     'feld.Schritt.dateien_holen.hint':
       'Up to three files of the result (their outputId), fetched on pick-up and checked like an upload. '
@@ -526,9 +601,9 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.Freitext.ziel.label': 'Target',
     'feld.Freitext.ziel.hint': 'The step after the typed text.',
     'feld.Freitext.schreibt.label': 'Writes part',
-    'feld.Freitext.schreibt.hint': 'The name under which the text is kept in the case (lowercase letters, digits, underscore).',
+    'feld.Freitext.schreibt.hint': 'The name under which the text is kept in the case (lowercase letters, digits, underscore). Suggestions: known parts — a new name may be typed.',
     'feld.Schritt.bei_fehler.label': 'On error',
-    'feld.Schritt.bei_fehler.hint': 'Step if data is missing or the tool returns nothing; otherwise the workflow ends.',
+    'feld.Schritt.bei_fehler.hint': 'Step if data is missing or the tool returns nothing. “— none —”: the workflow then ends.',
     'feld.AblaufArea.tests.label': 'Test cases',
     'feld.AblaufArea.tests.hint': 'Test cases that “Run tests” plays through the real workflow — without AI, WLO and Kestra. They do not change the version of a running workflow.',
     'feld.AblaufTest.name.label': 'Case name',
@@ -544,7 +619,7 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.AblaufTest.angemeldet.label': 'Signed in',
     'feld.AblaufTest.angemeldet.hint': 'Off = not signed in: a workflow requiring sign-in does not start, jobs and approvals go to “on error”.',
     'feld.AblaufTest.ab.label': 'Start at',
-    'feld.AblaufTest.ab.hint': 'Step where the case starts — like a module trigger after the answered module. Empty = from the first step.',
+    'feld.AblaufTest.ab.hint': 'Step where the case starts — like a module trigger after the answered module. “— none —” = from the first step.',
     'feld.AblaufTest.gewaehlt.label': 'Chosen',
     'feld.AblaufTest.gewaehlt.hint': 'The choice of the module after which the case starts (with “Start at”).',
     'feld.AblaufTest.seite.label': 'Page at start',

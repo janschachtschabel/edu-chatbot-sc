@@ -64,6 +64,27 @@ export interface AblaufZeile {
   readonly lesbar: boolean;
   /** R2-a: die KI startet den Ablauf direkt (`modus: direkt` am Auslöser `agent`). */
   readonly direkt?: boolean;
+  /** Paket A (FS-3, Plan 2026-11-20): der Ablauf trägt `tour_chip` — aktiv ersetzt er die eingebaute
+   *  Web-Tour (Tour-Chip der Begrüßung und getippte Bitten starten ihn). */
+  readonly tour_chip?: boolean;
+  // ── Paket F (Plan 2026-11-20): „Startet durch“ und „Verwendet“, am Server gerechnet ──
+  /** Die Wendungen der Text-Auslöser (ohne Doppelte) und die erste als Beispiel, gekürzt. */
+  readonly wendungen?: number;
+  readonly wendung_beispiel?: string;
+  /** Die Seitenmuster der Auslöser `seite` (ohne Doppelte). */
+  readonly seiten_muster?: number;
+  /** Die Module, auf deren Antwort der Ablauf startet (Auslöser `modul`). */
+  readonly start_module?: readonly string[];
+  /** Mit `tour_chip`: `ersetzt` (er ersetzt die eingebaute Tour), `nur_angemeldet` (nur für
+   *  Angemeldete), `eingebaut` (sie gilt: Ablauf aus oder nicht startbar), `keine` (dasselbe bei
+   *  ausgeschalteter Web-Tour: keine Führung aktiv), `anderer` (ein früherer Ablauf mit Tour-Chip
+   *  geht vor), `aus` (Ablauf aus, ein anderer hält den Chip). Sonst leer. */
+  readonly tour_stand?: string;
+  /** Was die Schritte verwenden, je einmal — und ob ein Auftragsschritt ins Repository schreibt. */
+  readonly werkzeuge?: readonly string[];
+  readonly ui_module?: readonly string[];
+  readonly flows?: readonly string[];
+  readonly flow_schreibt?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

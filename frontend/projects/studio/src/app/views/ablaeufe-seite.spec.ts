@@ -7,9 +7,8 @@ import { provideRouter, Router } from "@angular/router";
 import { describe, expect, it } from "vitest";
 
 import type { AblaufZeile } from "../core/ablauf-api.service";
-import { STUDIO_LOCALE_STORAGE_KEY, StudioLanguageService } from "../i18n/studio-language.service";
+import { STUDIO_LOCALE_STORAGE_KEY } from "../i18n/studio-language.service";
 import { AREA_SCHEMAS } from "../schema-form/area-schemas.fixture";
-import { ablaufNotiz } from "./ablauf-notiz";
 import { CURATED_VIEWS } from "./curated-views";
 import type { CuratedSection } from "./curated-views";
 import { GroupDocuments } from "./group-documents";
@@ -17,8 +16,9 @@ import { GroupSectionComponent } from "./group-section.component";
 
 /**
  * AS-0 (Plan 2026-11-09): die Seite „Abläufe“ — der Ordner `06-ablaeufe` in `group-section`.
- * Die Liste kommt aus `GET /api/config/ablaeufe` und nennt je Ablauf Kennung, an/aus, Auslöser
- * und Befunde; eine neue Kennung hat die Form, die der Treiber liest.
+ * Die Liste kommt aus `GET /api/config/ablaeufe` und nennt je Ablauf Kennung, an/aus, wodurch er
+ * startet, was er verwendet und Befunde (die Sätze: `ablauf-notiz.spec.ts`); eine neue Kennung hat
+ * die Form, die der Treiber liest.
  */
 const ABLAEUFE: CuratedSection = {
   area: "06-ablaeufe", kind: "group",
@@ -32,7 +32,8 @@ function zeile(id: string, mehr: Partial<AblaufZeile> = {}): AblaufZeile {
 
 const LISTE = { ablaeufe: [
   zeile("lesen", { titel: { de: "Vorlesen", en: "Read aloud" }, aktiv: true,
-                   ausloeser: ["knopf", "text"], module: ["ui_upload"] }),
+                   ausloeser: ["knopf", "text"], module: ["ui_upload"],
+                   wendungen: 2, wendung_beispiel: "lies vor", ui_module: ["ui_upload"] }),
   zeile("kaputt", { lesbar: false }),
   zeile("pruefen", { befunde: 2 }),
 ] };
@@ -63,9 +64,13 @@ async function mount(sprache = "de"): Promise<Harness> {
   return { fixture, el: fixture.nativeElement as HTMLElement, http };
 }
 
+/** Je Eintrag: Titel, Etikett (an/aus), Kennung und die Fließzeilen („Startet durch“, „Verwendet“) —
+ *  was davon da ist. */
 function eintraege(el: HTMLElement): string[] {
-  return Array.from(el.querySelectorAll(".ol-entry")).map((b) =>
-    `${b.querySelector(".ol-title")?.textContent?.trim()} · ${b.querySelector(".ol-note")?.textContent?.trim()}`);
+  return Array.from(el.querySelectorAll(".ol-entry")).map((b) => [
+    ...[".ol-title", ".ol-badge", ".ol-note"].map((teil) => b.querySelector(teil)?.textContent?.trim()),
+    ...Array.from(b.querySelectorAll(".ol-zeile")).map((z) => z.textContent?.trim()),
+  ].filter(Boolean).join(" | "));
 }
 
 describe("Seite „Abläufe“ (AS-0)", () => {
@@ -82,10 +87,12 @@ describe("Seite „Abläufe“ (AS-0)", () => {
 
   it("listet jeden Ablauf mit Titel in der Sprache des Studios und seinem Stand als Text", async () => {
     const { el, fixture } = await mount();
+    // Paket F (Plan 2026-11-20): an/aus als Etikett, „Startet durch“ und darunter „Verwendet“
     expect(eintraege(el)).toEqual([
-      "Vorlesen · lesen · an · Knopf, Wendung · Module: ui_upload",
-      "KAPUTT · kaputt · passt nicht zum Modell — öffnen und reparieren",
-      "PRUEFEN · pruefen · aus · 2 Befunde",
+      "Vorlesen | an | lesen | Startet durch: Knopf · getippt (2 Wendungen, z. B. „lies vor“)"
+        + " | Verwendet: 1 UI-Modul (ui_upload)",
+      "KAPUTT | kaputt | passt nicht zum Modell — öffnen und reparieren",
+      "PRUEFEN | aus | pruefen | 2 Befunde · Startet nicht (aus)",
     ]);
     // ein unlesbarer und einer mit Befunden sind in der Liste markiert
     const markiert = fixture.componentInstance.docs.entries().filter((e) => e.problem).map((e) => e.kennung);
@@ -94,7 +101,9 @@ describe("Seite „Abläufe“ (AS-0)", () => {
 
   it("zeigt auf Englisch den englischen Titel", async () => {
     const { el } = await mount("en");
-    expect(eintraege(el)[0]).toBe("Read aloud · lesen · on · button, phrase · modules: ui_upload");
+    expect(eintraege(el)[0]).toBe(
+      "Read aloud | on | lesen | Started by: button · typed (2 phrases, e.g. “lies vor”)"
+      + " | Uses: 1 UI module (ui_upload)");
   });
 
   it("legt einen Ablauf unter einer Kennung in der Form des Treibers an", async () => {
@@ -224,7 +233,7 @@ describe("Seite „Abläufe“ — Stand der Liste (Review AS-0)", () => {
       zeile("pruefen", { aktiv: true })] });
     await tick();
     await fixture.whenStable();
-    expect(comp.docs.entries()[0].note).toContain("an");
+    expect(comp.docs.entries()[0].badge).toBe("an");
   });
 });
 
@@ -260,34 +269,5 @@ describe("GroupDocuments — Kennungen der Abläufe (AS-0)", () => {
   it("„katalog“ gilt als vergeben", () => {
     expect(docs().taken("katalog")).toBe(true);
     expect(docs("03-patterns").taken("katalog")).toBe(false);
-  });
-});
-
-describe("ablaufNotiz (AS-0)", () => {
-  it("nennt Stand und Auslöser als Text, nicht nur als Farbe", () => {
-    TestBed.resetTestingModule();
-    sessionStorage.setItem(STUDIO_LOCALE_STORAGE_KEY, "de");
-    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
-    const lang = TestBed.inject(StudioLanguageService);
-    expect(ablaufNotiz(zeile("a", { aktiv: true, ausloeser: ["agent", "modul", "neu"], befunde: 1 }),
-                       lang.t, lang.plural)).toBe("a · an · KI, Modul, neu · 1 Befund");
-  });
-
-  it("Review AS-7b, Befund 7: Gastseite und Seite in Worten", () => {
-    TestBed.resetTestingModule();
-    sessionStorage.setItem(STUDIO_LOCALE_STORAGE_KEY, "de");
-    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
-    const lang = TestBed.inject(StudioLanguageService);
-    expect(ablaufNotiz(zeile("a", { aktiv: false, ausloeser: ["extern", "seite"] }), lang.t, lang.plural))
-      .toBe("a · aus · Gastseite, Seite");
-  });
-
-  it("R2-a: nennt den Direktstart der KI", () => {
-    TestBed.resetTestingModule();
-    sessionStorage.setItem(STUDIO_LOCALE_STORAGE_KEY, "de");
-    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
-    const lang = TestBed.inject(StudioLanguageService);
-    expect(ablaufNotiz(zeile("a", { aktiv: true, ausloeser: ["knopf", "agent"], direkt: true }), lang.t, lang.plural))
-      .toBe("a · an · Knopf, KI (startet direkt)");
   });
 });

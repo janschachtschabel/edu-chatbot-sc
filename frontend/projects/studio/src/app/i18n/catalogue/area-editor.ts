@@ -69,6 +69,8 @@ export const AREA_EDITOR: CataloguePart = {
     /** Steht im Fehlertext an der Stelle eines Feldpfades, wenn der Fehler an
      *  der Wurzel des Dokuments sitzt. */
     'schemaForm.root': '(Wurzel)',
+    // Paket C: ein Teilname, den ein Schritt des offenen Ablaufs schreibt (Vorschlagsliste).
+    'schemaForm.teilAusAblauf': 'aus diesem Ablauf',
     /** Der Sammel-Abschnitt der einzeiligen Felder (S5). Die übrigen
      *  Abschnitte tragen ihren Config-Schlüssel, dieser hat keinen. */
     'schemaForm.basics': 'Grundwerte',
@@ -86,6 +88,40 @@ export const AREA_EDITOR: CataloguePart = {
      *  stünde in der Legende und im Knopf-Namen eine Lücke. */
     'schemaField.fallbackGroup': 'Einträge',
     'schemaField.emptyList': 'Noch keine Einträge.',
+    // Paket E (Plan 2026-11-20): der Stand einer leeren Liste, Map oder eines leeren Blocks — am Kopf
+    // des Abschnitts und in der Liste selbst, statt eines Zählers „(0)“.
+    'schemaField.stand.optionalLeer': 'optional – nichts eingetragen',
+    'schemaField.stand.pflichtLeer': 'Pflicht – noch nichts eingetragen',
+    'schemaField.stand.vorgabe': 'nicht gesetzt – es gilt die Vorgabe',
+    'schemaField.stand.leer': 'keine Einträge',
+    'schemaField.wozu': 'Wozu dient das?',
+    // Review Studio, Befund 7: ein freiwilliger Block, den es (noch) nicht gibt
+    'schemaField.stand.blockLeer': 'nichts eingetragen',
+    // Bedienbarkeit U3: Umgebungsvariablen und Interna des Betriebs — hinter einem Aufklapper
+    'schemaField.technik': 'Technischer Hinweis',
+    'schemaField.flowVermerk': 'Dieser Flow ist als schreibend freigegeben — der Vermerk muss gesetzt sein.',
+    'schemaField.flowVermerkSetzen': 'Vermerk setzen',
+    // U4: ein Verweis auf einen Teil des Vorgangs, in Worten
+    'teilWerte.satz.teil': 'Aus Teil {teil}',
+    'teilWerte.satz.ganz': '(der ganze Teil)',
+    'teilWerte.satz.pfad': 'Stelle {pfad}',
+    'teilWerte.satz.liste': 'Liste {liste}',
+    'teilWerte.satz.wo': 'nur {bedingungen}',
+    'teilWerte.satz.und': ' und ',
+    'teilWerte.satz.feld': 'Feld {feld}',
+    'teilWerte.satz.sprache': 'Die Sprache der Person (de oder en)',
+    'schemaField.blockAnlegen': 'Anlegen',
+    'schemaField.blockAnlegenFuer': '{label} anlegen',
+    'schemaField.blockEntfernenFuer': '{label} entfernen',
+    // Paket E: ein Text je Sprache — feste Zeilen statt freier Schlüssel.
+    'sprachMap.de': 'Deutsch (de)',
+    'sprachMap.en': 'Englisch (en)',
+    'sprachMap.entfernen': '{name} entfernen',
+    'sprachMap.weitere': 'Weitere Sprache',
+    'sprachMap.kuerzel': 'Sprachkürzel, etwa fr',
+    'sprachMap.hinzufuegen': 'Sprache hinzufügen',
+    'sprachMap.kuerzelForm': 'Ein Kürzel hat zwei oder drei Buchstaben, etwa „fr“ oder „pt-br“.',
+    'sprachMap.kuerzelVergeben': '„{key}“ gibt es schon.',
     // Paket 4c, B2: Listen, bei denen „nicht gesetzt“ die Vorgabe heißt (`x-vorgabe`).
     'schemaField.unset': 'Nicht gesetzt – es gilt die Vorgabe.',
     'schemaField.restoreDefault': 'Vorgabe wiederherstellen',
@@ -182,6 +218,12 @@ export const AREA_EDITOR: CataloguePart = {
     /** Ein gespeicherter Wert, den die Auswahlliste nicht kennt. Er wird
      *  weitergeführt statt weggeworfen, aber als Fremdkörper ausgewiesen. */
     'schemaField.foreignChoice': '{current} — nicht in der Auswahl',
+    // Paket C: ein geschlossener Katalog (UI-Modul, Werkzeug, freigegebener Flow). Ein gespeicherter
+    // Wert außerhalb bleibt stehen — als Option und mit einem Satz darunter.
+    'schemaField.katalogFremdWahl': '{current} — nicht (mehr) in der Auswahl',
+    'schemaField.katalogFremd':
+      '„{current}“ steht nicht (mehr) in der Auswahl – der Wert bleibt gespeichert, bis ein anderer '
+      + 'gewählt wird.',
     'schemaField.openTarget': '{value} öffnen',
     // ST-2c: die Grenzen eines Zahlfelds aus dem Schema, sichtbar am Feld.
     'schemaField.range': 'Erlaubt: {min} bis {max}',
@@ -198,6 +240,28 @@ export const AREA_EDITOR: CataloguePart = {
     // ST-2g: Katalog-Namen als Chips.
     'schemaField.removeChip': '„{value}“ aus {group} entfernen',
     'schemaField.chipTaken': '„{value}“ steht schon in {group}.',
+    // Paket C: Chips aus einem geschlossenen Katalog.
+    'schemaField.chipFremd': 'nicht (mehr) in der Auswahl',
+    'schemaField.chipWaehlen': '— wählen —',
+    'schemaField.chipNichtImKatalog': '„{value}“ steht nicht in der Auswahl.',
+    // Review Studio, Befund 9: die Beschriftung eines Katalog-Eintrags setzt das Studio je Sprache
+    // (`katalog-label.ts`) — der Server liefert Art, „schreibt“ und Titel einzeln.
+    'katalog.art.dienst': 'Dienst',
+    'katalog.art.lesend': 'lesend',
+    'katalog.art.schreibend': 'schreibend, mit Freigabe',
+    'katalog.gruppe.dienst': 'Dienste',
+    'katalog.gruppe.lesend': 'Lesende WLO-Werkzeuge',
+    'katalog.gruppe.schreibend': 'Schreibende WLO-Werkzeuge (mit Freigabe)',
+    'katalog.gruppe.modul': 'UI-Module',
+    'katalog.gruppe.flow': 'Kestra-Flows',
+    'katalog.schreibt': 'schreibt ins Repository',
+    // Befund 3: ein geschlossener Katalog ist geladen, aber leer — je Katalog ein Satz, wo es etwas
+    // zu wählen gäbe; sonst der allgemeine.
+    'katalog.leer': 'Hier gibt es zurzeit nichts zu wählen.',
+    'katalog.leer.ablauf_flows': 'Kein Flow freigegeben — unter Abläufe › Kestra-Flows freigeben.',
+    'katalog.leer.ablauf_module': 'Kein UI-Modul verfügbar.',
+    'katalog.leer.ablauf_werkzeuge': 'Kein Werkzeug verfügbar.',
+    'katalog.leer.agent_werkzeuge': 'Kein Werkzeug für die KI verfügbar.',
     // ST-6: vom Code festgesetzt — der gesperrte Schalter zeigt, was wirkt.
     'schemaField.fixedOn': 'fest aktiv',
     // ST-3: Listen und Maps von Objekten als Liste│Editor
@@ -277,6 +341,7 @@ export const AREA_EDITOR: CataloguePart = {
       '{count} keys are not shown here because the area model does not know them: {keys}. '
       + 'They survive the save; to change them, use the “Source” tab.',
     'schemaForm.root': '(root)',
+    'schemaForm.teilAusAblauf': 'from this workflow',
     'schemaForm.basics': 'Basics',
 
     'schemaField.shape.list': 'a list',
@@ -287,6 +352,34 @@ export const AREA_EDITOR: CataloguePart = {
       + 'as JSON so that nothing is lost silently.',
     'schemaField.fallbackGroup': 'Entries',
     'schemaField.emptyList': 'No entries yet.',
+    'schemaField.stand.optionalLeer': 'optional – nothing entered',
+    'schemaField.stand.pflichtLeer': 'required – nothing entered yet',
+    'schemaField.stand.vorgabe': 'not set – the default applies',
+    'schemaField.stand.leer': 'no entries',
+    'schemaField.wozu': 'What is this for?',
+    'schemaField.stand.blockLeer': 'nothing entered',
+    'schemaField.technik': 'Technical note',
+    'schemaField.flowVermerk': 'This flow is enabled as writing — the mark must be set.',
+    'schemaField.flowVermerkSetzen': 'Set the mark',
+    'teilWerte.satz.teil': 'From part {teil}',
+    'teilWerte.satz.ganz': '(the whole part)',
+    'teilWerte.satz.pfad': 'position {pfad}',
+    'teilWerte.satz.liste': 'list {liste}',
+    'teilWerte.satz.wo': 'only {bedingungen}',
+    'teilWerte.satz.und': ' and ',
+    'teilWerte.satz.feld': 'field {feld}',
+    'teilWerte.satz.sprache': 'The person’s language (de or en)',
+    'schemaField.blockAnlegen': 'Create',
+    'schemaField.blockAnlegenFuer': 'Create {label}',
+    'schemaField.blockEntfernenFuer': 'Remove {label}',
+    'sprachMap.de': 'German (de)',
+    'sprachMap.en': 'English (en)',
+    'sprachMap.entfernen': 'Remove {name}',
+    'sprachMap.weitere': 'Another language',
+    'sprachMap.kuerzel': 'Language code, such as fr',
+    'sprachMap.hinzufuegen': 'Add language',
+    'sprachMap.kuerzelForm': 'A code has two or three letters, such as “fr” or “pt-br”.',
+    'sprachMap.kuerzelVergeben': '“{key}” already exists.',
     'schemaField.unset': 'Not set – the default applies.',
     'schemaField.restoreDefault': 'Restore default',
     'schemaField.vorgabe': 'Default',
@@ -374,6 +467,10 @@ export const AREA_EDITOR: CataloguePart = {
 
     'schemaField.noChoice': '— not set —',
     'schemaField.foreignChoice': '{current} — not in the list',
+    'schemaField.katalogFremdWahl': '{current} — not (or no longer) in the list',
+    'schemaField.katalogFremd':
+      '"{current}" is not (or no longer) in the list – the value stays stored until another one is '
+      + 'chosen.',
     'schemaField.openTarget': 'Open {value}',
     'schemaField.range': 'Allowed: {min} to {max}',
     'schemaField.rangeMin': 'Allowed: {min} or more',
@@ -385,6 +482,23 @@ export const AREA_EDITOR: CataloguePart = {
     'schemaField.sliderClear': 'Clear',
     'schemaField.removeChip': 'Remove "{value}" from {group}',
     'schemaField.chipTaken': '"{value}" is already in {group}.',
+    'schemaField.chipFremd': 'not (or no longer) in the list',
+    'schemaField.chipWaehlen': '— choose —',
+    'schemaField.chipNichtImKatalog': '"{value}" is not in the list.',
+    'katalog.art.dienst': 'service',
+    'katalog.art.lesend': 'read-only',
+    'katalog.art.schreibend': 'writing, with approval',
+    'katalog.gruppe.dienst': 'Services',
+    'katalog.gruppe.lesend': 'Read-only WLO tools',
+    'katalog.gruppe.schreibend': 'Writing WLO tools (with approval)',
+    'katalog.gruppe.modul': 'UI modules',
+    'katalog.gruppe.flow': 'Kestra flows',
+    'katalog.schreibt': 'writes to the repository',
+    'katalog.leer': 'There is nothing to choose here at the moment.',
+    'katalog.leer.ablauf_flows': 'No flow released — release one under Workflows › Enable Kestra flows.',
+    'katalog.leer.ablauf_module': 'No UI module available.',
+    'katalog.leer.ablauf_werkzeuge': 'No tool available.',
+    'katalog.leer.agent_werkzeuge': 'No tool available for the AI.',
     'schemaField.fixedOn': 'always on',
     'objectList.count.one': '{count} entry',
     'objectList.count.other': '{count} entries',

@@ -14,6 +14,11 @@
  * eigene Echo des Formulars lässt den Entwurf stehen (kein Springen des Cursors, kein Wechsel der Art
  * mitten im Tippen); eine andere Kennung (anderer Schritt derselben Instanz) setzt alles zurück
  * (Befund 4); zwischen Tabelle und JSON-Box geht es nur ohne offene Meldung (Befund 3/5).
+ *
+ * Bedienbarkeit U4 (Plan 2026-11-20): unter jeder Zeile mit einem Verweis steht in Worten, was er
+ * liest („Aus Teil ablage: Liste inhalte, nur stand = stored, Feld node_id“) — auch unter einer
+ * Auswahl, die als JSON-Zeile dasteht, und über der JSON-Box, wenn der ganze Wert ein Verweis ist.
+ * Der Satz ist nur zum Lesen; er folgt dem, was in der Zeile steht.
  */
 import {
   ChangeDetectionStrategy,
@@ -35,7 +40,8 @@ import { JsonValueComponent } from './json-value.component';
 import { modulAmPfad } from './modul-parameter';
 import { ModulParameterComponent } from './modul-parameter.component';
 import {
-  alsTabelleLesbar, type TeilArt, type TeilZeile, vorigeTeile, wertAus, type ZeilenFehler, zeilenAus,
+  alsTabelleLesbar, type TeilArt, type TeilZeile, verweisAus, verweisTeile, vorigeTeile, wertAus,
+  type ZeilenFehler, zeilenAus,
 } from './teil-werte';
 
 const ARTEN: readonly TeilArt[] = ['text', 'teil', 'json'];
@@ -47,10 +53,14 @@ const ARTEN: readonly TeilArt[] = ['text', 'teil', 'json'];
   styleUrl: './schema-form.scss',
   template: `
     @if (alsJson() || !lesbar()) {
+      @if (ganzSatz(); as satz) {
+        <!-- U4: der ganze Wert ist ein Verweis — was er liest, in Worten -->
+        <p class="sf-desc tw-satz" [id]="controlId() + '-satz'">{{ satz }}</p>
+      }
       <studio-json-value
         [fieldId]="controlId()"
         [value]="value()"
-        [describedByBase]="describedBy()"
+        [describedByBase]="ganzSatz() ? ((describedBy() ? describedBy() + ' ' : '') + controlId() + '-satz') : describedBy()"
         (valueChange)="valueChange.emit($event)"
         (errorChange)="boxMeldung($event)"
       />
@@ -92,14 +102,14 @@ const ARTEN: readonly TeilArt[] = ['text', 'teil', 'json'];
                 <textarea class="sf-input tw-wert" rows="2" [value]="z.wert"
                   [attr.aria-label]="t('teilWerte.wert', { n: i + 1 })"
                   [attr.aria-invalid]="fehltAn(i, 'wert') ? 'true' : null"
-                  [attr.aria-describedby]="fehltAn(i, 'wert') ? fehlerId() : null"
+                  [attr.aria-describedby]="beschreibung(fehltAn(i, 'wert') ? fehlerId() : null, saetze()[i] ? satzId(i) : null)"
                   (input)="eingabe(i, 'wert', $event)" (change)="festhalten()"></textarea>
               }
               @case ('teil') {
                 <input class="sf-input tw-wert" type="text" [value]="z.wert" [attr.list]="listId()"
                   [attr.aria-label]="t('teilWerte.teil', { n: i + 1 })"
                   [attr.aria-invalid]="fehltAn(i, 'wert') ? 'true' : null"
-                  [attr.aria-describedby]="(fehltAn(i, 'wert') ? fehlerId() + ' ' : '') + hinweisId()"
+                  [attr.aria-describedby]="beschreibung(fehltAn(i, 'wert') ? fehlerId() : null, hinweisId(), saetze()[i] ? satzId(i) : null)"
                   (input)="eingabe(i, 'wert', $event)" />
               }
               @default {
@@ -111,6 +121,10 @@ const ARTEN: readonly TeilArt[] = ['text', 'teil', 'json'];
             <button type="button" class="sf-remove tw-weg" (click)="entfernen(i)"
               [attr.aria-label]="z.name.trim() ? t('teilWerte.entfernen', { n: i + 1, name: z.name }) : t('teilWerte.entfernenOhneName', { n: i + 1 })">{{ t('teilWerte.weg') }}</button>
           </div>
+          @if (saetze()[i]; as satz) {
+            <!-- U4: was der Verweis dieser Zeile liest, in Worten — nur zum Lesen -->
+            <p class="sf-desc tw-satz" [id]="satzId(i)">{{ satz }}</p>
+          }
         }
         <datalist [id]="listId()">
           @for (teil of teile(); track teil.value) { <option [value]="teil.value" [label]="teil.label"></option> }
@@ -176,6 +190,47 @@ export class TeilWerteComponent {
     for (const e of this.choices.entries('vorgang_teile')) if (!aus.has(e.value)) aus.set(e.value, e.label);
     return [...aus].map(([value, label]) => ({ value, label }));
   });
+  /** U4: je Zeile der Satz zu ihrem Verweis (`''` ohne) — aus dem, was gerade in der Zeile steht. */
+  readonly saetze = computed(() => this.zeilen().map((z) => this.satz(this.zeilenWert(z))));
+  /** … und der zum ganzen Wert, wenn er als Ganzes ein Verweis ist (dann gibt es keine Tabelle). */
+  readonly ganzSatz = computed(() => (this.lesbar() ? '' : this.satz(this.value())));
+
+  protected satzId(i: number): string {
+    return `${this.controlId()}-satz-${i}`;
+  }
+
+  /** Mehrere Kennungen für `aria-describedby`, ohne die fehlenden. */
+  protected beschreibung(...ids: (string | null)[]): string | null {
+    return ids.filter(Boolean).join(' ') || null;
+  }
+
+  /** Was eine Zeile schriebe — eine halb getippte JSON-Zeile hat (noch) keinen Wert. */
+  private zeilenWert(z: TeilZeile): unknown {
+    if (z.art === 'teil') return z.wert.trim() ? verweisAus(z.wert) : null;
+    if (z.art !== 'json') return null;
+    try {
+      return JSON.parse(z.wert) as unknown;
+    } catch {
+      return null;   // unvollständiges JSON: kein Satz, die Meldung der Zeile sagt den Rest
+    }
+  }
+
+  /** „Aus Teil ablage: Liste inhalte, nur stand = stored, Feld node_id“ — `''`, wenn kein Verweis. */
+  private satz(wert: unknown): string {
+    const v = verweisTeile(wert);
+    if (!v) return '';
+    if (v.sprache) return this.t('teilWerte.satz.sprache');
+    const teile = [
+      v.pfad ? this.t('teilWerte.satz.pfad', { pfad: v.pfad }) : '',
+      v.liste ? this.t('teilWerte.satz.liste', { liste: v.liste }) : '',
+      v.wo ? this.t('teilWerte.satz.wo', {
+        bedingungen: v.wo.map(([k, w]) => `${k} = ${w}`).join(this.t('teilWerte.satz.und')) }) : '',
+      v.feld ? this.t('teilWerte.satz.feld', { feld: v.feld }) : '',
+    ].filter(Boolean);
+    const anfang = this.t('teilWerte.satz.teil', { teil: v.teil ?? '' });
+    return teile.length ? `${anfang}: ${teile.join(', ')}` : `${anfang} ${this.t('teilWerte.satz.ganz')}`;
+  }
+
   readonly fehlerText = computed(() => {
     const f = this.fehler();
     if (!f) return '';

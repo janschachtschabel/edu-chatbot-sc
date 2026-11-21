@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { schrittFolge } from './ablauf-folge';
+import { AREA_SCHEMAS } from './area-schemas.fixture';
 
 describe('schrittFolge (K2c-4)', () => {
   it('folgt ohne weiter dem nächsten Schritt; der letzte läuft aus', () => {
@@ -93,5 +94,41 @@ describe('schrittFolge — Schnellantworten (AS-3a)', () => {
       { ziel: 'x', art: 'wahl', label: 'b', bekannt: false },
       { ziel: 'e', art: 'freitext', bekannt: true },
     ]);
+  });
+});
+
+describe('schrittFolge — was am Schritt hängt (Paket B, Plan 2026-11-20)', () => {
+  it('jede Zeile trägt den Anhang ihres Schritts, sonst null', () => {
+    const folge = schrittFolge({ schritte: [
+      { id: 'w', typ: 'werkzeug', werkzeug: 'search_wlo_content' },
+      { id: 'a', typ: 'auftrag', flow: 'wlo/themenbaum' },
+      { id: 'k', typ: 'agent', agent: { werkzeuge: ['x'] } },
+      { id: 'n', typ: 'nachricht' },
+    ] });
+    expect(folge.map((z) => (z.anhang ? [z.anhang.art, z.anhang.name] : null))).toEqual([
+      ['werkzeug', 'search_wlo_content'], ['flow', 'themenbaum'], ['ki', ''], null]);
+  });
+});
+
+describe('schrittFolge — Review Studio (Plan 2026-11-20)', () => {
+  it('Befund 16: nach dem ersten `sonst` greift keine Regel mehr — sie steht nicht als Weg da', () => {
+    const [z] = schrittFolge({ schritte: [
+      { id: 'w', typ: 'verzweigung', weiter: [
+        { wenn_gewaehlt: 'ja', dann: 'a' }, { sonst: 'b' }, { wenn_teil: 'x', dann: 'c' }, { sonst: 'a' }] },
+      { id: 'a', typ: 'ende' }, { id: 'b', typ: 'ende' }, { id: 'c', typ: 'ende' },
+    ] });
+    // wie `treiber._waehle`: die erste Regel mit `sonst` springt — was danach steht, erreicht niemand
+    expect(z.pfeile.map((p) => [p.ziel, p.sonst ?? false])).toEqual([['a', false], ['b', true]]);
+  });
+
+  it('Befund 21: „bei Fehler“ gilt genau bei den Arten, die das Schema am Feld nennt (`x-nur-bei`)', () => {
+    const schritt = AREA_SCHEMAS['06-ablaeufe'].$defs!['Schritt'];
+    const arten = schritt.properties!['bei_fehler']['x-nur-bei']!.werte;
+    const alle = schritt.properties!['typ']['x-choices']!;
+    expect(arten.length).toBeGreaterThan(0);
+    for (const typ of alle) {
+      const [z] = schrittFolge({ schritte: [{ id: 'a', typ, bei_fehler: 'e' }, { id: 'e', typ: 'ende' }] });
+      expect([typ, z.pfeile.some((p) => p.art === 'fehler')]).toEqual([typ, arten.includes(typ)]);
+    }
   });
 });

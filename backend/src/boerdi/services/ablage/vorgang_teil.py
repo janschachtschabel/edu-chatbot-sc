@@ -45,6 +45,8 @@ TEIL: Final = "ablage"
 TYP: Final = "wlo.ablage@1"
 #: Review P4, MAJOR 1: der Block, dessen Stapel mindestens eine Datei in WLO abgelegt hat.
 ABGELEGT: Final = "abgelegt_block"
+#: H-Review: der Stand eines Eintrags, dessen Knoten der Ablauf aus WLO gelöscht hat.
+GELOESCHT: Final = "geloescht"
 #: So lange gilt eine Freigabe beim MCP (``BATCH_TTL_MS``) — so lange hält ein offener Stapel.
 FREIGABE: Final = timedelta(minutes=30)
 _FRUEHER_MAX: Final = 200
@@ -202,6 +204,23 @@ def ohne_marke(teil: Any, block_id: Any) -> dict[str, Any] | None:
     return {k: copy.deepcopy(v) for k, v in teil.items() if k != ABGELEGT}
 
 
+def ohne_geloeschte(teil: Any, kennungen: Any) -> dict[str, Any] | None:
+    """Plan 2026-11-20, H-Review: der Teil, in dem die aus WLO gelöschten Knoten ``kennungen``
+    nicht mehr als abgelegt gelten (``stand``: :data:`GELOESCHT`, ``neu: False``) — ``None``, wenn
+    keiner davon abgelegt dasteht. Jede Stelle, die „liegt in WLO“ prüft, liest ``stand ==
+    "stored"`` (Metadaten-Flow, Vorbelegung, Strukturdokument, Zustimmung, das Löschen selbst);
+    ein gelöschter Knoten zählt dort damit nicht mehr."""
+    weg = {k for k in kennungen or () if isinstance(k, str) and k}
+    if not weg or not isinstance(teil, dict) or teil.get("format") != TYP:
+        return None
+    neu = copy.deepcopy(teil)
+    getroffen = [e for e in neu.get("inhalte") or []
+                 if isinstance(e, dict) and e.get("stand") == "stored" and e.get("node_id") in weg]
+    for e in getroffen:
+        e.update(stand=GELOESCHT, neu=False)
+    return neu if getroffen else None
+
+
 def zusammenfassung(wert: dict[str, Any]) -> str:
     inhalte = wert.get("inhalte") or []
     abgelegt = sum(1 for e in inhalte if e.get("stand") == "stored")
@@ -223,11 +242,21 @@ async def _mit_strukturdokument(s: Any, session_id: str, entities: dict[str, Any
     abgelegten Knoten mit der Rolle ``struktur`` ändern — der Teil ``strukturdokument`` mit ihnen
     (Quelle ``wlo``, Verweis node_id). So gehen sie mit ``BEREITSTELLUNG`` in einen neuen Vorgang,
     auch wenn ``ablage`` dort fehlt (N14)."""
+    return await mit_folgeteil(w, arbeitsstand.teil_lader(s, session_id, entities))
+
+
+async def mit_folgeteil(w: dict[str, Any], lader: Callable[[str], Awaitable[Any]]
+                        ) -> list[arbeitsstand.Teil]:
+    """Was nach einer Änderung der Ablage zu schreiben ist: ``ablage`` selbst und der abhängige
+    Teil ``strukturdokument``, wenn sich seine Knoten dadurch ändern (``lader`` liest den Stand
+    davor). Eine Stelle für beide Wege — das Ablegen (:func:`_mit_strukturdokument`) und das
+    Löschen eigener Dateien im Ablauf (``treiber.weiter_freigabe``; Abschluss-Review H, A-1: dort
+    blieb ``{quelle: wlo, ref: <gelöschter Knoten>}`` stehen, und der nächste Lauf bot eine
+    gelöschte Datei als lesbares Strukturdokument an)."""
     from boerdi.services.dokumente import strukturdokument_teil as sd
 
     teile: list[arbeitsstand.Teil] = [(TEIL, TYP, w, zusammenfassung(w))]
-    alt = await arbeitsstand.teil_lader(s, session_id, entities)(sd.TEIL)
-    if (neu_sd := sd.mit_ablage(alt, w)) is not None:
+    if (neu_sd := sd.mit_ablage(await lader(sd.TEIL), w)) is not None:
         teile.append((sd.TEIL, sd.TYP, neu_sd, sd.zusammenfassung(neu_sd[sd.FELD])))
     return teile
 

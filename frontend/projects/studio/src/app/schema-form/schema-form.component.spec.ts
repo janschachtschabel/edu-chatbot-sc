@@ -247,7 +247,8 @@ describe('SchemaFormComponent — lists', () => {
 
   it('offers an empty state instead of a bare heading', async () => {
     const empty = await mount(WELCOME, { welcome: { quick_replies: [] } });
-    expect(empty.el.textContent).toContain('Noch keine Einträge.');
+    // Paket E (Plan 2026-11-20): die leere Liste sagt, dass sie freiwillig ist
+    expect(empty.el.textContent).toContain('optional – nichts eingetragen');
   });
 });
 
@@ -579,8 +580,9 @@ describe('SchemaFormComponent — aufklappbare Abschnitte (S5)', () => {
   it('gibt jedem Block einen Abschnitt und öffnet nur den ersten', async () => {
     const h = await mount(LANG, { stufe: 'standard', block_a: {}, block_b: {} });
     const auf = sections(h.el);
-    expect(auf.map((d) => d.querySelector('summary')?.textContent?.trim())).toEqual([
-      'Grundwerte', 'block_a', 'block_b',
+    // Paket E (Plan 2026-11-20): ein leerer Block sagt es in seiner Kopfzeile
+    expect(auf.map((d) => d.querySelector('summary')?.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      'Grundwerte', 'block_a optional – nichts eingetragen', 'block_b optional – nichts eingetragen',
     ]);
     expect(auf.map((d) => d.open)).toEqual([true, false, false]);
   });
@@ -656,8 +658,8 @@ describe('SchemaFormComponent — aufklappbare Abschnitte (S5)', () => {
     // Paket 15: der Block heißt einmal — in der Zusammenfassung, nicht noch als Legende darunter.
     expect(legenden).not.toContain('block_a');
     const koepfe = Array.from(h.el.querySelectorAll('details.sf-section > summary'))
-      .map((s) => s.textContent?.trim());
-    expect(koepfe).toContain('block_a');
+      .map((s) => s.textContent?.replace(/\s+/g, ' ').trim());
+    expect(koepfe).toContain('block_a optional – nichts eingetragen');
   });
 
   it('schreibt aus einem Abschnitt hinter der Hülle in denselben Pfad', async () => {
@@ -865,10 +867,11 @@ describe('SchemaFormComponent — Sprung zum Element (S4)', () => {
   const EINTRAG = { value: 'M06', label: 'Material-Suche', area: '03-patterns/m06-material' };
   // Kein `satisfies ChoicesApi`: der Dienst hat private Felder, die eine
   // Attrappe nicht nachbauen kann und nicht nachbauen soll.
-  const attrappe: Pick<ChoicesApi, 'catalogs' | 'prime' | 'entries' | 'areaFor'> = {
+  const attrappe: Pick<ChoicesApi, 'catalogs' | 'prime' | 'entries' | 'geladen' | 'areaFor'> = {
     catalogs: signal({ patterns: [EINTRAG] }).asReadonly(),
     prime: () => Promise.resolve(),
     entries: () => [EINTRAG],
+    geladen: () => [EINTRAG],
     areaFor: (_katalog, wert) => (wert === EINTRAG.value ? EINTRAG.area : ''),
   };
 
@@ -1261,7 +1264,7 @@ describe('SchemaFormComponent — Vorgabe oder leer (Paket 4c, B2)', () => {
     };
     const h = await mount(OHNE, { tools: null });
     expect(h.el.querySelector('.sf-vorgabe')).toBeNull();
-    expect(h.el.textContent).toContain('Noch keine Einträge');
+    expect(h.el.textContent).toContain('optional – nichts eingetragen');
   });
 });
 

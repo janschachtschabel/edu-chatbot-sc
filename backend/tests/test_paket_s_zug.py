@@ -22,6 +22,7 @@ from boerdi.services import arbeitsstand, vorgaenge
 from boerdi.services import write_approval as wa_mod
 from boerdi.services.ablauf import ausloeser, freigabe_zug, treiber, zug, zug_basis
 from boerdi.services.mcp.client import McpAntwort
+from tests._chip import bestaetigungs_chip
 from tests.test_ablauf_zug import _S, _Speicher
 from tests.test_paket_s import _FREIGABE, W1
 
@@ -125,9 +126,9 @@ def test_s2_der_schritt_legt_vor_und_wartet(im_zug):
     [box] = antwort.ui.ui_bloecke
     assert "Vorschau: Volltext an n-1" in str(box.model_dump())
     assert _SCHLUESSEL not in antwort.content and _SCHLUESSEL not in str(box.model_dump())
-    assert antwort.quick_replies[0] == bot_text("de", "action.write.confirmChip")
-    assert antwort.quick_replies[1].split("|")[2] == freigabe_zug.AKTION_ABBRECHEN
     offen = state["entities"]["_pending_write"]
+    assert antwort.quick_replies[0] == bestaetigungs_chip(offen)     # S1: mit ihrer Kennung
+    assert antwort.quick_replies[1].split("|")[2] == freigabe_zug.AKTION_ABBRECHEN
     assert offen["tool"] == W1 and offen["token"] == _SCHLUESSEL and offen["caller"] == "person-a"
     marke = offen[freigabe_zug.MARKE]
     assert marke["ablauf"] == "anhaengen" and marke["schritt"] == "anhaengen" and marke["id"]

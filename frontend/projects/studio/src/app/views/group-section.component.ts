@@ -48,7 +48,7 @@ import type { CuratedAreaSection } from './curated-views';
 import { EffectBadgeComponent } from './effect-badge.component';
 import { feldAusschnitt } from './feld-ausschnitt';
 import { FeldReiter } from './feld-reiter';
-import { ablaufNotiz } from './ablauf-notiz';
+import { ablaufZusatz } from './ablauf-notiz';
 import { ablaufAusAdresse } from './ablauf-sprung';
 import { GroupDocuments, type GroupEntry } from './group-documents';
 import { LoeschRueckfrage } from './loesch-rueckfrage';
@@ -80,7 +80,7 @@ export class GroupSectionComponent {
   readonly docs = new GroupDocuments(
     inject(StudioApi), this.config, inject(SnapshotsApi), () => this.area(), {
       sprache: () => this.lang.i18n.locale(),
-      ablaufNotiz: (zeile) => ablaufNotiz(zeile, this.t, this.lang.plural),
+      ablaufZusatz: (zeile) => ablaufZusatz(zeile, this.t, this.lang.plural),
     });
   /** Die Rückfrage vor dem Löschen — an EIN Dokument gebunden (Review Paket 6). */
   readonly rueckfrage = new LoeschRueckfrage(this.docs);

@@ -75,7 +75,7 @@ export const EVAL_START: CataloguePart = {
     'evalStart.gold.selectAllOhneAbruf': 'Alle außer „nur auf Abruf“',
     'evalStart.gold.selectAllMitAbruf': 'Alle, auch „nur auf Abruf“',
     'evalStart.gold.abrufWarnung':
-      'Gewählt sind Flows „nur auf Abruf“ ({ids}) — sie schreiben echt ins Repositorium '
+      'Gewählt sind Flows „nur auf Abruf“ ({ids}) — sie schreiben echt ins Repository '
       + '(Staging).',
     'evalStart.gold.clearSelection': 'Auswahl leeren',
     'evalStart.gold.turns.one': '{count} Turn',

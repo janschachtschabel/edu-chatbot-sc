@@ -12,6 +12,7 @@
  * unabhängig davon, welcher Schritt gerade im Editor steht (Review AS-2, Befund 2).
  */
 import { getAt, type ValuePath } from './form-value';
+import { istObjekt } from './roh';
 
 export type WeiterArt = 'folge' | 'schritt' | 'regeln' | 'json';
 export type Bedingung = 'gewaehlt' | 'teil' | 'wert' | 'seite' | 'sonst';
@@ -61,10 +62,6 @@ const FELDER = new Set(['wenn_gewaehlt', 'wenn_teil', 'wenn_wert', 'wenn_seite',
 /** AS-7b: `wenn_seite` ist eine Liste von Pfadmustern — im Editor eine Zeile, mit Komma getrennt. */
 const MUSTER_TRENNER = ',';
 const WERT_FELDER = new Set(['quelle', 'vergleich', 'wert']);
-
-function istObjekt(wert: unknown): wert is Record<string, unknown> {
-  return typeof wert === 'object' && wert !== null && !Array.isArray(wert);
-}
 
 function regelLesbar(regel: unknown): boolean {
   if (!istObjekt(regel) || Object.keys(regel).some((k) => !FELDER.has(k))) return false;

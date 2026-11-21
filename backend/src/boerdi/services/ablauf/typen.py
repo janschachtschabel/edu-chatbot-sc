@@ -68,6 +68,10 @@ ANGELEGT: Final = _werkzeug_typ("wlo_create_collection_tree")
 METADATEN: Final = "wlo.metadaten@1"
 #: Zweites Review TG-2: ``{dokument, ordner}`` — was im Vorgang nutzbar bereitliegt.
 BEREIT: Final = "wlo.bereit@1"
+#: Plan 2026-11-20, Paket H: die löschbaren Gliederungsdateien des Laufs und der Bericht danach
+#: (gebaut in ``services/ablauf/gliederung_loeschen`` — ``TYP``, ``BERICHT_TYP``).
+GLIEDERUNG: Final = "wlo.gliederung@1"
+GLIEDERUNG_BERICHT: Final = "wlo.gliederung-bericht@1"
 #: Nachprüfung TG-2, 5: Teile, die auf Knoten im Repositorium verweisen — eine Schnellantwort darf
 #: sie nicht verwerfen (``verwirft``): die Knoten blieben, nur der Weg zu ihnen ginge verloren.
 #: Erweiterbar, wenn ein weiterer Teil Kennungen des Repositoriums trägt.
@@ -105,6 +109,9 @@ DIENST_AUSGABE: Final[dict[str, str]] = {
     "bereitgestellt": BEREIT,
     # Plan 2026-11-16, TG-4: dasselbe Format wie ``metadaten_lesen`` — aus den Dateinamen
     "inhalte_aus_dateien": METADATEN,
+    # Paket H
+    "gliederung_in_wlo": GLIEDERUNG,
+    "gliederung_bericht": GLIEDERUNG_BERICHT,
 }
 #: Dienst → Argument → erwarteter Typ, wenn das Argument ein ganzer Teil ist. Zugleich die Liste
 #: aller Argumente eines Dienstes (alle Pflicht) — die Prüfung meldet unbekannte und fehlende.
@@ -116,6 +123,9 @@ DIENST_EINGABE: Final[dict[str, dict[str, str]]] = {
     "metadaten_lesen": {"ablage": ABLAGE},
     "bereitgestellt": {},
     "inhalte_aus_dateien": {"struktur": AUSWAHL},
+    "gliederung_in_wlo": {},
+    "gliederung_bericht": {"ergebnis": _werkzeug_typ("wlo_delete_own_content"),
+                           "dateien": GLIEDERUNG},
 }
 #: Dienst-Argumente, die auch eine Liste nehmen — eine Auswahl ist dort kein Befund.
 LISTE_ERLAUBT: Final = frozenset({("struktur_mit_nodeids", "angelegt")})
@@ -127,6 +137,7 @@ LISTEN: Final[dict[str, frozenset[str]]] = {
     ABLAGE: frozenset({"inhalte", "frueher"}),
     METADATEN: frozenset({"inhalte", "fehlend"}),
     STRUKTURDOKUMENTE: frozenset({"dokumente"}),
+    GLIEDERUNG: frozenset({"dateien"}),
 }
 #: Modul → erwarteter Typ, wenn ``daten`` als Ganzes ein Teil ist (``daten: {"$teil": "draft"}``).
 MODUL_EINGABE: Final[dict[str, str]] = {"ui_strukturentwurf": STRUKTUR,

@@ -23,6 +23,7 @@ from boerdi.domain import host_capabilities as hc
 from boerdi.domain.write_confirm import (
     CONFIRMABLE_TOOLS,
     CURATION_TOOLS,
+    NUR_IM_ABLAUF,
     NUR_LESEND,
     PLAN_TOOLS,
     is_confirmable,
@@ -137,8 +138,10 @@ def test_registry_und_m18_nennen_die_werkzeuge():
 def test_angeboten_wird_nur_was_der_server_fuehrt(monkeypatch):
     """Im Katalog stehen sie immer; ein Aufruf an einen Server ohne sie endete im Fehler."""
     assert not _NEU & set(_agent(monkeypatch)) and not _NEU & set(_muster(monkeypatch))
-    # Die übrigen Kuratier-Werkzeuge sind davon unberührt.
-    assert CURATION_TOOLS - _NEU <= set(_agent(monkeypatch))
+    # Die übrigen Kuratier-Werkzeuge sind davon unberührt — außer denen, die nur ein Ablauf ruft
+    # (Paket H: ``wlo_delete_own_content`` steht in keinem Angebot).
+    assert CURATION_TOOLS - _NEU - NUR_IM_ABLAUF <= set(_agent(monkeypatch))
+    assert not NUR_IM_ABLAUF & set(_agent(monkeypatch))
 
     _server("wlo_submit_contents", "wlo_order_collection")          # ein Teil
     assert _NEU & set(_agent(monkeypatch)) == {"wlo_submit_contents", "wlo_order_collection"}

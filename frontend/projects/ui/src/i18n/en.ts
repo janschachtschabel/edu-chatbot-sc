@@ -191,6 +191,10 @@ export const EN: Catalogue = {
   // ── Quick-reply chips (C1-b4) ──────────────────────────────────────
   'chips.guideFallback': 'Take me there',
   'chips.guideTitle': 'Go to the page in this tab',
+  'chips.vorgemerkt': 'Queued – will be sent as soon as the chat is ready. Select again to cancel.',
+  'chips.gesendet': 'Queued reply sent',
+  'chips.verworfen': 'Queued reply cancelled',
+  'chips.gesperrt': 'Available again once the answer has arrived',
 
   // ── Bot error bubbles (C1-b4) ──────────────────────────────────────
   'error.browseCollection': 'Sorry, I could not load the contents of “{title}”. Please try again!',

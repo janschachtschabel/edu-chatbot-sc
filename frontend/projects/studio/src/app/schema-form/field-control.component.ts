@@ -23,6 +23,8 @@ import { ChoicesApi } from '../core/choices-api.service';
 import { StudioFormat } from '../i18n/studio-format.service';
 import { StudioLanguageService } from '../i18n/studio-language.service';
 import { JsonValueComponent } from './json-value.component';
+import { festArt, istFremd } from './katalog-auswahl';
+import { eintragGruppen } from './katalog-label';
 import { TeilWerteComponent } from './teil-werte.component';
 import { SchrittZielComponent } from './schritt-ziel.component';
 import { WeiterEditorComponent } from './weiter-editor.component';
@@ -122,6 +124,61 @@ export class FieldControlComponent {
     const prefix = this.field().choiceKey;
     const key = prefix ? `${prefix}.wahl.${value}` : null;
     return key && this.lang.has(key) ? `${this.lang.t(key)} (${value})` : value;
+  }
+
+  /**
+   * Bedienbarkeit U3 (Plan 2026-11-20): die Erklärung des gewählten Werts einer Auswahl
+   * (`<choiceKey>.dazu.<wert>`), unter der Auswahl — die Option selbst trägt nur einen kurzen
+   * Namen (ein Satz in der Option wurde abgeschnitten). `null` ohne Katalogtext.
+   */
+  readonly wahlDazu = computed(() => {
+    const prefix = this.field().choiceKey;
+    const key = prefix && this.asText() ? `${prefix}.dazu.${this.asText()}` : null;
+    return key && this.lang.has(key) ? this.t(key) : null;
+  });
+  readonly dazuId = computed(() => `${this.controlId()}-dazu`);
+  readonly describedByWahl = computed(() => {
+    const ids = [this.describedBy(), this.wahlDazu() ? this.dazuId() : null].filter(Boolean);
+    return ids.length ? ids.join(' ') : null;
+  });
+
+  // ── Paket C: ein geschlossener Katalog (`x-catalog-fest`, `katalog-auswahl.ts`) ──
+
+  private readonly geladen = computed(() => this.choices.geladen(this.field().catalog));
+  private readonly eintraege = computed(() => this.geladen() ?? []);
+  /** `auswahl` (echte Auswahl), `vorschlag` (langes Filterfeld), `leer` (geladen, nichts zu wählen)
+   *  oder `null` (offen bzw. nicht geladen). */
+  readonly fest = computed(() => festArt(this.field(), this.geladen()));
+  /** Der gespeicherte Wert steht nicht (mehr) im geschlossenen Katalog — er bleibt, markiert. */
+  readonly fremd = computed(() => istFremd(this.fest(), this.eintraege(), this.value()));
+  readonly fremdId = computed(() => `${this.controlId()}-fremd`);
+  /** Review Studio, Befund 3: der Katalog ist geladen, aber leer — der Satz, wo es etwas zu wählen
+   *  gäbe („Kein Flow freigegeben — unter Abläufe › Kestra-Flows freigeben“); je Katalog einer, sonst
+   *  der allgemeine. `null`, solange es etwas zu wählen gibt. */
+  readonly leerText = computed(() => {
+    if (this.fest() !== 'leer') return null;
+    const eigen = `katalog.leer.${this.field().catalog}`;
+    return this.t(this.lang.has(eigen) ? eigen : 'katalog.leer');
+  });
+  readonly leerId = computed(() => `${this.controlId()}-leer`);
+  /** Hilfetext, der Hinweis auf den fremden Wert und der Satz zum leeren Katalog zusammen. */
+  readonly describedByFest = computed(() => {
+    const ids = [this.describedBy(), this.fremd() ? this.fremdId() : null, this.leerText() ? this.leerId() : null]
+      .filter(Boolean);
+    return ids.length ? ids.join(' ') : null;
+  });
+
+  /** Der Katalog als Optionen — Beschriftung je Sprache, Werkzeuge in Gruppen (Befund 9,
+   *  `katalog-label.ts`). Die leere Option davor und ein gespeicherter Wert außerhalb dahinter
+   *  setzt die Vorlage. */
+  readonly festGruppen = computed(
+    () => eintragGruppen(this.eintraege(), { t: this.t, sprache: this.lang.i18n.locale() }));
+
+  /** „Nicht gesetzt“ ist an einem optionalen Feld `null`, kein leerer Text — der Server liest
+   *  `""` als Namen, den es nicht gibt. */
+  onFestWahl(event: Event): void {
+    const wert = (event.target as HTMLSelectElement).value;
+    this.valueChange.emit(wert === '' && this.field().nullable ? null : wert);
   }
 
   /**

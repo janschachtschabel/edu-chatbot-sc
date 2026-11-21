@@ -47,6 +47,20 @@
   padding-block: 5px;
   line-height: 1.35;
 
+  // FS-2 (Plan 2026-11-20): vorgemerkt, bis der Kontext-Gruß endet — Rahmen und Zeiger, nicht nur
+  // Farbe (WCAG 1.4.1); `currentColor` hält den Kontrast des Knopftexts.
+  &--vorgemerkt {
+    outline: 2px dashed currentColor;
+    outline-offset: 1px;
+    cursor: progress;
+  }
+
+  // F0-Review (Befund 1): gesperrt, solange die Antwort auf den eigenen Zug aussteht. Farbe und
+  // Fläche dämpft Material selbst (`disabledInteractive`); der Zeiger sagt es auch ohne Farbe.
+  &[aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
   // Materials `icon-spacing`-Token greift nur für `<mat-icon>`; wir liefern
   // Inline-SVG (DSGVO: keine Icon-Font vom CDN).
   .bb-icon {

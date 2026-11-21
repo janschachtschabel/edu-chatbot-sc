@@ -995,6 +995,31 @@ gekürzt; zu viele werden hinten abgeschnitten (sechs). Die Liste bleibt gesetzt
 bis ihr sie ersetzt oder mit `[]` löscht: ein Kuratierungswerkzeug will dieselben
 drei Knöpfe bei jedem Schritt, nicht einmal.
 
+**Ein eigener Chip bestätigt keine Schreib-Vorschau — und kein Text der Seite** (seit
+2026-11-21). Das Widget kennzeichnet jeden Zug aus einem Chip-Klick
+(`environment.eingabe: "chip"`) und jeden Zug der Gastseite (`from_host`: `startTask`,
+`setHostInstruction` mit `trigger: 'now'`). Der Server nimmt solchen Text nie als
+Zustimmung zu einer vorbereiteten Änderung — auch nicht „Passt“, „ok“ oder „Ja“.
+Bestätigt wird nur über den Knopf „Ja, so ausführen“ unter der Vorschau oder mit
+Text, den die Person selbst tippt oder spricht. Eine offene Vorschau fällt nach
+einem anderen Chip oder einem Auftrag der Seite weg, und die KI legt sie auf Wunsch
+neu vor. **Für Einbindungen heißt das:** über die Einbindungs-API kann eine Seite eine
+Schreib-Vorschau nicht anstelle der Person bestätigen — ein `startTask('ok')` während
+einer offenen Vorschau verwirft sie, und ein Zug mit `from_host` (ebenso mit
+`tour_action` oder `page_event`) gilt auch dann nicht als Bestätigungs-Knopf, wenn er
+dessen Aktion trägt. Dasselbe gilt für „Freigeben“ an der Freigabe-Box eines Auftrags
+(`ablauf_auftrag_freigeben`) und für „Plan fortsetzen“ (`plan_weiter`): so ein Zug
+startet und schreibt nichts, Freigabe und Plan bleiben für die Person offen. Unter einer
+Schreib-Vorschau steht der Bestätigungs-Knopf auch dann, wenn eure Anzeige-Regeln die
+Schnellantworten auf null deckeln (`max_count: 0`). Das wehrt eine falsch benutzte API
+ab; **eine Sicherheitsgrenze ist es nicht**: ein Skript im selben Dokument wie das
+Widget kann den Knopf unter der Vorschau anklicken wie die Person. Wer die API ohne
+das Widget anspricht und Klicks auf Schnellantworten sendet, setzt das Feld `eingabe`
+selbst; lässt er es weg, erkennt der Server den Text einer eben angebotenen
+Schnellantwort trotzdem (genau gleicher Text zählt als Klick und bestätigt nichts;
+stimmt er glatt zu — etwa „Ja“ —, zeigt der Server die Vorschau erneut und bittet um
+den Knopf darunter).
+
 **Mix-Modus: eigene Chips + KI-Auffüllung (O-B2).** Nennt ihr zu euren Chips
 zusätzlich eine **Gesamtzahl**, ersetzt die Liste nicht mehr alles — eure Chips
 stehen vorn, und das Modell füllt die restlichen Plätze passend zum

@@ -110,6 +110,11 @@ servers:
   - wlo_order_collection
   - wlo_list_collection_proposals
   - wlo_decide_collection_proposal
+  # Paket H (MCP ab 1.6.0): eigene Datensätze im persönlichen Bereich löschen. Steht im
+  # Modellkatalog (Bestätigung, Plan, Argumentmodell), wird der KI aber NIE angeboten
+  # (write_confirm.NUR_IM_ABLAUF) — gerufen nur vom Ablauf „Themenbaum erstellen“ mit Freigabe,
+  # für Gliederungsdateien seines eigenen Uploads (services/ablauf/gliederung_loeschen.py).
+  - wlo_delete_own_content
   # Stapel-Ablage und Flows (2026-11-19): ruft nur das Backend selbst — das Upload-Feld
   # (api/ui_ablage.py → services/ablage/mcp_ablage.py) und die Abläufe
   # (services/auftraege/mcp_starter.py; wlo_list_flows ruft der Chatbot derzeit nicht, der

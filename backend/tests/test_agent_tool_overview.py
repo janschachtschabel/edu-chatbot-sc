@@ -73,11 +73,15 @@ def test_mit_schreibrecht_kommen_die_kuratierenden_dazu(monkeypatch):
     mit = ov.werkzeugliste()
     # SW-3 (2026-11-14): sieben Kuratier-Werkzeuge führt erst der neuere MCP-Server; ohne ihn
     # tragen sie den Grund ``server_lacks`` (``tests/test_mcp_sammlungspflege.py``).
+    # Paket H (2026-11-21): ``wlo_delete_own_content`` bekommt die KI nie (nur ein Ablauf-Schritt
+    # mit Freigabe ruft es) — Grund ``workflow_only`` (``tests/test_h_gliederung_loeschen.py``).
+    from boerdi.domain.write_confirm import NUR_IM_ABLAUF
     from boerdi.services.mcp import sammlungspflege
 
     for d in CURATION_TOOL_DEFINITIONS:
         name = d["function"]["name"]
-        assert _zeile(mit, name)["offered"] is (name not in sammlungspflege.WERKZEUGE), name
+        erwartet = name not in sammlungspflege.WERKZEUGE and name not in NUR_IM_ABLAUF
+        assert _zeile(mit, name)["offered"] is erwartet, name
 
 
 def test_search_skill_ist_von_haus_aus_verborgen():

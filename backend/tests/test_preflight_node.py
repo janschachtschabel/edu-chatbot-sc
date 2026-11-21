@@ -766,6 +766,54 @@ def test_eine_wendung_startet_den_ablauf_nach_der_sicherheitspruefung(monkeypatc
     assert "Themenbaum aus meinem Ordner" in safety.calls[0]["args"][0]
 
 
+def _nach_ausstieg(monkeypatch, ausgestiegen: str, nachricht: str):
+    """Zweites F0/A-Review (Plan 2026-11-20), Befund 2: der Vorlauf mit dem echten
+    ``text_ausloeser`` — ein Ablauf, der die Tour ersetzt (``fuehrung``), und ein gewöhnlicher
+    (``tb``); aus ``ausgestiegen`` ist die Person eben ausgestiegen."""
+    from boerdi.domain.config_models.ablauf import AblaufArea
+    from boerdi.services.ablauf import ausloeser
+
+    def ablauf(kennung, wendung, **mehr):
+        return AblaufArea.model_validate({
+            "id": kennung, "titel": {"de": kennung}, "aktiv": True,
+            "ausloeser": [{"art": "text", "wendungen": [wendung]}, {"art": "knopf"}],
+            "schritte": [{"id": "ende", "typ": "ende", "text": {"de": "Fertig."}}], **mehr})
+
+    katalog = [ablauf("fuehrung", "starte die tour", tour_chip=True),
+               ablauf("tb", "einen themenbaum erstellen")]
+    monkeypatch.setattr(ausloeser, "katalog", lambda: katalog)
+    monkeypatch.setattr(ausloeser, "erfuellt", lambda _a: True)
+    _patch_handlers(monkeypatch)
+    _patch_db(monkeypatch)
+    _patch_safety(monkeypatch, SafetyDecision(risk_level="low"))
+    gestartet: list[str] = []
+
+    async def starten_mit(session, req, state, ablauf, **k):
+        gestartet.append(ablauf.id)
+        return ChatResponse(session_id="bb-1", content="ABLAUF-TEXT")
+
+    monkeypatch.setattr(pf_mod.ablauf_zug, "starten_mit", starten_mit)
+    state = {"persona_id": "P-AND", "entities": {}, "turn_count": 4}
+    pf_mod.ablauf_zug.ausstieg_merken(state, ausgestiegen)
+    assert pf_mod.ablauf_zug.abgelehnt("bb-1", state) == ausgestiegen
+    out = asyncio.run(preflight(_ctx(None, message=nachricht, session_state=state), _SESSION))
+    return out, gestartet
+
+
+def test_nach_dem_ausstieg_startet_die_getippte_tour_bitte_die_fuehrung(monkeypatch):
+    """Die Tour tritt für diese Phrase zurück (``graph/nodes/tour``) — ließe der Vorlauf den eben
+    verlassenen Ablauf aus, startete drei Züge lang weder Tour noch Ablauf. Ausdrücklich wie der
+    Tour-Chip (``zug.tour_chip``)."""
+    out, gestartet = _nach_ausstieg(monkeypatch, "fuehrung", "Bitte starte die Tour")
+    assert gestartet == ["fuehrung"] and out.early_response.content == "ABLAUF-TEXT"
+
+
+def test_nach_dem_ausstieg_startet_ein_anderer_ablauf_weiter_nicht_von_selbst(monkeypatch):
+    """Die Regel aus Review TW-4 bleibt für jeden Ablauf, der die Tour nicht ersetzt."""
+    out, gestartet = _nach_ausstieg(monkeypatch, "tb", "Ich möchte einen Themenbaum erstellen")
+    assert gestartet == [] and out.early_response is None
+
+
 def test_eine_wendung_bei_hohem_risiko_geht_den_gewoehnlichen_weg(monkeypatch):
     """Review A2a, Befund 2: keine Abweisung als Direktaktion — der gewöhnliche Weg antwortet
     (bei einer Krise mit M01), und er protokolliert selbst."""

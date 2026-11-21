@@ -22,6 +22,7 @@ from boerdi.services.mcp import client
 from boerdi.services.mcp.client import McpAntwort
 from boerdi.services.write_approval import redeem_write_approval
 from tests._boxen import boxen
+from tests._chip import bestaetigungs_chip
 from tests.test_mcp_client import (  # noqa: F401 — Fixture
     _text_part,
     _wire_tool_url,
@@ -101,7 +102,8 @@ async def test_ein_verbrauchter_schluessel_ergibt_eine_neue_vorschau(_rand, monk
     assert CONFIRM_TOKEN_FIELD in mcp.calls[0][1]
     assert CONFIRM_TOKEN_FIELD not in mcp.calls[1][1]       # neu vorgelegt, ohne Schlüssel
     assert bot_text("de", "write.confirmRenewed") in antwort.content
-    assert antwort.quick_replies == [bot_text("de", "action.write.confirmChip")]
+    # S1: der Chip der NEUEN Abnahme (neue Kennung)
+    assert antwort.quick_replies == [bestaetigungs_chip(zustand["entities"]["_pending_write"])]
     assert [d.kind for d in boxen(antwort)] == ["schreib_vorschau"]
     assert _NEU not in boxen(antwort)[0].content            # nie sichtbar
     assert zustand["entities"]["_pending_write"]["token"] == _NEU

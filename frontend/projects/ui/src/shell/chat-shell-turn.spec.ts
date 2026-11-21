@@ -6,7 +6,7 @@ import { ChatResponse } from '../grouping/message-types';
 import { DE } from '../i18n/de';
 import { createTranslator } from '../i18n/dictionary';
 import { ZUG_POST_FRIST_MS } from '../stream/stream-client';
-import { ChatShellComponent } from './chat-shell.component';
+import { CHIP_FRIST_MS, ChatShellComponent } from './chat-shell.component';
 
 /**
  * Turn-Maschinerie der Chat-Shell (8-4S-d2a): das Wiring, mit dem die Shell den
@@ -143,6 +143,529 @@ describe('ChatShellComponent — Turn-Maschinerie (8-4S-d2a)', () => {
     expect(api.stream).toHaveBeenCalledTimes(1);
     expect(api.stream.mock.calls[0][1]).toBe('Leg mit dieser Sammlung los.');
     expect(c.messages().find((m) => m.fromHost)?.content).toBe('Leg mit dieser Sammlung los.');
+  });
+
+  // ── FS-2 (Plan 2026-11-20, F0): ein Chip, gedrückt während ein Zug lädt ──────────
+  // Beim Wiederkehrer ohne Verlauf steht die Begrüßung samt Chips, während der Kontext-Ping noch
+  // unsichtbar lädt. `startTour()` und `runSendMessage()` kehrten am `isLoading`-Tor still um — der
+  // Klick war weg („der Tour-Chip klappt teilweise gar nicht“).
+  //
+  // Drittes Review („Warteschlange vereinfacht“) — die Regel in einem Satz je Buchstabe:
+  //   A  vorgemerkt wird NUR, während der Kontext-Gruß lädt; gesendet nur, wenn er gelungen ist.
+  //   B  Seiten-Ping und Tour-Tick laden wie ein Zug der Person: Chips gesperrt, Klick wirkungslos.
+  //   C  nach jeder ungefragten Antwort bleiben die Standard-Chips eine Schonfrist lang gesperrt.
+  // Vorher (erstes und zweites Review): vorgemerkt in jedem „Hintergrund-Zug“, gesendet nach einem
+  // stillen Ping oder Tick, verworfen kurz vor einer gezeigten Antwort — drei Runden fanden je
+  // einen Weg, auf dem der Chip doch etwas Ungesehenes beantwortete.
+
+  function mitChips(): { c: ChatShellComponent; api: ReturnType<typeof fakeApi> } {
+    TestBed.configureTestingModule({
+      imports: [ChatShellComponent],
+      providers: [provideZonelessChangeDetection()],
+    });
+    const f = TestBed.createComponent(ChatShellComponent);
+    f.componentRef.setInput('translate', createTranslator(DE, DE));
+    f.componentRef.setInput('tourReply', 'Zeig mir die Seite');
+    const c = f.componentInstance;
+    const api = fakeApi();
+    (c as any)._api = api;
+    return { c, api };
+  }
+
+  const LEER = { content: '', session_id: 's1', cards: [], quick_replies: [] } as unknown as ChatResponse;
+
+  /** Ein echter Kontext-Ping — ohne Lade-Blase —, aufgehalten bis `fertig()`. */
+  function pingLaeuft(c: ChatShellComponent, api: ReturnType<typeof fakeApi>): () => void {
+    let fertig: () => void = () => undefined;
+    api.post.mockImplementationOnce(() => new Promise<ChatResponse>((f) => { fertig = () => f(LEER); }));
+    void (c as any)._contextGreeting.sendContextPing();
+    expect(c.isLoading()).toBe(true);
+    return () => fertig();
+  }
+
+  /** Ein Zug der Person (getippt), dessen Antwort noch aussteht — aufgehalten bis `fertig()`. */
+  function zugLaeuft(c: ChatShellComponent, api: ReturnType<typeof fakeApi>, text: string): () => void {
+    let fertig: () => void = () => undefined;
+    api.stream.mockImplementationOnce(() => new Promise<ChatResponse>((f) => { fertig = () => f(RESP); }));
+    void c.sendMessage(text);
+    expect(c.isLoading()).toBe(true);
+    return () => fertig();
+  }
+
+  it('ein Chip während des Kontext-Pings wird vorgemerkt und geht danach EINMAL ab (FS-2)', async () => {
+    const { c, api } = mitChips();
+    const fertig = pingLaeuft(c, api);
+
+    c.onQuickReply('Was kannst du?');
+    expect(api.stream).not.toHaveBeenCalled();
+    expect(c.vorgemerkterChip()).toBe('Was kannst du?');   // sichtbar am Chip, nicht still weg
+    expect(c.chipsGesperrt()).toBe(false);                 // hinter dem Gruß bleiben Chips wählbar
+
+    fertig();
+    await vi.waitFor(() => expect(api.stream).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+    await new Promise((f) => setTimeout(f, 30));
+
+    expect(api.stream.mock.calls.map((a) => a[1])).toEqual(['Was kannst du?']);
+    expect(c.vorgemerkterChip()).toBeNull();
+  });
+
+  it('F0-Review 1: ein Chip während eines Zugs der Person wird NICHT vorgemerkt und nie gesendet', async () => {
+    // Vorschau A zeigt „Ja, so ausführen“; die Person tippt eine Korrektur und drückt, während
+    // Vorschau B rechnet, den alten Chip. Er darf nach der Antwort nicht als Zustimmung abgehen.
+    const { c, api } = mitChips();
+    const fertig = zugLaeuft(c, api, 'Nein, bitte mit anderem Titel');
+
+    c.onQuickReply('Ja, so ausführen');
+    expect(c.vorgemerkterChip()).toBeNull();
+    expect(c.chipsGesperrt()).toBe(true);                  // die Chip-Reihe zeigt es (`aria-disabled`)
+
+    fertig();
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+    await new Promise((f) => setTimeout(f, 30));           // ein vorgemerkter Zug ginge jetzt ab
+
+    expect(api.stream.mock.calls.map((a) => a[1])).toEqual(['Nein, bitte mit anderem Titel']);
+    expect(c.chipsGesperrt()).toBe(false);
+  });
+
+  it('F0-Review 1: auch nicht während eines Auftrags der Gastseite oder des Tour-Starts', async () => {
+    const { c, api } = mitChips();
+    let fertig: () => void = () => undefined;
+    api.stream.mockImplementationOnce(() => new Promise<ChatResponse>((f) => { fertig = () => f(RESP); }));
+    void c.startTask('Leg mit dieser Sammlung los.');
+    c.onQuickReply('Was kannst du?');
+    expect(c.vorgemerkterChip()).toBeNull();
+    fertig();
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+    // S1-Review 7: um die Antwort auf den Auftrag bat die Person nicht — Schonfrist (Regel C)
+    expect(c.chipsGesperrt()).toBe(true);
+    await vi.waitFor(() => expect(c.chipsGesperrt()).toBe(false), { timeout: 3000 });
+
+    api.post.mockImplementationOnce(() => new Promise<ChatResponse>((f) => { fertig = () => f(LEER); }));
+    c.onQuickReply('Zeig mir die Seite');                  // der Tour-Start: ein Zug der Person
+    expect(c.isLoading()).toBe(true);
+    c.onQuickReply('Was kannst du?');
+    expect(c.vorgemerkterChip()).toBeNull();
+    expect(c.chipsGesperrt()).toBe(true);
+    fertig();
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+    await new Promise((f) => setTimeout(f, 30));
+
+    expect(api.stream.mock.calls.map((a) => a[1])).toEqual(['Leg mit dieser Sammlung los.']);
+  });
+
+  it('F0-Review 1: startet vor dem vorgemerkten Chip ein anderer Zug, verfällt der Chip', async () => {
+    // Ein Auftrag der Gastseite wartete schon in der Reihe: nach dem Ping läuft ER. Ginge der Chip
+    // nach dessen Antwort ab, gälte er wieder einer Antwort, die die Person nie sah.
+    const { c, api } = mitChips();
+    const fertig = pingLaeuft(c, api);
+    const auftrag = c.startTask('Leg mit dieser Sammlung los.');   // wartet hinter dem Ping
+    c.onQuickReply('Ja, so ausführen');
+    expect(c.vorgemerkterChip()).toBe('Ja, so ausführen');
+
+    fertig();
+    await auftrag;
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+    await new Promise((f) => setTimeout(f, 30));
+
+    expect(api.stream.mock.calls.map((a) => a[1])).toEqual(['Leg mit dieser Sammlung los.']);
+    expect(c.vorgemerkterChip()).toBeNull();
+    expect(c.chipMeldung()).toBe(DE['chips.verworfen']);    // angesagt, nicht still
+  });
+
+  it('F0-Review 1: unbekanntes Laden gilt als Zug der Person — nichts wird vorgemerkt', () => {
+    // Im Zweifel zu: nur der Kontext-Gruß sagt etwas dazu — jedes andere Laden sperrt die Chips.
+    const { c } = mitChips();
+    c.isLoading.set(true);
+
+    c.onQuickReply('Was kannst du?');
+
+    expect(c.vorgemerkterChip()).toBeNull();
+    expect(c.chipsGesperrt()).toBe(true);
+  });
+
+  it('der Tour-Chip während des Kontext-Pings startet die Tour danach (FS-2)', async () => {
+    const { c, api } = mitChips();
+    const fertig = pingLaeuft(c, api);
+
+    c.onQuickReply('Zeig mir die Seite');
+    expect(api.post).toHaveBeenCalledTimes(1);             // nur der Ping
+
+    fertig();
+    await vi.waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+
+    const [, nachricht, env] = api.post.mock.calls[1] as unknown as [string, string, any];
+    expect(nachricht).toBe('Web-Tour starten');
+    expect(env.tour_action).toBe('start');
+  });
+
+  const antwort = (felder: Partial<ChatResponse>) =>
+    ({ content: '', session_id: 's1', cards: [], quick_replies: [], ...felder }) as unknown as ChatResponse;
+  const VORSCHAU = antwort({ content: 'Vorschau B: Sammlung „Optik 7“ anlegen?', quick_replies: ['Ja, so ausführen'] });
+  const seitenPing = (c: ChatShellComponent) => (c as any)._seitenPing.senden() as Promise<unknown>;
+  const tourTick = (c: ChatShellComponent) => (c as any)._tour.sendTourTick() as Promise<unknown>;
+  const kontextGruss = (c: ChatShellComponent) => (c as any)._contextGreeting.sendContextPing() as Promise<unknown>;
+
+  it('Regel B: während Seiten-Ping oder Tour-Tick sind die Chips gesperrt — ein Klick wird nie gesendet', async () => {
+    // Die Umkehr gegenüber dem ersten und zweiten Review IST der Fix: beide Züge führen einen
+    // Ablauf bzw. die Tour weiter (Schreib-Vorschau mit offener Freigabe, neue Frage). Ein Chip,
+    // der währenddessen gedrückt wird, gilt nie einer Antwort, die die Person nicht sah — weil er
+    // gar nicht erst wartet. Egal wie der Zug ausgeht: still, mit Antwort, mit Fehler.
+    const still = antwort({});
+    for (const [starte, ausgang] of [
+      [seitenPing, still], [seitenPing, VORSCHAU], [seitenPing, new Error('HTTP 500')],
+      [tourTick, still], [tourTick, antwort({ content: 'Station 2: die Suche.', quick_replies: ['Weiter'] })],
+      [tourTick, antwort({ quick_replies: ['Weiter'] })], [tourTick, new Error('HTTP 500')],
+    ] as const) {
+      TestBed.resetTestingModule();
+      const { c, api } = mitChips();
+      let fertig: () => void = () => undefined;
+      api.post.mockImplementationOnce(() => new Promise<ChatResponse>((f, r) => {
+        fertig = () => (ausgang instanceof Error ? r(ausgang) : f(ausgang));
+      }));
+      void starte(c);
+      expect(c.isLoading()).toBe(true);
+      expect(c.chipsGesperrt()).toBe(true);                    // die Chip-Reihe zeigt es (`aria-disabled`)
+
+      c.onQuickReply('Ja, so ausführen');
+      expect(c.vorgemerkterChip()).toBeNull();                 // nicht vorgemerkt
+      expect((c as any)._wartendeAuftraege).toHaveLength(0);
+
+      fertig();
+      await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+      await new Promise((f) => setTimeout(f, 30));             // ein vorgemerkter Zug ginge jetzt ab
+
+      expect(api.stream).not.toHaveBeenCalled();
+      expect(api.post).toHaveBeenCalledTimes(1);               // nur der Ping bzw. Tick selbst
+      if (!(ausgang instanceof Error) && (ausgang.content || ausgang.quick_replies?.length)) {
+        const gezeigt = c.messages().find((m) => m.content === ausgang.content && !m.isLoading);
+        expect(gezeigt?.quickReplies).toEqual(ausgang.quick_replies);
+      }
+    }
+  });
+
+  it('Regel A: scheitert der Kontext-Gruß, wird der vorgemerkte Chip NICHT gesendet — angesagt', async () => {
+    // HTTP 500, Frist, Netz: der Ausgang auf dem Server ist unbekannt. Vorher ging der Chip nach
+    // jedem Ende des Pings ab.
+    const { c, api } = mitChips();
+    let scheitern: () => void = () => undefined;
+    api.post.mockImplementationOnce(() => new Promise<ChatResponse>((_f, r) => {
+      scheitern = () => r(new Error('HTTP 500'));
+    }));
+    void kontextGruss(c);
+    c.onQuickReply('Was kannst du?');
+    expect(c.vorgemerkterChip()).toBe('Was kannst du?');
+
+    scheitern();
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+    await new Promise((f) => setTimeout(f, 30));               // ein vorgemerkter Zug ginge jetzt ab
+
+    expect(api.stream).not.toHaveBeenCalled();
+    expect(c.vorgemerkterChip()).toBeNull();
+    expect(c.chipMeldung()).toBe(DE['chips.verworfen']);       // „Vormerkung aufgehoben“, nicht still
+    expect((c as any)._wartendeAuftraege).toHaveLength(0);
+    expect(c.chipsGesperrt()).toBe(false);                     // danach wieder wählbar
+  });
+
+  it('Regel A: der vorgemerkte Chip steht nicht in der Reihe der wartenden Aufträge — nur der Gruß löst ihn ein', async () => {
+    // Vorher wartete er dort wie ein Auftrag der Gastseite und ging mit JEDEM Ladeende ab, das ihn
+    // erreichte. Jetzt gibt es genau eine Stelle, die ihn sendet: das gelungene Ende des Grußes.
+    const { c, api } = mitChips();
+    const fertig = pingLaeuft(c, api);
+    c.onQuickReply('Was kannst du?');
+    expect(c.vorgemerkterChip()).toBe('Was kannst du?');
+    expect((c as any)._wartendeAuftraege).toHaveLength(0);
+
+    fertig();
+    await vi.waitFor(() => expect(api.stream).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+    expect(api.stream.mock.calls.map((a) => a[1])).toEqual(['Was kannst du?']);
+  });
+
+  it('Regel A: geht das Widget, während der Gruß lädt, wird der vorgemerkte Chip nicht mehr gesendet', async () => {
+    const { c, api } = mitChips();
+    const fertig = pingLaeuft(c, api);
+    c.onQuickReply('Was kannst du?');
+
+    c.ngOnDestroy();
+    expect(c.vorgemerkterChip()).toBeNull();
+    fertig();
+    await new Promise((f) => setTimeout(f, 30));
+
+    expect(api.stream).not.toHaveBeenCalled();
+  });
+
+  it('Regel C: nach einer ungefragten Antwort bleiben die Chips eine Schonfrist lang gesperrt', async () => {
+    // Befund des dritten Reviews: die Antwort eines Pings steht da, das Laden ist zu Ende — und
+    // der Klick, der schon unterwegs war, landet im selben Augenblick auf einem Chip („Ja, so
+    // ausführen“). Er gälte einer Vorschau, die niemand lesen konnte.
+    const abholen = (c: ChatShellComponent) =>
+      (c as any).modulTreffer.auftrag({ schritt: 'abholen', ablauf: 'lesen' }) as Promise<unknown>;
+    for (const starte of [seitenPing, tourTick, kontextGruss, abholen]) {
+      TestBed.resetTestingModule();
+      vi.useFakeTimers();
+      try {
+        const { c, api } = mitChips();
+        api.post.mockResolvedValueOnce(VORSCHAU);
+        await starte(c);
+        expect(c.isLoading()).toBe(false);
+        expect(c.messages().some((m) => m.content === VORSCHAU.content)).toBe(true);
+
+        expect(c.chipsGesperrt()).toBe(true);                  // sichtbar: `aria-disabled`
+        c.onQuickReply('Ja, so ausführen');                    // im selben Augenblick
+        // S1-Review 9: die Frist zählt ab dem nächsten Bild — erst dann steht die Blase da
+        vi.advanceTimersToNextFrame();
+        vi.advanceTimersByTime(CHIP_FRIST_MS - 1);
+        c.onQuickReply('Ja, so ausführen');                    // kurz vor dem Ende der Frist
+        expect(c.isLoading()).toBe(false);
+        expect(c.vorgemerkterChip()).toBeNull();
+        expect(api.stream).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(1);
+        expect(c.chipsGesperrt()).toBe(false);                 // jetzt gesehen: wieder wählbar
+        c.onQuickReply('Ja, so ausführen');
+        expect(c.isLoading()).toBe(true);                      // der Zug der Person beginnt
+        expect(c.messages().some((m) => m.sender === 'user' && m.content === 'Ja, so ausführen')).toBe(true);
+        vi.useRealTimers();
+        await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  });
+
+  it('Regel C: still keine Schonfrist; in der Schonfrist wartet auch hinter dem Gruß nichts, der Anmelde-Chip geht', async () => {
+    vi.useFakeTimers();
+    try {
+      const { c, api } = mitChips();
+      api.post.mockResolvedValueOnce(antwort({}));
+      await seitenPing(c);
+      expect(c.chipsGesperrt()).toBe(false);                   // nichts gezeigt, nichts zu schonen
+
+      api.post.mockResolvedValueOnce(VORSCHAU);
+      await tourTick(c);
+      expect(c.chipsGesperrt()).toBe(true);
+      // In der Schonfrist wird auch hinter einem Kontext-Gruß nichts vorgemerkt …
+      let fertig: () => void = () => undefined;
+      api.post.mockImplementationOnce(() => new Promise<ChatResponse>((f) => { fertig = () => f(antwort({})); }));
+      void kontextGruss(c);
+      c.onQuickReply('Ja, so ausführen');
+      expect(c.vorgemerkterChip()).toBeNull();
+      // … der Anmelde-Chip sendet nichts und braucht den Klick selbst: er geht immer.
+      const anmelden = vi.spyOn(c as any, '_signInAndRefresh').mockImplementation(() => undefined);
+      c.onQuickReply('__auth__');
+      expect(anmelden).toHaveBeenCalledTimes(1);
+      fertig();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('Regel C: geht das Widget, läuft die Uhr der Schonfrist nicht nach', async () => {
+    vi.useFakeTimers();
+    try {
+      const { c, api } = mitChips();
+      api.post.mockResolvedValueOnce(VORSCHAU);
+      await seitenPing(c);
+      expect(c.chipsGesperrt()).toBe(true);
+      const uhren = vi.getTimerCount();
+
+      c.ngOnDestroy();
+      expect(vi.getTimerCount()).toBe(uhren - 1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('der Kontext-Gruß MIT Antwort: der vorgemerkte Chip geht danach ab (FS-2 bleibt)', async () => {
+    // Der Ursprungsfall: die Begrüßung steht, der Gruß zur Seite kommt als zweite Blase — der
+    // Chip der Begrüßung wird danach gesendet. (Ein sichtbarer Gruß lässt auf dem Server eine
+    // offene Freigabe fallen; er öffnet nichts Neues.) Die Schonfrist nach seiner Antwort (Regel C)
+    // gilt neuen Klicks, nicht dem Chip, der vorher gewählt wurde.
+    const { c, api } = mitChips();
+    let fertig: () => void = () => undefined;
+    const gruss = { content: 'Du bist gerade in der Sammlung „Optik“.', session_id: 's1', cards: [],
+      quick_replies: [] } as unknown as ChatResponse;
+    api.post.mockImplementationOnce(() => new Promise<ChatResponse>((f) => { fertig = () => f(gruss); }));
+    void (c as any)._contextGreeting.sendContextPing();
+
+    c.onQuickReply('Was kannst du?');
+    fertig();
+    await vi.waitFor(() => expect(api.stream).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+
+    expect(api.stream.mock.calls.map((a) => a[1])).toEqual(['Was kannst du?']);
+    expect(c.messages().some((m) => m.content === gruss.content)).toBe(true);
+    expect(c.chipMeldung()).toBe(DE['chips.gesendet']);
+  });
+
+  it('der letzte Klick gilt: ein zweiter Chip ersetzt den vorgemerkten, es geht EIN Zug ab (FS-2)', async () => {
+    const { c, api } = mitChips();
+    const fertig = pingLaeuft(c, api);
+
+    c.onQuickReply('Was kannst du?');
+    const erste = c.chipMeldung();
+    c.onQuickReply('Zeig mir Mathe');
+    expect(c.vorgemerkterChip()).toBe('Zeig mir Mathe');
+    // Zweites F0-Review 4: die Ansage nennt den Chip — ein gleicher Text würde nicht noch einmal
+    // vorgelesen, und wer zuhört, wüsste nicht, welcher Chip jetzt wartet.
+    expect(c.chipMeldung()).toBe(`Zeig mir Mathe: ${DE['chips.vorgemerkt']}`);
+    expect(c.chipMeldung()).not.toBe(erste);
+
+    fertig();
+    await vi.waitFor(() => expect(api.stream).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+
+    expect(api.stream.mock.calls.map((a) => a[1])).toEqual(['Zeig mir Mathe']);
+  });
+
+  it('ein Doppelklick auf einen Chip bleibt EIN Zug — der zweite Klick wird nicht vorgemerkt (FS-2)', async () => {
+    // Der erste Klick startet den Zug (das Laden beginnt sofort); der zweite trifft schon auf den
+    // Zug der Person und bleibt wirkungslos.
+    const { c, api } = mitChips();
+
+    c.onQuickReply('Was kannst du?');
+    c.onQuickReply('Was kannst du?');
+    expect(c.vorgemerkterChip()).toBeNull();
+
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+    await new Promise((fertig) => setTimeout(fertig, 30));     // ein vorgemerkter Zug ginge jetzt ab
+    expect(api.stream.mock.calls.map((a) => a[1])).toEqual(['Was kannst du?']);
+  });
+
+  it('F0-Review 2: derselbe Chip später noch einmal, während SEIN Zug lädt, geht nicht ein zweites Mal ab', async () => {
+    // Die alte Doppelklick-Frist galt nur 700 ms — danach wurde derselbe Chip vorgemerkt und nach
+    // der Antwort noch einmal gesendet.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const { c, api } = mitChips();
+      let fertig: () => void = () => undefined;
+      api.stream.mockImplementationOnce(() => new Promise<ChatResponse>((f) => { fertig = () => f(RESP); }));
+      c.onQuickReply('Was kannst du?');                     // startet den Zug
+      vi.setSystemTime(Date.now() + 5_000);
+      c.onQuickReply('Was kannst du?');                     // derselbe Chip, lange nach der Frist
+      expect(c.vorgemerkterChip()).toBeNull();
+      fertig();
+      await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+      await new Promise((f) => setTimeout(f, 30));
+      expect(api.stream.mock.calls.map((a) => a[1])).toEqual(['Was kannst du?']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('F0-Review 2: ein Doppelklick hinter dem Kontext-Gruß bleibt EIN vorgemerkter Chip und EIN Zug', async () => {
+    const { c, api } = mitChips();
+    const fertig = pingLaeuft(c, api);
+
+    c.onQuickReply('Was kannst du?');
+    c.onQuickReply('Was kannst du?');                       // Doppelklick: hebt nicht gleich wieder auf
+    expect(c.vorgemerkterChip()).toBe('Was kannst du?');
+
+    fertig();
+    await vi.waitFor(() => expect(api.stream).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+    await new Promise((f) => setTimeout(f, 30));
+    expect(api.stream.mock.calls.map((a) => a[1])).toEqual(['Was kannst du?']);
+  });
+
+  it('F0-Review 4: ein zweiter Klick auf den vorgemerkten Chip hebt die Vormerkung auf (Umschalter)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const { c, api } = mitChips();
+      const fertig = pingLaeuft(c, api);
+      c.onQuickReply('Was kannst du?');
+      expect(c.chipMeldung()).toBe(`Was kannst du?: ${DE['chips.vorgemerkt']}`);  // angesagt (Live-Region der Shell)
+
+      vi.setSystemTime(Date.now() + 2_000);                  // kein Doppelklick mehr
+      c.onQuickReply('Was kannst du?');
+      expect(c.vorgemerkterChip()).toBeNull();
+      expect(c.chipMeldung()).toBe(DE['chips.verworfen']);
+      expect((c as any)._wartendeAuftraege).toHaveLength(0);  // kein toter Eintrag hält die Reihe auf
+
+      fertig();
+      await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+      await new Promise((f) => setTimeout(f, 30));
+      expect(api.stream).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('F0-Review 4: angesagt wird auch, wenn der vorgemerkte Chip abgeht', async () => {
+    const { c, api } = mitChips();
+    const fertig = pingLaeuft(c, api);
+    c.onQuickReply('Was kannst du?');
+
+    fertig();
+    await vi.waitFor(() => expect(api.stream).toHaveBeenCalledTimes(1));
+
+    expect(c.chipMeldung()).toBe(DE['chips.gesendet']);
+  });
+
+  it('ein Neustart vergisst den vorgemerkten Chip — er gehörte zum alten Gespräch (FS-2)', async () => {
+    const { c, api } = mitChips();
+    c.sessionId = 'alt';
+    pingLaeuft(c, api);
+    c.onQuickReply('Was kannst du?');
+
+    c.restart();                                  // neue Sitzung, das Laden ist frei
+    await vi.waitFor(() => expect(c.vorgemerkterChip()).toBeNull());
+    await new Promise((f) => setTimeout(f, 30));
+
+    expect(api.stream).not.toHaveBeenCalled();
+    expect(c.chipMeldung()).toBe(DE['chips.verworfen']);   // F0-Review 4: nicht still
+  });
+
+  it('F0-Review 3: nach einem Gesprächswechsel gilt ein neuer Chip-Klick dem neuen Gespräch', async () => {
+    // Der Eintrag trug die Kennung des ersten Klicks; ein Klick im neuen Gespräch ersetzte nur den
+    // Wert — beim Einlösen verfiel er als „altes Gespräch“.
+    const NEU = 'bb-7c9e6679-7425-40de-944b-e07fc1f90ae7';
+    const { c, api } = mitChips();
+    c.sessionId = 'bb-11111111-1111-4111-8111-111111111111';
+    pingLaeuft(c, api);                                     // der Ping des alten Gesprächs: kommt nie
+    c.onQuickReply('Alter Chip');
+
+    let verlaufDa: () => void = () => undefined;
+    api.loadHistory.mockImplementationOnce(() => new Promise<never[]>((f) => { verlaufDa = () => f([]); }));
+    const gewechselt = (c as any)._lifecycle.wechseln(NEU);  // wie „Fortsetzen“ / `vorgangFortsetzen`
+    expect(c.sessionId).toBe(NEU);
+    expect(c.vorgemerkterChip()).toBeNull();                // der alte Chip steht nicht mehr als gedrückt da
+
+    // Zweites F0-Review 3: der Verlauf, der gerade lädt, ist per Definition ungesehen. Ein Klick
+    // davor bleibt wirkungslos, die Chips sind gesperrt.
+    c.onQuickReply('Zu früh');
+    expect(c.vorgemerkterChip()).toBeNull();
+    expect(c.chipsGesperrt()).toBe(true);
+
+    verlaufDa();
+    await gewechselt;
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+    expect(api.stream).not.toHaveBeenCalled();
+
+    let pingDa: () => void = () => undefined;               // der Kontext-Gruß im NEUEN Gespräch
+    api.post.mockImplementationOnce(() => new Promise<ChatResponse>((f) => { pingDa = () => f(LEER); }));
+    (c as any)._contextGreeting.resetForNewPage();
+    void (c as any)._contextGreeting.sendContextPing();
+    c.onQuickReply('Neuer Chip');
+    expect(c.vorgemerkterChip()).toBe('Neuer Chip');
+    pingDa();
+    await vi.waitFor(() => expect(api.stream).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+    await new Promise((f) => setTimeout(f, 30));
+
+    expect(api.stream.mock.calls.map((a) => [a[0], a[1]])).toEqual([[NEU, 'Neuer Chip']]);
+  });
+
+  it('der Anmelde-Chip wartet nicht: das Anmeldefenster braucht den Klick selbst (FS-2)', () => {
+    const { c } = mitChips();
+    const anmelden = vi.spyOn(c as any, '_signInAndRefresh').mockImplementation(() => undefined);
+    c.isLoading.set(true);
+
+    c.onQuickReply('__auth__');
+
+    expect(anmelden).toHaveBeenCalledTimes(1);
+    expect(c.vorgemerkterChip()).toBeNull();
   });
 
   it('ein leerer Auftrag löst keinen Zug aus', async () => {

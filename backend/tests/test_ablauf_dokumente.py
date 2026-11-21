@@ -198,7 +198,13 @@ def test_die_liste_fasst_jeden_ablauf_zusammen(cfg) -> None:
     assert zeigen == {"key": "06-ablaeufe/zeigen", "id": "zeigen",
                       "titel": {"de": "Zeigen", "en": "Show"}, "aktiv": True,
                       "ausloeser": ["knopf", "text"], "module": ["ui_entscheidung"],
-                      "befunde": 0, "lesbar": True, "direkt": False}
+                      "befunde": 0, "lesbar": True, "direkt": False, "tour_chip": False,
+                      # Paket F (Plan 2026-11-20): wodurch er startet und was er verwendet
+                      "wendungen": 1, "wendung_beispiel": "zeig", "seiten_muster": 0,
+                      "start_module": [], "tour_stand": "", "werkzeuge": [],
+                      "ui_module": ["ui_entscheidung"], "flows": [], "flow_schreibt": False}
+    # ein unlesbares Dokument trägt die Vorgaben — die Liste bleibt in einer Form
+    assert liste[1]["wendungen"] == 0 and liste[1]["flows"] == [] and liste[1]["tour_stand"] == ""
     assert liste[0]["befunde"] >= 1 and liste[0]["lesbar"] is True
     assert liste[1]["lesbar"] is False and liste[1]["befunde"] == 0
 
@@ -229,6 +235,95 @@ def test_r2a_die_liste_nennt_den_direktstart(cfg) -> None:
     r = client.get("/api/config/ablaeufe", headers=_AUTH)
     (zeile,) = [a for a in r.json()["ablaeufe"] if a["id"] == "direkt"]
     assert zeile["direkt"] is True and zeile["ausloeser"] == ["agent"]
+
+
+def test_paket_a_die_liste_nennt_den_tour_chip(cfg) -> None:
+    """Paket A (FS-3, Plan 2026-11-20): ob ein Ablauf den Tour-Chip trägt (aktiv ersetzt er die
+    eingebaute Web-Tour), steht in der Liste — sonst sah man es erst im Dokument."""
+    client, seed = cfg
+    seed("06-ablaeufe/fuehrung", ablauf(
+        "fuehrung", tour_chip=True, ausloeser=[{"art": "knopf"}],
+        schritte=[{"id": "ende", "typ": "ende", "text": {"de": "Fertig."}}]))
+    r = client.get("/api/config/ablaeufe", headers=_AUTH)
+    (zeile,) = [a for a in r.json()["ablaeufe"] if a["id"] == "fuehrung"]
+    assert zeile["tour_chip"] is True
+
+
+def test_paket_f_die_liste_sagt_welche_fuehrung_gilt(cfg) -> None:
+    """Paket F (Plan 2026-11-20): der aktive, über den Chip startbare Ablauf ersetzt die
+    eingebaute Tour (``ausloeser.ersetzt_tour``), ein zweiter mit Tour-Chip steht dahinter; sind
+    alle aus, gilt die Tour — das steht in der Liste, nicht erst im Dokument."""
+    client, seed = cfg
+    seed("01-base/website-tour", {"website_tour": {"enabled": True}})
+    schritte = [{"id": "ende", "typ": "ende", "text": {"de": "Fertig."}}]
+    seed("06-ablaeufe/fuehrung", ablauf("fuehrung", aktiv=True, tour_chip=True,
+                                        ausloeser=[{"art": "knopf"}], schritte=schritte))
+    seed("06-ablaeufe/spaeter", ablauf("spaeter", aktiv=True, tour_chip=True,
+                                       ausloeser=[{"art": "knopf"}], schritte=schritte))
+    r = client.get("/api/config/ablaeufe", headers=_AUTH)
+    stand = {a["id"]: a["tour_stand"] for a in r.json()["ablaeufe"]}
+    assert stand == {"fuehrung": "ersetzt", "spaeter": "anderer"}
+    version = _lesen(client, "06-ablaeufe/fuehrung")["version"]
+    aus = ablauf("fuehrung", tour_chip=True, ausloeser=[{"art": "knopf"}], schritte=schritte)
+    assert _speichern(client, "06-ablaeufe/fuehrung", aus, version).status_code == 200
+    r = client.get("/api/config/ablaeufe", headers=_AUTH)
+    stand = {a["id"]: a["tour_stand"] for a in r.json()["ablaeufe"]}
+    # der nächste rückt nach; der ausgeschaltete steht nicht mehr als „ein anderer geht vor“ da
+    # (Review F/G, F8)
+    assert stand == {"fuehrung": "aus", "spaeter": "ersetzt"}
+    version = _lesen(client, "06-ablaeufe/spaeter")["version"]
+    aus = ablauf("spaeter", tour_chip=True, ausloeser=[{"art": "knopf"}], schritte=schritte)
+    assert _speichern(client, "06-ablaeufe/spaeter", aus, version).status_code == 200
+    r = client.get("/api/config/ablaeufe", headers=_AUTH)
+    stand = {a["id"]: a["tour_stand"] for a in r.json()["ablaeufe"]}
+    assert stand == {"fuehrung": "eingebaut", "spaeter": "eingebaut"}  # beide aus: die Tour gilt
+
+
+def test_review_fg_die_liste_kennt_anmeldung_und_ausgeschaltete_tour(cfg) -> None:
+    """Review F/G: F6 — eine Führung mit ``voraussetzungen: [anmeldung]`` ersetzt die Tour nur für
+    Angemeldete (vorher „nicht startbar“, während „Prüfen“ „ersetzt“ sagte); F8 — der zweite
+    Ablauf steht dahinter, auch wenn der erste ohne Anmeldung nicht startet; F7 — ohne
+    eingeschaltete Web-Tour (hier: gar nicht eingerichtet) ist keine Führung aktiv."""
+    client, seed = cfg
+    schritte = [{"id": "ende", "typ": "ende", "text": {"de": "Fertig."}}]
+    seed("06-ablaeufe/fuehrung", ablauf("fuehrung", aktiv=True, tour_chip=True,
+                                        voraussetzungen=["anmeldung"],
+                                        ausloeser=[{"art": "knopf"}], schritte=schritte))
+    seed("06-ablaeufe/spaeter", ablauf("spaeter", aktiv=True, tour_chip=True,
+                                       ausloeser=[{"art": "knopf"}], schritte=schritte))
+    seed("06-ablaeufe/ohne", ablauf("ohne", tour_chip=True, ausloeser=[{"art": "knopf"}],
+                                    schritte=schritte))
+    r = client.get("/api/config/ablaeufe", headers=_AUTH)
+    stand = {a["id"]: a["tour_stand"] for a in r.json()["ablaeufe"]}
+    assert stand == {"fuehrung": "nur_angemeldet", "spaeter": "anderer", "ohne": "aus"}
+    for kennung in ("fuehrung", "spaeter"):
+        gelesen = _lesen(client, f"06-ablaeufe/{kennung}")
+        assert _speichern(client, f"06-ablaeufe/{kennung}", {**gelesen["data"], "aktiv": False},
+                          gelesen["version"]).status_code == 200
+    r = client.get("/api/config/ablaeufe", headers=_AUTH)
+    assert {a["tour_stand"] for a in r.json()["ablaeufe"]} == {"keine"}
+
+
+def test_paket_f_die_liste_nennt_was_der_ablauf_verwendet(cfg, monkeypatch) -> None:
+    """Paket F/G: Werkzeuge, UI-Module und Flows je einmal; „schreibt“ auch für einen Flow, den
+    das Studio so kennzeichnet (``client.schreibende_flows``)."""
+    from boerdi.services.auftraege import client as auftraege
+
+    client, seed = cfg
+    monkeypatch.setattr(auftraege, "load_schreibende_flows", lambda: frozenset({"wlo/sammlung"}))
+    seed("06-ablaeufe/nutzt", ablauf(
+        "nutzt", ausloeser=[{"art": "seite", "muster": ["/home/", "/fach/*"]},
+                            {"art": "modul", "modul": "ui_upload"}],
+        schritte=[{"id": "suchen", "typ": "werkzeug", "werkzeug": "search_wlo_all",
+                   "schreibt": "treffer"},
+                  {"id": "job", "typ": "auftrag", "flow": "wlo/sammlung", "schreibt": "t"},
+                  {"id": "ende", "typ": "ende", "text": {"de": "Fertig."}}]))
+    r = client.get("/api/config/ablaeufe", headers=_AUTH)
+    (zeile,) = [a for a in r.json()["ablaeufe"] if a["id"] == "nutzt"]
+    assert zeile["werkzeuge"] == ["search_wlo_all"] and zeile["flows"] == ["wlo/sammlung"]
+    assert zeile["flow_schreibt"] is True
+    assert zeile["seiten_muster"] == 2 and zeile["start_module"] == ["ui_upload"]
+    assert zeile["module"] == ["ui_upload"]                  # Querverweise am Modul wie bisher
 
 
 def test_die_liste_braucht_den_studio_schluessel(cfg) -> None:

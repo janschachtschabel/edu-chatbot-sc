@@ -53,6 +53,23 @@ Dienst-Block der Anlage ein — der Server prüfte dann die Rechte des
 Dienstkontos, nicht die der Person, der die Vorschau galt. Der Merkposten trägt
 deshalb das Kennzeichen seines Aufrufers (:func:`_gehoert_dem_aufrufer`).
 
+**Und seit S1 (Plan 2026-11-20): WELCHE Vorschau gemeint ist.** Der Bestätigungs-Chip ist eine
+Direkt-Aktion mit der Kennung der Abnahme, zu der er gezeigt wurde (``domain/abnahme_chip``). Per
+Chip wird nur eingelöst, wenn sie zur offenen Abnahme passt — geprüft an beiden Stellen, die über
+die Zustimmung urteilen (:func:`discard_stale_approval`, :func:`redeem_write_approval`). Ein Chip
+einer älteren Vorschau schreibt nichts: ein fester Satz, darunter die Vorschau, die jetzt gilt,
+mit ihrem Chip (:func:`_zustimmung_unklar`) — aber nur über ihrer GANZEN Vorschau (S1-Review,
+Befund 1). Die GETIPPTE Zustimmung bleibt der bewusste Tastaturweg mit den Regeln von oben; sie
+trägt keine Kennung und gilt der Abnahme, die offen ist — in aller Regel die Vorschau der direkt
+vorigen sichtbaren Antwort (jeder Zug ohne Zustimmung verwirft sie). Die Ausnahme: nach einem
+Ja-Urteil bleibt die Abnahme stehen, auch wenn der Zug VOR dem Einlösen endet (Drosselung, eine
+Tour, die die Nachricht selbst beantwortet). Dann liegt eine sichtbare Antwort dazwischen, und
+das nächste getippte Ja löst ein — bewusst so gelassen (die Person hat zugestimmt und tippt es
+noch einmal); Frist zehn Minuten. Text, den ein Klick auf eine Schnellantwort
+gesendet hat, stimmt NIE zu (S1-Review, Befund 5: :func:`text_per_chip`) — ebenso wenig Text der
+Gastseite, ein Zug mit Tour- oder Seiten-Signal und der Text einer eben gezeigten Schnellantwort
+ohne Merkmal (Abschluss-Review, B-1/B-4/B-5: :func:`nicht_getippt` ist die eine Stelle dafür).
+
 Tests patchen die drei Aussenkanten (MCP, Sitzung, Nachricht) auf DIESEM Modul.
 """
 
@@ -61,6 +78,7 @@ from __future__ import annotations
 import logging
 import re
 import time
+import unicodedata
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -72,6 +90,7 @@ from boerdi.api.schemas import (
     PreparedWriteOut,
 )
 from boerdi.api.schemas_ui import UiInfo
+from boerdi.domain import abnahme_chip
 from boerdi.domain.host_capabilities import erlaubt
 from boerdi.domain.inline_documents import als_inhaltsrahmen
 from boerdi.domain.prepared_write import (
@@ -80,9 +99,15 @@ from boerdi.domain.prepared_write import (
     fuer_den_verlauf,
     single_prepared_write,
 )
-from boerdi.domain.write_anzeige import VORSCHAU_KOPIE, merke_vorschau, preview_for_display
+from boerdi.domain.write_anzeige import (
+    VORSCHAU_KOPIE,
+    merke_vorschau,
+    preview_for_display,
+    vorschau_gekuerzt,
+)
 from boerdi.domain.write_confirm import (
     CONFIRM_TOKEN_FIELD,
+    NUR_IM_ABLAUF,
     TOKEN_TTL_SECONDS,
     confirmed_args,
     extract_confirm_token,
@@ -90,9 +115,15 @@ from boerdi.domain.write_confirm import (
     redact_confirm_token,
     remember_pending,
 )
-from boerdi.i18n import Locale, bot_text, resolve_locale
+from boerdi.domain.zustimmung import is_affirmation
+from boerdi.i18n import SUPPORTED, Locale, bot_text, resolve_locale
 from boerdi.obs.log_inhalt import inhalt, kennung
-from boerdi.services import abnahme_hinweis, plan_fortsetzen, zustimmung_pruefen
+from boerdi.services import (
+    abnahme_hinweis,
+    plan_fortsetzen,
+    schnellantwort_merker,
+    zustimmung_pruefen,
+)
 from boerdi.services.agent_tools import verborgene_werkzeuge
 from boerdi.services.db_sessions import save_message, update_session
 from boerdi.services.fehlertext import ausgelastet_text
@@ -112,6 +143,156 @@ logger = logging.getLogger(__name__)
 # Das Muster hat ihn nur nicht ausgewählt, weil ein „ja" für sich genommen
 # nichts über den Bestand aussagt.
 _PATTERN_ID = "M18"
+
+#: S1: dieser Zug war ein Bestätigungs-Chip, dessen Kennung NICHT zur offenen Abnahme passt —
+#: neben ``zustimmung_pruefen.UNKLAR_MERKER`` gesetzt (die Abnahme bleibt, nichts wird eingelöst,
+#: die Vorschau erscheint erneut). Oberste Ebene von ``session_state``: lebt nur diesen Zug.
+CHIP_VERALTET = "_abnahme_chip_veraltet"
+#: S1-Review (Befund 3): Kennung und Zeitpunkt der zuletzt VERBRAUCHTEN Abnahme, in ``entities``
+#: (überdauert den Zug; ein ``_``-Schlüssel geht in keinen Prompt). Weder Schlüssel noch Angaben.
+#: Kommt derselbe Klick noch einmal an, sagt der Zug „schon verarbeitet“ statt „nichts
+#: ausgeführt“ (:func:`schon_verarbeitet`).
+ZULETZT = "_abnahme_zuletzt"
+#: S1-Review (Befund 5): ``environment.eingabe`` eines Zugs, den ein Klick auf eine Schnellantwort
+#: gesendet hat (:func:`text_per_chip`).
+EINGABE_CHIP = "chip"
+#: S1-Review (Befund 6): diesem Zug lag eine Modul-Antwort bei — auch eine, die ``setup`` verwarf
+#: (``services/ui_antwort`` nimmt sie dann von der Anfrage). Oberste Ebene von ``session_state``:
+#: lebt nur diesen Zug. Gesetzt in :func:`discard_stale_approval`, gelesen in :func:`chip_kennung`.
+MIT_MODUL_ANTWORT = "_zug_mit_modul_antwort"
+#: Was ein Chip-Zug als Nachricht trägt: die Beschriftung des Chips, in jeder Sprache (ein
+#: Sprachwechsel übersetzt den Verlauf nicht nach — der alte Chip trägt die andere).
+#: In Normalform NFKC verglichen (Abschluss-Review, Befund B-3): ein zerlegter Umlaut in
+#: „ausführen“ macht aus dem richtigen Knopf keinen fremden Text.
+_BESCHRIFTUNGEN = frozenset(
+    unicodedata.normalize("NFKC", bot_text(lang, "action.write.confirmChip"))
+    for lang in SUPPORTED)
+#: Länger ist keine Beschriftung — eine beliebig lange Nachricht wird gar nicht erst normalisiert.
+_BESCHRIFTUNG_ZEICHEN = 4 * max(len(b) for b in _BESCHRIFTUNGEN)
+
+
+def chip_kennung(req: ChatRequest, session_state: dict | None = None) -> str | None:
+    """Die Kennung, die dieser Zug als Bestätigungs-Chip mitbringt — ``None``, wenn er keiner ist.
+
+    Die EINE Stelle, die sagt, was ein Chip-Zug ist (``setup``, Einlösen, Vorlauf): die Aktion
+    ``domain/abnahme_chip.AKTION`` UND als Nachricht GENAU die Beschriftung des Chips. Der Zug
+    endet im Vorlauf vor der Sicherheitsprüfung der Nachricht, wie das getippte Ja; mit
+    beliebigem Text stünde der ungeprüft im Verlauf, den die KI später liest. Mit anderem Text
+    ist es deshalb kein Chip: der Zug läuft wie jede unbekannte Aktion als gewöhnliche Nachricht
+    weiter, und eine offene Abnahme fällt wie nach jedem Knopf.
+
+    S1-Review (Befund 2): bis dahin genügte „eine glatte Zustimmung“ — und ``is_affirmation``
+    warf jedes Zeichen außerhalb von ``a``–``z`` weg: „ok“ mit 3000 kyrillischen Zeichen dahinter
+    war ein Chip-Zug. Befund 6: neben einer Modul-Antwort ist es nie einer — an allen drei
+    Stellen gleich (``setup`` überging ihn dort schon, der Vorlauf nicht). Eine verworfene
+    Modul-Antwort steht nach ``setup`` nicht mehr an der Anfrage; dafür der Merker im
+    ``session_state`` des Zugs (:data:`MIT_MODUL_ANTWORT`).
+
+    Bestätigungs-Review (Befund 7): mit ``from_host`` ist es ebenfalls nie einer — das Widget
+    sendet einen Chip-Klick nie als Auftrag der Seite. Der Zug zählt dann wie jede andere
+    Direkt-Aktion: die offene Abnahme fällt. Das wehrt eine falsch benutzte Einbindungs-API ab,
+    es ist keine Sicherheitsgrenze (ein Skript im selben Dokument kann den Knopf klicken).
+    Folgerunde (Befund 6): ebenso mit Tour-Signal oder Seiten-Ereignis
+    (:func:`nicht_von_der_person`) — ein Klick auf den Knopf trägt keines von beiden."""
+    mit_modul = req.ui_antwort is not None or bool((session_state or {}).get(MIT_MODUL_ANTWORT))
+    if (mit_modul or nicht_von_der_person(req) or len(req.message) > _BESCHRIFTUNG_ZEICHEN
+            or unicodedata.normalize("NFKC", req.message) not in _BESCHRIFTUNGEN):
+        return None
+    return abnahme_chip.kennung(req.action, req.action_params)
+
+
+def text_per_chip(req: ChatRequest) -> bool:
+    """Hat ein Klick auf eine Schnellantwort diesen Zug gesendet (``environment.eingabe``)?
+
+    S1-Review (Befund 5, Entscheid): Text, der per Klick gesendet wurde, ist NIE eine Zustimmung
+    zu einer offenen Abnahme. Bis dahin ging ein Text-Chip einer älteren Blase („Ja, bitte“,
+    „Okay“ — auch einer, den das Modell selbst vorschlug) als gewöhnlicher Text und löste ein,
+    was gerade offen war. Bestätigen können nur der gebundene Chip unter der Vorschau
+    (:func:`chip_kennung` — die Aufrufer fragen ihn zuerst) und getippter Text.
+
+    Das Merkmal setzt das Widget; es nimmt nur etwas weg und ist deshalb kein Recht. Gelesen ohne
+    Rand und ohne Groß/Klein (Abschluss-Review, Befund B-4). Ein Client, der es weglässt, wird an
+    den zuletzt gezeigten Schnellantworten erkannt (:func:`nicht_getippt`)."""
+    return (req.environment.eingabe or "").strip().lower() == EINGABE_CHIP
+
+
+def nicht_von_der_person(req: ChatRequest) -> bool:
+    """Sagt der Zug selbst, dass ihn nicht eine Bedienung der Person ausgelöst hat — er kommt von
+    der Gastseite (``from_host``) oder trägt ein Tour-Signal oder Seiten-Ereignis?
+
+    Für die Knöpfe, die etwas freigeben (Folgerunde zum Bestätigungs-Review, Befund 6 und
+    Beobachtung a): mit so einem Merkmal ist eine Direkt-Aktion nie der Klick auf den
+    Bestätigungs-Chip (:func:`chip_kennung`) und nie „Freigeben“ an der Box eines Auftrags
+    (``ablauf/auftrag_freigabe_zug.freigeben``). ``environment.eingabe`` gehört nicht dazu — das
+    trägt ein Klick gerade. Wie überall: es nimmt nur etwas weg und ist keine Sicherheitsgrenze."""
+    umgebung = req.environment
+    return (req.from_host
+            or bool((umgebung.tour_action or "").strip())
+            or bool((umgebung.page_event or "").strip()))
+
+
+def _mit_merkmal(req: ChatRequest) -> bool:
+    """Sagt der Zug SELBST, dass seine Nachricht nicht getippt ist — per Klick auf eine
+    Schnellantwort gesendet, von der Gastseite, mit Tour-Signal oder Seiten-Ereignis? Die drei
+    ersten Gründe von :func:`nicht_getippt`, ohne den Vergleich mit den gezeigten Schnellantworten
+    (Bestätigungs-Review, Befund 2: der ist ein Indiz, kein Merkmal)."""
+    return text_per_chip(req) or nicht_von_der_person(req)
+
+
+def nicht_getippt(req: ChatRequest, entities: object) -> bool:
+    """Kam die Nachricht dieses Zugs NICHT als getippter (oder gesprochener) Text der Person?
+
+    Die EINE Stelle für diese Frage — ``setup`` (:func:`discard_stale_approval`) urteilt dann
+    NEIN ohne Modell, das Einlösen (:func:`redeem_write_approval`) prüft es selbst noch einmal.
+    Einer offenen Abnahme stimmt solcher Text NIE zu; bestätigen können nur der gebundene Chip
+    unter der Vorschau (:func:`chip_kennung` — die Aufrufer fragen ihn zuerst) und getippter Text.
+
+    - per Klick auf eine Schnellantwort gesendet (:func:`text_per_chip`, S1-Review Befund 5);
+    - **von der Gastseite** (``from_host``: ``startTask``, ein Hinweis der Seite mit sofortigem
+      Auslöser) — Abschluss-Review, Befund B-1 (MAJOR): bis dahin zählte ihr Text wie getippt,
+      und ein ``startTask('ok')`` bestätigte die Vorschau anstelle der Person;
+    - **mit Tour-Signal oder Seiten-Ereignis** (``environment.tour_action`` / ``page_event``:
+      der Tour-Chip „Web-Tour starten“, Tick und Ping) — Befund B-5: solche Züge sind eine
+      Bedienung der Tour oder kommen vom Widget selbst;
+    - **genau der Text einer Schnellantwort der letzten Antworten**, auch ohne Merkmal — Befund
+      B-4: ein älteres Widget-Bündel und fremde Clients senden es nicht
+      (``services/schnellantwort_merker``). Wer genau diesen Text tippt, zählt mit — bewusst:
+      eingelöst wird damit nie. Ist er eine glatte Zustimmung und der Abdruck der EINZIGE Grund,
+      fällt die Vorschau aber nicht still — sie erscheint erneut mit der Bitte um den Knopf
+      (Bestätigungs-Review, Befund 2: :func:`discard_stale_approval`).
+
+    Alle vier nehmen nur etwas weg: kein Recht hängt an ihnen."""
+    return _mit_merkmal(req) or schnellantwort_merker.war_schnellantwort(entities, req.message)
+
+
+def schon_verarbeitet(req: ChatRequest, session_state: dict) -> bool:
+    """Trägt dieser Chip-Zug die Kennung der zuletzt verbrauchten Abnahme — innerhalb ihrer Frist?
+
+    S1-Review (Befund 3): das Widget sendet einen Zug noch einmal, wenn die Verbindung abbricht,
+    bevor der Server ihn angenommen hat (``frontend … shell/send-message.ts``, POST-Rückfall).
+    Hat die erste Übertragung doch eingelöst, träfe die zweite keine offene Abnahme mehr — und
+    der Satz „mit diesem Klick wurde nichts ausgeführt“ wäre falsch.
+
+    Mit dem Zustand des Zugs (Abschluss-Review H, Befund A-4): was ein Chip-Zug ist, sagt
+    :func:`chip_kennung` an jeder Stelle gleich — neben einer Modul-Antwort nie."""
+    zuletzt = (session_state.get("entities") or {}).get(ZULETZT)
+    um = zuletzt.get("at") if isinstance(zuletzt, dict) else None
+    return (isinstance(um, int | float) and time.time() - um <= TOKEN_TTL_SECONDS
+            and abnahme_chip.passt(chip_kennung(req, session_state), zuletzt))
+
+
+def bestaetigungs_chip(lang: Locale | str, abnahme: object) -> list[str]:
+    """Der Chip „Ja, so ausführen“ zur offenen ``abnahme`` — als Liste, leer ohne Abnahme.
+
+    S1: eine Direkt-Aktion mit der Kennung genau dieser Abnahme, nie gewöhnlicher Text. Eine
+    Abnahme von vor S1 (ohne Kennung) bekommt sie hier — der Aufrufer zeigt die Vorschau erneut
+    und schreibt die Sitzung danach fest (:func:`_persist`)."""
+    if not isinstance(abnahme, dict):
+        return []
+    if not abnahme.get(abnahme_chip.FELD):
+        abnahme[abnahme_chip.FELD] = abnahme_chip.neue_kennung()
+    chip = abnahme_chip.knopf(bot_text(lang, "action.write.confirmChip"), abnahme)
+    return [chip] if chip else []
 
 
 def _gehoert_dem_aufrufer(pending: object) -> bool:
@@ -177,9 +358,28 @@ async def discard_stale_approval(
     Fehler und ein ungespeicherter Gruß enden stumm (``api/chat``,
     ``graph/nodes/context_greeting``). Bleibt er stumm, schreibt niemand, und
     die Antwort der Person trifft den Vorgang an — längstens bis zur Frist.
+
+    **Der Bestätigungs-Chip urteilt ohne Modell** (S1): er ist die einzige Direkt-Aktion, die
+    zustimmen kann — und nur der Abnahme, deren Kennung er trägt. Passt sie nicht (der Chip
+    einer älteren Vorschau, ohne Kennung, mit fremder), wird nichts eingelöst; die Abnahme der
+    Person bleibt wie bei „unklar“ nur im Speicher, und der Vorlauf zeigt sie erneut mit ihrem
+    eigenen Chip (:data:`CHIP_VERALTET`).
+
+    **Getippter Text, der genau einer eben gezeigten Schnellantwort gleicht** (Bestätigungs-Review,
+    Befund 2): ohne Merkmal ist er vom Klick darauf nicht zu unterscheiden — er löst nie ein.
+    Stimmt er glatt zu, fällt die Abnahme aber nicht: der Vorlauf zeigt die Vorschau erneut und
+    bittet um den Knopf (Urteil ``NUR_KNOPF``, wie am Werkzeug nur im Ablauf). Mit einem Merkmal
+    (Chip-Klick, Gastseite, Tour- oder Seiten-Signal) bleibt es bei NEIN.
     """
     entities = session_state.setdefault("entities", {})
     pending = entities.get("_pending_write")
+    # Eine Modul-Antwort (U1-d1) zählt wie eine Direkt-Aktion als NEIN — sonst würde eine gewählte
+    # Option „Ja“ zur Zustimmung. Auch eine verworfene (Review U1-d1, Befund 2: zweites Fenster,
+    # alte Frage): ``setup`` setzt sie vorher auf ``None`` und meldet sie als ``modul_antwort``.
+    ohne_modul = not modul_antwort and req.ui_antwort is None
+    if not ohne_modul:
+        # S1-Review (Befund 6): auch ohne offenen Vorgang — der Vorlauf fragt :func:`chip_kennung`
+        session_state[MIT_MODUL_ANTWORT] = True
     if not pending:
         return False
     if hintergrund:
@@ -191,32 +391,65 @@ async def discard_stale_approval(
     fremd = not _gehoert_dem_aufrufer(pending) and not _anmeldung_unpruefbar(pending)
     # Paket 10, A-6: Liste, Veto, dann das Modell — einmal je Zug; Vorlauf und
     # Werkzeug-Schleife lesen das Urteil (``zustimmung_pruefen.zugestimmt``).
-    # Eine Modul-Antwort (U1-d1) zählt wie eine Direkt-Aktion als NEIN — sonst würde eine gewählte
-    # Option „Ja“ zur Zustimmung. Auch eine verworfene (Review U1-d1, Befund 2: zweites Fenster,
-    # alte Frage): ``setup`` setzt sie vorher auf ``None`` und meldet sie als ``modul_antwort``.
-    nein = bool(req.action) or modul_antwort or req.ui_antwort is not None
-    urteil = zustimmung_pruefen.NEIN if nein else await zustimmung_pruefen.urteil(
-        req.message, str(pending.get("tool") or "") if isinstance(pending, dict) else "")
+    # S1: der Chip — nur ohne Modul-Antwort im selben Zug (die zählt weiter als NEIN)
+    chip = chip_kennung(req, session_state)
+    if chip is not None:
+        # Allein die Kennung zählt, nie die Beschriftung — und kein Modell.
+        urteil = (zustimmung_pruefen.JA if abnahme_chip.passt(chip, pending)
+                  else zustimmung_pruefen.NEIN)
+    elif req.action or not ohne_modul or _mit_merkmal(req):
+        # S1-Review (Befund 5): auch Text, den ein Klick auf eine Schnellantwort gesendet hat —
+        # kein Modell urteilt darüber. Abschluss-Review (B-1, B-5): ebenso Text der Gastseite
+        # und ein Zug mit Tour- oder Seiten-Signal
+        urteil = zustimmung_pruefen.NEIN
+    elif schnellantwort_merker.war_schnellantwort(entities, req.message):
+        # Abschluss-Review (B-4): genau der Text einer gezeigten Schnellantwort, ohne Merkmal —
+        # nie ein Ja, kein Modell. Bestätigungs-Review (Befund 2): das trifft auch Text, den die
+        # Person wirklich getippt hat (ein „Ja“, wenn eine Antwort davor den Chip „Ja“ zeigte).
+        # Bis hier fiel die Vorschau dann still, und jede neue traf dasselbe „Ja“ wieder. Stimmt
+        # der Text glatt zu, bleibt die Abnahme: die Vorschau erscheint erneut, mit der Bitte um
+        # den Knopf (derselbe Weg wie am Werkzeug nur im Ablauf). Geschrieben wird nichts.
+        # Die Abnahme überdauert damit diesen Zug. Dass ihre Abdrücke dabei nicht wegaltern, hält
+        # ``schnellantwort_merker`` fest: die Menge hängt an der Abnahme und wächst nur
+        # (Folgerunde, Befund 1 — das Auffrischen des einen Treffers genügte nicht).
+        urteil = (zustimmung_pruefen.NUR_KNOPF if is_affirmation(req.message)
+                  else zustimmung_pruefen.NEIN)
+    else:
+        urteil = await zustimmung_pruefen.urteil(
+            req.message, str(pending.get("tool") or "") if isinstance(pending, dict) else "")
     zustimmung = urteil == zustimmung_pruefen.JA
     session_state[zustimmung_pruefen.MERKER] = zustimmung
     if not fremd and zustimmung:
         return False
-    if not fremd and urteil == zustimmung_pruefen.UNKLAR:
+    veraltet = chip is not None and not zustimmung
+    if veraltet and not fremd:
+        session_state[CHIP_VERALTET] = True
+    # H-Review (Plan 2026-11-20, Befund 5): ein getipptes Ja zu einem Werkzeug nur im Ablauf —
+    # nichts wird eingelöst, die Vorschau erscheint erneut mit dem Satz „bitte den Knopf“
+    nur_knopf = urteil == zustimmung_pruefen.NUR_KNOPF
+    if nur_knopf and not fremd:
+        session_state[zustimmung_pruefen.NUR_KNOPF_MERKER] = True
+    if not fremd and (urteil == zustimmung_pruefen.UNKLAR or veraltet or nur_knopf):
         # Paket 19, M-2: kein Urteil ist keine Absage. Der Vorgang bleibt — aber nur im
         # Speicher (Review 19-5, 1): endet der Zug vor dem Vorlauf (Tour, Drosselung), löste
         # sonst ein späteres „ok“ zu etwas anderem den alten Vorgang ein (Audit 2026-09-29).
         # In die Datenbank zurück schreibt ihn erst :func:`_zustimmung_unklar`, wenn die
         # Vorschau samt Chip wirklich gezeigt wird. Eingelöst wird so nie — ``MERKER``
         # steht auf ``False``.
+        # S1: ebenso der Chip einer anderen Vorschau — er hat über DIESE nicht geurteilt.
         session_state[zustimmung_pruefen.UNKLAR_MERKER] = True
-        logger.info("offener Vorgang für %s ruht — Zustimmung unklar",
-                    pending.get("tool") if isinstance(pending, dict) else "?")
+        logger.info("offener Vorgang für %s ruht — %s",
+                    pending.get("tool") if isinstance(pending, dict) else "?",
+                    "Bestätigungs-Chip einer anderen Vorschau" if veraltet
+                    else "nur der Knopf unter der Vorschau bestätigt" if nur_knopf
+                    else "Zustimmung unklar")
         await update_session(session, req.session_id, entities={
             k: v for k, v in entities.items() if k != "_pending_write"})
         return False
-    if fremd and zustimmung:
+    if fremd and (zustimmung or nur_knopf):
         # Paket 10 (Kurzaudit S-1/S-3/S-4): die Person meint diese Vorschau, hat
         # aber nicht die Anmeldung, unter der sie entstand — der Vorlauf sagt es ihr.
+        # (H-Review: auch nach einem getippten Ja zu einem Werkzeug nur im Ablauf.)
         session_state[abnahme_hinweis.MERKER] = True
     entities.pop("_pending_write", None)
     logger.info(
@@ -279,19 +512,42 @@ async def redeem_write_approval(
     Vorschau und dem Bestätigungs-Chip — ohne Aufruf, der Vorgang bleibt für den
     Folgezug. Erst nach den Prüfungen unten: ein Vorgang, der ohnehin nicht mehr
     eingelöst werden darf (fremd, ohne Schreibrecht, abgelaufen), bekommt keinen Chip.
+
+    **Der Bestätigungs-Chip** (S1, ``domain/abnahme_chip``) löst nur die Abnahme ein, deren
+    Kennung er trägt — hier noch einmal geprüft, unabhängig vom Urteil aus ``setup``: seine
+    Beschriftung ist eine glatte Zustimmung, und ohne diese Prüfung gälte sie jeder Vorschau.
+    Jede andere Direkt-Aktion löst nie ein — und kein Text, den nicht die Person getippt hat
+    (S1-Review, Befund 5, und Abschluss-Review B-1/B-4/B-5: :func:`nicht_getippt` — Klick auf eine
+    Schnellantwort, Gastseite, Tour- oder Seiten-Signal).
+
+    **Ein Werkzeug nur im Ablauf** (``write_confirm.NUR_IM_ABLAUF``, das unumkehrbare Löschen)
+    löst allein dieser Knopf ein — nie getippter Text, auch nicht mit einem Ja-Urteil im Zug
+    (H-Review, Befund 5; hier geprüft wie die Kennung, unabhängig von ``setup``).
     """
     entities = session_state.setdefault("entities", {})
     pending = entities.get("_pending_write")
+    chip = chip_kennung(req, session_state)
+    if req.action and chip is None:
+        return None
     unklar = bool(session_state.get(zustimmung_pruefen.UNKLAR_MERKER))
-    if not pending or not (
-            unklar or zustimmung_pruefen.zugestimmt(session_state, req.message)):
+    # S1-Review (Befund 5): per Klick gesendeter Text ist nie ein Ja — auch ohne ``setup`` davor.
+    # Abschluss-Review (B-1, B-4, B-5): dieselbe Frage wie dort (:func:`nicht_getippt`)
+    ja = (abnahme_chip.passt(chip, pending) if chip is not None
+          else not nicht_getippt(req, entities)
+          and zustimmung_pruefen.zugestimmt(session_state, req.message))
+    if chip is None and isinstance(pending, dict) and pending.get("tool") in NUR_IM_ABLAUF:
+        ja = False
+    if not pending or not (unklar or ja):
         return None
     tool = str(pending.get("tool") or "")
-    if _anmeldung_unpruefbar(pending):
+    if _anmeldung_unpruefbar(pending) and not session_state.get(CHIP_VERALTET):
         # Plan 2026-11-07 (CB-4): ohne Prüfung kein Schreibrecht — aber auch kein Grund, die
         # Abnahme zu verwerfen. Sie bleibt; das nächste „ja“ löst sie nach einer Prüfung ein.
         # Auch bei unklarer Zustimmung (Review 2026-11-07, Befund 2): sonst liefe der Zug weiter,
         # und der Fingerabdruck-Weg der Werkzeug-Schleife fände den Schlüssel ohne ein Ja.
+        # S1: nicht nach dem Chip einer ANDEREN Vorschau — hier stünde der Chip der offenen
+        # Abnahme ohne ihre Vorschau da. Dann greift die Wache darunter (kein Aufrufer
+        # feststellbar): nichts wird eingelöst, der Vorlauf sagt „gilt nicht mehr“.
         lang = resolve_locale(req.environment.locale)
         debug = DebugInfo(pattern=_PATTERN_ID, tools_called=[], entities={"tool": tool})
         return await _liegen_lassen(session, req, session_state, pending, lang, debug,
@@ -363,6 +619,9 @@ async def redeem_write_approval(
     # beim nächsten „ja" wieder bereit. Ein Schreibfehler hier bricht ab, bevor
     # etwas geändert wurde.
     entities.pop("_pending_write", None)
+    if pending.get(abnahme_chip.FELD):
+        # S1-Review (Befund 3): kommt derselbe Klick noch einmal an, heißt es „schon verarbeitet“
+        entities[ZULETZT] = {abnahme_chip.FELD: pending[abnahme_chip.FELD], "at": time.time()}
     await update_session(session, req.session_id, entities=entities)
 
     lang = resolve_locale(req.environment.locale)
@@ -383,7 +642,8 @@ async def redeem_write_approval(
             erneut = await call_mcp_tool_antwort(
                 tool, {k: v for k, v in args.items() if k != CONFIRM_TOKEN_FIELD})
             if not erneut.art and not is_mcp_error(erneut.text):
-                return await _neu_vorgelegt(session, req, session_state, tool, args, erneut)
+                return await _neu_vorgelegt(session, req, session_state, tool, args, erneut,
+                                            pending)
             if erneut.art not in ("tool", "auth"):
                 # Review M2, Befund 2: der Server HAT geantwortet (Schlüssel ungültig) — dass die
                 # neue Vorschau danach ausblieb, macht daraus kein „vielleicht angekommen“.
@@ -593,14 +853,23 @@ async def _liegen_lassen(session: AsyncSession | None, req: ChatRequest, session
                          grund: str, *, warte_s: int | None = None) -> ChatResponse:
     """Die Abnahme wurde nicht ausgeführt und bleibt liegen (Plan 2026-11-07, CB-2/CB-4): zurück
     in die Sitzung, ein Satz dazu und der Bestätigungs-Chip — der Folgezug löst ohne Modell ein.
-    ``warte_s``: die Wartezeit, die der Server nennt — sie steht im Satz."""
-    session_state.setdefault("entities", {})["_pending_write"] = pending
+    ``warte_s``: die Wartezeit, die der Server nennt — sie steht im Satz.
+
+    Abschluss-Review S1 (Befund B-2): die Kennung dieser Abnahme gilt dann nicht als „zuletzt
+    verbraucht“ — das Einlösen merkt sie VOR dem Aufruf (ein Abbruch mittendrin soll „schon
+    verarbeitet“ heißen), bei „ausgelastet“ lief aber nie ein Werkzeug. Bliebe sie stehen, hieße
+    ein späterer Klick auf denselben Chip „das Ergebnis steht oben“, obwohl es keines gibt."""
+    entities = session_state.setdefault("entities", {})
+    entities["_pending_write"] = pending
+    zuletzt = entities.get(ZULETZT)
+    if isinstance(zuletzt, dict) and abnahme_chip.passt(zuletzt.get(abnahme_chip.FELD), pending):
+        entities.pop(ZULETZT, None)
     debug.entities["reason"] = grund
     text = bot_text(lang, schluessel)
     if warte_s is not None:
         text += " " + bot_text(lang, "write.busyWait", s=warte_s)
     antwort = ChatResponse(session_id=req.session_id, content=text,
-                           quick_replies=[bot_text(lang, "action.write.confirmChip")],
+                           quick_replies=bestaetigungs_chip(lang, pending),
                            debug=debug)
     await _persist(session, req, session_state, antwort.content, debug)
     logger.info("Abnahme für %s (Sitzung %s) nicht ausgeführt (%s) — sie bleibt liegen",
@@ -708,10 +977,15 @@ async def _neu_vorgelegt(
     tool: str,
     args: dict,
     erneut: McpAntwort,
+    vorher: dict,
 ) -> ChatResponse:
     """Die frische Vorschau nach einem verbrauchten Schlüssel (Paket M2): merken wie im
     Werkzeug-Zug und mit Bestätigungs-Chip zeigen. Ohne Schlüssel (``unchanged``: nichts zu
-    ändern) nur der Text des Servers."""
+    ändern) nur der Text des Servers.
+
+    Die neue Abnahme erbt von der verbrauchten (``vorher``), welche Schnellantworten seit deren
+    Vorschau gezeigt wurden (Folgerunde, Befund 1): für die Person ist es dieselbe Vorschau, und
+    das Fenster der letzten Antworten kann inzwischen gealtert sein."""
     lang = resolve_locale(req.environment.locale)
     entities = session_state.setdefault("entities", {})
     debug = DebugInfo(pattern=_PATTERN_ID, tools_called=[tool],
@@ -733,6 +1007,7 @@ async def _neu_vorgelegt(
         return antwort
     entities["_pending_write"] = merke_vorschau(remember_pending(
         tool, ohne, schluessel, now=time.time(), caller=aufrufer_kennung()), text)
+    schnellantwort_merker.uebernehmen(entities["_pending_write"], vorher)
     box = InlineDocument(
         kind="schreib_vorschau",
         title=bot_text(lang, "inline.title.writePreview"),
@@ -744,7 +1019,8 @@ async def _neu_vorgelegt(
     antwort = ChatResponse(
         session_id=req.session_id,
         content=bot_text(lang, "write.confirmRenewed"),
-        quick_replies=[bot_text(lang, "action.write.confirmChip")],
+        # S1: eine NEUE Abnahme mit neuer Kennung — der Chip der alten Vorschau passt nicht mehr
+        quick_replies=bestaetigungs_chip(lang, entities["_pending_write"]),
         ui=UiInfo(ui_bloecke=[als_inhaltsrahmen(box)]),
         debug=debug,
     )
@@ -767,36 +1043,88 @@ async def _zustimmung_unklar(
     sichtbar die GEZEIGTE Fassung aus, und der Text sagt es. Ohne gemerkte Kopie (ein
     Vorgang von vor diesem Stand) gibt es keinen Chip: dann fällt der Vorgang.
 
-    Der Chip ist ein Wort der Erlaubnisliste — der Folgezug löst ohne Modell ein, also
+    Der Chip trägt die Kennung der Abnahme (S1) — der Folgezug löst ohne Modell ein, also
     auch unter Last. „Nochmal versuchen“ steht bewusst NICHT daneben: das Modell läse es
     im Folgezug womöglich als Zustimmung zu einer Nachricht, die es nie beurteilt hat.
     ``_persist`` schreibt den Vorgang wieder in die Datenbank (``setup`` hatte ihn dort
     verworfen) — nur hier, wo der Chip wirklich gezeigt wird.
+
+    **Derselbe Ausgang für den Chip einer anderen Vorschau** (S1, :data:`CHIP_VERALTET`): statt
+    der „ausgelastet“-Blase der feste Satz, dass jene Vorschau nicht mehr gilt und dieser Klick
+    nichts ausgeführt hat — darunter die Vorschau, die jetzt offen ist, mit IHREM Chip.
+
+    **Und für ein getipptes Ja zu einem Werkzeug nur im Ablauf** (H-Review, Befund 5,
+    ``zustimmung_pruefen.NUR_KNOPF_MERKER``): der Satz, dass der Knopf unter der Vorschau zu
+    drücken ist — ausgelastet war nichts, ausgeführt wurde nichts. Ebenso für ein getipptes Ja,
+    das genau einer eben gezeigten Schnellantwort gleicht (Bestätigungs-Review, Befund 2) — an
+    jedem Werkzeug, mit dem Satz ``write.confirmByButton``.
+
+    **Nach einem alten Chip nur über der GANZEN Vorschau** (S1-Review, Befund 1): die gemerkte
+    Kopie ist gedeckelt (``write_anzeige.merke_vorschau``). Nach einem alten Chip sieht die
+    Person die offene Vorschau hier womöglich zum ERSTEN Mal — über einer gekürzten Kopie stimmte
+    sie einem langen Plan zu, von dem sie nur den Anfang kennt. Dann fällt die Abnahme wie ohne
+    Kopie. In den beiden anderen Fällen stand die ganze Box direkt davor im Chat; die erneut
+    gezeigte Kopie trägt dann eine sichtbare Marke („… (gekürzt)“).
+
+    **Kam derselbe Klick noch einmal an** (S1-Review, Befund 3, :func:`schon_verarbeitet`), sagt
+    der Satz „schon verarbeitet“ — nicht „mit diesem Klick wurde nichts ausgeführt“.
+
+    **An einem Werkzeug nur im Ablauf** (Abschluss-Review H, A-3) laden diese Sätze nicht zum
+    Ändern ein („Wolltest du etwas ändern, schreib es mir“): dort lässt sich nichts ändern, und
+    getippter Text führt nichts aus — sie nennen den Knopf.
     """
     lang = resolve_locale(req.environment.locale)
     entities = session_state.setdefault("entities", {})
-    vorschau = str((entities.get("_pending_write") or {}).get(VORSCHAU_KOPIE) or "").strip()
-    debug = DebugInfo(pattern=_PATTERN_ID, tools_called=["error"],
-                      entities={"tool": tool, "reason": "zustimmung_unklar"})
-    if not vorschau:
+    offen = entities.get("_pending_write") or {}
+    vorschau = str(offen.get(VORSCHAU_KOPIE) or "").strip()
+    gekuerzt = vorschau_gekuerzt(offen)
+    veraltet = bool(session_state.get(CHIP_VERALTET))
+    verarbeitet = veraltet and schon_verarbeitet(req, session_state)
+    nur_knopf = not veraltet and bool(session_state.get(zustimmung_pruefen.NUR_KNOPF_MERKER))
+    fest = veraltet or nur_knopf
+    # A-3: am Werkzeug nur im Ablauf die Fassungen, die den Knopf nennen (ganze Schlüssel, damit
+    # sie sich im Quelltext finden lassen)
+    satz_veraltet, satz_offen = (
+        ("write.chipStaleCurrentOnlyButton", "write.chipDoneOpenOnlyButton")
+        if tool in NUR_IM_ABLAUF else ("write.chipStaleCurrent", "write.chipDoneOpen"))
+    debug = DebugInfo(pattern=_PATTERN_ID, tools_called=[] if fest else ["error"],
+                      entities={"tool": tool,
+                                "reason": "chip_verarbeitet" if verarbeitet
+                                else "chip_veraltet" if veraltet
+                                else "nur_knopf" if nur_knopf else "zustimmung_unklar"})
+    if not vorschau or (veraltet and gekuerzt):
         entities.pop("_pending_write", None)
-        logger.info("offener Vorgang für %s ohne gemerkte Vorschau verworfen — kein Chip", tool)
-        antwort = ChatResponse(session_id=req.session_id, content=ausgelastet_text(lang),
-                               debug=debug)
+        logger.info("offener Vorgang für %s ohne ganze gemerkte Vorschau verworfen — kein Chip",
+                    tool)
+        antwort = ChatResponse(
+            session_id=req.session_id, debug=debug,
+            # Folgerunde (Befund 5): nach GETIPPTEM Text nicht „mit diesem Klick“
+            content=(bot_text(lang, "write.chipDone") if verarbeitet
+                     else bot_text(lang, "write.confirmNotByText") if nur_knopf
+                     else bot_text(lang, "write.chipStale") if fest else ausgelastet_text(lang)))
         await _persist(session, req, session_state, antwort.content, debug)
         return antwort
+    marke = "\n\n" + bot_text(lang, "inline.writePreview.gekuerzt") if gekuerzt else ""
     box = InlineDocument(
         kind="schreib_vorschau",
         title=bot_text(lang, "inline.title.writePreview"),
-        content=f"{vorschau}\n\n" + bot_text(
+        content=f"{vorschau}{marke}\n\n" + bot_text(
             lang, "inline.writePreview.frist", minuten=TOKEN_TTL_SECONDS // 60),
     )
     antwort = ChatResponse(
         session_id=req.session_id,
         # Beginnt mit dem „ausgelastet“-Satz (setzt den Blasen-Merker des Zugs; Lasttest und
-        # Golden zählen die Blase über ihren Anfang, ``eval/run_profile.fallback_kind``).
-        content=f"{ausgelastet_text(lang)}\n\n{bot_text(lang, 'write.consentUnclear')}",
-        quick_replies=[bot_text(lang, "action.write.confirmChip")],
+        # Golden zählen die Blase über ihren Anfang, ``eval/run_profile.fallback_kind``) — nicht
+        # beim Chip einer anderen Vorschau: dort war nichts ausgelastet.
+        content=(f"{bot_text(lang, 'write.chipDone')} {bot_text(lang, satz_offen)}"
+                 if verarbeitet
+                 else bot_text(lang, satz_veraltet) if veraltet
+                 # Bestätigungs-Review (Befund 2): „bitte den Knopf“ gilt auch außerhalb des
+                 # Löschschritts (getippter Text, der einer Schnellantwort gleicht)
+                 else bot_text(lang, "write.confirmOnlyByButton" if tool in NUR_IM_ABLAUF
+                               else "write.confirmByButton") if nur_knopf
+                 else f"{ausgelastet_text(lang)}\n\n{bot_text(lang, 'write.consentUnclear')}"),
+        quick_replies=bestaetigungs_chip(lang, entities["_pending_write"]),
         ui=UiInfo(ui_bloecke=[als_inhaltsrahmen(box)]),
         debug=debug,
     )

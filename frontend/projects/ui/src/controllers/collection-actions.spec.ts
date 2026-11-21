@@ -35,6 +35,7 @@ interface Calls {
   loading: boolean[];
   page: unknown[];
   sent: Array<{ message: string; env: any; action?: string; actionParams?: any; opts?: any }>;
+  ungefragt: number;
 }
 
 interface CtxOpts {
@@ -51,7 +52,7 @@ interface CtxOpts {
 }
 
 function makeCtx(opts: CtxOpts = {}): { ctx: CollectionActionsContext; calls: Calls; getMessages: () => ChatMessage[] } {
-  const calls: Calls = { bot: [], removed: [], scroll: [], debug: [], loading: [], page: [], sent: [] };
+  const calls: Calls = { bot: [], removed: [], scroll: [], debug: [], loading: [], page: [], sent: [], ungefragt: 0 };
   let loading = false;
   let n = 0;
   let messages: ChatMessage[] = opts.initialMessages ?? [];
@@ -66,6 +67,7 @@ function makeCtx(opts: CtxOpts = {}): { ctx: CollectionActionsContext; calls: Ca
       loading = v;
       calls.loading.push(v);
     },
+    ungefragt: () => { calls.ungefragt++; },
     messages: () => messages,
     updateMessages: (updater) => {
       messages = updater(messages);
@@ -645,6 +647,22 @@ describe('auftragStand / auftragAbholen (K1b, Fortschritt eines Ablauf-Auftrags)
       actionParams: { ablauf: 'lesen', automatisch: true }, opts: { fragenOffen: true },
     }]);
     expect(calls.bot.map((b) => b.content)).toContain('Gelesen.');
+  });
+
+  it('drittes Review, Regel C: die Antwort des Abholens ist ungefragt (Schonfrist der Chips) — eine Karten-Aktion nicht', async () => {
+    // Das Modul holt einen fertigen Auftrag von selbst ab; die Antwort kann eine Schreib-Vorschau
+    // sein. Ein Klick, der im selben Augenblick auf einem Chip landet, darf ihr nicht gelten.
+    const abholen = makeCtx({ respond: () => makeResp({ content: 'Vorschau: 3 Sammlungen anlegen?' }) });
+    await auftragAbholen('lesen', abholen.ctx);
+    expect(abholen.calls.ungefragt).toBe(1);
+
+    const karte = makeCtx({ respond: () => makeResp({ content: 'Inhalte' }) });
+    await browseCollection('c1', 'Optik', karte.ctx);
+    expect(karte.calls.ungefragt).toBe(0);
+
+    const fehler = makeCtx({ respond: () => { throw new Error('x'); } });   // nur eine Fehlerblase
+    await auftragAbholen('lesen', fehler.ctx);
+    expect(fehler.calls.ungefragt).toBe(0);
   });
 
   it('Review Q1, Befund 5: bringt das Abholen eine neue Frage, gilt die alte als veraltet (eine je Sitzung)', async () => {

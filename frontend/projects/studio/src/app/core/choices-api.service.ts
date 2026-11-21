@@ -17,9 +17,20 @@ import { StudioApi } from './studio-api.service';
 
 export interface ChoiceEntry {
   readonly value: string;
+  /** Die fertige (deutsche) Beschriftung des Servers — der Rückfall, wo `titel` und `art` fehlen. */
   readonly label: string;
   /** Bereichsschlüssel für den Sprung ins Formular; leer = keine eigene Seite. */
   readonly area: string;
+  /**
+   * Review Studio, Befund 9 (Plan 2026-11-20): die Angaben einzeln, damit das Studio die
+   * Beschriftung je Sprache setzt (`katalog-label.ts`) und Werkzeuge gruppiert. Fehlen an Katalogen,
+   * die nur Wert und Beschriftung haben (Muster, Personas …).
+   */
+  readonly art?: 'dienst' | 'lesend' | 'schreibend' | 'modul' | 'flow';
+  /** Der Eintrag schreibt ins Repository (ein Flow, ein schreibendes Werkzeug). */
+  readonly schreibt?: boolean;
+  /** Der Titel je Sprache (ein UI-Modul, der kurze Name eines Flows). */
+  readonly titel?: Readonly<Record<string, string>>;
 }
 
 export type ChoiceCatalogs = Readonly<Record<string, readonly ChoiceEntry[]>>;
@@ -67,6 +78,15 @@ export class ChoicesApi {
 
   entries(catalog: string | undefined): readonly ChoiceEntry[] {
     return catalog ? (this.catalogs()[catalog] ?? []) : [];
+  }
+
+  /**
+   * Die Einträge eines Katalogs — `null`, solange er nicht geladen ist (Review Studio, Befund 3).
+   * `entries` gibt in beiden Fällen `[]`; ein geschlossenes Feld muss aber unterscheiden, ob es
+   * nichts zu wählen GIBT (geladen und leer) oder ob der Abruf fehlt (dann bleibt es Freitext).
+   */
+  geladen(catalog: string | undefined): readonly ChoiceEntry[] | null {
+    return catalog ? (this.catalogs()[catalog] ?? null) : null;
   }
 
   /** Der Bereichsschlüssel zu einem Wert, oder `''` wenn es keinen gibt. */

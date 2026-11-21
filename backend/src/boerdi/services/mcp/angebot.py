@@ -16,6 +16,9 @@ führt (:mod:`faehigkeiten`):
 - :mod:`sammlungspflege` (SW-3): sieben Kuratier-Werkzeuge, die im Katalog stehen und nur
   angeboten werden, wenn der Server sie führt (:func:`gefuehrt`); Umsortieren und Vorschlagen an
   den Einsortier-Werkzeugen.
+- :mod:`eigene_loeschung` (Paket H): ``wlo_delete_own_content`` — im Katalog, aber in keinem
+  Angebot an die KI; jeder Aufruf ohne Erlaubnis des Ablaufs wird hier abgelehnt
+  (:func:`lokale_ablehnung`).
 """
 
 from __future__ import annotations
@@ -25,6 +28,7 @@ from typing import Any
 from boerdi.services.mcp import (
     baum_lesen,
     baum_metadaten,
+    eigene_loeschung,
     sammlung_per_name,
     sammlungspflege,
     suche_mehrfach,
@@ -53,6 +57,8 @@ def fuer_muster(definition: dict[str, Any]) -> dict[str, Any]:
 def gefuehrt(werkzeug: str) -> bool:
     """Darf dieses Katalog-Werkzeug angeboten werden? Nein nur für die Kuratier-Werkzeuge, die
     der bereitgestellte Server (noch) nicht führt — ein Aufruf endete dort im Fehler."""
+    if werkzeug == eigene_loeschung.WERKZEUG:           # Paket H: ab MCP 1.6.0
+        return eigene_loeschung.gefuehrt()
     return sammlungspflege.gefuehrt(werkzeug)
 
 
@@ -70,7 +76,9 @@ def zusaetzliche() -> list[dict[str, Any]]:
 def lokale_ablehnung(werkzeug: str, argumente: dict[str, Any]) -> str | None:
     """Ein Satz für die KI, wenn ein Aufruf so nicht hinausgehen soll (der Server verwürfe eine
     Angabe still oder wiese den Aufruf mit einer Schemameldung ab) — sonst ``None``."""
-    return (werte_hinzufuegen.nicht_moeglich(werkzeug, argumente)
+    # Paket H zuerst: ohne Erlaubnis des Ablaufs geht das Löschen eigener Inhalte nie hinaus
+    return (eigene_loeschung.nicht_moeglich(werkzeug, argumente)
+            or werte_hinzufuegen.nicht_moeglich(werkzeug, argumente)
             or suche_mehrfach.nicht_moeglich(werkzeug, argumente)
             or baum_lesen.nicht_moeglich(werkzeug, argumente)
             or sammlungspflege.nicht_moeglich(werkzeug, argumente))

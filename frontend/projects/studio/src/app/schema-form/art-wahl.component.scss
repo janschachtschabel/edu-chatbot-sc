@@ -1,0 +1,59 @@
+// Paket D (Plan 2026-11-20): die Auswahl der Art bei „Neu“ — je Art ein Knopf mit Name und Satz.
+// Ein Raster, das sich nach dem Platz richtet: zwei bis drei Spalten im Editor, eine auf schmalem
+// Schirm. Den Fokusring zeichnet die eine Regel in `styles.scss`.
+:host {
+  display: block;
+}
+
+.ol-artwahl {
+  margin-block-end: var(--st-4);
+  padding: var(--st-3);
+  border: 1px solid var(--st-rule-strong);
+  border-inline-start: 4px solid var(--st-accent);
+  border-radius: var(--st-radius);
+  background: var(--st-panel);
+}
+
+.ol-artwahl-titel {
+  margin: 0 0 var(--st-2);
+}
+
+.ol-arten {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--st-2);
+  margin: 0 0 var(--st-3);
+  padding: 0;
+  list-style: none;
+}
+
+.ol-art {
+  display: grid;
+  gap: var(--st-1);
+  inline-size: 100%;
+  block-size: 100%;
+  align-content: start;
+  padding: var(--st-2);
+  // der Rand ist die Kante, an der man den Knopf erkennt (SC 1.4.11)
+  border: 1px solid var(--st-text-muted);
+  border-radius: var(--st-radius);
+  background: var(--st-bg);
+  color: var(--st-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--st-accent-soft);
+  }
+}
+
+.ol-art-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ol-art-hinweis {
+  font-size: 0.8125rem;
+  color: var(--st-text-muted);
+}

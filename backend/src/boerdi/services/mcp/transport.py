@@ -57,7 +57,7 @@ from boerdi.obs import metrics
 from boerdi.obs.drossel import gedrosselt
 from boerdi.obs.log_format import ausnahme_text
 from boerdi.obs.log_inhalt import inhalt
-from boerdi.services.mcp import schutz
+from boerdi.services.mcp import eigene_loeschung, schutz
 from boerdi.services.mcp.http_fabrik import (
     McpHttpClientFactory,
     build_http_client_factory,
@@ -309,7 +309,15 @@ async def call_tool(
     dasselbe Dict und danach derselbe String. Gelesen wird es über
     ``client.call_mcp_tool_status``; daran hängt, ob die Schreib-Abnahme dem
     Nutzer „es wurde nichts geändert" sagen darf oder „bitte nachsehen".
+
+    **Die letzte Wache für ``wlo_delete_own_content``** (Plan 2026-11-20, H-Review Befund 4): hier,
+    am untersten gemeinsamen Weg — nicht nur der Client ruft diese Funktion. Ohne die Erlaubnis
+    eines Ablaufs (``eigene_loeschung``) wird nichts gesendet, an keinen Server; zurück kommt eine
+    Ablehnung der Art ``tool`` (nichts geschrieben).
     """
+    if grund := eigene_loeschung.nicht_moeglich(tool_name, arguments or {}):
+        logger.warning("MCP: %s ohne Erlaubnis eines Ablaufs — nicht gesendet", tool_name)
+        return {"error": {"message": grund, "kind": "tool"}}
     target_url = resolve_mcp_url(url)
     beginn = time.perf_counter()
     ergebnis = await _call_tool(tool_name, arguments, target_url, nachholen=nachholen)

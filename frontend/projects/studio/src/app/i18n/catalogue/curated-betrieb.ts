@@ -80,7 +80,7 @@ export const CURATED_BETRIEB: CataloguePart = {
 
     'curated.agent.masterSkill.label': 'Master-Skill',
     'curated.agent.masterSkill.hint':
-      'Die Gesamtanleitung des Agenten. Gepflegt im Repositorium; hier steht, was gilt.',
+      'Die Gesamtanleitung des Agenten. Gepflegt im Repository; hier steht, was gilt.',
     'curated.agent.tester.label': 'Auftrag testen (Gastanwendungen)',
     'curated.agent.tester.hint':
       'Eine Aufgabe stellen und das Ergebnis ansehen — ohne Chat, ohne Sitzung.',

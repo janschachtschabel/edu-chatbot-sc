@@ -36,7 +36,14 @@ export interface ContextGreetingContext {
   sessionId: () => string;
   /** Globales `isLoading`-Flag der Shell (Turn-Serialisierung). */
   isLoading: () => boolean;
-  setLoading: (v: boolean) => void;
+  /** Das Laden setzen. `chip` (Regel A der Chip-Warteschlange, Plan 2026-11-20 „Drittes Review“):
+   *  nur hinter DIESEM Ping darf ein Chip-Klick warten — beim Start gesagt. Am Ende heißt die
+   *  Angabe: der Ping ist gelungen, der wartende Chip darf gehen; ohne sie (Fehler, Frist)
+   *  verfällt er. Kein anderer Kontext kennt die Angabe. */
+  setLoading: (v: boolean, chip?: boolean) => void;
+  /** Regel C: gleich erscheint eine Antwort, um die niemand bat — die Shell sperrt die
+   *  Standard-Chips eine Schonfrist lang (`CHIP_FRIST_MS`). */
+  ungefragt: () => void;
   addBotMessage: (
     content: string, isLoading?: boolean, cards?: WloCard[],
     quickReplies?: string[], ui?: UiInfo,
@@ -70,6 +77,10 @@ export class ContextGreetingController {
    *  erscheint still nur dann, wenn die Antwort tatsächlich Inhalt hat.
    *  `isLoading` bleibt gesetzt (Turn-Serialisierung wie beim Tour-Tick).
    *
+   *  Der einzige Zug, hinter dem ein Chip-Klick wartet (Regel A): der Server beantwortet ihn ohne
+   *  LLM, er öffnet weder Freigabe noch Frage und führt keinen Ablauf weiter. Gesendet wird der
+   *  wartende Chip nur, wenn der Ping gelungen ist.
+   *
    *  `event` sagt dem Backend, WELCHER Fall vorliegt: beim Fortsetzen ist eine
    *  leere History das Zeichen für einen verirrten Ping, beim ersten Laden ist
    *  sie der Normalzustand. Nur der Fortsetzungs-Fall wird dort noch daran
@@ -84,8 +95,9 @@ export class ContextGreetingController {
     if (this.ctx.isLoading() || this._pinged) return false;
     this._pinged = true;
     const veraltet = sitzungsWache(() => this.ctx.sessionId());
-    this.ctx.setLoading(true);
+    this.ctx.setLoading(true, true);
     let rendered = false;
+    let gelungen = false;
     try {
       const resp = await this.ctx.sendMessage('[context-open]', {
         page_event: event,
@@ -95,6 +107,7 @@ export class ContextGreetingController {
       const hasContent = !!(resp.content || '').trim()
         || !!(resp.quick_replies && resp.quick_replies.length);
       if (hasContent) {
+        this.ctx.ungefragt();
         const id = this.ctx.addBotMessage(
           resp.content, false, resp.cards, resp.quick_replies, resp.ui,
           resp.pagination, resp.query_metas, resp.web_links,
@@ -104,13 +117,14 @@ export class ContextGreetingController {
         this.ctx.setLatestDebug(resp.debug, resp.ui);
         rendered = true;
       }
+      gelungen = true;
     } catch (err) {
       if (veraltet()) return false;
       // Ping-Fehler ohne Fehlerblase: beim Erstaufruf holt der Aufrufer daraufhin
       // die normale Begrüßung nach. Die Spur steht auf DEBUG (Paket 18E).
       console.debug('boerdi: Kontext-Ping gescheitert —', fehlerKurz(err));
     }
-    this.ctx.setLoading(false);
+    this.ctx.setLoading(false, gelungen);
     return rendered;
   }
 }

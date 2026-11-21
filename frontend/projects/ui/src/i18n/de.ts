@@ -249,6 +249,15 @@ export const DE: Catalogue = {
   'chips.guideFallback': 'Bring mich hin',
   /** Tooltip des Guide-Chips: er navigiert im selben Tab, nicht in einem neuen. */
   'chips.guideTitle': 'Im aktuellen Tab zur Seite navigieren',
+  /** FS-2 (Plan 2026-11-20): Beschreibung und Ansage eines Chips, der gedrückt wurde, während der
+   *  Kontext-Gruß lud — er geht ab, wenn der Gruß gelungen ist. */
+  'chips.vorgemerkt': 'Vorgemerkt – wird gesendet, sobald der Chat bereit ist. Erneut wählen hebt es auf.',
+  /** F0-Review: Ansagen (Live-Region), wenn der vorgemerkte Chip abgeht bzw. verfällt. */
+  'chips.gesendet': 'Vorgemerkte Antwort gesendet',
+  'chips.verworfen': 'Vormerkung aufgehoben',
+  /** Beschreibung der Chips, solange eine Antwort aussteht (auch Seiten-Ping und Tour-Tick) und
+   *  einen Augenblick nach einer ungefragten Antwort (Schonfrist). */
+  'chips.gesperrt': 'Erst wieder wählbar, wenn die Antwort da ist',
 
   // ── Fehler-Bubbles des Bots (C1-b4) ────────────────────────────────
   /** `{title}` ist der Sammlungs-/Material-Titel aus der Karte, also

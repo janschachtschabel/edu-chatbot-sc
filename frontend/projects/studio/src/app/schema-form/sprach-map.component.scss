@@ -1,0 +1,54 @@
+// Paket E (Plan 2026-11-20): ein Text je Sprache — feste Zeilen, das Feld und (bei einer weiteren
+// Sprache) „Entfernen“ nebeneinander. Jeder Wert ist ein Studio-Token.
+
+:host {
+  display: block;
+  margin-block-start: var(--st-2); // Luft zwischen dem Hilfetext und der ersten Sprache
+}
+
+.sm-feld {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--st-2);
+
+  > studio-field-control {
+    flex: 1 1 16rem;
+    min-inline-size: 0;
+  }
+
+  // der Knopf steht neben dem Feld, nicht mit Abstand darunter wie in einer Liste
+  > .sf-remove {
+    margin-block-end: 0;
+  }
+}
+
+// „Weitere Sprache“: ein Nebenweg — klein und gedämpft, bis man ihn aufklappt.
+.sm-weitere {
+  margin-block-end: var(--st-3);
+  font-size: 0.8125rem;
+
+  > summary {
+    inline-size: fit-content;
+    min-block-size: 1.5rem; // Zielgröße (SC 2.5.8)
+    color: var(--st-text-muted);
+    cursor: pointer;
+  }
+}
+
+.sm-neu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--st-2);
+  margin-block-start: var(--st-2);
+
+  > .sf-error {
+    flex-basis: 100%;
+    margin: 0;
+  }
+}
+
+.sm-kuerzel {
+  inline-size: 8rem;
+}

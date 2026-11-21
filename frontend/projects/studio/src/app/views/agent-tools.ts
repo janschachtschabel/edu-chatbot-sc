@@ -86,6 +86,9 @@ export function lockText(lock: AgentToolLock, w: LockWords): string {
     // N4: der bereitgestellte MCP-Server führt das Werkzeug (noch) nicht.
     case 'server_lacks':
       return w.t('agentTools.lock.serverLacks');
+    // Paket H: nie im Angebot der KI — nur ein Ablauf-Schritt mit Freigabe ruft es.
+    case 'workflow_only':
+      return w.t('agentTools.lock.workflowOnly');
     default:
       return lock.code;
   }

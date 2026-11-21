@@ -34,10 +34,12 @@ import { FORM_WIRKUNG } from './form-wirkung';
 import { type FeldGruppe, type FormSection, formSections, gruppenSections } from './form-sections';
 import { removeAt, renameKeyAt, setAt } from './form-value';
 import type { JsonSchema } from './json-schema';
+import { sammlungsStand, standText } from './leer-stand';
 import { AblaufPruefenComponent } from './ablauf-pruefen.component';
 import { pickFields } from './pick-fields';
 import { type DocumentEdit, type FormEdit, SchemaFieldComponent } from './schema-field.component';
 import { rootField, type SchemaField } from './schema-to-fields';
+import { alleTeile } from './teil-werte';
 import { regelFehlerOrte } from './weiter-regeln';
 
 @Component({
@@ -64,12 +66,17 @@ import { regelFehlerOrte } from './weiter-regeln';
     }
     @if (sections().length) {
       @for (section of sections(); track section.id) {
-        <details class="sf-section" [open]="$first && !alleZu()">
+        <details class="sf-section" [open]="offen(section, $first)">
           <summary class="sf-section-head">
             @let kopf = sectionHead(section);
             {{ kopf.label }}
             @if (kopf.key) {
               <span class="sf-key">{{ kopf.key }}</span>
+            }
+            <!-- Paket E: „optional – nichts eingetragen“ bzw. die Anzahl — statt eines Zählers „(0)“ -->
+            @if (sectionStand(section); as stand) {
+              <!-- das Leerzeichen bleibt (ngsp): sonst läse ein Screenreader „titel2 Einträge“ -->
+              &ngsp;<span class="sf-stand">{{ stand }}</span>
             }
           </summary>
           <studio-schema-field
@@ -103,7 +110,7 @@ import { regelFehlerOrte } from './weiter-regeln';
          schriebe denselben Vorrat achtmal in die Seite. -->
     @for (name of catalogsInUse(); track name) {
       <datalist [id]="idPrefix() + '-cat-' + name">
-        @for (entry of choices.entries(name); track entry.value) {
+        @for (entry of vorschlaege(name); track entry.value) {
           <option [value]="entry.value" [label]="entry.label"></option>
         }
       </datalist>
@@ -243,10 +250,37 @@ export class SchemaFormComponent {
     .filter((problem) => !fieldAt(this.field(), problem.path))
     .map((problem) => `${pathKey(problem.path)}: ${this.describe(problem)}`));
 
+  /**
+   * Welcher Abschnitt offen startet: der erste — und bei einem Ablauf der mit den Schritten (Paket B,
+   * Plan 2026-11-20): dort stehen „Verwendet“ und das Ablaufbild, der Einstieg in den Ablauf.
+   * `alleZu` hält auch ihn zu.
+   */
+  protected offen(section: FormSection, erster: boolean): boolean {
+    if (this.alleZu()) return false;
+    return erster || (this.istAblauf() && traegtSchritte(section.field));
+  }
+
   /** Die Kataloge, aus denen dieses Schema Vorschläge zieht (S4). */
   readonly catalogsInUse = computed<readonly string[]>(() => [
     ...collectCatalogs(this.field(), new Set<string>()),
   ]);
+
+  /** Paket C: die Teile, die die Schritte des offenen Ablaufs schreiben (sonst keine). */
+  private readonly eigeneTeile = computed(() => (this.istAblauf() ? alleTeile(this.value()) : []));
+
+  /**
+   * Die Vorschläge eines Katalogs. Die Teilnamen (`vorgang_teile`) bekommen in einem Ablauf vorn
+   * die Teile dazu, die seine eigenen Schritte schreiben — der Katalog des Servers kennt nur die der
+   * Module. Offen bleibt die Liste trotzdem: ein neuer Teil entsteht in genau diesen Feldern.
+   */
+  protected vorschlaege(name: string): readonly { readonly value: string; readonly label: string }[] {
+    const katalog = this.choices.entries(name);
+    const eigene = name === 'vorgang_teile' ? this.eigeneTeile() : [];
+    if (!eigene.length) return katalog;
+    const label = this.t('schemaForm.teilAusAblauf');
+    return [...eigene.map((value) => ({ value, label })),
+            ...katalog.filter((eintrag) => !eigene.includes(eintrag.value))];
+  }
 
   /**
    * Die Kataloge einmal je Formular holen, und nur wenn dieses Schema sie
@@ -274,6 +308,20 @@ export class SchemaFormComponent {
     return text && this.lang.has(text)
       ? { label: this.t(text), key: section.key }
       : { label: section.key, key: null };
+  }
+
+  /**
+   * Paket E (Plan 2026-11-20): wie es um den Block eines Abschnitts steht — eine Liste, eine Map
+   * oder ein Objekt: „optional – nichts eingetragen“, „Pflicht – noch nichts eingetragen“ oder die
+   * Zahl der Einträge. `null` beim Sammel-Abschnitt, bei Feldgruppen und wo es nichts zu sagen gibt.
+   */
+  protected sectionStand(section: FormSection): string | null {
+    if (!section.key) return null;
+    const selbst = section.field.key === section.key;
+    const feld = selbst ? section.field : section.field.children?.find((child) => child.key === section.key);
+    if (!feld) return null;
+    const stand = sammlungsStand(feld, this.valueAt(selbst ? section.basePath : [...section.basePath, section.key]));
+    return stand ? standText(stand, this.lang) : null;
   }
 
   private describe(problem: FieldProblem): string {
@@ -359,6 +407,12 @@ function applyEdit(doc: Record<string, unknown>, edit: DocumentEdit): Record<str
     case 'batch':
       return edit.edits.reduce(applyEdit, doc);
   }
+}
+
+/** Der Abschnitt zeigt die Liste der Schritte eines Ablaufs (`x-widget: ablauf`). */
+function traegtSchritte(field: SchemaField): boolean {
+  return field.widget === 'ablauf-schritte'
+    || (field.children ?? []).some((child) => child.widget === 'ablauf-schritte');
 }
 
 /** Jeder Katalog, den dieser Baum nennt — je Name einmal. */

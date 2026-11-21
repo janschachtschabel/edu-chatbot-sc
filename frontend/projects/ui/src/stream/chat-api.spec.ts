@@ -140,6 +140,18 @@ describe('ChatApiClient', () => {
     });
   });
 
+  // S1-Review (Plan 2026-11-20, Befund 5): ein Zug, den ein Klick auf eine Schnellantwort sendet,
+  // sagt es dem Server — der nimmt solchen Text nie als Zustimmung zu einer Schreib-Vorschau.
+  it('post: `eingabe: chip` reist in environment mit — und fehlt ohne Angabe', async () => {
+    const { fetchImpl, calls } = capturingFetch(jsonResponse({ content: 'ok', session_id: 's' }));
+    const client = new ChatApiClient({ fetchImpl });
+
+    await client.post('s', 'Ja, bitte', { eingabe: 'chip' });
+    await client.post('s', 'ja');
+    expect(calls[0].body.environment.eingabe).toBe('chip');
+    expect('eingabe' in calls[1].body.environment).toBe(false);   // `undefined` fällt aus dem JSON
+  });
+
   // Paket 19, Audit 2026-10-31 N-1: die Herkunftsseite (`document.referrer`) trägt
   // oft Suchbegriffe in der Query; das Backend liest das Feld nicht.
   // Review zu M-15: der POST-Rückfall eines Zugs darf eine eigene Frist haben.

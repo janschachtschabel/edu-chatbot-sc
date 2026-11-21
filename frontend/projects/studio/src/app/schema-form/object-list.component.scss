@@ -29,3 +29,27 @@
 .ol-editor {
   min-inline-size: 0; // lange Werte dürfen die Spalte nicht sprengen
 }
+
+// Review Studio, Befund 13: „‹a› führt jetzt zu ‹b›“ nach dem Verschieben — über die ganze Breite
+// unter den Knöpfen, mit Randstrich und Überschrift (nicht nur Farbe). Leer nimmt die Fläche keinen
+// Platz ein.
+.ol-wege {
+  flex: 1 0 100%;
+  font-size: 0.8125rem;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.ol-wege-titel {
+  margin: 0;
+  padding-inline-start: var(--st-2);
+  border-inline-start: 4px solid var(--st-warn-dot);
+  font-weight: 600;
+}
+
+.ol-wege-liste {
+  margin: var(--st-1) 0 0;
+  padding-inline-start: var(--st-5);
+}

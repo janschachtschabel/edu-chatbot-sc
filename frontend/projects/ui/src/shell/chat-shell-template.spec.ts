@@ -192,6 +192,29 @@ describe('ChatShellComponent — Message-Row-Template (8-4S-f3)', () => {
     expect(el.querySelector('boerdi-result-groups')).not.toBeNull();
   });
 
+  it('F0-Review 1+4: die Chip-Reihe erfährt „gesperrt“ im Zug der Person; die Ansage steht in einer Live-Region', () => {
+    const { c, f, el } = make();
+    store(c).addBotMessage('Vorschau A', false, undefined, ['Ja, so ausführen']);
+    f.detectChanges();
+    const chip = el.querySelector('button.qr-btn')!;
+    expect(chip.hasAttribute('aria-disabled')).toBe(false);
+    // die Live-Region steht immer im DOM (leer) und außerhalb des Verlaufs — der sagte sonst mit an
+    const ansage = el.querySelector('.chip-ansage')!;
+    expect(ansage.getAttribute('role')).toBe('status');
+    expect(ansage.closest('[role="log"]')).toBeNull();
+    expect(ansage.textContent?.trim()).toBe('');
+
+    c.isLoading.set(true);                                  // ein Zug der Person lädt
+    f.detectChanges();
+    expect(chip.getAttribute('aria-disabled')).toBe('true');
+
+    c.isLoading.set(false);
+    c.chipMeldung.set(DE['chips.gesendet']);
+    f.detectChanges();
+    expect(chip.hasAttribute('aria-disabled')).toBe(false);
+    expect(ansage.textContent?.trim()).toBe(DE['chips.gesendet']);
+  });
+
   it('User-Bubbles instanziieren KEINEN Sub-Renderer (nichts zu rendern)', () => {
     const { c, f, el } = make();
     store(c).addUserMessage('Meine Frage');

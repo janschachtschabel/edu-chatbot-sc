@@ -14,10 +14,13 @@ interface Calls {
   scroll: string[];
   debug: unknown[];
   loading: boolean[];
+  /** Jeder `setLoading`-Aufruf samt der Angabe „Chip“ (Regel A der Warteschlange). */
+  laden: Array<[boolean, boolean]>;
+  ungefragt: number;
 }
 
 function makeCtx(over: Partial<ContextGreetingContext> = {}): { ctx: ContextGreetingContext; calls: Calls } {
-  const calls: Calls = { bot: [], scroll: [], debug: [], loading: [] };
+  const calls: Calls = { bot: [], scroll: [], debug: [], loading: [], laden: [], ungefragt: 0 };
   let loading = false;
   let n = 0;
   const ctx: ContextGreetingContext = {
@@ -25,10 +28,12 @@ function makeCtx(over: Partial<ContextGreetingContext> = {}): { ctx: ContextGree
     pageContext: over.pageContext ?? (() => ({})),
     sessionId: over.sessionId ?? (() => 'bb-1'),
     isLoading: over.isLoading ?? (() => loading),
-    setLoading: (v) => {
+    setLoading: (v, chip) => {
       loading = v;
       calls.loading.push(v);
+      calls.laden.push([v, chip === true]);
     },
+    ungefragt: () => { calls.ungefragt++; },
     addBotMessage: (c, isLoading, ...rest) => {
       const id = 'b' + ++n;
       calls.bot.push({ id, content: c, loading: isLoading, rest });
@@ -103,6 +108,34 @@ describe('ContextGreetingController', () => {
     await new ContextGreetingController(ctx).sendContextPing();
     expect(calls.bot.length).toBe(0);
     expect(calls.loading).toEqual([true, false]);
+  });
+});
+
+// Drittes Review (Plan 2026-11-20, „Warteschlange vereinfacht“): der Gruß ist der EINZIGE Zug,
+// hinter dem ein Chip-Klick warten darf — und der Chip geht nur ab, wenn der Ping gelungen ist.
+describe('ContextGreetingController — Regel A und C der Chip-Warteschlange', () => {
+  it('A: ein gelungener Ping meldet es am Ende — mit Antwort wie ohne', async () => {
+    for (const content of ['Hallo Seite', '  ']) {
+      const { ctx, calls } = makeCtx({ sendMessage: async () => makeResp({ content, quick_replies: [] }) });
+      await new ContextGreetingController(ctx).sendContextPing();
+      expect(calls.laden).toEqual([[true, true], [false, true]]);
+    }
+  });
+
+  it('A: ein gescheiterter Ping (HTTP 500, Frist, Netz) meldet KEINEN Erfolg — der Chip verfällt', async () => {
+    const { ctx, calls } = makeCtx({ sendMessage: async () => { throw new Error('HTTP 500'); } });
+    await new ContextGreetingController(ctx).sendContextPing();
+    expect(calls.laden).toEqual([[true, true], [false, false]]);
+  });
+
+  it('C: eine gezeigte Antwort ist ungefragt (Schonfrist der Chips), eine stille nicht', async () => {
+    const mit = makeCtx({ sendMessage: async () => makeResp({ content: 'Hallo Seite' }) });
+    await new ContextGreetingController(mit.ctx).sendContextPing();
+    expect(mit.calls.ungefragt).toBe(1);
+
+    const still = makeCtx({ sendMessage: async () => makeResp({ content: ' ', quick_replies: [] }) });
+    await new ContextGreetingController(still.ctx).sendContextPing();
+    expect(still.calls.ungefragt).toBe(0);
   });
 });
 

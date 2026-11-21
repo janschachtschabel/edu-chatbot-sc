@@ -39,6 +39,23 @@
       @if (problem(); as meldung) {
         <p class="sf-error" [id]="errId()">{{ meldung }}</p>
       }
+      @if (blockUngesetzt()) {
+        <!-- Befund 7: ein freiwilliger Block, den es (noch) nicht gibt — sein Stand und „Anlegen“
+             statt aufgeklappter Felder mit Pflichtmarken. -->
+        <p class="sf-empty sf-block-leer">
+          <span>{{ blockStand() }}</span>
+          <button type="button" class="sf-add sf-block-anlegen"
+            [attr.aria-label]="t('schemaField.blockAnlegenFuer', { label: groupLabel() })"
+            (click)="blockAnlegen()">{{ t('schemaField.blockAnlegen') }}</button>
+        </p>
+      } @else {
+      @if (blockEntfernbar()) {
+        <p class="sf-block-weg">
+          <button type="button" class="sf-remove"
+            [attr.aria-label]="t('schemaField.blockEntfernenFuer', { label: groupLabel() })"
+            (click)="blockEntfernen()">{{ t('schemaField.remove') }}</button>
+        </p>
+      }
       @for (child of field().children; track child.key) {
         <!-- Paket K2c-2: ein Feld, das beim Wert seines Nachbarfelds (`typ`) nicht wirkt, ist
              ausgeblendet — außer es trägt noch einen Wert: dann steht es da, mit Hinweis. -->
@@ -66,6 +83,7 @@
         </div>
         }
       }
+      }
       @if (field().widget === 'ablauf') {
         <studio-ablauf-pruefen [wert]="wert()" [pfad]="path()" [idBasis]="fieldId() + '-ap'" />
       }
@@ -79,12 +97,18 @@
         @if (rawKey(); as key) {
           <span class="sf-key">{{ key }}</span>
         }
-        @if (!unset()) { <span class="sf-count">({{ list.items().length }})</span> }
+        @if (sammlung.zaehler() !== null) { <span class="sf-count">({{ sammlung.zaehler() }})</span> }
         @if (vorgabePlakette()) { <span class="sf-vorgabe-tag">{{ t('schemaField.vorgabe') }}</span> }
           @if (wirkungsPlakette(); as w) { <span class="sf-wirkung-tag">{{ t('schemaField.wirkung.' + w) }}</span> }
       </legend>
       @if (hint(); as text) {
-        <p class="sf-desc" [id]="descId()">{{ text }}</p>
+        <!-- Paket E: solange nichts eingetragen ist, wartet der Hilfetext hinter „Wozu dient das?“ -->
+        @if (sammlung.hinweisZu()) {
+          <details class="sf-wozu"><summary>{{ t('schemaField.wozu') }}</summary>
+            <p class="sf-desc" [id]="descId()">{{ text }}</p></details>
+        } @else {
+          <p class="sf-desc" [id]="descId()">{{ text }}</p>
+        }
       }
       @if (problem(); as meldung) {
         <p class="sf-error" [id]="errId()">{{ meldung }}</p>
@@ -99,42 +123,21 @@
             [attr.aria-label]="t('schemaField.restoreDefaultFor', { group: groupLabel() })">{{ t('schemaField.restoreDefault') }}</button></p>
       }
       @if (list.chipList()) {
-        <!-- ST-2g: Katalog-Namen als Chips. EIN Eingabefeld mit der
-             Vorschlagsliste des Katalogs; ein Name, der noch in keinem
-             Katalog steht, darf trotzdem hinein (vgl. field-control). -->
-        @if (list.items().length === 0) {
-          @if (!unset()) { <p class="sf-empty">{{ t('schemaField.emptyList') }}</p> }
-        } @else {
-          <ul class="sf-chips" role="list">
-            @for (item of list.items(); track $index) {
-              <li class="sf-chip">
-                <span class="sf-chip-text">{{ item }}</span>
-                <button
-                  type="button"
-                  class="sf-chip-remove"
-                  [attr.aria-label]="t('schemaField.removeChip', { value: '' + item, group: groupLabel() })"
-                  (click)="list.removeItem($index)"
-                >×</button>
-              </li>
-            }
-          </ul>
-        }
-        <div class="sf-chip-add">
-          <input
-            #neu
-            class="sf-input"
-            type="text"
-            [id]="fieldId() + '-neu'"
-            [attr.list]="idPrefix() + '-cat-' + field().item!.catalog"
-            [attr.aria-label]="t('schemaField.addTo', { group: groupLabel() })"
-            (keydown.enter)="$event.preventDefault(); list.addChip(neu)"
-          />
-          <button type="button" class="sf-add" (click)="list.addChip(neu)">
-            {{ t('schemaField.add') }}
-          </button>
-          <p class="sf-error live" aria-live="polite">{{ list.chipError() }}</p>
-        </div>
+        <!-- ST-2g: Katalog-Namen als Chips (`chip-liste.component.ts`) -->
+        <studio-chip-liste
+          [list]="list"
+          [fieldId]="fieldId()"
+          [idPrefix]="idPrefix()"
+          [groupLabel]="groupLabel()"
+          [catalog]="field().item!.catalog"
+          [leerText]="sammlung.leerText()"
+        />
       } @else if (objectItems()) {
+        @if (ablauf(); as a) {
+          <!-- Paket B: „Verwendet“ und das Ablaufbild — über der Liste der Schritte -->
+          <studio-ablauf-uebersicht [ablauf]="a" [aktuell]="offenerEintrag()" [idBasis]="fieldId() + '-bild'"
+            (waehlen)="schrittZeigen($event)" />
+        }
         <!-- ST-3: Objekte als Liste│Editor statt voll aufgeklappt untereinander -->
         <studio-object-list
           [field]="field()"
@@ -143,11 +146,13 @@
           [label]="groupLabel()"
           [idPrefix]="idPrefix()"
           [problems]="problems()"
+          [leerText]="sammlung.leerText()"
           (edit)="weiter($event)"
+          (currentChange)="offenerEintrag.set($event)"
         />
       } @else {
         @if (list.items().length === 0) {
-          @if (!unset()) { <p class="sf-empty">{{ t('schemaField.emptyList') }}</p> }
+          @if (sammlung.leerText(); as leer) { <p class="sf-empty">{{ leer }}</p> }
         } @else {
           <ol class="sf-entries" role="list">
             @for (item of list.items(); track $index) {
@@ -224,12 +229,17 @@
         @if (rawKey(); as key) {
           <span class="sf-key">{{ key }}</span>
         }
-        <span class="sf-count">({{ map.entries().length }})</span>
+        @if (sammlung.zaehler() !== null) { <span class="sf-count">({{ sammlung.zaehler() }})</span> }
         @if (vorgabePlakette()) { <span class="sf-vorgabe-tag">{{ t('schemaField.vorgabe') }}</span> }
           @if (wirkungsPlakette(); as w) { <span class="sf-wirkung-tag">{{ t('schemaField.wirkung.' + w) }}</span> }
       </legend>
       @if (hint(); as text) {
-        <p class="sf-desc" [id]="descId()">{{ text }}</p>
+        @if (sammlung.hinweisZu()) {
+          <details class="sf-wozu"><summary>{{ t('schemaField.wozu') }}</summary>
+            <p class="sf-desc" [id]="descId()">{{ text }}</p></details>
+        } @else {
+          <p class="sf-desc" [id]="descId()">{{ text }}</p>
+        }
       }
       @if (problem(); as meldung) {
         <p class="sf-error" [id]="errId()">{{ meldung }}</p>
@@ -242,81 +252,36 @@
             [label]="groupLabel()"
             [idPrefix]="idPrefix()"
             [problems]="problems()"
+            [leerText]="sammlung.leerText()"
             (edit)="weiter($event)"
           />
+      } @else if (sammlung.sprachMap()) {
+        <!-- Paket E: ein Text je Sprache — feste Zeilen Deutsch und Englisch -->
+        <studio-sprach-map
+          [field]="field()"
+          [path]="path()"
+          [value]="wert()"
+          [fieldId]="fieldId()"
+          [idPrefix]="idPrefix()"
+          [problems]="problems()"
+          (edit)="weiter($event)"
+        />
       } @else if (einfacheMap()) {
-        <!-- Paket 15: einfache Werte als Tabelle — Schlüssel | Wert | Entfernen statt dreier
-             Ebenen je Paar. -->
-        @if (map.entries().length === 0) {
-          <p class="sf-empty">{{ t('schemaField.emptyList') }}</p>
-        } @else {
-          <table class="sf-map">
-            <thead>
-              <tr>
-                <th scope="col">{{ t('schemaField.key') }}</th>
-                <th scope="col">{{ t('schemaField.wert') }}</th>
-                <th scope="col"><span class="sr">{{ t('schemaField.aktion') }}</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (entry of map.entries(); track entry.key) {
-                <tr>
-                  <td>
-                    <label class="sr" [for]="fieldId() + '-key-' + $index">
-                      {{ t('schemaField.keyOf', { key: entry.key }) }}
-                    </label>
-                    <input
-                      class="sf-input"
-                      type="text"
-                      [id]="fieldId() + '-key-' + $index"
-                      [value]="entry.key"
-                      [attr.aria-invalid]="map.keyError()?.key === entry.key ? 'true' : null"
-                      [attr.aria-describedby]="
-                        map.keyError()?.key === entry.key ? fieldId() + '-key-' + $index + '-err' : null
-                      "
-                      (change)="map.renameEntry(entry.key, $event)"
-                    />
-                    <p
-                      class="sf-error live"
-                      [id]="fieldId() + '-key-' + $index + '-err'"
-                      aria-live="polite"
-                    >
-                      @if (map.keyError()?.key === entry.key) {
-                        {{ map.keyError()?.message }}
-                      }
-                    </p>
-                  </td>
-                  <td>
-                    <label class="sr" [for]="fieldId() + '-wert-' + $index">{{ entry.key }}</label>
-                    <studio-field-control
-                      [field]="field().item!"
-                      [value]="entry.value"
-                      [controlId]="fieldId() + '-wert-' + $index"
-                      [idPrefix]="idPrefix()"
-                      [invalid]="eintragsProblem(entry.key) !== null"
-                      [describedBy]="eintragsProblem(entry.key) ? fieldId() + '-wert-' + $index + '-err' : null"
-                      (valueChange)="setzeEintrag(entry.key, $event)"
-                    />
-                    @if (eintragsProblem(entry.key); as meldung) {
-                      <p class="sf-error" [id]="fieldId() + '-wert-' + $index + '-err'">{{ meldung }}</p>
-                    }
-                  </td>
-                  <td>
-                    <button type="button" class="sf-remove"
-                      [attr.aria-label]="t('schemaField.removeKey', { key: entry.key })"
-                      (click)="map.removeEntry(entry.key)">{{ t('schemaField.remove') }}</button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        }
-        <button type="button" class="sf-add"
-          [attr.aria-label]="t('schemaField.addTo', { group: groupLabel() })"
-          (click)="map.addEntry()">{{ t('schemaField.add') }}</button>
+        <!-- Paket 15: einfache Werte als Tabelle (`map-tabelle.component.ts`) -->
+        <studio-map-tabelle
+          [field]="field()"
+          [path]="path()"
+          [map]="map"
+          [fieldId]="fieldId()"
+          [idPrefix]="idPrefix()"
+          [groupLabel]="groupLabel()"
+          [leerText]="sammlung.leerText()"
+          [problems]="problems()"
+          (edit)="weiter($event)"
+        />
       } @else {
       @if (map.entries().length === 0) {
-        <p class="sf-empty">{{ t('schemaField.emptyList') }}</p>
+        <p class="sf-empty">{{ sammlung.leerText() ?? t('schemaField.emptyList') }}</p>
       } @else {
         <ul class="sf-entries" role="list">
           @for (entry of map.entries(); track entry.key) {
@@ -393,6 +358,19 @@
       </label>
       @if (hint(); as text) {
         <p class="sf-desc" [id]="descId()">{{ text }}</p>
+      }
+      @if (technik(); as text) {
+        <!-- U3: Umgebungsvariablen und Interna des Betriebs — nicht im Hauptsatz -->
+        <details class="sf-technik"><summary>{{ t('schemaField.technik') }}</summary>
+          <p class="sf-desc">{{ text }}</p></details>
+      }
+      @if (vermerkId(); as id) {
+        <!-- U3: der gewählte Flow ist als schreibend freigegeben, der Vermerk fehlt — als Satz mit
+             Zeichen (nicht nur Farbe) und mit dem Knopf, der ihn setzt -->
+        <p class="sf-flow-vermerk" [id]="id">
+          <span>{{ t('schemaField.flowVermerk') }}</span>
+          <button type="button" class="sf-add" (click)="setValue(true)">{{ t('schemaField.flowVermerkSetzen') }}</button>
+        </p>
       }
       <studio-field-control
         [field]="field()"

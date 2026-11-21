@@ -40,6 +40,8 @@ from boerdi.services import teil_verweise
 from boerdi.services.ablage import vorgang_teil
 from boerdi.services.ablauf import (
     auftrag_teile,
+    freigabe_ergebnis,
+    gliederung_loeschen,
     platzhalter,
     startdaten,
     typen,
@@ -92,11 +94,14 @@ class Vorlage:
     Schlüssel, mit dem die Freigabe einlöst; ``schluessel`` ``None``: es gibt nichts zu ändern.
     ``ausfall`` (Review S2/S3, Befunde 8/9): ``voruebergehend`` — WLO ausgelastet, keine Antwort,
     Anmeldung abgewiesen: der Lauf wartet, ``text`` sagt es; ``abgelehnt`` — der Server lehnt die
-    Änderung ab: ``text`` nennt den Grund, dann ``bei_fehler``."""
+    Änderung ab: ``text`` nennt den Grund, dann ``bei_fehler``.
+    ``ergebnis`` (Plan 2026-11-20, Paket H): der strukturierte Teil einer Vorschau OHNE Schlüssel
+    — bei ``wlo_delete_own_content`` sagt er je Knoten, warum er bleibt."""
 
     text: str
     schluessel: str | None
     ausfall: str | None = None
+    ergebnis: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -113,6 +118,12 @@ class Umgebung:
     #: Paket S: ein schreibendes Werkzeug OHNE Schlüssel rufen (Vorschau) → :class:`Vorlage` oder
     #: ``None`` (Fehler, keine Antwort, ohne Schreibrecht); ``None`` als Naht = hier nicht möglich.
     vorlegen: Callable[[str, dict[str, Any]], Awaitable[Vorlage | None]] | None = None
+    #: Plan 2026-11-20, H-Review (Befund 1): dürfte dieses schreibende Werkzeug in diesem Zug
+    #: vorgelegt werden — dieselbe Prüfung wie beim Vorlegen (Schreibrecht, im Studio nicht
+    #: ausgeschaltet, die Einbettung erlaubt es; ``freigabe_zug.vorlegbar``), ohne Aufruf? Für
+    #: Dienste, die eine Frage nur stellen, wenn der Schritt dahinter auch vorlegen kann
+    #: (:func:`dienst_kontext`). ``None``: nicht bekannt — dann nein.
+    vorlegbar: Callable[[str], bool] | None = None
     #: AS-1, nur die Simulation (``simulation``): das Ergebnis eines Werkzeug-Schritts
     #: (Schritt-ID, Werkzeug, Argumente) statt Dienst oder MCP — im Betrieb ``None``.
     ersatz: Callable[[str, str, dict[str, Any]], Awaitable[Any]] | None = None
@@ -227,7 +238,8 @@ async def _daten(roh: dict[str, Any] | None, teile: _Teile) -> tuple[dict[str, A
     return await teil_verweise.einsetzen(dict(roh or {}), teile)
 
 
-async def _werkzeug(s: Schritt, args: dict[str, Any], umgebung: Umgebung) -> Any:
+async def _werkzeug(s: Schritt, args: dict[str, Any], umgebung: Umgebung,
+                    lauf: dict[str, Any]) -> Any:
     name = s.werkzeug or ""
     if name in umgebung.gesperrt or werkzeuge.DIENST_MCP.get(name, frozenset()) & umgebung.gesperrt:
         logger.info("Ablauf: Werkzeug %s von der Sicherheitsprüfung gesperrt", name)
@@ -235,15 +247,24 @@ async def _werkzeug(s: Schritt, args: dict[str, Any], umgebung: Umgebung) -> Any
     if umgebung.ersatz is not None:
         return await umgebung.ersatz(s.id, name, args)
     if name in werkzeuge.DIENSTE:
-        return await werkzeuge.DIENSTE[name](args, dienst_kontext(umgebung))
+        return await werkzeuge.DIENSTE[name](args, dienst_kontext(umgebung, lauf))
     if name in werkzeuge.LESENDE_MCP and umgebung.mcp is not None:
         return await umgebung.mcp(name, args)
     return None
 
 
-def dienst_kontext(umgebung: Umgebung) -> werkzeuge.DienstKontext:
-    """Was ein Dienst außer seinen Argumenten liest (zweites Review TG-2) — aus der Umgebung."""
-    return werkzeuge.DienstKontext(teile=umgebung.teile, sprache=umgebung.sprache,
+def dienst_kontext(umgebung: Umgebung, lauf: dict[str, Any] | None = None
+                   ) -> werkzeuge.DienstKontext:
+    """Was ein Dienst außer seinen Argumenten liest (zweites Review TG-2) — aus der Umgebung;
+    Paket H: dazu der Lauf (nur lesen) und ob ein schreibendes Werkzeug hier vorgelegt werden
+    könnte (H-Review, Befund 1: Naht da, nicht von der Sicherheitsprüfung gesperrt, Auskunft
+    der Umgebung — fehlt eines, nein)."""
+    def vorlegbar(name: str) -> bool:
+        return (umgebung.vorlegen is not None and name not in umgebung.gesperrt
+                and umgebung.vorlegbar is not None and umgebung.vorlegbar(name))
+
+    return werkzeuge.DienstKontext(teile=umgebung.teile, sprache=umgebung.sprache, lauf=lauf,
+                                   vorlegbar=vorlegbar,
                                    dokument_id=umgebung.dokument_id,
                                    dokument_ids=umgebung.dokument_ids,
                                    wlo_ablage=umgebung.wlo_ablage,
@@ -416,10 +437,23 @@ async def _rechne_schritte(ablauf: AblaufArea, lauf: dict[str, Any], start: int,
             args, fehlt = await teil_verweise.einsetzen(dict(s.argumente or {}), teile, name)
             # nie mit Schlüssel (Review S1, Befund 1 — die Prüfung meldet ihn schon)
             args = {k: v for k, v in args.items() if k not in SCHLUESSEL_FELDER}
-            vorlage = (None if fehlt or umgebung.vorlegen is None or name in umgebung.gesperrt
-                       else await umgebung.vorlegen(name, args))
+            # Plan 2026-11-20, Paket H: ``wlo_delete_own_content`` nur für Gliederungsdateien,
+            # die der eigene WLO-Upload dieses Laufs angelegt hat — geprüft am GESPEICHERTEN Teil
+            # ``ablage``; nur dann ist für diesen Aufruf die Erlaubnis des MCP-Clients offen
+            ablage = (await umgebung.teile(auftrag_teile.ABLAGE_TEIL)
+                      if name == gliederung_loeschen.WERKZEUG else None)
+            with gliederung_loeschen.beim_vorlegen(
+                    name, args, ablage, lauf, simulation=umgebung.simulation) as darf:
+                vorlage = (None if fehlt or not darf or umgebung.vorlegen is None
+                           or name in umgebung.gesperrt
+                           else await umgebung.vorlegen(name, args))
             if vorlage is None:
                 fehler = True
+                if name == gliederung_loeschen.WERKZEUG:
+                    # H-Review, Befund 1: nicht vorgelegt (abgemeldet, im Studio ausgeschaltet,
+                    # die Bindung fehlt) — nie still zu ``bei_fehler``: die Person hat eben „Aus
+                    # WLO löschen“ gewählt und hielte die Datei sonst für gelöscht
+                    aus.texte.append(gliederung_loeschen.nicht_vorbereitet(lauf, umgebung.sprache))
             elif vorlage.ausfall == "voruebergehend":
                 aus.texte.append(vorlage.text)
                 lauf.update(status=WARTET_FREIGABE, freigabe_id=None)
@@ -430,9 +464,14 @@ async def _rechne_schritte(ablauf: AblaufArea, lauf: dict[str, Any], start: int,
             elif vorlage.schluessel is None:
                 # nichts zu ändern — der gewünschte Stand gilt schon (FS-9)
                 if s.schreibt:
-                    teile.neu[s.schreibt] = {"unveraendert": True}
-                    aus.neue_teile.append((s.schreibt, typen.dienst_typ(name),
-                                           {"unveraendert": True},
+                    unveraendert: dict[str, Any] = {"unveraendert": True}
+                    if (name == gliederung_loeschen.WERKZEUG
+                            and isinstance(vorlage.ergebnis, dict)):
+                        # Paket H: nichts war löschbar — je Knoten steht, warum er bleibt
+                        unveraendert = {**freigabe_ergebnis.ohne_schluessel(vorlage.ergebnis),
+                                        **unveraendert}
+                    teile.neu[s.schreibt] = unveraendert
+                    aus.neue_teile.append((s.schreibt, typen.dienst_typ(name), unveraendert,
                                            "unverändert"))
             else:
                 if text := _freigabe_satz(s, umgebung.sprache):
@@ -452,7 +491,13 @@ async def _rechne_schritte(ablauf: AblaufArea, lauf: dict[str, Any], start: int,
             args, kaputt = await _start_kennungen(ablauf, s, teile, lauf)
             args, fehlt = await teil_verweise.einsetzen(args, teile, ziel)
             fehlt = fehlt or kaputt
-            wert = None if fehlt else await _werkzeug(s, args, umgebung)
+            wert = None if fehlt else await _werkzeug(s, args, umgebung, lauf)
+            if (s.werkzeug in werkzeuge.SAGT and isinstance(wert, dict)
+                    and isinstance(wert.get("text"), str) and wert["text"].strip()):
+                # Paket H: ein Dienst, der selbst etwas sagt (Dateinamen der Person: kein fester
+                # Text)
+                aus.texte.append(wert["text"])
+                aus.ki_inhalt = True
             if wert is None:
                 fehler = True
             elif s.schreibt:
@@ -473,6 +518,12 @@ async def _rechne_schritte(ablauf: AblaufArea, lauf: dict[str, Any], start: int,
                 logger.warning("Auftrag: Argumente zu groß zum Aufteilen — Schritt scheitert")
                 fehlt = True
             starte = _starter_fuer(umgebung.auftrag_starten, s)
+            if starte is _OHNE_VERMERK:
+                # Review F/G (G1): kein Start — der Schritt scheitert und nimmt ``bei_fehler``
+                logger.warning("Auftrag nicht gestartet: schreibender Flow ohne den Vermerk "
+                               "repo_schreibt (Ablauf %s, Schritt %s)", ablauf.id, s.id)
+                aus.texte.append(_teil_text(umgebung.sprache, "action.ablauf.auftragOhneVermerk"))
+                starte = None
             if getattr(starte, "nur_ueber_wlo", False):
                 # Paket K2, Review A4: ein Flow, der ins Repository schreibt, geht nur über den
                 # MCP (mit der Anmeldung der Person) — der ist hier nicht da
@@ -926,6 +977,9 @@ async def weiter(ablauf: AblaufArea, lauf: dict[str, Any], antwort: dict[str, An
             neu[upload_zustimmung.BLOCK] = lauf.get("offener_block")
         else:
             neu.pop(upload_zustimmung.BLOCK, None)
+        # Paket H: derselbe Nachweis, aber nicht verbraucht — am Ende fragt der Ablauf, ob die
+        # Gliederungsdateien dieses Uploads in WLO bleiben sollen (``gliederung_loeschen``)
+        gliederung_loeschen.merken(neu, antwort, lauf.get("offener_block"))
         if not upload_zustimmung.wlo_antwort(antwort):
             umgebung = await _ohne_ablage_marke(umgebung, lauf.get("offener_block"), neue_teile)
     ziel = (nachfolger(ablauf, i) or [""])[0]
@@ -1093,9 +1147,27 @@ def _freigabe_stapel(s: Schritt, args: dict[str, Any]) -> dict[str, Any] | None:
     return auftrag_teile.neuer_stapel(args, len(stuecke)) if len(stuecke) > 1 else None
 
 
+#: Review F/G (G1): statt eines Starters — der Schritt startet einen schreibenden Flow ohne den
+#: Vermerk ``repo_schreibt``.
+_OHNE_VERMERK: Final = object()
+
+
 def _starter_fuer(starte: Any, s: Schritt) -> Any:
     """Review A4/A7: der Starter für diesen Schritt — der Träger hängt an ``repo_schreibt``
-    (``auftrag_zug._Wahl.fuer``). Eine Naht ohne Wahl (Trockenlauf, Simulation) gilt so."""
+    (``auftrag_zug._Wahl.fuer``). Eine Naht ohne Wahl (Trockenlauf, Simulation) gilt so.
+
+    Review F/G (G1), Rückhalt zur Freigabe-Invariante: ein Flow, der als schreibend gilt
+    (``client.schreibende_flows``: Liste im Code und Kennzeichnung im Studio), startet nur an einem
+    Schritt mit dem Vermerk — sonst ginge er den Direktweg ohne Rückfrage und Freigabe-Box. Dass
+    der Vermerk da ist, prüft das Speichern (``pruefung`` am Ablauf, ein Wächter an der Freigabe).
+    Wege, die viele Bereiche auf einmal schreiben (Wiederherstellen, Werksabgleich, Import),
+    prüfen den Ablauf aber gegen die Kennzeichnung des Bestands, nicht gegen die des Satzes — und
+    den Wächter der Freigabe gar nicht. Deshalb hier noch einmal, an jeder Stelle, die startet:
+    :data:`_OHNE_VERMERK`."""
+    from boerdi.services.auftraege import client  # wie ``pruefung._schreibende_flows``
+
+    if not s.repo_schreibt and s.flow in client.schreibende_flows():
+        return _OHNE_VERMERK
     waehle = getattr(starte, "fuer", None)
     return waehle(s.repo_schreibt) if callable(waehle) else starte
 
@@ -1117,8 +1189,8 @@ async def _naechster_teil(ablauf: AblaufArea, s: Schritt, lauf: dict[str, Any],
         return None
     args = auftrag_teile.stueck(stapel, s.aufteilen.argument, s.aufteilen.hoechstens, naechster)
     starte = _starter_fuer(umgebung.auftrag_starten, s)
-    if getattr(starte, "nur_ueber_wlo", False):
-        starte = None                       # Paket K2: wie beim ersten Teil
+    if starte is _OHNE_VERMERK or getattr(starte, "nur_ueber_wlo", False):
+        starte = None                       # Paket K2 und Review F/G (G1): wie beim ersten Teil
     job = (None if args is None or starte is None else await starte(s.flow or "", args))
     if job is None:
         stapel["offen"] = stapel["n"] - naechster
@@ -1218,14 +1290,30 @@ async def weiter_freigabe(ablauf: AblaufArea, lauf: dict[str, Any], ergebnis: di
                           umgebung: Umgebung) -> Ausgabe | None:
     """Paket S: die Freigabe ist eingelöst (``ergebnis``, der strukturierte Teil der Antwort) oder
     vom Server abgelehnt (``None``: ``bei_fehler``, sonst Ende mit Fehler, FS-8). ``None``, wenn der
-    Lauf dort nicht wartet. Das Ergebnis wird Teil ``schreibt``."""
+    Lauf dort nicht wartet. Das Ergebnis wird Teil ``schreibt``.
+
+    ``None`` ist auch der Weg von „In WLO behalten“ (H-Review, ``freigabe_zug.behalten``): die
+    Person lehnt ab, geschrieben wird nichts. Nach ``wlo_delete_own_content`` trägt die Ausgabe
+    zudem den Teil ``ablage`` ohne die gelöschten Knoten (``vorgang_teil.ohne_geloeschte``) und
+    — wenn er sie nannte — den Teil ``strukturdokument`` ohne sie (``vorgang_teil.mit_folgeteil``,
+    Abschluss-Review H, A-1)."""
     i = _am_freigabe_schritt(ablauf, lauf)
     if i is None or ablauf.schritte[i].typ == "auftrag":     # N4: :func:`weiter_nach_freigabe`
         return None
     s = ablauf.schritte[i]
     index = {x.id: n for n, x in enumerate(ablauf.schritte)}
     neu = {**lauf, "status": "laeuft", "freigabe_id": None, "plan_angelaufen": None}
+    neu.pop(gliederung_loeschen.PLAN_STAND, None)
     teil: Teil | None = None
+    folge: list[Teil] = []
+    if ergebnis is not None and s.werkzeug == gliederung_loeschen.WERKZEUG:
+        # H-Review: was der Server als gelöscht meldet, gilt in der Ablage nicht mehr als abgelegt
+        # — sonst behandelten spätere Schritte (und die nächste Frage) den Knoten als vorhanden
+        ablage = vorgang_teil.ohne_geloeschte(await umgebung.teile(auftrag_teile.ABLAGE_TEIL),
+                                              gliederung_loeschen.geloeschte(ergebnis))
+        if ablage is not None:
+            # A-1: mit der Ablage auch der Teil, der ihre Strukturdokumente nennt
+            folge = await vorgang_teil.mit_folgeteil(ablage, umgebung.teile)
     if ergebnis is None:
         if not s.bei_fehler:
             neu["status"] = "fehler"
@@ -1243,6 +1331,14 @@ async def weiter_freigabe(ablauf: AblaufArea, lauf: dict[str, Any], ergebnis: di
                 return ergebnis if name == s.schreibt else await lader(name)
 
             umgebung = replace(umgebung, teile=mit_ergebnis)
+    if folge:
+        davor = umgebung.teile
+        werte = {name: wert for name, _typ, wert, _kurz in folge}
+
+        async def mit_folge(name: str) -> Any:
+            return werte[name] if name in werte else await davor(name)
+
+        umgebung = replace(umgebung, teile=mit_folge)
     if ziel not in index:
         neu["status"] = "fertig"
         aus = Ausgabe(lauf=neu)
@@ -1250,4 +1346,5 @@ async def weiter_freigabe(ablauf: AblaufArea, lauf: dict[str, Any], ergebnis: di
         aus = await _rechne(ablauf, neu, index[ziel], umgebung)
     if teil is not None:
         aus.neue_teile.insert(0, teil)
+    aus.neue_teile[:0] = folge
     return aus

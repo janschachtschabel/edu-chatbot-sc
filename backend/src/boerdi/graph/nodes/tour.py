@@ -12,6 +12,14 @@ It builds the answer entirely from ``01-base/website-tour.yaml`` (texts, URLs) +
 ``tour_state`` and sets ``ctx.early_response``. Leaves it None when not
 responsible (or when the tour ends) so the regular flow takes over.
 
+Paket A (FS-3, Plan 2026-11-20): ein startbarer Ablauf mit ``tour_chip``
+(``services/ablauf/ausloeser.ersetzt_tour``) ersetzt die Tour, auch wenn sie
+eingeschaltet ist — jeder NEUE Start geht an ihn, dieser Knoten antwortet nicht:
+der Chip immer, die getippte Bitte, wenn der Ablauf sie als eigene Wendung trägt
+(F0/A-Review, Befund 5 — sonst nimmt die Tour ihre Phrase wie bisher). Eine schon
+laufende Tour läuft zu Ende (Tick, Gruppenantwort, Bitte mitten in der Tour).
+Ohne solchen Ablauf alles wie bisher.
+
 Die Sprache des Zuges wird hier EINMAL auf die Config angewandt
 (``domain/tour_i18n.localize``, C1-g2d), bevor die Zustandsmaschine sie sieht —
 die Begründung für diesen Schnitt steht dort.
@@ -37,6 +45,7 @@ from boerdi.domain.hintergrund_zug import TOUR_TICK, ist_seiten_ping
 from boerdi.domain.tour_i18n import localize as localize_tour
 from boerdi.graph.state import TurnContext
 from boerdi.i18n import resolve_locale
+from boerdi.services.ablauf import ausloeser
 from boerdi.services.config_loader import load_website_tour_config
 from boerdi.services.db_sessions import nutzer_debug, save_message, update_session
 from boerdi.services.safety.regex_gate import regex_gate
@@ -96,6 +105,7 @@ async def tour(ctx: TurnContext, session: AsyncSession) -> TurnContext:
     # Gruppen-Matching samt Fehlversuch-Zähler, und eine Wiederholung nähme ihm
     # seine eigene Mechanik ab.
     wiederholen = False
+    getippt = False
     if action == "" and not is_group_reply:
         try:
             cfg_t = load_website_tour_config()
@@ -104,8 +114,22 @@ async def tour(ctx: TurnContext, session: AsyncSession) -> TurnContext:
                     wiederholen = True
                 else:
                     action = "start"
+                    getippt = True
         except Exception:
             logger.debug("website-tour trigger check failed", exc_info=True)
+
+    # Paket A (FS-3): ein neuer Start — Chip oder getippte Bitte — gehört dem Ablauf, der die Tour
+    # ersetzt. Der Vorlauf startet ihn (``zug.tour_chip`` bzw. seine Wendung). Lief hier noch eine
+    # Tour, endet sie: sonst beantwortete ihr Tick neben dem Ablauf weiter jeden Seitenaufruf.
+    # F0/A-Review, Befund 5: der Ablauf startet nur auf SEINE Wendungen. Die Phrasen der Tour und
+    # seine Wendungen pflegt das Studio getrennt — trägt er die getippte Phrase nicht, bleibt sie
+    # bei der Tour, sonst startete keine von beiden.
+    ersetzt = ausloeser.ersetzt_tour() if action == "start" else None
+    if ersetzt is not None and (not getippt or ausloeser.trifft_text(ersetzt, req.message)):
+        if active:
+            state["active"] = False
+            await update_session(session, req.session_id, tour_state=state)
+        return ctx
 
     handle = (
         (action == "start") or (action == TOUR_TICK and active)

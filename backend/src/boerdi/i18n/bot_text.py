@@ -212,6 +212,11 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.freigabeNichtMehrOffen": (
             "Diese Vorschau gehört zu einem Ablauf, der nicht mehr darauf wartet (abgebrochen oder "
             "neu vorgelegt) — geändert wurde nichts."),
+        # Folgerunde zum Bestätigungs-Review (Beobachtung a): „Freigeben“ kam nicht aus einem
+        # Klick der Person (Gastseite, Tour- oder Seiten-Signal) — die Freigabe bleibt offen.
+        "action.ablauf.freigabeNurKnopf": (
+            "Freigeben kannst nur du selbst, mit dem Knopf in der Vorschau – gestartet wurde "
+            "nichts."),
         # Paket N4 (Plan 2026-11-19): die Freigabe-Box vor dem Start eines schreibenden Auftrags
         "action.ablauf.auftragFreigabeTitel": "Erschließung in WLO freigeben",
         "action.ablauf.auftragFreigabeKopf": "{n} Materialien werden in WLO erschlossen",
@@ -346,6 +351,10 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.auftragNurUeberWlo": (
             "Dieser Auftrag schreibt in WLO und geht nur über den WLO-Dienst mit deiner "
             "Anmeldung – der ist hier gerade nicht verfügbar."),
+        # Review F/G (G1): ein schreibender Flow an einem Schritt ohne den Vermerk ``repo_schreibt``
+        "action.ablauf.auftragOhneVermerk": (
+            "Dieser Auftrag würde in WLO schreiben, ist hier aber ohne deine Freigabe "
+            "eingerichtet – ich starte ihn deshalb nicht. Das ist eine Frage der Einrichtung."),
         # Zweites Review K (Z3): nach einem Neustart des MCP kann der Auftrag noch laufen
         "action.ablauf.auftragStandWeg": (
             "Der Stand ist nicht mehr abrufbar. Ich lese, was schon an den Materialien steht – "
@@ -374,6 +383,61 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.gruendlichNichtDa": (
             "„In WLO ablegen und erschließen“ geht hier gerade nicht – der WLO-Dienst ist dafür "
             "nicht eingerichtet oder nicht erreichbar."),
+        # Plan 2026-11-20, Paket H: „Gliederungsdatei in WLO behalten?“ — der Satz vor der Frage
+        # (Dienst ``gliederung_in_wlo``) und je Datei einer nach dem Löschen
+        # (``gliederung_bericht``); die Gründe sind die Codes von ``wlo_delete_own_content``
+        "action.ablauf.gliederung.eine": (
+            "Die Gliederungsdatei „{name}“ liegt in deinem persönlichen Bereich in WLO."),
+        "action.ablauf.gliederung.mehrere": (
+            "Diese Gliederungsdateien liegen in deinem persönlichen Bereich in WLO:"),
+        "action.ablauf.gliederung.zeile": "„{name}“",
+        "action.ablauf.gliederung.geloescht": "„{name}“ ist aus WLO gelöscht.",
+        "action.ablauf.gliederung.behalten": "„{name}“ bleibt in WLO: {grund}.",
+        "action.ablauf.gliederung.unbestaetigt": (
+            "„{name}“: Das Löschen ist nicht bestätigt – sieh bitte in WLO nach."),
+        "action.ablauf.gliederung.gescheitert": (
+            "„{name}“ wurde nicht gelöscht – WLO hat einen Fehler gemeldet."),
+        "action.ablauf.gliederung.offen": "„{name}“ ist noch nicht gelöscht.",
+        "action.ablauf.gliederung.grund.not_found": (
+            "sie wurde nicht gefunden (vielleicht ist sie schon gelöscht)"),
+        "action.ablauf.gliederung.grund.not_own": "sie wurde nicht von dir angelegt",
+        "action.ablauf.gliederung.grund.not_in_home": (
+            "sie liegt nicht in deinem persönlichen Bereich"),
+        "action.ablauf.gliederung.grund.in_use": "sie wird verwendet (etwa in einer Sammlung)",
+        "action.ablauf.gliederung.grund.is_public": "sie ist öffentlich",
+        "action.ablauf.gliederung.grund.is_reference": "sie ist eine Verknüpfung",
+        "action.ablauf.gliederung.grund.not_checked": (
+            "das ließ sich gerade nicht prüfen – versuch es später noch einmal"),
+        "action.ablauf.gliederung.grund.is_a_collection": "das ist eine Sammlung, keine Datei",
+        "action.ablauf.gliederung.grund.is_a_folder": "das ist ein Ordner, keine Datei",
+        "action.ablauf.gliederung.grund.not_a_record": "das ist kein einzelner Datensatz",
+        "action.ablauf.gliederung.grund.sonst": "sie wurde nicht gelöscht",
+        # H-Review (Befund 1): der Löschschritt konnte nicht vorlegen — nie still zum Ende. Nach
+        # einem angelaufenen Plan steht nicht fest, dass nichts gelöscht wurde.
+        "action.ablauf.gliederung.nichtVorbereitet": (
+            "Ich konnte das Löschen nicht vorbereiten – es wurde nichts gelöscht, alles liegt "
+            "weiter in WLO."),
+        "action.ablauf.gliederung.nichtVorbereitetPlan": (
+            "Ich konnte das Löschen nicht weiter vorbereiten. Ein Teil kann schon gelöscht sein "
+            "– sieh bitte in WLO nach."),
+        # H-Review (Befund 2): beim Drücken des Knopfs stand die Bindung an den Ablauf nicht
+        # mehr — gesendet wurde nichts, also hat WLO auch nichts „abgelehnt“.
+        "action.ablauf.gliederung.nichtFreigegeben": (
+            "Das Löschen wurde nicht ausgeführt – es wurde nichts gelöscht. Grund: {grund}."),
+        "action.ablauf.gliederung.nichtFortgesetzt": (
+            "Das Löschen wurde nicht fortgesetzt – mit diesem Klick wurde nichts gelöscht. "
+            "Grund: {grund}."),
+        "action.ablauf.gliederung.bindung.ohne_werkzeug": (
+            "WLO bietet das Löschen eigener Inhalte gerade nicht an"),
+        "action.ablauf.gliederung.bindung.ohne_anmeldung": "du bist nicht mehr angemeldet",
+        "action.ablauf.gliederung.bindung.sonst": (
+            "die Dateien lassen sich diesem Ablauf nicht mehr sicher zuordnen"),
+        # H-Review (Befund 6): der Ausweg am wartenden Löschschritt
+        "action.ablauf.gliederung.behaltenKnopf": "In WLO behalten",
+        "action.ablauf.gliederung.behaltenGewaehlt": (
+            "Gut – es wurde nichts gelöscht, alles bleibt in WLO."),
+        "action.ablauf.gliederung.behaltenGewaehltPlan": (
+            "Gut – es wird nichts weiter gelöscht. Was schon gelöscht ist, bleibt gelöscht."),
         "action.ablauf.auftragStandUnklar": (
             "Der Ablauf endet hier. Ob der Auftrag selbst abgebrochen ist, ist unklar – es kam "
             "keine Antwort. Sieh bitte im Vorgang bzw. an den Materialien in WLO nach, bevor du "
@@ -569,9 +633,56 @@ BOT_TEXT: Final[Catalogue] = {
             "Soll ich das so ausführen? Wenn etwas nicht stimmt, sag mir, "
             "was anders sein soll."
         ),
+        # H-Review (Befund 6): die Box eines Werkzeugs, das nur ein Ablauf ruft
+        # (``wlo_delete_own_content``) — hier lässt sich nichts ändern, nur wählen.
+        "inline.writePreview.askNurKnopf": (
+            "Zum Löschen drück „{ja}“ – das lässt sich nicht rückgängig machen. Sonst wähle "
+            "„{behalten}“."),
         # Nur die Zustimmung bekommt einen Knopf. Ein „Ändern"-Knopf könnte nur
         # einen Satz senden, den der Nutzer selbst besser formuliert.
         "action.write.confirmChip": "Ja, so ausführen",
+        # S1 (Plan 2026-11-20): der Chip gehört zu genau einer Vorschau. Ein Chip einer anderen
+        # (älter, schon eingelöst, abgelaufen) führt nichts aus. Der Satz sagt nur, was feststeht:
+        # DIESER Klick hat nichts ausgeführt — nach einem Doppelklick hat der erste geschrieben.
+        "write.chipStale": (
+            "Diese Vorschau gilt nicht mehr — mit diesem Klick wurde nichts ausgeführt."),
+        # S1-Review (Befund 3): derselbe Klick kam noch einmal an (das Widget sendet neu, wenn
+        # die Verbindung vor der Annahme abbricht) — die erste Übertragung ist verarbeitet.
+        "write.chipDone": (
+            "Das ist schon verarbeitet – das Ergebnis steht oben; sieh bei Bedarf in WLO nach."),
+        "write.chipDoneOpen": (
+            "Unten steht eine weitere Vorschau, die noch offen ist: soll ich sie so ausführen? "
+            "Wolltest du etwas ändern, schreib es mir."),
+        # S1-Review (Befund 1): die erneut gezeigte Kopie einer Vorschau endet am Deckel.
+        "inline.writePreview.gekuerzt": "… (gekürzt)",
+        # H-Review (Befund 5): ein unumkehrbares Löschen bestätigt nur der Knopf unter der
+        # Vorschau — nie getippter Text.
+        # Abschluss-Review H (A-3): „mit dieser Nachricht“ statt „bisher“ — nach einem
+        # angelaufenen Plan hat ein früherer Abschnitt schon gelöscht.
+        "write.confirmOnlyByButton": (
+            "Zum Löschen bitte den Knopf unter der Vorschau drücken. Getippt führe ich das "
+            "nicht aus – mit dieser Nachricht wurde nichts gelöscht."),
+        # Bestätigungs-Review (Befund 2): getippter Text, der genau einer eben gezeigten
+        # Schnellantwort gleicht („Ja“), ist vom Klick darauf nicht zu unterscheiden — die
+        # Vorschau steht wieder darunter, bestätigt wird mit ihrem Knopf.
+        "write.confirmByButton": "Bitte bestätige mit dem Knopf unter der Vorschau.",
+        # Folgerunde (Befund 5): derselbe Fall ohne gemerkte Vorschau — kein Knopf zu zeigen,
+        # und getippt wurde, nicht geklickt („write.chipStale“ sagte „mit diesem Klick“).
+        "write.confirmNotByText": (
+            "Mit dieser Nachricht konnte ich das nicht bestätigen – ausgeführt wurde nichts. "
+            "Die Vorschau liegt nicht mehr bereit; bitte lass sie dir noch einmal zeigen."),
+        # A-3: an einem Werkzeug nur im Ablauf (dem Löschen) lässt sich nichts ändern, und
+        # getippter Text führt nichts aus — diese Fassungen laden nicht dazu ein.
+        "write.chipStaleCurrentOnlyButton": (
+            "Diese Vorschau gilt nicht mehr — mit diesem Klick wurde nichts ausgeführt. Unten "
+            "steht die Vorschau, die jetzt gilt: zum Löschen drück bitte den Knopf darunter."),
+        "write.chipDoneOpenOnlyButton": (
+            "Unten steht eine weitere Vorschau, die noch offen ist: zum Löschen drück bitte "
+            "den Knopf darunter."),
+        "write.chipStaleCurrent": (
+            "Diese Vorschau gilt nicht mehr — mit diesem Klick wurde nichts ausgeführt. Unten "
+            "steht die Vorschau, die jetzt gilt: soll ich sie so ausführen? Wolltest du etwas "
+            "ändern, schreib es mir."),
         # Paket 19 (Review 19-5): die freie Antwort auf die Vorschau ließ sich unter Last nicht
         # prüfen — die Vorschau steht erneut darunter, der Chip meint genau sie.
         "write.consentUnclear": (
@@ -636,6 +747,11 @@ BOT_TEXT: Final[Catalogue] = {
         # Paket AS-8a: Probe der Studio-Vorschau — das Werkzeug lief nicht.
         "probe.trocken": (
             "Trockenlauf: Hier wäre jetzt {werkzeug} gelaufen — geschrieben wurde nichts."),
+        # Drittes Bestätigungs-Review (Befund 3): „Plan fortsetzen“ kam nicht aus einem Klick der
+        # Person (Gastseite, Tour- oder Seiten-Signal) — der Plan bleibt offen, der Knopf steht da.
+        "write.planOnlyButton": (
+            "Fortsetzen kannst nur du selbst, mit dem Knopf „{knopf}“ – mit dieser Nachricht "
+            "wurde nichts weiter ausgeführt."),
         "write.planStillOpen": (
             "Ein früherer Plan ist noch nicht fertig — es wurde nichts geändert. Führe ihn zuerst "
             "mit „Plan fortsetzen“ zu Ende; danach lege ich dir die neue Vorschau gern vor."),
@@ -966,6 +1082,8 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.freigabeNichtMehrOffen": (
             "This preview belongs to a workflow that no longer waits for it (cancelled or shown "
             "again) — nothing was changed."),
+        "action.ablauf.freigabeNurKnopf": (
+            "Only you can approve this, with the button in the preview – nothing was started."),
         # Paket N4 (Plan 2026-11-19): the approval box before a job that writes
         "action.ablauf.auftragFreigabeTitel": "Approve indexing in WLO",
         "action.ablauf.auftragFreigabeKopf": "{n} materials will be indexed in WLO",
@@ -1075,6 +1193,9 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.auftragNurUeberWlo": (
             "This job writes to WLO and only runs through the WLO service with your sign-in – "
             "which isn't available here right now."),
+        "action.ablauf.auftragOhneVermerk": (
+            "This job would write to WLO but is set up here without your approval – so I "
+            "won't start it. This is a setup matter."),
         "action.ablauf.auftragStandWeg": (
             "The status can no longer be fetched. I'll read what is already on the materials – if "
             "the job is still running, parts may be missing; then read again later."),
@@ -1094,6 +1215,52 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.gruendlichNichtDa": (
             "“Store and index in WLO” isn't available here right now – the WLO service is not set "
             "up for it or not reachable."),
+        "action.ablauf.gliederung.eine": (
+            "The outline file “{name}” is stored in your personal area in WLO."),
+        "action.ablauf.gliederung.mehrere": (
+            "These outline files are stored in your personal area in WLO:"),
+        "action.ablauf.gliederung.zeile": "“{name}”",
+        "action.ablauf.gliederung.geloescht": "“{name}” has been deleted from WLO.",
+        "action.ablauf.gliederung.behalten": "“{name}” stays in WLO: {grund}.",
+        "action.ablauf.gliederung.unbestaetigt": (
+            "“{name}”: the deletion is not confirmed – please check in WLO."),
+        "action.ablauf.gliederung.gescheitert": (
+            "“{name}” was not deleted – WLO reported an error."),
+        "action.ablauf.gliederung.offen": "“{name}” has not been deleted yet.",
+        "action.ablauf.gliederung.grund.not_found": (
+            "it was not found (it may already be deleted)"),
+        "action.ablauf.gliederung.grund.not_own": "it was not created by you",
+        "action.ablauf.gliederung.grund.not_in_home": "it is not in your personal area",
+        "action.ablauf.gliederung.grund.in_use": "it is in use (for example in a collection)",
+        "action.ablauf.gliederung.grund.is_public": "it is public",
+        "action.ablauf.gliederung.grund.is_reference": "it is a link to another item",
+        "action.ablauf.gliederung.grund.not_checked": (
+            "this could not be checked right now – please try again later"),
+        "action.ablauf.gliederung.grund.is_a_collection": "this is a collection, not a file",
+        "action.ablauf.gliederung.grund.is_a_folder": "this is a folder, not a file",
+        "action.ablauf.gliederung.grund.not_a_record": "this is not a single record",
+        "action.ablauf.gliederung.grund.sonst": "it was not deleted",
+        "action.ablauf.gliederung.nichtVorbereitet": (
+            "I could not prepare the deletion – nothing was deleted, everything is still in "
+            "WLO."),
+        "action.ablauf.gliederung.nichtVorbereitetPlan": (
+            "I could not prepare the rest of the deletion. Some files may already be deleted – "
+            "please check in WLO."),
+        "action.ablauf.gliederung.nichtFreigegeben": (
+            "The deletion was not carried out – nothing was deleted. Reason: {grund}."),
+        "action.ablauf.gliederung.nichtFortgesetzt": (
+            "The deletion was not continued – nothing was deleted with this click. "
+            "Reason: {grund}."),
+        "action.ablauf.gliederung.bindung.ohne_werkzeug": (
+            "WLO does not offer deleting your own items right now"),
+        "action.ablauf.gliederung.bindung.ohne_anmeldung": "you are no longer signed in",
+        "action.ablauf.gliederung.bindung.sonst": (
+            "the files can no longer be safely matched to this workflow"),
+        "action.ablauf.gliederung.behaltenKnopf": "Keep in WLO",
+        "action.ablauf.gliederung.behaltenGewaehlt": (
+            "Alright – nothing was deleted, everything stays in WLO."),
+        "action.ablauf.gliederung.behaltenGewaehltPlan": (
+            "Alright – nothing more will be deleted. What is already deleted stays deleted."),
         "action.ablauf.auftragStandUnklar": (
             "The workflow ends here. Whether the job itself was cancelled is unclear – there was "
             "no answer. Please check the project or the materials in WLO before you start it "
@@ -1241,7 +1408,34 @@ BOT_TEXT: Final[Catalogue] = {
         "inline.writePreview.ask": (
             "Shall I go ahead? If something is off, tell me what to change."
         ),
+        "inline.writePreview.askNurKnopf": (
+            "To delete, press “{ja}” – this cannot be undone. Otherwise choose “{behalten}”."),
         "action.write.confirmChip": "Yes, go ahead",
+        "write.chipStale": (
+            "That preview no longer applies — this click did not carry anything out."),
+        "write.chipDone": (
+            "That has already been processed – the result is above; check in WLO if needed."),
+        "write.chipDoneOpen": (
+            "Below is another preview that is still open: shall I carry it out as shown? If "
+            "you wanted something changed, just tell me."),
+        "inline.writePreview.gekuerzt": "… (shortened)",
+        "write.confirmOnlyByButton": (
+            "To delete, please press the button below the preview. I will not do this from "
+            "typed text – this message did not delete anything."),
+        "write.confirmByButton": "Please confirm with the button below the preview.",
+        "write.confirmNotByText": (
+            "I could not confirm that from this message – nothing was carried out. The preview "
+            "is no longer available; please have it shown again."),
+        "write.chipStaleCurrentOnlyButton": (
+            "That preview no longer applies — this click did not carry anything out. The "
+            "preview that applies now is below: to delete, please press the button below it."),
+        "write.chipDoneOpenOnlyButton": (
+            "Below is another preview that is still open: to delete, please press the button "
+            "below it."),
+        "write.chipStaleCurrent": (
+            "That preview no longer applies — this click did not carry anything out. The "
+            "preview that applies now is below: shall I carry it out as shown? If you wanted "
+            "something changed, just tell me."),
         "write.consentUnclear": (
             "So I could not check your last message. The preview is below once more — shall "
             "I carry it out unchanged? If you wanted something changed, just tell me again."
@@ -1281,6 +1475,9 @@ BOT_TEXT: Final[Catalogue] = {
             "WLO did not answer in time — nothing was changed. Just ask me again and I will show "
             "you the preview anew."),
         "probe.trocken": "Dry run: {werkzeug} would have run here — nothing was written.",
+        "write.planOnlyButton": (
+            "Only you can continue this, with the “{knopf}” button – this message did not carry "
+            "anything further out."),
         "write.planStillOpen": (
             "An earlier plan is not finished yet — nothing was changed. Finish it with “Continue” "
             "first; then I will gladly show you the new preview."),

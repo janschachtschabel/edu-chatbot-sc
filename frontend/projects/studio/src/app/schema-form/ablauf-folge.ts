@@ -4,10 +4,14 @@
  * Live aus dem Entwurf, ohne Server, nach dem **Treiber** (`treiber._rechne`, `_waehle`):
  * - `ende` hat keinen Nachfolger, auch kein `bei_fehler`;
  * - eine **Verzweigung** geht nach ihren Regeln (`sonst` springt vor allem anderen); greift keine —
- *   oder hat sie keine Liste —, läuft der Lauf aus (Review K2c-4, Befund 2);
+ *   oder hat sie keine Liste —, läuft der Lauf aus (Review K2c-4, Befund 2). Nach der ersten Regel
+ *   mit `sonst` liest der Treiber nicht weiter: was dahinter steht, ist kein Weg (Review Studio,
+ *   Befund 16);
  * - jeder andere Schritt: `weiter` als Text, leer (oder eine Liste — die Prüfung meldet sie,
  *   der Treiber nimmt sie wie leer) der folgende Schritt, nach dem letzten: läuft aus (`''`);
- * - `bei_fehler` zuletzt, nur bei `modul`, `werkzeug`, `agent` und `auftrag` (`pruefung.MIT_BEI_FEHLER`).
+ * - `bei_fehler` zuletzt, nur bei `modul`, `werkzeug`, `agent` und `auftrag` (`pruefung.MIT_BEI_FEHLER`
+ *   — dieselben Arten nennt das Schema am Feld, `x-nur-bei`; der Wächter in `ablauf-folge.spec.ts`
+ *   hält beide beieinander).
  *
  * Bewusste Abweichung von `pruefung._normal`: eine Regel mit `sonst` UND `dann` (die Prüfung meldet
  * sie) zeigt das Ziel des Treibers, `sonst`; die Prüfung vergleicht `dann` (Befund 4).
@@ -15,6 +19,8 @@
  * Nur lesend; ein Entwurf mit falscher Form (kein Objekt, keine Liste) gibt eine leere oder
  * kürzere Liste statt eines Fehlers — das Formular zeigt die Form ohnehin am Feld.
  */
+import { kurzText, type SchrittAnhang, schrittAnhang } from './ablauf-schritt';
+import { istObjekt, type Roh, text } from './roh';
 
 /** Ein Pfeil zum nächsten Schritt. `ziel` `''`: der Lauf endet hier ohne `ende`-Schritt. */
 export interface FolgePfeil {
@@ -45,19 +51,17 @@ export interface FolgeZeile {
   readonly typ: string;
   /** AS-2c: das UI-Modul eines `modul`-Schritts (für den Verweis auf seine Seite); sonst leer. */
   readonly modul: string;
+  /** Paket B (Plan 2026-11-20): was am Schritt hängt — Werkzeug, UI-Modul, Flow, die Werkzeuge der
+   *  KI, die Zielseite (`ablauf-schritt.ts`). Fehlt, wo nichts hängt. */
+  readonly anhang?: SchrittAnhang;
+  /** U1 (Review Studio): die ersten Wörter des Texts — was die Person an diesem Schritt liest. Fehlt
+   *  ohne Text. */
+  readonly kurz?: string;
   readonly pfeile: readonly FolgePfeil[];
 }
 
-type Roh = Record<string, unknown>;
-
-/** Wo der Treiber `bei_fehler` nimmt — wie `pruefung.MIT_BEI_FEHLER`. */
+/** Wo der Treiber `bei_fehler` nimmt — wie `pruefung.MIT_BEI_FEHLER` und `x-nur-bei` am Feld. */
 const MIT_BEI_FEHLER: ReadonlySet<string> = new Set(['modul', 'werkzeug', 'agent', 'auftrag']);
-
-const text = (wert: unknown): string => (typeof wert === 'string' ? wert : '');
-
-function istObjekt(wert: unknown): wert is Roh {
-  return typeof wert === 'object' && wert !== null && !Array.isArray(wert);
-}
 
 /** Die Zeilen der Schrittfolge eines Ablaufs (`AblaufArea`) im Entwurf. */
 export function schrittFolge(ablauf: unknown): FolgeZeile[] {
@@ -74,7 +78,10 @@ export function schrittFolge(ablauf: unknown): FolgeZeile[] {
       const fehler = text(s['bei_fehler']);
       if (fehler && MIT_BEI_FEHLER.has(typ)) pfeile.push({ ziel: fehler, art: 'fehler', bekannt: bekannt(fehler) });
     }
-    return { nr, id: text(s['id']), typ, modul: typ === 'modul' ? text(s['modul']) : '', pfeile };
+    const anhang = schrittAnhang(s);
+    const kurz = kurzText(s);
+    return { nr, id: text(s['id']), typ, modul: typ === 'modul' ? text(s['modul']) : '',
+             ...(anhang ? { anhang } : {}), ...(kurz ? { kurz } : {}), pfeile };
   });
 }
 
@@ -101,7 +108,11 @@ function regulaer(s: Roh, typ: string, folgender: Roh | undefined): Omit<FolgePf
   if (wahl) return wahl;
   const weiter = s['weiter'];
   if (typ === 'verzweigung') {
-    const regeln: Omit<FolgePfeil, 'bekannt'>[] = (Array.isArray(weiter) ? weiter : []).map((r: unknown) => {
+    const liste: readonly unknown[] = Array.isArray(weiter) ? weiter : [];
+    // Befund 16: wie `treiber._waehle` — die erste Regel mit `sonst` springt, dahinter liest niemand
+    const erstesSonst = liste.findIndex((r) => istObjekt(r) && text(r['sonst']) !== '');
+    const gelesen = erstesSonst < 0 ? liste : liste.slice(0, erstesSonst + 1);
+    const regeln: Omit<FolgePfeil, 'bekannt'>[] = gelesen.map((r: unknown) => {
       const regel = istObjekt(r) ? r : {};
       const sonst = text(regel['sonst']);
       return {

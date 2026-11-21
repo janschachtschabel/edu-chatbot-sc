@@ -41,6 +41,10 @@ export const TYP_NAMEN: Readonly<Record<string, string>> = {
   'wlo.bereit@1': 'bereit',
   'wlo_create_collection_tree@1': 'angelegt',
   'baum_aus_entwurf@1': 'baum',
+  // Plan 2026-11-20, Paket H: die Gliederungsdateien des Laufs, das Löschen und der Bericht danach
+  'wlo.gliederung@1': 'gliederung',
+  'wlo_delete_own_content@1': 'geloescht',
+  'wlo.gliederung-bericht@1': 'gliederungBericht',
 };
 
 /** Ergebnis eines Werkzeugs ohne eigenen Typ (`typen._werkzeug_typ`): `<werkzeug>@<n>`. */

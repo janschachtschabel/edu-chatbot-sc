@@ -61,6 +61,7 @@ from boerdi.api.schemas import (
     TraceEntry,
 )
 from boerdi.api.schemas_ui import UiBlock, UiInfo
+from boerdi.domain import abnahme_chip
 from boerdi.domain.cards.build import _is_themenseite_card
 from boerdi.domain.inline_documents import als_inhaltsrahmen
 from boerdi.domain.inline_rendering import _build_inline_document
@@ -104,6 +105,15 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
+
+
+def _abnahme_chip(session_state: dict, lang: str) -> list[str]:
+    """S1 (Plan 2026-11-20): der Bestätigungs-Chip zur offenen Abnahme dieses Zugs, als Liste —
+    leer ohne Abnahme (dann könnte er nichts einlösen). Eine Direkt-Aktion mit ihrer Kennung
+    (``domain/abnahme_chip``), nie gewöhnlicher Text."""
+    chip = abnahme_chip.knopf(bot_text(lang, "action.write.confirmChip"),
+                              (session_state.get("entities") or {}).get("_pending_write"))
+    return [chip] if chip else []
 
 
 def _needs_finalize(
@@ -559,18 +569,25 @@ async def persist_and_build_response(
     quick_replies = wahl_zuerst(list(quick_replies or []))
 
     # S3: Steht eine Schreib-Abnahme an, ist die Zustimmung die kürzeste
-    # mögliche Antwort — sie bekommt einen Knopf. Hier und nicht unten bei der
-    # Box, damit der Deckel gleich darunter auch für sie gilt: ``max_count: 0``
-    # heißt „keine Pillen" und ist eine Entscheidung der Redaktion, kein
-    # Platzproblem. Gelesen und nicht verbraucht — verbraucht wird der Text
-    # dort, wo die Box entsteht.
+    # mögliche Antwort — sie bekommt einen Knopf. Kein Deckel streicht ihn
+    # (Steuer-Knopf, ``wahl_knopf._STEUER_AKTIONEN``; drittes Bestätigungs-Review,
+    # Plan 2026-11-20 §25): am Löschschritt und nach „bitte den Knopf" bestätigt
+    # nur er. Gelesen und nicht verbraucht — verbraucht wird der Text dort, wo
+    # die Box entsteht.
     if session_state.get("_write_preview"):
-        _confirm_chip = bot_text(_lang, "action.write.confirmChip")
+        # S1 (Plan 2026-11-20): eine Direkt-Aktion mit der Kennung der offenen Abnahme, nie
+        # gewöhnlicher Text — der gälte im Folgezug jeder Vorschau. Ohne offene Abnahme kein Chip.
+        _confirm_chip = _abnahme_chip(session_state, _lang)
         # Keine zweite glatte Zustimmung daneben: der Vorlauf löste sie im
         # Folgezug genauso ein, auch wenn sie etwas anderes meint („Ja, zeig mir
         # mehr Videos“; Review Paket 2, Befund 2).
-        quick_replies = [_confirm_chip, *(
-            q for q in quick_replies if q != _confirm_chip and not is_affirmation(q))]
+        # S1-Review (Befund 5): Text, den ein Klick auf einen Chip sendet, bestätigt seither
+        # ohnehin nichts mehr (``write_approval.text_per_chip``) — auch der Chip einer ÄLTEREN
+        # Blase nicht, den dieser Filter nie erreichte. Der Filter bleibt als zweite Sicherung
+        # (Abschluss-Review B-4: ohne das Merkmal ``environment.eingabe`` erkennt der Server den
+        # Text einer gezeigten Schnellantwort inzwischen selbst, ``schnellantwort_merker``).
+        quick_replies = [*_confirm_chip, *(
+            q for q in quick_replies if q not in _confirm_chip and not is_affirmation(q))]
 
     # Rückmeldung 2026-11-15 (Review, Befund 1): startet ein Ablauf direkt, bleibt nur sein Knopf —
     # auch gegen Chips, die nach der Zusammenstellung dazukamen (Facetten, Anmeldung, „Hat das
@@ -613,7 +630,7 @@ async def persist_and_build_response(
         # Platz), bleibt die Zustimmung — sie braucht kein LLM, „Nochmal versuchen“ verwürfe
         # den Vorgang (Abschluss-Review 18G).
         if session_state.get("_write_preview"):
-            quick_replies.insert(0, bot_text(_lang, "action.write.confirmChip"))
+            quick_replies[:0] = _abnahme_chip(session_state, _lang)
 
     # Welle E — Inline-Document-Routing: bei M09/M10/M11 wandert das große
     # Markdown in eine gerahmte Box (``inline_documents``); ``content`` bekommt

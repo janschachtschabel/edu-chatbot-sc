@@ -343,7 +343,7 @@ describe('„Ablauf prüfen“ im echten Ablaufschema (K2c-4, seit AS-0 ein Doku
     sessionStorage.setItem(STUDIO_LOCALE_STORAGE_KEY, 'de');
     TestBed.configureTestingModule({ providers: [
       provideZonelessChangeDetection(),
-      { provide: ChoicesApi, useValue: { entries: () => [], prime: async () => undefined, areaFor: () => '', catalogs: signal({}) } },
+      { provide: ChoicesApi, useValue: { entries: () => [], geladen: () => null, prime: async () => undefined, areaFor: () => '', catalogs: signal({}) } },
       { provide: AblaufApi, useValue: { pruefen: async () => ({ warnungen: [], befunde: [
         { schritt: 'zwei', nr: 1, text: 'Ziel fehlt.' }] }) } },
     ] });
@@ -383,7 +383,7 @@ describe('Halbe Regeln sperren aus dem Dokument (Review AS-2, Befund 2)', () => 
     sessionStorage.setItem(STUDIO_LOCALE_STORAGE_KEY, 'de');
     TestBed.configureTestingModule({ providers: [
       provideZonelessChangeDetection(),
-      { provide: ChoicesApi, useValue: { entries: () => [], prime: async () => undefined, areaFor: () => '', catalogs: signal({}) } },
+      { provide: ChoicesApi, useValue: { entries: () => [], geladen: () => null, prime: async () => undefined, areaFor: () => '', catalogs: signal({}) } },
       { provide: AblaufApi, useValue: { pruefen: async () => ({ befunde: [], warnungen: [] }), testen: async () => [] } },
     ] });
     const fixture = TestBed.createComponent(SchemaFormComponent);
@@ -416,7 +416,7 @@ describe('Zum Schritt springen (AS-2b)', () => {
     sessionStorage.setItem(STUDIO_LOCALE_STORAGE_KEY, 'de');
     TestBed.configureTestingModule({ providers: [
       provideZonelessChangeDetection(),
-      { provide: ChoicesApi, useValue: { entries: () => [], prime: async () => undefined, areaFor: () => '', catalogs: signal({}) } },
+      { provide: ChoicesApi, useValue: { entries: () => [], geladen: () => null, prime: async () => undefined, areaFor: () => '', catalogs: signal({}) } },
       { provide: AblaufApi, useValue: { pruefen: async () => ({ befunde: [], warnungen: [] }), testen: async () => [] } },
     ] });
     const fixture = TestBed.createComponent(SchemaFormComponent);
@@ -436,8 +436,8 @@ describe('Zum Schritt springen (AS-2b)', () => {
       const aktuell = el.querySelector('.ol-entry[aria-current="true"]')!;
       expect(aktuell.textContent).toContain('zwei');
       expect(document.activeElement).toBe(aktuell);
-      // das Bild wählt genauso
-      (el.querySelectorAll('.ab-kasten')[0] as SVGGElement).dispatchEvent(new MouseEvent('click'));
+      // das Bild wählt genauso (Paket B: der Kasten ist ein Knopf, oben im Abschnitt „Schritte“)
+      (el.querySelectorAll('.ab-kasten')[0] as HTMLButtonElement).click();
       await fixture.whenStable();
       fixture.detectChanges();
       expect(el.querySelector('.ol-entry[aria-current="true"]')!.textContent).toContain('eins');
@@ -453,7 +453,7 @@ describe('FORM_BEFUNDE im Formular (Review K2c-4)', () => {
     sessionStorage.setItem(STUDIO_LOCALE_STORAGE_KEY, 'de');
     TestBed.configureTestingModule({ providers: [
       provideZonelessChangeDetection(),
-      { provide: ChoicesApi, useValue: { entries: () => [], prime: async () => undefined, areaFor: () => '', catalogs: signal({}) } },
+      { provide: ChoicesApi, useValue: { entries: () => [], geladen: () => null, prime: async () => undefined, areaFor: () => '', catalogs: signal({}) } },
     ] });
     const fixture = TestBed.createComponent(SchemaFormComponent);
     fixture.componentRef.setInput('schema', AREA_SCHEMAS['06-ablaeufe']);

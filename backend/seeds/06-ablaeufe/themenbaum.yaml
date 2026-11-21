@@ -33,14 +33,18 @@
 # 4. Fragen (wofür, für wen/Stufe, Umfang, Hinweise; Soll oder Ist nur bei Dateien), dann der
 #    KI-Schritt der Grundlage mit ``vorbelegen`` (TG-5). Auf dem Ordner-Weg nur nach „verfeinern“,
 #    dann mit ``vorlage``.
-# 5. Ende mit gespeichertem Entwurf. Jeder Fehlerweg bietet „Nochmal“, „Andere Grundlage“ bzw.
+# 5. Nach dem Entwurf (Plan 2026-11-20, Paket H): liegen reine Gliederungsdateien aus dem Upload
+#    dieses Laufs in WLO, die Frage „behalten oder löschen?“ — gelöscht wird nur nach der Freigabe
+#    der Vorschau (``gliederung_wlo`` … ``gliederung_bericht``); sonst geht es ohne Frage zum Ende.
+# 6. Ende mit gespeichertem Entwurf. Jeder Fehlerweg bietet „Nochmal“, „Andere Grundlage“ bzw.
 #    „Frei weiter“ — kein stummes Ende (``stumme_enden``).
 #
 # Verzweigt wird auf das deutsche Label der Grundlage (``gleich``) bzw. nach „Ja, verwenden“ auf
 # ``bereit.art``; nach einem Upload auf die Teile selbst. Ein Entwurf aus freier Arbeit kann im
 # Vorgang liegen (MAJOR 2) — darum prüft keine Regel ``draft``, sondern Teile dieses Laufs
-# (``ordnerweg``, ``metadaten``). Die Leiste zählt die Halte des Laufs (Befund 10). 40 Schritte
-# (die Obergrenze; Plan 2026-11-20, E1: ``ohne_dokumenttext`` und ``dokument_chat``).
+# (``ordnerweg``, ``metadaten``). Die Leiste zählt die Halte des Laufs (Befund 10). 44 Schritte
+# (Obergrenze 45 seit Paket H; Plan 2026-11-20, E1: ``ohne_dokumenttext`` und ``dokument_chat``,
+# Paket H: die vier ``gliederung_*``).
 #
 # Ohne Voraussetzung: anonym gehen Thema, Dokument, Ordner und Dateien (hier im Chat oder nur die
 # Namen); Auftrag und
@@ -215,7 +219,7 @@ schritte:
     text: {de: "Passt das so, oder soll ich den Entwurf mit deinen Angaben zu Zweck, Stufe und Umfang verfeinern?",
            en: "Is this fine, or shall I refine the draft with your details on purpose, level and scope?"}
     optionen:
-      - {id: lassen, label: {de: So lassen, en: Leave it}, ziel: ende}
+      - {id: lassen, label: {de: So lassen, en: Leave it}, ziel: gliederung_wlo}
       - {id: verfeinern, label: {de: Mit deinen Angaben verfeinern, en: Refine with your details}, ziel: wofuer}
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
   # ── Dateien ───────────────────────────────────────────────────────────────────────────────────
@@ -408,7 +412,7 @@ schritte:
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
   - id: entwurf_thema
     typ: agent
-    weiter: ende
+    weiter: gliederung_wlo
     text: {de: "Danke! Ich erstelle jetzt den Entwurf zu deinem Thema – klick auf „Entwurf erstellen“ oder schreib mir noch etwas dazu.",
            en: "Thanks! I'll now create the draft for your topic – click “Create draft” or tell me anything else."}
     agent:
@@ -440,7 +444,7 @@ schritte:
     bei_fehler: ohne_entwurf
   - id: entwurf_dokument
     typ: agent
-    weiter: ende
+    weiter: gliederung_wlo
     text: {de: "Danke! Ich erstelle den Entwurf aus deinem Dokument – klick auf „Entwurf erstellen“ oder schreib mir noch etwas dazu.",
            en: "Thanks! I'll create the draft from your document – click “Create draft” or tell me anything else."}
     agent:
@@ -473,7 +477,7 @@ schritte:
     bei_fehler: ohne_dokumenttext
   - id: entwurf_inhalte
     typ: agent
-    weiter: ende
+    weiter: gliederung_wlo
     text: {de: "Ich habe, was zu deinen Dateien vorliegt – ihre Angaben oder ihre Namen. Ich ordne sie zu Themen – klick auf „Entwurf erstellen“ oder schreib mir noch etwas dazu.",
            en: "I have what there is about your files – their details or their names. I'll group them into topics – click “Create draft” or tell me anything else."}
     agent:
@@ -507,7 +511,7 @@ schritte:
   # Antworten — Ist: was die Ordner tragen
   - id: entwurf_ordner
     typ: agent
-    weiter: ende
+    weiter: gliederung_wlo
     text: {de: "Danke! Ich verfeinere deinen Entwurf aus den Ordnern – klick auf „Entwurf verfeinern“ oder schreib mir noch etwas dazu.",
            en: "Thanks! I'll refine your draft from the folders – click “Refine draft” or tell me anything else."}
     agent:
@@ -533,6 +537,54 @@ schritte:
       ausgabe: draft
       zuege: 3
     bei_fehler: ohne_entwurf
+  # ── Gliederungsdatei in WLO behalten? (Plan 2026-11-20, Paket H; UO-7) ────────────────────────
+  # Nach jedem Entwurf: hat DIESER Lauf über sein Upload-Feld reine Gliederungsdateien (Rolle
+  # „Gliederung“, nicht „beides“, kein Material) frisch in WLO abgelegt, fragt der Ablauf, ob sie
+  # dort bleiben sollen. ``gliederung_in_wlo`` liest nur (Namen und Kennungen; dazu sagt der Dienst
+  # selbst den Satz mit den Dateinamen) und scheitert still, wenn nichts in Frage kommt: nicht
+  # angemeldet, der MCP führt ``wlo_delete_own_content`` nicht (vor 1.6.0), kein eigener WLO-Upload
+  # in diesem Lauf, ein anderer Aufrufer, mehr als 10 Dateien — dann gibt es keine Frage. H-Review:
+  # auch nicht, wenn der Löschschritt gar nicht vorlegen könnte (Werkzeug im Studio ausgeschaltet,
+  # lesende Einbettung, ohne Schreibrecht).
+  # „Aus WLO löschen“ legt nur vor: die Vorschau des MCP steht in der Freigabe-Box (je Datei, was
+  # geschieht), gelöscht wird erst nach dem Knopf „Ja, so ausführen“ darunter — nie über die
+  # Zustimmung des Uploads und nie über getippten Text. Daneben steht „In WLO behalten“ (zum Ende,
+  # nichts gelöscht). Der Server prüft je Datei noch einmal (eigen, unbenutzt, nicht öffentlich) und
+  # lässt stehen, was nicht passt; der Treiber legt nur Knoten vor, die dieser Upload als reine
+  # Gliederung angelegt hat (``gliederung_loeschen``), auch wenn hier andere Kennungen stünden.
+  # Danach je Datei ein Satz (``gliederung_bericht``). Kein Freitext, keine Synonyme an der Frage;
+  # kann der Löschschritt nicht vorlegen (etwa abgemeldet nach der Frage), nimmt er ``bei_fehler``
+  # mit dem festen Satz, dass nichts gelöscht wurde. Der Text ``freigabe`` nennt den Knopf, wie er
+  # heißt (``action.write.confirmChip``).
+  - id: gliederung_wlo
+    typ: werkzeug
+    werkzeug: gliederung_in_wlo
+    schreibt: gliederung_wlo
+    bei_fehler: ende
+  - id: gliederung_frage
+    typ: nachricht
+    text: {de: "Behalten oder aus WLO löschen? Gelöschtes lässt sich nicht wiederherstellen.",
+           en: "Keep or delete from WLO? Deleted files cannot be restored."}
+    optionen:
+      - {id: behalten, label: {de: In WLO behalten, en: Keep in WLO}, ziel: ende}
+      - {id: loeschen, label: {de: "Aus WLO löschen (nicht rückgängig)", en: "Delete from WLO (cannot be undone)"}, ziel: gliederung_loeschen}
+    kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
+  - id: gliederung_loeschen
+    typ: werkzeug
+    werkzeug: wlo_delete_own_content
+    freigabe: {de: "Das würde aus WLO gelöscht – erst, wenn du unten „Ja, so ausführen“ drückst:",
+               en: "This would be deleted from WLO – only once you press “Yes, go ahead” below:"}
+    argumente:
+      nodeIds: {$teil: gliederung_wlo, liste: dateien, feld: node_id}
+    schreibt: gliederung_geloescht
+    bei_fehler: ende
+  - id: gliederung_bericht
+    typ: werkzeug
+    werkzeug: gliederung_bericht
+    argumente: {ergebnis: {$teil: gliederung_geloescht}, dateien: {$teil: gliederung_wlo}}
+    schreibt: gliederung_bericht
+    weiter: ende
+    bei_fehler: ende
   # ── Enden und Auswege ─────────────────────────────────────────────────────────────────────────
   - id: ende
     typ: ende
@@ -638,7 +690,7 @@ tests:
         teile: {draft: {titel: Optik, quelle: ki, knoten: [{titel: Linsen}, {titel: Spiegel}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, wofuer, stufe, umfang, hinweise,
-            zum_entwurf, entwurf_thema, ende]
+            zum_entwurf, entwurf_thema, gliederung_wlo, ende]
       status: fertig
       teile: [bereit, vorhaben, grundlage, zweck, stufe, umfang, draft]
   # MAJOR 3: Teilwörter treffen nicht — der Text ist ein Thema (weitere Fehltreffer prüft
@@ -709,7 +761,7 @@ tests:
         teile: {draft: {titel: Augenoptik, quelle: dokument, knoten: [{titel: Kundenberatung}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, dokument_gelesen, wofuer, stufe,
-            umfang, hinweise, zum_entwurf, entwurf_dokument, ende]
+            umfang, hinweise, zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
       status: fertig
       teile: [struktur, strukturdokument, metadaten, draft]
   # Die alte Antwort ``aktion: dokument`` nimmt das Backend weiter an (Teil ``document`` daneben)
@@ -752,7 +804,7 @@ tests:
         teile: {draft: {titel: Lehrpläne, quelle: dokument, knoten: [{titel: Mechanik}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, dokument_gelesen, wofuer, stufe,
-            umfang, hinweise, zum_entwurf, entwurf_dokument, ende]
+            umfang, hinweise, zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
       status: fertig
       teile: [strukturdokument, draft]
   # Review U (19.11.), MAJOR 1a: Lehrplan und Inhalt aus einem Feld bereit (hier im Chat gelesen),
@@ -786,7 +838,7 @@ tests:
         teile: {draft: {titel: Augenoptik, quelle: dokument, knoten: [{titel: Kundenberatung}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg_mit, daten, wofuer, stufe, umfang, hinweise,
-            zum_entwurf, entwurf_dokument, ende]
+            zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
       status: fertig
   # MINOR 9/12: nach „Anderes wählen“ bleibt ``bereit``. U6: hier im Chat gelesen → die
   # Angaben (``metadaten``, ``quelle: chatbot``) führen direkt zu den Fragen
@@ -860,7 +912,7 @@ tests:
       - {bei: ordner_weiter, option: lassen}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, ordner_geladen, aus_ordnern,
-            ordner_pruefen, ordner_weiter, ende]
+            ordner_pruefen, ordner_weiter, gliederung_wlo, ende]
       status: fertig
       teile: [structure, struktur, draft, ordnerweg]
   # U6 (Entscheid): hier im Chat gelesen bleibt ein Ordner mit Unterordnern der Ordner-Weg — die
@@ -893,7 +945,7 @@ tests:
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, ordner_geladen, aus_ordnern,
             ordner_pruefen, ordner_weiter, wofuer, stufe, umfang, hinweise, zum_entwurf,
-            entwurf_ordner, ende]
+            entwurf_ordner, gliederung_wlo, ende]
       status: fertig
       teile: [structure, metadaten, ordnerweg, draft]
   # Ordner im Feld in WLO abgelegt (die Ablage schreibt der Endpunkt, hier liegt sie schon da):
@@ -928,7 +980,7 @@ tests:
       - {bei: ordner_weiter, option: lassen}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, ordner_geladen, erschliessen_weg,
-            metadaten, lesen, nach_lesen, aus_ordnern, ordner_pruefen, ordner_weiter, ende]
+            metadaten, lesen, nach_lesen, aus_ordnern, ordner_pruefen, ordner_weiter, gliederung_wlo, ende]
       status: fertig
       teile: [metadatenlauf, metadaten, draft]
   # Alte Antwort ``aktion: erfasst`` (wie „Nur die Dateinamen senden“): nur die Auswahl
@@ -950,7 +1002,7 @@ tests:
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, ordner_geladen, dateien_weg,
             aus_dateien, wofuer, stufe, umfang, hinweise,
-            zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, ende]
+            zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, gliederung_wlo, ende]
       status: fertig
       teile: [struktur, metadaten, draft]
   # U6: „Nur die Dateinamen senden“ → nur die Auswahl → die Dateinamen (``inhalte_aus_dateien``)
@@ -978,7 +1030,7 @@ tests:
         teile: {draft: {titel: Optik, quelle: dokument, knoten: [{titel: Linsen}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dateien_laden, dateien_weg, aus_dateien, wofuer,
-            stufe, umfang, hinweise, zum_entwurf, inhalte_menge, soll_ist, entwurf_inhalte, ende]
+            stufe, umfang, hinweise, zum_entwurf, inhalte_menge, soll_ist, entwurf_inhalte, gliederung_wlo, ende]
       status: fertig
       teile: [metadaten, draft]
   - name: Dateien schon erfasst, verwenden, anonym
@@ -1009,7 +1061,7 @@ tests:
         teile: {draft: {titel: Optik, quelle: dokument, knoten: [{titel: Linsen}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg_mit, daten, dateien_weg, aus_dateien,
-            wofuer, stufe, umfang, hinweise, zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, ende]
+            wofuer, stufe, umfang, hinweise, zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, gliederung_wlo, ende]
       status: fertig
   # In WLO ablegen und erschließen: die Ablage schreibt der Ablage-Endpunkt beim Ablegen (nicht
   # die Antwort) — hier liegt sie wie danach im Vorgang (``block_id`` des Felds der Simulation,
@@ -1052,7 +1104,7 @@ tests:
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dateien_laden, dateien_weg, erschliessen_weg,
             metadaten, lesen, nach_lesen, angaben_da, wofuer, stufe, umfang, hinweise,
-            zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, ende]
+            zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, gliederung_wlo, ende]
       status: fertig
       teile: [ablage, metadatenlauf, metadaten, draft]
   # „In WLO gewählt, nichts abgelegt“ (→ die Dateinamen) prüft seit P4 (Plan 2026-11-20)
@@ -1093,7 +1145,7 @@ tests:
       - {bei: ordner_weiter, option: lassen}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, ordner_geladen, ohne_daten, daten,
-            ordner_laden, ordner_geladen, aus_ordnern, ordner_pruefen, ordner_weiter, ende]
+            ordner_laden, ordner_geladen, aus_ordnern, ordner_pruefen, ordner_weiter, gliederung_wlo, ende]
       status: fertig
   # MAJOR 3: falsch getroffen — über „Andere Grundlage“ zurück zur Frage; danach kein Entwurf und
   # „Nochmal versuchen“ (P4: zusammengelegt, höchstens 20 Selbsttests)
@@ -1122,7 +1174,7 @@ tests:
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, dokument_gelesen, ohne_daten,
             grundlage, wofuer, stufe, umfang, hinweise, zum_entwurf, entwurf_thema, ohne_entwurf,
-            zum_entwurf, entwurf_thema, ende]
+            zum_entwurf, entwurf_thema, gliederung_wlo, ende]
       status: fertig
   # U6: nur die Dateinamen gesendet: kein Dokument → nochmal, dann hier im Chat gelesen. Plan 2026-11-20
   # §8, E1: ohne Entwurf („Weiter im Ablauf“, etwa weil WLO keinen Text gewann) die Auswege —
@@ -1181,7 +1233,7 @@ tests:
             daten, dokument_laden, dokument_gelesen, wofuer, stufe, umfang, hinweise,
             zum_entwurf, entwurf_dokument, ohne_dokumenttext, dokument_chat, dokument_gelesen,
             wofuer, stufe, umfang, hinweise, zum_entwurf, entwurf_dokument, ohne_dokumenttext,
-            grundlage, wofuer, stufe, umfang, hinweise, zum_entwurf, entwurf_thema, ende]
+            grundlage, wofuer, stufe, umfang, hinweise, zum_entwurf, entwurf_thema, gliederung_wlo, ende]
       status: fertig
   # P4 (Plan 2026-11-20, UO-6): der Lehrplan in WLO abgelegt, mit Häkchen — ohne Rückfrage der
   # Flow (der Upload-Klick ist die Zustimmung), dann lesen, die Fragen und der Entwurf aus dem
@@ -1223,7 +1275,7 @@ tests:
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, dokument_gelesen,
             erschliessen_weg, metadaten, lesen, nach_lesen, wofuer, stufe, umfang, hinweise,
-            zum_entwurf, entwurf_dokument, ende]
+            zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
       status: fertig
       teile: [ablage, metadatenlauf, metadaten, draft]
   # P4: ohne Häkchen nur abgelegt — kein Flow, die Angaben lesen, dann wie oben
@@ -1246,6 +1298,6 @@ tests:
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, dokument_gelesen,
             erschliessen_weg, lesen, nach_lesen, wofuer, stufe, umfang, hinweise, zum_entwurf,
-            entwurf_dokument, ende]
+            entwurf_dokument, gliederung_wlo, ende]
       status: fertig
       teile: [ablage, metadaten, draft]

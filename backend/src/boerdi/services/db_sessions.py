@@ -130,12 +130,20 @@ async def sitzung_entities(session: AsyncSession, session_id: str) -> dict[str, 
     return obj.entities if isinstance(obj.entities, dict) else {}
 
 
-async def sitzung_entities_frisch(session: AsyncSession,
-                                  session_id: str) -> dict[str, Any] | None:
+async def sitzung_entities_frisch(session: AsyncSession, session_id: str, *,
+                                  sperr_frist_s: float | None = None) -> dict[str, Any] | None:
     """Wie :func:`sitzung_entities`, aber **aus der Datenbank** (``populate_existing``) und bis zum
     nächsten Commit gesperrt (``FOR UPDATE``) — für Lesen-Ändern-Schreiben neben einem Zug, der
     dieselben ``entities`` schreiben kann. Ohne beides lieferte eine noch gehaltene Instanz der
-    Identity-Map den alten Stand (Review 2026-11-07, UI-Backend Befund 1)."""
+    Identity-Map den alten Stand (Review 2026-11-07, UI-Backend Befund 1).
+
+    ``sperr_frist_s``: so lange höchstens auf die Zeilensperre warten, statt der Frist der
+    Verbindung (``DB_LOCK_TIMEOUT_S``) — für nachrangiges Lesen, auf das eine Antwort wartet.
+    Gilt nur für diese Transaktion (``set_config(…, true)``); danach wirft das Lesen. Mindestens
+    1 ms: ``0`` hieße in Postgres „ohne Frist“."""
+    if sperr_frist_s is not None:
+        await session.execute(select(func.set_config(
+            "lock_timeout", f"{max(1, int(sperr_frist_s * 1000))}ms", True)))
     obj = await session.get(ChatSession, session_id, populate_existing=True, with_for_update=True)
     if obj is None:
         return None

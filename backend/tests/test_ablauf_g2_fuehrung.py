@@ -286,11 +286,111 @@ def test_review_g2_7_der_tour_chip_folgt_dem_merkmal_nicht_einer_wendung(umgebun
 def test_review_g2_7_zwei_aktive_mit_tour_chip_warnen():
     a = AblaufArea.model_validate(_roh(_frage(), _ENDE, tour_chip=True))
     b = AblaufArea.model_validate({**_roh(_frage(), _ENDE, tour_chip=True), "id": "zweite"})
-    assert any("tour_chip" in w for w in pruefung.tour_chip_warnungen(a, [a, b]))
-    assert pruefung.tour_chip_warnungen(a, [a]) == []
+    doppelt = pruefung.tour_chip_warnungen(a, [a, b])
+    assert any("zweite" in w for w in doppelt)
     aus = AblaufArea.model_validate({**_roh(_frage(), _ENDE, tour_chip=True), "id": "zweite",
                                      "aktiv": False})
-    assert pruefung.tour_chip_warnungen(a, [a, aus]) == []
+    assert not any("zweite" in w for w in pruefung.tour_chip_warnungen(a, [a]))
+    assert not any("zweite" in w for w in pruefung.tour_chip_warnungen(a, [a, aus]))
+
+
+def _tour(monkeypatch, an: bool) -> None:
+    """Die eingebaute Web-Tour (Tour & Lotse) ein- oder ausgeschaltet."""
+    monkeypatch.setattr(pruefung, "load_website_tour_config", lambda: {"enabled": an})
+
+
+def test_paket_a_die_pruefung_sagt_welche_fuehrung_gilt(monkeypatch):
+    """Paket A (FS-3, Plan 2026-11-20): Hinweis statt stiller Regel — ein aktiver Ablauf mit
+    ``tour_chip`` ersetzt die eingebaute Tour; ist er aus, gilt sie. Ohne Text-Auslöser starten
+    getippte Bitten ihn nicht — sie bleiben bei der Tour (F0/A-Review, Befund 5)."""
+    _tour(monkeypatch, True)
+    an = AblaufArea.model_validate(_roh(_frage(), _ENDE, tour_chip=True))
+    [ersetzt] = pruefung.tour_chip_warnungen(an, [an])
+    assert "ersetzt die eingebaute Web-Tour" in ersetzt
+    assert "replaces the built-in" in pruefung.tour_chip_warnungen(an, [an], "en")[0]
+
+    aus = AblaufArea.model_validate({**_roh(_frage(), _ENDE, tour_chip=True), "aktiv": False})
+    [inaktiv] = pruefung.tour_chip_warnungen(aus, [aus])
+    assert "nicht aktiv" in inaktiv and "eingebaute Web-Tour" in inaktiv
+
+    nur_knopf = _roh(_frage(), _ENDE, tour_chip=True)
+    nur_knopf["ausloeser"] = [{"art": "knopf"}]
+    hinweise = pruefung.tour_chip_warnungen(AblaufArea.model_validate(nur_knopf), [])
+    assert len(hinweise) == 2 and "Text-Auslöser" in hinweise[1]
+
+    # nicht startbar über den Chip (Befund ``tour_chip_knopf`` bzw. Pflichtfeld): kein „ersetzt“
+    nur_text = _roh(_frage(), _ENDE, tour_chip=True)
+    nur_text["ausloeser"] = [{"art": "text", "wendungen": ["tour starten"]}]
+    assert pruefung.tour_chip_warnungen(AblaufArea.model_validate(nur_text), []) == []
+    pflicht = AblaufArea.model_validate(_roh(_frage(), _ENDE, tour_chip=True, start=[
+        {"name": "sammlung", "typ": "text", "pflicht": True}]))
+    assert not any("ersetzt" in w for w in pruefung.tour_chip_warnungen(pflicht, []))
+
+    ohne = AblaufArea.model_validate(_roh(_frage(), _ENDE))
+    assert pruefung.tour_chip_warnungen(ohne, [ohne]) == []
+
+
+def test_f0a_review_12_inaktiv_nennt_die_tour_nur_wenn_sie_an_ist(monkeypatch):
+    """F0/A-Review, NIT 12: „es gilt die eingebaute Web-Tour“ stimmte nicht, wenn auch sie aus
+    ist — dann ist keine Führung aktiv, und das steht da."""
+    aus = AblaufArea.model_validate({**_roh(_frage(), _ENDE, tour_chip=True), "aktiv": False})
+
+    _tour(monkeypatch, True)
+    [mit_tour] = pruefung.tour_chip_warnungen(aus, [aus])
+    assert "es gilt die eingebaute Web-Tour" in mit_tour and "keine Führung" not in mit_tour
+
+    _tour(monkeypatch, False)
+    [ohne_tour] = pruefung.tour_chip_warnungen(aus, [aus])
+    assert "keine Führung aktiv" in ohne_tour and "es gilt die eingebaute" not in ohne_tour
+    assert "ausgeschaltet" in ohne_tour
+    [en] = pruefung.tour_chip_warnungen(aus, [aus], "en")
+    assert "no tour is active" in en
+
+
+def test_f0a_review_12_ersetzt_gilt_dem_chip_getipptes_nur_mit_eigenen_wendungen(monkeypatch):
+    """NIT 12: „Tour-Chip und getippte Bitten starten ihn“ versprach zu viel — getippt startet der
+    Ablauf nur über seine eigenen Wendungen (Befund 5: sonst bleibt die Phrase bei der Tour)."""
+    _tour(monkeypatch, True)
+    an = AblaufArea.model_validate(_roh(_frage(), _ENDE, tour_chip=True))
+    [de] = pruefung.tour_chip_warnungen(an, [an])
+    assert "und getippte Bitten starten ihn" not in de
+    assert "der Chip startet ihn" in de and "nur über seine eigenen Wendungen" in de
+    [en] = pruefung.tour_chip_warnungen(an, [an], "en")
+    assert "the chip starts it" in en and "only through its own phrases" in en
+
+    nur_knopf = _roh(_frage(), _ENDE, tour_chip=True)
+    nur_knopf["ausloeser"] = [{"art": "knopf"}]
+    [_, ohne_wendung] = pruefung.tour_chip_warnungen(AblaufArea.model_validate(nur_knopf), [])
+    assert "obwohl die eingebaute Tour zurücktritt" not in ohne_wendung
+    assert "an die eingebaute Tour" in ohne_wendung
+
+
+def test_f0a_review_12_nur_der_erste_ablauf_mit_tour_chip_ersetzt_die_tour(monkeypatch):
+    """NIT 12: zwei aktive Abläufe mit ``tour_chip`` — der Chip startet den mit der kleinsten
+    Kennung (``ausloeser.per_tour_chip``). Der zweite ersetzt nichts; er bekommt die Warnung
+    „tragen auch“, nicht den Satz „ersetzt die eingebaute Web-Tour“."""
+    _tour(monkeypatch, True)
+    erster = AblaufArea.model_validate(_roh(_frage(), _ENDE, tour_chip=True))        # „fuehrung“
+    zweiter = AblaufArea.model_validate({**_roh(_frage(), _ENDE, tour_chip=True), "id": "zweite"})
+    beide = [erster, zweiter]
+
+    am_ersten = pruefung.tour_chip_warnungen(erster, beide)
+    assert any("ersetzt die eingebaute Web-Tour" in w for w in am_ersten)
+    assert any("zweite" in w for w in am_ersten)
+
+    am_zweiten = pruefung.tour_chip_warnungen(zweiter, beide)
+    assert not any("ersetzt die eingebaute Web-Tour" in w for w in am_zweiten)
+    assert [w for w in am_zweiten if "fuehrung" in w and "kleinsten Kennung" in w]
+
+    # ein früherer Ablauf mit Pflichtfeld oder ausgeschaltet geht nicht vor: der Chip brächte ihm
+    # keine Daten (``per_tour_chip`` überspringt ihn)
+    pflicht = AblaufArea.model_validate({**_roh(_frage(), _ENDE, tour_chip=True), "id": "a_frueher",
+                                         "start": [{"name": "sammlung", "typ": "text",
+                                                    "pflicht": True}]})
+    aus = AblaufArea.model_validate({**_roh(_frage(), _ENDE, tour_chip=True), "id": "b_frueher",
+                                     "aktiv": False})
+    assert any("ersetzt die eingebaute Web-Tour" in w
+               for w in pruefung.tour_chip_warnungen(zweiter, [pflicht, aus, zweiter]))
 
 
 def test_review_g2_2_der_tour_chip_fragt_vor_dem_ersetzen_eines_anderen_ablaufs(umgebung):  # noqa: F811

@@ -41,15 +41,205 @@ Die zugehörigen Pläne:
 
 ## 1 Befunde mit Wirkung im Betrieb
 
+- **Sicherheit — Schreib-Freigabe an die gezeigte Vorschau binden.** ~~Der Bestätigungs-Chip
+  „Ja, so ausführen“ war gewöhnlicher Text; ein alter Chip galt jeder Vorschau, die gerade offen
+  war (zweites F0/A-Review, Plan
+  [`plans/2026-11-20-fuehrung-und-studio-prozessansicht.md`](plans/2026-11-20-fuehrung-und-studio-prozessansicht.md)
+  §14).~~ **Erledigt 2026-11-21 (Paket S1, Plan „S1 umgesetzt“):** jede offene Abnahme trägt eine
+  zufällige Kennung, der Chip ist die Direkt-Aktion `abnahme_bestaetigen` mit dieser Kennung, und
+  der Server löst per Chip nur ein, wenn sie zur offenen Abnahme passt (`domain/abnahme_chip`,
+  `services/write_approval`, `services/abnahme_chip_zug`; alle Wege: Werkzeuge der KI im Chat,
+  `werkzeug`-Schritt mit `freigabe`, Vorschau eines Plans). Ein Chip einer anderen Vorschau schreibt
+  nichts: fester Satz, darunter die Vorschau, die jetzt gilt, mit ihrem Chip. Bedienung und Grenzen:
+  [`ablaeufe.md`](ablaeufe.md), „Der Bestätigungs-Chip gehört zu seiner Vorschau“. Kein Widget-Code,
+  keine Migration. **Zweites Review 2026-11-21 (0 CRITICAL, 1 MAJOR, 5 MINOR, 3 NIT) — behoben,
+  Plan §21 „S1-Review behoben“:** nach einem alten Chip gibt es den Chip der offenen Abnahme nur
+  über ihrer ganzen Vorschau (die gemerkte Kopie war still bei 4000 Zeichen abgeschnitten); ein
+  Chip-Zug trägt genau die Beschriftung; Buchstaben außerhalb der Wortlisten sind keine glatte
+  Zustimmung; derselbe Klick noch einmal heißt „schon verarbeitet“; Text, den ein Klick auf eine
+  Schnellantwort sendet, stimmt nie zu (`environment.eingabe: "chip"`, **mit Widget-Code** und
+  einem neuen Feld im öffentlichen Vertrag); die Schonfrist der Chips gilt auch nach Aufträgen der
+  Gastseite, „Stand prüfen“, dem Direktstart und für die Knöpfe in den Blöcken.
+  **Was zustimmt:** der Chip unter der Vorschau (Aktion mit ihrer Kennung) und getippter oder
+  gesprochener Text — sonst nichts. **Offen daraus:**
+  - ~~**Ein weiteres unabhängiges Review** nach dieser Behebung (sicherheitsrelevant, ein MAJOR)
+    steht aus.~~ **Abschluss-Review 2026-11-21 (0 CRITICAL, 1 MAJOR, 3 MINOR, 2 NIT) — behoben,
+    Plan §22:** Text der Gastseite (`from_host`) stimmt nie zu (MAJOR: eine Seite bestätigte mit
+    `startTask('ok')` die Vorschau anstelle der Person); ebenso ein Zug mit Tour-Signal oder
+    Seiten-Ereignis; die Zustimmungsprüfung liest die Unicode-Normalform, Absage-Emoji sind ein
+    Veto; „schon verarbeitet“ nicht nach „ausgelastet“. ~~**Offen danach:** wieder ein MAJOR in
+    einem sicherheitsrelevanten Teil — nach der Regel ein weiteres unabhängiges Review.~~
+    **Bestätigungs-Review 2026-11-21 (0 CRITICAL, 1 MAJOR, 3 MINOR, 4 NIT) — behoben, Plan §23:**
+    der MAJOR war eine Funktionsstörung in die sichere Richtung („In WLO behalten“ unter „Plan
+    abgelaufen“ trug keine Kennung und wurde abgewiesen — geschrieben wurde nichts). Dazu: ein
+    getipptes „Ja“, das einer eben gezeigten Schnellantwort gleicht, lässt die Vorschau nicht mehr
+    still fallen (sie erscheint erneut, mit der Bitte um den Knopf); die Zeichen-Prüfung ist
+    umgekehrt (Erlaubnisliste statt Liste der Absage-Zeichen); die Werkzeug-Schleife setzt den
+    Schlüssel nur mit dem gespeicherten Ja-Urteil des Zugs ein; ein Bestätigungs-Chip mit
+    `from_host` ist kein Chip-Zug. ~~**Offen danach:** wieder ein MAJOR in diesem Teil — ob nach
+    der Regel noch ein unabhängiges Review folgt, ist zu entscheiden.~~
+    **Folgerunde 2026-11-21 (0 CRITICAL, 1 MAJOR, 1 MINOR, 5 NIT) — behoben, Plan §24:** der
+    Schutz vor altem Schnellantwort-Text alterte weg, solange die Abnahme offen blieb („Ja“,
+    „Ja“, dann der alte Chip „Okay“ löste ein) — die Menge der Abdrücke hängt jetzt an der offenen
+    Abnahme und wächst nur. Dazu ein **eigener Befund aus der Prüfung (Beobachtung a):** die
+    Freigabe eines Auftrags (Start eines schreibenden Flows, `ablauf_auftrag_freigeben`) nahm der
+    Server auch aus einem Zug der Gastseite (`from_host`) oder mit Tour- oder Seiten-Signal —
+    geschlossen mit derselben Regel wie am Bestätigungs-Chip (`write_approval.nicht_von_der_person`).
+    ~~**Offen danach:** wieder ein MAJOR in diesem Teil — nach der Regel ein weiteres unabhängiges
+    Review.~~
+    **Drittes Bestätigungs-Review 2026-11-21 (0 CRITICAL, 1 MAJOR, 2 MINOR, 2 NIT) — behoben,
+    Plan §25:** der Deckel der Schnellantworten strich den Bestätigungs-Chip (MAJOR, siehe unten
+    „Der Deckel der Schnellantworten“); fällt das Merken der Schnellantworten aus, gehen die
+    Text-Chips der Antwort nicht mehr mit hinaus; „Plan fortsetzen“ gilt nur als Klick der
+    Person; die Studio-Ansicht zeigt die Menge einer Abnahme als Zahl. ~~**Offen danach:** wieder
+    ein MAJOR — nach der Regel ein weiteres unabhängiges Review.~~
+    **Gegenprüfung 2026-11-21 (0 CRITICAL, 0 MAJOR, 1 MINOR, 5 NIT):** die Behebungen tragen, kein
+    neuer Weg zu einer ungewollten Zustimmung. Offen aus dieser Runde, alles ohne Schreibwirkung:
+    - **MINOR, vorbestehend — Direktstart und Schreib-Vorschau im selben Zug**
+      (`services/turn_persist.py`, Zweig `_direkt`): steht der Direktknopf unter den
+      Schnellantworten, bleibt nur er, der Bestätigungs-Chip fällt; das Widget drückt den Knopf
+      selbst, der Zug mit `ablauf_starten` verwirft die Abnahme. Die Box fragt dann nach einer
+      Bestätigung, die niemand geben kann. Am Code gelesen, nicht nachgestellt. Abhilfe: mit
+      `_write_preview` keinen Direktstart, der Start-Knopf bleibt ein Vorschlag neben dem Chip.
+    - NIT: die Fehlerblase verliert „Nochmal versuchen“, wenn das Merken ausfällt (feste
+      Server-Chips statisch als Klick erkennen, dann muss er nicht gemerkt werden).
+    - NIT: der Widget-Nachlauf rechnet Steuer-Knöpfe auf den Deckel an, `begrenze_pillen` nicht —
+      mit Werks-Deckel 2 bleibt neben dem Chip ein Vorschlag statt zwei (nur Anzeige).
+    - NIT: Warnung „0 von N Text-Chips nicht ausgeliefert“ ohne Inhalt (`api/chat.py`).
+    - NIT, Tests: echte Zeilensperre an `festhalten`, Fehlerblase ohne gespeicherte Nachricht,
+      `__fuehrung__|`/`__auth__`/Wahl-Chips in `ohne_text_chips`, der Direktstart-Fall oben.
+  - **Empfohlener Strukturschritt (eigenes Paket): ein positives Merkmal für getippte Eingaben.**
+    Der Rückfall für Clients ohne `environment.eingabe` (altes Widget-Bündel, fremde Clients) —
+    Fenster der letzten drei Antworten, dazu die Menge an der offenen Abnahme — bleibt eine
+    Näherung: der Server rät aus dem Text, ob geklickt wurde. Die saubere Form kehrt es um:
+    `eingabe: "getippt"` (und gesprochen) als positives Merkmal, ohne das KEIN Text einer
+    Schreib-Vorschau zustimmt. Das braucht eine Änderung am Widget (das Bündel hat 568 B frei —
+    vorher auslagern) und die Umstellung der Test-, Golden- und Eval-Züge, die heute Text ohne
+    Merkmal senden. Danach können Fenster, Menge und Deckel entfallen. **Warum die Näherung nicht
+    genügt (Beobachtung des dritten Reviews):** das Widget zeigt die Chips JEDER Blase des
+    laufenden Gesprächs anklickbar (`ui/src/shell/chat-shell.component.html:237-248`), erst ein
+    Neuladen nimmt sie weg — das Fenster des Servers reicht aber nur drei Antworten vor eine
+    Vorschau zurück, und eine neue Abnahme erbt die Menge der alten nicht.
+  - **Was einer Schreib-Vorschau zustimmt (Stand Folgerunde) — genau zwei Dinge:**
+    (1) der gebundene Chip unter der Vorschau (Aktion `abnahme_bestaetigen` mit ihrer Kennung,
+    als Nachricht genau seine Beschriftung, ohne `from_host`, ohne Tour- oder Seiten-Signal, ohne
+    Modul-Antwort daneben);
+    (2) Text, den die Person selbst tippt oder spricht — glatt nur aus Wörtern und Zeichen der
+    Erlaubnislisten, sonst Veto oder das Sprachmodell. **Nie:** Text aus einem Klick auf eine
+    Schnellantwort, Text der Gastseite, ein Zug mit Tour- oder Seiten-Signal, der Text einer
+    Schnellantwort der letzten drei Antworten ohne Merkmal — und, solange die Abnahme offen ist,
+    keiner seit ihrer Vorschau gezeigten (und im Fenster davor); an einem Werkzeug nur im Ablauf
+    (Löschen) auch kein getippter Text. **Noch offen an dieser Stelle:**
+    - **Eine NEUE Vorschau beginnt mit dem Fenster ihres Zugs.** Ersetzt eine andere Abnahme die
+      offene (das Modell legt nach einem Änderungswunsch neu vor), erbt sie die Menge nicht — nur
+      die im selben Zug erneuerte (Schlüssel abgelaufen, `_neu_vorgelegt`) tut es. Für sie gilt
+      die bekannte Grenze: Chips, die älter sind als drei Antworten vor IHRER Vorschau, zählen
+      aus einem Client ohne Merkmal wie getippt.
+    - **Begrüßungs-Chips** zeigt das Widget ohne Zug; der Server merkt sie nie (weder im Fenster
+      noch an einer Abnahme). Mit dem Merkmal (jedes Widget ab §21) spielt das keine Rolle.
+    - **Nach einem Ja-Urteil und einem Ende vor dem Einlösen** (Drosselung; eine Tour, die die
+      Nachricht selbst beantwortet) bleibt die Abnahme in der Datenbank; das nächste getippte Ja
+      löst ein, obwohl eine sichtbare Antwort dazwischenlag. Bewusst gelassen (Frist 10 Minuten),
+      der Kommentar im Quelltext ist richtiggestellt.
+    - **Vom Gastgeber gesetzte `__action__`-Chips werden nicht gefiltert**
+      (`environment.forced_quick_replies`, `graph/nodes/assemble.py:50-58`): eine Seite kann einen
+      Chip mit einer Direkt-Aktion unter die Antwort setzen, etwa „Plan fortsetzen“
+      (`plan_weiter`, siehe unten) oder einen Steuer-Knopf eines Ablaufs. Den Klick sendet dann
+      die Person (kein `from_host`). Abhilfe: Aktions-Chips des Gastgebers verwerfen oder auf
+      eine Erlaubnisliste begrenzen.
+    - **Der Agent-Weg mit `write_mode: execute`** (`services/agent_write`) bestätigt im selben
+      Lauf — bewusst (der Mensch steht vor dem Lauf, nur mit persönlicher Anmeldung, Pläne nur
+      als Vorschau). Die Bindung an eine GEZEIGTE Vorschau (S1) gibt es dort nicht.
+    - **Andere Leser des Urteils ohne `setup`** (`freigabe_zug.vor_einloesen`,
+      `gliederung_loeschen._will_einloesen`) nehmen ohne gespeichertes Urteil weiter die
+      Erlaubnisliste; keiner von beiden löst selbst ein. Das Einlösen im Vorlauf prüft die
+      Herkunft der Nachricht selbst (`nicht_getippt`).
+  - ~~**Clients ohne das Merkmal `eingabe`**: ihre Text-Chips zählen weiter wie getippt.~~
+    **Erledigt im Abschluss-Review (B-4):** der Server merkt sich Abdrücke der Text-Chips seiner
+    letzten drei sichtbaren Antworten (`services/schnellantwort_merker`, `_schnellantworten` in
+    der Sitzung, höchstens 40) und zählt genau diesen Text ohne Merkmal als Klick. **Grenzen:**
+    Chips älterer Blasen (mehr als drei Antworten zurück) und die Start-Pillen der Begrüßung,
+    die das Widget selbst zeigt (ohne Zug), stehen nicht in der Liste; wer genau
+    den Text einer eben angebotenen Schnellantwort tippt, wird wie ein Klick behandelt (bewusst:
+    eingelöst wird nie; stimmt der Text glatt zu, erscheint die Vorschau seit dem
+    Bestätigungs-Review erneut mit der Bitte um den Knopf, statt still zu fallen).
+    Je Zug mit Text-Chips ein Lesen und ein Schreiben der Sitzung mehr; das Lesen wartet
+    höchstens 2 s auf eine fremde Zeilensperre. **Seit der Folgerunde:** die offene Abnahme
+    trägt eine eigene, nur wachsende Menge (`_pending_write.qr`, höchstens 200 Abdrücke; darüber
+    `qr_voll` — dann bestätigt nur noch der Knopf); auch der Chip der Fehlerblase („Nochmal
+    versuchen“) wird gemerkt.
+  - **Die Freigabe-Box eines Auftrags zeigt die Sperre nicht:** „Freigeben“ bleibt während eines
+    Zugs und in der Schonfrist wirkungslos, ist aber nicht sichtbar gesperrt
+    (`ui-inhaltsrahmen/freigabe-liste`).
+  - **„Schon verarbeitet“ nur auf dem Weg über den Vorlauf:** löst die Werkzeug-Schleife ein
+    (Angaben zu groß zum Merken), bekommt eine zweite Übertragung desselben Klicks weiter „gilt
+    nicht mehr — mit diesem Klick wurde nichts ausgeführt“.
+  - **Widget-Bündel bei 699 432 B von 700 000** — es bleiben 568 B.
+  - **Die getippte Zustimmung ist nicht gebunden** (Entscheid: sie bleibt der bewusste
+    Tastaturweg). Ein „ja“ gilt der Abnahme, die offen ist — das ist die Vorschau der direkt vorigen
+    Antwort, weil jeder andere Zug sie verwirft. Nicht gedeckt: ein „ja“ aus einem zweiten Fenster,
+    das die neue Vorschau nie zeigte, und ein „ja“, das abgeschickt wird, während eben eine neue
+    Vorschau erscheint. Abhilfe wäre: nur noch der Chip — eine Entscheidung über die Bedienung
+    (Tastatur, Screenreader, `max_count: 0`).
+  - **Vorbestehend, beim Prüfen gesehen (nicht geändert):** endet ein Zug mit getipptem „ja“ VOR
+    dem Einlösen (Drosselung; eine Tour, die die Nachricht selbst beantwortet), bleibt die Abnahme
+    in der Sitzung stehen; ein späteres „ja“ löst sie ein, obwohl eine sichtbare Antwort dazwischenlag
+    (`write_approval.discard_stale_approval` lässt sie bei „ja“ stehen; nur „unklar“ nimmt sie aus
+    der Datenbank, Review 19-5). Frist 10 Minuten.
+  - **„Plan fortsetzen“** trägt keine Kennung des Plans (`plan_weiter` mit `{}`): der Knopf eines
+    früheren Plans setzt den einen offenen Plan der Person fort. Der ist freigegeben (jetzt
+    gebunden), es entsteht keine neue Zustimmung — klein, aber mit der Kennung des Plans im Knopf
+    wäre es genau. Weiter offen nach dem Bestätigungs-Review (dort mit den vom Gastgeber
+    gesetzten Aktions-Chips genannt, siehe oben). **Seit dem dritten Bestätigungs-Review** setzt
+    ein Zug der Gastseite (`from_host`) oder mit Tour- oder Seiten-Signal keinen Plan mehr fort
+    (`plan_fortsetzen.weiter`, dieselbe Regel wie an der Freigabe eines Auftrags); die fehlende
+    Kennung des Plans bleibt.
+  - **Wahl-Chips eines Ablaufs:** sie sind an Ablauf und Schritt gebunden, nicht an Lauf oder
+    Besuch (`services/ablauf/wahl_zug.py:59-61` baut `{ablauf, schritt, wahl}`, `:285-286` prüft
+    genau das). Ein Chip aus einem früheren Lauf desselben Ablaufs beantwortet dieselbe Frage im
+    neuen Lauf. Abhilfe: die Marke des Laufs im Chip (`zug.lauf_marke`, wie „Abbrechen“ und „Neu
+    starten“ sie schon tragen).
+  - ~~**Der Deckel der Schnellantworten** gilt für den Chip wie bisher (`max_count: 0` = keine
+    Pillen) — dann bleibt nur die getippte Zustimmung. Zu entscheiden: ob er ein Steuer-Knopf
+    wird.~~ **Entschieden und erledigt im dritten Bestätigungs-Review (Plan §25, MAJOR):** kein
+    Deckel streicht den Bestätigungs-Chip mehr — `abnahme_bestaetigen` ist ein Steuer-Knopf
+    (`domain/wahl_knopf._STEUER_AKTIONEN`; `widget_postprocess`, `turn_persist`,
+    `begrenze_pillen`, `auth_qr`). Mit dem Werks-Deckel 2 fehlte er am Löschschritt neben „In
+    WLO behalten“ und „Ablauf abbrechen“ — die Gliederungsdatei ließ sich so nie löschen —, ebenso
+    nach „bitte den Knopf“. Der S1-Entscheid „bei `max_count: 0` ist die Zustimmung ein Satz“ ist
+    aufgehoben, weil Text nicht mehr überall bestätigt. Tests:
+    `tests/test_abnahme_chip_deckel.py`, `test_persist_vorschau_chip_uebersteht_den_deckel`.
+  - **Test-Vorlagen des Widgets** (`e2e/chip-waehrend-laden.spec.ts`, Specs der Shell) nehmen den
+    Chip noch als Text „Ja, so ausführen“ — sie prüfen die Warteschlange, nicht die Bindung, und
+    bleiben grün; die Form des Servers zeigt `e2e/write-preview.spec.ts`.
+
 - **Upload-Ort und Erschließung (2026-11-20, Plan
   [`plans/2026-11-20-upload-ort-und-erschliessung.md`](plans/2026-11-20-upload-ort-und-erschliessung.md),
   Notiz `aenderungen/2026-11-20-upload-ort-und-erschliessung.md`), offen nach P1–P7:**
-  - **„Gliederungsdatei behalten oder aus WLO löschen?“** am Ende von „Themenbaum erstellen“ (UO-7):
-    wartet auf ein MCP-Werkzeug, das eigene, von der Person angelegte Inhalte im persönlichen Bereich
-    löscht (serverseitig geprüft). Wunsch an den MCP-Entwickler:
-    [`mcp-rueckmeldung-2026-11-20-loeschen-und-umwandlung.md`](mcp-rueckmeldung-2026-11-20-loeschen-und-umwandlung.md) §1.
-    Bis dahin bleibt eine in WLO abgelegte Gliederung (Lehrplan) als Inhalt im persönlichen Bereich.
-    Der Ablauf-Ausschluss von `wlo_delete_content` (R-E1, §1 „Paket S“) wäre dafür neu zu entscheiden.
+  - ~~**„Gliederungsdatei behalten oder aus WLO löschen?“** am Ende von „Themenbaum erstellen“
+    (UO-7): wartete auf ein MCP-Werkzeug.~~ **Erledigt 2026-11-21 (Paket H,
+    [`plans/2026-11-20-fuehrung-und-studio-prozessansicht.md`](plans/2026-11-20-fuehrung-und-studio-prozessansicht.md)
+    „H umgesetzt“):** der MCP liefert `wlo_delete_own_content` (1.6.0,
+    [`mcp-antwort-2026-11-20-eigene-inhalte-loeschen.md`](mcp-antwort-2026-11-20-eigene-inhalte-loeschen.md));
+    der Ablauf fragt nach dem Entwurf und löscht nur nach der Freigabe der Vorschau, nur reine
+    Gliederungsdateien aus dem eigenen WLO-Upload dieses Laufs (`docs/ablaeufe.md`, „Eigene
+    Gliederungsdatei aus WLO löschen“). R-E1 bleibt: `wlo_delete_content` und das Löschen von
+    Sammlungen sind in Abläufen weiter gesperrt. **Offen daraus:** zweites, unabhängiges Review
+    (sicherheitsrelevant); Live-Probe auf Staging mit MCP ≥ 1.6.0 (eigene Wegwerf-Datei); mehr als
+    10 Gliederungsdateien werden nicht angeboten (kein Teilen); ein angehaltener Upload bindet nicht
+    (dann keine Frage). **Review-Runde H behoben (2026-11-21, Plan „H-Review behoben“: 0 CRITICAL,
+    1 MAJOR, 7 MINOR, 4 NIT):** gefragt wird nur, wenn sich vorlegen lässt; nie still zum Ende; nur
+    der Knopf unter der Vorschau löscht (kein getipptes Ja, kein Modell); „In WLO behalten“ am
+    wartenden Schritt; Wache am Transport. **Abschluss-Review H (2026-11-21: 0 CRITICAL, 0 MAJOR,
+    1 MINOR, 3 NIT) — behoben, Plan §22:** nach dem Löschen folgt auch der Teil
+    `strukturdokument`; „In WLO behalten“ gilt der Vorlage, zu der der Knopf gezeigt wurde; die
+    Sätze am Löschschritt laden nicht zum Ändern ein und behaupten nicht „bisher nichts
+    gelöscht“. **Offen danach:** die Live-Probe; der Name in der Frage ist der Dateiname, die Vorschau des MCP zeigt
+    den Titel aus WLO (nach dem Metadaten-Flow können sie abweichen); nach einem gescheiterten
+    „Plan fortsetzen“ sagt `plan_fortsetzen._fehler` für jedes Plan-Werkzeug „abgelehnt, es wurde
+    nichts geändert“, obwohl ein Abschnitt gelaufen sein kann (vorbestehend); bricht die Person
+    nach einem halben Plan ab, bleiben dessen gelöschte Knoten in `ablage` als `stored`;
+    `gliederung_loeschen.py` (377 Zeilen) und `freigabe_zug.py` (714) teilen.
   - **E15 Umwandlungs-Flow** (Markdown mit Gliederung für Strukturdokumente, Ausgabe als Datei/Text):
     Wunsch an die Flow-Autoren, dieselbe Rückmeldung §2. Die Stelle ist vorbereitet — ein Flow am
     Auftragsschritt des Ablaufs, kein Code.
@@ -429,6 +619,22 @@ Kurz erklärt — je Punkt, worum es geht und welche Antwort gebraucht wird — 
   Statuszeile gesetzt hat. Eigenes Debug-Paket (`/better-coding-debug`).
 
 ## 4 Beim nächsten Deploy
+
+- **Paket H (2026-11-21, „Gliederungsdatei in WLO behalten?“):** keine Migration, keine neue
+  Variable. **Braucht MCP ≥ 1.6.0 auf der Anlage** (`wlo_delete_own_content`) — führt der
+  bereitgestellte MCP das Werkzeug nicht, erscheint die Frage einfach nicht (der Chatbot fragt
+  `tools/list` alle fünf Minuten). Image neu bauen (Backend mit Seeds, Studio). Werksfassungen ändern
+  sich: `06-ablaeufe/themenbaum` (44 Schritte, vier neue `gliederung_*`; wartende Läufe der alten
+  Fassung enden beim Deploy wie bei jeder Schritt-Änderung) und die Registry
+  `05-knowledge/mcp-servers` (ein Werkzeug mehr) → Werksabgleich in ruhiger Zeit. Die Obergrenze je
+  Ablauf ist 45 Schritte (vorher 40). Studio → Werkzeuge zeigt `wlo_delete_own_content` mit dem
+  Vermerk „nur im Ablauf“. Nach dem Deploy einmal mit einer eigenen Wegwerf-Datei proben (Rolle
+  „Gliederung“, in WLO ablegen, Entwurf, „Aus WLO löschen“, Vorschau, Knopf „Ja, so ausführen“ —
+  seit der Review-Runde H löscht nur dieser Knopf, getippt nicht; daneben „In WLO behalten“).
+  Die Review-Runde H braucht nichts Zusätzliches: der Seed-Text des Löschschritts ändert die
+  Werksfassung noch einmal (ein Werksabgleich für beides), das Studio-Bündel neu bauen (zwei
+  Texte). Einzelheiten `aenderungen/2026-11-20-fuehrung-und-studio-prozessansicht.md` („Paket H“,
+  „Review-Runde H“).
 
 - **Upload-Ort und Erschließung (2026-11-20, P1–P7):** keine Migration, keine neue Variable, keine
   MCP-Änderung. Image neu bauen (Backend mit Seeds, Studio, Widget und Modul-Bündel; Budget

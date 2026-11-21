@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ChatResponse } from '../grouping/message-types';
-import type { ContextGreetingContext } from './context-greeting.controller';
-import { SEITEN_PING, SeitenPing, seitenPingNoetig, UnbestimmtMarke } from './seiten-ping';
+import { SEITEN_PING, SeitenPing, type SeitenPingContext, seitenPingNoetig, UnbestimmtMarke } from './seiten-ping';
 
 /**
  * AS-7b (Plan 2026-11-09 §5m, F-4): wartet eine Führung auf die Ankunft, schickt das Widget nach dem
@@ -19,16 +18,17 @@ function ctx(antwort: Partial<ChatResponse> | Error, laedt = false) {
     sessionId: () => 'bb-1',
     isLoading: vi.fn(() => laedt),
     setLoading: vi.fn(),
+    ungefragt: vi.fn(),
     addBotMessage: vi.fn((inhalt: string) => { nachrichten.push(inhalt); return 'm1'; }),
     removeMessage: vi.fn(),
     setScrollTarget: vi.fn(),
     setLatestDebug: vi.fn(),
-  } satisfies ContextGreetingContext;
+  } satisfies SeitenPingContext;
   return { c, nachrichten };
 }
 
 describe('SeitenPing (AS-7b)', () => {
-  it('schickt den Ping als Hintergrund-Zug und zeigt die Antwort mit Inhalt', async () => {
+  it('schickt den Ping und zeigt die Antwort mit Inhalt', async () => {
     const { c, nachrichten } = ctx({ content: 'Angekommen.', quick_replies: ['x'] });
     expect(await new SeitenPing(c).senden()).toBe(true);
     expect(c.sendMessage).toHaveBeenCalledWith('[ablauf-seite]', { page_event: SEITEN_PING });
@@ -40,6 +40,37 @@ describe('SeitenPing (AS-7b)', () => {
     const { c, nachrichten } = ctx({ content: '' });
     expect(await new SeitenPing(c).senden()).toBe(false);
     expect(nachrichten).toEqual([]);
+  });
+
+  // Drittes Review (Plan 2026-11-20, „Warteschlange vereinfacht“), Regel B: der Ping ist von Anfang
+  // an ein Zug wie jeder der Person — die Chips sind so lange gesperrt, nichts wird vorgemerkt.
+  // Vorher: „Hintergrund“ bis zur Antwort, dann umgeschaltet (`[true, true] → [true] → [false]`).
+  it('B: lädt wie ein Zug der Person — ohne Angabe, mit Antwort, still und im Fehlerfall', async () => {
+    for (const antwort of [
+      { content: 'Vorschau: Sammlung anlegen?', quick_replies: ['Ja, so ausführen'] }, { content: '' }, new Error('Netz'),
+    ]) {
+      const { c } = ctx(antwort);
+      await new SeitenPing(c).senden();
+      expect(c.setLoading.mock.calls).toEqual([[true], [false]]);
+    }
+  });
+
+  it('B: der Typ lässt die Angabe „Chip“ am Laden nicht zu (nur der Kontext-Gruß kennt sie)', () => {
+    const laden: SeitenPingContext['setLoading'] = vi.fn();
+    // @ts-expect-error — ein zweites Argument gibt es hier nicht; ließe der Typ es zu, bräche der Bau
+    laden(true, true);
+    expect(laden).toHaveBeenCalled();
+  });
+
+  it('C: eine gezeigte Antwort ist ungefragt (Schonfrist der Chips) — gemeldet vor der Blase', async () => {
+    const { c } = ctx({ content: 'Vorschau: Sammlung anlegen?', quick_replies: ['Ja, so ausführen'] });
+    await new SeitenPing(c).senden();
+    expect(c.ungefragt).toHaveBeenCalledTimes(1);
+    expect(c.ungefragt.mock.invocationCallOrder[0]).toBeLessThan(c.addBotMessage.mock.invocationCallOrder[0]);
+
+    const still = ctx({ content: '' });
+    await new SeitenPing(still.c).senden();
+    expect(still.c.ungefragt).not.toHaveBeenCalled();
   });
 
   it('nur einmal je Seitenaufruf, und nicht während eines Zugs', async () => {

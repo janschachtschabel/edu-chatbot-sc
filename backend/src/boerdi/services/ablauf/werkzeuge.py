@@ -14,11 +14,11 @@ Kennung des lesbaren Dokuments der Sitzung. Bisherige Dienste brauchen ihn nicht
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Final, Protocol
 
-from boerdi.domain.write_confirm import CURATION_TOOLS, is_confirmable
+from boerdi.domain.write_confirm import CURATION_TOOLS, NUR_IM_ABLAUF, is_confirmable
 from boerdi.ui_module.namen import UPLOAD
 from boerdi.ui_module.rollen import ist_gliederung, ist_material
 
@@ -48,6 +48,13 @@ class DienstKontext:
     #: (Ablage nach Anmeldung, MCP-Träger, Flow freigegeben)? Für den Satz, warum es „gründlich“
     #: nicht gibt (``bereit.ohne_gruendlich``). ``None``: nein.
     nach_anmeldung: Callable[[], bool] | None = None
+    #: Plan 2026-11-20, Paket H: der Lauf, in dem der Dienst rechnet (nur lesen) — für
+    #: ``gliederung_in_wlo``, das an den WLO-Upload dieses Laufs bindet. ``None``: keiner
+    #: (Simulation), dann ist nichts gebunden.
+    lauf: Mapping[str, Any] | None = None
+    #: H-Review (Befund 1): ließe sich dieses schreibende Werkzeug in diesem Zug vorlegen
+    #: (``treiber.Umgebung.vorlegbar``)? ``None``: nicht bekannt — dann nein.
+    vorlegbar: Callable[[str], bool] | None = None
 
 
 class Dienst(Protocol):
@@ -136,6 +143,44 @@ async def _inhalte_aus_dateien(args: dict[str, Any], k: Any = None) -> Any:
 
     sprache = k.sprache if isinstance(k, DienstKontext) else "de"   # NIT 18: Titel je Sprache
     return aus_struktur(args.get("struktur"), sprache)
+
+
+async def _gliederung_in_wlo(_args: dict[str, Any], k: Any = None) -> Any:
+    """Plan 2026-11-20, Paket H: die reinen Gliederungsdateien, die DIESER Lauf frisch in WLO
+    abgelegt hat (``services/ablauf/gliederung_loeschen.loeschbar``) — Namen, Kennungen und der
+    Satz dazu; ``None``, wenn nichts in Frage kommt (dann fragt der Ablauf nicht). Liest nur den
+    gespeicherten Teil ``ablage``; ob die Bindung steht, prüft der Löschschritt erneut.
+
+    H-Review (Befund 1): nur, wenn der Löschschritt in diesem Zug auch vorlegen könnte
+    (``k.vorlegbar``) — sonst führte „Aus WLO löschen“ zu nichts."""
+    from boerdi.services.ablauf import gliederung_loeschen
+
+    if not isinstance(k, DienstKontext):
+        return None
+    vorlegbar = k.vorlegbar is not None and k.vorlegbar(gliederung_loeschen.WERKZEUG)
+    return gliederung_loeschen.in_wlo(await k.teile("ablage"), k.lauf, k.sprache,
+                                      vorlegbar=vorlegbar)
+
+
+async def _gliederung_bericht(args: dict[str, Any], k: Any = None) -> Any:
+    """Paket H: je Gliederungsdatei ein Satz aus dem Ergebnis von ``wlo_delete_own_content``
+    (``gliederung_loeschen.bericht``) — ohne LLM, ohne Netz."""
+    from boerdi.services.ablauf import gliederung_loeschen
+
+    sprache = k.sprache if isinstance(k, DienstKontext) else "de"
+    return gliederung_loeschen.bericht(args.get("ergebnis"), args.get("dateien"), sprache)
+
+
+def _gliederung_kurz(wert: Any) -> str:
+    from boerdi.services.ablauf import gliederung_loeschen
+
+    return gliederung_loeschen.kurz(wert)
+
+
+def _bericht_kurz(wert: Any) -> str:
+    from boerdi.services.ablauf import gliederung_loeschen
+
+    return gliederung_loeschen.bericht_kurz(wert)
 
 
 #: Name einer Auswahl ohne eigenen Namen (mehrere Ordner gewählt), je Sprache.
@@ -308,7 +353,10 @@ def _bereit_kurz(wert: Any) -> str:
 
 
 #: Kurzbeschreibung des Ergebnisses je Dienst (sonst ``titel`` oder der Typname, ``treiber``).
-ZUSAMMENFASSUNG: Final[dict[str, Callable[[Any], str]]] = {"bereitgestellt": _bereit_kurz}
+ZUSAMMENFASSUNG: Final[dict[str, Callable[[Any], str]]] = {
+    "bereitgestellt": _bereit_kurz,
+    # Paket H: nur Zahlen — Dateinamen und Kennungen bleiben im Teil
+    "gliederung_in_wlo": _gliederung_kurz, "gliederung_bericht": _bericht_kurz}
 
 
 DIENSTE: Final[dict[str, Dienst]] = {
@@ -319,7 +367,15 @@ DIENSTE: Final[dict[str, Dienst]] = {
     "metadaten_lesen": _metadaten_lesen,
     "bereitgestellt": _bereitgestellt,
     "inhalte_aus_dateien": _inhalte_aus_dateien,
+    "gliederung_in_wlo": _gliederung_in_wlo,
+    "gliederung_bericht": _gliederung_bericht,
 }
+
+#: Paket H: Dienste, die selbst etwas sagen — trägt ihr Ergebnis ein Feld ``text``, gibt der
+#: Treiber es aus (vor dem Text des nächsten Schritts). Für Sätze, die ein Platzhalter nicht trägt
+#: (Ein- oder Mehrzahl, eine Liste von Dateien — ``platzhalter.MAX_ZEICHEN``). Der Text gilt als
+#: nicht fest: er nennt Dateinamen der Person.
+SAGT: Final = frozenset({"gliederung_in_wlo", "gliederung_bericht"})
 
 #: Die MCP-Werkzeuge, die ein Dienst ruft — sperrt die Sicherheitsprüfung eines davon (etwa bei
 #: persönlichen Daten, ``regex_gate.SPERRE_PERSOENLICH``), ist der Dienst mit gesperrt (Review M1,
@@ -327,6 +383,10 @@ DIENSTE: Final[dict[str, Dienst]] = {
 DIENST_MCP: Final[dict[str, frozenset[str]]] = {
     "abdeckung_zaehlen": frozenset({"count_wlo_content_matches"}),
     "metadaten_lesen": frozenset({"get_nodes_details"}),
+    # Paket H: ruft nichts — aber ist das Löschwerkzeug in diesem Zug gesperrt, fragt der Ablauf
+    # gar nicht erst. Und: kein reiner Dienst (Anmeldung, Fähigkeit des Servers, Bindung an den
+    # Lauf) — die Simulation nimmt das Ergebnis des Testfalls.
+    "gliederung_in_wlo": frozenset(NUR_IM_ABLAUF),
 }
 
 #: Dienste ohne Netz — die Simulation rechnet sie selbst (Querschnitts-Review AS-D, Befund 1: sonst
@@ -393,10 +453,26 @@ def ablauf_schreibt_ungefragt(ablauf: Any) -> bool:
     Den frischen Vorgang (N14) entscheidet weiter :func:`ablauf_schreibt_selbst` — eine alte Ablage
     ginge sonst als „frisch hochgeladen“ an den Flow."""
     return any((s.typ == "auftrag" and not _ehrlich_gefragt(ablauf, i))
-               or (s.typ == "werkzeug" and schreibend(s.werkzeug or ""))
+               or (s.typ == "werkzeug" and schreibend(s.werkzeug or "")
+                   and not _gebunden_gefragt(ablauf, i))
                or (s.typ == "agent" and s.agent is not None
                    and any(schreibend(w) for w in s.agent.werkzeuge))
                for i, s in enumerate(ablauf.schritte))
+
+
+def _gebunden_gefragt(ablauf: Any, i: int) -> bool:
+    """Plan 2026-11-20, Paket H: ein Schritt mit einem Werkzeug aus ``NUR_IM_ABLAUF``
+    (``wlo_delete_own_content``) zählt für den Direktstart nicht als ungefragtes Schreiben, wenn
+    er mit Freigabe vorlegt und auf jedem Weg direkt davor eine echte Rückfrage steht
+    (:func:`_ehrlich_gefragt`). Enger als beim Auftrag: nach der Frage kommt noch die Vorschau-Box,
+    und vorgelegt wird nur für Knoten, die der eigene Upload dieses Laufs angelegt hat, mit
+    persönlicher Anmeldung (``gliederung_loeschen``). Jedes andere schreibende Werkzeug zählt
+    weiter (TB-E3)."""
+    from boerdi.services.ablauf.pruefung import schreibt_mit_freigabe
+
+    s = ablauf.schritte[i]
+    return (s.werkzeug in NUR_IM_ABLAUF and schreibt_mit_freigabe(s)
+            and _ehrlich_gefragt(ablauf, i))
 
 
 def _ehrlich_gefragt(ablauf: Any, i: int) -> bool:

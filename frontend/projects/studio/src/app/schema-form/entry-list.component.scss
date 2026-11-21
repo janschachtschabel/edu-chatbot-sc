@@ -22,6 +22,9 @@
   padding: 0;
   list-style: none;
   display: grid;
+  // `minmax(0, …)`: sonst wächst die Spalte auf die Breite des längsten Kurztexts (Paket D) —
+  // die Liste rollte seitlich, und das Etikett stand außerhalb des Sichtbaren.
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--st-1);
   max-block-size: 24rem;
   overflow-y: auto;
@@ -75,8 +78,68 @@
   color: var(--st-text-muted);
 }
 
+// Paket D: die Art eines Eintrags als Etikett — ein Wort im Rahmen, nicht nur eine Farbe.
+.ol-badge {
+  flex: 0 0 auto;
+  padding-inline: var(--st-1);
+  border: 1px solid var(--st-rule-strong);
+  border-radius: var(--st-radius);
+  font-size: 0.75rem;
+  color: var(--st-text-muted);
+}
+
+// Paket D: der Kurztext steht in einer eigenen Zeile unter Titel und Etikett, einzeilig gekürzt —
+// der ganze Text steht im Editor daneben.
+.ol-kurz {
+  flex: 1 0 100%;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: var(--st-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .ol-problem {
   color: var(--st-danger-text);
+}
+
+// Paket F, Listenlayout (Plan 2026-11-20): ganze Sätze unter dem Titel („Startet durch: …“,
+// „Verwendet: …“) — Fließtext in der Schrift der Oberfläche, nicht in der Schreibmaschinenschrift
+// der Kennungen. Je Satz höchstens zwei Zeilen, dann Auslassungspunkte; der ganze Satz steht im
+// Tooltip (`title`) und für Screenreader ohnehin im Text.
+.ol-zeile {
+  flex: 1 0 100%;
+  min-inline-size: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--st-text-muted);
+}
+
+// Review Studio, Befund 11: am gewählten Eintrag und an dem mit dem Fokus fällt die Grenze von zwei
+// Zeilen — der ganze Satz steht da (vorher nur im Tooltip, also nur für den Zeiger).
+.ol-zeile--ganz,
+.ol-entry:focus-visible .ol-zeile {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+}
+
+// Ein Eintrag mit Fließzeilen: Titel, Etikett, Warnzeichen und Kennung in der ersten Zeile — das
+// Warnzeichen direkt am Etikett statt hinter einer langen Kennzeile in einer eigenen. Nur die
+// Anordnung: die Lesereihenfolge im Knopf bleibt (Titel, Etikett, Kennung, Hinweis, Sätze).
+.ol-entry--prosa {
+  .ol-badge { order: 1; }
+  .ol-problem { order: 2; }
+  .ol-note { order: 3; }
+  .ol-zeile { order: 4; }
 }
 
 .ol-empty {

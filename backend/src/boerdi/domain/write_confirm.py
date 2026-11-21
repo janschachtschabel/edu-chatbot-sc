@@ -70,6 +70,8 @@ import json
 import re
 from typing import Any
 
+from boerdi.domain import abnahme_chip
+
 # Die kuratierende Oberfläche des Servers, gemessen 2026-08-10 an ``tools/list``.
 # ``wlo_health_check``/``wlo_auth_status`` gehören NICHT dazu — sie sind
 # Betriebs-Sonden und ändern nichts.
@@ -105,12 +107,22 @@ CURATION_TOOLS = frozenset({
     "wlo_order_collection",
     "wlo_list_collection_proposals",
     "wlo_decide_collection_proposal",
+    # Paket H (Plan 2026-11-20, MCP ab 1.6.0): eigene, unbenutzte Datensätze im persönlichen
+    # Bereich löschen — nur aus einem Ablauf (:data:`NUR_IM_ABLAUF`).
+    "wlo_delete_own_content",
 })
+
+#: Paket H: Kuratier-Werkzeuge, die NUR ein Ablauf-Schritt mit Freigabe ruft — nie ein freier Zug
+#: der KI (Agent-Schleife, Muster): sie stehen in keinem Angebot. Für ``wlo_delete_own_content``
+#: legt der Ablauf zudem nur Knoten vor, die sein eigener Upload als reine Gliederung angelegt hat
+#: (``services/ablauf/gliederung_loeschen``); der MCP-Client lehnt jeden anderen Aufruf ab, ohne
+#: zu senden (``services/mcp/eigene_loeschung``).
+NUR_IM_ABLAUF = frozenset({"wlo_delete_own_content"})
 
 #: Kuratier-Werkzeuge, die nur lesen: Sie brauchen eine Anmeldung, aber keinen ``confirmToken``
 #: (am Eingabeschema des Servers geprüft; Annotation ``readOnlyHint``).
 NUR_LESEND = frozenset({"wlo_list_suggestions", "wlo_list_collection_proposals"})
-# Alle übrigen führen einen ``confirmToken`` (Stand SW-3: 24 von 26).
+# Alle übrigen führen einen ``confirmToken`` (Stand Paket H: 25 von 27).
 CONFIRMABLE_TOOLS = CURATION_TOOLS - NUR_LESEND
 
 # Öffentlich, weil ihn zwei Seiten kennen müssen: dieses Modul (entfernen,
@@ -137,7 +149,9 @@ PLAN_TOOLS = frozenset({"wlo_create_collection_tree", "wlo_add_to_collections",
                         "wlo_attach_fulltexts", "wlo_update_contents",
                         # SW-3: ebenso Einreichen, Herausnehmen und Löschen leerer Sammlungen.
                         "wlo_submit_contents", "wlo_remove_from_collections",
-                        "wlo_delete_collections"})
+                        "wlo_delete_collections",
+                        # Paket H: läuft beim MCP auf demselben Plan-Mechanismus (bis 10 Knoten).
+                        "wlo_delete_own_content"})
 
 
 def is_plan(tool_name: str) -> bool:
@@ -316,9 +330,16 @@ def remember_pending(
     Ueber :data:`MAX_REMEMBERED_ARGS_BYTES` wird nichts gemerkt: dann bleibt es
     beim alten Weg, der fuer Vorhaben ohne Nutzlast (Umbenennen, Loeschen)
     ohnehin traegt.
+
+    **Jeder Merkposten trägt eine eigene, zufällige Kennung** (S1, Plan 2026-11-20): der
+    Bestätigungs-Chip nennt sie, und eingelöst wird per Chip nur die Abnahme, zu der er gezeigt
+    wurde (``domain/abnahme_chip``). Sie entsteht HIER, an der einen Stelle, durch die jede
+    Vorschau geht — kein Weg kann sie vergessen. Das ist die einzige Stelle dieses Moduls, die
+    nicht rein ist (Zufall); eine Uhr hat es weiter nicht.
     """
     sauber = strip_confirm_token(tool_name, args)
     merkposten: dict[str, Any] = {
+        abnahme_chip.FELD: abnahme_chip.neue_kennung(),
         "tool": tool_name,
         "fingerprint": change_fingerprint(tool_name, args),
         "token": token,

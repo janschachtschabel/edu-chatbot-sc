@@ -62,6 +62,10 @@ export interface JsonSchema {
   readonly 'x-choices'?: readonly string[];
   /** Name eines Katalogs aus `GET /api/config/choices` -> Vorschlagsliste. */
   readonly 'x-catalog'?: string;
+  /** Paket C (Plan 2026-11-20, `Catalog(…, fest=True)`): der Katalog ist GESCHLOSSEN -> eine echte
+   *  Auswahl statt eines Textfelds mit Vorschlägen. Keine Speichersperre: ein Bestandswert außerhalb
+   *  bleibt sichtbar und markiert, was nicht geht, sagt die Prüfung des Servers. */
+  readonly 'x-catalog-fest'?: boolean;
   /** An einer Liste (ST-2i): das Nachbarfeld, das EINEN ihrer Einträge
    *  hervorhebt (`tour_reply`) -> ein Radio je Zeile. */
   readonly 'x-marker'?: string;
@@ -80,4 +84,8 @@ export interface JsonSchema {
   /** Paket K2c-1 (`NurBei()`): das Feld gilt nur, wenn das Nachbarfeld `feld` einen der `werte`
    *  trägt (ein Schritt zeigt die Felder seines Typs). Das Ausblenden folgt in K2c-2. */
   readonly 'x-nur-bei'?: { readonly feld: string; readonly werte: readonly string[] };
+  /** Paket E (Plan 2026-11-20): eine Map Sprache → Text (`dict[str, str]`) -> feste Zeilen Deutsch
+   *  und Englisch statt freier Schlüssel. Seit Paket C tragen die Modelle sie (`Sprachen()`,
+   *  Wächter `tests/test_config_sprachen_hint.py`). */
+  readonly 'x-sprachen'?: boolean;
 }

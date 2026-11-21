@@ -358,9 +358,10 @@ def test_selbsttests_decken_den_dokument_weg_ueber_wlo():
     ablauf = _themenbaum()
     wege = {t.name: t.erwartet.weg or [] for t in ablauf.tests}
     ueber_wlo = [w for w in wege.values() if "dokument_gelesen" in w and "erschliessen_weg" in w]
-    assert any("metadaten" in w and w[-2:] == ["entwurf_dokument", "ende"] for w in ueber_wlo)
-    assert any("metadaten" not in w and "lesen" in w and w[-2:] == ["entwurf_dokument", "ende"]
-               for w in ueber_wlo)
+    # Paket H: nach dem Entwurf prüft ``gliederung_wlo``, ob eine Gliederungsdatei in WLO liegt
+    schluss = ["entwurf_dokument", "gliederung_wlo", "ende"]
+    assert any("metadaten" in w and w[-3:] == schluss for w in ueber_wlo)
+    assert any("metadaten" not in w and "lesen" in w and w[-3:] == schluss for w in ueber_wlo)
     ergebnisse = asyncio.run(simulation.alle(ablauf))
     assert [(e.name, e.abweichungen) for e in ergebnisse if not e.ok] == []
 

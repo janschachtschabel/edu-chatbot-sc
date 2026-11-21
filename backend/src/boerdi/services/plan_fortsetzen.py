@@ -184,7 +184,8 @@ def _lauf_wartet(entities: dict[str, Any], session_id: str, marke: dict[str, Any
 async def weiter(session: Any, req: ChatRequest, session_state: dict, *,
                  blocked_tools: list[str] | None = None) -> ChatResponse:
     """Direktaktion „Plan fortsetzen“: den gemerkten Plan mit seinem Schlüssel fortsetzen. Die
-    Sperren der Sicherheitsprüfung (``blocked_tools``) gelten wie für jede Direktaktion."""
+    Sperren der Sicherheitsprüfung (``blocked_tools``) gelten wie für jede Direktaktion. Nur aus
+    einem Klick der Person (``write_approval.nicht_von_der_person``)."""
     # Zyklenfrei erst zur Laufzeit: ``write_approval`` bindet dieses Modul beim Import.
     from boerdi.services import write_approval
 
@@ -199,6 +200,15 @@ async def weiter(session: Any, req: ChatRequest, session_state: dict, *,
             or not offen_fuer(entities, aufrufer_kennung(), time.time())):
         abgelaufen_weg(entities, time.time())
         return await _antwort(session, req, entities, bot_text(lang, "write.planNone"), debug)
+    if write_approval.nicht_von_der_person(req):
+        # Drittes Bestätigungs-Review (Befund 3): „Plan fortsetzen“ schreibt weiter (auch einen
+        # Löschplan) — dieselbe Regel wie am Bestätigungs-Chip und an der Freigabe eines Auftrags.
+        # Ein Zug der Gastseite (``from_host``) oder mit Tour- oder Seiten-Signal ist nicht der
+        # Klick der Person: nichts fortsetzen, der Plan bleibt für sie offen, der Knopf bleibt.
+        logger.info("Plan %s nicht fortgesetzt: nicht aus einem Klick der Person", tool)
+        satz = bot_text(lang, "write.planOnlyButton",
+                        knopf=bot_text(lang, "action.plan.weiterKnopf"))
+        return await _antwort(session, req, entities, satz, debug, knoepfe=[knopf(lang)])
     # Querschnitts-Review AS-U/BU, Q-2: ein Plan, der zu einem Ablauf gehört, gilt nur, solange
     # dessen Lauf noch auf die Freigabe wartet — wurde der Vorgang anderswo gelöscht („Meine
     # Vorgänge“), ist der Verweis weg (Preflight), und fortsetzen schriebe ohne Lauf weiter in WLO.

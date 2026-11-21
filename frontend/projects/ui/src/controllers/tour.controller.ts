@@ -46,7 +46,12 @@ export interface TourContext {
   sessionId: () => string;
   /** Globales `isLoading`-Flag der Shell (Turn-Serialisierung). */
   isLoading: () => boolean;
+  /** Start UND Tick laden wie ein Zug der Person (Regel B der Chip-Warteschlange, Plan 2026-11-20
+   *  „Drittes Review“): der Tick führt die Tour weiter — die Chips sind so lange gesperrt. */
   setLoading: (v: boolean) => void;
+  /** Regel C: gleich erscheint eine Antwort, um die niemand bat (der Tick) — die Shell sperrt die
+   *  Standard-Chips eine Schonfrist lang. */
+  ungefragt: () => void;
   /** Message-State-Reducer der Shell (Signaturen unverändert). */
   addUserMessage: (content: string) => void;
   addBotMessage: (
@@ -160,7 +165,10 @@ export class TourController {
       this.applyTourState(resp);
       const hasContent = !!(resp.content || '').trim()
         || !!(resp.quick_replies && resp.quick_replies.length);
-      if (hasContent) this.renderTourResponse(resp);
+      if (hasContent) {
+        this.ctx.ungefragt();
+        this.renderTourResponse(resp);
+      }
     } catch (err) {
       if (veraltet()) return;
       this.ctx.removeMessage(loadingId);

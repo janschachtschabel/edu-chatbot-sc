@@ -367,3 +367,14 @@ $border:     var(--mat-sys-outline-variant);
   line-height: 1.25;
   color: var(--mat-sys-on-surface-variant);
 }
+
+// F0-Review (Befund 4): die Ansage zum vorgemerkten Chip (role=status) — nur für Screenreader.
+// Nicht display:none: eine versteckte Live-Region sagt nichts an.
+.chip-ansage {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -20,14 +20,23 @@ Vorschau erneut mit der „ausgelastet“-Blase und dem Bestätigungs-Chip
 (``write_approval.redeem_write_approval``).
 
 Geprüft wird einmal je Zug (``write_approval.discard_stale_approval``); die Leser im
-Vorlauf und in der Werkzeug-Schleife nehmen das Urteil über :func:`zugestimmt` — für sie
-ist ``unklar`` keine Zustimmung.
+Vorlauf nehmen das Urteil über :func:`zugestimmt` — für sie ist ``unklar`` keine Zustimmung.
+Die Werkzeug-Schleife (ihr Fingerabdruck-Weg führt selbst aus) liest :data:`MERKER` direkt und
+verlangt das gespeicherte Ja: ohne Urteil setzt sie keinen Schlüssel ein (Bestätigungs-Review,
+Befund 4).
+
+**Ein Werkzeug, das nur ein Ablauf ruft** (``write_confirm.NUR_IM_ABLAUF`` — das unumkehrbare
+Löschen eigener Inhalte), bestätigt allein der Knopf unter seiner Vorschau (Plan 2026-11-20,
+H-Review Befund 5). Hier urteilt deshalb weder die Liste noch das Modell: ein getipptes Ja ist
+:data:`NUR_KNOPF` — nichts wird eingelöst, die Vorschau erscheint erneut mit dem Satz, dass der
+Knopf zu drücken ist —, alles andere „nein“.
 """
 
 from __future__ import annotations
 
 import logging
 
+from boerdi.domain.write_confirm import NUR_IM_ABLAUF
 from boerdi.domain.zustimmung import hat_veto, is_affirmation
 from boerdi.obs.drossel import gedrosselt
 from boerdi.obs.usage import current_turn_usage
@@ -41,12 +50,20 @@ logger = logging.getLogger(__name__)
 JA = "ja"
 NEIN = "nein"
 UNKLAR = "unklar"
+#: H-Review (Befund 5): eine getippte Zustimmung zu einem Werkzeug nur im Ablauf — keine
+#: Zustimmung, aber auch keine Absage: der Vorlauf zeigt die Vorschau erneut, mit ihrem Knopf.
+#: Bestätigungs-Review (Befund 2): ebenso ein getipptes Ja, das genau einer eben gezeigten
+#: Schnellantwort gleicht — an jedem Werkzeug (``write_approval.discard_stale_approval``).
+NUR_KNOPF = "nur_knopf"
 
 #: Das Urteil dieses Zugs — ein Schlüssel auf oberster Ebene von ``session_state``,
 #: lebt also nur diesen Zug. ``True`` nur bei :data:`JA`.
 MERKER = "_zustimmung"
 #: Das Urteil war :data:`UNKLAR` — gesetzt neben ``MERKER = False``, gelesen vom Vorlauf.
 UNKLAR_MERKER = "_zustimmung_unklar"
+#: Das Urteil war :data:`NUR_KNOPF` — neben ``UNKLAR_MERKER`` gesetzt (die Abnahme bleibt, die
+#: Vorschau erscheint erneut); der Text dazu ist ein anderer als bei „unklar“.
+NUR_KNOPF_MERKER = "_zustimmung_nur_knopf"
 
 #: So lange darf der Aufruf selbst dauern — gezählt erst ab der Platzvergabe
 #: (``llm.chat_completion(frist_s=…)``); danach ist das Urteil unklar.
@@ -113,7 +130,11 @@ async def _llm_urteil(nachricht: str, werkzeug: str) -> bool | None:
 
 async def urteil(nachricht: str, werkzeug: str) -> str:
     """Stimmt ``nachricht`` der offenen Vorschau für ``werkzeug`` zu? :data:`JA`,
-    :data:`NEIN` oder :data:`UNKLAR` (das Modell gab kein Urteil)."""
+    :data:`NEIN` oder :data:`UNKLAR` (das Modell gab kein Urteil); für ein Werkzeug nur im
+    Ablauf nie :data:`JA` — :data:`NUR_KNOPF` bei einer glatten Zustimmung, sonst :data:`NEIN`,
+    ohne Modell."""
+    if werkzeug in NUR_IM_ABLAUF:
+        return NUR_KNOPF if is_affirmation(nachricht) else NEIN
     if is_affirmation(nachricht):
         return JA
     if hat_veto(nachricht) or len(nachricht or "") > _HOECHSTENS_ZEICHEN:
@@ -125,7 +146,8 @@ async def urteil(nachricht: str, werkzeug: str) -> str:
 
 
 def zugestimmt(session_state: dict, nachricht: str) -> bool:
-    """Das Urteil dieses Zugs — ohne gespeichertes Urteil die Erlaubnisliste."""
+    """Das Urteil dieses Zugs — ohne gespeichertes Urteil die Erlaubnisliste. Nicht für einen
+    Leser, der selbst ausführt und die Herkunft der Nachricht nicht prüft (``tool_loop``)."""
     if MERKER in session_state:
         return bool(session_state[MERKER])
     return is_affirmation(nachricht)

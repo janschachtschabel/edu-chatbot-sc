@@ -27,3 +27,20 @@ export function nextFreeKey(existing: readonly string[], stem = 'neuer_eintrag')
     if (!taken.has(candidate)) return candidate;
   }
 }
+
+/**
+ * Eine Listen-Kopie mit eigener Kennung (Paket 4, D5; externes Audit F14).
+ * Trug die Kopie die `id` des Originals, gab es sie zweimal — Regeln, Server
+ * und Flows werden über sie angesprochen. Einträge ohne `id` bleiben, wie sie
+ * sind; vergeben wird wie bei Map-Schlüsseln: `<id>_kopie`, `_kopie_2` …
+ */
+export function mitFreierKennung(copy: unknown, items: readonly unknown[]): unknown {
+  if (!copy || typeof copy !== 'object' || Array.isArray(copy)) return copy;
+  const id = (copy as { id?: unknown }).id;
+  if (typeof id !== 'string' || !id) return copy;
+  const vergeben = items.flatMap((item) => {
+    const andere = item && typeof item === 'object' ? (item as { id?: unknown }).id : undefined;
+    return typeof andere === 'string' ? [andere] : [];
+  });
+  return { ...copy, id: nextFreeKey(vergeben, `${id}_kopie`) };
+}

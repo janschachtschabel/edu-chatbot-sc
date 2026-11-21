@@ -20,6 +20,10 @@ Wahl. Dann ist ``n`` = die Halte und ``m`` = ``n`` − 1 + die meisten Halte, di
 können (ohne Rückwege, ``_rest``). Ein Lauf ohne ``halte`` (begonnen vor dieser Fassung)
 behält die Rechnung über den längsten Weg.
 
+Plan 2026-11-20, H-Review (Befund 7): Halte, die nur hinter einem Dienst mit Ausweg zum Ende
+liegen, zählt ``m`` nicht voraus (:func:`_ohne_moegliche_halte`) — „Themenbaum erstellen“ fragt
+am Schluss nur dann nach der Gliederungsdatei, wenn es eine gibt.
+
 Die Suche nach längsten einfachen Wegen ist im schlimmsten Fall teuer. Darum (Review AS-Ua,
 Befunde 3 und 4): je Suche ein eigenes Besuchsbudget, ``bis`` geht nur über Schritte, die das Ziel
 erreichen können, und das Ergebnis ist je Fassung des Ablaufs zwischengespeichert — es ändert sich
@@ -248,13 +252,34 @@ def _ohne_rueckkanten(suche: _Suche, ausser: int) -> None:
             suche.weiter[j] = [k for k in suche.weiter[j] if k not in frueher]
 
 
+def _ohne_moegliche_halte(suche: _Suche, ausser: int) -> None:
+    """Plan 2026-11-20, H-Review (Befund 7): ein Dienst (``werkzeug``, an dem der Lauf nicht
+    hält), dessen ``bei_fehler`` direkt zu einem gewöhnlichen Ende führt, entscheidet erst im Lauf,
+    ob dahinter noch etwas kommt — „nichts entstanden“ heißt dort „fertig“, nicht „gescheitert“
+    (``gliederung_wlo``: keine Gliederungsdatei in WLO, also keine Frage). Die Halte hinter ihm
+    zählt ``m`` deshalb nicht voraus: sonst stand am Entwurf „Schritt 8 von 10“, und der Lauf
+    endete danach. Hält der Lauf erst dahinter, zählt er von dort wie immer.
+
+    Ein Ausweg zu einem Ausstieg (``ausstieg``) oder zu einem anderen Schritt ist ein Fehlerweg,
+    kein Ende — dahinter zählt ``m`` weiter voraus."""
+    schritte = suche.ablauf.schritte
+    for j, s in enumerate(schritte):
+        if j == ausser or s.typ != "werkzeug" or _wartet(s) or not s.bei_fehler:
+            continue
+        ziel = suche.index.get(s.bei_fehler)
+        if ziel is not None and schritte[ziel].typ == "ende" and not schritte[ziel].ausstieg:
+            suche.weiter[j] = []
+
+
 def _rest(ablauf: AblaufArea, i: int) -> int:
     """Befund 10: die meisten Halte ab Schritt ``i`` (samt ``i``) — über die regulären Kanten ohne
-    die Rückkanten von Wahlschritten (:func:`_ohne_rueckkanten`)."""
+    die Rückkanten von Wahlschritten (:func:`_ohne_rueckkanten`) und ohne die Wege hinter einem
+    Dienst mit Ausweg zum Ende (:func:`_ohne_moegliche_halte`)."""
     global _gerechnet
     _gerechnet += 1
     regulaer = _Suche(ablauf, regulaere_nachfolger, nur_halte=True)
     _ohne_rueckkanten(regulaer, i)
+    _ohne_moegliche_halte(regulaer, i)
     if i in regulaer.wiederholt:
         frage = _frage(ablauf.schritte[i])
         i = next(j for j, ziele in enumerate(_Suche(ablauf, nachfolger).weiter)

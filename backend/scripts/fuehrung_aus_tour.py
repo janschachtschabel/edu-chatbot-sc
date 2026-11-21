@@ -3,20 +3,35 @@ erzeugen (``seeds/01-base/website-tour.yaml``).
 
 Rückmeldung 16.11.: Die Führung soll dieselben Texte und Verzweigungen haben wie die eingebaute
 Tour. Darum schreibt dieses Skript die Texte nicht nach, sondern lässt sie von der Tour selbst
-erzeugen (``domain/tour.render`` mit ``tour_i18n.localize``, ohne ``base_host``). Der Einstieg je
-Seite folgt ``detect_entry``, die Ankunft und die Umschau-Seiten folgen ``expected``.
+erzeugen (``domain/tour.render`` mit ``tour_i18n.localize``). Der Einstieg je Seite folgt
+``detect_entry``, die Ankunft und die Umschau-Seiten folgen ``expected``.
 ``tests/test_fuehrung_wie_tour.py`` hält beides gleich.
 
-Aufruf aus ``backend``:  ``uv run python scripts/fuehrung_aus_tour.py``
+FS-1 (Plan 2026-11-20, F0; Entscheid des Nutzers 20.11. abends): mit ``base_host`` — jeder
+``seite``-Schritt trägt die volle Adresse (``https://…/home/``), ebenso die Links in den Texten, wie
+die Tour sie baut. Ohne Host öffnete der Chip die Seite auf dem Host des Chatbots. Kein Basis-Feld
+am Ablauf: eine Handvoll Adressen pflegt die Redaktion im Studio so leicht wie Pfade, und volle
+Adressen erlauben den Wechsel zwischen Domains (Webseite ↔ Repositorium). ``ankunft`` und die
+Umschau-Muster bleiben Pfade — das Widget meldet die Seite ohne Host.
+
+Aufruf aus ``backend``:  ``uv run python scripts/fuehrung_aus_tour.py [--base-host https://…]``
 Ändert die Redaktion die eingebaute Tour, gilt die Führung in ihrer Fassung weiter, bis jemand das
 Skript neu laufen lässt.
+
+F0/A-Review (Befund 8): der ``base_host`` des Tour-Seeds ist die Testseite. ``--base-host`` erzeugt
+dieselbe Führung für einen anderen Host (Produktion) — der Werks-Seed im Repository bleibt beim
+Host der Tour (``tests/test_fuehrung_wie_tour.py`` vergleicht ihn). Am Ende nennt das Skript die
+Hosts, die es geschrieben hat.
 """
 
 from __future__ import annotations
 
+import argparse
 import pathlib
+import re
 import sys
 from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -34,10 +49,42 @@ ZIEL = BACKEND / "seeds" / "06-ablaeufe" / "fuehrung.yaml"
 SPRACHEN = ("de", "en")
 
 
-def tour_config() -> dict[str, Any]:
-    """Die Tour wie im Zug, nur ohne ``base_host``: Links und Chips bleiben relative Pfade."""
+def tour_config(base_host: str | None = None) -> dict[str, Any]:
+    """Die Tour wie im Zug, mit ihrem ``base_host``: Chips und Links tragen volle Adressen.
+    ``base_host`` (geprüft, :func:`basis_host`) ersetzt den des Seeds — für die Produktion."""
     cfg = yaml.safe_load(QUELLE.read_text(encoding="utf-8"))["website_tour"]
-    return {**cfg, "base_host": ""}
+    return {**cfg, "base_host": basis_host(base_host)} if base_host is not None else cfg
+
+
+#: Zweites F0/A-Review (Befund 5): der Host-Teil einer Herkunft — ein Name aus Buchstaben, Ziffern,
+#: Punkt und Bindestrich (Umlaut-Domains als Punycode) oder eine IPv6-Adresse in eckigen Klammern,
+#: dazu höchstens ein Port aus Ziffern. ``re.ASCII``: sonst träfe ``[a-z]`` ohne Rücksicht auf
+#: Groß und Klein auch Zeichen wie das Kelvin-Zeichen.
+_HOST_TEIL = re.compile(
+    r"(?:[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?|\[[0-9a-f:.]+\])(?::[0-9]{1,5})?",
+    re.ASCII | re.IGNORECASE)
+
+
+def basis_host(wert: str) -> str:
+    """Eine ``https``-Herkunft (``https://host[:port]``), klein, ohne Schrägstrich am Ende — sonst
+    ``ValueError``. Kein Pfad, keine Anfrage, keine Zugangsdaten: die Tour hängt die Pfade an
+    (``{base_host}{path}``), und die Prüfung nähme eine Adresse mit Zugangsdaten nicht. Im Host-Teil
+    nur, was :data:`_HOST_TEIL` kennt: ``urlsplit`` ließe einen Rückstrich (für Browser ein
+    Schrägstrich), ``|``, einen leeren Port oder Zeichen ohne Breite stehen — und der Wert steht
+    danach in jeder Adresse der Führung."""
+    fehler = ValueError("--base-host erwartet eine https-Herkunft wie https://wirlernenonline.de "
+                        f"(ohne Pfad, Anfrage, Zugangsdaten): {wert!r}")
+    if any(c.isspace() for c in wert):
+        raise fehler
+    try:
+        teile = urlsplit(wert)
+        _ = teile.port                      # ein Port, der keine Zahl ist, wirft hier
+    except ValueError:
+        raise fehler from None
+    if (teile.scheme != "https" or not _HOST_TEIL.fullmatch(teile.netloc)
+            or teile.path not in ("", "/") or teile.query or teile.fragment):
+        raise fehler
+    return f"https://{teile.netloc.lower()}"
 
 
 def sid(gruppe: str) -> str:
@@ -54,7 +101,7 @@ def _text(gerendert: dict[str, dict[str, Any]]) -> dict[str, str]:
 
 
 def _chip(gerendert: dict[str, dict[str, Any]]) -> tuple[dict[str, str], str]:
-    """Der eine Weiter-Chip ``__guide__|Label|Pfad`` → (Label je Sprache, Pfad)."""
+    """Der eine Weiter-Chip ``__guide__|Label|Adresse`` → (Label je Sprache, Adresse)."""
     teile = {s: r["quick_replies"][0].split("|") for s, r in gerendert.items()}
     pfade = {t[2] for t in teile.values()}
     if len(pfade) != 1:
@@ -235,9 +282,13 @@ KOPF = """\
 # Redaktion die Tour im Studio, bleibt die Führung, bis jemand den Seed nachzieht und das Skript
 # neu laufen lässt.
 #
+# Adressen wie die Tour (FS-1, Entscheid 20.11. abends): jeder seite-Schritt trägt die volle Adresse
+# (base_host der Tour + Pfad), ebenso die Links in den Texten — im Studio je Schritt frei änderbar
+# (auch auf eine andere Domain, etwa das Repositorium). ankunft und die Umschau-Muster bleiben
+# Pfade: die Seite meldet das Widget ohne Host. Ein relativer Pfad (/home/) bleibt erlaubt; er
+# öffnet die Seite auf dem Host, auf dem das Widget läuft.
+#
 # Was eine Führung als Ablauf anders macht als die eingebaute Tour:
-# - Pfade relativ statt base_host — der Chip und die Links in den Texten öffnen die Seite auf dem
-#   Host, auf dem das Widget läuft (in einer Studio-Probe oder Fremdeinbettung der Chatbot-Host).
 # - Die Ablauf-Leiste („Schritt n von m“, „Ablauf abbrechen“) steht über dem Chat.
 # - Die Antworten tragen nicht das Etikett „KI-generierte Antwort“ (fester Text der Redaktion).
 # Sonst Zug für Zug wie die Tour (tests/test_fuehrung_durchspiel.py): „Bin mir nicht sicher“ zählt
@@ -245,24 +296,39 @@ KOPF = """\
 # Tour-Chip (tour_chip) beginnt neu an der aktuellen Seite, eine Wendung zeigt den wartenden
 # Schritt neu gerendert wie die Tour (text_erneut) — Plan 2026-11-20, G2a–G2d und Review G2.
 #
-# Aus, bis die Redaktion sie einschaltet (aktiv) und die eingebaute Tour abschaltet
-# (Tour & Lotse: website_tour.enabled = false).
+# Aus, bis die Redaktion sie einschaltet (aktiv). Eingeschaltet ersetzt sie die eingebaute Tour
+# (Paket A, FS-3): Tour-Chip der Begrüßung und getippte Bitten starten dann diesen Ablauf, auch wenn
+# die Tour unter „Tour & Lotse“ noch an ist; ausgeschaltet gilt wieder die eingebaute Tour.
 """
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     from boerdi.domain.config_models.ablauf import AblaufArea
+    from boerdi.services.ablauf import seiten_hosts
     from boerdi.services.ablauf.pruefung import pruefe
 
-    ablauf = erzeugen(tour_config())
-    # Review 16.11., m6: an den Grenzen der Prüfung (40 Schritte, 12 Optionen, 10 Muster) — eine
+    parser = argparse.ArgumentParser(
+        description="Die Führung als Ablauf aus der eingebauten Web-Tour erzeugen.")
+    parser.add_argument("--base-host", metavar="https://HOST",
+                        help="Host der Zielseite statt des base_host der Tour (Produktion)")
+    args = parser.parse_args(argv)
+    try:
+        cfg = tour_config(args.base_host)
+    except ValueError as fehler:
+        parser.error(str(fehler))           # endet mit Code 2, schreibt nichts
+    ablauf = erzeugen(cfg)
+    geprueft = AblaufArea.model_validate(ablauf)
+    # Review 16.11., m6: an den Grenzen der Prüfung (45 Schritte, 12 Optionen, 10 Muster) — eine
     # weitere Gruppe in der Tour ergäbe einen ungültigen Ablauf; dann nichts schreiben
-    if befunde := pruefe(AblaufArea.model_validate(ablauf)):
+    if befunde := pruefe(geprueft):
         raise SystemExit("Die erzeugte Führung besteht die Prüfung nicht:\n- "
                          + "\n- ".join(befunde))
     ZIEL.write_text(KOPF + yaml.safe_dump(ablauf, allow_unicode=True, sort_keys=False, width=100),
                     encoding="utf-8")
     print("Schritte:", len(ablauf["schritte"]))
+    # Befund 8: wohin die Führung zeigt, steht nach jedem Lauf da (Testseite oder Produktion?)
+    print("Hosts:", ", ".join(f"{h} ({n} Schritte)"
+                              for h, n in seiten_hosts.je_host(geprueft).items()))
 
 
 if __name__ == "__main__":

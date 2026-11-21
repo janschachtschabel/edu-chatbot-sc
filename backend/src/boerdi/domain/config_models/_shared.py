@@ -36,7 +36,7 @@ def Choices(*values: str) -> Any:  # noqa: N802 — wie ``Field``: an der Typang
     return Field(json_schema_extra={"x-choices": list(values)})
 
 
-def Catalog(name: str) -> Any:  # noqa: N802 — s.o.
+def Catalog(name: str, *, fest: bool = False) -> Any:  # noqa: N802 — s.o.
     """Verweis auf anderswo Angelegtes; das Studio zeigt eine Vorschlagsliste.
 
     ``name`` ist einer der Kataloge aus ``api/config_choices.CATALOG_NAMES``.
@@ -44,11 +44,38 @@ def Catalog(name: str) -> Any:  # noqa: N802 — s.o.
     Muster durch Anlegen — wer den neuen Namen schon kennt, soll ihn tippen
     dürfen, bevor er im Katalog steht.
 
+    ``fest=True`` (Paket C, Plan 2026-11-20) zeichnet den Katalog als GESCHLOSSEN
+    aus (``x-catalog-fest``): gewählt wird nur, was es gibt — ein UI-Modul, ein
+    freigegebener Flow, ein Werkzeug. Das Studio zeigt dann eine echte Auswahl
+    und weist einen gespeicherten Wert außerhalb des Katalogs aus, statt ihn zu
+    verwerfen. Wie ``Choices`` keine Speichersperre: der Typ bleibt ``str``, was
+    nicht geht, meldet die Prüfung des Bereichs.
+
     An einer Liste gehört die Auszeichnung an den EINTRAG, nicht an die Liste::
 
         rag_areas: list[Annotated[str, Catalog("rag_areas")]] | None = None
     """
-    return Field(json_schema_extra={"x-catalog": name})
+    extra: dict[str, Any] = {"x-catalog": name}
+    if fest:
+        extra["x-catalog-fest"] = True
+    return Field(json_schema_extra=extra)
+
+
+def Sprachen() -> Any:  # noqa: N802 — s.o.
+    """Eine Map Sprache → Text (``{"de": "…", "en": "…"}``): das Studio zeigt feste Zeilen
+    Deutsch und Englisch statt einer Tabelle Schlüssel │ Wert (Paket C/E, Plan 2026-11-20).
+
+    Ohne die Auszeichnung riet das Studio (Hilfetext „je Sprache“, vorhandene Schlüssel) — eine
+    leere Map blieb eine Tabelle, deren „+ Eintrag“ den Schlüssel ``neuer_eintrag`` anlegte. Die
+    Auszeichnung gehört an die EIGENSCHAFT (außen um ``… | None``), neben ``NurBei``::
+
+        text: Annotated[dict[str, Annotated[str, Textarea()]] | None, Sprachen(),
+                        NurBei("typ", "nachricht")] = None
+
+    Der Wächter ``tests/test_config_sprachen_hint.py`` führt die Liste — und die der Maps
+    Text → Text, deren Schlüssel etwas anderes benennt (Seitenart, Muster-ID).
+    """
+    return Field(json_schema_extra={"x-sprachen": True})
 
 
 def NurBei(feld: str, *werte: str) -> Any:  # noqa: N802 — s.o.

@@ -97,6 +97,15 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
                              "Erlaubt sind: {erlaubt}.",
         "kestra.genutzt": "Eingeschaltete Abläufe nutzen diese Flows noch: {value}. Erst die "
                           "Abläufe ausschalten oder ändern.",
+        # Paket G: die Kennzeichnung „schreibt ins Repository“ wirkte an diesen Schritten nicht.
+        # Review F/G (G5): die Beschriftung des Feldes im Studio (``feld.Schritt.repo_schreibt``).
+        "kestra.ohne_vermerk": "Eingeschaltete Abläufe starten diese Flows ohne den Vermerk "
+                               "„Flow schreibt ins Repository“ am Schritt: {value}. Erst dort den "
+                               "Vermerk setzen (oder den Ablauf ausschalten), dann kennzeichnen.",
+        # Review F/G (G2, G4): am Feld „Davon: schreiben ins Repository“.
+        "kestra.kennzeichnung_ohne_freigabe": (
+            "Nicht freigegeben: {value}. Kennzeichnen lässt sich nur ein Flow aus „Freigegebene "
+            "Flows“ – ist die Liste leer, einer aus der Freigabe des Servers ({erlaubt})."),
         # Paket 8 (A): der Lauf läuft schon — auf dieser oder einer anderen Kopie.
         "retention.busy": "Die Bereinigung läuft gerade schon. Gleich noch einmal versuchen.",
         # ── Sicherung: Snapshots + Werksstand (C1-e2) ──────────────────
@@ -245,6 +254,12 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
                              "Allowed: {erlaubt}.",
         "kestra.genutzt": "Enabled workflows still use these flows: {value}. Switch the "
                           "workflows off or change them first.",
+        "kestra.ohne_vermerk": "Enabled workflows start these flows without “Flow writes to "
+                               "the repository” on the step: {value}. Set it there first (or "
+                               "switch the workflow off), then mark the flow.",
+        "kestra.kennzeichnung_ohne_freigabe": (
+            "Not enabled: {value}. Only a flow from “Enabled flows” can be marked – if that list "
+            "is empty, one from the server's release ({erlaubt})."),
         "retention.busy": "Cleanup is already running. Try again in a moment.",
         "upload.tooLarge": "File too large (max {mb} MB).",
         "snapshots.notFound": "Snapshot not found.",

@@ -8,31 +8,45 @@
  * config) are never rebuilt and therefore never lost.
  */
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
+  ElementRef,
   forwardRef,
   inject,
+  Injector,
   input,
   output,
   signal,
   untracked,
 } from '@angular/core';
 
+import { ChoicesApi } from '../core/choices-api.service';
 import { pathKey } from '../core/field-problems';
 import { StudioLanguageService } from '../i18n/studio-language.service';
 import { safeIdPart } from './field-ids';
 import type { ValuePath } from './form-value';
 import { AblaufPruefenComponent } from './ablauf-pruefen.component';
+import { AblaufUebersichtComponent } from './ablauf-uebersicht.component';
+import { ChipListeComponent } from './chip-liste.component';
+import { feldHinweis, feldTechnik } from './feld-hinweis';
 import { FieldControlComponent } from './field-control.component';
+import { vermerkFehlt } from './flow-vermerk';
+import { FORM_DOKUMENT } from './form-dokument';
+import { FORM_LISTENWAHL } from './form-listenwahl';
 import { FORM_WIRKUNG } from './form-wirkung';
 import { gesetzt } from './field-hints';
 import { JsonValueComponent } from './json-value.component';
+import { sammlungsStand, standText } from './leer-stand';
 import { ListItems } from './list-items';
 import { MapEntries } from './map-entries';
+import { MapTabelleComponent } from './map-tabelle.component';
 import { ObjectListComponent } from './object-list.component';
+import { SammlungsAnzeige } from './sammlung-anzeige';
 import type { SchemaField } from './schema-to-fields';
+import { SprachMapComponent } from './sprach-map.component';
 
 /** A change to the document itself. */
 export type DocumentEdit =
@@ -63,7 +77,8 @@ const NO_PROBLEMS: ReadonlyMap<string, string> = new Map();
   // self-reference would read the binding before the class exists. The object
   // list (ST-3) renders its editor with this component in turn — same reason.
   imports: [
-    FieldControlComponent, JsonValueComponent, AblaufPruefenComponent,
+    FieldControlComponent, JsonValueComponent, AblaufPruefenComponent, AblaufUebersichtComponent,
+    ChipListeComponent, MapTabelleComponent, SprachMapComponent,
     forwardRef(() => SchemaFieldComponent), forwardRef(() => ObjectListComponent),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,6 +87,9 @@ const NO_PROBLEMS: ReadonlyMap<string, string> = new Map();
 })
 export class SchemaFieldComponent {
   private readonly lang = inject(StudioLanguageService);
+  private readonly choices = inject(ChoicesApi);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly t = this.lang.t;
 
   readonly field = input.required<SchemaField>();
@@ -129,11 +147,15 @@ export class SchemaFieldComponent {
   private readonly host = {
     field: this.field, path: this.path, value: this.wert, markerValue: this.markerValue,
     groupLabel: () => this.groupLabel(), edit: { emit: (e: FormEdit) => this.weiter(e) },
+    katalog: (name: string | undefined) => this.choices.geladen(name),
   };
   /** Bearbeitung einer Liste — Chips, hervorgehobener Eintrag (`list-items.ts`). */
   readonly list = new ListItems(this.host, this.lang);
   /** Bearbeitung einer Map — Schlüssel anlegen, umbenennen (`map-entries.ts`). */
   readonly map = new MapEntries(this.host, this.lang);
+  /** Paket E: Leerzustand einer Liste oder Map, Text je Sprache (`sammlung-anzeige.ts`). */
+  readonly sammlung = new SammlungsAnzeige(
+    { field: this.field, path: this.path, value: this.value, wert: this.wert }, this.lang);
 
   /** Beschriftung aus dem Katalog (ST-1), `null` ohne Eintrag. */
   private readonly catalogueLabel = computed(() => this.catalogueText('label'));
@@ -149,8 +171,11 @@ export class SchemaFieldComponent {
   readonly rawKey = computed(() =>
     this.labelOverride() === null && this.catalogueLabel() !== null ? this.field().key : null,
   );
-  /** Hilfetext: der Katalog vor dem `description` des Schemas. */
-  readonly hint = computed(() => this.catalogueText('hint') ?? this.field().description ?? null);
+  /** Hilfetext: der Katalog (am Feld, sonst am Modell) vor der Beschreibung der Eigenschaft — nie
+   *  der Docstring eines Modells (`feld-hinweis.ts`, Bedienbarkeit U5). */
+  readonly hint = computed(() => feldHinweis(this.field(), this.lang));
+  /** U3: was nur den Betrieb angeht (Umgebungsvariablen, Interna) — hinter „Technischer Hinweis“. */
+  readonly technik = computed(() => feldTechnik(this.field(), this.lang));
   /**
    * A list or map always needs a name — for its legend and for its buttons'
    * accessible names. The ROOT of a map area (`05-knowledge/rag-config`) has
@@ -177,14 +202,17 @@ export class SchemaFieldComponent {
       : null;
   });
 
-  /** Die Meldung zu einem Wert der Map-Tabelle (dort gibt es kein Kindfeld, das sie zeigt). */
-  eintragsProblem(key: string): string | null {
-    return this.problems().get(pathKey(this.childPath(key))) ?? null;
-  }
+  // ── Bedienbarkeit U3: der Auftragsschritt und sein Vermerk „schreibt ins Repository“ ──
+  private readonly dokument = inject(FORM_DOKUMENT, { optional: true });
+  /** Der Schritt startet einen Flow, den die Freigabe als schreibend kennzeichnet — und der Vermerk
+   *  fehlt (`flow-vermerk.ts`): der Satz am Schalter und „Vermerk setzen“. */
+  readonly vermerkFehlt = computed(() => vermerkFehlt(
+    this.field(), this.dokument?.(), this.path(), this.wert(), this.choices.geladen('ablauf_flows')));
+  readonly vermerkId = computed(() => (this.vermerkFehlt() ? `${this.fieldId()}-vermerk` : null));
 
-  /** Hilfetext und Meldung zusammen — `aria-describedby` nimmt mehrere Kennungen. */
+  /** Hilfetext, Hinweise und Meldung zusammen — `aria-describedby` nimmt mehrere Kennungen. */
   readonly describedWith = computed(
-    () => [this.zusatzId(), this.descId(), this.errId()].filter(Boolean).join(' ') || null,
+    () => [this.zusatzId(), this.descId(), this.vermerkId(), this.errId()].filter(Boolean).join(' ') || null,
   );
 
   /**
@@ -223,7 +251,7 @@ export class SchemaFieldComponent {
   /** Paket 4c, B2: nicht gesetzt — es gilt die Vorgabe, nicht „keine“. */
   readonly unset = computed(() => this.field().vorgabe === true && this.value() == null);
 
-  private catalogueText(part: 'label' | 'hint'): string | null {
+  private catalogueText(part: 'label'): string | null {
     const key = this.field().textKey;
     return key && this.lang.has(`${key}.${part}`) ? this.lang.t(`${key}.${part}`) : null;
   }
@@ -394,17 +422,73 @@ export class SchemaFieldComponent {
     if (!this.unset()) this.zurueckZurVorgabe();
   }
 
+  // ── Review Studio, Befund 7 (Plan 2026-11-20): ein freiwilliger Block (`X | None`) ──
+  /**
+   * Der Block ist nicht gesetzt: kein Wert im Dokument und keine Vorgabe, die etwas zeigte. Dann
+   * stehen seine Felder nicht da — sie sähen aus wie auszufüllen, mit „(Pflichtfeld)“ an Feldern,
+   * die erst Pflicht sind, wenn es den Block gibt. Stattdessen der Stand („optional – nichts
+   * eingetragen“, dieselbe Regel wie am Kopf eines Abschnitts) und „Anlegen“.
+   */
+  readonly blockUngesetzt = computed(() => {
+    const wert = this.wert();
+    return this.field().kind === 'group' && this.field().nullable && (wert === null || wert === undefined);
+  });
+  /** Der Block steht im Dokument und darf fehlen — „Entfernen“ nimmt ihn wieder heraus. */
+  readonly blockEntfernbar = computed(() => {
+    const wert = this.value();
+    return this.field().kind === 'group' && this.field().nullable && !this.geerbt()
+      && wert !== null && wert !== undefined;
+  });
+  /** Der Satz im leeren Block. Ein Block, der nur bei einer Art gilt (`x-nur-bei` — der KI-Abschnitt
+   *  eines KI-Schritts), heißt dabei nicht „optional“: das Schema erlaubt sein Fehlen, die Prüfung
+   *  des Bereichs oft nicht. */
+  readonly blockStand = computed(() => {
+    if (this.field().nurBei) return this.t('schemaField.stand.blockLeer');
+    const stand = sammlungsStand(this.field(), this.value());
+    return stand ? standText(stand, this.lang) : this.t('schemaField.stand.optionalLeer');
+  });
+
+  /** Den Block anlegen — leer: seine Felder zeigen dann ihre Vorgaben, und der Fokus steht im ersten. */
+  blockAnlegen(): void {
+    this.setValue({});
+    this.fokusNach('.sf-input, .sf-check, textarea, select');
+  }
+
+  /** Den Block aus dem Dokument nehmen (fehlend heißt „nicht gesetzt“); der Fokus geht auf „Anlegen“. */
+  blockEntfernen(): void {
+    this.edit.emit({ kind: 'field-error', path: this.path(), message: '', mitUnterpfaden: true });
+    this.edit.emit({ kind: 'remove', path: this.path() });
+    this.fokusNach('.sf-block-anlegen');
+  }
+
+  /** Nach dem nächsten Zeichnen den Fokus in diesen Block setzen — er verlöre sich sonst mit dem
+   *  Knopf, der eben verschwunden ist (SC 2.4.3). */
+  private fokusNach(wahl: string): void {
+    afterNextRender(() => this.element.nativeElement.querySelector<HTMLElement>(wahl)?.focus(),
+      { injector: this.injector });
+  }
+
   /** Paket 15: eine Map einfacher Werte (an/aus, Zahl, Text, Textfläche, Auswahl) — als
    *  Tabelle. */
   readonly einfacheMap = computed(() => ['boolean', 'text', 'multiline', 'select', 'number',
     'integer'].includes(this.field().item?.kind ?? ''));
 
-  setzeEintrag(key: string, value: unknown): void {
-    this.weiter({ kind: 'set', path: this.childPath(key), value });
-  }
-
   /** Eine Liste oder Map von OBJEKTEN (ST-3): als Liste│Editor statt Wand. */
   readonly objectItems = computed(() => this.field().item?.kind === 'group');
+
+  // ── Paket B (Plan 2026-11-20): „Verwendet“ und Ablaufbild über der Liste der Schritte ──
+  private readonly listenwahl = inject(FORM_LISTENWAHL, { optional: true });
+  /** Der Eintrag, der in der Liste gerade offen ist — das Ablaufbild markiert ihn. */
+  protected readonly offenerEintrag = signal<number | string | null>(null);
+  /** Ist dies die Liste der Schritte eines Ablaufs (`x-widget: ablauf`): der Ablauf, wie Bild und
+   *  „Verwendet“ ihn lesen — die Schritte, wie das Feld sie zeigt; sonst `null`. */
+  readonly ablauf = computed(
+    () => (this.field().widget === 'ablauf-schritte' ? { schritte: this.wert() } : null));
+
+  /** Bild und „Verwendet“ wählen einen Schritt — die Liste öffnet ihn und nimmt den Fokus. */
+  schrittZeigen(nr: number): void {
+    this.listenwahl?.waehlen(this.path(), nr);
+  }
 
   /** Wo die JSON-Box ihre Meldung setzte (Re-Review K2c-2, älterer Befund P1): eine Instanz kann
    *  danach einen anderen Eintrag zeigen — die Rücknahme gilt dem alten Pfad. */
