@@ -135,6 +135,11 @@ antwortet, sonst prüft der Test einen Weg, den es nicht gibt.
   - Drei Züge mit der KI lang startet derselbe Ablauf nicht wieder von selbst, weder per Wendung
     noch per Modul-Antwort noch als Werkzeug der KI. Direktaktionen, Ablauf-Schritte und
     Kontext-Pings zählen nicht.
+  - Ausnahme: der Ablauf, der die eingebaute Tour ersetzt (`tour_chip`, siehe unten). Seine
+    getippte Wendung („starte die Tour“) startet ihn auch direkt nach dem Ausstieg — ausdrücklich
+    wie ein Druck auf den Tour-Chip. Für diese Phrase tritt die eingebaute Tour zurück; sonst
+    startete drei Züge lang weder Tour noch Ablauf. Modul-Antwort und Werkzeug der KI bleiben
+    gesperrt, ebenso die Wendungen jedes anderen Ablaufs.
   - Die Antwort bietet „Doch mit Ablauf“ (Knopf). Er startet den Ablauf von vorn, beim
     Dokument-Ablauf also mit dem Upload; das Dokument wird noch einmal gewählt.
 - **Vorgaben** gehen an den Generator des Moduls. Sie gelten vor seinen allgemeinen Regeln, nicht
@@ -168,8 +173,10 @@ Dateinamen senden“). Seit Plan 2026-11-20 (Upload-Ort und Erschließung, P4) b
 WLO den Flow, auch der Dokument-Weg (UO-6; die Ausnahme E3 vom 20.11. — „auf dem Dokument-Weg nur
 ablegen“ — ist aufgehoben); ob erschlossen wird, entscheidet das Häkchen „Metadaten von WLO erzeugen
 lassen“ im Upload-Feld, eine Rückfrage „Metadaten erzeugen?“ gibt es nicht mehr. Die Fragen
-`wlo_frage`, `schnell` und `schnell_da` sind entfallen; 40 Schritte (die Obergrenze; Paket E brachte
-`ohne_dokumenttext` und `dokument_chat`, P4 tauschte `metadaten_frage` gegen `erschliessen_weg`).
+`wlo_frage`, `schnell` und `schnell_da` sind entfallen; 44 Schritte (die Obergrenze sind seit Paket H
+45; Paket E brachte `ohne_dokumenttext` und `dokument_chat`, P4 tauschte `metadaten_frage` gegen
+`erschliessen_weg`, Paket H brachte die vier Schritte `gliederung_*` — siehe „Eigene Gliederungsdatei
+aus WLO löschen“ unten).
 
 Die vier Upload-Schritte setzen die Vorgaben des Felds (`docs/ui-module.md`, „Ort, Rollen und
 Erschließung“):
@@ -499,7 +506,7 @@ Bausteine gibt es dafür.
 | Feld | Bedeutung |
 |---|---|
 | `text` | Was der Chat dazu sagt (Pflicht, Deutsch). |
-| `url` | Wohin der Chip führt: ein Pfad mit `/` (etwa `/mitmachen/`) oder eine `https://`-Adresse. |
+| `url` | Wohin der Chip führt: eine volle `https://`-Adresse (etwa `https://wirlernenonline.de/mitmachen/`) oder ein Pfad mit `/` (etwa `/mitmachen/`). Die volle Adresse öffnet genau diese Seite, auch auf einer anderen Domain (Webseite ↔ Repositorium); ein Pfad öffnet die Seite auf dem Host, auf dem das Widget gerade läuft — richtig nur, wenn es auf der Zielseite selbst eingebettet ist. Links in den Texten (`[Titel](https://…)`) folgen derselben Regel. |
 | `label` | Aufschrift des Chips je Sprache, etwa „Zur Mitmach-Seite“ (Pflicht, Deutsch). |
 | `ankunft` | Pfadmuster. Gesetzt: Der Ablauf wartet, bis die Person auf einer passenden Seite ist. Leer: Der Chip steht da, und es geht sofort weiter. |
 | `abweichung` | Hinweis je Sprache, wenn die Person woanders landet, während der Schritt wartet — mit demselben Chip. |
@@ -520,7 +527,20 @@ Bausteine gibt es dafür.
   wieder unter der Antwort — außer mit `endet_bei_text` (siehe unten): dann endet die Führung.
   Eine Wendung des Ablaufs („starte die Tour“) zeigt den Schritt noch einmal.
 - Die Prüfung meldet, wenn das eigene Ziel (`url`) zu keinem Muster der `ankunft` passt. Der
-  Ablauf wartete sonst für immer.
+  Ablauf wartete sonst für immer. Verglichen wird der Pfad — auch bei einer vollen Adresse; die
+  `ankunft` bleibt ein Pfadmuster ohne Host (das Widget meldet die Seite so).
+- Eine volle Adresse auf einer anderen Domain öffnet das Widget nur, wenn deren Host auf der
+  Vertrauensliste steht (wie beim Lotsen-Chip der Tour); die Sitzung geht dann mit. Vertraut sind
+  die Kern-Domains des Widgets (`openeduhub.net`, `wirlernenonline.de`, `openeduhub.de`,
+  `wissenlebtonline.de`, je mit Unterdomains), die „Vertrauten Domains“ unter „Tour & Lotse“ und,
+  was die Einbettung mit dem Attribut `trusted-domains` freigibt. Einen anderen Host verweigert das
+  Widget still. „Prüfen“ weist deshalb auf jeden Chip hin, dessen Host außerhalb der ersten beiden
+  Listen liegt („kann vom Widget blockiert werden, wenn die Einbettung den Host nicht freigibt“) —
+  ein Hinweis, kein Befund: die Einbettung kennt das Backend nicht.
+- „Prüfen“ nennt, wohin die Seiten führen: „Seiten führen zu: wp-test.wirlernenonline.de
+  (34 Schritte)“ — die Hosts der Chips und der Links in den Texten mit der Zahl der Schritte. So
+  fällt auf, wenn ein Ablauf noch auf eine Testseite zeigt. Ein Ablauf nur mit Pfaden bekommt den
+  Hinweis nicht.
 
 ### Bedingung „Seite passt“ (`wenn_seite`)
 
@@ -563,11 +583,48 @@ auf der die Person ankommt (Eingabe `seite`). „Tests ausführen“ spielt den 
   Schritt braucht dafür `kein_treffer` (die Prüfung meldet es sonst). Die Beschriftung darf keine
   Schnellantwort treffen. Ein alter Knopf beantwortet nie die Frage eines
   anderen Ablaufs („gilt nicht mehr“).
-- **`tour_chip`** (am Ablauf): den Ablauf startet der Tour-Chip der Begrüßung, wenn die eingebaute
-  Tour aus ist (Tour & Lotse: `website_tour.enabled = false`) — wie sein Knopf; der Ablauf braucht
-  dafür den Auslöser `knopf`, `agent` oder `seite`. Ein zweiter Druck beginnt neu an der aktuellen Seite. Wartet gerade
-  ein anderer Ablauf, fragt der Chat erst („Neu starten“, an einer Frage auch „Hier
-  weitermachen“). Nur ein aktiver Ablauf sollte `tour_chip` tragen (die Prüfung warnt).
+- **`tour_chip`** (am Ablauf): der Ablauf **ersetzt die eingebaute Web-Tour**, solange er
+  eingeschaltet und über den Chip startbar ist (Auslöser `knopf`, `agent` oder `seite`,
+  Voraussetzungen erfüllt, keine Pflichtfelder in den Startdaten) — auch wenn die Tour unter
+  „Tour & Lotse“ noch an ist (`website_tour.enabled`). Der Tour-Chip der Begrüßung startet ihn wie
+  sein Knopf. Getippte Bitten („starte die Tour“) starten ihn nur über seine eigenen Wendungen
+  (Auslöser `text`): eine Phrase, die nur die Tour kennt, bleibt bei der eingebauten Tour, solange
+  sie eingeschaltet ist — die Phrasen der Tour und die Wendungen des Ablaufs pflegt das Studio
+  getrennt (fehlt der Text-Auslöser ganz, weist die Prüfung darauf hin). Eine solche Bitte startet
+  ihn auch direkt nach einem Ausstieg („Abbrechen“; siehe „Ausstieg“ oben). Eine Tour, die in einem Gespräch
+  schon läuft, läuft dort zu Ende; ein Druck auf den Chip beendet sie und beginnt den Ablauf. Ist
+  der Ablauf aus oder für die Person nicht startbar (etwa ohne Anmeldung), gilt die eingebaute
+  Tour wie bisher. Ein zweiter Druck beginnt neu an der aktuellen Seite. Wartet gerade ein anderer
+  Ablauf, fragt der Chat erst („Neu starten“, an einer Frage auch „Hier weitermachen“). Nur ein
+  aktiver Ablauf sollte `tour_chip` tragen (die Prüfung warnt). Welche Führung gilt, steht an drei
+  Stellen: in der Liste der Abläufe („Tour-Chip (ersetzt die eingebaute Tour)“; die übrigen
+  Stände stehen im nächsten Punkt),
+  als Hinweis von „Prüfen“ und an den Feldern „Startet über den Tour-Chip“, „Tour aktiv“ und
+  „Tour-Chip“ der Begrüßung.
+- **Die Liste der Abläufe sagt, wo ein Ablauf wirkt** (Paket F, Plan 2026-11-20): je Ablauf das
+  Etikett „an“ bzw. „aus“ und zwei Zeilen.
+  - „Startet durch: Knopf · Tour-Chip (…) · getippt (n Wendungen, z. B. „…“) · KI schlägt vor
+    bzw. KI startet direkt · Modul-Antwort (ui_x) · Gastseite · Seite (n Muster)“. Ausgeschaltet
+    steht dort „Startet nicht (aus) – eingerichtet: …“.
+  - „Verwendet: n Kestra-Flows (mindestens einer schreibt ins Repository) · n Werkzeuge ·
+    n UI-Module (Namen)“. Ein UI-Modul unter den Werkzeugen eines KI-Schritts zählt als UI-Modul
+    (nach dem Katalog der Module). Wendungen zählen so, wie der Zug vergleicht (klein, Leerraum
+    zusammengezogen).
+  - Gerechnet wird am Server (`GET /api/config/ablaeufe`, `services/ablauf/uebersicht`), aus
+    Sicht einer nicht angemeldeten Person. Der Stand des Tour-Chips (`tour_stand`):
+
+    | Stand | In der Liste | Wann |
+    |---|---|---|
+    | `ersetzt` | „ersetzt die eingebaute Tour“ | der Ablauf hält den Chip und startet für alle |
+    | `nur_angemeldet` | „ersetzt die eingebaute Tour nur für Angemeldete“ | seine Voraussetzungen erfüllt erst die Anmeldung |
+    | `eingebaut` | „eingebaute Tour gilt: Ablauf aus“ bzw. „… nicht startbar“ | kein Ablauf ersetzt die Tour, und sie ist an |
+    | `keine` | „keine Führung aktiv: Ablauf aus“ bzw. „… nicht startbar“ | dasselbe, die Web-Tour ist aber aus |
+    | `anderer` | „ein früherer Ablauf mit Tour-Chip geht vor“ | ein früherer aktiver Ablauf hält den Chip, auch wenn der nicht startet |
+    | `aus` | „Tour-Chip“ ohne Zusatz | der Ablauf ist aus, ein anderer hält den Chip |
+
+  - Die Zeilen kommen aus der Datenbank, der Stand des Tour-Chips und die Kennzeichnung der Flows
+    aus dem Zwischenspeicher des Prozesses. Nach einem Speichern auf einer anderen Kopie können
+    beide für eine Abfrage auseinanderliegen.
 - **Frage nach einem Seitenwechsel**: Hat der Ablauf einen Schritt `seite` und wartet er an einer
   Frage, meldet das Widget auch dort jeden Seitenaufruf und öffnet sich von selbst; die Frage
   erscheint samt Knöpfen erneut (nicht im Verlauf gespeichert) — nach dem Neuladen wären die Knöpfe
@@ -579,8 +636,14 @@ Im Werkszustand liegt `06-ablaeufe/fuehrung` („Führung durch WLO“), ausgesc
 eingebauten Web-Tour erzeugt (`backend/scripts/fuehrung_aus_tour.py`, Texte aus der Tour selbst)
 und verhält sich Zug für Zug wie sie: Einstieg je Seite mit `wenn_seite`, Gruppenwahl mit
 „Bin mir nicht sicher“ als `text_antworten`, Seite der Gruppe, Bildungsinhalte, Lösungen,
-Mitmach-Seite. `tests/test_fuehrung_durchspiel.py` vergleicht beide. Wer ihn einschaltet, schaltet
-die eingebaute Tour ab; dann startet der Tour-Chip der Begrüßung die Führung. Wurde er im Studio
+Mitmach-Seite. Jeder Seitenschritt trägt die volle Adresse der Tour (`base_host` + Pfad), ebenso
+die Links in den Texten — im Studio je Schritt änderbar. `tests/test_fuehrung_durchspiel.py`
+vergleicht beide Zug für Zug, samt Adressen. Die Werksfassung zeigt damit auf die Testseite
+(`base_host` des Tour-Seeds, `wp-test.wirlernenonline.de`) — für die Produktion erzeugt
+`fuehrung_aus_tour.py --base-host https://…` dieselbe Führung mit dem Host der echten Seite
+(`uebergabe-betrieb.md` §15), oder die Redaktion ändert die Adressen im Studio. Wer ihn
+einschaltet, ersetzt damit die eingebaute
+Tour (siehe `tour_chip` oben) — sie muss dafür nicht abgeschaltet werden. Wurde er im Studio
 geändert (auch eingeschaltet, bevor eine neue Werksfassung kam), bleibt die eigene Fassung — zur
 neuen Werksfassung im Studio umschalten.
 
@@ -670,7 +733,9 @@ Ein `auftrag` startet einen Kestra-Flow **im Namen der angemeldeten Person**. Se
   ins Repositorium“** an (`repo_schreibt: true`). **Das ist Pflicht für jeden schreibenden Flow:**
   Nur angekreuzte Schritte startet der MCP; ein Schritt ohne den Vermerk geht den Direktweg der
   b-api, und der geht nur mit dem Schlüssel der Person, nie bei Delegation. Die Prüfung meldet einen
-  bekannt schreibenden Flow (ab Werk `node-metadata-write`) ohne Vermerk (`auftrag_repo_schreibt`).
+  bekannt schreibenden Flow ohne Vermerk (`auftrag_repo_schreibt`): ab Werk `node-metadata-write`,
+  dazu jeden Flow, den die Freigabe im Studio als schreibend kennzeichnet (Paket G, siehe
+  „Kestra-Flows freigeben“).
   Ein Ablauf mit Auftrag startet nur dann direkt, wenn vor dem Auftrag eine echte Rückfrage oder die
   Zustimmung durch den Upload steht (Bausteine, `modus: direkt`).
 - **Start in zwei Schritten mit Freigabe-Box (Paket N4):** Nach der Rückfrage (mit `zustimmung: upload`
@@ -718,7 +783,7 @@ Teils, Stapel aus den freigegebenen Argumenten — derselbe Stand wie Box + „F
 vorhandene Inhalte bleibt es bei Rückfrage und Freigabe-Box.
 
 - **Nur der Metadaten-Flow:** `zustimmung: upload` gilt nur für `edusharing.chatbot/node-metadata-write`
-  mit „Flow schreibt ins Repositorium“ (`repo_schreibt`); jeder andere Flow zeigt die Box.
+  mit „Flow schreibt ins Repository“ (`repo_schreibt`); jeder andere Flow zeigt die Box.
 - **Bedingungen, alle nötig** (`services/ablauf/upload_zustimmung.py`): persönliche WLO-Anmeldung; ein
   Teil `ablage` mit `erschliessen: true` (das Häkchen war gesetzt und der Server hielt es fest);
   `ablage.block_id` ist der Upload-Block, den **dieser Lauf** zuletzt beantwortet hat (nur eine fertige
@@ -745,6 +810,202 @@ vorhandene Inhalte bleibt es bei Rückfrage und Freigabe-Box.
 - Damit der Upload-Schritt das Häkchen zeigt, setzt er `erschliessen` ausdrücklich
   (`docs/ui-module.md`); der Ablauf verzweigt danach auf `teil.ablage.erschliessen` (Beispiel
   `erschliessen_weg` in „Themenbaum erstellen“).
+
+### Eigene Gliederungsdatei aus WLO löschen (Plan 2026-11-20, Paket H)
+
+Legt die Person eine reine Gliederungsdatei (Rolle „Gliederung“, etwa einen Lehrplan) über das
+Upload-Feld in WLO ab, liegt sie danach in ihrem persönlichen Bereich. „Themenbaum erstellen“ fragt
+deshalb nach dem Entwurf: „Die Gliederungsdatei „…“ liegt in deinem persönlichen Bereich in WLO.
+Behalten oder aus WLO löschen?“ — Knöpfe **„In WLO behalten“** und **„Aus WLO löschen (nicht
+rückgängig)“**. Gelöscht wird über das MCP-Werkzeug `wlo_delete_own_content` (MCP ab 1.6.0), und nur
+nach der Freigabe in der Vorschau-Box (wie jedes schreibende Werkzeug, Paket S) — **nie** über die
+Zustimmung des Uploads.
+
+- **Bausteine:** der Dienst `gliederung_in_wlo` (liest nur; schreibt den Teil mit `dateien: [{node_id,
+  name}]` und sagt den Satz mit den Dateinamen selbst; ohne Datei scheitert er → `bei_fehler`, keine
+  Frage), die Frage mit den zwei Knöpfen, der `werkzeug`-Schritt `wlo_delete_own_content` mit
+  `freigabe` und `nodeIds: {$teil: gliederung_wlo, liste: dateien, feld: node_id}`, danach der Dienst
+  `gliederung_bericht` (je Datei ein Satz: gelöscht, „bleibt in WLO: wird verwendet“, nicht von dir
+  angelegt, öffentlich, nicht bestätigt …).
+- **Was löschbar ist, entscheidet der Server des Chatbots** (`services/ablauf/gliederung_loeschen.py`),
+  nicht der Ablauf: persönliche Anmeldung; der MCP führt das Werkzeug; der Teil `ablage` stammt aus dem
+  Upload-Block, den **dieser Lauf** mit einer fertigen WLO-Ablage beantwortet hat (`wlo_upload_block` am
+  Lauf — anders als bei der Zustimmung durch den Upload nicht verbraucht), vom selben Aufrufer; je
+  Eintrag Rolle genau `struktur` (bestätigt; nie `beides`, nie `inhalt`), `stand: stored`, `neu: true`,
+  nicht in `frueher`; höchstens 10 Dateien (mehr werden nicht angeboten). Der Löschschritt prüft das
+  beim Vorlegen und beim „Freigeben“ **erneut** am gespeicherten Teil: stehen im Schritt andere
+  Kennungen, wird nichts vorgelegt (`bei_fehler`).
+- **Letzte Wache am Transport:** `wlo_delete_own_content` geht nur hinaus, solange der Ablauf die
+  Erlaubnis für genau diese Knoten geöffnet hat (`services/mcp/eigene_loeschung.py`) — Vorschau,
+  Bestätigung und „Plan fortsetzen“. Jeder andere Aufruf wird abgelehnt, ohne zu senden. Geprüft
+  wird in `transport.call_tool` (dem untersten gemeinsamen Weg — ihn rufen auch die Ablage, die
+  Aufträge, die Anmeldung und die Fremdwerkzeuge direkt) und davor im Client. Die Erlaubnis endet
+  mit ihrem Block, auch für Aufgaben, die in ihm gestartet wurden.
+- **Nie für die KI:** das Werkzeug steht im Katalog (Bestätigung, Plan, Argumentmodell), aber in keinem
+  Angebot — weder der Agent noch ein Muster bekommt es, auch nicht ein KI-Schritt eines Ablaufs
+  (`write_confirm.NUR_IM_ABLAUF`; Studio → Werkzeuge nennt den Grund). `wlo_delete_content` und das
+  Löschen von Sammlungen bleiben in Abläufen gesperrt (R-E1).
+- **Der Server des MCP prüft je Knoten noch einmal** (eigen, im persönlichen Bereich, unbenutzt, nicht
+  öffentlich, kein Ordner, keine Sammlung, keine Verknüpfung) — in der Vorschau und unmittelbar vor
+  dem Löschen. Ist nichts löschbar, kommt keine Box; der Bericht nennt je Datei den Grund.
+- **Prüfung:** ein Schritt mit `wlo_delete_own_content` braucht `freigabe` und einen Ersatzweg
+  (`bei_fehler`) — dann genügt das statt der Voraussetzung `anmeldung` (ohne Anmeldung legt er nichts
+  vor); jedes andere schreibende Werkzeug braucht die Voraussetzung weiter. Für den Direktstart der KI
+  zählt der Schritt nicht als ungefragtes Schreiben, wenn auf jedem Weg direkt davor eine Frage steht,
+  die auch „behalten“ zulässt. Knöpfe zum Löschen sagen, was geschieht (`knopf_nichtssagend`).
+- **Ohne MCP 1.6.0** (oder abgemeldet, ohne eigenen WLO-Upload): keine Frage, der Ablauf endet wie
+  bisher.
+
+Nach dem Review (Plan „H-Review behoben“, 2026-11-21):
+
+- **Gefragt wird nur, wenn der Löschschritt auch vorlegen könnte** — nicht, wenn das Werkzeug im
+  Studio ausgeschaltet ist (`werkzeuge_aus`), die Einbettung nur lesen lässt oder das Schreibrecht
+  fehlt (`Umgebung.vorlegbar`, dieselbe Prüfung wie beim Vorlegen). Kann der Schritt nach „Aus WLO
+  löschen“ doch nicht vorlegen (abgemeldet, inzwischen ausgeschaltet), sagt der Lauf: „Ich konnte
+  das Löschen nicht vorbereiten – es wurde nichts gelöscht, alles liegt weiter in WLO.“ — nie still
+  zum Ende.
+- **Nur der Knopf bestätigt das Löschen.** „Ja, so ausführen“ unter der Vorschau (an sie gebunden,
+  S1) ist der einzige Weg; ein getipptes „ja“ löscht nichts — die Vorschau erscheint erneut mit dem
+  Satz „Zum Löschen bitte den Knopf unter der Vorschau drücken.“ Kein Modell urteilt darüber.
+- **„In WLO behalten“** steht in der Box neben „Ja, so ausführen“ und „Ablauf abbrechen“, und nach
+  einem Nein neben „Vorschau erneut zeigen“: der Lauf geht ohne Löschen zum Ende. Die Box lädt an
+  diesem Schritt nicht zu Änderungen ein (es gibt keine) — auch die Sätze nach einem alten Chip
+  nennen dort den Knopf statt „schreib es mir“. Der Knopf gilt der Vorlage, zu der er gezeigt
+  wurde (er trägt ihre Kennung): nach „Vorschau erneut zeigen“ oder einem neuen Lauf sagt der
+  alte Knopf „Diese Wahl gilt nicht mehr“, und der Lauf wartet weiter.
+- **Steht die Bindung beim Drücken des Knopfs nicht mehr** (der MCP führt das Werkzeug nicht mehr,
+  die Ablage hat sich geändert), wird nichts gesendet: „Das Löschen wurde nicht ausgeführt – es
+  wurde nichts gelöscht. Grund: …“; der Lauf wartet weiter.
+- **Der Bericht behauptet nur, was der Server gesagt hat:** „bleibt in WLO“ nur bei `status: kept`;
+  fehlt der Eintrag einer Datei oder ist der Status unbekannt, heißt es „nicht bestätigt – sieh
+  bitte in WLO nach“. Scheitert „Plan fortsetzen“ nach einem ersten Abschnitt, nennt der Bericht,
+  was dieser schon gelöscht hat, und alles andere „nicht bestätigt“.
+- **Auch der Teil `strukturdokument` folgt:** nannte er eine gelöschte Datei als lesbares
+  Strukturdokument (`quelle: wlo`), schreibt der Lauf ihn ohne sie neu.
+- **Gelöschte Knoten** stehen im Teil `ablage` danach mit `stand: geloescht` — kein Schritt
+  behandelt sie mehr als abgelegt.
+- **Leiste:** die zwei möglichen Halte am Schluss zählt „Schritt n von m“ erst mit, wenn die Frage
+  wirklich kommt (ein Dienst mit `bei_fehler` zum Ende entscheidet das erst im Lauf).
+
+### Der Bestätigungs-Chip gehört zu seiner Vorschau (S1 und S1-Review, Plan 2026-11-20)
+
+Gilt für jede Schreib-Vorschau mit Abnahme: den `werkzeug`-Schritt mit `freigabe`, die schreibenden
+Werkzeuge der KI im Chat und die Vorschau eines Plans (Sammlungsbaum, Massen-Aufnahme). Die
+Freigabe-Box eines Auftrags war schon gebunden (`ablauf_auftrag_freigeben` mit `id`).
+
+- **Jede offene Abnahme trägt eine zufällige Kennung** (`_pending_write.id`). Sie entsteht in
+  `domain/write_confirm.remember_pending` — der einen Stelle, durch die jede Vorschau geht. Eine neu
+  vorgelegte Vorschau („Vorschau erneut zeigen“, Schlüssel abgelaufen, Nachbesserung) ist eine neue
+  Abnahme mit neuer Kennung.
+- **„Ja, so ausführen“ ist eine Direkt-Aktion** (`abnahme_bestaetigen` mit `{"id": …}`,
+  `domain/abnahme_chip`), kein gewöhnlicher Text mehr. Beschriftung und Blase im Verlauf bleiben
+  „Ja, so ausführen“. Im Chip stehen weder Schlüssel noch Angaben; die Kennung ist kein Geheimnis
+  und kein Recht — sie sagt nur, welche Vorschau gemeint ist.
+- **Eingelöst wird per Chip nur**, wenn alles zutrifft: dieselbe Person wie bei der Vorschau, eine
+  Abnahme ist offen, ihre Kennung ist die des Chips, die Frist läuft noch, Schreibrecht, Werkzeug
+  und Einbettung erlauben es wie bisher — und bei einem Lauf wartet er noch auf genau diese Vorlage.
+  Ohne Sprachmodell.
+- **Passt die Kennung nicht** (der Chip einer älteren Vorschau, aus einem zweiten Fenster,
+  vorgemerkt und verspätet, ohne Kennung): geschrieben wird nichts. „Diese Vorschau gilt nicht mehr
+  — mit diesem Klick wurde nichts ausgeführt.“ Ist eine andere Abnahme offen, steht ihre Vorschau
+  erneut darunter, mit ihrem eigenen Chip — nie der Chip ohne die Vorschau, und nur über der
+  GANZEN Vorschau: die gemerkte Kopie ist bei 4000 Zeichen gedeckelt; ist sie gekürzt, fällt die
+  Abnahme, und es bleibt beim Satz (die Person sähe die Vorschau hier womöglich zum ersten Mal).
+  Ist keine mehr offen (verworfen; abgelaufen), bleibt es beim Satz; wartet ein Lauf auf seine
+  Freigabe, steht „Vorschau erneut zeigen“ darunter. Der Zug endet dort und erreicht nie die KI.
+- **Derselbe Klick noch einmal** (der zweite Klick eines Doppelklicks; oder das Widget überträgt
+  den Zug neu, weil die Verbindung vor der Annahme abbrach): „Das ist schon verarbeitet – das
+  Ergebnis steht oben; sieh bei Bedarf in WLO nach.“ Nichts wird zweimal ausgeführt. Der Server
+  merkt sich dafür Kennung und Zeitpunkt der zuletzt verbrauchten Abnahme für die Dauer der Frist
+  (`_abnahme_zuletzt` in der Sitzung — weder Schlüssel noch Angaben). Nach „WLO ist gerade
+  ausgelastet“ gilt die Abnahme nicht als verbraucht (es lief kein Aufruf): ein späterer alter
+  Klick heißt dann „gilt nicht mehr“, nicht „schon verarbeitet“.
+- **Der Chip-Zug trägt genau die Beschriftung des Chips** als Nachricht (deutsch oder englisch).
+  Mit anderem Text ist es kein Chip: der Zug läuft als gewöhnliche Nachricht durch die
+  Sicherheitsprüfung, die offene Abnahme fällt. Ebenso neben einer Modul-Antwort im selben Zug.
+- **Die getippte Zustimmung** („ja“, „mach das“) bleibt der bewusste Tastaturweg mit den bisherigen
+  Regeln (kurz, ohne Vorbehalt; sonst urteilt die Zustimmungsprüfung). Steht im Satz ein Buchstabe
+  außerhalb der Wortlisten (kyrillisch, griechisch, chinesisch, arabisch, Akzente — „ok нет не
+  надо“), ist er keine glatte Zustimmung; dann urteilt die Zustimmungsprüfung. Sie trägt keine
+  Kennung und gilt der Abnahme, die offen ist. Offen ist nur die Vorschau der direkt vorigen
+  Antwort: jeder andere Zug der Person (Nachricht, Knopf, Modul-Antwort) und jede sichtbare
+  ungefragte Antwort verwirft sie. **Nicht gebunden** ist damit: ein „ja“, das in einem zweiten
+  Fenster getippt wird, und ein „ja“, das abgeschickt wird, während eben eine neue Vorschau
+  erscheint.
+- **Text, den ein Klick auf eine Schnellantwort sendet, stimmt nie zu** — „Ja, bitte“ oder „Okay“
+  unter einer älteren Blase, ein vom Modell vorgeschlagener Chip, ein Chip der Gastseite. Das
+  Widget kennzeichnet jeden solchen Zug (`environment.eingabe: "chip"`); der Server verwirft die
+  offene Abnahme dann wie nach jedem Knopf, ohne Sprachmodell. Bestätigen können also genau zwei
+  Dinge: der Chip unter der Vorschau und getippter (oder gesprochener) Text.
+- **Ebenso wenig stimmt zu, was nicht die Person getippt hat** (Abschluss-Review, 21.11.) — eine
+  Stelle auf dem Server (`write_approval.nicht_getippt`), immer ohne Sprachmodell:
+  - **Text der Gastseite** (`from_host`: `startTask`, `setHostInstruction` mit sofortigem
+    Auslöser). Eine Seite kann eine Schreib-Vorschau nicht anstelle der Person bestätigen; ihr
+    Auftrag verwirft die offene Vorschau wie jeder andere Zug.
+  - **Ein Zug mit Tour-Signal oder Seiten-Ereignis** (der Tour-Chip „Web-Tour starten“, Tick,
+    Ping).
+  - **Der Text einer Schnellantwort ohne das Merkmal** (Widget-Bündel von vor dem S1-Review, auch
+    ein im Browser zwischengespeichertes; fremder Client): der Server merkt sich Abdrücke der
+    Text-Chips seiner letzten drei sichtbaren Antworten (`_schnellantworten` in der Sitzung,
+    höchstens 40; `services/schnellantwort_merker`) und zählt genau diesen Text als Klick. Das
+    trifft auch, wer genau den Text einer eben angebotenen Schnellantwort tippt: eingelöst wird
+    damit nie. **Stimmt der Text glatt zu** (ein getipptes „Ja“, wenn eine Antwort davor den Chip
+    „Ja“ zeigte) **und ist das der einzige Grund**, fällt die Vorschau aber nicht mehr still
+    (Bestätigungs-Review, 21.11.): sie steht noch einmal da, mit dem Satz „Bitte bestätige mit dem
+    Knopf unter der Vorschau.“ und ihrem Knopf. Jeder andere Text einer Schnellantwort lässt die
+    Vorschau fallen wie bisher. **Solange die Vorschau offen ist, altert für sie nichts**
+    (Folgerunde, 21.11.): die offene Abnahme trägt ihre eigene Menge von Abdrücken, die nur
+    wächst — alles, was das Fenster bei ihrer Vorschau kannte, und alles seither Gezeigte. Bis
+    dahin löste nach „Ja“, „Ja“ der alte Chip „Okay“ ein. Die Menge endet mit der Abnahme; fasst
+    sie nicht mehr alles (200 Abdrücke), bestätigt nur noch der Knopf. Der
+    Bestätigungs-Chip selbst ist ein Aktions-Chip und steht nicht in der Liste: seine
+    Beschriftung abzutippen stimmt weiter zu. Ein kaputter Aktions-Chip (Parameter kein lesbares
+    JSON-Objekt) geht beim Klick als seine Beschriftung hinaus und steht deshalb in der Liste.
+- **Die Zustimmungsprüfung liest die Normalform** (Unicode NFKC, Abschluss-Review): „ja ⓝⓔⓘⓝ“,
+  „ok ₙₒ“ oder „ja №“ sind eine Absage; Absage-Zeichen (👎 ❌ ✖ ❎ 🚫 ⛔ 🛑 🙅) ebenso; Buchstaben
+  als Symbol („🅽🅾“, Flaggen-Buchstaben) machen den Satz zu keiner glatten Zustimmung. Ein
+  zerlegter Umlaut („u“ + Trema, etwa aus einem PDF) ist derselbe Buchstabe — auch in der
+  Beschriftung des Chips.
+- **Glatt ist nur, was auf der Erlaubnisliste der Zeichen steht** (Bestätigungs-Review, 21.11.):
+  Buchstaben und Ziffern, Leerraum, gewöhnliche Satzzeichen (`. , ! ; : - – — …`, Anführungszeichen,
+  Klammern) und wenige Zustimmungs-Zeichen (👍 ✅ ✔ ☑ 🙂 😊 👌 🆗 🙏, mit Hautton). Jedes andere
+  Zeichen — ein Kreuz („ja ✕“), eine Geste („ja ✋“), ein Gesicht („ja 🤔“), „¬ja“, unsichtbare
+  Zeichen (Breite null, Schreibrichtung, Tag-Zeichen) — macht den Satz „nicht glatt“: dann
+  entscheidet das Sprachmodell (ein kurzer Aufruf mehr), nicht die Liste. Die Absage-Zeichen oben
+  bleiben ein Veto ohne Modell. Ebenso „nicht glatt“ (Folgerunde): ein Gesicht aus Satzzeichen
+  („ja :(“, „ok ;-)“) und Ziffern außerhalb von ASCII („ja ٠“, „ja ❶“); das griechische
+  Fragezeichen (U+037E, sieht aus wie „;“) ist ein Fragezeichen, also ein Veto.
+- **„Freigeben“ an der Box eines Auftrags gilt nur als Klick der Person** (Folgerunde): ein Zug
+  der Gastseite (`from_host`) oder mit Tour- oder Seiten-Signal startet keinen schreibenden
+  Auftrag — die Freigabe bleibt offen, der Satz sagt es. Dieselbe Regel wie am Bestätigungs-Chip.
+- **Die Werkzeug-Schleife setzt den Schlüssel nur mit dem gespeicherten Ja-Urteil des Zugs ein**
+  (Bestätigungs-Review): ohne Urteil aus dem ersten Knoten des Zugs löst sie nichts ein — die
+  Erlaubnisliste über die Nachricht genügt dort nicht mehr.
+- **Eine erneut gezeigte Vorschau sagt, wenn sie gekürzt ist:** konnte die Zustimmung nicht
+  geprüft werden oder verlangt das Werkzeug den Knopf, steht die Vorschau aus der gemerkten Kopie
+  noch einmal da — über 4000 Zeichen mit dem Zusatz „… (gekürzt)“. Die ganze Box stand direkt davor
+  im Chat.
+- **Kein Deckel der Schnellantworten streicht den Bestätigungs-Chip** (drittes
+  Bestätigungs-Review, 21.11.): er ist ein Steuer-Knopf wie „Vorschau erneut zeigen“ und steht
+  auch bei `max_count: 0` unter der Vorschau. Vorher strich ihn der Werks-Deckel 2 neben zwei
+  Steuer-Knöpfen — am Löschschritt („In WLO behalten“, „Ablauf abbrechen“) fehlte der einzige
+  Knopf, der dort bestätigt. Der frühere Entscheid „bei `max_count: 0` ist die Zustimmung ein
+  Satz“ ist aufgehoben: getippter Text bestätigt nicht mehr überall.
+- **Text-Schnellantworten, die sich der Server nicht merken konnte, zeigt er nicht** (drittes
+  Bestätigungs-Review): fällt das Merken am Ende eines Zugs aus (Sperrfrist von 2 s,
+  Datenbankfehler), geht die Antwort ohne ihre Text-Chips hinaus — Aktions-Chips und
+  Steuer-Knöpfe bleiben. Sonst zählte ihr Klick aus einem Widget ohne Merkmal wie getippt.
+- **„Plan fortsetzen“ gilt nur als Klick der Person** (drittes Bestätigungs-Review): ein Zug der
+  Gastseite (`from_host`) oder mit Tour- oder Seiten-Signal setzt nichts fort; der Plan bleibt
+  offen, der Knopf steht wieder da.
+- **Sitzungen von vor S1** (Abnahme ohne Kennung, Frist 10 Minuten): kein Chip passt; die Person
+  bekommt Satz und Vorschau neu — jetzt mit Kennung. Getippt gilt wie bisher.
+- **Angaben zu groß zum Merken** (über 256 kB, kein Plan): der Chip mit passender Kennung geht wie
+  das getippte Ja an die KI weiter (nur sie kann dann einlösen, über den Fingerabdruck der Angaben).
+
+Nicht Teil von S1: „Plan fortsetzen“ (schon eine Direkt-Aktion; setzt den einen offenen, bereits
+freigegebenen Plan der Person fort) und die Wahl-Chips eines Ablaufs (an Ablauf und Schritt
+gebunden, nicht an den Lauf — `docs/offene-befunde-und-todo.md` §1).
 
 ### Warten auf den Flow (Paket K, E16/E17)
 
@@ -792,4 +1053,45 @@ darf (`namespace/flowId`). Die Änderung wirkt ohne Neustart.
 - **Datenschutz:** Eingaben und Ausgaben liegen bei Kestra 30 Tage im Klartext. Nur Flows
   freigeben, deren Eingaben dort liegen dürfen. Das gilt auch für die Werksvorgabe: Die
   erzeugten Metadaten privater Dateien liegen 30 Tage bei Kestra.
+- **„Davon: schreiben ins Repository“ (Paket G, Plan 2026-11-20):** eine zweite Liste
+  (`kestra.schreibende_flows`) mit den freigegebenen Flows, die im Repository etwas ändern.
+  - Wirksam ist die Liste im Code (`SCHREIBENDE_FLOWS`, ab Werk `node-metadata-write`) **und** die
+    Kennzeichnung im Studio (`auftraege/client.schreibende_flows`). Die Code-Liste ist die
+    Mindestmenge; sie lässt sich im Studio nicht abwählen.
+  - Ein Auftragsschritt mit einem so gekennzeichneten Flow braucht „Flow schreibt ins
+    Repository“ (`repo_schreibt`), sonst meldet es die Prüfung, und der Ablauf lässt sich nicht
+    speichern.
+  - **Beim Start erzwungen** (Review F/G, G1): Ein Schritt ohne den Vermerk startet einen
+    schreibenden Flow nicht. Der Chat sagt es (`auftragOhneVermerk`), das Log nennt Ablauf und
+    Schritt, und der Schritt nimmt `bei_fehler`. Das greift, wo die Prüfung beim Speichern eine
+    Lücke hat: Wiederherstellen, Werksabgleich und `import-config` prüfen einen Ablauf gegen die
+    Kennzeichnung des Bestands, nicht gegen die des Satzes, und den Wächter der Freigabe (unten)
+    gar nicht. Beide Prüfungen gegen Satz und Bestand zusammen zu rechnen,
+    ist nicht gebaut: Der Satz kann Abläufe ersetzen, ergänzen oder (im Modus „exakt“) entfernen,
+    und die Prüfung kennt den Modus nicht.
+  - **Die Kennzeichnung gibt nichts frei.** Sie ist eine Angabe der Redaktion; der Chatbot sieht
+    nicht in den Flow. Ein schreibender Flow, der nicht gekennzeichnet ist, startet über den
+    Direktweg ohne Freigabe-Box.
+  - **Was sich kennzeichnen lässt** (Review F/G, G2): ein Flow aus „Freigegebene Flows“. Ist die
+    Liste leer, ein Flow aus der Freigabe des Servers (`B_API_JOBS_FLOWS`, ohne sie die
+    Werksvorgabe). Geprüft wird beim Speichern (`config_guards`), auch bei einem Satz Bereiche;
+    die Abweisung steht am Feld. Vorgeschlagen werden die wirksam freigegebenen Flows.
+  - Startet ein eingeschalteter Ablauf den Flow noch ohne den Vermerk, weist das Speichern der
+    Freigabe ab und nennt die Abläufe. Das prüft nur das einzelne Speichern.
+  - Die Zustimmung durch den Upload-Klick (`zustimmung: upload`) hängt nicht daran. Sie gilt
+    weiter nur für `node-metadata-write`.
+
+**Ein neuer Flow, die ganze Kette** (jede Stufe schränkt nur ein, keine erweitert):
+
+1. **b-api (Admin):** der Flow trägt die Labels `bapi.expose` und `bapi.scopes` und den Input
+   `bapi_token`; der Schlüssel des Repositorys hat die Rolle für den Flow (`JOBS` bzw.
+   `JOB_RUN_…`), bei schreibenden Flows dazu `EDU_SHARING_REPO_WRITE` (`b-api-betrieb.md` §3).
+2. **WLO-MCP (MCP-Team):** der Flow steht in `WLO_BAPI_FLOWS`. Ohne die Variable ist nur
+   `node-metadata-write` startbar. Das betrifft Schritte mit `repo_schreibt`; ein lesender Flow
+   geht den Direktweg der b-api und braucht den Eintrag nicht.
+3. **Studio, „Kestra-Flows freigeben“:** den Flow in „Freigegebene Flows“ eintragen
+   (`B_API_JOBS_FLOWS` ist die Obergrenze) und, wenn er schreibt, in „Davon: schreiben ins
+   Repository“.
+4. **Ablauf:** ein Schritt `auftrag` mit dem Flow, bei einem schreibenden Flow mit „Flow schreibt
+   ins Repositorium“ und einer Rückfrage direkt davor.
 

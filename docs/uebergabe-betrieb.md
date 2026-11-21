@@ -184,6 +184,14 @@ Einzelheiten zu Betriebsarten, Rückfall-Regeln, Admin-Liste und Fehlerzuordnung
 - **Am Chatbot:** Der Flow muss zusätzlich im Studio freigegeben sein („Abläufe → Kestra-Flows
   freigeben“; `B_API_JOBS_FLOWS` ist die Obergrenze, ohne beides gilt die Werksvorgabe
   `node-metadata-write`), und der Ablauf-Schritt braucht `repo_schreibt`.
+- **Ein neuer Flow** braucht vier Stellen, in dieser Reihenfolge (`ablaeufe.md`, „Kestra-Flows
+  freigeben“):
+  1. b-api: Labels und Input am Flow, Rolle am Schlüssel des Repositorys.
+  2. MCP: Eintrag in `WLO_BAPI_FLOWS` (nur für schreibende Flows; ohne die Variable ist nur
+     `node-metadata-write` startbar).
+  3. Studio: „Freigegebene Flows“ und, wenn der Flow schreibt, „Davon: schreiben ins Repository“
+     (Paket G, 20.11.; ohne Migration, ohne neue Variable).
+  4. Ablauf: Schritt `auftrag`, bei einem schreibenden Flow mit `repo_schreibt`.
 - **Bei der b-api** (Admin): Der Schlüssel des Repositorys braucht die Rolle `JOBS` (bzw.
   `JOB_RUN_EDUSHARING_CHATBOT_NODE-METADATA-WRITE`) sowie `EDU_SHARING_REPO_READ` und
   `EDU_SHARING_REPO_WRITE`; der Flow die Labels `bapi.expose`, `bapi.scopes` und den Input
@@ -491,6 +499,50 @@ T4 – Jan Schachtschabel (technischer Owner).
       im Studio „Prüfen“; ein Befund hält einen gespeicherten Ablauf nicht an, verhindert aber das
       nächste Speichern. Alle Werkseeds sind ohne Befund.
   - Einzelheiten: `docs/aenderungen/2026-11-20-upload-ort-und-erschliessung.md`.
+- **Deploy „Führung und Studio-Prozessansicht“ (2026-11-20, F0, A, B, D, F, G):**
+  - Keine Migration, keine neue Umgebungsvariable.
+  - Image neu bauen (Backend mit Seeds, Studio, Widget), danach Hard-Reload im Browser.
+  - **Werksabgleich** (`import-config --werksabgleich`, läuft im `migrate`-Dienst) in einer ruhigen
+    Zeit: Die Werksfassung `06-ablaeufe/fuehrung` ändert sich (volle Adressen statt Pfade).
+    Wartende Läufe der Führung enden dabei. Eine im Studio angepasste Führung (auch nur
+    eingeschaltet) bleibt stehen — dann unter Sicherung → „Werk und eigene Fassung“
+    „Werksfassung verwenden“ und wieder einschalten.
+  - **Die Adressen der Führung zeigen auf die Testseite.** Der Werks-Seed trägt
+    `https://wp-test.wirlernenonline.de` (der `base_host` des Tour-Seeds) an jedem Chip und in
+    jedem Link — 359-mal. Auf der Produktion führte damit jeder Chip auf die Testseite. Im Studio
+    zeigt „Prüfen“ es als Hinweis („Seiten führen zu: wp-test.wirlernenonline.de (34 Schritte)“).
+    Vor dem Einschalten auf der Produktion einen der beiden Wege gehen:
+    - **Skript mit dem Host der Produktion** (in einer Arbeitskopie, aus `backend`; das Skript
+      liegt nicht im Image):
+      `uv run python scripts/fuehrung_aus_tour.py --base-host https://wirlernenonline.de`.
+      Es schreibt `backend/seeds/06-ablaeufe/fuehrung.yaml` neu und nennt die Hosts („Hosts:
+      wirlernenonline.de (34 Schritte)“). Diese eine Datei in die Anlage schreiben wie in
+      `deploy/README.md`, „Einen einzelnen Bereich aus dem Abbild nachziehen“
+      (`boerdi import-config --from <Teilbaum mit 06-ablaeufe/fuehrung.yaml>`). Die Arbeitskopie
+      danach zurücksetzen: der Seed im Repository bleibt beim Host der Tour
+      (`tests/test_fuehrung_wie_tour.py` vergleicht beide). Soll der Host dauerhaft für alle
+      Anlagen gelten, stattdessen `base_host` in `seeds/01-base/website-tour.yaml` ändern und das
+      Skript ohne Argument laufen lassen — dann zeigt auch die eingebaute Tour dorthin.
+    - **Im Studio:** „Abläufe → Führung durch WLO“, die Adresse je Seitenschritt und die Links in
+      den Texten ändern (eigene Fassung).
+    - Ein Host außerhalb der vertrauten Domains des Widgets (Kern-Domains, „Vertraute Domains“
+      unter „Tour & Lotse“, Attribut `trusted-domains` der Einbettung) wird vom Widget still
+      verweigert; „Prüfen“ weist darauf hin.
+  - **Verhalten ändert sich:** Ein Ablauf mit „Startet über den Tour-Chip“ **ersetzt die
+    eingebaute Tour, sobald er eingeschaltet ist** — auch wenn die Tour unter „Tour & Lotse“ an
+    bleibt. Der Tour-Chip startet dann ihn; getippte Bitten startet er über seine eigenen
+    Wendungen, eine Phrase, die nur die Tour kennt, bleibt bei der Tour. Eine schon laufende Tour
+    läuft zu Ende; wer den Ablauf nicht starten kann (etwa ohne Anmeldung), bekommt die Tour.
+    Welche Führung gilt, zeigt die Liste der Abläufe im Studio.
+  - Neues Studio-Feld „Abläufe → Kestra-Flows freigeben → Davon: schreiben ins Repository“
+    (`kestra.schreibende_flows`); ohne Eintrag gilt die Mindestmenge aus dem Code.
+    - Kennzeichnen lässt sich ein freigegebener Flow: aus der Studio-Liste, bei leerer Liste aus
+      `B_API_JOBS_FLOWS`.
+    - Nach Wiederherstellen, Werksabgleich oder `import-config` prüfen: Ein Auftragsschritt, der
+      einen schreibenden Flow ohne „Flow schreibt ins Repository“ startet, startet ihn nicht mehr.
+      Im Log steht `Auftrag nicht gestartet: schreibender Flow ohne den Vermerk repo_schreibt`
+      mit Ablauf und Schritt; der Ablauf nimmt seinen Ersatzweg.
+  - Einzelheiten: `docs/aenderungen/2026-11-20-fuehrung-und-studio-prozessansicht.md`.
 - **Wer Updates anstößt und umsetzt:** *(vom Nutzer einzutragen)*.
 
 ## 16 Sitzungsübernahme auf Staging einrichten
