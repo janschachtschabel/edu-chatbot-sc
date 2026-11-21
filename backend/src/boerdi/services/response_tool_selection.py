@@ -71,7 +71,7 @@ from boerdi.domain.inline_documents import dokument_werkzeug
 from boerdi.domain.inline_grouping import MAX_SELECTABLE_CARDS
 from boerdi.domain.quick_reply_policy import _qr_policy
 from boerdi.domain.skill_bruecke import ZUSATZ_KEY as SKILL_ZUSATZ_KEY
-from boerdi.domain.write_confirm import CURATION_TOOLS
+from boerdi.domain.write_confirm import CURATION_TOOLS, NUR_IM_ABLAUF
 from boerdi.services.ablauf import vorschlag as ablauf_vorschlag
 from boerdi.services.agent_tools import angebotene_mcp_werkzeuge, verborgene_werkzeuge
 from boerdi.services.mcp import angebot, fremdwerkzeuge
@@ -128,7 +128,10 @@ def _nameable_tools() -> list[dict]:
     aus = verborgene_werkzeuge()
     # Paket 11 (E): auch lesende Werkzeuge fremder MCP-Server, wenn ein Muster sie nennt.
     # SW-3: ohne die Kuratier-Werkzeuge, die der bereitgestellte Server nicht führt.
+    # Paket H: nie ein Werkzeug, das nur ein Ablauf-Schritt mit Freigabe rufen darf — auch wenn
+    # ein Muster es beim Namen nennt.
     return [*(t for t in katalog if t["function"]["name"] not in aus
+              and t["function"]["name"] not in NUR_IM_ABLAUF
               and angebot.gefuehrt(t["function"]["name"])),
             *fremdwerkzeuge.definitionen()]
 

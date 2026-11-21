@@ -3,7 +3,8 @@ gut.
 
 Abgewiesen wird, was der lokale Treiber nicht so ausführen kann, wie es dasteht:
 
-- Form: 1–40 Schritte, eindeutige IDs, Ziele (``weiter``, ``dann``, ``sonst``, ``bei_fehler``),
+- Form: 1–45 Schritte (:data:`MAX_SCHRITTE`), eindeutige IDs, Ziele (``weiter``, ``dann``,
+  ``sonst``, ``bei_fehler``),
   die es gibt; ``nachricht`` mit Text; Regeln nur bei ``verzweigung`` und dort Pflicht — jede
   Bedingung mit ``dann``, ``sonst`` genau einmal und zuletzt.
 - Lauf: jeder Schritt erreichbar, kein Weg läuft ohne ``ende`` aus, keine Schleife ohne wartenden
@@ -28,8 +29,8 @@ from jsonschema import Draft202012Validator
 
 from boerdi.domain import seiten_muster
 from boerdi.domain.config_models.ablauf import AblaufArea, Schritt
-from boerdi.domain.config_models.kestra_flows import METADATEN_FLOW, SCHREIBENDE_FLOWS
-from boerdi.domain.write_confirm import SCHLUESSEL_FELDER
+from boerdi.domain.config_models.kestra_flows import METADATEN_FLOW
+from boerdi.domain.write_confirm import NUR_IM_ABLAUF, SCHLUESSEL_FELDER
 from boerdi.services.ablauf import (
     auftrag_teile,
     platzhalter,
@@ -41,6 +42,7 @@ from boerdi.services.ablauf import (
 )
 from boerdi.services.ablauf.pruefung_texte import hat as _hat_text
 from boerdi.services.ablauf.pruefung_texte import t as _t
+from boerdi.services.config_loader.widget import load_website_tour_config
 from boerdi.services.teil_verweise import (
     NAME,
     PFAD,
@@ -52,11 +54,24 @@ from boerdi.services.teil_verweise import (
 )
 from boerdi.ui_module import katalog
 
-MAX_SCHRITTE: Final = 40
+#: Plan 2026-11-20, Paket H: 45 statt 40. Die 40 stammen aus Paket A1 (2026-11-05) als runde
+#: Obergrenze für die Übersicht im Studio; technisch hängt nichts an der Zahl — der Treiber rechnet
+#: je Zug höchstens :data:`RECHENSCHRITTE`, die Simulation deckelt die besuchten Schritte selbst,
+#: die Leiste hat ein eigenes Besuchsbudget (``fortschritt``), und ``/api/config/ablauf-testen``
+#: nimmt 2 MiB. „Themenbaum erstellen“ stand genau an der Grenze; die Frage „Gliederungsdatei in
+#: WLO behalten?“ braucht vier Schritte (Dienst, Frage, Löschen mit Freigabe, Bericht), und
+#: zusammenlegen ließ sich dort nichts mehr, ohne Wege zu verlieren (zweimal geschehen: ``für
+#: wen``/``Stufe``, ``nach_stufe``).
+MAX_SCHRITTE: Final = 45
 #: So viele Schritte rechnet der Treiber höchstens je Zug, bis ein Schritt wartet oder endet.
 RECHENSCHRITTE: Final = 25
 #: Paket R2-b: ``dokument_lesen`` — das Studio-Recht „Dokument im Chat“ für diese Person.
 VORAUSSETZUNGEN: Final = frozenset({"anmeldung", "dokument_lesen"})
+#: Die Auslöser, über die ein Knopf den Ablauf starten darf: der Knopf selbst, der Vorschlag der KI
+#: (ein Knopf) und seit AS-7b der Chip unter der Begrüßung (``seite``) — auch der Tour-Chip startet
+#: so (``zug.tour_chip``). EINE Liste für ``ausloeser.per_knopf`` und die Hinweise hier
+#: (F0/A-Review, NIT 13); sie steht hier, weil ``ausloeser`` dieses Modul einführt, nicht umgekehrt.
+KNOPF_ARTEN: Final = frozenset({"knopf", "agent", "seite"})
 MAX_WENDUNGEN: Final = 10
 MAX_AGENT_WERKZEUGE: Final = 10
 MAX_AGENT_ZUEGE: Final = 20
@@ -597,11 +612,19 @@ def _kern(label: str) -> str:
     return "".join(z for z in label.casefold() if z.isalnum())
 
 
-def _schreibt_ins_repo(s: Schritt) -> bool:
+def _schreibende_flows() -> frozenset[str]:
+    """Paket G (Plan 2026-11-20): die Code-Liste und die im Studio gekennzeichneten Flows."""
+    from boerdi.services.auftraege import client
+
+    return client.schreibende_flows()
+
+
+def _schreibt_ins_repo(s: Schritt, schreibende: frozenset[str]) -> bool:
     """Ein Auftrag, der ins Repositorium schreibt (``repo_schreibt`` oder ein bekannt schreibender
-    Flow), oder ein schreibendes WLO-Werkzeug (``werkzeuge.schreibend``)."""
+    Flow — ``schreibende``: :func:`_schreibende_flows`), oder ein schreibendes WLO-Werkzeug
+    (``werkzeuge.schreibend``)."""
     if s.typ == "auftrag":
-        return bool(s.repo_schreibt) or s.flow in SCHREIBENDE_FLOWS
+        return bool(s.repo_schreibt) or s.flow in schreibende
     return s.typ == "werkzeug" and werkzeuge.schreibend(s.werkzeug or "")
 
 
@@ -1034,7 +1057,7 @@ def pruefe_gegliedert(ablauf: AblaufArea, lang: str = "de") -> list[Befund]:
     if doppelt := sorted({i for i in ids if ids.count(i) > 1}):
         befunde.append((None, _t(lang, "doppelt", ids=", ".join(doppelt))))
     # Review G2 (MINOR 7): der Tour-Chip startet wie ein Knopf (``zug.tour_chip``)
-    if ablauf.tour_chip and not any(a.art in ("knopf", "agent", "seite") for a in ablauf.ausloeser):
+    if ablauf.tour_chip and not any(a.art in KNOPF_ARTEN for a in ablauf.ausloeser):
         befunde.append((None, _t(lang, "tour_chip_knopf")))
     bekannt = set(ids)
     module = katalog.katalog()
@@ -1050,6 +1073,8 @@ def pruefe_gegliedert(ablauf: AblaufArea, lang: str = "de") -> list[Befund]:
     rueckfrage = False
     # WF-3: ``{wahl.<teil>}`` gilt für Teile, die ein Schritt mit Schnellantworten schreibt
     wahl_teile = frozenset(s.schreibt for s in ablauf.schritte if s.optionen and s.schreibt)
+    # Paket G: einmal je Prüfung gelesen (Code-Liste und Kennzeichnung im Studio), nicht je Schritt
+    schreibende = _schreibende_flows()
     for i, s in enumerate(ablauf.schritte):
         befunde += [(i, text) for text in _schritt(s, module, lang, kennungen)]
         # Review TB-F1, Befund 2 (Plan N15): vor einem Flow, der ins Repositorium schreibt, steht
@@ -1064,7 +1089,7 @@ def pruefe_gegliedert(ablauf: AblaufArea, lang: str = "de") -> list[Befund]:
             befunde.append((i, _t(lang, "auftrag_rueckfrage", s=s.id)))
         # Paket K, Review A4/A7: der MCP-Weg gilt nur für Schritte mit ``repo_schreibt`` — ein
         # bekannt schreibender Flow ohne den Vermerk ginge den Direktweg, ohne Rückfrage
-        if s.typ == "auftrag" and s.flow in SCHREIBENDE_FLOWS and not s.repo_schreibt:
+        if s.typ == "auftrag" and s.flow in schreibende and not s.repo_schreibt:
             befunde.append((i, _t(lang, "auftrag_repo_schreibt", s=s.id, f=s.flow)))
         # Plan 2026-11-16, Nachprüfung TG-4–6 (MINOR 4): die Zustimmung zu einem schreibenden Flow
         # trägt kein Synonym — ohne Freitext träfe „Nein, nicht erzeugen“ über „erzeugen“
@@ -1072,7 +1097,7 @@ def pruefe_gegliedert(ablauf: AblaufArea, lang: str = "de") -> list[Befund]:
             befunde += [(j, _t(lang, "auftrag_synonym", s=v.id, o=o.id))
                         for j, v in enumerate(ablauf.schritte) if mit_wahl(v)
                         for o in v.optionen or [] if o.ziel == s.id and o.synonyme]
-        if _schreibt_ins_repo(s):
+        if _schreibt_ins_repo(s, schreibende):
             befunde += _nichtssagende_knoepfe(ablauf, s.id, lang)
         rueckfrage = rueckfrage or s.typ == "modul" or bool(s.optionen) or s.freitext is not None
         rueckfrage = rueckfrage or (s.typ == "werkzeug" and s.freigabe is not None)
@@ -1132,8 +1157,12 @@ def pruefe_gegliedert(ablauf: AblaufArea, lang: str = "de") -> list[Befund]:
         # Review TB-F2, Befund 2: liest private Nodes der Person — nur unter ihrer Anmeldung
         befunde.append((None, _t(lang, "metadaten_anmeldung")))
     if (any(s.typ == "werkzeug" and werkzeuge.schreibend(s.werkzeug or "")
+            and not (s.werkzeug in NUR_IM_ABLAUF and s.bei_fehler)
             for s in ablauf.schritte) and "anmeldung" not in ablauf.voraussetzungen):
-        # Paket S (FS-5): geschrieben wird nur unter der eigenen Anmeldung
+        # Paket S (FS-5): geschrieben wird nur unter der eigenen Anmeldung. Plan 2026-11-20,
+        # Paket H: wie beim Auftrag genügt für ``wlo_delete_own_content`` ein Ersatzweg — der
+        # Treiber legt es nur mit persönlicher Anmeldung vor (``gliederung_loeschen``), sonst nimmt
+        # der Schritt ``bei_fehler``. Jedes andere schreibende Werkzeug braucht die Voraussetzung.
         befunde.append((None, _t(lang, "freigabe_anmeldung")))
     for a in ablauf.ausloeser:
         befunde += [(None, text) for text in _ausloeser(ablauf, a, module, lang)]
@@ -1201,13 +1230,37 @@ def wendungs_warnungen(
 
 def tour_chip_warnungen(ablauf: AblaufArea, andere: list[AblaufArea],
                         lang: str = "de") -> list[str]:
-    """Review G2 (MINOR 7): trägt ein weiterer aktiver Ablauf ``tour_chip``, startet der Tour-Chip
-    nur den ersten (Reihenfolge der Schlüssel, ``ausloeser.per_tour_chip``) — eine Warnung, kein
-    Befund (wie :func:`wendungs_warnungen`)."""
-    if not (ablauf.aktiv and ablauf.tour_chip):
+    """Hinweise zu ``tour_chip`` — sie sperren das Speichern nicht (wie :func:`wendungs_warnungen`).
+
+    Paket A (FS-3, Plan 2026-11-20): welche Führung gilt, steht da statt nur in einer stillen Regel
+    (``ausloeser.ersetzt_tour``) — ein aktiver, über den Chip startbarer Ablauf ersetzt die
+    eingebaute Web-Tour am Tour-Chip; getippte Bitten nimmt er nur über seine eigenen Wendungen,
+    sonst bleiben sie bei der Tour (F0/A-Review, Befund 5). Ist er aus, gilt die Tour — sofern
+    sie eingeschaltet ist; sonst ist keine Führung aktiv (NIT 12).
+
+    Review G2 (MINOR 7): trägt ein weiterer aktiver Ablauf ``tour_chip``, startet der Tour-Chip
+    nur den ersten (Reihenfolge der Schlüssel, ``ausloeser.per_tour_chip``) — nur der bekommt
+    „ersetzt“, der andere die Warnung ``tour_chip_doppelt`` (NIT 12)."""
+    if not ablauf.tour_chip:
         return []
+    if not ablauf.aktiv:
+        tour_an = bool(load_website_tour_config().get("enabled"))
+        return [_t(lang, "tour_chip_inaktiv" if tour_an else "tour_chip_inaktiv_ohne_tour")]
+    hinweise: list[str] = []
+    # wie ``ausloeser.per_tour_chip``: der erste aktive Ablauf mit Tour-Chip und ohne Pflichtfelder
+    geht_vor = any(a.id < ablauf.id and a.aktiv and a.tour_chip
+                   and not startdaten.pflichtfelder(a) for a in andere)
+    # startbar über den Chip, soweit es am Ablauf liegt (sonst meldet es der Befund
+    # ``tour_chip_knopf`` bzw. die Pflichtfelder der Startdaten)
+    if (not geht_vor and any(a.art in KNOPF_ARTEN for a in ablauf.ausloeser)
+            and not startdaten.pflichtfelder(ablauf)):
+        hinweise.append(_t(lang, "tour_chip_ersetzt"))
+        if not any(a.art == "text" and a.wendungen for a in ablauf.ausloeser):
+            hinweise.append(_t(lang, "tour_chip_ohne_wendung"))
     mit = sorted(a.id for a in andere if a.id != ablauf.id and a.aktiv and a.tour_chip)
-    return [_t(lang, "tour_chip_doppelt", andere=", ".join(mit))] if mit else []
+    if mit:
+        hinweise.append(_t(lang, "tour_chip_doppelt", andere=", ".join(mit)))
+    return hinweise
 
 
 #: Wie ``vorschlag.MAX_WERKZEUGE`` (ohne Import: ``vorschlag`` hängt an den Auslösern).

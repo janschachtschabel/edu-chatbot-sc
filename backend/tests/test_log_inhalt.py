@@ -57,6 +57,22 @@ def test_filterwerte_ohne_dict_leer():
     assert log_inhalt.filterwerte("frei") == {}
 
 
+@pytest.mark.parametrize(("wert", "erwartet"), [
+    (["kennung-geheim-0001", "kennung-geheim-0002"], "‹2 Kennungen›"),
+    ([f"id-{i}" for i in range(9)], "‹9 Kennungen›"),      # über ``MAX_LISTE`` bleibt die Anzahl
+    ("kennung-geheim-0001", "‹?›"),                         # keine Liste: nichts vom Wert
+    (None, "‹?›"),
+])
+def test_filterwerte_nur_anzahl_nennt_keine_kennung(wert, erwartet):
+    """Abschluss-Review (Plan 2026-11-20): die Regel „für das Löschen eigener Inhalte nur die
+    Anzahl“ gehört in den Helfer, den der Wächter ``test_log_ohne_inhalt`` kennt — nicht in eine
+    Hülle daneben."""
+    werte = log_inhalt.filterwerte({"nodeIds": wert, "nodeId": "a1b2-c3", "query": "frei"},
+                                   nur_anzahl=("nodeIds", "fehlt"))
+    assert werte == {"nodeIds": erwartet, "nodeId": "a1b2-c3", "query": "‹4 Zeichen›"}
+    assert "geheim" not in str(werte)
+
+
 def test_ein_ereignis_ist_eine_zeile_mit_feldern(caplog):
     lg = logging.getLogger("boerdi.test.ereignis")
     with caplog.at_level(logging.INFO, logger="boerdi.test.ereignis"):

@@ -437,7 +437,13 @@ async def _assemble_cards_and_qrs(
     # AS-7a (F-5): wartet ein ``seite``-Schritt, bleibt sein Weg unter jeder Antwort
     if not _wahl and not _ki_weiter and isinstance(session_state, dict):
         _wahl = seite_zug.aktueller_knopf(req.session_id, session_state, _qr_lang)
-    _weiter = ([_ki_weiter] if _ki_weiter else _wahl if _wahl
+    # Plan 2026-11-20, H-Review (Befund 6): am wartenden Löschschritt neben „Vorschau erneut
+    # zeigen“ auch „In WLO behalten“ — nach einem Nein führte sonst nur der Abbruch weiter
+    _behalten = (freigabe_zug.behalten_knopf(req.session_id, session_state, _qr_lang)
+                 if _ki_weiter and _ki_weiter != _ki_knopf and isinstance(session_state, dict)
+                 else None)
+    _weiter = ([_ki_weiter, *([_behalten] if _behalten else [])] if _ki_weiter
+               else _wahl if _wahl
                else auftrag_zug.pruefen_knoepfe(req.session_id, session_state, _qr_lang)[:1]
                if isinstance(session_state, dict) else [])
     # Plan 2026-11-16, Durchtest TG-7 (M1a): „Weiter im Ablauf“ am KI-Schritt ist ein Steuerchip

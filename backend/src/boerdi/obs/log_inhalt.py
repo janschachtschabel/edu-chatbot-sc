@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+from collections.abc import Iterable
 from typing import Any
 
 from pydantic import ValidationError
@@ -70,12 +71,23 @@ def _wert(schluessel: str, wert: Any) -> Any:
     return text if schluessel in FILTER_SCHLUESSEL else inhalt(text)
 
 
-def filterwerte(argumente: Any) -> dict[str, Any]:
+def filterwerte(argumente: Any, *, nur_anzahl: Iterable[str] = ()) -> dict[str, Any]:
     """Werkzeugargumente fürs Log: Filter und Kennungen mit Wert, Freitext nur als Länge, der
-    Bestätigungs-Schlüssel nie."""
+    Bestätigungs-Schlüssel nie.
+
+    ``nur_anzahl``: Schlüssel, deren Kennungen auch nicht ins Log gehören — nur ihre Anzahl
+    (Plan 2026-11-20, H-Review Befund 11: welche Dateien eine Person löscht, steht in der Zugakte
+    des Zugs). Die Regel steht hier und nicht in einer Hülle beim Aufrufer: der Wächter
+    ``tests/test_log_ohne_inhalt`` erkennt Helfer am Namen."""
     if not isinstance(argumente, dict):
         return {}
-    return {str(k): _wert(str(k), v) for k, v in argumente.items()}
+    werte = {str(k): _wert(str(k), v) for k, v in argumente.items()}
+    for schluessel in nur_anzahl:
+        if schluessel in werte:
+            roh = argumente.get(schluessel)
+            werte[schluessel] = (f"‹{len(roh)} Kennungen›" if isinstance(roh, list | tuple)
+                                 else "‹?›")
+    return werte
 
 
 def fehlerorte(fehler: ValidationError) -> str:

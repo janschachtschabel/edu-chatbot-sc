@@ -1,4 +1,4 @@
-"""Katalog der kuratierenden MCP-Werkzeuge (E2) — 19 Definitionen (Stand K2d-3).
+"""Katalog der kuratierenden MCP-Werkzeuge (E2) — 27 Definitionen (Stand Paket H).
 
 Eigenes Modul und nicht in ``tool_defs.py``, aus einem Grund, der über die
 Dateigröße hinausgeht: dieser Katalog hat einen **anderen Änderungsgrund** und
@@ -52,6 +52,7 @@ from boerdi.api.schemas import (
     FulltextsAttachArgs,
     MetadataSuggestArgs,
     NodeOnlyArgs,
+    OwnContentDeleteArgs,
     SuggestionDecideArgs,
     SuggestionsListArgs,
     TopicPageSetArgs,
@@ -625,6 +626,27 @@ CURATION_TOOL_DEFINITIONS = [
         },
         ["collectionId", "nodeId", "decision"],
     ),
+    # ── Paket H (Plan 2026-11-20, MCP ab 1.6.0) ────────────────────────────────────────────────
+    # Im Katalog, damit Bestaetigung, Plan, Argumentmodell und Cache-Sperre greifen. KEIN Zug der
+    # KI bekommt es angeboten (``write_confirm.NUR_IM_ABLAUF``): gerufen wird es nur von einem
+    # Ablauf-Schritt mit Freigabe, nur fuer Gliederungsdateien, die dessen eigener Upload angelegt
+    # hat (``services/ablauf/gliederung_loeschen``). Die Beschreibung liest das Studio.
+    _fn(
+        "wlo_delete_own_content",
+        "Loescht EIGENE Datensaetze aus dem persoenlichen Bereich in WLO — bis zu 10 mit EINER "
+        "Bestaetigung. Der Server prueft je Knoten unmittelbar vor dem Loeschen: ein Datensatz "
+        "(keine Sammlung, kein Ordner, keine Verknuepfung), von dieser Anmeldung angelegt, im "
+        "persoenlichen Bereich, nirgends verwendet, nicht oeffentlich. Was eine Bedingung "
+        "verletzt, bleibt und kommt mit seinem Grund zurueck — eine Antwort, kein Fehler. "
+        "Geloeschtes laesst sich nicht verlaesslich wiederherstellen. Nur in einem Ablauf mit "
+        "Freigabe: die KI ruft es nie selbst. Fortsetzen ueber den Knopf 'Plan fortsetzen'."
+        + _ZWEISTUFIG_PLAN,
+        {
+            "nodeIds": {"type": "array", "items": {"type": "string"},
+                        "description": "nodeIds der eigenen Datensaetze, 1 bis 10."},
+        },
+        ["nodeIds"],
+    ),
 ]
 
 
@@ -658,4 +680,6 @@ CURATION_ARG_MODELS: dict[str, type] = {
     "wlo_order_collection":           CollectionOrderArgs,
     "wlo_list_collection_proposals":  CollectionProposalsListArgs,
     "wlo_decide_collection_proposal": CollectionProposalDecideArgs,
+    # Paket H (MCP ab 1.6.0)
+    "wlo_delete_own_content":         OwnContentDeleteArgs,
 }

@@ -11,7 +11,7 @@ import pytest
 from pydantic import ValidationError
 
 from boerdi.domain.config_models.ablauf import AblaufArea
-from boerdi.services.ablauf.pruefung import pruefe
+from boerdi.services.ablauf.pruefung import MAX_SCHRITTE, pruefe
 
 
 def _ablauf(**mehr):
@@ -99,8 +99,14 @@ def test_das_studio_weist_einen_nicht_ausfuehrbaren_ablauf_beim_speichern_ab():
 
 def test_null_oder_zu_viele_schritte():
     assert any("Schritte" in b for b in pruefe(_ablauf(schritte=[])))
-    viele = [{"id": f"s{i}", "typ": "nachricht", "text": {"de": "x"}} for i in range(41)]
-    assert any("Schritte" in b for b in pruefe(_ablauf(schritte=viele)))
+    # Paket H (Plan 2026-11-20): die Grenze ist ``MAX_SCHRITTE`` (45) — genau so viele gehen noch
+    def viele(n):
+        return [{"id": f"s{i}", "typ": "nachricht", "text": {"de": "x"}} for i in range(n - 1)] + [
+            {"id": "e", "typ": "ende"}]
+
+    zu_viele = pruefe(_ablauf(schritte=viele(MAX_SCHRITTE + 1)))
+    assert zu_viele == [f"1 bis {MAX_SCHRITTE} Schritte erwartet, {MAX_SCHRITTE + 1} gefunden"]
+    assert not any("Schritte erwartet" in b for b in pruefe(_ablauf(schritte=viele(MAX_SCHRITTE))))
 
 
 # ── Review A1, Befund 3/8/9/12: was der Treiber anders ausführen würde, als es dasteht ──────────

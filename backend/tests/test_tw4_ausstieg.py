@@ -127,3 +127,40 @@ def test_zweites_review_8_ein_neuer_start_hebt_die_marke_auf(umgebung):  # noqa:
     zug.ausstieg_merken(state, "tb")
     asyncio.run(zug.starten(_S(), _req(action=zug.AKTION, action_params={"ablauf": "tb"}), state))
     assert zug.abgelehnt("sitzung", state) is None
+
+
+# ── Zweites F0/A-Review (Plan 2026-11-20), Befund 2: die getippte Bitte um die Führung ───────────
+
+def _mit_wendung(kennung: str, wendung: str, **mehr) -> AblaufArea:
+    return AblaufArea.model_validate({
+        "id": kennung, "titel": {"de": kennung}, "aktiv": True,
+        "ausloeser": [{"art": "text", "wendungen": [wendung]}, {"art": "knopf"}],
+        "schritte": [{"id": "ende", "typ": "ende", "text": {"de": "Fertig."}}], **mehr})
+
+
+def test_die_getippte_bitte_um_die_fuehrung_startet_sie_trotz_ausstieg(monkeypatch):
+    """Für die Wendung des Ablaufs, der die eingebaute Tour ersetzt, tritt die Tour zurück
+    (``graph/nodes/tour``) — ließe der Vorlauf ihn nach einem Ausstieg aus, startete drei Züge lang
+    weder Tour noch Ablauf. Die getippte Bitte ist ausdrücklich wie der Druck auf den Tour-Chip."""
+    fuehrung = _mit_wendung("fuehrung", "starte die tour", tour_chip=True)
+    tb = _mit_wendung("tb", "einen themenbaum erstellen")
+    monkeypatch.setattr(ausloeser, "katalog", lambda: [fuehrung, tb])
+    monkeypatch.setattr(ausloeser, "erfuellt", lambda _a: True)
+    assert zug.text_ausloeser("Bitte starte die Tour", ohne="fuehrung").id == "fuehrung"
+    # jeder andere Ablauf behält die Regel — auch wenn es einen Tour-Ersatz gibt
+    assert zug.text_ausloeser("Ich möchte einen Themenbaum erstellen", ohne="tb") is None
+
+
+def test_ohne_tour_chip_gilt_der_ausstieg_auch_fuer_dieselbe_wendung(monkeypatch):
+    """Die Ausnahme hängt am Merkmal (``ausloeser.ersetzt_tour``), nicht an der Wendung: ersetzt der
+    Ablauf die Tour nicht (kein ``tour_chip``, oder nicht startbar), nimmt die eingebaute Tour die
+    Phrase — und der Ausstieg sperrt ihn wie jeden anderen."""
+    ohne_chip = _mit_wendung("fuehrung", "starte die tour")
+    monkeypatch.setattr(ausloeser, "katalog", lambda: [ohne_chip])
+    monkeypatch.setattr(ausloeser, "erfuellt", lambda _a: True)
+    assert zug.text_ausloeser("Bitte starte die Tour", ohne="fuehrung") is None
+    nur_text = AblaufArea.model_validate({
+        **ohne_chip.model_dump(mode="json", exclude_none=True), "tour_chip": True,
+        "ausloeser": [{"art": "text", "wendungen": ["starte die tour"]}]})   # ohne Knopf: nein
+    monkeypatch.setattr(ausloeser, "katalog", lambda: [nur_text])
+    assert zug.text_ausloeser("Bitte starte die Tour", ohne="fuehrung") is None

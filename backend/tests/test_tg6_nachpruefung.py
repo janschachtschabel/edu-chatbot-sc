@@ -136,7 +136,9 @@ def test_m1_simulation_wartet_an_einer_knopf_frage():
     fall = _fall(ab="ordner_weiter",
                  eingaben=[{"bei": "ordner_weiter", "text": "Passt so"},
                            {"bei": "ordner_weiter", "option": "lassen"}],
-                 erwartet={"weg": ["ordner_weiter", "ende"], "status": "fertig"})
+                 # Paket H: „So lassen“ führt über ``gliederung_wlo`` (ohne Datei: keine Frage)
+                 erwartet={"weg": ["ordner_weiter", "gliederung_wlo", "ende"],
+                           "status": "fertig"})
     ergebnis = asyncio.run(simulation.testen(ablauf, fall))
     assert ergebnis.ok, ergebnis.abweichungen
 

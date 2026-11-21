@@ -40,6 +40,7 @@ from typing import Any
 from boerdi.domain.host_capabilities import KURATIEREND, LESEND, erlaubt
 from boerdi.domain.inline_documents import dokument_werkzeug
 from boerdi.domain.result_delivery import ergebnis_werkzeug
+from boerdi.domain.write_confirm import NUR_IM_ABLAUF
 from boerdi.services import dokument_lesen
 from boerdi.services.agent_knowledge import WISSEN_SUCHEN, wissen_werkzeug
 from boerdi.services.agent_tools import build_agent_tools, verborgene_werkzeuge
@@ -69,6 +70,9 @@ def _policy_sperren(cfg: dict[str, Any]) -> dict[str, list[str]]:
 
 def _sperren(name: str, art: str, policy: dict[str, list[str]],
              verborgen: frozenset[str]) -> list[dict]:
+    if name in NUR_IM_ABLAUF:
+        # Paket H: nie im Angebot der KI — nur ein Ablauf-Schritt mit Freigabe ruft es
+        return [{"code": "workflow_only"}]
     if name in verborgen:
         # Paket 7 (S5): im Studio je MCP-Server abgeschaltet — von Haus aus
         # ``search_skill``. Dort ist es auch wieder einzuschalten.

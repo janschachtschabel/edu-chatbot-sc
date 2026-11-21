@@ -17,6 +17,14 @@ Ein Nein verwirft die Abnahme wie im Chat (``discard_stale_approval``); der Lauf
 jeder Antwort steht „Vorschau erneut zeigen“ (:func:`weiter_knopf`). Ein Modell sieht den Schlüssel
 nie.
 
+H-Review (Plan 2026-11-20), für Schritte mit einem Werkzeug, das nur ein Ablauf ruft
+(``write_confirm.NUR_IM_ABLAUF``, das unumkehrbare ``wlo_delete_own_content``):
+- :func:`vorlegbar`: ob überhaupt vorgelegt werden dürfte — ohne Aufruf, für die Frage davor;
+- der Ausweg „In WLO behalten“ (:data:`AKTION_BEHALTEN`, :func:`behalten`): in der Box, unter
+  jeder Antwort am wartenden Schritt und nach einem Nein — der Lauf nimmt ``bei_fehler`` (zum
+  Ende), geschrieben wird nichts. Die Box lädt dort nicht zu Änderungen ein, die es nicht gibt;
+- scheitert ein angelaufener Plan, sagt der Lauf je Datei, was feststeht (:func:`nach_plan`).
+
 Review S2/S3:
 - Vorgelegt wird nur, was auch eingelöst werden dürfte (``write_approval.nicht_einloesbar``:
   Schreibrecht, im Studio verborgen, lesende Einbettung) — sonst hinge der Lauf (Befund 2).
@@ -40,10 +48,12 @@ from typing import Any, Final
 
 from boerdi.api.schemas import ChatRequest, ChatResponse
 from boerdi.api.schemas_ui import UiInfo
+from boerdi.domain import abnahme_chip
 from boerdi.domain.inline_documents import als_inhaltsrahmen
 from boerdi.domain.write_anzeige import merke_vorschau, preview_for_display
 from boerdi.domain.write_confirm import (
     MAX_REMEMBERED_ARGS_BYTES,
+    NUR_IM_ABLAUF,
     TOKEN_TTL_SECONDS,
     extract_confirm_token,
     is_expired,
@@ -52,7 +62,7 @@ from boerdi.domain.write_confirm import (
 )
 from boerdi.i18n import bot_text, resolve_locale
 from boerdi.services import arbeitsstand, plan_fortsetzen, vorgaenge
-from boerdi.services.ablauf import freigabe_ergebnis, treiber
+from boerdi.services.ablauf import freigabe_ergebnis, gliederung_loeschen, treiber
 from boerdi.services.ablauf import zug_basis as basis
 from boerdi.services.ablauf.ausloeser import laden
 from boerdi.services.db_sessions import (
@@ -70,14 +80,21 @@ logger = logging.getLogger(__name__)
 #: „Vorschau erneut zeigen“ und „Ablauf abbrechen“ am wartenden Freigabe-Schritt (FS-6).
 AKTION_ERNEUT: Final = "ablauf_freigabe_erneut"
 AKTION_ABBRECHEN: Final = "ablauf_freigabe_abbrechen"
+#: H-Review (Befund 6): „In WLO behalten“ am wartenden Schritt eines Werkzeugs, das nur ein
+#: Ablauf ruft — die Absage als Knopf; der Lauf nimmt ``bei_fehler``.
+AKTION_BEHALTEN: Final = "ablauf_freigabe_behalten"
 #: In der offenen Abnahme: zu welchem Lauf sie gehört (``{ablauf, schritt, id}``).
 MARKE: Final = "ablauf"
 #: Vom Vorlauf gesetzt (``write_approval``): der strukturierte Teil einer eingelösten Antwort.
 ERGEBNIS: Final = "_eingeloest_ergebnis"
 _PENDING: Final = "_pending_write"
 #: Gründe von ``redeem_write_approval``, nach denen die Abnahme (neu) bereitliegt.
+#: ``chip_verarbeitet`` (Abschluss-Review S1, B-6): derselbe Klick kam noch einmal an, während
+#: die nächste Vorlage des Laufs schon offen ist — sie liegt bereit wie nach ``chip_veraltet``;
+#: ohne den Eintrag stand unter ihr neben ihrem Chip auch „Vorschau erneut zeigen“.
 _LIEGT_BEREIT: Final = frozenset({"busy", "anmeldung_unklar", "zustimmung_unklar",
-                                  "confirm_renewed"})
+                                  "confirm_renewed", "chip_veraltet", "chip_verarbeitet",
+                                  "nur_knopf"})
 #: Arten eines Fehlers beim Vorlegen, nach denen der Lauf wartet (nichts geschrieben, später neu).
 _VORUEBERGEHEND: Final = frozenset({"busy", "transport", "timeout", "auth"})
 
@@ -95,6 +112,19 @@ def vorleger(req: ChatRequest) -> Any:
         return await _vorlegen(name, args, req, lang)
 
     return vorlegen
+
+
+def vorlegbar(req: ChatRequest) -> Any:
+    """Die Naht ``Umgebung.vorlegbar`` (H-Review, Befund 1): dürfte ``name`` in diesem Zug
+    vorgelegt werden? Dieselbe Prüfung wie in :func:`_vorlegen` (``write_approval.
+    nicht_einloesbar``: Schreibrecht, im Studio ausgeschaltet, lesende Einbettung) — ohne Aufruf.
+    Ein Dienst fragt damit nur, wenn der Schritt dahinter auch vorlegen kann."""
+    def frage(name: str) -> bool:
+        from boerdi.services.write_approval import nicht_einloesbar
+
+        return not nicht_einloesbar(name, req)
+
+    return frage
 
 
 async def _vorlegen(name: str, args: dict[str, Any], req: ChatRequest, lang: str
@@ -122,7 +152,10 @@ async def _vorlegen(name: str, args: dict[str, Any], req: ChatRequest, lang: str
     schluessel = nimm_bestaetigung(name, args)
     if schluessel is None:
         schluessel = extract_confirm_token(antwort.text)
-    return treiber.Vorlage(text=redact_confirm_token(antwort.text), schluessel=schluessel or None)
+    # Paket H: ohne Schlüssel (nichts zu ändern) reist der strukturierte Teil mit — der Treiber
+    # nimmt ihn nur für ``wlo_delete_own_content`` (je Knoten der Grund, warum er bleibt)
+    return treiber.Vorlage(text=redact_confirm_token(antwort.text), schluessel=schluessel or None,
+                           ergebnis=None if schluessel else antwort.strukturiert)
 
 
 def merken(entities: dict[str, Any], freigabe: dict[str, Any], ablauf_id: str, lang: str) -> Any:
@@ -136,12 +169,18 @@ def merken(entities: dict[str, Any], freigabe: dict[str, Any], ablauf_id: str, l
     pending[MARKE] = {"ablauf": ablauf_id, "schritt": str(freigabe.get("schritt") or ""),
                       "id": str(freigabe.get("id") or "")}
     entities[_PENDING] = pending
+    # H-Review (Befund 6): an einem Werkzeug nur im Ablauf lässt sich nichts ändern — die Box
+    # nennt die zwei Knöpfe statt „sag mir, was anders sein soll“
+    frage = (bot_text(lang, "inline.writePreview.askNurKnopf",
+                      ja=bot_text(lang, "action.write.confirmChip"),
+                      behalten=bot_text(lang, "action.ablauf.gliederung.behaltenKnopf"))
+             if freigabe["werkzeug"] in NUR_IM_ABLAUF
+             else bot_text(lang, "inline.writePreview.ask"))
     box = InlineDocument(
         kind="schreib_vorschau",
         title=bot_text(lang, "inline.title.writePreview"),
         content=preview_for_display(text) + "\n\n" + bot_text(
-            lang, "inline.writePreview.frist", minuten=TOKEN_TTL_SECONDS // 60) + " "
-        + bot_text(lang, "inline.writePreview.ask"),
+            lang, "inline.writePreview.frist", minuten=TOKEN_TTL_SECONDS // 60) + " " + frage,
     )
     return als_inhaltsrahmen(box)
 
@@ -153,13 +192,36 @@ def _knopf(lang: str, schluessel: str, aktion: str, ablauf_id: str) -> str:
     return f"__action__|{label}|{aktion}|" + json.dumps({"ablauf": ablauf_id}, ensure_ascii=False)
 
 
-def knoepfe(ablauf_id: str, lang: str, *, vorgelegt: bool) -> list[str]:
+def _behalten(lang: str, ablauf_id: str, freigabe_id: Any) -> str:
+    """„In WLO behalten“ — mit der Kennung der Vorlage, zu der der Knopf gezeigt wird
+    (``lauf.freigabe_id``; Abschluss-Review H, A-2). Bis dahin trug er nur den Ablauf: ein Knopf
+    einer früheren Vorlage — oder eines früheren Laufs desselben Ablaufs — beendete den Schritt,
+    an dem der Lauf jetzt wartet. :func:`behalten` vergleicht die Kennung."""
+    label = bot_text(lang, "action.ablauf.gliederung.behaltenKnopf").replace("|", "/")
+    params = {"ablauf": ablauf_id, **({"id": str(freigabe_id)} if freigabe_id else {})}
+    return f"__action__|{label}|{AKTION_BEHALTEN}|" + json.dumps(params, ensure_ascii=False)
+
+
+def knoepfe(ablauf_id: str, lang: str, *, vorgelegt: bool, abnahme: Any = None,
+            werkzeug: Any = None, freigabe_id: Any = None) -> list[str]:
     """Mit Vorschau: der Bestätigungs-Chip und „Ablauf abbrechen“; ohne: „Vorschau erneut
-    zeigen“ und „Ablauf abbrechen“."""
-    erst = (bot_text(lang, "action.write.confirmChip") if vorgelegt
-            else _knopf(lang, "action.ablauf.freigabeErneutKnopf", AKTION_ERNEUT, ablauf_id))
-    return [erst, _knopf(lang, "action.ablauf.freigabeAbbrechenKnopf", AKTION_ABBRECHEN,
-                         ablauf_id)]
+    zeigen“ und „Ablauf abbrechen“.
+
+    S1 (Plan 2026-11-20): der Bestätigungs-Chip trägt die Kennung der eben gemerkten ``abnahme``
+    (:func:`merken`) — eine Direkt-Aktion, nie gewöhnlicher Text. Ohne sie gibt es ihn nicht.
+
+    H-Review (Befund 6): am Schritt eines Werkzeugs nur im Ablauf (``werkzeug``) steht dazwischen
+    „In WLO behalten“ — sonst führten nach einem Nein nur „erneut zeigen“ und der Abbruch
+    weiter. Er trägt die Kennung der Vorlage (``freigabe_id``; ohne Angabe die Marke der
+    ``abnahme``)."""
+    chip = (abnahme_chip.knopf(bot_text(lang, "action.write.confirmChip"), abnahme)
+            if vorgelegt else None)
+    erst = chip or _knopf(lang, "action.ablauf.freigabeErneutKnopf", AKTION_ERNEUT, ablauf_id)
+    marke = abnahme.get(MARKE) if isinstance(abnahme, dict) else None
+    kennung = freigabe_id or (marke.get("id") if isinstance(marke, dict) else None)
+    behalten = [_behalten(lang, ablauf_id, kennung)] if werkzeug in NUR_IM_ABLAUF else []
+    return [erst, *behalten, _knopf(lang, "action.ablauf.freigabeAbbrechenKnopf",
+                                    AKTION_ABBRECHEN, ablauf_id)]
 
 
 def _wartend(session_id: str, session_state: dict[str, Any]) -> Any:
@@ -195,6 +257,24 @@ def weiter_knopf(session_id: str, session_state: dict[str, Any], lang: str) -> s
     if _plan_offen(entities, marke={"ablauf": ablauf.id}):
         return plan_fortsetzen.knopf(lang)                  # S4: der Plan des Laufs läuft
     return _knopf(lang, "action.ablauf.freigabeErneutKnopf", AKTION_ERNEUT, ablauf.id)
+
+
+def behalten_knopf(session_id: str, session_state: dict[str, Any], lang: str) -> str | None:
+    """H-Review (Befund 6): „In WLO behalten“ neben „Vorschau erneut zeigen“ unter einer
+    gewöhnlichen Antwort — nur, wo :func:`weiter_knopf` jenen Knopf zeigt und der Lauf am Schritt
+    eines Werkzeugs nur im Ablauf wartet (nach einem Nein, nach der Frist)."""
+    ablauf = _wartend(session_id, session_state)
+    if ablauf is None:
+        return None
+    entities = session_state.get("entities") or {}
+    vw = arbeitsstand.verweis(entities, arbeitsstand.aufrufer_fuer(session_id)) or {}
+    schritt = next((s for s in ablauf.schritte if s.id == (vw.get("lauf") or {}).get("schritt")),
+                   None)
+    erneut = weiter_knopf(session_id, session_state, lang)
+    if (schritt is None or schritt.werkzeug not in NUR_IM_ABLAUF or erneut is None
+            or erneut.split("|")[2:3] != [AKTION_ERNEUT]):
+        return None
+    return _behalten(lang, ablauf.id, (vw.get("lauf") or {}).get("freigabe_id"))
 
 
 async def _lauf_wartet_noch(session: Any, req: ChatRequest, entities: dict[str, Any],
@@ -246,7 +326,8 @@ async def vor_einloesen(session: Any, req: ChatRequest, session_state: dict
     text = bot_text(lang, schluessel)
     # Review AS-Ua, Kleinigkeit 12: ein fester Hinweis wie alle des Ablaufs (``nur_text``)
     await save_message(session, req.session_id, "assistant", text, debug={FESTER_TEXT_KEY: True})
-    knopf = (knoepfe(str(marke.get("ablauf") or ""), lang, vorgelegt=False)
+    knopf = (knoepfe(str(marke.get("ablauf") or ""), lang, vorgelegt=False,
+                     werkzeug=offen.get("tool"), freigabe_id=marke.get("id"))
              if schluessel == "action.ablauf.freigabeAbgelaufen" else [])
     return ChatResponse(session_id=req.session_id, content=text, quick_replies=knopf,
                         ui=UiInfo(fester_text=True))
@@ -310,9 +391,12 @@ async def erneut(session: Any, req: ChatRequest, session_state: dict, *,
         return geladen
     v, lauf, ablauf, aufrufer = geladen
     schritt = next((s for s in ablauf.schritte if s.id == lauf.get("schritt")), None)
-    # Review N4 (8): ein Auftrag legt nur mit persönlicher Anmeldung vor (nie das Gastkonto)
-    if not schreiben_erlaubt() or (schritt is not None and schritt.typ == "auftrag"
-                                   and not mcp_auth.has_personal_auth()):
+    # Review N4 (8): ein Auftrag legt nur mit persönlicher Anmeldung vor (nie das Gastkonto).
+    # H-Review (Befund 1): ebenso ein Werkzeug nur im Ablauf — ohne diese Zeile rechnete der
+    # Schritt, legte nichts vor und nähme ``bei_fehler``: der Lauf wäre zu Ende statt zu warten
+    persoenlich = schritt is not None and (schritt.typ == "auftrag"
+                                           or schritt.werkzeug in NUR_IM_ABLAUF)
+    if not schreiben_erlaubt() or (persoenlich and not mcp_auth.has_personal_auth()):
         return await basis.nur_text(session, req, "action.ablauf.freigabeOhneAnmeldung", entities)
     if _plan_offen(entities, marke={"ablauf": ablauf.id, "id": lauf.get("freigabe_id")}):
         # Review S4, Befund 1: der Plan des Laufs läuft noch — eine neue Vorschau ließe ihn ein
@@ -351,6 +435,49 @@ async def abbrechen(session: Any, req: ChatRequest, session_state: dict) -> Chat
         entities.pop(plan_fortsetzen.KEY, None)
     return await basis.nur_text(session, req, "action.ablauf.freigabeAbgebrochenPlan"
                                 if angelaufen else "action.ablauf.freigabeAbgebrochen", entities)
+
+
+async def behalten(session: Any, req: ChatRequest, session_state: dict, *,
+                   blocked_tools: Iterable[str] = ()) -> ChatResponse:
+    """H-Review (Befund 6): „In WLO behalten“ am wartenden Schritt eines Werkzeugs nur im Ablauf
+    — die Absage als Knopf. Gerufen wird nichts; die offene Abnahme hat schon der Vorlauf
+    verworfen (eine Direktaktion ist kein Ja). Der Lauf geht weiter wie nach einer Ablehnung
+    (``bei_fehler``, im Werks-Ablauf das Ende), davor ein fester Satz. Läuft ein Plan noch, erst
+    den zu Ende führen (wie :func:`erneut`); ist einer angelaufen und weg, sagt der Satz, dass
+    schon Gelöschtes gelöscht bleibt."""
+    entities = session_state.setdefault("entities", {})
+    geladen = await _laden(session, req, entities, (req.action_params or {}).get("ablauf"))
+    if isinstance(geladen, ChatResponse):
+        return geladen
+    v, lauf, ablauf, aufrufer = geladen
+    schritt = next((s for s in ablauf.schritte if s.id == lauf.get("schritt")), None)
+    if schritt is None or schritt.werkzeug not in NUR_IM_ABLAUF:
+        # ein nachgebauter Knopf überspringt keinen anderen Freigabe-Schritt
+        return await basis.nur_text(session, req, "action.ablauf.unbekannt", entities)
+    if ((req.action_params or {}).get("id") or None) != (lauf.get("freigabe_id") or None):
+        # Abschluss-Review H (A-2): der Knopf einer früheren Vorlage (neu vorgelegt, der Lauf neu
+        # gestartet) gilt dieser nicht. Ohne Kennung gilt er nur, solange der Lauf ohne Vorlage
+        # wartet — so trägt ihn auch der Knopf, der dann gezeigt wird (:func:`_behalten`).
+        return await basis.nur_text(session, req, "action.ablauf.wahlVeraltet", entities)
+    lang = resolve_locale(req.environment.locale)
+    if _plan_offen(entities, marke={"ablauf": ablauf.id, "id": lauf.get("freigabe_id")}):
+        text = bot_text(lang, "write.planStillOpen")
+        await save_message(session, req.session_id, "assistant", text,
+                           debug={FESTER_TEXT_KEY: True})
+        return ChatResponse(session_id=req.session_id, content=text,
+                            quick_replies=[plan_fortsetzen.knopf(lang)],
+                            ui=UiInfo(fester_text=True))
+    satz = bot_text(lang, "action.ablauf.gliederung.behaltenGewaehltPlan"
+                    if lauf.get("plan_angelaufen")
+                    else "action.ablauf.gliederung.behaltenGewaehlt")
+    entities.pop(_PENDING, None)
+    aus = await basis.rechne(session, ablauf, treiber.weiter_freigabe(
+        ablauf, dict(lauf), None, basis.umgebung(session, req, entities, blocked_tools)))
+    if aus is None:
+        return await basis.nur_text(session, req, "action.ablauf.fehler", entities)
+    aus.texte.insert(0, satz)
+    antwort = await _festhalten(session, req, session_state, v, aus, ablauf, aufrufer)
+    return antwort or await basis.nur_text(session, req, "action.ablauf.konflikt", entities)
 
 
 # ── Nach dem Einlösen ─────────────────────────────────────────────────────────────────────────
@@ -418,9 +545,17 @@ async def nach_einloesen(session: Any, req: ChatRequest, session_state: dict, vo
         neu[MARKE] = marke                      # neu vorgelegt: die Marke reist mit
         await update_session(session, req.session_id, entities=entities)
     grund = (einloesung.debug.entities or {}).get("reason") if einloesung.debug else None
-    if grund in _LIEGT_BEREIT:
-        return einloesung
     lang = resolve_locale(req.environment.locale)
+    if grund in _LIEGT_BEREIT and isinstance(neu, dict):
+        if vorher.get("tool") in NUR_IM_ABLAUF:
+            # H-Review (Befund 6): neben dem Knopf der Abnahme auch hier „In WLO behalten“
+            return einloesung.model_copy(update={"quick_replies": knoepfe(
+                str(marke.get("ablauf") or ""), lang, vorgelegt=True, abnahme=neu,
+                werkzeug=vorher.get("tool"), freigabe_id=marke.get("id"))})
+        return einloesung
+    # Abschluss-Review S1 (B-6): fiel die Abnahme dabei weg (ohne ganze gemerkte Vorschau), liegt
+    # nichts bereit — der Lauf wartet, darunter stehen wie nach jedem Verbrauch ohne Schreiben
+    # „Vorschau erneut zeigen“ und „Ablauf abbrechen“
     plan_offen = ((grund == "eingeloest" and bool((einloesung.debug.entities or {}).get(
         "plan_offen"))) or grund == "plan_unklar") and _plan_offen(
         entities, tool=str(vorher.get("tool") or ""))
@@ -439,7 +574,8 @@ async def nach_einloesen(session: Any, req: ChatRequest, session_state: dict, vo
         # (Review S4, Befund 5: „Plan fortsetzen“ bei ``plan_offen``/``too_many_plans``).
         return einloesung.model_copy(update={"quick_replies": _mit(
             einloesung.quick_replies, knoepfe(str(marke.get("ablauf") or ""), lang,
-                                             vorgelegt=False))})
+                                             vorgelegt=False, werkzeug=vorher.get("tool"),
+                                             freigabe_id=marke.get("id")))})
     geladen = await _laden(session, req, entities, marke.get("ablauf"), stumm=True)
     if geladen == "abgebrochen":
         return await _satz(session, req, einloesung, bot_text(lang, "action.ablauf.unbekannt"))
@@ -455,8 +591,12 @@ async def nach_einloesen(session: Any, req: ChatRequest, session_state: dict, vo
         # der Lauf merkt, dass er angelaufen ist; „Plan fortsetzen“ führt ihn zu Ende, dann geht
         # der Lauf weiter (:func:`nach_plan`)
         entities[plan_fortsetzen.KEY][MARKE] = marke
-        await _lauf_merken(session, req, entities, v, {**lauf, "plan_angelaufen": True},
-                           aufrufer)
+        angelaufen = {**lauf, "plan_angelaufen": True}
+        if vorher.get("tool") == gliederung_loeschen.WERKZEUG and isinstance(ergebnis, dict):
+            # H-Review: was dieser Abschnitt je Datei meldet — scheitert die Fortsetzung, sagt
+            # der Bericht, was feststeht (:func:`nach_plan`)
+            angelaufen[gliederung_loeschen.PLAN_STAND] = _ohne_schluessel(ergebnis).get("items")
+        await _lauf_merken(session, req, entities, v, angelaufen, aufrufer)
         return einloesung
     if grund == "eingeloest" and _nur_vorbereitet(einloesung):
         # Gesamt-Review, Befund 2 (E3): der Server beschreibt die Änderung nur, die Seite führt
@@ -560,8 +700,11 @@ async def nach_plan(session: Any, req: ChatRequest, session_state: dict, vorher:
     if fertig is None and aus_grund != "fehler":
         if _plan_offen(entities, marke=marke):
             return antwort
+        # Bestätigungs-Review (Befund 1): mit der Kennung der Vorlage wie an jeder anderen Stelle
+        # — ohne sie wies :func:`behalten` den eben gezeigten Knopf „In WLO behalten“ ab
         return antwort.model_copy(update={"quick_replies": _mit(antwort.quick_replies, knoepfe(
-            str(marke.get("ablauf") or ""), lang, vorgelegt=False))})
+            str(marke.get("ablauf") or ""), lang, vorgelegt=False, werkzeug=vorher.get("tool"),
+            freigabe_id=marke.get("id")))})
     geladen = await _laden(session, req, entities, marke.get("ablauf"), stumm=True)
     if geladen == "abgebrochen":
         return await _satz(session, req, antwort, bot_text(lang, "action.ablauf.unbekannt"))
@@ -576,6 +719,11 @@ async def nach_plan(session: Any, req: ChatRequest, session_state: dict, vorher:
             "complete": True}
         if _alle_gescheitert(ergebnis):
             ergebnis = None
+    elif vorher.get("tool") == gliederung_loeschen.WERKZEUG:
+        # H-Review (Befund 1): ein Plan, der schon gelöscht haben kann, endet nicht still über
+        # ``bei_fehler`` — der Lauf geht mit dem weiter, was feststeht, und der Bericht nennt
+        # jede andere Datei „nicht bestätigt“
+        ergebnis = gliederung_loeschen.nach_abbruch(lauf.get(gliederung_loeschen.PLAN_STAND))
     aus = await basis.rechne(session, ablauf, treiber.weiter_freigabe(
         ablauf, dict(lauf), ergebnis, basis.umgebung(session, req, entities, blocked_tools)))
     if aus is None:

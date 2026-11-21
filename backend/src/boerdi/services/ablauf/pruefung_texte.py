@@ -327,6 +327,42 @@ _T: Final[dict[str, dict[str, str]]] = {
                                  "startet nur den Ablauf mit der kleinsten Kennung",
                            "en": "tour_chip is also set on: {andere} — the welcome tour chip only "
                                  "starts the workflow with the smallest id"},
+    # F0/A-Review (NIT 12): „ersetzt“ gilt dem Chip — getippt nur über eigene Wendungen (Befund 5)
+    "tour_chip_ersetzt": {"de": "Dieser Ablauf ersetzt die eingebaute Web-Tour am Tour-Chip der "
+                                 "Begrüßung: der Chip startet ihn, auch wenn die Tour unter „Tour "
+                                 "& Lotse“ eingeschaltet ist. Getippte Bitten starten ihn nur über "
+                                 "seine eigenen Wendungen (Auslöser text). Eine schon laufende "
+                                 "Tour läuft zu Ende; wo seine Voraussetzungen fehlen (etwa die "
+                                 "Anmeldung), gilt weiter die eingebaute Tour, sofern sie "
+                                 "eingeschaltet ist.",
+                           "en": "This workflow replaces the built-in site tour at the welcome "
+                                 "tour chip: the chip starts it, even while the tour is switched "
+                                 "on under “Tour & guide”. Typed requests start it only through "
+                                 "its own phrases (text trigger). A tour already running "
+                                 "finishes; where its prerequisites are not met (e.g. sign-in), "
+                                 "the built-in tour still applies, provided it is switched on."},
+    "tour_chip_inaktiv": {"de": "tour_chip ist gesetzt, der Ablauf aber nicht aktiv: es gilt die "
+                                 "eingebaute Web-Tour (Tour & Lotse), bis er eingeschaltet wird.",
+                           "en": "tour_chip is set, but the workflow is not active: the built-in "
+                                 "site tour (Tour & guide) applies until it is switched on."},
+    "tour_chip_inaktiv_ohne_tour": {
+        "de": "tour_chip ist gesetzt, der Ablauf aber nicht aktiv, und die eingebaute Web-Tour "
+              "(Tour & Lotse) ist ausgeschaltet: keine Führung aktiv — Tour-Chip und getippte "
+              "Bitten beantwortet der normale Chat, bis der Ablauf oder die Tour eingeschaltet "
+              "wird.",
+        "en": "tour_chip is set, but the workflow is not active and the built-in site tour (Tour "
+              "& guide) is switched off: no tour is active — the normal chat answers the tour "
+              "chip and typed requests until the workflow or the tour is switched on."},
+    "tour_chip_ohne_wendung": {"de": "tour_chip ohne Text-Auslöser: getippte Bitten („starte die "
+                                      "Tour“) starten diesen Ablauf nicht — sie gehen weiter an "
+                                      "die eingebaute Tour, solange sie eingeschaltet ist, sonst "
+                                      "an den normalen Chat. Für getippte Bitten einen Auslöser "
+                                      "text mit Wendungen ergänzen.",
+                                "en": "tour_chip without a text trigger: typed requests (“start "
+                                      "the tour”) do not start this workflow — they still go to "
+                                      "the built-in tour while it is switched on, otherwise to "
+                                      "the normal chat. Add a text trigger with phrases for typed "
+                                      "requests."},
     "tour_chip_knopf": {"de": "tour_chip braucht einen Auslöser knopf, agent oder seite (der "
                                "Tour-Chip startet wie ein Knopf)",
                         "en": "tour_chip needs a knopf, agent or seite trigger (the tour chip "
@@ -470,6 +506,19 @@ _T: Final[dict[str, dict[str, str]]] = {
                                   "der Lauf wartete für immer",
                             "en": "Step {s}: the target (url) matches no arrival pattern — the run "
                                   "would wait forever"},
+    # F0/A-Review (Plan 2026-11-20), Befunde 8 und 9 — ``seiten_hosts.warnungen``
+    "seiten_hosts": {"de": "Seiten führen zu: {liste}", "en": "Pages lead to: {liste}"},
+    "seiten_host_eins": {"de": "{h} (1 Schritt)", "en": "{h} (1 step)"},
+    "seiten_host_mehr": {"de": "{h} ({n} Schritte)", "en": "{h} ({n} steps)"},
+    "seite_host_fremd": {"de": "Der Host {h} (an: {s}) gehört nicht zu den Domains, die das "
+                               "Widget von sich aus kennt, und steht nicht unter „Vertraute "
+                               "Domains“ (Tour & Lotse) — der Chip kann vom Widget blockiert "
+                               "werden, wenn die Einbettung den Host nicht freigibt (Attribut "
+                               "trusted-domains).",
+                         "en": "The host {h} (at: {s}) is neither one of the domains the widget "
+                               "knows by itself nor listed under “Trusted domains” (Tour & guide) "
+                               "— the chip may be blocked by the widget unless the embedding "
+                               "allows the host (attribute trusted-domains)."},
     "muster_leer": {"de": "leer", "en": "empty"},
     "muster_lang": {"de": "länger als 200 Zeichen", "en": "longer than 200 characters"},
     "muster_form": {"de": "beginnt nicht mit / oder enthält Zeichen außer Pfad und *",

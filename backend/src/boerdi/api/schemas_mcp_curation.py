@@ -20,7 +20,7 @@ heißt **klemmen**, nicht ablehnen.
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, field_serializer, field_validator
 
@@ -267,6 +267,16 @@ class CollectionsDeleteArgs(BaseModel):
     löscht nur leere."""
 
     nodeIds: list[str]
+    continuationToken: str = Field(default="", max_length=200)
+
+
+class OwnContentDeleteArgs(BaseModel):
+    """``wlo_delete_own_content`` (Paket H, MCP ab 1.6.0): 1–10 eigene Datensätze im persönlichen
+    Bereich löschen, als Plan. Was nicht eigen, benutzt oder öffentlich ist, lässt der Server
+    stehen (Antwort je Knoten). Nur aus einem Ablauf (``write_confirm.NUR_IM_ABLAUF``)."""
+
+    nodeIds: list[Annotated[str, Field(min_length=1, max_length=200)]] = Field(
+        min_length=1, max_length=10)
     continuationToken: str = Field(default="", max_length=200)
 
 

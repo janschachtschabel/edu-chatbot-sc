@@ -22,6 +22,7 @@ from boerdi.services import write_approval as wa_mod
 from boerdi.services.mcp import client, wiederholung
 from boerdi.services.mcp.client import McpAntwort
 from boerdi.services.write_approval import redeem_write_approval
+from tests._chip import bestaetigungs_chip
 from tests.test_mcp_client import (  # noqa: F401 — Fixture
     _text_part,
     _wire_tool_url,
@@ -132,7 +133,7 @@ async def test_ausgelastet_beim_einloesen_laesst_die_abnahme_liegen(_rand, monke
     gemerkt = dict(zustand["entities"]["_pending_write"])
     antwort = await redeem_write_approval(_SESSION, _req(), zustand)
     assert antwort.content == bot_text("de", "write.busy")
-    assert antwort.quick_replies == [bot_text("de", "action.write.confirmChip")]
+    assert antwort.quick_replies == [bestaetigungs_chip(gemerkt)]     # S1: mit ihrer Kennung
     assert zustand["entities"]["_pending_write"] == gemerkt
 
 

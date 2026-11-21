@@ -16,7 +16,7 @@ import pytest
 
 from boerdi.domain.write_confirm import CONFIRMABLE_TOOLS, CURATION_TOOLS, remember_pending
 from boerdi.i18n.bot_text import bot_text
-from boerdi.services import plan_fortsetzen
+from boerdi.services import plan_fortsetzen, zustimmung_pruefen
 from boerdi.services import write_approval as wa_mod
 from boerdi.services.mcp.client import McpAntwort
 from boerdi.services.mcp.tool_args import validate_tool_args
@@ -307,10 +307,15 @@ def test_die_werkzeug_schleife_loest_keinen_plan_ein(monkeypatch, tool, angaben,
     from tests.test_tool_loop import _OutcomeFake, _resp_text, _resp_tools, _run_loop
 
     mcp = _OutcomeFake()
-    zustand = {"turn_count": 3, "entities": {"_pending_write": remember_pending(
-        tool, angaben, "Schluessel-0123456789abcd", now=time.time(), caller="")}}
+    # Bestätigungs-Review (Befund 4): die Schleife liest das gespeicherte Ja-Urteil des Zugs
+    # (``setup`` → ``zustimmung_pruefen.MERKER``), nicht mehr die Nachricht der Person
+    zustand = {"turn_count": 3, zustimmung_pruefen.MERKER: True,
+               "entities": {"_pending_write": remember_pending(
+                   tool, angaben, "Schluessel-0123456789abcd", now=time.time(), caller="")}}
     _run_loop(monkeypatch, [_resp_tools([("c1", tool, json.dumps(angaben))]), _resp_text("ok")],
-              outcome=mcp, session_state=zustand, message="Ja, so ausführen")
+              outcome=mcp, session_state=zustand, message="Ja, so ausführen",
+              messages=[{"role": "system", "content": "sys"},
+                        {"role": "user", "content": "Ja, so ausführen"}])
     [(name, args)] = mcp.calls
     assert name == tool and ("confirmToken" in args) is eingesetzt
 

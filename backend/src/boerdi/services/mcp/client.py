@@ -59,6 +59,7 @@ from boerdi.services.mcp import (
     angebot,
     anmeldung,
     auth,
+    eigene_loeschung,
     fremdwerkzeuge,
     suche_mehrfach,
     transport,
@@ -201,6 +202,12 @@ def _args_for_log(arguments: Any) -> Any:
     for key, value in arguments.items():
         zeile[key] = "‹geschwärzt›" if key in SCHLUESSEL_FELDER else _args_for_log(value)
     return zeile
+
+
+#: Die Argumentzeile fürs Log (``log_inhalt.filterwerte``). H-Review, Befund 11: für
+#: ``wlo_delete_own_content`` ohne die Kennungen — nur ihre Anzahl; welche Dateien eine Person
+#: löscht, steht in der Zugakte des Zugs, nicht im Log.
+_NUR_ANZAHL_IM_LOG: dict[str, tuple[str, ...]] = {eigene_loeschung.WERKZEUG: ("nodeIds",)}
 
 
 # Per-request accumulator for MCP query metadata (_queryMeta blocks).
@@ -500,7 +507,8 @@ async def _einzelaufruf(
     # Paket 18C/D: Filter und Kennungen mit Wert, Freitext (Suchtext, Adresse, Titel, bei
     # Schreibvorgängen die Inhalte unveröffentlichter Materialien) nur als Länge; die Werte
     # stehen in der Zugakte des Zugs, mit ``LOG_CONTENT`` zusätzlich auf DEBUG.
-    logger.info("MCP tool %s args: %s", tool_name, filterwerte(arguments))
+    logger.info("MCP tool %s args: %s", tool_name,
+                filterwerte(arguments, nur_anzahl=_NUR_ANZAHL_IM_LOG.get(tool_name, ())))
     if get_settings().log_content:
         logger.debug("MCP tool %s args (Werte): %s", tool_name, _args_for_log(arguments))
 

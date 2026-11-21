@@ -53,6 +53,8 @@ def umgebung(session: Any, req: ChatRequest, entities: dict[str, Any],
                             sprache=resolve_locale(req.environment.locale), mcp=mcp,
                             gesperrt=frozenset(gesperrt), auftrag_starten=auftrag_zug.starter(),
                             vorlegen=freigabe_zug.vorleger(req),
+                            # H-Review (Befund 1): gefragt wird nur, was sich auch vorlegen ließe
+                            vorlegbar=freigabe_zug.vorlegbar(req),
                             # AS-7a (F-6): die Seite dieses Zugs — für ``wenn_seite`` und Ankunft
                             seite=req.environment.page or "/",
                             # AS-8a (P-6): Probe der Studio-Vorschau — der Lauf merkt es sich
@@ -339,8 +341,13 @@ async def antwort(session: Any, req: ChatRequest, session_state: dict, aus: trei
     if aus.lauf.get("status") == treiber.WARTET_FREIGABE:
         from boerdi.services.ablauf import freigabe_zug
 
+        # H-Review (Befund 6): am Schritt eines Werkzeugs nur im Ablauf dazu „In WLO behalten“
+        wartend = next((s for s in ablauf.schritte if s.id == aus.lauf.get("schritt")), None)
         knoepfe = freigabe_zug.knoepfe(ablauf.id, resolve_locale(req.environment.locale),
-                                       vorgelegt=aus.freigabe is not None)
+                                       vorgelegt=aus.freigabe is not None,
+                                       abnahme=entities.get("_pending_write"),
+                                       werkzeug=wartend.werkzeug if wartend else None,
+                                       freigabe_id=aus.lauf.get("freigabe_id"))
         if aus.auftrag_freigabe is not None:
             knoepfe = []        # Paket N4: „Freigeben“ und „Abbrechen“ stehen in der Box
     if aus.lauf.get("status") == treiber.WARTET_WAHL:

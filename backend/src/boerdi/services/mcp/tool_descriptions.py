@@ -24,7 +24,7 @@ from boerdi.obs.drossel import gedrosselt
 from boerdi.services import config_loader
 from boerdi.services.agent_tools import AUS_DEM_KATALOG
 from boerdi.services.config_loader.mcp import _PRIMARY_ID
-from boerdi.services.mcp import angebot, sammlungspflege, transport
+from boerdi.services.mcp import angebot, eigene_loeschung, sammlungspflege, transport
 from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
 from boerdi.services.mcp.tool_defs_curation import CURATION_TOOL_DEFINITIONS
 
@@ -35,7 +35,8 @@ logger = logging.getLogger(__name__)
 #: N4 (Review, m1): dazu die Mehrfachsuche. Sie steht nicht im Katalog der Lesewerkzeuge (angeboten
 #: nur, wenn der Server sie führt), braucht aber denselben Schalter.
 _NUR_WENN_AM_SERVER = (frozenset(modul.WERKZEUG for modul in angebot.BEDINGT_LESEND)
-                       | sammlungspflege.WERKZEUGE)    # SW-3: stehen im Katalog, aber bedingt
+                       | sammlungspflege.WERKZEUGE    # SW-3: stehen im Katalog, aber bedingt
+                       | {eigene_loeschung.WERKZEUG})  # Paket H: erst ab MCP 1.6.0
 _KATALOG = frozenset(
     t["function"]["name"] for t in (*TOOL_DEFINITIONS, *CURATION_TOOL_DEFINITIONS)
 ) | _NUR_WENN_AM_SERVER

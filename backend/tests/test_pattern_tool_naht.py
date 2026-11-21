@@ -180,6 +180,10 @@ class TestGegenrichtung:
     # `agent_tools.AUS_DEM_KATALOG` hält sie aus jedem Lauf heraus.
     STILLGELEGT = {"search_skill"}
 
+    # Paket H (2026-11-21): bewusst in keinem Muster und in keinem Angebot an die KI — nur ein
+    # Ablauf-Schritt mit Freigabe ruft ``wlo_delete_own_content`` (``write_confirm.NUR_IM_ABLAUF``).
+    from boerdi.domain.write_confirm import NUR_IM_ABLAUF
+
     def test_kein_katalog_werkzeug_ohne_muster(self):
         from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
         from boerdi.services.mcp.tool_defs_curation import CURATION_TOOL_DEFINITIONS
@@ -192,7 +196,9 @@ class TestGegenrichtung:
         for fm in _seed_frontmatter():
             genannt |= set(fm.get("tools") or ())
 
-        verwaist = sorted(katalog - genannt - self.NUR_BETRIEB - self.STILLGELEGT)
+        assert not genannt & self.NUR_IM_ABLAUF, "ein Muster nennt ein Werkzeug nur für Abläufe"
+        verwaist = sorted(katalog - genannt - self.NUR_BETRIEB - self.STILLGELEGT
+                          - self.NUR_IM_ABLAUF)
         assert verwaist == [], (
             f"{len(verwaist)} Katalog-Werkzeuge nennt kein einziges Muster: "
             f"{verwaist}. Sie werden dem Modell nie angeboten — der namentliche "
@@ -234,19 +240,24 @@ class TestKurationskatalogErreichbar:
         namen = {t["function"]["name"] for t in aktiv}
         # SW-3 (2026-11-14): sieben Kuratier-Werkzeuge führt erst der neuere MCP-Server — ohne
         # ihn fehlen genau sie, mit ihm ist der ganze Katalog da.
+        # Paket H: ``wlo_delete_own_content`` fehlt IMMER — die KI bekommt es nie.
+        from boerdi.domain.write_confirm import NUR_IM_ABLAUF
         from boerdi.services.mcp import faehigkeiten, sammlungspflege
 
-        assert CURATION_TOOLS - namen == sammlungspflege.WERKZEUGE, (
+        assert CURATION_TOOLS - namen == sammlungspflege.WERKZEUGE | NUR_IM_ABLAUF, (
             f"fehlend: {sorted(CURATION_TOOLS - namen - sammlungspflege.WERKZEUGE)}"
         )
         assert faehigkeiten.uebernehmen([
-            {"name": n, "input_schema": {"properties": {p: {}}}}
-            for n, p in sammlungspflege._MARKEN.items()])
+            *({"name": n, "input_schema": {"properties": {p: {}}}}
+              for n, p in sammlungspflege._MARKEN.items()),
+            *({"name": n, "input_schema": {"properties": {"nodeIds": {}}}}
+              for n in NUR_IM_ABLAUF)])
         aktiv, *_ = rts._select_active_tools(
             {}, self._m18(), None, None, False, False, pattern_label="M18",
         )
         namen = {t["function"]["name"] for t in aktiv}
-        assert CURATION_TOOLS <= namen, f"fehlend: {sorted(CURATION_TOOLS - namen)}"
+        assert CURATION_TOOLS - namen == NUR_IM_ABLAUF, (
+            f"fehlend: {sorted(CURATION_TOOLS - namen)}")
 
     def test_ohne_zugangsblock_ist_keins_dabei(self, monkeypatch):
         from boerdi.domain.write_confirm import CURATION_TOOLS
