@@ -37,7 +37,7 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.AblaufArea.voraussetzungen.wahl.anmeldung': 'WLO-Anmeldung',
     'feld.AblaufArea.voraussetzungen.wahl.dokument_lesen': 'Dokument im Chat (Datei-Upload)',
     'feld.AblaufArea.schritte.label': 'Schritte',
-    'feld.AblaufArea.schritte.hint': '1 bis 45 Schritte, der Reihe nach, wenn kein „weiter“ etwas anderes sagt.',
+    'feld.AblaufArea.schritte.hint': '1 bis 60 Schritte, der Reihe nach, wenn kein „weiter“ etwas anderes sagt.',
     'feld.Ausloeser.art.label': 'Art',
     'feld.Ausloeser.art.hint':
       'Knopf (Direktaktion), KI (schlägt vor), Wendung (in der Nachricht), Modul (dessen Antwort startet), Gastseite (Widget, bringt Startdaten mit) oder Seite (Angebot unter der Begrüßung, wenn die Seite passt).',
@@ -372,7 +372,7 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.AblaufArea.voraussetzungen.wahl.anmeldung': 'WLO sign-in',
     'feld.AblaufArea.voraussetzungen.wahl.dokument_lesen': 'Document in chat (file upload)',
     'feld.AblaufArea.schritte.label': 'Steps',
-    'feld.AblaufArea.schritte.hint': '1 to 45 steps, in order unless “next” says otherwise.',
+    'feld.AblaufArea.schritte.hint': '1 to 60 steps, in order unless “next” says otherwise.',
     'feld.Ausloeser.art.label': 'Kind',
     'feld.Ausloeser.art.hint':
       'Button (direct action), AI (suggests), phrase (in the message), module (its answer starts it) host page (widget, brings start data) or page (offer below the greeting when the page matches).',

@@ -1,4 +1,5 @@
-"""Zuordnung Datei → Punkt im Entwurf ``aus_inhalten`` (Paket N3, Plan 2026-11-19).
+"""Zuordnung Datei → Punkt im Entwurf ``aus_inhalten`` (Paket N3, Plan 2026-11-19) und seit Plan
+2026-11-21 (E3) auch im Entwurf ``aus_dokument`` (:func:`zum_dokument`, nur über Einbettungen).
 
 Der Entwurf aus den Materialien der Person (``metadaten.als_dokument``) nennt je oberem Punkt die
 Kennungen ``aN`` der Materialien, die das Modell ihm zuordnet (``abschnitte``). Hier werden daraus
@@ -86,8 +87,20 @@ def metadaten_ids(teil: Any) -> dict[int, str]:
             if (i := _nummer(e)) is not None and (k := _node_id(e.get("node_id")))}
 
 
-def materialien(teil: Any, node_ids: dict[int, str] | None = None) -> list[Material]:
-    """Die Materialien mit fester Nummer, mit Kennung ``aN`` wie in ``metadaten.als_dokument``."""
+def ordnerpfade(struktur: Any) -> dict[int, str]:
+    """Review-Runde 1, Befund 6: ``i`` → Ordnerpfad (``A / B``) der Dateien des Teils
+    ``struktur`` — beim Einsortieren zählen so auch die Ordner der Person."""
+    from boerdi.services.ablauf.inhalte_aus_dateien import dateien_mit_pfad, nummer
+
+    wurzel = struktur.get("struktur") if isinstance(struktur, dict) else None
+    return {i: " / ".join(pfad) for d, pfad in dateien_mit_pfad(wurzel, [])
+            if (i := nummer(d)) is not None and pfad}
+
+
+def materialien(teil: Any, node_ids: dict[int, str] | None = None,
+                pfade: dict[int, str] | None = None) -> list[Material]:
+    """Die Materialien mit fester Nummer, mit Kennung ``aN`` wie in ``metadaten.als_dokument``.
+    ``pfade`` (:func:`ordnerpfade`): der Ordner einer Datei geht mit in ihren Text."""
     aus: list[Material] = []
     for n, e in enumerate(metadaten.materialien(teil) or [], 1):
         if (i := _nummer(e)) is None:
@@ -98,6 +111,8 @@ def materialien(teil: Any, node_ids: dict[int, str] | None = None) -> list[Mater
             eintrag["node_id"] = node_id
         schlagworte = [_zeile(w) for w in e.get("schlagworte") or [] if isinstance(w, str)]
         zeilen = [titel, _zeile(e.get("beschreibung"))]
+        if ordner := (pfade or {}).get(i):
+            zeilen.append(f"Ordner: {ordner}")
         if schlagworte := [w for w in schlagworte if w][:_SCHLAGWORTE]:
             zeilen.append("Schlagworte: " + ", ".join(schlagworte))
         aus.append(Material(f"a{n}", eintrag, "\n".join(z for z in zeilen if z)))
@@ -115,24 +130,29 @@ def punkt_text(knoten: dict[str, Any]) -> str:
 
 async def zuordnen(daten: dict[str, Any], teil: Any, *, einbetten: Einbetten | None = None,
                    node_ids: dict[int, str] | None = None, frist_ende: float | None = None,
-                   modell: str | None = None) -> Zuordnung:
+                   modell: str | None = None,
+                   abschnitte_sind_materialien: bool = True,
+                   pfade: dict[int, str] | None = None) -> Zuordnung:
     """Eine Kopie von ``daten`` mit ``inhalte`` je oberem Punkt und ``nicht_zugeordnet`` — aus
     den ``abschnitte`` des Modells, nachgezogen über ``einbetten`` (bis ``frist_ende``, eine
     Zeit der Ereignisschleife). ``node_ids``: ``i`` → node_id der Ablage derselben Auswahl
     (``strukturentwurf_ordner.knoten_ids``). ``modell``: das Einbettungsmodell (Vorgabe: das
-    eingestellte) — es bestimmt die Schwelle."""
+    eingestellte) — es bestimmt die Schwelle. ``abschnitte_sind_materialien=False`` (Plan
+    2026-11-21, E3): die ``abschnitte`` nennen Abschnitte eines Dokuments (dieselbe Form ``aN``)
+    — dann ordnet nur die Einbettung zu."""
     neu = copy.deepcopy(daten)
     if isinstance(block := teil.get("block_id") if isinstance(teil, dict) else None, str) \
             and _QUELLE_BLOCK.match(block):
         neu["quelle_block"] = block
-    mats = materialien(teil, node_ids)
+    mats = materialien(teil, node_ids, pfade)
     oben = [k for k in neu.get("knoten") or [] if isinstance(k, dict)]
     if not mats or not oben:
         return Zuordnung(neu)
     je_kennung = {m.kennung: m for m in mats}
     je_punkt: list[list[Material]] = []
     for k in oben:
-        ids = k.get("abschnitte") if isinstance(k.get("abschnitte"), list) else []
+        ids = k.get("abschnitte") if abschnitte_sind_materialien and isinstance(
+            k.get("abschnitte"), list) else []
         je_punkt.append([je_kennung[i] for i in dict.fromkeys(ids) if i in je_kennung])
     vom_modell = {m.kennung for liste in je_punkt for m in liste}
     offen = [m for m in mats if m.kennung not in vom_modell]
@@ -166,6 +186,27 @@ async def node_ids_der_auswahl(teil: Any, teile: Callable[[str], Awaitable[Any]]
     if not gebunden(struktur, ablage) or struktur.get("block_id") != block:
         return {}
     return knoten_ids(ablage)
+
+
+async def zum_dokument(daten: dict[str, Any], teile: Callable[[str], Awaitable[Any]] | None, *,
+                       einbetten: Einbetten | None = None,
+                       frist_ende: float | None = None) -> dict[str, Any]:
+    """Plan 2026-11-21, E3: nach einem Entwurf ``aus_dokument`` die Materialien des Teils
+    ``metadaten`` DERSELBEN Auswahl (``block_id`` gleich der des Teils ``struktur``) an die Punkte
+    — wie ``aus_inhalten``, aber nur über die Einbettung (die ``abschnitte`` nennen Abschnitte des
+    Dokuments). So gehen Gliederung und Material ein. Ohne solche Materialien ``daten``
+    unverändert; Angaben einer früheren Auswahl oder aus dem freien Chat zählen nicht."""
+    if teile is None:
+        return daten
+    teil = await teile(metadaten.TEIL)
+    block = teil.get("block_id") if isinstance(teil, dict) else None
+    struktur = await teile("struktur")
+    if (not isinstance(block, str) or not block or not isinstance(struktur, dict)
+            or struktur.get("block_id") != block or not metadaten.materialien(teil)):
+        return daten
+    return (await zuordnen(daten, teil, einbetten=einbetten,
+                           node_ids=await node_ids_der_auswahl(teil, teile), frist_ende=frist_ende,
+                           abschnitte_sind_materialien=False, pfade=ordnerpfade(struktur))).daten
 
 
 def _eintragen(neu: dict[str, Any], oben: list[dict[str, Any]],

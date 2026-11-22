@@ -190,7 +190,7 @@ def _aufruf(monkeypatch, args: dict, vorbelegung: dict | None):
 
     async def erzeugen(auftrag, *, llm, frist_ende, vorlage=None, dokument=None,
                        moderieren=None, ganz_moderiert=False,
-                       llm_vorwaermen=None):
+                       llm_vorwaermen=None, ergaenzen=None):
         gesehen["auftrag"] = auftrag
         return strukturentwurf_dienst.Erzeugt(daten=None, grund="test")
 

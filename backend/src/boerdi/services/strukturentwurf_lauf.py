@@ -64,6 +64,12 @@ class Auftrag:
     vertiefen: tuple[str, ...] = ()
     #: TW-2: Vorgaben der Redaktion aus dem Ablauf (Systemteil, nie Daten der Person).
     vorgaben: str = ""
+    #: Plan 2026-11-21, E8: weitere Quellen derselben Auswahl für Ebene 1 — ``ordner`` (Umriss der
+    #: Ordner) und ``materialien`` (Übersicht aus den Metadaten), moderiert; dazu
+    #: ``angaben`` (Metadaten der Gliederung) und ``texte`` (lokal gewandelte Texte hier im Chat
+    #: gelesener Inhalte) — Volltext-Regel des Nutzers (22.11.), ``ui_module/dienst_quellen``
+    #: (``services/strukturentwurf_quellen``). Leer: wie bisher.
+    zusatz: dict[str, str] = field(default_factory=dict)
 
 
 def _jetzt() -> float:
@@ -181,7 +187,9 @@ class _Lauf:
             # Plan E1c: auf dem Weg „ganz“ das ganze Dokument (gleicher Anfang je Punkt)
             nachrichten = (ganz_teil.unterthemen(text=self.text, **gemeinsam)
                            if ganz and self.text is not None
-                           else prompt.unterthemen(**gemeinsam, auszug=auszug))
+                           else prompt.unterthemen(**gemeinsam, auszug=auszug,
+                                                   materialien=self.auftrag.zusatz.get(
+                                                       "materialien", "")))
             # Plan 2026-11-19, A1: ein 503 des Anbieters einmal wiederholen — die Pause dazwischen
             # hält keinen Platz des Entwurfs (Review A, NIT 13)
             antwort = await wiederholen.einmal_wiederholt(

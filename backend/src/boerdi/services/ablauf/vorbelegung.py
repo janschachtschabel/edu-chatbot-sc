@@ -142,19 +142,26 @@ async def _thema_aus_daten(teile: Callable[[str], Awaitable[Any]]) -> str | None
     - Datei-Weg (``metadaten`` ohne ``ordnerweg``): keins — das Thema leitet die KI aus den
       Inhalten ab (``vorgaben`` des Schritts);
     - Dokument-Weg: der Name des ersten Strukturdokuments (``strukturdokument``, sonst
-      ``document``) ohne Endung.
+      ``document``) ohne Endung — Plan 2026-11-21 (Nachtrag zu E3/E4): auch neben Material, wenn
+      die Auswahl eine Gliederung trägt (``struktur.zahlen.strukturdokumente``, wie
+      ``zum_entwurf``); ``entwurf_dokument`` sagt der KI, das Thema sei vorbelegt.
 
     Die KI bleibt vorrangig (:func:`vorbelegt`). Ein Lesefehler heißt „kein Thema“."""
+    from boerdi.services.ablauf.vergleich import zahl
     from boerdi.services.dokumente import strukturdokument_teil as sd
     from boerdi.services.teil_verweise import stelle
 
     try:
         if await teile("ordnerweg") not in (None, ""):
             name = stelle(await teile("structure"), "struktur.name")
-        elif await teile("metadaten") is not None:
+        elif await teile("metadaten") is not None and not (
+                zahl(stelle(await teile("struktur"), "zahlen.strukturdokumente")) or 0) > 0:
             return None
         elif eintraege := sd.eintraege(await teile(sd.TEIL)):
-            name = _ohne_endung(eintraege[0].get("name"))
+            # Durchtest 22.11. (B-1): ein sprechender Name (ohne Datum und Trenner)
+            from boerdi.services.strukturentwurf_platzhalter import sprechend
+
+            name = sprechend(eintraege[0].get("name"))
         else:
             dok = await teile("document")
             name = _ohne_endung(dok.get("name")) if isinstance(dok, dict) else None
@@ -218,6 +225,16 @@ def _getippte_grundlage(ablauf: Any, wert: str) -> bool:
               for s in (getattr(ablauf, "schritte", None) or [])
               if s.schreibt == GRUNDLAGE and s.optionen for o in s.optionen}
     return bool(labels) and wert.strip() not in labels
+
+
+def _ist_label(ablauf: Any, teil: str, wert: Any) -> bool:
+    """Nachtest 22.11. (MINOR 3): ist ``wert`` das deutsche Label einer Option der Frage, die
+    ``teil`` schreibt? Ein getippter Zweck („Fotosynthese für Klasse 7“) ist keins — er darf ein
+    Sachthema der KI nicht verdrängen."""
+    labels = {(o.label.get("de") or "").strip()
+              for s in (getattr(ablauf, "schritte", None) or [])
+              if s.schreibt == teil and s.optionen for o in s.optionen}
+    return isinstance(wert, str) and wert.strip() in labels
 
 
 def _sauber(text: str, grenze: int) -> str:
@@ -290,6 +307,8 @@ async def vorbelegung(schritt: Schritt, teile: Callable[[str], Awaitable[Any]] |
             zeilen.append(kopf + _sauber(werte[name], platz))
     if zeilen:
         aus["hinweise"] = "\n".join(zeilen)[:HINWEISE_ZEICHEN]
+    if "thema" in aus and _ist_label(ablauf, "zweck", werte.get("zweck")):
+        aus["_zweck"] = werte["zweck"]      # B-1: woran ``vorbelegt`` den Zweck als Thema erkennt
     return aus
 
 
@@ -302,7 +321,14 @@ def vorbelegt(args: dict[str, Any], vorbelegung: dict[str, Any] | None) -> dict[
     Text (``bildungsstufe``, ``hinweise``)."""
     if not vorbelegung or not isinstance(args, dict):
         return args
-    fuellen = {k: v for k, v in vorbelegung.items() if k != "hinweise" and k not in args}
+    from boerdi.services.strukturentwurf_platzhalter import nicht_fachlich
+
+    if "thema" in vorbelegung and nicht_fachlich(args.get("thema"), vorbelegung.get("_zweck")):
+        # Durchtest 22.11. (B-1): schickt die KI den Zweck, einen Platzhalter oder nichts, gilt
+        # das vom Server berechnete Thema (ein Sachthema der KI geht weiter vor, TG-5)
+        args = {k: v for k, v in args.items() if k != "thema"}
+    fuellen = {k: v for k, v in vorbelegung.items()
+               if k != "hinweise" and not k.startswith("_") and k not in args}
     if any(k in args for k in _PAAR):
         fuellen = {k: v for k, v in fuellen.items() if k not in _PAAR}
     neu = {**fuellen, **args}

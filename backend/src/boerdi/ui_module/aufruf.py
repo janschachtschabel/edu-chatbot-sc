@@ -57,6 +57,9 @@ class Umgebung:
     #: Plan 2026-11-19, A2 (E4): die festen Argumente des KI-Schritts je Werkzeug
     #: (``agent.feste_argumente``) — sie gehen der KI und der Vorbelegung vor (``dienst.aufruf``).
     feste_argumente: dict[str, dict[str, Any]] | None = None
+    #: Plan 2026-11-21, Volltext-Regel (22.11.): die lokal gewandelten Texte von Sitzungsdokumenten
+    #: nach ``upload_id`` (``dokumente/stand.texte_lader``) — für hier im Chat gelesene Inhalte.
+    inhalt_texte: Callable[[list[str]], Awaitable[dict[str, str]]] | None = None
 
 
 async def asynchron(name: str, args: Any, umgebung: Umgebung | None = None) -> Ergebnis:

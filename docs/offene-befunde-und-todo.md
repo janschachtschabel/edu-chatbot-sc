@@ -443,6 +443,14 @@ Die zugehörigen Pläne:
   `auftrag` (Befund sonst), `weiter` als Liste außerhalb einer Verzweigung gilt im Treiber wie kein `weiter`
   ([`aenderungen/2026-11-08-kleine-punkte-nach-k2d.md`](aenderungen/2026-11-08-kleine-punkte-nach-k2d.md)).
 
+- **Themenbaum: die Fortschrittsleiste springt (Durchtest 22.11., B-4, offen).** Im echten Lauf
+  8/8 → 9/19 → 10/11. `services/ablauf/fortschritt.position` rechnet `m` als längsten einfachen
+  Weg von hier bis zum Ende; die Verzweigungen der Erweiterung (E6/E7, `fragen_da`,
+  `dokument_fehlt` mit drei Auswegen, `dateien_fehlt`) machen diesen Weg je nach Stand sehr
+  verschieden lang (51 Schritte), und das Besuchsbudget der Suche kann ihn kürzen. Keine kleine
+  Abhilfe ohne neue Rechnung (etwa: `m` nur auf dem Weg bis zum nächsten KI-Schritt, oder die
+  Auswege nicht mitzählen) — eigener Entscheid; Plan 2026-11-21, Review-Runde 3.
+
 ## 2 Entscheidungen des Nutzers
 
 - **Entscheide vom 2026-11-10** (Dokument-Besitz, Proben in der Auswertung, Abläufe direkt starten, Formeln + Budget +10 kB, Ort der Umwandlung, T1–T5, MCP-Byte-Werkzeug): festgehalten in [`plans/2026-11-10-themenbaum-aus-inhalten.md`](plans/2026-11-10-themenbaum-aus-inhalten.md) §1; neue offene Fragen F1–F6 und L1–L10 dort in §5.

@@ -388,7 +388,9 @@ class TestEingabe(AreaModel):
     fehler: bool = False
     #: Sagt die Person ja oder nein zur Freigabe?
     freigabe: Literal["ja", "nein"] | None = None
-    #: Was die KI an einem ``agent``-Schritt hinterlässt (Teilname → Wert).
+    #: Was die KI an einem ``agent``-Schritt hinterlässt (Teilname → Wert) — an einem
+    #: abfragenden Modul (Plan 2026-11-21): was der Server dabei schreibt (etwa ``ablage`` und
+    #: ``strukturdokument`` beim Ablegen in WLO).
     teile: dict[str, Any] = Field(default_factory=dict)
     #: AS-3a: die gewählte Schnellantwort (ihre Kennung) …
     option: _Kennung | None = None
@@ -474,7 +476,7 @@ class AblaufArea(AreaModel):
     #: wie nicht gesetzt.
     start: Annotated[Annotated[list[StartFeld], Field(max_length=10)] | None,
                      BeforeValidator(_leer_ist_nicht_gesetzt)] = None
-    #: 1–45 Schritte — geprüft in ``services/ablauf/pruefung`` (das Studio-Schema kennt kein
+    #: 1–60 Schritte — geprüft in ``services/ablauf/pruefung`` (das Studio-Schema kennt kein
     #: ``minItems``/``maxItems``).
     schritte: list[Schritt] = []
     #: AS-1: Testfälle — „Tests ausführen“ im Studio (``POST /api/config/ablauf-testen``). Die

@@ -78,7 +78,8 @@ def aufforderung_oben(a: Any, d: dict[str, Any], dokument: DokumentStand | None,
                       text: str = "") -> list[dict[str, Any]]:
     """Die Aufforderung für Ebene 1 — mit Dokument dessen Gliederung und Anfang; mit ``text`` (der
     ganze, moderierte Text des Laufs, zweites Review A, MINOR 5; fünftes, NIT 7: eine Quelle)
-    statt des Anfangs der ganze Text (A4)."""
+    statt des Anfangs der ganze Text (A4). Plan 2026-11-21, E8: ``a.zusatz`` (Ordner, Materialien
+    derselben Auswahl) geht mit."""
     gemeinsam = {"thema": a.thema, "fach": d.get("fach"), "bildungsstufe": d.get("bildungsstufe"),
                  "anzahl_oben": a.anzahl_oben, "hinweise": a.hinweise}
     if dokument is None:
@@ -86,11 +87,11 @@ def aufforderung_oben(a: Any, d: dict[str, Any], dokument: DokumentStand | None,
     gliederung, anfang = uebersicht_und_anfang(dokument)
     if _aus_inhalten(dokument):   # TB-T1: gruppieren, nicht gliedern
         return prompt.oben_aus_inhalten(**gemeinsam, gliederung=gliederung, anfang=anfang,
-                                        vorgaben=a.vorgaben)
+                                        vorgaben=a.vorgaben, zusatz=a.zusatz)
     return prompt.oben_aus_dokument(**gemeinsam, gliederung=gliederung, anfang=anfang,
                                     text=text,
                                     vorgaben=a.vorgaben,
-                                    mehrere=_mehrere(dokument))
+                                    mehrere=_mehrere(dokument), zusatz=a.zusatz)
 
 
 def fundstelle(knoten: dict[str, Any], roh: dict[str, Any], dokument: DokumentStand) -> None:

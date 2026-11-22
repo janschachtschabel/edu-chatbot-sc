@@ -98,12 +98,14 @@ def zusammenfassung(liste: list[dict[str, str]]) -> str:
     return f"{zahl}: {namen}{mehr}" if liste else "keine Strukturdokumente"
 
 
-def aus_ablage(ablage: Any) -> list[dict[str, str]]:
+def aus_ablage(ablage: Any, *, mit_frueher: bool = True) -> list[dict[str, str]]:
     """TG-3e (mit WLO): jeder abgelegte Knoten mit der Rolle ``struktur`` (P1: oder ``beides``) aus
     dem Teil ``ablage``
     — auch aus einem ersetzten Stapel (``frueher``: die Knoten liegen weiter in WLO). Review
     TG-3d–f, MINOR 4: der aktuelle Stapel zuerst, ``frueher`` nur, solange unter
-    :data:`HOECHSTENS` Platz ist — sonst verdrängten alte Knoten die eben abgelegten."""
+    :data:`HOECHSTENS` Platz ist — sonst verdrängten alte Knoten die eben abgelegten. Plan
+    2026-11-21, Review-Runde 1 (Befund 11): ``mit_frueher=False``, sobald eine Auswahl
+    (``struktur``) vorliegt — ein ersetzter Stapel gehört zu einer früheren Auswahl."""
     if not isinstance(ablage, dict):
         return []
     aus: list[dict[str, str]] = []
@@ -111,7 +113,7 @@ def aus_ablage(ablage: Any) -> list[dict[str, str]]:
         if (isinstance(e, dict) and ist_gliederung(e.get("rolle")) and e.get("stand") == "stored"
                 and _node_id(e.get("node_id"))):
             aus.append(wlo(e["node_id"], e.get("name") or e.get("titel")))
-    for e in reversed(ablage.get("frueher") or []):          # die jüngsten früheren zuerst
+    for e in reversed(ablage.get("frueher") or [] if mit_frueher else []):   # jüngste zuerst
         if isinstance(e, dict) and ist_gliederung(e.get("rolle")) and _node_id(e.get("node_id")):
             aus.append(wlo(e["node_id"], e.get("titel")))
     return eintraege({FELD: aus})
@@ -123,11 +125,11 @@ def mit_chatbot(alt: Any, neu: list[dict[str, str]]) -> dict[str, Any]:
     return wert([*neu, *(e for e in eintraege(alt) if e["quelle"] == WLO)])
 
 
-def mit_ablage(alt: Any, ablage: Any) -> dict[str, Any] | None:
+def mit_ablage(alt: Any, ablage: Any, *, mit_frueher: bool = True) -> dict[str, Any] | None:
     """Nach der Ablage (TG-3e): die ``wlo``-Einträge aus ``ablage``, die ``chatbot``-Einträge
     bleiben. ``None``, wenn sich nichts ändert (kein Schreiben, keine neue Fassung)."""
     vorher = eintraege(alt)
-    knoten = aus_ablage(ablage)
+    knoten = aus_ablage(ablage, mit_frueher=mit_frueher)
     if not knoten and not any(e["quelle"] == WLO for e in vorher):
         return None
     # MINOR 4: gelesene (höchstens fünf) zuerst, dann die Knoten bis zur Grenze

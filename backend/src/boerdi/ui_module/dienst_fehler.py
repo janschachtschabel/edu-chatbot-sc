@@ -13,6 +13,11 @@ FEHLER: Final = {
     "kein_dokument": ("Fehler: Es liegt kein Dokument der Person vor (nicht hochgeladen, oder es "
                       "ist abgelaufen). Rufe {name} nicht mit aus_dokument auf; bitte die Person, "
                       "das Dokument im Auswahlfeld (ui_upload) noch einmal zu wählen."),
+    # Durchtest 22.11. (B-3): im Ablauf stehen die Auswege unter „Weiter im Ablauf“
+    "kein_dokument_ablauf": ("Fehler: Es liegt kein lesbares Dokument der Person vor. Rufe {name} "
+                             "nicht noch einmal auf und biete keinen eigenen Knopf an; sag es der "
+                             "Person in einem Satz und verweise auf „Weiter im Ablauf“ — dort "
+                             "stehen die Auswege (etwa hier im Chat lesen lassen)."),
     # Review TG-3d–f, MINOR 3: nur Strukturdokumente aus WLO, und keins hat schon einen Volltext
     # Plan 2026-11-16, Durchtest TG-7 (m3): ein Lesefehler (Frist, Abruf) — der Text ist womöglich
     # da, nur gerade nicht zu bekommen

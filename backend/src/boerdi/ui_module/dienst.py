@@ -29,7 +29,7 @@ from boerdi.services import strukturentwurf_vokabular
 from boerdi.services import strukturentwurf_zuordnung as zuordnung
 from boerdi.services.dokumente.stand import OhneVolltext
 from boerdi.services.strukturentwurf_dokument import ganzer_text
-from boerdi.ui_module import dienst_ganztext, katalog
+from boerdi.ui_module import dienst_ganztext, dienst_quellen, katalog
 from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module import strukturentwurf_merken as entwurf_merken
 from boerdi.ui_module import strukturentwurf_text as st
@@ -133,6 +133,12 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
             umgebung = dataclasses.replace(umgebung, vorlage=entwurf)
     if args.get("vorlage") is True and not isinstance(umgebung.vorlage, dict):
         return _fehlschlag(modul, _FEHLER["vorlage"].format(name=modul), "vorlage")
+    if (args.get("vorlage") is True and umgebung.vorlage.get("quelle") == "ordner"
+            and ((umgebung.feste_argumente or {}).get(modul) or {}).get("aus_dokument")):
+        # Review-Runde 2 (MINOR 7): ein Dokument-Schritt vertieft nie den Ordner-Entwurf — die
+        # Gliederung fiele still weg (den eigenen Entwurf vertiefen bleibt, Review A, MAJOR 1)
+        return _fehlschlag(modul, _FEHLER_ARGUMENTE.format(name=modul, fehler="vorlage"),
+                           "argumente")
     if args.get("erneut_zeigen") is True:
         # Drittes Review U2, Befund 2: den gemerkten Stand unverändert wieder bearbeitbar zeigen.
         if args.get("vorlage") is not True:
@@ -165,8 +171,8 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
             # Plan 2026-11-20 §8, E1: endgültig ohne Text hat einen eigenen Code
             return _fehlschlag(modul, *_volltext_fehler(modul, dokument.fehlend))
         if dokument is None:
-            return _fehlschlag(modul, _FEHLER["kein_dokument"].format(name=modul),
-                               "kein_dokument")
+            satz = _FEHLER["kein_dokument_ablauf" if umgebung.feste_argumente else "kein_dokument"]
+            return _fehlschlag(modul, satz.format(name=modul), "kein_dokument")
         abgewiesen = None
         if getattr(dokument, "ungeprueft", False):
             # Plan 2026-11-16, TG-3d: ein Volltext aus WLO sah beim Lesen keine Moderation (anders
@@ -185,11 +191,19 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
         if abgewiesen:   # Review A: eigene Sätze für ein Dokument (nicht „Materialien“)
             satz = _FEHLER[f"{abgewiesen}_dokument"]
             return _fehlschlag(modul, satz.format(name=modul), abgewiesen)
+    # Plan 2026-11-21, E8: Ordner, Materialien und Ergänzen aus den Teilen derselben Auswahl
+    q = await dienst_quellen.vorbereiten(
+        args, umgebung, _ebene_eins_pruefen,
+        lambda text: dienst_ganztext.in_frist(text, _ganztext_pruefen, frist_ende),
+        dienst_quellen.EBENE1_ZEICHEN - (len(ganz) if ganz else 9500 if dokument else 0),
+        frist_ende)
+    if grund := q.grund:
+        return _fehlschlag(modul, _FEHLER[grund].format(name=modul), grund)
     auftrag = dienst.Auftrag(
         thema=" ".join(args["thema"].split()), fach=args.get("fach"),
         bildungsstufe=args.get("bildungsstufe"), anzahl_oben=args.get("anzahl_oben", 10),
         tiefe=args.get("tiefe", 2), hinweise=str(args.get("hinweise") or ""),
-        vertiefen=tuple(args.get("vertiefen") or ()), vorgaben=umgebung.vorgaben)
+        vertiefen=tuple(args.get("vertiefen") or ()), vorgaben=umgebung.vorgaben, zusatz=q.zusatz)
     t0 = time.monotonic()
     erzeugt = await dienst.erzeugen(
         auftrag, llm=dienst.llm_json(umgebung.usage_acc), frist_ende=frist_ende,
@@ -197,22 +211,11 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
         moderieren=_moderation() if dokument is not None else None,
         ganz_moderiert=ganz is not None,
         llm_vorwaermen=dienst.llm_json(umgebung.usage_acc, dienst.PHASE_VORWAERMEN)
-        if ganz is not None else None)
+        if ganz is not None else None, ergaenzen=q.ergaenzen)
     latenz_ms = int((time.monotonic() - t0) * 1000)
     daten = erzeugt.daten
-    if daten is not None and args.get("aus_inhalten") is True:
-        # Plan 2026-11-16, Durchtest TG-7 (NIT): die Materialien der Person sind kein Dokument mit
-        # Gliederung — die Struktur ordnet die KI (das Format kennt ki, wlo, ordner, dokument)
-        daten = {**daten, "quelle": "ki"}
-        if dienst.platzhalter_thema(daten.get("thema")) and str(daten.get("titel") or "").strip():
-            # Durchtest r2-1 (live wieder am 19.11.): die KI nennt als Thema „Themen aus den
-            # bereitgestellten Dateien“ — der Titel des Entwurfs trägt das Sachgebiet
-            daten["thema"] = str(daten["titel"])[:200]
-        # Paket N3: Materialien → Punkte (``abschnitte`` des Modells, nachgezogen per Einbettung)
-        daten = (await zuordnung.zuordnen(
-            daten, teil, einbetten=_einbetten(umgebung.usage_acc, frist_ende),
-            node_ids=await zuordnung.node_ids_der_auswahl(teil, umgebung.teile),
-            frist_ende=frist_ende)).daten
+    daten = await dienst_quellen.nachher(daten, args, umgebung, frist_ende=frist_ende,
+                                         einbetten=_einbetten(umgebung.usage_acc, frist_ende))
     if daten is None:
         grund = erzeugt.grund or "fehler"
         return _fehlschlag(modul, _FEHLER.get(grund, _FEHLER_SONST).format(name=modul), grund,
@@ -224,6 +227,8 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
     if angeglichen.hinweise and ergebnis.block is not None:
         ergebnis = ergebnis._replace(text=f"{ergebnis.text}\nHinweis für die Person: "
                                           + " ".join(angeglichen.hinweise))
+    if q.hinweis:   # Review-Runde 1, Befunde 3/4: ohne Ergänzung aus der Gliederung
+        ergebnis = ergebnis._replace(text=f"{ergebnis.text}\n{q.hinweis}")
     if fehlend := getattr(dokument, "fehlend", ()):
         # MINOR 3: gemischt — die KI erfährt, welches Dokument noch keinen Volltext hat
         ergebnis = ergebnis._replace(text=f"{ergebnis.text}\n{_ohne_volltext(fehlend)}")
@@ -276,13 +281,16 @@ async def aufruf(manifest: Manifest, args: Any, umgebung: Umgebung) -> Ergebnis:
         from boerdi.services.ablauf.vorbelegung import vorbelegt
 
         args = vorbelegt(args, umgebung.vorbelegung)
-    if (isinstance(args, dict) and args.get("vorlage") is not True
-            and (feste := (umgebung.feste_argumente or {}).get(modul))):
+    feste = (umgebung.feste_argumente or {}).get(modul) or {}
+    if isinstance(args, dict) and args.get("vorlage") is not True and feste:
         # Plan 2026-11-19, A2 (E4): die festen Argumente des Schritts zuletzt — sie überschreiben
         # die KI (ein Dokument-Schritt entwirft nie frei, wenn sie ``aus_dokument`` vergisst).
         # Review A, MAJOR 1: nur für neue Entwürfe — mit ``vorlage`` (vertiefen, erneut zeigen)
         # schlössen sie sich aus, und die Bearbeitungen der Person gingen verloren
         args = {**args, **feste}
+    elif isinstance(args, dict) and "ordnung" in feste:
+        # Plan 2026-11-21, E8: ``ordnung`` schließt nichts aus und gilt auch mit ``vorlage``
+        args = {**args, "ordnung": feste["ordnung"]}
     pruefer = Draft202012Validator(manifest["dienst"]["parameter"])
     if not isinstance(args, dict) or (fehler := [f.message for f in pruefer.iter_errors(args)]):
         abweichung = "; ".join(fehler) if isinstance(args, dict) else "kein Objekt"

@@ -39,7 +39,8 @@ def _schritt(sid: str):
     ("ordner_weiter", "Passt nicht, bitte verfeinern", None),
     # Nachprüfung TG-4–6, MAJOR 1: Knopf-Fragen ohne Synonyme — nur das Label trifft
     ("ordner_weiter", "passt", None),
-    ("ordner_weiter", "So lassen", "lassen"),
+    # Plan 2026-11-21, E7: das neue Label des früheren „So lassen“
+    ("ordner_weiter", "Meine Ordnerstruktur übernehmen (empfohlen)", "uebernehmen"),
     # U6: ``wlo_frage`` entfiel, P4 (Plan 2026-11-20) die Rückfrage vor Kestra — dieselbe Regel am
     # Ausweg ohne Angaben aus WLO
     ("ohne_metadaten", "nein danke", None),
@@ -122,7 +123,9 @@ def test_b_m_steigt_nie_und_n_bleibt_unter_m(monkeypatch, name):
 def test_b_an_einem_fehlerschritt_zaehlt_der_weg_nach_nochmal_mit(monkeypatch):
     """„Damit komme ich nicht weiter“ ist nicht das Ende: m zählt die Halte nach „Nochmal“."""
     halte = leiste(monkeypatch, _seed(), "Dokument nicht gelesen, nochmal")
-    [(_s, n, m)] = [h for h in halte if h[0] == "ohne_daten"]
+    # Plan 2026-11-21, Review-Runde 1 (Befund 7): der Fehlerschritt dieses Selbsttests ist jetzt
+    # ``ohne_dokumenttext`` (eine Gliederung nur mit Namen), nicht mehr ``ohne_daten``
+    (_s, n, m), *_ = [h for h in halte if h[0] == "ohne_dokumenttext"]
     assert m > n
 
 
@@ -244,13 +247,14 @@ _WLO = {**_FLACH, "aktion": "bereitgestellt", "ort": "wlo",
 @pytest.mark.parametrize(("block_id", "abgelegt", "antwort", "weiter"), [
     # dasselbe Feld, eine Datei abgelegt: die Ablage gehört dazu (P4)
     ("simulationuiupload", True, _WLO, "erschliessen_weg"),
-    # eine frühere Auswahl: nicht zu den Metadaten
-    ("einfrueheresfeld01", True, _WLO, "dateien_weg"),
+    # eine frühere Auswahl: nicht zu den Metadaten (Plan 2026-11-21: ``nach_upload`` statt
+    # ``ordner_geladen`` → ``dateien_weg``, gleich zu den Dateinamen)
+    ("einfrueheresfeld01", True, _WLO, "aus_dateien"),
     # Review P4, MAJOR 1: dasselbe Feld, nur die Vorschau (nichts abgelegt) — keine Ablage
-    ("simulationuiupload", False, _WLO, "dateien_weg"),
+    ("simulationuiupload", False, _WLO, "aus_dateien"),
     # Zweites Review P4–P6, MINOR 1: dasselbe Feld, abgelegt, dann eine Antwort ohne WLO
     # (hier die ältere ``erfasst``) — der Weg ohne WLO
-    ("simulationuiupload", True, _FLACH, "dateien_weg"),
+    ("simulationuiupload", True, _FLACH, "aus_dateien"),
 ])
 def test_h_nur_die_ablage_der_jetzigen_auswahl(block_id, abgelegt, antwort, weiter):
     ablauf = _seed()
@@ -261,7 +265,7 @@ def test_h_nur_die_ablage_der_jetzigen_auswahl(block_id, abgelegt, antwort, weit
                  teile={"ablage": ablage},
                  eingaben=[{"bei": "ordner_laden", "antwort": antwort}])
     ergebnis = asyncio.run(simulation.testen(ablauf, fall))
-    assert ergebnis.weg[:3] == ["ordner_laden", "ordner_geladen", weiter], ergebnis.weg
+    assert ergebnis.weg[:3] == ["ordner_laden", "nach_upload", weiter], ergebnis.weg
 
 
 def test_h_ein_wert_kann_eine_andere_stelle_sein():

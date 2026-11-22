@@ -72,7 +72,10 @@ def _teile(geprueft: dict[str, Any]) -> list[Teil]:
             # Widget sie schickt — eine Antwort von vorher ergäbe sonst eine leere Auswahl
             # Review TG-3a–c, R3-2: die block_id der Auswahl — ``ablage`` trägt die des Felds,
             # das die Dateien übertragen hat; verknüpft wird nur bei gleicher (``auswahl_bindung``)
+            # Plan 2026-11-21, E9: ``material`` zählt ``inhalt`` UND ``beides`` (``zahlen.inhalte``
+            # des Widgets nur reines Material) — so findet ``nach_upload`` auch „beides“ allein
             wert = {"struktur": daten["struktur"], "zahlen": z,
+                    "material": upload.material_zahl(daten),
                     "warnungen": list(daten.get("warnungen") or [])}
             if isinstance(geprueft.get("block_id"), str):
                 wert["block_id"] = geprueft["block_id"]

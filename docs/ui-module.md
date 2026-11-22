@@ -291,7 +291,22 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
   (`i`, `name`, `node_id?`) an die oberen Punkte: erst die Kennungen des Modells, dann per
   Einbettung (`services/strukturentwurf_zuordnung.py`, `strukturentwurf_naehe.py`, Schwelle je
   Modell, `text-embedding-3-small` 0,36); der Rest steht in der Wurzel unter `nicht_zugeordnet`.
-  Fällt die Einbettung aus, bleibt es ohne Nachziehen. Fach und Stufe jedes Entwurfs gleicht der
+  Fällt die Einbettung aus, bleibt es ohne Nachziehen. Seit Plan 2026-11-21 (E3) ordnet er nach
+  `aus_dokument` die Materialien derselben Auswahl (Teil `metadaten`, `block_id` wie `struktur`)
+  genauso zu — nur per Einbettung, denn dort nennen `abschnitte` Abschnitte des Dokuments. Dazu
+  (E8) der Parameter `ordnung`, den nur `agent.feste_argumente` eines Ablaufs setzt: `beides` (mit
+  `aus_dokument`) gibt Ebene 1 den Umriss der Ordner und eine Übersicht der Materialien
+  derselben Auswahl mit (Titel, Beschreibung, Schlagworte; Inhalte aus WLO nur mit Metadaten, hier im Chat gelesene auch mit ihrem lokal gewandelten Text, Gliederungen mit Volltext und Metadaten; vorher moderiert);
+  `ordner` (gilt auch mit `vorlage`) ergänzt die Vorlage um Themen einer gelesenen Gliederung, die
+  in keinem Punkt vorkommen (neue, leere Punkte; ohne Text oder abgewiesen bleibt sie, mit einem
+  Satz dazu), und gibt die Übersicht der Materialien als Daten an jede Vertiefung. Beim
+  Einsortieren nach `aus_dokument` zählt auch der Ordnerpfad einer Datei. Volltext-Regel (Nutzer 22.11.): Inhalte
+  aus WLO gehen nur mit Metadaten ein; hier im Chat gelesene bei `aus_inhalten` und `beides` an
+  Ebene 1 auch mit ihrem lokal gewandelten Text (nur die Sitzungsdokumente der Auswahl über
+  `upload_id`, Umgebung `inhalt_texte`, zusammen höchstens 40 000 Zeichen, moderiert wie ein ganzer
+  Text); eine Gliederung mit Volltext und ihren Metadaten (`angaben`), falls gebildet. Bei `aus_inhalten` geht der Umriss der Ordner als
+  Hinweis mit, wenn die Auswahl Unterordner hat (`services/strukturentwurf_quellen.py`,
+  `ui_module/dienst_quellen.py`). Fach und Stufe jedes Entwurfs gleicht der
   Dienst mit dem WLO-Vokabular ab (`services/strukturentwurf_vokabular.py` über
   `services/mcp/vokabular_labels.py`, Paket N2); Unbekanntes verwirft er mit Hinweis. Ohne
   erreichbares Vokabular gilt die bisherige Prüfung.

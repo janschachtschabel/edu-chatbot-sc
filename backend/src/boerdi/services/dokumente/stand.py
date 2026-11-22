@@ -159,6 +159,11 @@ async def laden(session: Any, session_id: str, teile: TeilLader | None = None
             return vereint(lesung.staende, lesung.fehlend)
         if not dokument_erlaubt():
             return None
+        if teile is not None and await teile("struktur") is not None:
+            # Plan 2026-11-21, Review-Runde 2 (MAJOR 2): mit einer Auswahl nur ihre Gliederung —
+            # der Rückgriff auf alle Dokumente der Sitzung läse sonst eine abgewählte oder eine
+            # einer früheren Auswahl (er bleibt für Vorgänge ohne Auswahl)
+            return None
         return vereint(await _sitzungsdokumente(session, session_id))
     except SQLAlchemyError as fehler:
         logger.warning("Dokument der Sitzung nicht lesbar (%s)", type(fehler).__name__)
@@ -169,6 +174,35 @@ async def laden(session: Any, session_id: str, teile: TeilLader | None = None
         return None
     finally:
         await verbindung_freigeben(session)
+
+
+def texte_lader(session: Any, session_id: str
+                ) -> Callable[[list[str]], Awaitable[dict[str, str]]]:
+    """Plan 2026-11-21, Volltext-Regel (22.11.): der lokal gewandelte Text der Sitzungsdokumente mit
+    genau diesen Kennungen (``upload_id``) — nur dieser Sitzung und dieses Aufrufers, nie andere
+    (vgl. Review-Runde 2, MAJOR 2). Welche Kennungen gelten, sagt der Aufrufer (die Inhalte der
+    Auswahl, ``ui_module/dienst_quellen``). Ein Lesefehler heißt „kein Text“."""
+    async def lesen(kennungen: list[str]) -> dict[str, str]:
+        gesucht = {k for k in kennungen if isinstance(k, str) and k}
+        if not gesucht:
+            return {}
+        aufrufer = aufrufer_kennung() if has_personal_auth() else None
+        try:
+            ttl_h = load_upload_config().aufbewahrung_h
+            aus: dict[str, str] = {}
+            for zeile in await ablage.nach_kennungen(session, session_id, aufrufer,
+                                                     sorted(gesucht)):
+                if (stand := aus_zeile(zeile)) is not None:
+                    await ablage.beruehren(session, zeile.id, ttl_h=ttl_h)
+                    aus[stand.upload_id] = stand.markdown
+            return aus
+        except SQLAlchemyError as fehler:
+            logger.warning("Texte der Sitzung nicht lesbar (%s)", type(fehler).__name__)
+            return {}
+        finally:
+            await verbindung_freigeben(session)
+
+    return lesen
 
 
 def lader(session: Any, session_id: str, teile: TeilLader | None = None) -> DokumentLader:

@@ -5,8 +5,9 @@ Feste Argumente setzt ``ui_module/dienst.aufruf`` in jeden Aufruf eines UI-Modul
 Befund, wenn das Werkzeug nicht im Schritt steht, kein UI-Modul mit Dienst ist (dort wirkten sie
 nie), ein Argument nicht im Schema des Dienstes steht oder sein Wert nicht dazu passt. Review A,
 NIT 11: auch, wenn sie sich widersprechen (``aus_dokument`` und ``aus_inhalten``) oder ein Argument
-festlegen, das nur zu einem mitgeschickten Entwurf gehört (``vorlage`` …) — dort gelten feste
-Argumente ohnehin nicht (``dienst.aufruf``).
+festlegen, das nur zu einem mitgeschickten Entwurf gehört (``vertiefen``, ``erneut_zeigen``).
+``vorlage`` darf seit Plan 2026-11-21 (Review-Runde 3) fest stehen, nur nicht neben ``aus_dokument``
+oder ``aus_inhalten``.
 """
 
 from __future__ import annotations
@@ -19,7 +20,10 @@ from boerdi.domain.config_models.ablauf import Schritt
 from boerdi.services.ablauf.pruefung_texte import t as _t
 
 #: Gehören zu einem mitgeschickten Entwurf — fest gesetzt, lähmten sie den Schritt.
-_NIE_FEST: Final = ("vorlage", "vertiefen", "erneut_zeigen")
+_NIE_FEST: Final = ("vertiefen", "erneut_zeigen")
+#: Plan 2026-11-21, Review-Runde 3: ``vorlage`` darf fest stehen (ein Ordner-Schritt vertieft
+#: immer die geprüfte Vorlage) — nur nicht neben einer Quelle für einen neuen Entwurf
+#: (:data:`_AUSSCHLUSS`).
 #: Schließen sich aus (``dienst._strukturentwurf``: ``inhalte_ausschluss``).
 _AUSSCHLUSS: Final = ("aus_dokument", "aus_inhalten")
 
@@ -55,6 +59,9 @@ def befunde(s: Schritt, module: dict[str, Any], lang: str) -> list[str]:
                             f=fehler.message[:120]))
             elif name in _NIE_FEST:
                 b.append(_t(lang, "feste_nie", s=s.id, w=werkzeug, a=name))
+        if argumente.get("vorlage") is True and any(argumente.get(n) is True for n in _AUSSCHLUSS):
+            b.append(_t(lang, "feste_ausschluss", s=s.id, w=werkzeug, a="vorlage, " + ", ".join(
+                n for n in _AUSSCHLUSS if argumente.get(n) is True)))
         if all(argumente.get(n) is True for n in _AUSSCHLUSS):
             b.append(_t(lang, "feste_ausschluss", s=s.id, w=werkzeug, a=", ".join(_AUSSCHLUSS)))
     return b

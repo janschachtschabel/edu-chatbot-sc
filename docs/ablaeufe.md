@@ -161,6 +161,14 @@ antwortet, sonst prüft der Test einen Weg, den es nicht gibt.
   Im freien Chat und am KI-Schritt (virtuell, wie `wissen_suchen`); nur die Dokumente der Sitzung
   bzw. Person. Nur in der Agent-Schleife; im Muster-Weg sagt der Rahmen, dass sie es dort nicht kann.
 
+**KI-Schritt und „Weiter im Ablauf“ (für Autorinnen, Stand 22.11.):** Ein KI-Schritt mit
+`agent.ausgabe` gilt als gescheitert (→ `bei_fehler`), wenn in ihm weder ein Entwurf entstand noch
+einer übernommen wurde: Eine Übernahme durch die Person ist nie ein Scheitern; ein Schritt mit
+fester `vorlage` (`agent.feste_argumente`) hat mit seiner Vorlage ein Ergebnis, auch wenn nichts zu
+vertiefen war; sonst zählt, ob der Teil `ausgabe` seit dem Eintritt fehlt oder unverändert ist
+(ein KI-Entwurf wird erst mit der Übernahme zum Teil). Ohne `bei_fehler` geht „Weiter“ wie bisher
+weiter, sobald der Teil da ist — auch wenn ihn ein Schritt davor schrieb.
+
 ## Beispiel: Themenbaum erstellen (Plan 2026-11-16, TG-6)
 
 `06-ablaeufe/themenbaum` („Themenbaum erstellen“) ist **der** Themenbaum-Ablauf ab Werk. Er löst
@@ -173,10 +181,13 @@ Dateinamen senden“). Seit Plan 2026-11-20 (Upload-Ort und Erschließung, P4) b
 WLO den Flow, auch der Dokument-Weg (UO-6; die Ausnahme E3 vom 20.11. — „auf dem Dokument-Weg nur
 ablegen“ — ist aufgehoben); ob erschlossen wird, entscheidet das Häkchen „Metadaten von WLO erzeugen
 lassen“ im Upload-Feld, eine Rückfrage „Metadaten erzeugen?“ gibt es nicht mehr. Die Fragen
-`wlo_frage`, `schnell` und `schnell_da` sind entfallen; 44 Schritte (die Obergrenze sind seit Paket H
-45; Paket E brachte `ohne_dokumenttext` und `dokument_chat`, P4 tauschte `metadaten_frage` gegen
+`wlo_frage`, `schnell` und `schnell_da` sind entfallen; 50 Schritte (die Obergrenze war seit Paket H
+45, seit dem 21.11. 60; Paket E brachte `ohne_dokumenttext` und `dokument_chat`, P4 tauschte `metadaten_frage` gegen
 `erschliessen_weg`, Paket H brachte die vier Schritte `gliederung_*` — siehe „Eigene Gliederungsdatei
-aus WLO löschen“ unten).
+aus WLO löschen“ unten; Plan 2026-11-21 legte drei Verzweigungen zu `nach_upload` zusammen und
+brachte `ordner_frage`, `ordnung_frage` und `entwurf_beides`, die Review-Runde danach `dokument_fehlt`,
+`ohne_dokumenttext_ordner` und `ordner_chat`, Runde 2 `fragen_da` und
+`ohne_dokumenttext_material`).
 
 Die vier Upload-Schritte setzen die Vorgaben des Felds (`docs/ui-module.md`, „Ort, Rollen und
 Erschließung“):
@@ -208,44 +219,104 @@ dann der Entwurf.
    nicht, Ordner“ → Ordner); „nicht nur“ bejaht. Treffen mehrere Optionen („Dateien aus meinem
    Ordner“), ist der Text weder Wahl noch Thema: Der Hinweis `kein_treffer` fragt nach (jedes Mal),
    der Schritt wartet weiter. `kein_treffer` neben Freitext ist nur mit `synonyme_im_satz` erlaubt.
-3. **Daten:**
-   - Dokument → Upload-Feld (`dokument_laden`, Rolle „Gliederung“) → `dokument_gelesen`: liegt eine
-     WLO-Ablage **dieses** Felds vor (`ablage.block_id` gleich `{teil.struktur.block_id}`), geht es
-     zuerst über `erschliessen_weg` (s. u.); sonst gelesen, wenn ein Teil `strukturdokument` da ist
-     (hier im Chat gelesen) → die Fragen. Nach dem Lesen aus WLO führt `nach_lesen` das Dokument
-     immer zu den Fragen (`wofuer`), auch nach „Ohne Angaben aus WLO weiter“ — nie zu den
-     Dateinamen; der Entwurf liest das Dokument selbst.
-   - Ordner → Upload-Feld → `strukturentwurf_aus_ordnern` → Prüfpunkt `ui_strukturentwurf` („Ordner
-     sind dein Ausgangspunkt …“) → „So lassen“ (fertig, die Dateien sind je Punkt gemerkt) oder „Mit
-     deinen Angaben verfeinern“. Ohne Unterordner der Weg Dateien. Legt die Person die Dateien im
-     Feld in WLO ab, folgen erst `erschliessen_weg`, ggf. Kestra-Metadaten und `metadaten_lesen`,
-     dann der Entwurf mit den node_ids.
-   - Dateien → Upload-Feld (`dateien_laden`), dann `dateien_weg` nur nach den Teilen **dieser**
-     Auswahl (`block_id` gleich `{teil.struktur.block_id}`):
-     - `metadaten` dazu (hier im Chat gelesen, `quelle: chatbot`) → gleich die Fragen;
-     - `ablage` dazu (in WLO abgelegt) → `erschliessen_weg`, dann `lesen` (`metadaten_lesen`) und
-       `angaben_da`;
-     - nur Namen → `aus_dateien` (`inhalte_aus_dateien`, Teil `metadaten` aus den Dateinamen);
-     - sonst `ohne_daten`.
-     Angaben einer früheren Auswahl zählen so nicht mit.
+3. **Daten:** Die Grundlage wählt nur das Upload-Feld (Dokument: `dokument_laden`, Rolle
+   „Gliederung“ vorgewählt; Ordner: `ordner_laden`; Dateien: `dateien_laden`, beide Rolle
+   „Material“). Danach entscheidet seit Plan 2026-11-21 (E1, E2) **ein** Schritt `nach_upload` für
+   alle Felder (auch `dokument_chat` und „Ja, verwenden“ mit Dateien) — nach dem, was die Person
+   bereitstellt, nicht nach dem gewählten Knopf. Bis dahin gab es je Feld eine eigene Verzweigung
+   (`dokument_gelesen`, `ordner_geladen`, `dateien_weg`); „Meine Ordner“ mit nur einer Gliederung
+   endete so in `ohne_daten`. Die erste passende Regel gilt, gebunden an **diese** Auswahl
+   (`block_id` gleich `{teil.struktur.block_id}`), damit Ablage und Angaben einer früheren
+   Auswahl nicht mitzählen. Seit der Review-Runde 2 gilt **ein Signal je Quelle**: die Gliederung
+   über den Teil `strukturdokument` (gelesen; abgewählt = verworfen), Material über `metadaten`
+   dieser Auswahl, Ordner über `structure`; `zahlen.strukturdokumente` heißt nur „eine Gliederung
+   kam mit Namen“. Nach den Daten führt `fragen_da` zu den Fragen — sind sie schon beantwortet
+   (`umfang` liegt vor, etwa nach einem Ausweg), gleich zum Entwurf:
+   1. in WLO abgelegt (`ablage.abgelegt_block`) → `erschliessen_weg` (s. u.), dann `lesen`
+      (`metadaten_lesen`) und `nach_lesen`;
+   2. Ordner mit Unterordnern → `strukturentwurf_aus_ordnern` → Prüfpunkt `ui_strukturentwurf`
+      („Ordner sind dein Ausgangspunkt …“) → `ordner_frage` — auch hier im Chat gelesen (die
+      Angaben liegen im Vorgang bei) und auf dem Weg „Meine Dateien“. Seit der Erweiterung vom
+      21.11. abends gehen Ordner vor der Gliederung (E2 aufgehoben): die Person entscheidet.
+      - Mit Gliederung in der Auswahl (Teil `strukturdokument`, oder nur mit Namen) **E6** `ordnung_frage`
+        („Woraus soll die Struktur deines Themenbaums entstehen?“): „Beides zusammen nutzen
+        (empfohlen)“ (das Dokument gibt die Ordnung vor, die Ordner fließen ein, die Materialien
+        werden einsortiert → `entwurf_beides`), „Meine Ordnerstruktur übernehmen“ (die
+        Gliederung ergänzt nur fehlende Themen → `entwurf_ordner`), „Die Gliederung gibt die
+        Struktur vor“ (die Ordner helfen beim Einsortieren — ihr Pfad geht in den Text der
+        Materialien für die Einbettung → `entwurf_dokument`).
+      - Ohne Gliederung **E7** `ordner_weiter`: „Meine Ordnerstruktur übernehmen (empfohlen)“
+        (fertig, die Dateien je Punkt gemerkt — früher „So lassen“), „Ordner übernehmen, mit
+        Materialien verbessern“ (die Fragen, dann `entwurf_ordner` mit der Vorlage; die Übersicht
+        der Materialien geht als Daten an die Vertiefung, nichts wird umsortiert — früher
+        „verfeinern“), „Neu aus den Materialien ordnen“ (`angaben_da`, dann
+        `entwurf_inhalte`; die Ordner nur als Hinweis).
+   3. eine Gliederung hier im Chat gelesen (Teil `strukturdokument`) → die Fragen; Material
+      daneben ordnet der Entwurf zu (E3);
+   4. Material hier im Chat gelesen (`metadaten`, `quelle: chatbot`) → die Fragen;
+   5. Dateien mit Namen (auch „Nur die Dateinamen senden“) → `aus_dateien` (`inhalte_aus_dateien`,
+      Teil `metadaten` aus den Dateinamen). E9: gezählt wird `struktur.material` (der Server zählt
+      `inhalt` und „Gliederung und Material“ `beides`; `zahlen.inhalte` des Widgets nur reines
+      Material), für ältere Teile weiter `zahlen.inhalte`;
+   6. der alte Teil `document` (Antwort `aktion: dokument`) → die Fragen;
+   7. eine Gliederung, von der nur der Name kam (`struktur.zahlen.strukturdokumente`) →
+      `ohne_dokumenttext` („hier im Chat lesen lassen“, Review-Runde 1);
+   8. sonst `ohne_daten`.
+
+   `nach_lesen` (nach dem Lesen aus WLO, auch nach „Ohne Angaben aus WLO weiter“) entscheidet
+   ebenso nach dem Inhalt: Ordner mit Unterordnern → Entwurf aus den Ordnern mit den node_ids (dann
+   E6/E7), sonst eine gelesene Gliederung (Teil `strukturdokument`) → `angaben_da` (ohne Angaben
+   aus WLO erst die Dateinamen der Materialien) → die Fragen
+   (nie die Dateinamen; der Entwurf liest das Dokument selbst), der Knopf „Dokument“ nur als Rückfall,
+   sonst `angaben_da` (Angaben dieser Auswahl → die Fragen, sonst die Dateinamen). Das gelesene
+   Dokument gehört zur Auswahl: jede Wahl, die sie verwirft („Nochmal auswählen“, „Andere
+   Grundlage“, „Anderes wählen“, „Ja, neue Struktur“, die Auswege des Dokument-Entwurfs), verwirft
+   auch `strukturdokument` (E5; über das Paar `document`/`strukturdokument` oder ausdrücklich), „Ja,
+   verwenden“ behält es.
    - **`erschliessen_weg`** (Verzweigung, seit P4): `teil.ablage.erschliessen` gleich `ja` (das
      Häkchen war gesetzt und der Server hielt es fest) → `metadaten` (Kestra-Flow mit
      `zustimmung: upload`, ohne Rückfrage und ohne Box, siehe „Aufträge, die schreiben“); sonst →
      `lesen` (nur abgelegt; WLO erzeugt keine Metadaten).
 4. **Fragen**: wofür, für wen bzw. welche Stufe (eine Frage), Umfang, Hinweise, dann Soll oder Ist
-   (nur bei Dateien — die Metadaten liegen dann vor; gefragt in `zum_entwurf`). Unter 5 Inhalten
+   (nur bei Material ohne Gliederung — die Metadaten liegen dann vor; gefragt in `zum_entwurf`). Unter 5 Inhalten
    (kein fünfter Eintrag in `metadaten.inhalte`) statt dessen „Mit so wenigen Dateien wird der Baum
    sehr klein. Lieber nach Stoff (Soll) aufbauen?“ (`soll_wenig`: „Nach Stoff (Soll)“ / „Trotzdem
-   nur meine Dateien“, Durchtest TG-7, m4). Auf dem Ordner-Weg nur nach „verfeinern“.
+   nur meine Dateien“, Durchtest TG-7, m4). Auf dem Ordner-Weg nur nach „verbessern“, „neu“ und
+   nach E6.
    Freitext nur, wo die Antwort frei ist (Grundlage, wofür, Stufe, Umfang, Hinweise).
-   **Knopf-Fragen** (Ja/Nein, Entweder-oder: Einstieg, „So lassen“/„verfeinern“, Soll oder Ist, die
+   **Knopf-Fragen** (Ja/Nein, Entweder-oder: Einstieg, E6, E7, Soll oder Ist, die
    Auswege wie `ohne_metadaten`) nehmen keinen Freitext und tragen keine Synonyme — „Passt so“
    oder „Ja, erzeugen“ träfen sonst den falschen Knopf. Ohne
    Treffer erscheint einmal „Bitte wähle einen der Knöpfe.“ mit denselben Chips (`kein_treffer`).
-5. **Entwurf** im KI-Schritt der Grundlage; auf dem Ordner-Weg mit `vorlage: true` (der geprüfte
-   Entwurf wird verfeinert). Aus Dateien (`aus_inhalten`) trägt jeder obere Punkt seine Materialien
-   als `inhalte` (mit `node_id`, wenn sie in WLO liegen); was das Modell keinem Punkt gab, ordnet
-   der Dienst über Einbettungen nach, der Rest steht unter `nicht_zugeordnet` (Paket N3). Fach und
+5. **Entwurf**: `zum_entwurf` wählt den KI-Schritt seit Plan 2026-11-21 (E4) nach den Antworten
+   auf E6/E7 (am Label) und dem Inhalt, der gewählte Knopf ist nur noch Rückfall — E7 „verbessern“
+   und E6 „Ordner“ → `entwurf_ordner` mit `vorlage: true` (der geprüfte Entwurf wird vertieft; mit
+   Gliederung ergänzt der Dienst zuerst ihre fehlenden Themen als neue, leere Punkte —
+   `feste_argumente {ordnung: ordner}`); E6 „beides“ → `entwurf_beides` (`feste_argumente
+   {aus_dokument: true, ordnung: beides}`: Gliederung, Umriss der Ordner und Übersicht der
+   Materialien aus ihren Metadaten an Ebene 1 — Inhalte aus WLO nur mit Metadaten, hier im Chat gelesene auch mit ihrem lokal gewandelten Text, Gliederungen mit Volltext und Metadaten —, vorher moderiert); eine Gliederung in
+   der Auswahl →
+   `entwurf_dokument`; Material dieser Auswahl → `inhalte_menge` (Soll oder Ist) →
+   `entwurf_inhalte`; ein getipptes Thema → `entwurf_thema`. Aus Dateien (`aus_inhalten`) trägt
+   jeder obere Punkt seine Materialien als `inhalte` (mit `node_id`, wenn sie in WLO liegen); was
+   das Modell keinem Punkt gab, ordnet der Dienst über Einbettungen nach, der Rest steht unter
+   `nicht_zugeordnet` (Paket N3). Seit E3 ordnet der Dienst auch nach einem Entwurf aus dem
+   Dokument (`aus_dokument`) die Materialien derselben Auswahl (Teil `metadaten`, `block_id` wie
+   `struktur`) den Punkten zu — nur über Einbettungen, denn dort nennen die `abschnitte` Abschnitte
+   des Dokuments; die Quelle bleibt `dokument`. So gehen Gliederung **und** Material ein, die
+   Ordnernamen über die Materialien. Ohne solche Materialien bleibt der Entwurf wie zuvor. Hat die
+   Person eine Gliederung nur mit Namen gesendet, versucht der Entwurf das Dokument und bietet ohne
+   Text „hier im Chat lesen lassen“ an (`ohne_dokumenttext`). Scheitert der Entwurf am Dokument
+   (`entwurf_dokument`, `entwurf_beides` → `dokument_fehlt`) und liegen Ordner dieser Auswahl vor,
+   bleiben sie (ohne Ordner, aber mit Material dieser Auswahl entsprechend
+   `ohne_dokumenttext_material`: „Ohne Gliederung weiter, mit meinen Materialien“ bzw. „Alles hier
+   im Chat lesen lassen“): `ohne_dokumenttext_ordner` bietet „Ohne Gliederung weiter, mit meinen Ordnern“
+   (der Prüfpunkt zeigt sie wieder, dann E7) und „Ordner samt Gliederung hier im Chat lesen“
+   (`ordner_chat`, der ganze Ordner kommt wieder, nur im Chat). Ergänzt `entwurf_ordner` aus einer
+   Gliederung ohne Text oder lässt die Prüfung sie nicht zu, bleibt der Entwurf die Vorlage, mit
+   einem Satz dazu. Die Entwurfsregeln aller KI-Schritte
+   behalten dünne Punkte als sichtbare Lücke, statt sie zusammenzulegen oder wegzulassen (E10).
+   Fach und
    Stufe des Entwurfs gelten nur mit einem Label aus dem WLO-Vokabular (Paket N2); ist das
    Vokabular nicht erreichbar, gilt die bisherige Prüfung.
 6. **Ende:** Der Entwurf ist gespeichert, nächste Schritte als Text. Jeder Fehlerweg bietet

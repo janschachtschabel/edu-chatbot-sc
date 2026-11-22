@@ -281,6 +281,7 @@ async def run_agent_loop(
     modul_dokument: DokumentLader | None = None,
     modul_teile: TeilLader | None = None,
     modul_belegung: Callable[[], Awaitable[tuple[int, int]]] | None = None,
+    modul_texte: Callable[[list[str]], Awaitable[dict[str, str]]] | None = None,
     modul_vorgaben: str = "",
     modul_vorbelegung: dict[str, Any] | None = None,
     modul_feste: dict[str, dict[str, Any]] | None = None,
@@ -727,7 +728,7 @@ async def run_agent_loop(
                 run.tools_called.append(name)
                 umgebung = ModulUmgebung(usage_acc=acc, frist_ende=ende, vorlage=modul_vorlage,
                                          dokument=modul_dokument, teile=modul_teile,
-                                         belegung=modul_belegung,
+                                         belegung=modul_belegung, inhalt_texte=modul_texte,
                                          verfuegbar=frozenset(angeboten),
                                          vorgaben=modul_vorgaben,
                                          # Plan 2026-11-16, TG-5: Antworten des Laufs

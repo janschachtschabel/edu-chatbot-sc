@@ -56,7 +56,7 @@ _DOKUMENT_LOESCHEN = "/api/ui/dokumente/loeschen"
 _ABLAGE_DATEI = "/api/ui/ablage/datei"
 _ABLAGE_JSON = ("/api/ui/ablage/vorbereiten", "/api/ui/ablage/abschluss")
 _ABLAGE_JSON_BYTES = 256 * 1024
-#: AS-1: ein Ablauf mit seinen Testfällen — reichlich für 45 Schritte und 20 Testfälle; die
+#: AS-1: ein Ablauf mit seinen Testfällen — reichlich für 60 Schritte und 20 Testfälle; die
 #: Simulation rechnet je Modul-Schritt über die Teile (Review AS-1, Befund 9).
 _ABLAUF_TESTEN = "/api/config/ablauf-testen"
 _ABLAUF_TESTEN_BYTES = 2 * _MIB

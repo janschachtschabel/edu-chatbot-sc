@@ -151,16 +151,24 @@ def test_minor8_bereit_meldet_erschliessen_nur_mit_ablage():
 
 def test_minor8_der_ort_kommt_aus_dem_feld_nicht_aus_bereit():
     """Plan 2026-11-17, U6 (altes Soll: ``dateien_weg`` las ``bereit.wlo_erschliessen`` für
-    ``wlo_frage``): der Ort ist im Upload-Feld gewählt, ``dateien_weg`` verzweigt nur nach den
-    Teilen der Auswahl."""
-    weg = next(s for s in _seed().schritte if s.id == "dateien_weg")
-    quellen = [r.wenn_wert.quelle for r in weg.weiter if r.wenn_wert is not None]
+    ``wlo_frage``): der Ort ist im Upload-Feld gewählt, die Verzweigung nach dem Upload (seit Plan
+    2026-11-21 ``nach_upload`` für alle Felder, E1) liest nur Teile der Auswahl."""
+    weg = next(s for s in _seed().schritte if s.id == "nach_upload")
+    regeln = [(r.wenn_wert.quelle, r.dann) for r in weg.weiter if r.wenn_wert is not None]
     # Review P4 (20.11.), MAJOR 1: die Ablage zählt erst mit einer abgelegten Datei
-    # (``abgelegt_block``) — ``block_id`` schreibt schon die Vorschau
-    assert quellen == ["teil.metadaten.block_id", "teil.ablage.abgelegt_block",
-                       "teil.struktur.zahlen.inhalte"]
-    # P4 (Plan 2026-11-20): die Ablage dieser Auswahl führt zum Häkchen, nicht zur Rückfrage
-    assert [r.dann for r in weg.weiter][:3] == ["wofuer", "erschliessen_weg", "aus_dateien"]
+    # (``abgelegt_block``) — ``block_id`` schreibt schon die Vorschau. P4: die Ablage dieser
+    # Auswahl führt zum Häkchen, nicht zur Rückfrage. Plan 2026-11-21, E1: die Ablage zuerst (wie
+    # schon bei Ordner und Dokument), dann Unterordner, Angaben, Dateinamen
+    assert regeln == [("teil.ablage.abgelegt_block", "erschliessen_weg"),
+                      ("teil.structure.struktur.kinder", "aus_ordnern"),
+                      # Review-Runde 2 (MINOR 5): über ``fragen_da`` zu den Fragen
+                      ("teil.metadaten.block_id", "fragen_da"),
+                      # Erweiterung 21.11., E9: ``material`` zählt ``beides`` mit
+                      ("teil.struktur.material", "aus_dateien"),
+                      ("teil.struktur.zahlen.inhalte", "aus_dateien"),
+                      # Review-Runde 1 (Befund 7): eine Gliederung nur mit Namen → lesen lassen
+                      ("teil.struktur.zahlen.strukturdokumente", "ohne_dokumenttext")]
+    assert not any(q.startswith("teil.bereit") for q, _ in regeln)
 
 
 def test_minor7_aufgehoben_kestra_fuer_inhalte_und_strukturdokumente():
