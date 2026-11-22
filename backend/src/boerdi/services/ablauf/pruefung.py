@@ -3,7 +3,7 @@ gut.
 
 Abgewiesen wird, was der lokale Treiber nicht so ausführen kann, wie es dasteht:
 
-- Form: 1–45 Schritte (:data:`MAX_SCHRITTE`), eindeutige IDs, Ziele (``weiter``, ``dann``,
+- Form: 1–60 Schritte (:data:`MAX_SCHRITTE`), eindeutige IDs, Ziele (``weiter``, ``dann``,
   ``sonst``, ``bei_fehler``),
   die es gibt; ``nachricht`` mit Text; Regeln nur bei ``verzweigung`` und dort Pflicht — jede
   Bedingung mit ``dann``, ``sonst`` genau einmal und zuletzt.
@@ -62,7 +62,9 @@ from boerdi.ui_module import katalog
 #: WLO behalten?“ braucht vier Schritte (Dienst, Frage, Löschen mit Freigabe, Bericht), und
 #: zusammenlegen ließ sich dort nichts mehr, ohne Wege zu verlieren (zweimal geschehen: ``für
 #: wen``/``Stufe``, ``nach_stufe``).
-MAX_SCHRITTE: Final = 45
+#: Plan 2026-11-21 (Review-Runde 1, Befund 8): 60 statt 45 — der Themenbaum braucht 48; die
+#: Selbsttests (höchstens 20) blieben bei 1,0 s von 5 s Budget (``simulation.BUDGET_S``).
+MAX_SCHRITTE: Final = 60
 #: So viele Schritte rechnet der Treiber höchstens je Zug, bis ein Schritt wartet oder endet.
 RECHENSCHRITTE: Final = 25
 #: Paket R2-b: ``dokument_lesen`` — das Studio-Recht „Dokument im Chat“ für diese Person.

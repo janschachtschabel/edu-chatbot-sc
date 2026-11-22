@@ -270,11 +270,21 @@ def test_aus_dokument_und_aus_inhalten_zugleich_ist_ein_befund():
     assert "aus_dokument" in b and "aus_inhalten" in b
 
 
-@pytest.mark.parametrize("argument", [
-    {"vorlage": True}, {"vertiefen": ["Optik"]}, {"erneut_zeigen": True}])
-def test_vorlage_vertiefen_und_erneut_zeigen_sind_nie_fest(argument):
+@pytest.mark.parametrize("argument", [{"vertiefen": ["Optik"]}, {"erneut_zeigen": True}])
+def test_vertiefen_und_erneut_zeigen_sind_nie_fest(argument):
     [b] = _befunde(_ablauf(feste_argumente={STRUKTURENTWURF: argument}))
     assert next(iter(argument)) in b
+
+
+def test_vorlage_darf_fest_stehen_aber_nicht_neben_einer_neuen_quelle():
+    """Plan 2026-11-21, Review-Runde 3 (vorbestehend): ein Ordner-Schritt vertieft immer die
+    geprüfte Vorlage — ``vorlage: true`` fest; bis dahin nie fest (Review A, NIT 11), und ohne das
+    Argument der KI entstand ein freier Entwurf. Neben ``aus_dokument``/``aus_inhalten`` bleibt
+    es ein Befund (es schlösse sich aus)."""
+    assert _befunde(_ablauf(feste_argumente={STRUKTURENTWURF: {"vorlage": True}})) == []
+    [b] = _befunde(_ablauf(feste_argumente={STRUKTURENTWURF: {"vorlage": True,
+                                                             "aus_dokument": True}}))
+    assert "vorlage" in b and "aus_dokument" in b
 
 
 def test_werte_mit_verweis_ins_schema_werden_geprueft():

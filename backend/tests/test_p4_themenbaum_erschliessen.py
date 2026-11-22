@@ -75,16 +75,18 @@ def test_der_auftrag_traegt_die_zustimmung_durch_den_upload():
 
 
 def test_alle_wlo_ablagen_fuehren_zum_haekchen():
-    """``ordner_geladen``, ``dateien_weg`` und ``dokument_gelesen``: eine Ablage dieses Blocks
-    führt zu ``erschliessen_weg`` — beim Dokument als erste Regel. Review P4, MAJOR 1: nicht die
-    ``block_id`` der Ablage (die schreibt schon ``/vorbereiten`` für die Vorschau), sondern die
-    Marke ``abgelegt_block``, die der Server erst mit der ersten abgelegten Datei setzt."""
+    """``nach_upload`` (seit Plan 2026-11-21 für alle Upload-Felder; vorher ``ordner_geladen``,
+    ``dateien_weg`` und ``dokument_gelesen``): eine Ablage dieses Blocks führt zu
+    ``erschliessen_weg`` — als erste Regel. Review P4, MAJOR 1: nicht die ``block_id`` der Ablage
+    (die schreibt schon ``/vorbereiten`` für die Vorschau), sondern die Marke ``abgelegt_block``,
+    die der Server erst mit der ersten abgelegten Datei setzt."""
     ablauf = _themenbaum()
-    for sid in ("ordner_geladen", "dateien_weg", "dokument_gelesen"):
-        quellen = {r.wenn_wert.quelle: r.dann for r in _schritt(ablauf, sid).weiter
-                   if r.wenn_wert is not None and r.wenn_wert.quelle.startswith("teil.ablage.")}
-        assert quellen == {"teil.ablage.abgelegt_block": "erschliessen_weg"}, sid
-    erste = _schritt(ablauf, "dokument_gelesen").weiter[0]
+    for sid in ("dokument_laden", "ordner_laden", "dateien_laden", "dokument_chat"):
+        assert _schritt(ablauf, sid).weiter == "nach_upload", sid
+    quellen = {r.wenn_wert.quelle: r.dann for r in _schritt(ablauf, "nach_upload").weiter
+               if r.wenn_wert is not None and r.wenn_wert.quelle.startswith("teil.ablage.")}
+    assert quellen == {"teil.ablage.abgelegt_block": "erschliessen_weg"}
+    erste = _schritt(ablauf, "nach_upload").weiter[0]
     assert erste.wenn_wert.wert == "{teil.struktur.block_id}"
 
 
@@ -218,15 +220,23 @@ def test_dokument_in_wlo_ohne_haekchen_liest_nur_und_fragt_dann():
 @pytest.mark.usefixtures("person")
 def test_dokument_ohne_angaben_aus_wlo_geht_zu_den_fragen_nicht_zu_den_dateinamen():
     """Liest WLO nichts (``ohne_metadaten`` → „Ohne Angaben aus WLO weiter“), bleibt der
-    Dokument-Weg beim Dokument — nicht ``aus_dateien`` (die Dateinamen)."""
+    Dokument-Weg beim Dokument — eine Gliederung allein nie über ``aus_dateien``. Plan 2026-11-21,
+    Review-Runde 3 (MINOR 3): trägt die Auswahl Material, gehen dessen Dateinamen ein (sonst fiele
+    es still weg) — dann ``inhalte_aus_dateien``."""
     ablauf, starter = _themenbaum(), _Starter()
     teile = _vorgang(DOKUMENT, _ablage(erschliessen=False))
+    teile["struktur"]["zahlen"]["inhalte"] = 0
     aus, gerufen = _weiter(ablauf, "dokument_laden", teile, starter, lesen=None)
     assert aus.lauf["schritt"] == "ohne_metadaten"
     umgebung, gerufen = _umgebung(teile, starter)
     nach = asyncio.run(treiber.weiter_wahl(ablauf, aus.lauf, "ohne", None, umgebung))
     assert nach is not None and gerufen == []
     assert nach.lauf["schritt"] == "wofuer" and nach.lauf["status"] == treiber.WARTET_WAHL
+    # mit Material: die Dateinamen
+    teile["struktur"]["zahlen"]["inhalte"] = 3
+    umgebung, gerufen = _umgebung(teile, starter)
+    asyncio.run(treiber.weiter_wahl(ablauf, aus.lauf, "ohne", None, umgebung))
+    assert gerufen == ["inhalte_aus_dateien"]
 
 
 @pytest.mark.usefixtures("person")
@@ -357,7 +367,7 @@ def test_ohne_haekchen_startet_der_knopf_keinen_flow_ohne_box():
 def test_selbsttests_decken_den_dokument_weg_ueber_wlo():
     ablauf = _themenbaum()
     wege = {t.name: t.erwartet.weg or [] for t in ablauf.tests}
-    ueber_wlo = [w for w in wege.values() if "dokument_gelesen" in w and "erschliessen_weg" in w]
+    ueber_wlo = [w for w in wege.values() if "dokument_laden" in w and "erschliessen_weg" in w]
     # Paket H: nach dem Entwurf prüft ``gliederung_wlo``, ob eine Gliederungsdatei in WLO liegt
     schluss = ["entwurf_dokument", "gliederung_wlo", "ende"]
     assert any("metadaten" in w and w[-3:] == schluss for w in ueber_wlo)

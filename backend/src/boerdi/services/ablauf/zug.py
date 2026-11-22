@@ -641,11 +641,13 @@ async def nach_uebernahme(session: Any, req: ChatRequest, session_state: dict,
         return await basis.nur_text(session, req, "action.ablauf.konflikt", entities)
     v = await vorgaenge.lesen(session, v.id, aufrufer)
     lauf = (v.akte or {}).get("lauf") if v is not None else None
-    return await _weiter_ki(session, req, session_state, v, lauf, treffer[0].id, blocked_tools)
+    return await _weiter_ki(session, req, session_state, v, lauf, treffer[0].id, blocked_tools,
+                            uebernommen=True)
 
 
 async def _weiter_ki(session: Any, req: ChatRequest, session_state: dict, v: Any, lauf: Any,
-                     gewollt: Any, blocked_tools: Iterable[str]) -> ChatResponse:
+                     gewollt: Any, blocked_tools: Iterable[str], *,
+                     uebernommen: bool = False) -> ChatResponse:
     """„Weiter im Ablauf“ bzw. nach der Übernahme (M1b): der Treiber setzt am KI-Schritt fort."""
     entities = session_state.setdefault("entities", {})
     aufrufer = arbeitsstand.aufrufer_fuer(req.session_id)
@@ -660,7 +662,8 @@ async def _weiter_ki(session: Any, req: ChatRequest, session_state: dict, v: Any
         await basis.abbrechen(session, v, lauf, entities, aufrufer)
         return await basis.nur_text(session, req, "action.ablauf.unbekannt", entities)
     aus = await basis.rechne(session, ablauf, treiber.weiter_ki(
-        ablauf, dict(lauf), basis.umgebung(session, req, entities, blocked_tools)))
+        ablauf, dict(lauf), basis.umgebung(session, req, entities, blocked_tools),
+        uebernommen=uebernommen))
     if aus is None:
         return await basis.nur_text(session, req, "action.ablauf.fehler", entities)
     if aus.fehlt_teil:

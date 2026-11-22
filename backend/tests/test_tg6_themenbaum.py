@@ -72,8 +72,8 @@ def test_jeder_zweig_hat_einen_selbsttest():
     besucht |= {s for t in ablauf.tests for s in t.erwartet.weg or []}
     for schritt in ("entwurf_thema", "entwurf_dokument", "aus_ordnern", "ordner_pruefen",
                     "aus_dateien", "entwurf_inhalte", "metadaten", "lesen", "einstieg_mit",
-                    "frei", "ohne_daten", "ohne_entwurf", "ohne_metadaten", "dokument_gelesen",
-                    "ordner_geladen", "dateien_laden", "dateien_weg", "nach_lesen",
+                    "frei", "ohne_daten", "ohne_entwurf", "ohne_metadaten", "nach_upload",
+                    "dateien_laden", "nach_lesen",
                     "angaben_da", "ordner_weiter", "entwurf_ordner"):
         assert schritt in besucht, schritt
     namen = {t.name for t in ablauf.tests}
@@ -86,8 +86,9 @@ def test_jeder_zweig_hat_einen_selbsttest():
 def test_die_ki_schritte_belegen_den_auftrag_vor_und_tragen_die_regeln():
     ablauf = _seed("themenbaum")
     ki = [s for s in ablauf.schritte if s.typ == "agent"]
+    # Plan 2026-11-21, E8: dazu der kombinierte Entwurf (Gliederung + Ordner + Materialien)
     assert {s.id for s in ki} == {"entwurf_thema", "entwurf_dokument", "entwurf_inhalte",
-                                  "entwurf_ordner"}
+                                  "entwurf_ordner", "entwurf_beides"}
     for s in ki:
         assert s.agent.vorbelegen is True and s.agent.ausgabe == "draft"
         de = s.agent.vorgaben["de"]
@@ -229,7 +230,7 @@ def test_nur_namen_geht_ohne_frage_nach_dem_weg_zu_den_dateinamen():
     ergebnis = asyncio.run(simulation.testen(ablauf, fall))
     assert ergebnis.ok
     i = ergebnis.weg.index("dateien_laden")
-    assert ergebnis.weg[i:i + 3] == ["dateien_laden", "dateien_weg", "aus_dateien"]
+    assert ergebnis.weg[i:i + 3] == ["dateien_laden", "nach_upload", "aus_dateien"]
 
 
 # ── Direktstart, frischer Vorgang, Anmeldung ─────────────────────────────────────────────────────

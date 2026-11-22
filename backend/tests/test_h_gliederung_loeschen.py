@@ -525,12 +525,13 @@ def test_nichtssagende_knoepfe_vor_dem_loeschen_sind_ein_befund():
 
 
 def test_die_obergrenze_der_schritte_ist_begruendet_angehoben():
-    assert pruefung.MAX_SCHRITTE == 45
+    # Paket H: 45; Plan 2026-11-21, Review-Runde 1 (Befund 8): 60
+    assert pruefung.MAX_SCHRITTE == 60
     viele = [{"id": f"s{i}", "typ": "nachricht", "text": {"de": "x"}}
              for i in range(pruefung.MAX_SCHRITTE)] + [{"id": "e", "typ": "ende"}]
     roh = {"id": "viele", "titel": {"de": "V"}, "ausloeser": [{"art": "knopf"}],
            "schritte": viele}
-    assert _befunde(roh) == ["1 bis 45 Schritte erwartet, 46 gefunden"]
+    assert _befunde(roh) == ["1 bis 60 Schritte erwartet, 61 gefunden"]
 
 
 # ── 8 Der Werks-Ablauf „Themenbaum erstellen“ ─────────────────────────────────────────────────

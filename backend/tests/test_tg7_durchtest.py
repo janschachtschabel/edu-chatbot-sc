@@ -146,7 +146,8 @@ def test_m1_dokument_weg_das_erste_strukturdokument_ohne_endung():
 
     teile = {sd.TEIL: sd.wert(_SD["eintraege"]), "zweck": "Unterricht planen",
              "grundlage": "Ein Dokument mit Gliederung, etwa ein Lehrplan"}
-    assert _belegt(teile)["thema"] == "Lehrplan-Biologie-Sek1"
+    # Durchtest 22.11. (B-1): sprechend — ohne Endung, Datum und Trenner
+    assert _belegt(teile)["thema"] == "Lehrplan Biologie Sek1"
     # nur das Teil ``document`` (Stand vor TG-3d)
     assert _belegt({"document": {"name": "Rahmenplan Physik.docx"}})["thema"] == \
         "Rahmenplan Physik"
@@ -216,7 +217,7 @@ def test_nit_quelle_aus_inhalten_ist_ki(monkeypatch):
 
     async def erzeugen(auftrag, *, llm, frist_ende, vorlage=None, dokument=None,
                        moderieren=None, ganz_moderiert=False,
-                       llm_vorwaermen=None):
+                       llm_vorwaermen=None, ergaenzen=None):
         return dienst.Erzeugt(daten={"titel": "Zahlen", "quelle": "dokument", "thema": "Zahlen",
                                      "knoten": [{"id": "k1", "titel": "Brüche"}]})
 

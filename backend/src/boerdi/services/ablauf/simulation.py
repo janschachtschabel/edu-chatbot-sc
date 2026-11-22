@@ -81,6 +81,8 @@ _T: Final[dict[str, dict[str, str]]] = {
     "teil": {"de": "Teil fehlt am Ende: {name}", "en": "Part missing at the end: {name}"},
     "falsch": {"de": "Eingabe für „{bei}“, der Lauf wartet aber an „{ist}“",
                "en": "Input for “{bei}”, but the run waits at “{ist}”"},
+    "server_teile": {"de": "Teile an „{bei}“, die der Server dort nicht schreibt: {teile}",
+                     "en": "Parts at “{bei}” that the server does not write there: {teile}"},
     "uebrig": {"de": "Eingabe für „{bei}“ nicht verbraucht",
                "en": "Input for “{bei}” not used"},
     "passt": {"de": "Eingabe für „{bei}“ passt nicht zum Wartepunkt — erwartet: {was}",
@@ -291,6 +293,23 @@ def _nur_hinweis(ablauf: AblaufArea, lauf: dict[str, Any], e: TestEingabe, sprac
     return True
 
 
+#: Review-Runde 3 (MINOR 7): Teile, die ein Testfall an einem Modul-Schritt mitbringen darf — was
+#: der Server beim Ablegen schreibt (nur ``ablage``, Review 4); ``strukturdokument`` folgt daraus
+#: (``_server_teile``).
+SERVER_TEILE: Final = frozenset({"ablage"})
+
+
+def _server_teile(stand: _Stand, teile: dict[str, Any]) -> None:
+    """Die Teile des Servers an einem Modul-Schritt — mit der Ablage das ``strukturdokument`` wie
+    ``ablage/vorgang_teil.mit_folgeteil`` (ohne Knoten ersetzter Stapel: die Auswahl liegt vor)."""
+    from boerdi.services.dokumente import strukturdokument_teil as sd
+
+    stand.teile.update(teile)
+    if isinstance(ablage := teile.get("ablage"), dict) and (
+            neu := sd.mit_ablage(stand.teile.get(sd.TEIL), ablage, mit_frueher=False)):
+        stand.teile[sd.TEIL] = neu
+
+
 async def _eingeben(ablauf: AblaufArea, lauf: dict[str, Any], e: TestEingabe, stand: _Stand,
                     umgebung: treiber.Umgebung) -> treiber.Ausgabe | None:
     """Eine Eingabe am wartenden Schritt — wie der Zug des Betriebs sie dem Treiber reicht."""
@@ -304,6 +323,9 @@ async def _eingeben(ablauf: AblaufArea, lauf: dict[str, Any], e: TestEingabe, st
             antwort["block_id"] = block_id
         for name, _typ, wert, _z in teile_aus_antwort(antwort):
             stand.teile[name] = wert
+        # Plan 2026-11-21, Review-Runde 2/3: was der Server bei diesem Schritt dazu schreibt —
+        # ``ablage`` beim Ablegen in WLO, ``strukturdokument`` leitet er daraus ab (wie der Betrieb)
+        _server_teile(stand, e.teile)
         return await treiber.weiter(ablauf, lauf, e.antwort or {}, umgebung)
     if status == treiber.WARTET_WAHL:
         # wie ``wahl_zug.getippt``: Text gleich einem Label (oder per Synonym, WF-2) ist diese Wahl
@@ -394,6 +416,10 @@ async def testen(ablauf: AblaufArea, test: AblaufTest, lang: str = "de",
             abweichungen.append(_t(lang, "passt", bei=e.bei, was=was.get(lang, was.get("de", ""))))
             break
         if lauf.get("status") == treiber.WARTET:
+            if fremd := sorted(set(e.teile) - SERVER_TEILE):
+                abweichungen.append(_t(lang, "server_teile", bei=e.bei,
+                                       teile=", ".join(fremd)))
+                break
             if (geprueft := stand.geprueft(lauf, e)) is None:
                 abweichungen.append(_t(lang, "antwort", bei=e.bei))
                 break

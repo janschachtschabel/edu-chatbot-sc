@@ -9,30 +9,33 @@
 # 2. ``grundlage``: getippt ist es das Thema; sonst ein Dokument mit Gliederung, Ordner oder Dateien
 #    (Synonyme nur als ganze Wörter, MAJOR 3).
 # 3. Daten: Dokument → Upload (Rolle „Gliederung“); Ordner → Upload → Entwurf aus den
-#    Ordnern → Prüfpunkt → „So lassen“ (fertig, Inhalte gemerkt) oder „Mit deinen Angaben
-#    verfeinern“; ohne Unterordner der Weg Dateien. Dateien → Upload, dann ``dateien_weg``.
+#    Ordnern → Prüfpunkt → die Frage E6 (mit Gliederung) bzw. E7 (übernehmen, mit Materialien
+#    verbessern, neu ordnen); ohne Unterordner der Weg Dateien. Dateien → Upload.
 #    Plan 2026-11-17, E12 (Paket U6): WO verarbeitet wird, wählt die Person im Upload-Feld („In
 #    WLO ablegen und erschließen“, „Nur hier im Chat lesen“, Nebenknopf „Nur die Dateinamen
 #    senden“) — die Fragen ``wlo_frage``, ``schnell`` und ``schnell_da`` sind entfallen. Plan
 #    2026-11-20 (Upload-Ort und Erschließung, P4): die Upload-Schritte setzen ``rolle_vorgabe``,
 #    ``vorauswahl: auto`` und ``erschliessen: true`` (das Häkchen „Metadaten von WLO erzeugen
-#    lassen“, ab Werk an). ``dateien_weg`` verzweigt nur nach den Teilen der Auswahl
-#    (``block_id``): ``metadaten`` dazu (hier im Chat gelesen, ``quelle: chatbot``) → die Fragen;
-#    ``ablage`` dazu (in WLO abgelegt: Marke ``abgelegt_block``, die erst die erste abgelegte
-#    Datei setzt — Review P4, MAJOR 1) → ``erschliessen_weg``; nur ``struktur`` (Namen) →
-#    ``inhalte_aus_dateien``. Ordner mit Unterordnern bleiben auch hier im Chat der Ordner-Weg (die
-#    Angaben liegen im Vorgang bei); in WLO abgelegt folgen erst die Metadaten. Das Dokument gilt
-#    gelesen, wenn ein Teil ``strukturdokument`` da ist (hier im Chat) — in WLO abgelegt geht es
-#    erst über ``erschliessen_weg`` (UO-6: auch Lehrpläne bekommen den Flow; hebt E3 vom 20.11.
-#    auf). Nur ``dokument_chat`` (der Ausweg „hier im Chat lesen lassen“, Plan 2026-11-20 §8, E1)
-#    schränkt die Orte ein (``orte: [chat]``); sonst trägt jeder Weg jeden Ort.
+#    lassen“, ab Werk an). Plan 2026-11-21 (E1, E2): nach JEDEM Upload-Feld entscheidet ein
+#    Schritt ``nach_upload`` nach dem, was die Person bereitstellt — nicht nach dem gewählten Knopf
+#    (Rückmeldung 21.11.: „Meine Ordner“ mit nur einer Gliederung endete in ``ohne_daten``). Die
+#    Reihenfolge: in WLO abgelegt (Marke ``abgelegt_block`` dieser Auswahl, die erst die erste
+#    abgelegte Datei setzt — Review P4, MAJOR 1) → ``erschliessen_weg``; Ordner mit Unterordnern →
+#    Entwurf aus den Ordnern und Prüfpunkt, danach die Frage, woraus die Struktur entsteht (E6 mit
+#    Gliederung, E7 ohne); ein gelesenes Gliederungsdokument (``strukturdokument``) → die Fragen;
+#    Material gelesen (``metadaten`` dieser Auswahl) → die Fragen; Dateien mit Namen →
+#    ``inhalte_aus_dateien``; der alte Teil ``document`` → die Fragen; sonst ``ohne_daten``. UO-6: auch Lehrpläne in WLO bekommen den Flow (hebt E3 vom
+#    20.11. auf). Nur ``dokument_chat`` (der Ausweg „hier im Chat lesen lassen“, Plan 2026-11-20
+#    §8, E1) schränkt die Orte ein (``orte: [chat]``); sonst trägt jeder Weg jeden Ort.
 #    ``erschliessen_weg`` (UO-3): mit Häkchen (``ablage.erschliessen``) → ``metadaten``; der Klick
 #    „In WLO ablegen und erschließen“ ist die Zustimmung (``zustimmung: upload``, nur für Knoten,
 #    die genau dieser Upload neu anlegte — sonst die Freigabe-Box). Ohne Häkchen → ``lesen``. Eine
 #    Rückfrage „Metadaten erzeugen?“ gibt es nicht mehr.
-# 4. Fragen (wofür, für wen/Stufe, Umfang, Hinweise; Soll oder Ist nur bei Dateien), dann der
-#    KI-Schritt der Grundlage mit ``vorbelegen`` (TG-5). Auf dem Ordner-Weg nur nach „verfeinern“,
-#    dann mit ``vorlage``.
+# 4. Fragen (wofür, für wen/Stufe, Umfang, Hinweise; Soll oder Ist nur bei Material), dann der
+#    KI-Schritt mit ``vorbelegen`` (TG-5) — gewählt nach der Antwort auf E6/E7 und dem Inhalt (E4):
+#    Gliederung → ``entwurf_dokument`` (mit den Materialien derselben Auswahl, E3), Ordner und
+#    Gliederung zusammen → ``entwurf_beides`` (E8), Ordner übernehmen → ``entwurf_ordner`` mit
+#    ``vorlage``, Material → ``entwurf_inhalte``; der gewählte Knopf nur als Rückfall.
 # 5. Nach dem Entwurf (Plan 2026-11-20, Paket H): liegen reine Gliederungsdateien aus dem Upload
 #    dieses Laufs in WLO, die Frage „behalten oder löschen?“ — gelöscht wird nur nach der Freigabe
 #    der Vorschau (``gliederung_wlo`` … ``gliederung_bericht``); sonst geht es ohne Frage zum Ende.
@@ -40,11 +43,18 @@
 #    „Frei weiter“ — kein stummes Ende (``stumme_enden``).
 #
 # Verzweigt wird auf das deutsche Label der Grundlage (``gleich``) bzw. nach „Ja, verwenden“ auf
-# ``bereit.art``; nach einem Upload auf die Teile selbst. Ein Entwurf aus freier Arbeit kann im
+# ``bereit.art``; nach einem Upload und vor dem Entwurf auf die Teile selbst (E4). Ein Entwurf aus freier Arbeit kann im
 # Vorgang liegen (MAJOR 2) — darum prüft keine Regel ``draft``, sondern Teile dieses Laufs
-# (``ordnerweg``, ``metadaten``). Die Leiste zählt die Halte des Laufs (Befund 10). 44 Schritte
-# (Obergrenze 45 seit Paket H; Plan 2026-11-20, E1: ``ohne_dokumenttext`` und ``dokument_chat``,
-# Paket H: die vier ``gliederung_*``).
+# (``ordnerweg``, ``metadaten``). Die Leiste zählt die Halte des Laufs (Befund 10). 51 Schritte
+# (Obergrenze 45 seit Paket H, 60 seit dem 21.11.; Plan 2026-11-20, E1: ``ohne_dokumenttext`` und ``dokument_chat``,
+# Paket H: die vier ``gliederung_*``; Plan 2026-11-21, E1: ``nach_upload`` statt drei; E6/E8:
+# ``ordner_frage``, ``ordnung_frage``, ``entwurf_beides``; Review-Runde 1: ``dokument_fehlt``,
+# ``ohne_dokumenttext_ordner``, ``ordner_chat``; Review-Runde 2: ``fragen_da``,
+# ``ohne_dokumenttext_material``; Runde 3: ``dateien_fehlt`` — 51 Schritte, Obergrenze seit dem
+# 21.11. 60). Review-Runde 2
+# (Strukturentscheid, Plan): die Gliederung gilt nur über den Teil ``strukturdokument`` (gelesen,
+# abgewählt = verworfen), Material über ``metadaten`` dieser Auswahl, Ordner über ``structure``;
+# ``zahlen.strukturdokumente`` heißt nur „eine Gliederung kam mit Namen“.
 #
 # Ohne Voraussetzung: anonym gehen Thema, Dokument, Ordner und Dateien (hier im Chat oder nur die
 # Namen); Auftrag und
@@ -97,14 +107,16 @@ schritte:
       - {sonst: einstieg}
   # Ohne Nutzbares wird verworfen, was im Vorgang liegt — ein Teil ``structure`` heißt danach
   # „in diesem Lauf hochgeladen“. Review U (19.11.), MAJOR 1: auch ``metadaten`` — hier im Chat
-  # gelesene Angaben gehen mit in einen neuen Vorgang (``zug._bereitstellung``)
+  # gelesene Angaben gehen mit in einen neuen Vorgang (``zug._bereitstellung``). Review-Runde 1
+  # (21.11.): auch die Antworten ``ordnerweg``, ``ordnung``, ``soll_ist`` — ein wartender Lauf
+  # desselben Ablaufs ohne Ablage behält seinen Vorgang (``zug._ziel_vorbereiten``)
   - id: einstieg
     typ: nachricht
     schreibt: vorhaben
     text: {de: "Gern baue ich mit dir einen Themenbaum. Ich frage nach der Grundlage und kurz nach Zweck und Umfang, dann entsteht ein Entwurf, den du bearbeiten kannst. Einverstanden?",
            en: "I'll gladly build a topic tree with you. I'll ask about the basis and briefly about purpose and scope, then you get a draft you can edit. All right?"}
     optionen:
-      - {id: neu, label: {de: "Ja, neue Struktur mit Unterstützung", en: "Yes, new structure with guidance"}, ziel: grundlage, verwirft: [structure, document, metadaten]}
+      - {id: neu, label: {de: "Ja, neue Struktur mit Unterstützung", en: "Yes, new structure with guidance"}, ziel: grundlage, verwirft: [structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
       - {id: ohne, label: {de: "Ohne Führung, frei im Chat", en: "Without guidance, free chat"}, ziel: frei}
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
   # MINOR 9: „Anderes wählen“ verwirft die Daten, nicht ``bereit``; ``art`` liest danach keine
@@ -116,7 +128,7 @@ schritte:
            en: "I'll gladly build a topic tree with you. You have already provided {teil.bereit.name}. Shall I use it?"}
     optionen:
       - {id: verwenden, label: {de: "Ja, verwenden", en: "Yes, use it"}, ziel: daten}
-      - {id: andere, label: {de: Anderes wählen, en: Choose something else}, ziel: grundlage, verwirft: [structure, document, metadaten]}
+      - {id: andere, label: {de: Anderes wählen, en: Choose something else}, ziel: grundlage, verwirft: [structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
       - {id: ohne, label: {de: "Ohne Führung, frei im Chat", en: "Without guidance, free chat"}, ziel: frei}
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
   # NIT 15: ein getippter Text ist das Thema (keine zweite Frage danach). Die Synonyme ordnen einen
@@ -150,12 +162,13 @@ schritte:
       - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: Meine Ordner}, dann: ordner_laden}
       - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: Meine Dateien}, dann: dateien_laden}
       - {wenn_wert: {quelle: teil.grundlage, vergleich: vorhanden}, dann: wofuer}
-      - {wenn_wert: {quelle: teil.bereit.art, vergleich: gleich, wert: dokument}, dann: wofuer}
       # zweites Review G: bereitgestellte Ordner nur, solange sie noch da sind — nach „Nochmal
-      # auswählen“ (``structure`` verworfen) das Upload-Feld
+      # auswählen“ (``structure`` verworfen) das Upload-Feld. Review-Runde 2 (MAJOR 3): Ordner vor
+      # „bereit: Dokument“ — mit Ordnern und Gliederung fragt E6 auch nach „Ja, verwenden“
       - {wenn_wert: {quelle: teil.structure.struktur.kinder, vergleich: vorhanden}, dann: aus_ordnern}
+      - {wenn_wert: {quelle: teil.bereit.art, vergleich: gleich, wert: dokument}, dann: fragen_da}
       - {wenn_wert: {quelle: teil.bereit.art, vergleich: gleich, wert: ordner}, dann: ordner_laden}
-      - {wenn_wert: {quelle: teil.bereit.art, vergleich: gleich, wert: dateien}, dann: dateien_weg}
+      - {wenn_wert: {quelle: teil.bereit.art, vergleich: gleich, wert: dateien}, dann: nach_upload}
       - {sonst: wofuer}
   # ── Dokument ──────────────────────────────────────────────────────────────────────────────────
   - id: dokument_laden
@@ -164,19 +177,7 @@ schritte:
     text: {de: "Wähle das Dokument (etwa einen Lehrplan, auch mehrere) und wo es verarbeitet wird: „In WLO ablegen und erschließen“ (nur angemeldet) legt es in deinem Bereich in WLO ab und lässt WLO es beschreiben (Häkchen „Metadaten von WLO erzeugen lassen“, einige Minuten), „Nur hier im Chat lesen“ speichert nichts in WLO.",
            en: "Choose the document (such as a curriculum, several are fine) and where it should be processed: “Store and index in WLO” (signed in only) keeps it in your area in WLO and has WLO describe it (checkbox “Let WLO create metadata”, a few minutes), “Only read here in the chat” stores nothing in WLO."}
     daten: {zweck: bereitstellen, rolle_vorgabe: gliederung, vorauswahl: auto, erschliessen: true}
-  # U6: ``strukturdokument`` schreibt „Nur hier im Chat lesen“ (gelesen) wie „In WLO ablegen“
-  # (abgelegt, über den Ablage-Endpunkt); ``document`` nur die alte Antwort ``aktion: dokument``.
-  # Nur Namen → keins. P4 (UO-6): eine WLO-Ablage dieses Blocks zuerst (``abgelegt_block`` wie
-  # ``dateien_weg``) — erst Metadaten bzw. lesen, dann die Fragen (``nach_lesen``). Review P4,
-  # MAJOR 1: nicht ``ablage.block_id`` — die schreibt schon die Vorschau; nach „Abbrechen“ und
-  # „Nur hier im Chat lesen“ gälte sie sonst als Ablage
-  - id: dokument_gelesen
-    typ: verzweigung
-    weiter:
-      - {wenn_wert: {quelle: teil.ablage.abgelegt_block, vergleich: gleich, wert: "{teil.struktur.block_id}"}, dann: erschliessen_weg}
-      - {wenn_teil: strukturdokument, dann: wofuer}
-      - {wenn_teil: document, dann: wofuer}
-      - {sonst: ohne_daten}
+    weiter: nach_upload
   # ── Ordner (G-E10: Ordner sind Herkunft, nicht Ziel) ──────────────────────────────────────────
   - id: ordner_laden
     typ: modul
@@ -184,19 +185,7 @@ schritte:
     text: {de: "Wähle den Ordner mit deinen Unterlagen und wo er verarbeitet wird: „In WLO ablegen und erschließen“ (nur angemeldet) legt die Dateien in deinem Bereich in WLO ab und lässt WLO sie beschreiben (Häkchen „Metadaten von WLO erzeugen lassen“, einige Minuten), „Nur hier im Chat lesen“ speichert nichts in WLO.",
            en: "Choose the folder with your materials and where it should be processed: “Store and index in WLO” (signed in only) keeps the files in your area in WLO and has WLO describe them (checkbox “Let WLO create metadata”, a few minutes), “Only read here in the chat” stores nothing in WLO."}
     daten: {zweck: bereitstellen, rolle_vorgabe: material, vorauswahl: auto, erschliessen: true}
-  # Zweites Review H: die Ablage zählt nur, wenn sie zu dieser Auswahl gehört (dasselbe Feld) —
-  # nach „Andere Grundlage“ läge sonst die Ablage der früheren Auswahl da. Review P4, MAJOR 1:
-  # und nur, wenn etwas abgelegt ist (``abgelegt_block``, nicht schon die Vorschau).
-  # U6 (Entscheid): hier im Chat gelesen (``metadaten``) bleibt ein Ordner mit Unterordnern der
-  # Ordner-Weg — Ordner sind der Ausgangspunkt; ohne Unterordner gilt ``dateien_weg`` (dort führen
-  # die gelesenen Angaben zu den Fragen)
-  - id: ordner_geladen
-    typ: verzweigung
-    weiter:
-      - {wenn_wert: {quelle: teil.ablage.abgelegt_block, vergleich: gleich, wert: "{teil.struktur.block_id}"}, dann: erschliessen_weg}
-      - {wenn_wert: {quelle: teil.structure.struktur.kinder, vergleich: vorhanden}, dann: aus_ordnern}
-      - {wenn_wert: {quelle: teil.struktur.zahlen.inhalte, vergleich: groesser, wert: "0"}, dann: dateien_weg}
-      - {sonst: ohne_daten}
+    weiter: nach_upload
   - id: aus_ordnern
     typ: werkzeug
     werkzeug: strukturentwurf_aus_ordnern
@@ -206,21 +195,51 @@ schritte:
   - id: ordner_pruefen
     typ: modul
     modul: ui_strukturentwurf
-    weiter: ordner_weiter
+    weiter: ordner_frage
     text: {de: "So sehen deine Ordner als Themenbaum aus; je Punkt sind die Dateien seines Ordners gemerkt. Ordner sind dein Ausgangspunkt — benenne und ordne um, was nicht fachlich ist (etwa Jahre, Klassen oder Formate).",
            en: "This is your folder structure as a topic tree; each item keeps the files of its folder. Folders are your starting point — rename and rearrange what is not about the subject (such as years, grades or formats)."}
     daten: {$teil: draft}
-  # MAJOR 4: erst hier die Fragen — nur, wenn die Person verfeinern will (dann wirken sie).
-  # Nachprüfung TG-4–6, MAJOR 1: eine Entweder-oder-Frage nimmt keinen Freitext und keine Synonyme
-  # („Passt so“ oder „Ja“ hießen sonst „verfeinern“) — ohne Treffer der Hinweis, die Knöpfe bleiben
+  # Plan 2026-11-21 (Erweiterung, E6/E7): nach dem Prüfpunkt die Frage, woraus die Struktur
+  # entsteht — mit einer gelesenen Gliederung (Teil ``strukturdokument``, hier im Chat wie in WLO)
+  # oder einer, die nur mit Namen kam (``zahlen.strukturdokumente``: im Zweifel fragen) E6, sonst
+  # E7; nach „Ohne Gliederung weiter“ (Marke ``ohne_gliederung``) E7. Nur Gliederung, nur Ordner
+  # oder nur Material bekommen keine Zusatzfrage zur Gliederung.
+  - id: ordner_frage
+    typ: verzweigung
+    weiter:
+      - {wenn_wert: {quelle: teil.ohne_gliederung, vergleich: enthaelt, wert: Ohne Gliederung weiter}, dann: ordner_weiter}
+      - {wenn_teil: strukturdokument, dann: ordnung_frage}
+      # nur mit Namen: im Zweifel fragen — scheitert das Dokument, bleiben die Auswege mit Ordnern
+      - {wenn_wert: {quelle: teil.struktur.zahlen.strukturdokumente, vergleich: groesser, wert: "0"}, dann: ordnung_frage}
+      - {sonst: ordner_weiter}
+  # E6: Ordnerstruktur UND Gliederung — die Person entscheidet, was die Ordnung vorgibt (die
+  # Antwort liest ``zum_entwurf`` am Label; ``beides`` → ``entwurf_beides``, ``ordner`` →
+  # ``entwurf_ordner`` mit der Vorlage, die das Dokument um fehlende Themen ergänzt, ``dokument`` →
+  # ``entwurf_dokument``). Knopf-Frage: kein Freitext, keine Synonyme (Nachprüfung TG-4–6, MAJOR 1)
+  - id: ordnung_frage
+    typ: nachricht
+    schreibt: ordnung
+    text: {de: "Du hast Ordner und eine Gliederung bereitgestellt. Woraus soll die Struktur deines Themenbaums entstehen? „Beides zusammen nutzen“: die Gliederung gibt die Ordnung vor, Themen deiner Ordner, die sie nicht nennt, werden eigene Punkte. „Meine Ordnerstruktur übernehmen“: deine Ordner bleiben die Punkte, die Gliederung ergänzt nur fehlende Themen. „Die Gliederung gibt die Struktur vor“: nur die Punkte der Gliederung, deine Ordner helfen beim Einsortieren. Liegt Material bei, wird es in jedem Fall einsortiert.",
+           en: "You have provided folders and an outline. What should your topic tree's structure come from? “Use both together”: the outline sets the order, topics of your folders it does not name become items of their own. “Keep my folder structure”: your folders stay the items, the outline only adds missing topics. “The outline sets the structure”: only the outline's items, your folders help with sorting. Any materials are sorted in either way."}
+    optionen:
+      - {id: beides, label: {de: "Beides zusammen nutzen (empfohlen)", en: "Use both together (recommended)"}, ziel: fragen_da}
+      - {id: ordner, label: {de: Meine Ordnerstruktur übernehmen, en: Keep my folder structure}, ziel: fragen_da}
+      - {id: dokument, label: {de: Die Gliederung gibt die Struktur vor, en: The outline sets the structure}, ziel: fragen_da}
+    kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
+  # E7 (ersetzt „So lassen / Mit deinen Angaben verfeinern“): Ordner mit Material, ohne
+  # Gliederung. „übernehmen“ = früher „So lassen“ (fertig, die Dateien je Punkt gemerkt);
+  # „verbessern“ = früher „verfeinern“ (die Fragen, dann ``entwurf_ordner`` mit der geprüften
+  # Vorlage: vertieft, nichts umsortiert); „neu“ = Entwurf aus den Inhalten (``angaben_da``: die
+  # Angaben dieser Auswahl, sonst die Dateinamen), die Ordner nur als Hinweis. Knopf-Frage wie oben
   - id: ordner_weiter
     typ: nachricht
     schreibt: ordnerweg
-    text: {de: "Passt das so, oder soll ich den Entwurf mit deinen Angaben zu Zweck, Stufe und Umfang verfeinern?",
-           en: "Is this fine, or shall I refine the draft with your details on purpose, level and scope?"}
+    text: {de: "Woraus soll die Struktur entstehen? „Meine Ordnerstruktur übernehmen“: jede Datei bleibt in ihrem Ordner. „Ordner übernehmen, mit Materialien verbessern“: deine Ordner bleiben, ich ergänze aus deinen Materialien und deinen Angaben zu Zweck, Stufe und Umfang Unterpunkte – nichts wird automatisch umsortiert. „Neu aus den Materialien ordnen“: deine Ordner zählen nur als Hinweis.",
+           en: "What should the structure come from? “Keep my folder structure”: every file stays in its folder. “Keep folders, improve with materials”: your folders stay, I add sub-items from your materials and your details on purpose, level and scope – nothing is re-sorted automatically. “Reorder from the materials”: your folders only count as a hint."}
     optionen:
-      - {id: lassen, label: {de: So lassen, en: Leave it}, ziel: gliederung_wlo}
-      - {id: verfeinern, label: {de: Mit deinen Angaben verfeinern, en: Refine with your details}, ziel: wofuer}
+      - {id: uebernehmen, label: {de: "Meine Ordnerstruktur übernehmen (empfohlen)", en: "Keep my folder structure (recommended)"}, ziel: gliederung_wlo}
+      - {id: verbessern, label: {de: "Ordner übernehmen, mit Materialien verbessern", en: "Keep folders, improve with materials"}, ziel: angaben_da}
+      - {id: neu, label: {de: Neu aus den Materialien ordnen, en: Reorder from the materials}, ziel: angaben_da}
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
   # ── Dateien ───────────────────────────────────────────────────────────────────────────────────
   # E12 (U6): der Ort ist im Feld gewählt — keine Frage nach dem Weg mehr
@@ -230,26 +249,52 @@ schritte:
     text: {de: "Wähle deine Dateien oder einen Ordner und wo sie verarbeitet werden: „In WLO ablegen und erschließen“ (nur angemeldet) legt sie in deinem Bereich in WLO ab und lässt WLO sie gründlich beschreiben (Häkchen „Metadaten von WLO erzeugen lassen“, einige Minuten), „Nur hier im Chat lesen“ liest sie nur für diese Sitzung; „Nur die Dateinamen senden“ nimmt nur die Namen.",
            en: "Choose your files or a folder and where they should be processed: “Store and index in WLO” (signed in only) keeps them in your area in WLO and has WLO describe them thoroughly (checkbox “Let WLO create metadata”, a few minutes), “Only read here in the chat” reads them for this session only; “Send file names only” takes just the names."}
     daten: {zweck: bereitstellen, rolle_vorgabe: material, vorauswahl: auto, erschliessen: true}
-  # Nach dem Upload, nach „Ja, verwenden“ und vom Ordner ohne Unterordner: nach den Teilen der
-  # Auswahl (``block_id``, zweites Review H) — Angaben da (hier im Chat gelesen, ``quelle:
-  # chatbot``; auch Metadaten aus WLO zu derselben Auswahl) → fragen; in WLO abgelegt
-  # (``abgelegt_block``) → das Häkchen entscheidet (``erschliessen_weg``); sonst nur die
-  # Dateinamen (G-E9). Die Bindung an die Auswahl hält Angaben einer früheren Auswahl draußen
-  # (etwa nach „Nochmal auswählen“ mit „Nur die Dateinamen senden“).
-  - id: dateien_weg
+    weiter: nach_upload
+  # ── Nach jedem Upload (Plan 2026-11-21, E1, E2) ───────────────────────────────────────────────
+  # Ein Schritt für alle Upload-Felder (und „Ja, verwenden“ mit Dateien): nach dem, was die Person
+  # bereitstellt, nicht nach dem gewählten Knopf — es geht immer alles ein, was sie gibt. Gebunden
+  # an die Auswahl (``block_id``, zweites Review H): Ablage und Angaben zählen nur zu DIESEM Feld
+  # (nach „Andere Grundlage“ oder „Nochmal auswählen“ lägen sonst die der früheren Auswahl da);
+  # ``strukturdokument`` gehört zur Auswahl, weil jede Wahl, die sie verwirft, es mitverwirft (E5).
+  # 1. In WLO abgelegt (``abgelegt_block``, nicht ``ablage.block_id`` — die schreibt schon die
+  #    Vorschau, Review P4, MAJOR 1) → das Häkchen entscheidet (``erschliessen_weg``).
+  # 2. Ordner mit Unterordnern → Entwurf aus den Ordnern, Prüfpunkt, dann die Frage E6 (mit
+  #    Gliederung) bzw. E7 (U6: auch hier im Chat gelesen — die Angaben liegen im Vorgang bei).
+  #    Erweiterung 21.11.: E2 („Gliederung vor Ordnern“) ist aufgehoben — die Person entscheidet.
+  # 3. Eine Gliederung gelesen (hier im Chat, Teil ``strukturdokument``) → die Fragen; die
+  #    Materialien daneben ordnet der Entwurf zu (E3).
+  # 4. Material gelesen (``metadaten`` dieser Auswahl, ``quelle: chatbot``) → die Fragen.
+  # 5. Dateien mit Namen (auch „Nur die Dateinamen senden“) → die Dateinamen (G-E9). E9: zuerst
+  #    ``struktur.material`` (der Server zählt ``inhalt`` UND ``beides``), sonst wie bisher
+  #    ``zahlen.inhalte`` (Teile von vor dem 21.11.).
+  # 6. Der alte Teil ``document`` (Antwort ``aktion: dokument``) → die Fragen.
+  # 7. Review-Runde 1 (Befund 7): eine Gliederung, von der nur der Name kam → gleich der Ausweg
+  #    „hier im Chat lesen lassen“ (``ohne_dokumenttext``) statt ``ohne_daten`` — besser als nichts.
+  - id: nach_upload
     typ: verzweigung
     weiter:
-      - {wenn_wert: {quelle: teil.metadaten.block_id, vergleich: gleich, wert: "{teil.struktur.block_id}"}, dann: wofuer}
       - {wenn_wert: {quelle: teil.ablage.abgelegt_block, vergleich: gleich, wert: "{teil.struktur.block_id}"}, dann: erschliessen_weg}
+      - {wenn_wert: {quelle: teil.structure.struktur.kinder, vergleich: vorhanden}, dann: aus_ordnern}
+      - {wenn_teil: strukturdokument, dann: fragen_da}
+      - {wenn_wert: {quelle: teil.metadaten.block_id, vergleich: gleich, wert: "{teil.struktur.block_id}"}, dann: fragen_da}
+      - {wenn_wert: {quelle: teil.struktur.material, vergleich: groesser, wert: "0"}, dann: aus_dateien}
       - {wenn_wert: {quelle: teil.struktur.zahlen.inhalte, vergleich: groesser, wert: "0"}, dann: aus_dateien}
+      - {wenn_teil: document, dann: fragen_da}
+      - {wenn_wert: {quelle: teil.struktur.zahlen.strukturdokumente, vergleich: groesser, wert: "0"}, dann: ohne_dokumenttext}
       - {sonst: ohne_daten}
   - id: aus_dateien
     typ: werkzeug
     werkzeug: inhalte_aus_dateien
     argumente: {struktur: {$teil: struktur}}
     schreibt: metadaten
-    weiter: wofuer
-    bei_fehler: ohne_daten
+    weiter: fragen_da
+    bei_fehler: dateien_fehlt
+  # Review-Runde 3 (MINOR 3): ohne Dateinamen (etwa eine Gliederung allein) mit Gliederung weiter
+  - id: dateien_fehlt
+    typ: verzweigung
+    weiter:
+      - {wenn_teil: strukturdokument, dann: fragen_da}
+      - {sonst: ohne_daten}
   # ── Über WLO: Kestra-Metadaten (mit Häkchen), lesen ───────────────────────────────────────────
   # Plan 2026-11-20, P4 (UO-3): statt der Rückfrage „Metadaten erzeugen?“ entscheidet das Häkchen
   # „Metadaten von WLO erzeugen lassen“ im Upload-Feld. Der Server hielt ``ablage.erschliessen``
@@ -292,26 +337,43 @@ schritte:
     argumente: {ablage: {$teil: ablage}}
     schreibt: metadaten
     bei_fehler: ohne_metadaten
-  # Ordner mit Unterordnern → Entwurf aus den Ordnern (mit node_ids); Dateien → ``angaben_da``.
-  # P4 (UO-6): das Dokument → die Fragen, auch ohne Angaben aus WLO (der Entwurf liest das
-  # Dokument selbst) — nie ``aus_dateien`` (die Dateinamen)
+  # Plan 2026-11-21 (E4, Review-Runden 2/3): nach dem Inhalt der Auswahl, wie ``nach_upload``. Eine
+  # gelesene Gliederung (Teil ``strukturdokument``; seit Runde 1 ohne Knoten ersetzter Stapel) →
+  # ``angaben_da``: mit Angaben aus WLO die Fragen, sonst erst die Dateinamen der Materialien
+  # (Runde 3, MINOR 3) — der Entwurf liest das Dokument selbst.
+  # Ordner mit Unterordnern zuerst (Erweiterung 21.11., E2 aufgehoben): Entwurf aus den Ordnern
+  # (mit node_ids), dann die Frage E6/E7; der Knopf „Dokument“ nur noch als Rückfall; sonst
+  # ``angaben_da``.
   - id: nach_lesen
     typ: verzweigung
     weiter:
-      - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: "Ein Dokument mit Gliederung, etwa ein Lehrplan"}, dann: wofuer}
-      - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: Meine Dateien}, dann: angaben_da}
       - {wenn_wert: {quelle: teil.structure.struktur.kinder, vergleich: vorhanden}, dann: aus_ordnern}
+      # Review-Runde 3 (MINOR 3): Material dieser Auswahl über ``angaben_da`` — ohne Angaben aus
+      # WLO gehen die Materialien mit ihren Dateinamen ein, statt still wegzufallen; eine
+      # Gliederung allein geht ohne Dateinamen zu den Fragen (P4, UO-6)
+      - {wenn_wert: {quelle: teil.struktur.material, vergleich: groesser, wert: "0"}, dann: angaben_da}
+      - {wenn_wert: {quelle: teil.struktur.zahlen.inhalte, vergleich: groesser, wert: "0"}, dann: angaben_da}
+      - {wenn_teil: strukturdokument, dann: fragen_da}
+      - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: "Ein Dokument mit Gliederung, etwa ein Lehrplan"}, dann: fragen_da}
       - {sonst: angaben_da}
   # U6: Angaben aus WLO gelesen → fragen; sonst („Ohne Angaben aus WLO weiter“) die Dateinamen.
-  # Nicht über ``dateien_weg``: dort führte die Ablage ohne Angaben zurück zum Flow. Review U
-  # (19.11.), MAJOR 1: nur Angaben zu dieser Auswahl (``block_id`` wie ``dateien_weg``) — hier im
+  # Nicht über ``nach_upload``: dort führte die Ablage ohne Angaben zurück zum Flow. Review U
+  # (19.11.), MAJOR 1: nur Angaben zu dieser Auswahl (``block_id`` wie ``nach_upload``) — hier im
   # Chat gelesene einer früheren Auswahl gehen sonst mit in einen neuen Vorgang
   - id: angaben_da
     typ: verzweigung
     weiter:
-      - {wenn_wert: {quelle: teil.metadaten.block_id, vergleich: gleich, wert: "{teil.struktur.block_id}"}, dann: wofuer}
+      - {wenn_wert: {quelle: teil.metadaten.block_id, vergleich: gleich, wert: "{teil.struktur.block_id}"}, dann: fragen_da}
       - {sonst: aus_dateien}
   # ── Fragen, die wirken (G-E7) ─────────────────────────────────────────────────────────────────
+  # Review-Runde 2 (MINOR 5): nach einem Ausweg (mit meinen Ordnern, neu hier im Chat gelesen)
+  # sind die Fragen beantwortet — dann gleich zum Entwurf. ``umfang`` verwerfen der Einstieg und
+  # „Andere Grundlage“, dort kommen die Fragen wieder
+  - id: fragen_da
+    typ: verzweigung
+    weiter:
+      - {wenn_wert: {quelle: teil.umfang, vergleich: vorhanden}, dann: zum_entwurf}
+      - {sonst: wofuer}
   - id: wofuer
     typ: nachricht
     schreibt: zweck
@@ -361,34 +423,53 @@ schritte:
          synonyme: [nein, nein danke, keine, keine hinweise, nichts, none, nothing, no thanks]}
     freitext: {ziel: zum_entwurf, schreibt: hinweise}
   # ── Entwurf je Grundlage ──────────────────────────────────────────────────────────────────────
-  # Soll oder Ist nur bei Dateien (die Metadaten liegen dann vor), gefragt vor dem Entwurf; auf dem
+  # Soll oder Ist nur bei Material (die Metadaten liegen dann vor), gefragt vor dem Entwurf; auf dem
   # Ordner-Weg gilt Ist. Durchtest TG-7, m4: unter 5 Inhalten (kein fünfter Eintrag in
   # ``metadaten.inhalte``) eine eigene Frage — mit „Ist“ würde der Baum sehr klein. Hier statt in
   # einer eigenen Verzweigung nach der Stufe: so bleibt es bei 40 Schritten. Die Antworten führen
   # direkt zum Entwurf (kein Kreis über ``zum_entwurf`` — die Leiste zählte ihn sonst als Rückweg);
   # „Nochmal versuchen“ kommt über die Regel ``soll_ist`` dorthin. Gezählt werden nur die Einträge
   # in ``metadaten.inhalte`` — Dateien unter ``fehlend`` (ohne Angaben aus WLO) zählen nicht mit.
-  # U6 und Review U (19.11.), MAJOR 1: erst die Grundlage, dann die Angaben — das gewählte Dokument
-  # und ein getipptes Thema gehen vor ``metadaten`` (hier im Chat liest das Feld mit dem Lehrplan
-  # auch Inhalte; Angaben aus dem freien Chat gehen mit in einen neuen Vorgang). „Meine Dateien“ und
-  # „Meine Ordner“ zählen die Angaben (``inhalte_menge``) — sie stammen dann aus ``dateien_weg``,
-  # ``angaben_da`` oder ``aus_dateien``, die an die Auswahl binden; ohne gewählte Grundlage („Ja,
-  # verwenden“) erst ``bereit.art`` (Dokument), dann nur Angaben zu dieser Auswahl (``block_id``).
+  # Plan 2026-11-21 (E4): erst der Inhalt, der gewählte Knopf nur als Rückfall. Eine gelesene
+  # Gliederung (Teil ``strukturdokument``, Review-Runde 2; nur mit Namen wird sie versucht, sofern
+  # nicht abgewählt) → der Entwurf aus dem Dokument; er ordnet die Materialien derselben Auswahl den Punkten zu (E3) — so gehen Gliederung
+  # UND Material ein. Bis zum 21.11. entschied hier „Ein Dokument …“ als Knopf; Material auf dem
+  # Dokument-Weg führte so in einen Dokument-Entwurf ohne Dokument. Material dieser Auswahl
+  # (``metadaten``, ``block_id`` — aus ``nach_upload``, ``angaben_da`` oder ``aus_dateien``) →
+  # ``inhalte_menge``. Review U (19.11.), MAJOR 1: Angaben aus dem freien Chat oder einer früheren
+  # Auswahl zählen nicht (die Bindung; ein getipptes Thema geht vor ungebundenen Angaben). Ohne
+  # gewählte Grundlage („Ja, verwenden“) ``bereit.art`` (Dokument). Erweiterung 21.11.: zuerst die
+  # Antworten auf E7 („verbessern“) und E6 („Ordner“, „beides“) — am Label wie ``grundlage``;
+  # E6 „Dokument“ und E7 „neu“ gelten über den Inhalt (Gliederung bzw. Material).
   - id: zum_entwurf
     typ: verzweigung
     weiter:
-      - {wenn_teil: ordnerweg, dann: entwurf_ordner}
-      - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: "Ein Dokument mit Gliederung, etwa ein Lehrplan"}, dann: entwurf_dokument}
+      - {wenn_wert: {quelle: teil.ordnerweg, vergleich: gleich, wert: "Ordner übernehmen, mit Materialien verbessern"}, dann: entwurf_ordner}
+      - {wenn_wert: {quelle: teil.ordnung, vergleich: gleich, wert: Meine Ordnerstruktur übernehmen}, dann: entwurf_ordner}
+      - {wenn_wert: {quelle: teil.ordnung, vergleich: gleich, wert: "Beides zusammen nutzen (empfohlen)"}, dann: entwurf_beides}
+      - {wenn_teil: strukturdokument, dann: entwurf_dokument}
       - {wenn_teil: soll_ist, dann: entwurf_inhalte}
+      # abgewählt („Ohne Gliederung weiter, …“): das Material; sonst eine Gliederung nur mit Namen
+      # versuchen (scheitert sie, bleiben die Auswege mit Ordnern bzw. Material)
+      - {wenn_wert: {quelle: teil.ohne_gliederung, vergleich: enthaelt, wert: Ohne Gliederung weiter}, dann: inhalte_menge}
+      - {wenn_wert: {quelle: teil.struktur.zahlen.strukturdokumente, vergleich: groesser, wert: "0"}, dann: entwurf_dokument}
+      - {wenn_wert: {quelle: teil.metadaten.block_id, vergleich: gleich, wert: "{teil.struktur.block_id}"}, dann: inhalte_menge}
+      - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: "Ein Dokument mit Gliederung, etwa ein Lehrplan"}, dann: entwurf_dokument}
       - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: Meine Dateien}, dann: inhalte_menge}
       - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: Meine Ordner}, dann: inhalte_menge}
       - {wenn_wert: {quelle: teil.grundlage, vergleich: vorhanden}, dann: entwurf_thema}
       - {wenn_wert: {quelle: teil.bereit.art, vergleich: gleich, wert: dokument}, dann: entwurf_dokument}
-      - {wenn_wert: {quelle: teil.metadaten.block_id, vergleich: gleich, wert: "{teil.struktur.block_id}"}, dann: inhalte_menge}
       - {sonst: entwurf_thema}
+  # Review-Runde 3 (MAJOR 1, vorbestehend): die Zahl der Materialien zählt der Server
+  # (``struktur.material``) — ``metadaten.inhalte`` trägt in WLO auch Gliederungen; alte Teile wie
+  # bisher
   - id: inhalte_menge
     typ: verzweigung
     weiter:
+      - {wenn_wert: {quelle: teil.struktur.material, vergleich: groesser, wert: "4"}, dann: soll_ist}
+      - {wenn_wert: {quelle: teil.struktur.material, vergleich: groesser, wert: "0"}, dann: soll_wenig}
+      # Review 4 (NIT): die Rückfälle nur, wenn der Teil den Zähler nicht trägt (alte Teile)
+      - {wenn_wert: {quelle: teil.struktur.material, vergleich: vorhanden}, dann: entwurf_thema}
       - {wenn_wert: {quelle: teil.metadaten.inhalte.4, vergleich: vorhanden}, dann: soll_ist}
       - {wenn_teil: metadaten, dann: soll_wenig}
       - {sonst: entwurf_thema}
@@ -425,7 +506,7 @@ schritte:
       vorgaben:
         de: |-
           Regeln für einen guten Themenbaum:
-          - Oben 5 bis 15 Punkte, darunter je 3 bis 20; kein Punkt mit nur einem Unterpunkt (dann zusammenlegen).
+          - Oben 5 bis 15 Punkte, darunter je 3 bis 20; kein Punkt mit nur einem Unterpunkt. Dünne Punkte bleiben als sichtbare Lücke — nicht zusammenlegen oder weglassen.
           - Der Baum gilt dem Thema aus dem Auftrag, nie dem ganzen Fach.
           - Facetten sind keine Punkte: Stufe, Klasse, Format, Zielgruppe, Methode und Jahr gehören in Schlagworte.
           - Nach dem Zweck: „Unterricht planen“ in sinnvoller Unterrichtsreihenfolge; „Material finden“ nach der Fachsystematik (Fach → Themenfeld → Thema), länderneutral; „Teilen oder Redaktion“ mit publikumsnahen Titeln; „Überblick für eine Webseite“ die Hauptaspekte in verständlichen Worten.
@@ -433,7 +514,7 @@ schritte:
           - Den Stoff vollständig abbilden.
         en: |-
           Rules for a good topic tree (the person's answers arrive as German labels):
-          - 5 to 15 items at the top, 3 to 20 below each; no item with a single sub-item (merge it instead).
+          - 5 to 15 items at the top, 3 to 20 below each; no item with a single sub-item. Thin items stay as a visible gap — do not merge or drop them.
           - The tree is about the topic in the request, never the whole school subject.
           - Facets are not items: level, grade, format, audience, method and year belong in keywords.
           - By purpose: "Unterricht planen" (plan lessons) in a sensible teaching order; "Material finden" (find material) by subject systematics (subject → topic field → topic), independent of any state; "Teilen oder Redaktion" (sharing, editorial) with audience-friendly titles; "Überblick für eine Webseite" (overview for a website) the main aspects in plain words.
@@ -461,20 +542,21 @@ schritte:
           Das Dokument ist meist ein Lehrplan oder eine Systematik. So wird es ein Themenbaum:
           - Ebene 1: die tragende Ordnung des Dokuments (Lernfelder vor Themenfeldern vor Kapiteln), in seiner Reihenfolge, Titel kurz nach dem Thema, ohne Nummern wie „LF 3“.
           - Ebene 2: Themen des Abschnitts — Fachbegriffe und Inhalte, in der Berufsschule die Inhalte bzw. Handlungsschritte des Lernfelds.
-          - Oben 5 bis 15 Punkte, darunter je 3 bis 20; kein Punkt mit nur einem Unterpunkt.
+          - Oben 5 bis 15 Punkte, darunter je 3 bis 20; kein Punkt mit nur einem Unterpunkt. Dünne Punkte bleiben als sichtbare Lücke — nicht zusammenlegen oder weglassen.
           - Keine Punkte: Kompetenzerwartungen, Kompetenzbereiche, Basiskonzepte, Differenzierung, Leistungsbewertung, didaktische Hinweise, Stundentafeln, Zeitrichtwerte, Vorwort; ebenso keine Facetten wie Stufe, Klasse, Format oder Zielgruppe.
           - Nach dem Zweck: „Unterricht planen“ übernimmt die Reihenfolge des Dokuments, „Material finden“ sachliche Titel, „Teilen oder Redaktion“ und „Überblick für eine Webseite“ publikumsnahe Titel.
         en: |-
           The document is usually a curriculum or a scheme (the person's answers arrive as German labels). This is how it becomes a topic tree:
           - Level 1: the document's main order (learning fields before topic fields before chapters), in its order, short topic titles, no numbers like "LF 3".
           - Level 2: the topics of the section — subject terms and content, in vocational school the content or task steps of the learning field.
-          - 5 to 15 items at the top, 3 to 20 below each; no item with a single sub-item.
+          - 5 to 15 items at the top, 3 to 20 below each; no item with a single sub-item. Thin items stay as a visible gap — do not merge or drop them.
           - Not items: expected competences, competence areas, basic concepts, differentiation, assessment, didactic notes, timetables, time guidelines, preface; nor facets such as level, grade, format or audience.
           - By purpose: "Unterricht planen" (plan lessons) keeps the document's order, "Material finden" (find material) factual titles, "Teilen oder Redaktion" and "Überblick für eine Webseite" audience-friendly titles.
       ausgabe: draft
       zuege: 5
-    # Plan 2026-11-20 §8, E1: eigene Auswege (WLO gewann keinen Text — „nochmal“ hilft dann nie)
-    bei_fehler: ohne_dokumenttext
+    # Plan 2026-11-20 §8, E1: eigene Auswege (WLO gewann keinen Text — „nochmal“ hilft dann nie);
+    # Review-Runde 1 (Befund 1): mit Ordnern die Auswege, die sie behalten (``dokument_fehlt``)
+    bei_fehler: dokument_fehlt
   - id: entwurf_inhalte
     typ: agent
     weiter: gliederung_wlo
@@ -493,14 +575,14 @@ schritte:
         de: |-
           Der Baum entsteht von unten aus den Materialien der Person (Titel, Beschreibungen, Schlagworte; ohne WLO nur aus Dateinamen):
           - Ordne nach Themen, worum es in den Materialien geht. Ordnernamen, Dateinamen-Reste, Jahre, Klassen, Arbeitsstände und Formate sind Herkunft, keine Punkte (Eingangsstruktur ist nicht Zielstruktur).
-          - Oben 5 bis 15 Punkte, darunter je 3 bis 20; kein Punkt mit nur einem Unterpunkt. Facetten wie Stufe, Format oder Zielgruppe werden nie Punkte.
+          - Oben 5 bis 15 Punkte, darunter je 3 bis 20; kein Punkt mit nur einem Unterpunkt; dünne Punkte bleiben als sichtbare Lücke. Facetten wie Stufe, Format oder Zielgruppe werden nie Punkte.
           - Das Thema leitest du aus den Inhalten ab — nie den Zweck als Thema („Unterricht planen“ ist kein Thema) und kein Platzhalter („Themen aus den Dateien“); nenne das gemeinsame Sachgebiet, etwa „Fotosynthese und Zellatmung“.
           - „Nur, was meine Dateien abdecken“ bzw. „Trotzdem nur meine Dateien“ (Ist): nur Themen, die Materialien tragen; mindestens 2 Punkte oben, auch bei wenigen Materialien (dann trägt ein Material einen Punkt); Einzelkinder vermeiden. „Alles, was zum Stoff gehört“ bzw. „Nach Stoff (Soll)“: ergänze fehlende Themen des Stoffs als Punkte (sie bleiben zunächst leer).
           - Nach dem Zweck: „Unterricht planen“ als Planungsbaum der eigenen Themen, „Material finden“ nach der Fachsystematik, „Teilen oder Redaktion“ mit publikumsnahen Bezeichnungen, „Überblick für eine Webseite“ die Hauptaspekte in verständlichen Worten.
         en: |-
           The tree grows bottom-up from the person's materials (titles, descriptions, keywords; without WLO only file names). The person's answers arrive as German labels:
           - Order by topics, i.e. what the materials are about. Folder names, file name remnants, years, grades, work states and formats are provenance, not items (input structure is not target structure).
-          - 5 to 15 items at the top, 3 to 20 below each; no item with a single sub-item. Facets such as level, format or audience never become items.
+          - 5 to 15 items at the top, 3 to 20 below each; no item with a single sub-item; thin items stay as a visible gap. Facets such as level, format or audience never become items.
           - Derive the topic from the content — never use the purpose as the topic ("Unterricht planen" is not a topic) and no placeholder ("topics from the files"); name the shared subject area, e.g. "Photosynthesis and cellular respiration".
           - "Nur, was meine Dateien abdecken" or "Trotzdem nur meine Dateien" (actual): only topics backed by materials; at least 2 items at the top, even with few materials (then one material may carry an item); avoid single children. "Alles, was zum Stoff gehört" or "Nach Stoff (Soll)" (target): add missing topics of the subject matter as items (they stay empty for now).
           - By purpose: "Unterricht planen" (plan lessons) as a planning tree of one's own topics, "Material finden" (find material) by subject systematics, "Teilen oder Redaktion" with audience-friendly labels, "Überblick für eine Webseite" (overview for a website) the main aspects in plain words.
@@ -521,22 +603,63 @@ schritte:
         en: "Call ui_strukturentwurf once with vorlage: true (the checked draft from the folders). Folders are provenance. Once accepted, do not draft again."
       startknopf: {de: Entwurf verfeinern, en: Refine draft}
       vorbelegen: true
+      # Plan 2026-11-21, E8 (E6 „Meine Ordnerstruktur übernehmen“): trägt die Auswahl eine
+      # Gliederung, ergänzt der Dienst die Vorlage um ihre fehlenden Themen; ohne (E7
+      # „verbessern“) bleibt es beim Vertiefen. ``ordnung`` gilt auch mit ``vorlage``
+      # Review-Runde 3 (vorbestehend): ``vorlage: true`` fest — ohne entstünde ein freier Entwurf
+      feste_argumente: {ui_strukturentwurf: {vorlage: true, ordnung: ordner}}
       vorgaben:
         de: |-
           Der Entwurf stammt aus den Ordnern der Person und ist von ihr geprüft:
           - Behalte ihre Punkte, wo sie fachlich sind; Ordnernamen wie Jahre, Klassen, Arbeitsstände oder Formate sind Herkunft, keine Punkte.
-          - Vertiefe nach dem Umfang; oben 5 bis 15 Punkte, darunter je 3 bis 20; kein Punkt mit nur einem Unterpunkt. Facetten wie Stufe, Format oder Zielgruppe werden nie Punkte.
-          - Nur, was die Ordner tragen (Ist) — keine Themen ohne Material dazuerfinden.
+          - Vertiefe nach dem Umfang; oben 5 bis 15 Punkte, darunter je 3 bis 20; kein Punkt mit nur einem Unterpunkt; dünne Punkte bleiben als sichtbare Lücke. Facetten wie Stufe, Format oder Zielgruppe werden nie Punkte.
+          - Nur, was die Ordner tragen (Ist) — keine Themen ohne Material dazuerfinden. Punkte, die der Dienst aus einem Gliederungsdokument ergänzt hat (noch leer), bleiben als sichtbare Lücke.
           - Nach dem Zweck: „Unterricht planen“ in Unterrichtsreihenfolge, „Material finden“ nach der Fachsystematik, „Teilen oder Redaktion“ und „Überblick für eine Webseite“ mit publikumsnahen Titeln.
         en: |-
           The draft comes from the person's folders and was checked by them (their answers arrive as German labels):
           - Keep their items where they are about the subject; folder names such as years, grades, work states or formats are provenance, not items.
-          - Deepen according to the scope; 5 to 15 items at the top, 3 to 20 below each; no item with a single sub-item. Facets such as level, format or audience never become items.
-          - Only what the folders cover (actual) — do not invent topics without material.
+          - Deepen according to the scope; 5 to 15 items at the top, 3 to 20 below each; no item with a single sub-item; thin items stay as a visible gap. Facets such as level, format or audience never become items.
+          - Only what the folders cover (actual) — do not invent topics without material. Items the service added from an outline document (still empty) stay as a visible gap.
           - By purpose: "Unterricht planen" (plan lessons) in teaching order, "Material finden" (find material) by subject systematics, "Teilen oder Redaktion" and "Überblick für eine Webseite" with audience-friendly titles.
       ausgabe: draft
       zuege: 3
     bei_fehler: ohne_entwurf
+  # Plan 2026-11-21, E8 (E6 „Beides zusammen nutzen“): Gliederung, Ordner und Materialien
+  # derselben Auswahl in einem Entwurf — das Dokument gibt die Ordnung vor, Themen aus Ordnern und
+  # Materialien, die es nicht nennt, werden eigene Punkte; danach werden die Materialien
+  # einsortiert (E3). Der Server liest die Quellen aus den Teilen; die KI entwirft nie frei
+  # (``aus_dokument`` fest)
+  - id: entwurf_beides
+    typ: agent
+    weiter: gliederung_wlo
+    text: {de: "Danke! Ich erstelle den Entwurf aus deinem Dokument und deinen Ordnern und sortiere deine Materialien ein – klick auf „Entwurf erstellen“ oder schreib mir noch etwas dazu.",
+           en: "Thanks! I'll create the draft from your document and your folders and sort your materials in – click “Create draft” or tell me anything else."}
+    agent:
+      werkzeuge: [ui_strukturentwurf]
+      hinweis:
+        de: "Rufe ui_strukturentwurf einmal mit aus_dokument: true auf (thema ist vorbelegt). Nach der Übernahme nicht neu entwerfen."
+        en: "Call ui_strukturentwurf once with aus_dokument: true (thema is prefilled). Once accepted, do not draft again."
+      startknopf: {de: Entwurf erstellen, en: Create draft}
+      vorbelegen: true
+      feste_argumente: {ui_strukturentwurf: {aus_dokument: true, ordnung: beides}}
+      vorgaben:
+        de: |-
+          Gliederungsdokument, Ordner und Materialien der Person gehen zusammen ein:
+          - Ebene 1 folgt der tragenden Ordnung des Dokuments (Lernfelder vor Themenfeldern vor Kapiteln), in seiner Reihenfolge, Titel kurz nach dem Thema, ohne Nummern.
+          - Themen, die ihre Ordner oder Materialien tragen und das Dokument nicht nennt, werden eigene Punkte. Ordnernamen wie Jahre, Klassen, Arbeitsstände oder Formate sind Herkunft, keine Punkte.
+          - Oben 5 bis 15 Punkte, darunter je 3 bis 20; kein Punkt mit nur einem Unterpunkt. Dünne Punkte bleiben als sichtbare Lücke — nicht zusammenlegen oder weglassen.
+          - Keine Punkte: Kompetenzerwartungen, Basiskonzepte, Leistungsbewertung, didaktische Hinweise, Stundentafeln, Vorwort; ebenso keine Facetten wie Stufe, Klasse, Format oder Zielgruppe.
+          - Nach dem Zweck: „Unterricht planen“ übernimmt die Reihenfolge des Dokuments, „Material finden“ sachliche Titel, „Teilen oder Redaktion“ und „Überblick für eine Webseite“ publikumsnahe Titel.
+        en: |-
+          The person's outline document, folders and materials go in together (their answers arrive as German labels):
+          - Level 1 follows the document's main order (learning fields before topic fields before chapters), in its order, short topic titles, no numbers.
+          - Topics carried by their folders or materials that the document does not name become items of their own. Folder names such as years, grades, work states or formats are provenance, not items.
+          - 5 to 15 items at the top, 3 to 20 below each; no item with a single sub-item. Thin items stay as a visible gap — do not merge or drop them.
+          - Not items: expected competences, basic concepts, assessment, didactic notes, timetables, preface; nor facets such as level, grade, format or audience.
+          - By purpose: "Unterricht planen" keeps the document's order, "Material finden" factual titles, "Teilen oder Redaktion" and "Überblick für eine Webseite" audience-friendly titles.
+      ausgabe: draft
+      zuege: 5
+    bei_fehler: dokument_fehlt
   # ── Gliederungsdatei in WLO behalten? (Plan 2026-11-20, Paket H; UO-7) ────────────────────────
   # Nach jedem Entwurf: hat DIESER Lauf über sein Upload-Feld reine Gliederungsdateien (Rolle
   # „Gliederung“, nicht „beides“, kein Material) frisch in WLO abgelegt, fragt der Ablauf, ob sie
@@ -602,7 +725,7 @@ schritte:
     optionen:
       - {id: nochmal, label: {de: Nochmal versuchen, en: Try again}, ziel: zum_entwurf}
       # zweites Review D: wie in ``ohne_daten``
-      - {id: andere, label: {de: Andere Grundlage, en: Different basis}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, soll_ist]}
+      - {id: andere, label: {de: Andere Grundlage, en: Different basis}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
       - {id: frei, label: {de: Frei weiter, en: Continue freely}, ziel: frei}
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
   # Plan 2026-11-20 §8, E1: der Ausweg des Dokument-Entwurfs. Hat WLO aus dem Dokument keinen Text
@@ -615,11 +738,11 @@ schritte:
   # wäre das ``grundlage``. Texterkennung nur „oft“: ob sie an ist, weiß der Seed nicht.
   - id: ohne_dokumenttext
     typ: nachricht
-    text: {de: "Aus deinem Dokument ist kein Entwurf entstanden. Du kannst es hier im Chat lesen lassen – dort lässt sich der Text oft auch aus Scans lesen – oder ohne Dokument weitermachen, etwa mit einem Thema.",
+    text: {de: "Aus deinem Dokument ließ sich kein Entwurf erstellen – oft, weil sich sein Text nicht lesen ließ. Du kannst es hier im Chat lesen lassen – dort lässt sich der Text oft auch aus Scans lesen – oder ohne Dokument weitermachen, etwa mit einem Thema.",
            en: "No draft came out of your document. You can have it read here in the chat – there the text can often be read from scans too – or continue without the document, for example with a topic."}
     optionen:
-      - {id: chat, label: {de: Dokument hier im Chat lesen lassen, en: Read the document here in the chat}, ziel: dokument_chat, verwirft: [structure, document, metadaten]}
-      - {id: ohne, label: {de: Ohne Dokument weiter, en: Continue without the document}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, soll_ist]}
+      - {id: chat, label: {de: Dokument hier im Chat lesen lassen, en: Read the document here in the chat}, ziel: dokument_chat, verwirft: [structure, document, metadaten, ordnung]}
+      - {id: ohne, label: {de: Ohne Dokument weiter, en: Continue without the document}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
       - {id: frei, label: {de: Frei weiter, en: Continue freely}, ziel: frei}
       - {id: nochmal, label: {de: "Nochmal, falls es eben ausgelastet war", en: "Try again if it was just busy"}, ziel: zum_entwurf}
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
@@ -627,13 +750,63 @@ schritte:
   # eigenes Feld nur mit diesem Ort (hier bei den Auswegen: ``dokument_laden`` geht ohne ``weiter``
   # zum folgenden Schritt); in ``dokument_laden`` wäre angemeldet mit Flow-Träger „In WLO ablegen
   # und erschließen“ vorgewählt, und der Weg führte zurück in denselben Fehler
+  # Review-Runde 1 (Befund 1): scheitert der Entwurf am Dokument und liegen Ordner dieser Auswahl
+  # vor (E6 „beides“ oder „Gliederung gibt vor“), dürfen Ordner und Material nicht still verloren
+  # gehen — eigene Auswege
+  - id: dokument_fehlt
+    typ: verzweigung
+    weiter:
+      - {wenn_wert: {quelle: teil.structure.struktur.kinder, vergleich: vorhanden}, dann: ohne_dokumenttext_ordner}
+      # Review-Runde 2 (MAJOR 4): ohne Ordner, aber mit Material dieser Auswahl — Review-Runde 3
+      # (MAJOR 1): am Zähler des Servers (``struktur.material``: ``inhalt`` und ``beides``), nicht an
+      # ``metadaten`` (trägt in WLO auch reine Gliederungen); alte Teile ``zahlen.inhalte``
+      - {wenn_wert: {quelle: teil.struktur.material, vergleich: groesser, wert: "0"}, dann: ohne_dokumenttext_material}
+      - {wenn_wert: {quelle: teil.struktur.zahlen.inhalte, vergleich: groesser, wert: "0"}, dann: ohne_dokumenttext_material}
+      - {sonst: ohne_dokumenttext}
+  # „Ohne Gliederung weiter, mit meinen Ordnern“ → der Prüfpunkt mit den Ordnern, dann E7 (die
+  # Auswahl bleibt, nur Dokument und Antwort E6 gehen; die Marke ``ohne_gliederung`` lenkt
+  # ``ordner_frage`` an E6 vorbei — der Prüfpunkt ist das Ergebnis, ``stumme_enden``); „hier im Chat lesen“ → ein Feld für den ganzen Ordner samt Dokument (Ordner und
+  # Material kommen wieder mit, dann erneut E6). Kein Freitext (wie ``ohne_dokumenttext``)
+  - id: ohne_dokumenttext_ordner
+    typ: nachricht
+    schreibt: ohne_gliederung
+    text: {de: "Aus deiner Gliederung ließ sich kein Entwurf erstellen – deine Ordner und Materialien sind noch da. Du kannst mit deinen Ordnern ohne die Gliederung weitermachen oder den Ordner samt Gliederung hier im Chat lesen lassen; dort lässt sich der Text oft auch aus Scans lesen.",
+           en: "No draft came out of your outline – your folders and materials are still here. You can continue with your folders without the outline, or have the folder including the outline read here in the chat; there the text can often be read from scans too."}
+    optionen:
+      - {id: mit_ordnern, label: {de: "Ohne Gliederung weiter, mit meinen Ordnern", en: "Continue with my folders, no outline"}, ziel: ordner_pruefen, verwirft: [document, ordnung]}
+      - {id: chat, label: {de: Ordner samt Gliederung hier im Chat lesen, en: Read folder and outline here in the chat}, ziel: ordner_chat, verwirft: [structure, document, metadaten, ordnerweg, ordnung]}
+      - {id: andere, label: {de: Andere Grundlage, en: Different basis}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
+      - {id: frei, label: {de: Frei weiter, en: Continue freely}, ziel: frei}
+      - {id: nochmal, label: {de: "Nochmal, falls es eben ausgelastet war", en: "Try again if it was just busy"}, ziel: zum_entwurf}
+    kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
+  # Review-Runde 2 (MAJOR 4): Gliederung scheitert, Material dieser Auswahl liegt vor — es bleibt
+  # („mit meinen Materialien“ verwirft nur die Gliederung; „hier im Chat lesen“ holt alles wieder)
+  - id: ohne_dokumenttext_material
+    typ: nachricht
+    schreibt: ohne_gliederung
+    text: {de: "Aus deiner Gliederung ließ sich kein Entwurf erstellen – deine Materialien sind noch da. Du kannst mit deinen Materialien ohne die Gliederung weitermachen oder alles noch einmal hier im Chat lesen lassen; dort lässt sich der Text oft auch aus Scans lesen.",
+           en: "No draft came out of your outline – your materials are still here. You can continue with your materials without the outline, or have everything read here in the chat again; there the text can often be read from scans too."}
+    optionen:
+      - {id: mit_materialien, label: {de: "Ohne Gliederung weiter, mit meinen Materialien", en: "Continue with my materials, no outline"}, ziel: zum_entwurf, verwirft: [document, ordnung]}
+      - {id: chat, label: {de: Alles hier im Chat lesen lassen, en: Have everything read here in the chat}, ziel: ordner_chat, verwirft: [structure, document, metadaten, ordnerweg, ordnung]}
+      - {id: andere, label: {de: Andere Grundlage, en: Different basis}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
+      - {id: frei, label: {de: Frei weiter, en: Continue freely}, ziel: frei}
+      - {id: nochmal, label: {de: "Nochmal, falls es eben ausgelastet war", en: "Try again if it was just busy"}, ziel: zum_entwurf}
+    kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
+  - id: ordner_chat
+    typ: modul
+    modul: ui_upload
+    text: {de: "Wähle deine Auswahl noch einmal – Ordner bzw. Dateien mit Material und der Gliederung – und klick auf „Hier lesen“: alles wird nur hier im Chat gelesen, nichts wird in WLO gespeichert. Markiere die Gliederung als „Gliederung“.",
+           en: "Choose your selection again – folders or files with the materials and the outline – and click “Read here”: everything is only read here in the chat, nothing is stored in WLO. Mark the outline as “Outline”."}
+    daten: {zweck: bereitstellen, rolle_vorgabe: auto, vorauswahl: auto, orte: [chat]}
+    weiter: nach_upload
   - id: dokument_chat
     typ: modul
     modul: ui_upload
     text: {de: "Wähle das Dokument noch einmal und klick auf „Hier lesen“ – es wird nur hier im Chat gelesen, nichts wird in WLO gespeichert.",
            en: "Choose the document again and click “Read here” – it is only read here in the chat, nothing is stored in WLO."}
     daten: {zweck: bereitstellen, rolle_vorgabe: gliederung, vorauswahl: auto, orte: [chat]}
-    weiter: dokument_gelesen
+    weiter: nach_upload
   - id: ohne_daten
     typ: nachricht
     text: {de: "Damit komme ich noch nicht weiter: Es fehlt ein gelesenes Dokument, ein Ordner mit Unterordnern oder Dateien mit Namen. Wähle noch einmal aus, nimm eine andere Grundlage oder mach frei im Chat weiter.",
@@ -642,10 +815,13 @@ schritte:
       # zurück zu ``daten``: die Auswahl ist verworfen — Dokument, Ordner und Dateien führen wieder
       # zu ihrem Upload-Feld (bereitgestellte Ordner nur, solange ``structure`` da ist); ein Thema
       # geht zu den Fragen. U6: auch ``metadaten`` (etwa hier im Chat gelesene Inhalte ohne
-      # Lehrplan auf dem Dokument-Weg) — sie gehören zur verworfenen Auswahl
-      - {id: nochmal, label: {de: Nochmal auswählen, en: Choose again}, ziel: daten, verwirft: [structure, metadaten]}
+      # Lehrplan auf dem Dokument-Weg) — sie gehören zur verworfenen Auswahl. Plan 2026-11-21, E5:
+      # auch ``strukturdokument`` (samt ``document``) — ein früher gelesenes Dokument wirkte sonst
+      # in die neue Auswahl (``nach_upload`` fragt nach ihm). Die übrigen Wahlen, die die Auswahl
+      # verwerfen, nennen ``document`` und verwerfen es so mit (``typen.ALIAS_PAARE``)
+      - {id: nochmal, label: {de: Nochmal auswählen, en: Choose again}, ziel: daten, verwirft: [structure, strukturdokument, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
       # MAJOR 3: ein Ausweg, wenn die Grundlage falsch getroffen war
-      - {id: andere, label: {de: Andere Grundlage, en: Different basis}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, soll_ist]}
+      - {id: andere, label: {de: Andere Grundlage, en: Different basis}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
       - {id: frei, label: {de: Frei weiter, en: Continue freely}, ziel: frei}
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
   # Drittes Review Paket K (19.11.): ohne vermutete Gründe — den Grund nennt der Satz davor
@@ -760,7 +936,7 @@ tests:
       - bei: entwurf_dokument
         teile: {draft: {titel: Augenoptik, quelle: dokument, knoten: [{titel: Kundenberatung}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, dokument_gelesen, wofuer, stufe,
+      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload, fragen_da, wofuer, stufe,
             umfang, hinweise, zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
       status: fertig
       teile: [struktur, strukturdokument, metadaten, draft]
@@ -803,7 +979,7 @@ tests:
       - bei: entwurf_dokument
         teile: {draft: {titel: Lehrpläne, quelle: dokument, knoten: [{titel: Mechanik}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, dokument_gelesen, wofuer, stufe,
+      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload, fragen_da, wofuer, stufe,
             umfang, hinweise, zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
       status: fertig
       teile: [strukturdokument, draft]
@@ -837,7 +1013,7 @@ tests:
       - bei: entwurf_dokument
         teile: {draft: {titel: Augenoptik, quelle: dokument, knoten: [{titel: Kundenberatung}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg_mit, daten, wofuer, stufe, umfang, hinweise,
+      weg: [bereit, vorhanden, einstieg_mit, daten, fragen_da, wofuer, stufe, umfang, hinweise,
             zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
       status: fertig
   # MINOR 9/12: nach „Anderes wählen“ bleibt ``bereit``. U6: hier im Chat gelesen → die
@@ -868,7 +1044,7 @@ tests:
       - {bei: hinweise, option: keine}
       - {bei: soll_wenig, option: ist}
     erwartet:
-      weg: [bereit, vorhanden, einstieg_mit, grundlage, dateien_laden, dateien_weg, wofuer, stufe,
+      weg: [bereit, vorhanden, einstieg_mit, grundlage, dateien_laden, nach_upload, fragen_da, wofuer, stufe,
             umfang, hinweise, zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte]
       status: wartet_ki
       teile: [struktur, metadaten, soll_ist]
@@ -909,10 +1085,10 @@ tests:
         antwort: &geprueft {titel: Physik, quelle: ordner, knoten: [{id: k1, titel: Optik}, {id: k2, titel: Mechanik}],
                             uebernommen: true, bearbeitet: false}
       - {bei: ordner_weiter, text: "Passt so"}
-      - {bei: ordner_weiter, option: lassen}
+      - {bei: ordner_weiter, option: uebernehmen}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, ordner_geladen, aus_ordnern,
-            ordner_pruefen, ordner_weiter, gliederung_wlo, ende]
+      weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, nach_upload, aus_ordnern,
+            ordner_pruefen, ordner_frage, ordner_weiter, gliederung_wlo, ende]
       status: fertig
       teile: [structure, struktur, draft, ordnerweg]
   # U6 (Entscheid): hier im Chat gelesen bleibt ein Ordner mit Unterordnern der Ordner-Weg — die
@@ -935,7 +1111,7 @@ tests:
             - {i: 2, rolle: inhalt, upload_id: 22222222-2222-4222-8222-222222222222}
       - {bei: ordner_pruefen, antwort: *geprueft}
       - {bei: ordner_weiter, text: "Ja"}
-      - {bei: ordner_weiter, option: verfeinern}
+      - {bei: ordner_weiter, option: verbessern}
       - {bei: wofuer, option: unterricht}
       - {bei: stufe, option: sek1}
       - {bei: umfang, option: ausfuehrlich}
@@ -943,8 +1119,8 @@ tests:
       - bei: entwurf_ordner
         teile: {draft: {titel: Physik, quelle: ordner, knoten: [{titel: Optik}, {titel: Mechanik}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, ordner_geladen, aus_ordnern,
-            ordner_pruefen, ordner_weiter, wofuer, stufe, umfang, hinweise, zum_entwurf,
+      weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, nach_upload, aus_ordnern,
+            ordner_pruefen, ordner_frage, ordner_weiter, angaben_da, fragen_da, wofuer, stufe, umfang, hinweise, zum_entwurf,
             entwurf_ordner, gliederung_wlo, ende]
       status: fertig
       teile: [structure, metadaten, ordnerweg, draft]
@@ -977,10 +1153,11 @@ tests:
                              ordner_verweigert: false, vorgang_abgelegt: false}
       - {bei: metadaten, ergebnis: {status: SUCCEEDED, outputs: {report: []}}}
       - {bei: ordner_pruefen, antwort: *geprueft}
-      - {bei: ordner_weiter, option: lassen}
+      - {bei: ordner_weiter, option: uebernehmen}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, ordner_geladen, erschliessen_weg,
-            metadaten, lesen, nach_lesen, aus_ordnern, ordner_pruefen, ordner_weiter, gliederung_wlo, ende]
+      weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, nach_upload, erschliessen_weg,
+            metadaten, lesen, nach_lesen, aus_ordnern, ordner_pruefen, ordner_frage, ordner_weiter,
+            gliederung_wlo, ende]
       status: fertig
       teile: [metadatenlauf, metadaten, draft]
   # Alte Antwort ``aktion: erfasst`` (wie „Nur die Dateinamen senden“): nur die Auswahl
@@ -1000,8 +1177,8 @@ tests:
       - bei: entwurf_inhalte
         teile: {draft: {titel: Optik, quelle: dokument, knoten: [{titel: Linsen}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, ordner_geladen, dateien_weg,
-            aus_dateien, wofuer, stufe, umfang, hinweise,
+      weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, nach_upload,
+            aus_dateien, fragen_da, wofuer, stufe, umfang, hinweise,
             zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, gliederung_wlo, ende]
       status: fertig
       teile: [struktur, metadaten, draft]
@@ -1029,7 +1206,7 @@ tests:
       - bei: entwurf_inhalte
         teile: {draft: {titel: Optik, quelle: dokument, knoten: [{titel: Linsen}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, dateien_laden, dateien_weg, aus_dateien, wofuer,
+      weg: [bereit, vorhanden, einstieg, grundlage, dateien_laden, nach_upload, aus_dateien, fragen_da, wofuer,
             stufe, umfang, hinweise, zum_entwurf, inhalte_menge, soll_ist, entwurf_inhalte, gliederung_wlo, ende]
       status: fertig
       teile: [metadaten, draft]
@@ -1060,8 +1237,8 @@ tests:
       - bei: entwurf_inhalte
         teile: {draft: {titel: Optik, quelle: dokument, knoten: [{titel: Linsen}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg_mit, daten, dateien_weg, aus_dateien,
-            wofuer, stufe, umfang, hinweise, zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, gliederung_wlo, ende]
+      weg: [bereit, vorhanden, einstieg_mit, daten, nach_upload, aus_dateien,
+            fragen_da, wofuer, stufe, umfang, hinweise, zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, gliederung_wlo, ende]
       status: fertig
   # In WLO ablegen und erschließen: die Ablage schreibt der Ablage-Endpunkt beim Ablegen (nicht
   # die Antwort) — hier liegt sie wie danach im Vorgang (``block_id`` des Felds der Simulation,
@@ -1102,8 +1279,8 @@ tests:
       - bei: entwurf_inhalte
         teile: {draft: {titel: Optik, quelle: dokument, knoten: [{titel: Linsen}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, dateien_laden, dateien_weg, erschliessen_weg,
-            metadaten, lesen, nach_lesen, angaben_da, wofuer, stufe, umfang, hinweise,
+      weg: [bereit, vorhanden, einstieg, grundlage, dateien_laden, nach_upload, erschliessen_weg,
+            metadaten, lesen, nach_lesen, angaben_da, fragen_da, wofuer, stufe, umfang, hinweise,
             zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, gliederung_wlo, ende]
       status: fertig
       teile: [ablage, metadatenlauf, metadaten, draft]
@@ -1120,13 +1297,18 @@ tests:
       - {bei: metadaten, fehler: true}
       - {bei: ohne_metadaten, option: ohne}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, dateien_laden, dateien_weg, erschliessen_weg,
-            metadaten, ohne_metadaten, nach_lesen, angaben_da, aus_dateien, wofuer]
+      weg: [bereit, vorhanden, einstieg, grundlage, dateien_laden, nach_upload, erschliessen_weg,
+            metadaten, ohne_metadaten, nach_lesen, angaben_da, aus_dateien, fragen_da, wofuer]
       status: wartet_wahl
   - name: Ohne Führung
     eingaben:
       - {bei: einstieg, option: ohne}
     erwartet: {weg: [bereit, vorhanden, einstieg, frei], status: fertig}
+  # Plan 2026-11-21 (Rückmeldung 21.11., E1): nach „Nochmal auswählen“ auf „Meine Ordner“ nur EINE
+  # Datei mit Rolle „Gliederung“, hier im Chat gelesen — der Entwurf kommt aus dem Dokument (bis
+  # dahin ``ohne_daten``). Höchstens 20 Selbsttests: der zweite Upload war ein Ordner mit
+  # Unterordnern (wie „Ordner, anonym, so lassen“); diesen Weg prüft jetzt
+  # tests/test_themenbaum_alle_angaben.py, ebenso die übrigen Fälle des Plans
   - name: Nichts Brauchbares hochgeladen, nochmal
     angemeldet: false
     eingaben:
@@ -1140,13 +1322,28 @@ tests:
           strukturdokument: null
           warnungen: []
       - {bei: ohne_daten, option: nochmal}
-      - {bei: ordner_laden, antwort: *ordner}
-      - {bei: ordner_pruefen, antwort: *geprueft}
-      - {bei: ordner_weiter, option: lassen}
+      - bei: ordner_laden
+        antwort:
+          aktion: bereitgestellt
+          ort: chat
+          struktur: {name: Auswahl, dateien: 1, alle_dateien: 1, kinder: [],
+                     dateiliste: [{i: 0, name: Rahmenlehrplan.pdf, endung: pdf, groesse: 1000, rolle: struktur}]}
+          zahlen: {ordner: 1, dateien: 1, inhalte: 0, ignoriert: 0, strukturdokumente: 1, bytes: 1000}
+          strukturdokument: {name: Rahmenlehrplan.pdf, groesse: 1000, endung: pdf}
+          warnungen: []
+          dateien: [{i: 0, rolle: struktur, upload_id: 11111111-1111-4111-8111-111111111111}]
+      - {bei: wofuer, option: unterricht}
+      - {bei: stufe, option: sek1}
+      - {bei: umfang, option: mittel}
+      - {bei: hinweise, option: keine}
+      - bei: entwurf_dokument
+        teile: {draft: {titel: Physik, quelle: dokument, knoten: [{titel: Mechanik}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, ordner_geladen, ohne_daten, daten,
-            ordner_laden, ordner_geladen, aus_ordnern, ordner_pruefen, ordner_weiter, gliederung_wlo, ende]
+      weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, nach_upload, ohne_daten, daten,
+            ordner_laden, nach_upload, fragen_da, wofuer, stufe, umfang, hinweise, zum_entwurf,
+            entwurf_dokument, gliederung_wlo, ende]
       status: fertig
+      teile: [struktur, strukturdokument, draft]
   # MAJOR 3: falsch getroffen — über „Andere Grundlage“ zurück zur Frage; danach kein Entwurf und
   # „Nochmal versuchen“ (P4: zusammengelegt, höchstens 20 Selbsttests)
   - name: Andere Grundlage nach einem leeren Upload, kein Entwurf, nochmal
@@ -1172,14 +1369,14 @@ tests:
       - bei: entwurf_thema
         teile: {draft: {titel: Optik, quelle: ki, knoten: [{titel: Linsen}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, dokument_gelesen, ohne_daten,
+      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload, ohne_daten,
             grundlage, wofuer, stufe, umfang, hinweise, zum_entwurf, entwurf_thema, ohne_entwurf,
             zum_entwurf, entwurf_thema, gliederung_wlo, ende]
       status: fertig
-  # U6: nur die Dateinamen gesendet: kein Dokument → nochmal, dann hier im Chat gelesen. Plan 2026-11-20
-  # §8, E1: ohne Entwurf („Weiter im Ablauf“, etwa weil WLO keinen Text gewann) die Auswege —
-  # hier im Chat lesen lassen (eigenes Feld ``dokument_chat``; die Fragen kommen nach dem Lesen
-  # erneut), dann ohne Dokument weiter mit einem Thema. Angemeldet (Review Paket E, MAJOR 1: dort
+  # U6: nur die Dateinamen gesendet: kein Dokument. Plan 2026-11-21, Review-Runde 1 (Befund 7):
+  # gleich der Ausweg „hier im Chat lesen lassen“ (bis dahin ``ohne_daten`` → „Nochmal
+  # auswählen“). Plan 2026-11-20 §8, E1: ohne Entwurf („Weiter im Ablauf“, etwa weil WLO keinen
+  # Text gewann) wieder die Auswege — „Nochmal“, dann ohne Dokument weiter mit einem Thema. Angemeldet (Review Paket E, MAJOR 1: dort
   # wäre im alten Feld WLO vorgewählt); höchstens 20 Selbsttests, darum in diesem Fall
   - name: Dokument nicht gelesen, nochmal
     eingaben:
@@ -1198,8 +1395,8 @@ tests:
           zahlen: &lehrplan_zahlen {ordner: 1, dateien: 1, inhalte: 0, ignoriert: 0, strukturdokumente: 1, bytes: 1000}
           strukturdokument: {name: Rahmenlehrplan.pdf, groesse: 1000, endung: pdf}
           warnungen: []
-      - {bei: ohne_daten, option: nochmal}
-      - bei: dokument_laden
+      - {bei: ohne_dokumenttext, option: chat}
+      - bei: dokument_chat
         antwort: &lehrplan_chat
           aktion: bereitgestellt
           ort: chat
@@ -1213,12 +1410,7 @@ tests:
       - {bei: umfang, option: mittel}
       - {bei: hinweise, option: keine}
       - {bei: entwurf_dokument}
-      - {bei: ohne_dokumenttext, option: chat}
-      - {bei: dokument_chat, antwort: *lehrplan_chat}
-      - {bei: wofuer, option: unterricht}
-      - {bei: stufe, option: sek1}
-      - {bei: umfang, option: mittel}
-      - {bei: hinweise, option: keine}
+      - {bei: ohne_dokumenttext, option: nochmal}
       - {bei: entwurf_dokument}
       - {bei: ohne_dokumenttext, option: ohne}
       - {bei: grundlage, text: "Optik (Physik)"}
@@ -1229,10 +1421,10 @@ tests:
       - bei: entwurf_thema
         teile: {draft: {titel: Optik, quelle: ki, knoten: [{titel: Linsen}, {titel: Spiegel}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, dokument_gelesen, ohne_daten,
-            daten, dokument_laden, dokument_gelesen, wofuer, stufe, umfang, hinweise,
-            zum_entwurf, entwurf_dokument, ohne_dokumenttext, dokument_chat, dokument_gelesen,
-            wofuer, stufe, umfang, hinweise, zum_entwurf, entwurf_dokument, ohne_dokumenttext,
+      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload, ohne_dokumenttext,
+            dokument_chat, nach_upload, fragen_da, wofuer, stufe, umfang, hinweise,
+            zum_entwurf, entwurf_dokument, dokument_fehlt, ohne_dokumenttext, zum_entwurf,
+            entwurf_dokument, dokument_fehlt, ohne_dokumenttext,
             grundlage, wofuer, stufe, umfang, hinweise, zum_entwurf, entwurf_thema, gliederung_wlo, ende]
       status: fertig
   # P4 (Plan 2026-11-20, UO-6): der Lehrplan in WLO abgelegt, mit Häkchen — ohne Rückfrage der
@@ -1241,10 +1433,6 @@ tests:
   # mit Rolle ``struktur`` böte ``bereit`` sie als Dokument an (``einstieg_mit``); im Betrieb
   # entsteht sie erst beim Ablegen. Darum hier Rolle ``inhalt``: der Weg hängt nicht an der Rolle
   - name: Lehrplan in WLO ablegen und erschließen
-    teile:
-      ablage: {format: wlo.ablage@1, block_id: simulationuiupload, abgelegt_block: simulationuiupload, erschliessen: true,
-               inhalte: [{index: 0, i: 0, titel: Rahmenlehrplan.pdf, stand: stored, neu: true,
-                          node_id: 33333333-3333-4333-8333-333333333333, rolle: inhalt}]}
     werkzeuge:
       lesen: &lehrplan_gelesen
         {format: wlo.metadaten@1, block_id: simulationuiupload, titel: Metadaten zu 0 Inhalten,
@@ -1254,7 +1442,12 @@ tests:
     eingaben:
       - {bei: einstieg, option: neu}
       - {bei: grundlage, option: dokument}
+      # das schreibt der Ablage-Endpunkt beim Ablegen (``vorgang_teil.mit_folgeteil``)
       - bei: dokument_laden
+        teile:
+          ablage: {format: wlo.ablage@1, block_id: simulationuiupload, abgelegt_block: simulationuiupload, erschliessen: true,
+                   inhalte: [{index: 0, i: 0, titel: Rahmenlehrplan.pdf, stand: stored, neu: true,
+                              node_id: 33333333-3333-4333-8333-333333333333, rolle: struktur}]}
         antwort: &lehrplan_wlo
           aktion: bereitgestellt
           ort: wlo
@@ -1273,22 +1466,23 @@ tests:
       - bei: entwurf_dokument
         teile: {draft: {titel: Physik, quelle: dokument, knoten: [{titel: Mechanik}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, dokument_gelesen,
-            erschliessen_weg, metadaten, lesen, nach_lesen, wofuer, stufe, umfang, hinweise,
+      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload,
+            erschliessen_weg, metadaten, lesen, nach_lesen, fragen_da, wofuer, stufe, umfang, hinweise,
             zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
       status: fertig
       teile: [ablage, metadatenlauf, metadaten, draft]
   # P4: ohne Häkchen nur abgelegt — kein Flow, die Angaben lesen, dann wie oben
   - name: Lehrplan in WLO nur ablegen
-    teile:
-      ablage: {format: wlo.ablage@1, block_id: simulationuiupload, abgelegt_block: simulationuiupload, erschliessen: false,
-               inhalte: [{index: 0, i: 0, titel: Rahmenlehrplan.pdf, stand: stored, neu: true,
-                          node_id: 33333333-3333-4333-8333-333333333333, rolle: inhalt}]}
     werkzeuge: {lesen: *lehrplan_gelesen}
     eingaben:
       - {bei: einstieg, option: neu}
       - {bei: grundlage, option: dokument}
-      - {bei: dokument_laden, antwort: *lehrplan_wlo}
+      - bei: dokument_laden
+        teile:
+          ablage: {format: wlo.ablage@1, block_id: simulationuiupload, abgelegt_block: simulationuiupload, erschliessen: false,
+                   inhalte: [{index: 0, i: 0, titel: Rahmenlehrplan.pdf, stand: stored, neu: true,
+                              node_id: 33333333-3333-4333-8333-333333333333, rolle: struktur}]}
+        antwort: *lehrplan_wlo
       - {bei: wofuer, option: material}
       - {bei: stufe, option: sek1}
       - {bei: umfang, option: kompakt}
@@ -1296,8 +1490,8 @@ tests:
       - bei: entwurf_dokument
         teile: {draft: {titel: Physik, quelle: dokument, knoten: [{titel: Mechanik}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, dokument_gelesen,
-            erschliessen_weg, lesen, nach_lesen, wofuer, stufe, umfang, hinweise, zum_entwurf,
+      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload,
+            erschliessen_weg, lesen, nach_lesen, fragen_da, wofuer, stufe, umfang, hinweise, zum_entwurf,
             entwurf_dokument, gliederung_wlo, ende]
       status: fertig
       teile: [ablage, metadaten, draft]

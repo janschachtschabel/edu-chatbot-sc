@@ -1,7 +1,8 @@
 """Paket U6 (Plan 2026-11-17, E12): der Ablauf „Themenbaum erstellen“ ohne Frage nach dem Weg.
 
 Der Ort ist im Upload-Feld gewählt (``aktion: bereitgestellt``, ``ort``). Nach dem Upload verzweigt
-``dateien_weg`` nur nach den Teilen der Auswahl (``block_id``):
+``nach_upload`` (Plan 2026-11-21, vorher ``dateien_weg``) nach den Teilen der
+Auswahl (``block_id``):
 
 - ``metadaten`` dazu (hier im Chat gelesen, ``quelle: chatbot``) → die Fragen (``wofuer``);
 - ``ablage`` dazu (in WLO abgelegt) → das Häkchen entscheidet (``erschliessen_weg``, seit P4 des
@@ -104,7 +105,7 @@ def test_die_upload_schritte_nennen_den_neuen_knopf():
 def test_hier_im_chat_gelesen_fuehrt_direkt_zu_den_fragen():
     weg = _bis_nach_dem_upload(_auswahl("chat", dateien=[
         {"i": 0, "rolle": "inhalt", "upload_id": _A}]))
-    assert weg[-3:] == ["dateien_laden", "dateien_weg", "wofuer"]
+    assert weg[-4:] == ["dateien_laden", "nach_upload", "fragen_da", "wofuer"]
 
 
 def test_in_wlo_abgelegt_fuehrt_zum_haekchen_nicht_zur_rueckfrage():
@@ -113,7 +114,7 @@ def test_in_wlo_abgelegt_fuehrt_zum_haekchen_nicht_zur_rueckfrage():
         _auswahl("wlo", dateien=[{"i": 0, "rolle": "inhalt"}, {"i": 1, "rolle": "inhalt"}],
                  ablage=_ABLAGE_ZAHLEN),
         teile={"ablage": {**_ABLAGE_TEIL, "erschliessen": True}}, angemeldet=True)
-    assert weg[-4:] == ["dateien_laden", "dateien_weg", "erschliessen_weg", "metadaten"]
+    assert weg[-4:] == ["dateien_laden", "nach_upload", "erschliessen_weg", "metadaten"]
 
 
 def test_in_wlo_gewaehlt_nichts_abgelegt_fuehrt_zu_den_dateinamen():
@@ -130,12 +131,12 @@ def test_in_wlo_gewaehlt_nichts_abgelegt_fuehrt_zu_den_dateinamen():
         _auswahl("wlo", dateien=[{"i": 0, "rolle": "inhalt"}, {"i": 1, "rolle": "inhalt"}],
                  ablage={**_ABLAGE_ZAHLEN, "abgelegt": 0, "fehler": 2}),
         teile={"ablage": offen}, angemeldet=True)
-    assert weg[-4:] == ["dateien_laden", "dateien_weg", "aus_dateien", "wofuer"]
+    assert weg[-5:] == ["dateien_laden", "nach_upload", "aus_dateien", "fragen_da", "wofuer"]
 
 
 def test_nur_namen_fuehrt_zu_den_dateinamen():
     weg = _bis_nach_dem_upload(_auswahl("namen"))
-    assert weg[-4:] == ["dateien_laden", "dateien_weg", "aus_dateien", "wofuer"]
+    assert weg[-5:] == ["dateien_laden", "nach_upload", "aus_dateien", "fragen_da", "wofuer"]
 
 
 def test_angaben_einer_frueheren_auswahl_zaehlen_nicht():
@@ -146,7 +147,7 @@ def test_angaben_einer_frueheren_auswahl_zaehlen_nicht():
            "inhalte": [{"i": 0, "rolle": "inhalt", "titel": "Alt", "lesbar": True,
                         "upload_id": _B}]}
     weg = _bis_nach_dem_upload(_auswahl("namen"), teile={"metadaten": alt})
-    assert weg[-4:] == ["dateien_laden", "dateien_weg", "aus_dateien", "wofuer"]
+    assert weg[-5:] == ["dateien_laden", "nach_upload", "aus_dateien", "fragen_da", "wofuer"]
 
 
 def test_dokument_weg_bleibt_beim_dokument_auch_mit_gelesenen_inhalten():
@@ -163,7 +164,7 @@ def test_ordner_mit_unterordnern_bleibt_hier_im_chat_der_ordner_weg():
     [fall] = [t for t in _ablauf().tests if t.name == "Ordner hier im Chat, verfeinern"]
     ergebnis = asyncio.run(simulation.testen(_ablauf(), fall))
     assert ergebnis.ok, ergebnis.abweichungen
-    assert ergebnis.weg[ergebnis.weg.index("ordner_geladen") + 1] == "aus_ordnern"
+    assert ergebnis.weg[ergebnis.weg.index("nach_upload") + 1] == "aus_ordnern"
 
 
 # ── Review U (19.11.), MAJOR 1: lokale ``metadaten`` gehören zu einer Auswahl ─────────────────────

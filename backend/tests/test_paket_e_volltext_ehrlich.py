@@ -87,7 +87,10 @@ def _themenbaum() -> AblaufArea:
 def test_e1_nach_dem_dokument_entwurf_feste_knoepfe_statt_nochmal_schleife():
     ablauf = _themenbaum()
     schritte = {s.id: s for s in ablauf.schritte}
-    ziel = schritte["entwurf_dokument"].bei_fehler
+    # Plan 2026-11-21, Review-Runde 1 (Befund 1): erst ``dokument_fehlt`` — ohne Ordner wie bisher
+    # ``ohne_dokumenttext`` (mit Ordnern eigene Auswege, ``test_themenbaum_review1``)
+    assert schritte["entwurf_dokument"].bei_fehler == "dokument_fehlt"
+    ziel = schritte["dokument_fehlt"].weiter[-1].sonst
     assert ziel == "ohne_dokumenttext"
     ausweg = schritte[ziel]
     wahl = {o.label["de"]: o for o in ausweg.optionen or []}
@@ -173,7 +176,7 @@ def test_r1_der_chat_ausweg_hat_ein_eigenes_feld_nur_mit_ort_chat(lage):  # noqa
     # Plan 2026-11-20, P4: ``rolle_vorgabe: gliederung`` statt des alten Schlüssels; kein Häkchen
     assert feld.daten == {"zweck": "bereitstellen", "rolle_vorgabe": "gliederung",
                           "vorauswahl": "auto", "orte": ["chat"]}
-    assert feld.weiter == "dokument_gelesen"
+    assert feld.weiter == "nach_upload"      # Plan 2026-11-21, E1
     # angemeldet mit Flow-Träger wäre sonst „In WLO ablegen und erschließen“ vorgewählt — die
     # Schleife
     erg = asyncio.run(modul_dienst.aufruf(katalog.katalog()["ui_upload"], dict(feld.daten),

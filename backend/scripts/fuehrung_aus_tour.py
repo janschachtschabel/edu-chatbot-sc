@@ -318,8 +318,9 @@ def main(argv: list[str] | None = None) -> None:
         parser.error(str(fehler))           # endet mit Code 2, schreibt nichts
     ablauf = erzeugen(cfg)
     geprueft = AblaufArea.model_validate(ablauf)
-    # Review 16.11., m6: an den Grenzen der Prüfung (45 Schritte, 12 Optionen, 10 Muster) — eine
-    # weitere Gruppe in der Tour ergäbe einen ungültigen Ablauf; dann nichts schreiben
+    # Review 16.11., m6: an den Grenzen der Prüfung (seit 21.11. 60 Schritte, 12 Optionen,
+    # 10 Muster) — eine weitere Gruppe in der Tour ergäbe einen ungültigen Ablauf; dann nichts
+    # schreiben
     if befunde := pruefe(geprueft):
         raise SystemExit("Die erzeugte Führung besteht die Prüfung nicht:\n- "
                          + "\n- ".join(befunde))

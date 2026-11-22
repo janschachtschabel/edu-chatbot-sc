@@ -215,6 +215,14 @@ def _freigabe_satz(s: Schritt, sprache: str) -> str:
     return (texte.get(sprache) or texte.get("de") or "").strip()
 
 
+def _abdruck(wert: Any) -> str | None:
+    """Ein kurzer Abdruck eines Teils (B-2) — ``None`` ohne Teil."""
+    if wert is None:
+        return None
+    roh = json.dumps(wert, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")
+    return hashlib.sha256(roh).hexdigest()[:16]
+
+
 class _Teile:
     """Die neuen Teile dieses Aufrufs vor dem Lader des Vorgangs."""
 
@@ -417,6 +425,10 @@ async def _rechne_schritte(ablauf: AblaufArea, lauf: dict[str, Any], start: int,
             return aus
         if s.typ == "agent":
             lauf["status"] = WARTET_KI
+            # Durchtest 22.11. (B-2): der Stand der Ausgabe beim Eintritt — ``weiter_ki`` erkennt
+            # so, ob DIESER Schritt etwas hervorbrachte (ein Ordner-Entwurf lag schon da)
+            if s.agent and s.agent.ausgabe:
+                lauf["ausgabe_vorher"] = _abdruck(await teile(s.agent.ausgabe))
             return aus
         if s.typ == "modul":
             daten, fehlt = await _daten(s.daten, teile)
@@ -1014,7 +1026,8 @@ async def _ohne_ablage_marke(umgebung: Umgebung, block_id: Any, neue_teile: list
     return replace(umgebung, teile=lader)
 
 
-async def weiter_ki(ablauf: AblaufArea, lauf: dict[str, Any], umgebung: Umgebung
+async def weiter_ki(ablauf: AblaufArea, lauf: dict[str, Any], umgebung: Umgebung, *,
+                    uebernommen: bool = False
                     ) -> Ausgabe | None:
     """Paket A2b: „Weiter“ am wartenden ``agent``-Schritt — ``None``, wenn der Lauf dort nicht
     wartet oder sich die Schritte geändert haben. Fehlt der Teil ``ausgabe``: ``bei_fehler``, sonst
@@ -1028,9 +1041,23 @@ async def weiter_ki(ablauf: AblaufArea, lauf: dict[str, Any], umgebung: Umgebung
     s = ablauf.schritte[i]
     neu = {**lauf, "status": "laeuft"}
     ausgabe = s.agent.ausgabe if s.agent else None
-    if ausgabe and await umgebung.teile(ausgabe) is None:
+    wert = await umgebung.teile(ausgabe) if ausgabe else None
+    # Nachtest 22.11. (N-1): gescheitert ist ein KI-Schritt, wenn in ihm weder ein Entwurf
+    # entstand noch einer übernommen wurde. Eine Übernahme (``uebernommen``) ist nie ein Scheitern,
+    # eine feste ``vorlage`` ist mit ihrer Vorlage ein Ergebnis (auch ohne etwas zu vertiefen).
+    # Sonst — und nur mit ``bei_fehler`` (eigene Abläufe ohne Ausweg gehen wie bisher weiter) —
+    # zählt die Ausgabe vom Eintritt (``ausgabe_vorher``): ein KI-Entwurf wird erst mit der
+    # Übernahme zum Teil, der Treiber sieht die Blöcke des KI-Zugs nicht.
+    fest_vorlage = any((a or {}).get("vorlage") is True
+                       for a in ((s.agent.feste_argumente if s.agent else None) or {}).values())
+    unveraendert = (s.bei_fehler and not uebernommen and not fest_vorlage
+                    and lauf.get("ausgabe_vorher") is not None
+                    and _abdruck(wert) == lauf["ausgabe_vorher"])
+    neu.pop("ausgabe_vorher", None)
+    if ausgabe and (wert is None or unveraendert):
         if not s.bei_fehler:
-            return Ausgabe(lauf=dict(lauf), fehlt_teil=ausgabe)
+            return Ausgabe(lauf={k: v for k, v in lauf.items() if k != "ausgabe_vorher"},
+                           fehlt_teil=ausgabe)
         ziel = s.bei_fehler
     else:
         ziel = (nachfolger(ablauf, i) or [""])[0]

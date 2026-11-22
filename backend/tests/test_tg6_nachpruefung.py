@@ -59,7 +59,9 @@ def test_m1_natuerliche_saetze_treffen_keinen_knopf(sid, text):
 def test_m1_das_label_trifft_weiter():
     assert treiber.wahl_aus_text(_schritt("ohne_metadaten"), "Ohne Angaben aus WLO weiter",
                                  "de") == "ohne"
-    assert treiber.wahl_aus_text(_schritt("ordner_weiter"), "so lassen", "de") == "lassen"
+    # Plan 2026-11-21, E7: „So lassen“ heißt jetzt „Meine Ordnerstruktur übernehmen (empfohlen)“
+    label = "meine ordnerstruktur übernehmen (empfohlen)"
+    assert treiber.wahl_aus_text(_schritt("ordner_weiter"), label, "de") == "uebernehmen"
 
 
 # ── MINOR 2: die Verneinung gilt im Satzteil, davor und direkt dahinter ─────────────────────────
@@ -135,8 +137,8 @@ def test_m1_simulation_wartet_an_einer_knopf_frage():
     ablauf = _seed()
     fall = _fall(ab="ordner_weiter",
                  eingaben=[{"bei": "ordner_weiter", "text": "Passt so"},
-                           {"bei": "ordner_weiter", "option": "lassen"}],
-                 # Paket H: „So lassen“ führt über ``gliederung_wlo`` (ohne Datei: keine Frage)
+                           {"bei": "ordner_weiter", "option": "uebernehmen"}],
+                 # Paket H: „So lassen“ (seit E7 „übernehmen“) führt über ``gliederung_wlo``
                  erwartet={"weg": ["ordner_weiter", "gliederung_wlo", "ende"],
                            "status": "fertig"})
     ergebnis = asyncio.run(simulation.testen(ablauf, fall))

@@ -99,7 +99,8 @@ def test_das_studio_weist_einen_nicht_ausfuehrbaren_ablauf_beim_speichern_ab():
 
 def test_null_oder_zu_viele_schritte():
     assert any("Schritte" in b for b in pruefe(_ablauf(schritte=[])))
-    # Paket H (Plan 2026-11-20): die Grenze ist ``MAX_SCHRITTE`` (45) — genau so viele gehen noch
+    # Paket H (Plan 2026-11-20): die Grenze ist ``MAX_SCHRITTE`` (seit 21.11.: 60) — genau so
+    # viele gehen noch
     def viele(n):
         return [{"id": f"s{i}", "typ": "nachricht", "text": {"de": "x"}} for i in range(n - 1)] + [
             {"id": "e", "typ": "ende"}]
