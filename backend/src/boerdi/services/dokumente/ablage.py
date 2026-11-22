@@ -240,6 +240,22 @@ async def alle_fuer_aufrufer(s: AsyncSession, session_id: str, aufrufer: str | N
     return await alle_lesbaren(s, session_id, aufrufer, rolle)
 
 
+async def nach_kennungen(s: AsyncSession, session_id: str, aufrufer: str | None,
+                         kennungen: list[str]) -> list[DokumentUpload]:
+    """Plan 2026-11-21, Review-Runde 3 (MINOR 6): nur die lesbaren Dokumente dieser Sitzung und
+    dieses Aufrufers mit genau diesen Kennungen (beide Rollen) — ohne das Markdown aller übrigen zu
+    laden. Wie :func:`alle_fuer_aufrufer` übernimmt eine angemeldete Person vorher die anonym
+    gelesenen."""
+    if not kennungen:
+        return []
+    if aufrufer is not None:
+        await zuschreiben(s, session_id, aufrufer)
+    stmt = (select(DokumentUpload).where(_lesbar(session_id, aufrufer, None),
+                                         DokumentUpload.id.in_(kennungen))
+            .order_by(DokumentUpload.erstellt, DokumentUpload.id))
+    return list((await s.execute(stmt)).scalars())
+
+
 async def fuer_aufrufer(s: AsyncSession, session_id: str, aufrufer: str | None
                        ) -> DokumentUpload | None:
     """Das jüngste Dokument der Sitzung für diesen Aufrufer (:func:`alle_fuer_aufrufer`) — der

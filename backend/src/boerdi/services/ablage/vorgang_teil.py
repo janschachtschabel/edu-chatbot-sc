@@ -256,7 +256,11 @@ async def mit_folgeteil(w: dict[str, Any], lader: Callable[[str], Awaitable[Any]
     from boerdi.services.dokumente import strukturdokument_teil as sd
 
     teile: list[arbeitsstand.Teil] = [(TEIL, TYP, w, zusammenfassung(w))]
-    if (neu_sd := sd.mit_ablage(await lader(sd.TEIL), w)) is not None:
+    # Plan 2026-11-21, Review-Runde 1 (Befund 11): mit einer Auswahl nicht die Knoten ersetzter
+    # Stapel (``frueher``) — nach „Nochmal auswählen“ und neuer Ablage läse der Entwurf sonst den
+    # Lehrplan der früheren Auswahl
+    ohne_auswahl = await lader("struktur") is None
+    if (neu_sd := sd.mit_ablage(await lader(sd.TEIL), w, mit_frueher=ohne_auswahl)) is not None:
         teile.append((sd.TEIL, sd.TYP, neu_sd, sd.zusammenfassung(neu_sd[sd.FELD])))
     return teile
 

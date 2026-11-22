@@ -108,10 +108,18 @@ async def im_vorgang(teile: TeilLader) -> list[dict[str, str]]:
     TG-3d), die Strukturdokumente aus ``ablage``. Review Paket E, MINOR 2: nur dann; sonst kehrte
     ein Knoten zurück, den ein Ablauf verworfen hat (etwa nach „hier im Chat lesen lassen“), und
     jeder Entwurf fragte das MCP nach seinem Text. Neue Ablagen trägt ``mit_ablage`` in den Teil
-    ein."""
+    ein. Plan 2026-11-21 (Nachtrag zu E5): liegt eine Auswahl (``struktur``) da, nur deren Ablage
+    (``arbeitsstand_teile.gebunden``) — nach „Anderes wählen“ und einem neuen Upload las der
+    Dokument-Entwurf sonst die Gliederung der früheren Auswahl. Ohne Auswahl (Vorgang vor TG-3a)
+    bleibt der Rückgriff."""
+    from boerdi.services.arbeitsstand_teile import gebunden
+
     if (teil := await teile(sd.TEIL)) is not None:
         return sd.eintraege(teil)
-    return sd.aus_ablage(await teile("ablage"))
+    ablage = await teile("ablage")
+    if (struktur := await teile("struktur")) is not None and not gebunden(struktur, ablage):
+        return []
+    return sd.aus_ablage(ablage, mit_frueher=struktur is None)
 
 
 def _aufrufer() -> str | None:

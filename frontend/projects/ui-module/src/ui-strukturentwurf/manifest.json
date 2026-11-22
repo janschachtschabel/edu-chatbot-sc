@@ -85,6 +85,11 @@
         "aus_inhalten": {
           "type": "boolean",
           "description": "true: den Themenbaum aus den hochgeladenen Materialien der Person ableiten (ihre Metadaten liegen im Vorgang als Teil metadaten, ein Ablauf hat sie gelesen); das System liest sie selbst. thema ist dann das Thema der Sammlung. Nicht zusammen mit vorlage oder aus_dokument."
+        },
+        "ordnung": {
+          "type": "string",
+          "enum": ["beides", "ordner"],
+          "description": "Setzt der Ablauf, nicht selbst setzen. beides (mit aus_dokument): auch Ordner und Materialien der Auswahl gehen ein; ordner (mit vorlage): die Ordner-Vorlage wird um fehlende Themen des Dokuments ergaenzt."
         }
       }
     }

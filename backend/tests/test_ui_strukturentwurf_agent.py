@@ -32,7 +32,7 @@ def gesehen(monkeypatch):
 
     async def attrappe(auftrag, *, llm, frist_ende, vorlage=None, dokument=None,
                        moderieren=None, ganz_moderiert=False,
-                       llm_vorwaermen=None):
+                       llm_vorwaermen=None, ergaenzen=None):
         aufrufe.append({"auftrag": auftrag, "frist_ende": frist_ende, "vorlage": vorlage,
                         "llm": llm, "dokument": dokument})
         return ergebnis["wert"]
@@ -90,7 +90,7 @@ def test_der_dienst_endet_vor_der_frist_des_laufs(monkeypatch, gesehen):
 
     async def messe(auftrag, *, llm, frist_ende, vorlage=None, dokument=None,
                     moderieren=None, ganz_moderiert=False,
-                    llm_vorwaermen=None):
+                    llm_vorwaermen=None, ergaenzen=None):
         beginn["jetzt"] = asyncio.get_running_loop().time()
         gesehen[0].append({"frist_ende": frist_ende})
         return dienst.Erzeugt(dict(_DATEN))

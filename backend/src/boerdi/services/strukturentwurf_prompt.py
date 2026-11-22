@@ -102,8 +102,9 @@ _MEHRERE: Final = (
     "Vorwort, Einleitung, Leitgedanken, Kompetenzmodell und Kompetenzbereiche, Basiskonzepte, "
     "Leistungsbewertung, Hinweise zur Umsetzung, Stundentafel, rechtliche Hinweise, "
     "Inhaltsverzeichnis, Impressum, Literatur, Anhang. Fachbegriffe eines Abschnitts sind "
-    "Kandidaten für Unterpunkte; Kompetenzen und Kontexte nicht. Fasse sehr kleine Abschnitte "
-    "zusammen. \"anzahl_oben\" gilt nur, wenn die Dokumente keine solche Ordnung haben. "
+    "Kandidaten für Unterpunkte; Kompetenzen und Kontexte nicht. Ein sehr kleiner "
+    "Abschnitt mit eigenem Thema bleibt ein Punkt (eine sichtbare Lücke). "
+    "\"anzahl_oben\" gilt nur, wenn die Dokumente keine solche Ordnung haben. "
     "Antwort: {\"titel\": Titel der Gliederung, \"fach\": Fach oder null, \"bildungsstufe\": "
     "Stufe oder null, \"knoten\": [Punkte]}. Je Punkt zusätzlich \"abschnitte\": die Kennungen "
     "(\"d1-a3\" …) der Abschnitte aus der Gliederung, aus denen er stammt, genau wie dort "
@@ -111,24 +112,62 @@ _MEHRERE: Final = (
 #: Plan 2026-11-19, A4 (E1): mit dem ganzen Text — die Ordnung erkennt das Modell, nicht der Code.
 _TRAGEND: Final = ("Die tragende Ordnung (Lernfelder, Themenfelder, Kapitel) steht im Text, auch "
                    "wenn die Gliederung sie nicht zeigt.")
+#: Plan 2026-11-21, E8 (``ordnung: beides``): Ordner und Materialien derselben Auswahl zum Dokument.
+_ZUSATZ_DOKUMENT: Final = (
+    " Dazu kommen Angaben der Person derselben Auswahl: \"ordner\" (der Umriss ihrer Ordner) "
+    "und \"materialien\" (Titel, Beschreibung und Schlagworte ihrer Materialien). Das Dokument "
+    "gibt die Ordnung vor; ein Thema, das ihre Ordner oder Materialien tragen und das Dokument "
+    "nicht nennt, wird ein eigener Punkt (ohne \"abschnitte\"). Ordnernamen wie Jahre, Klassen, "
+    "Arbeitsstände oder Formate sind Herkunft, keine Punkte.")
+#: E8 (E7 „neu“): der Umriss der Ordner beim Entwurf aus den Materialien — nur Hinweis.
+_ZUSATZ_INHALTE: Final = (
+    " \"ordner\" ist der Umriss der Ordner der Person — nur ein Hinweis auf die Herkunft der "
+    "Materialien, keine Vorgabe für die Punkte.")
+
+
+#: Volltext-Regel (22.11.): die Metadaten der Gliederungsdatei(en) und die lokal gelesenen Texte.
+_ZUSATZ_ANGABEN: Final = (" \"angaben\" sind Titel, Beschreibung und Schlagworte der "
+                          "Gliederungsdatei(en) — Kontext, keine Punkte.")
+_ZUSATZ_TEXTE: Final = (" \"texte\" sind die (gekürzten) Texte der Materialien — zum Verständnis "
+                        "dessen, was sie behandeln.")
+#: in dieser Reihenfolge an die Daten, ``texte`` zuletzt (der Anfang bleibt gleich)
+_ZUSAETZE: Final = ("ordner", "materialien", "angaben", "texte")
+
+
+def _mit_zusatz(daten: dict[str, Any], zusatz: dict[str, str] | None) -> dict[str, Any]:
+    """E8: die weiteren Quellen neben ``dokument`` — nur gesetzte, ``texte`` zuletzt."""
+    return {**daten, **{k: (zusatz or {})[k] for k in _ZUSAETZE if (zusatz or {}).get(k)}}
+
+
+def _saetze(zusatz: dict[str, str] | None, *, dokument: bool) -> str:
+    z = zusatz or {}
+    if dokument:
+        satz = _ZUSATZ_DOKUMENT if (z.get("ordner") or z.get("materialien")) else ""
+    else:
+        satz = _ZUSATZ_INHALTE if z.get("ordner") else ""
+    return (satz + (_ZUSATZ_ANGABEN if dokument and z.get("angaben") else "")
+            + (_ZUSATZ_TEXTE if z.get("texte") else ""))
 
 
 def oben_aus_dokument(*, thema: str, fach: str | None, bildungsstufe: str | None,
                       anzahl_oben: int, hinweise: str, gliederung: str, anfang: str,
-                      text: str = "", vorgaben: str = "", mehrere: bool = False
-                      ) -> list[dict[str, Any]]:
+                      text: str = "", vorgaben: str = "", mehrere: bool = False,
+                      zusatz: dict[str, str] | None = None) -> list[dict[str, Any]]:
     """Die obere Ebene nach dem Dokument der Person (Paket U3-2b): wie :func:`oben`, dazu je
     Punkt ``abschnitte`` — die Kennungen ``aN`` der Abschnitte, aus denen er stammt. Plan
     2026-11-16, TG-3e: ``mehrere`` — die Gliederung trägt mehrere Dokumente (``[dN]``, Abschnitte
     ``[dN-aM]``); ein Satz sagt, wie sie zusammengehen. Ohne bleibt der Text, wie er war. Plan
-    2026-11-19, A4 (E1): ``text`` — der ganze Text statt des Anfangs, mit :data:`_TRAGEND`."""
+    2026-11-19, A4 (E1): ``text`` — der ganze Text statt des Anfangs, mit :data:`_TRAGEND`. Plan
+    2026-11-21, E8: ``zusatz`` — Ordner und Materialien der Auswahl (:data:`_ZUSATZ_DOKUMENT`)."""
     dokument = {"gliederung": gliederung, **({"text": text} if text else {"anfang": anfang})}
+    extra = _saetze(zusatz, dokument=True)
     if mehrere:
         aufgabe = _MEHRERE if not text else _MEHRERE.replace(
             "und den Anfang jedes Dokuments.", f"und ihren ganzen Text (\"text\"). {_TRAGEND}")
-        return nachrichten(aufgabe, {
+        return nachrichten(aufgabe + extra, _mit_zusatz({
             "thema": thema, "fach": fach, "bildungsstufe": bildungsstufe,
-            "anzahl_oben": anzahl_oben, "hinweise": hinweise, "dokument": dokument}, vorgaben)
+            "anzahl_oben": anzahl_oben, "hinweise": hinweise, "dokument": dokument}, zusatz),
+            vorgaben)
     inhalt = f"seinen ganzen Text (\"text\"). {_TRAGEND}" if text else "seinen Anfang."
     aufgabe = (
         "Aufgabe: die obere Ebene einer Gliederung NACH DEM DOKUMENT der Person — \"dokument\" "
@@ -140,20 +179,22 @@ def oben_aus_dokument(*, thema: str, fach: str | None, bildungsstufe: str | None
         "Einleitung, Leitgedanken, Kompetenzmodell und Kompetenzbereiche, Basiskonzepte, "
         "Leistungsbewertung, Hinweise zur Umsetzung, Stundentafel, rechtliche Hinweise, "
         "Inhaltsverzeichnis, Impressum, Literatur, Anhang. Fachbegriffe eines Abschnitts sind "
-        "Kandidaten für Unterpunkte; Kompetenzen und Kontexte nicht. Fasse sehr kleine Abschnitte "
-        "zusammen. \"anzahl_oben\" gilt nur, wenn das Dokument keine solche Ordnung hat. "
+        "Kandidaten für Unterpunkte; Kompetenzen und Kontexte nicht. Ein sehr kleiner "
+        "Abschnitt mit eigenem Thema bleibt ein Punkt (eine sichtbare Lücke). "
+        "\"anzahl_oben\" gilt nur, wenn das Dokument keine solche Ordnung hat. "
         "Antwort: {\"titel\": Titel der Gliederung, \"fach\": Fach oder null, \"bildungsstufe\": "
         "Stufe oder null, \"knoten\": [Punkte]}. Je Punkt zusätzlich "
         "\"abschnitte\": die Kennungen (\"a3\" …) der Abschnitte aus der Gliederung, aus denen er "
         f"stammt, 1 bis 12. \"unterthemen\" je Punkt 0 bis {UNTERTHEMEN_OBEN}.")
-    return nachrichten(aufgabe, {"thema": thema, "fach": fach, "bildungsstufe": bildungsstufe,
-                                  "anzahl_oben": anzahl_oben, "hinweise": hinweise,
-                                  "dokument": dokument}, vorgaben)
+    return nachrichten(aufgabe + extra, _mit_zusatz({
+        "thema": thema, "fach": fach, "bildungsstufe": bildungsstufe, "anzahl_oben": anzahl_oben,
+        "hinweise": hinweise, "dokument": dokument}, zusatz), vorgaben)
 
 
 def oben_aus_inhalten(*, thema: str, fach: str | None, bildungsstufe: str | None,
                       anzahl_oben: int, hinweise: str, gliederung: str, anfang: str,
-                      vorgaben: str = "") -> list[dict[str, Any]]:
+                      vorgaben: str = "", zusatz: dict[str, str] | None = None
+                      ) -> list[dict[str, Any]]:
     """TB-T1: die obere Ebene aus den Materialien der Person — wie :func:`oben_aus_dokument`,
     aber die Abschnitte sind Materialien (Titel, Beschreibung, Schlagworte), die zu Themen gruppiert
     werden statt einer Ordnung zu folgen."""
@@ -168,16 +209,22 @@ def oben_aus_inhalten(*, thema: str, fach: str | None, bildungsstufe: str | None
         "\"bildungsstufe\": Stufe oder null, \"knoten\": [Punkte]}. Je Punkt zusätzlich "
         "\"abschnitte\": die Kennungen (\"a3\" …) der Materialien, die zu ihm gehören, 1 bis 12. "
         f"\"unterthemen\" je Punkt 0 bis {UNTERTHEMEN_OBEN}.")
-    return nachrichten(aufgabe, {"thema": thema, "fach": fach, "bildungsstufe": bildungsstufe,
-                                  "anzahl_oben": anzahl_oben, "hinweise": hinweise,
-                                  "dokument": {"gliederung": gliederung, "anfang": anfang}},
-                       vorgaben)
+    nur = {k: v for k, v in (zusatz or {}).items() if k in ("ordner", "texte")}
+    return nachrichten(aufgabe + _saetze(nur, dokument=False), _mit_zusatz(
+        {"thema": thema, "fach": fach, "bildungsstufe": bildungsstufe, "anzahl_oben": anzahl_oben,
+         "hinweise": hinweise, "dokument": {"gliederung": gliederung, "anfang": anfang}}, nur),
+        vorgaben)
+
+
+#: Review-Runde 2 (MINOR 9): so viel der Material-Übersicht geht in jeden Aufruf der Vertiefung.
+VERTIEFUNG_MATERIAL: Final = 1500
 
 
 def unterthemen(*, entwurf: str, thema: str, fach: str | None, bildungsstufe: str | None,
                 hinweise: str, pfad: list[str], knoten: dict[str, Any], geschwister: list[str],
                 anzahl: int, letzte_ebene: bool, vorhanden: list[str] | None = None,
-                auszug: str = "", vorgaben: str = "") -> list[dict[str, Any]]:
+                auszug: str = "", vorgaben: str = "", materialien: str = ""
+                ) -> list[dict[str, Any]]:
     """Die Unterpunkte EINES Punkts: ``{knoten: [Punkt …]}``. ``vorhanden``: seine Unterpunkte
     aus dem Entwurf der Person — neue ergänzen sie (Review U2, Befund 2). ``auszug`` (U3-2b):
     der Text des Dokuments zu diesem Punkt."""
@@ -200,9 +247,18 @@ def unterthemen(*, entwurf: str, thema: str, fach: str | None, bildungsstufe: st
     if auszug:
         aufgabe += (" Leite die Unterpunkte aus \"auszug\" ab, dem Text des Dokuments der Person "
                     "zu diesem Punkt; erfinde nichts hinzu, was dort nicht angelegt ist.")
+    if materialien:
+        # Plan 2026-11-21, Review-Runde 1 (Befund 2): Ordner übernehmen und mit den Materialien
+        # verbessern — die Materialien derselben Auswahl, nur als Daten
+        aufgabe += (" \"materialien\" sind die Materialien der Person (Titel, Beschreibung, "
+                    "Schlagworte): Unterpunkte dürfen Themen aufgreifen, die sie tragen.")
+    # Review-Runde 2 (MINOR 9): ein Stück der Übersicht je Aufruf (die Vertiefung läuft je Punkt),
+    # vor den Daten des Punkts — so bleibt der Anfang über die Aufrufe gleich (Prompt-Cache)
+    material = materialien[:VERTIEFUNG_MATERIAL].rsplit("\n", 1)[0] if len(
+        materialien) > VERTIEFUNG_MATERIAL else materialien
     return nachrichten(aufgabe, {
         "entwurf": entwurf, "thema": thema, "fach": fach, "bildungsstufe": bildungsstufe,
-        "hinweise": hinweise, "pfad": pfad,
+        "hinweise": hinweise, "materialien": material, "pfad": pfad,
         "knoten": {"titel": knoten.get("titel"), "beschreibung": knoten.get("beschreibung")},
         "geschwister": geschwister, "vorhanden": vorhanden or [], "anzahl": anzahl,
         "auszug": auszug}, vorgaben)

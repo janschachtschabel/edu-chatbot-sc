@@ -57,6 +57,7 @@ from boerdi.services.ablauf import zug as ablauf_zug
 from boerdi.services.agent_tools import verborgene_werkzeuge
 from boerdi.services.dokumente.ablage import belegung_lader as ablage_belegung
 from boerdi.services.dokumente.stand import lader as dokument_lader
+from boerdi.services.dokumente.stand import texte_lader
 from boerdi.services.engine_choice import (
     laeuft_ueber_die_schleife,
     zug_laeuft_ueber_die_schleife,
@@ -74,6 +75,7 @@ from boerdi.services.tool_loop_module import (
     FESTE_KEY,
     MODUL_BLOECKE_KEY,
     TEIL_LADER_KEY,
+    TEXTE_LADER_KEY,
     VORBELEGUNG_KEY,
     VORGABEN_KEY,
 )
@@ -457,6 +459,7 @@ async def respond(
         # ``strukturdokument``), sonst alle lesbaren der Sitzung
         session_state[DOKUMENT_LADER_KEY] = dokument_lader(session, req.session_id,
                                                            session_state[TEIL_LADER_KEY])
+        session_state[TEXTE_LADER_KEY] = texte_lader(session, req.session_id)
         # Review Paket U, MAJOR 3: das Upload-Feld zählt, was die Sitzung schon hält
         session_state[BELEGUNG_KEY] = ablage_belegung(session, req.session_id)
         # Den Verweis hat der Preflight aufgefrischt (``arbeitsstand.auffrischen``).
@@ -597,6 +600,7 @@ async def respond(
         # eine Frage merkt sich die Sitzung, darunter keine Schnellantworten — wie im Agent-Zug.
         # Gemerkt wird nur eine Frage, die die Regeln je Antwort übersteht (Review U1 gesamt).
         session_state.pop(DOKUMENT_LADER_KEY, None)
+        session_state.pop(TEXTE_LADER_KEY, None)
         session_state.pop(TEIL_LADER_KEY, None)
         session_state.pop(BELEGUNG_KEY, None)
         session_state.pop(VORGABEN_KEY, None)

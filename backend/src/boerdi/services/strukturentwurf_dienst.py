@@ -227,7 +227,8 @@ async def erzeugen(auftrag: Auftrag, *, llm: LlmJson, frist_ende: float,
                    dokument: DokumentStand | None = None,
                    moderieren: Moderieren | None = None,
                    ganz_moderiert: bool = False,
-                   llm_vorwaermen: LlmJson | None = None) -> Erzeugt:
+                   llm_vorwaermen: LlmJson | None = None,
+                   ergaenzen: DokumentStand | None = None) -> Erzeugt:
     """Einen Entwurf erzeugen — aus dem ``dokument`` der Person oder frei — oder eine ``vorlage``
     vertiefen. Block-Daten nach ``ui-strukturentwurf/manifest.json`` (``eingabe``); geprüft wird
     beim Aufrufer. Mit ``dokument`` gehört ``moderieren`` dazu (``ui_module/dienst._moderation``):
@@ -237,7 +238,11 @@ async def erzeugen(auftrag: Auftrag, *, llm: LlmJson, frist_ende: float,
     moderiert (``ui_module/dienst_ganztext``) — nur dann sehen Ebene 1 und (Plan E1c) jeder Aufruf
     für Ebene 2 ihn ganz (bis ``GANZTEXT_ZEICHEN``), ohne zweite Moderation. Ohne die Zusage gilt
     der Weg „gliederung“ mit moderierten Auszügen. ``llm_vorwaermen``: die Naht für den
-    Vorwärm-Aufruf (eigene Phase, fünftes Review A, NIT 9); ohne sie ``llm``."""
+    Vorwärm-Aufruf (eigene Phase, fünftes Review A, NIT 9); ohne sie ``llm``.
+
+    ``ergaenzen`` (Plan 2026-11-21, E8, ``ordnung: ordner``): mit ``vorlage`` ein Dokument, aus dem
+    erst die fehlenden Themen als neue obere Punkte dazukommen (``strukturentwurf_quellen``); gibt
+    es dann nichts zu vertiefen, gilt die ergänzte Vorlage."""
     if vorlage is not None:
         daten = {f: copy.deepcopy(vorlage[f]) for f in _WURZEL_FELDER if f in vorlage}
         # Plan 2026-11-16, Durchtest TG-7 (m2): der Kopf der Vorlage (etwa aus den Ordnern) bekommt
@@ -248,10 +253,19 @@ async def erzeugen(auftrag: Auftrag, *, llm: LlmJson, frist_ende: float,
                 daten[feld] = wert
         if not str(daten.get("thema") or "").strip() and auftrag.thema.strip():
             daten["thema"] = " ".join(auftrag.thema.split())[:200]
+        ergaenzt = 0
+        if ergaenzen is not None:
+            from boerdi.services import strukturentwurf_quellen as quellen
+
+            ergaenzt = await quellen.ergaenzen(daten, ergaenzen, auftrag, llm=llm,
+                                               frist_ende=frist_ende)
         lauf = _Lauf(auftrag, llm, frist_ende, daten, sichtbar=st.sichtbare_ids(daten))
         lauf.vergeben = {k["id"] for k, _ in se.alle(daten.get("knoten") or [])}
         lauf.zahl = len(lauf.vergeben)
-        return await _vertiefen(lauf)
+        erzeugt = await _vertiefen(lauf)
+        if erzeugt.daten is None and ergaenzt and erzeugt.grund == "nichts_zu_vertiefen":
+            return Erzeugt(lauf.daten)
+        return erzeugt
     daten: dict[str, Any] = {"titel": " ".join(auftrag.thema.split())[:se.TITEL_ZEICHEN],
                              "quelle": "ki" if dokument is None else "dokument",
                              "thema": auftrag.thema[:200]}
