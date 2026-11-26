@@ -41,6 +41,7 @@ from boerdi.obs.log_inhalt import inhalt
 from boerdi.obs.tasks import merke_zug_aufgabe
 from boerdi.services.config_loader import load_placeholder_topics_config
 from boerdi.services.engine_choice import laeuft_ueber_die_schleife
+from boerdi.services.medientyp_pruefung import nur_bekannte_medientypen
 from boerdi.services.prefetch import run_speculative_prefetch
 
 logger = logging.getLogger(__name__)
@@ -60,6 +61,15 @@ async def merge(ctx: TurnContext, engine: str = "pattern") -> TurnContext:
     # Wächter (``list.strip``); ``medientypen`` hält mehrere Typen für die Suche fest.
     if classification.entities:
         classification.entities = normalisiere_entitaeten(classification.entities)
+
+    # ── Medientyp nur aus dem Vokabular (Audit 2026-11-25) ──────────
+    # An der Quelle, bevor ein Wert die Sitzung erreicht — und für die Sitzung selbst: ein
+    # früher gespeicherter Freitext („sexually suggestive scene“) holte sonst die Typ-Fokus-
+    # Heuristik unten in den nächsten Zug zurück.
+    if classification.entities:
+        classification.entities = nur_bekannte_medientypen(classification.entities)
+    if session_state.get("entities"):
+        session_state["entities"] = nur_bekannte_medientypen(session_state["entities"])
 
     # ── Placeholder-Topic-Filter ────────────────────────────────────
     # "Thema"/"etwas"/"Material" u.ä. sind Meta-Wörter aus der Frage, kein echtes

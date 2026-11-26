@@ -142,7 +142,10 @@ entities:
       Lernressourcentyp). Extrahiere diesen Slot IMMER wenn der Nutzer
       einen Inhaltstyp nennt — auch bei Pluralformen, Umschreibungen
       oder Adjektiven. Der Wert darf Klartext sein — das Backend löst
-      ihn ins WLO-Vokabular auf.
+      ihn ins WLO-Vokabular auf. Nur für gesuchtes MATERIAL: soll der
+      Bot selbst einen Text schreiben (Szene, Geschichte, Brief,
+      Nachricht an jemanden), ist das KEIN Medientyp. Werte, die kein
+      Materialtyp sind, verwirft das Backend.
     examples:
       - Video
       - Arbeitsblatt

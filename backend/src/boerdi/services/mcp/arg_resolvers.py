@@ -443,6 +443,21 @@ async def bezeichnung_bekannt(vocab: str, wert: str) -> bool:
     return bool(wert and wert.strip()) and _norm_label(wert) in _label_to_uri_cache.get(vocab, {})
 
 
+def bezeichnung_im_geladenen_vokabular(vocab: str, wert: str) -> str | None:
+    """Das Label in der Schreibweise des Servers, auf das das SCHON GELADENE Vokabular diese
+    Bezeichnung auflöst — wie die Filterauflösung, mit Beugung und als Wort in längerem Text
+    (ohne bekannte Schreibweise der getroffene Schlüssel). Lädt nie selbst — für Prüfungen, die
+    in jedem Zug laufen (Audit 2026-11-25, ``services/medientyp_pruefung``). Nicht geladen oder
+    kein Treffer: ``None``."""
+    if not _label_cache_loaded.get(vocab):
+        return None
+    treffer = _fuzzy_lookup(_label_to_uri_cache.get(vocab, {}), wert or "")
+    if not treffer:
+        return None
+    schluessel, uri = treffer
+    return _uri_to_label.get(vocab, {}).get(uri) or schluessel
+
+
 async def prewarm_vocabularies() -> None:
     """O3: Vokabular-Caches beim Backend-Start vorladen, damit schon der ERSTE
     Such-Turn warm ist (sonst mehrere MCP-Round-Trips beim ersten Nutzer).
