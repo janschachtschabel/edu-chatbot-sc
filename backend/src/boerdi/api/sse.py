@@ -247,7 +247,10 @@ async def sse_turn(
         # Paket 18C/D (Review Phase 3): ohne ``code`` ist es ein echter Fehler — die Nummer
         # führt im Studio zum Zug; das Widget nutzt den Strom, die Person sähe sie sonst erst
         # nach dem Neuladen.
-        yield _frame("error", {"message": "internal error",
+        # Audit 2026-11-25: ein erwartbarer Fall nennt sich selbst (``sse_message`` der Klasse,
+        # fester Text, nie der Ausnahmetext) statt „internal error“.
+        meldung = getattr(type(result), "sse_message", None) if code else None
+        yield _frame("error", {"message": meldung or "internal error",
                                **({"code": code} if code else {"nummer": fehlernummer()})})
         return
     try:

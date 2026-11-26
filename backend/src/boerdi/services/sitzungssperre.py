@@ -84,6 +84,9 @@ class SitzungBeschaeftigt(Exception):
 
     #: Kennung im SSE-``error``-Rahmen — das Widget zeigt dazu seinen eigenen Text.
     sse_code = "session_busy"
+    #: Fester Text des Rahmens (Audit 2026-11-25): kein „internal error“ für einen erwartbaren
+    #: Fall — nie ``str(self)``, das wäre die session_id.
+    sse_message = "session busy"
 
 
 def sperr_engine(settings: Settings) -> AsyncEngine:
