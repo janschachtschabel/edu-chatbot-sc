@@ -187,6 +187,7 @@ export const EN: Catalogue = {
 
   // ── Link warning (trusted-host + markdown-renderer) ────────────────
   'link.external': 'Caution! External URL.',
+  'link.externalSr': 'external link, opens in a new tab',
 
   // ── Quick-reply chips (C1-b4) ──────────────────────────────────────
   'chips.guideFallback': 'Take me there',

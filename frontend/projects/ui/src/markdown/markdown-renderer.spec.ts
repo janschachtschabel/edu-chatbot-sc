@@ -35,11 +35,23 @@ function html(rendered: SafeHtml): string {
   return rendered as unknown as string;
 }
 
+/** Trägt irgendein Element ein Attribut, dessen Wert `teil` enthält? (Text zählt nicht.) */
+function attributMit(out: string, teil: string): boolean {
+  const dom = new DOMParser().parseFromString(out, 'text/html');
+  return [...dom.querySelectorAll('*')].some(el =>
+    [...el.attributes].some(at => at.value.includes(teil)));
+}
+
 describe('MarkdownRenderer — sanitization (security floor)', () => {
   it('strips <script> tags and on* event-handler attributes', () => {
     const r = new MarkdownRenderer(makeCtx());
     expect(html(r.render('<script>alert(1)</script>'))).not.toContain('<script');
-    expect(html(r.render('<img src=x onerror="alert(1)">'))).not.toContain('onerror');
+    // Audit 2026-11-25: ein reines `<img …>` steht als Code da — `onerror` ist dann Text,
+    // kein Attribut.
+    const dom = new DOMParser().parseFromString(
+      html(r.render('<img src=x onerror="alert(1)">')), 'text/html');
+    expect(dom.querySelector('[onerror]')).toBeNull();
+    expect(dom.querySelector('img')).toBeNull();
   });
 
   it('neutralizes javascript: URLs in links', () => {
@@ -122,8 +134,13 @@ describe('MarkdownRenderer — Links und Bilder aus dem Modelltext (Paket 10)', 
     expect(svg).not.toContain('tracker.example');
     const stil = html(r.render('<span style="background:url(https://tracker.example/x)">a</span>'));
     expect(stil).not.toContain('tracker.example');
-    expect(html(r.render('<video poster="https://tracker.example/v.jpg"></video>')))
+    // Review A4 (m7): mit sichtbarem Text — sonst griffe der Code-Rückfall, und der Test
+    // bewachte FORBID_TAGS/FORBID_ATTR für video/poster nicht mehr.
+    expect(html(r.render('Hallo <video poster="https://tracker.example/v.jpg"></video>')))
       .not.toContain('tracker.example');
+    // Ohne Text steht er als Code da — die Adresse ist dann Text, nie ein Attribut, das lädt.
+    expect(attributMit(html(r.render('<video poster="https://tracker.example/v.jpg"></video>')),
+      'tracker.example')).toBe(false);
   });
 });
 
@@ -218,5 +235,55 @@ describe('MarkdownRenderer — render cache', () => {
     r.clearCache();
     r.render('**x**');
     expect(spy).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('MarkdownRenderer — Audit 2026-11-25', () => {
+  // A4: Text nur aus verbotenen Tags ergab eine leere Blase.
+  it('zeigt Text, den die Bereinigung leert, als Code statt einer leeren Blase', () => {
+    const out = html(new MarkdownRenderer(makeCtx()).render(
+      '<iframe src="https://example.com"></iframe>'));
+    expect(out).not.toContain('<iframe');
+    const code = new DOMParser().parseFromString(out, 'text/html').querySelector('pre > code');
+    expect(code?.textContent).toBe('<iframe src="https://example.com"></iframe>');
+  });
+
+  it('lässt eine Antwort mit sichtbarem Text unberührt', () => {
+    const out = html(new MarkdownRenderer(makeCtx()).render('Hallo <iframe src="x"></iframe>'));
+    expect(out).not.toContain('<pre');
+    expect(out).toContain('Hallo');
+  });
+
+  // A6: der Warnhinweis war nur ein `title` — auf Touch und für Tastatur unsichtbar.
+  it('markiert fremde Links sichtbar und für Vorleser, Link bleibt klickbar', () => {
+    const out = html(new MarkdownRenderer(makeCtx()).render('[Seite](https://fremd.example/a)'));
+    const a = new DOMParser().parseFromString(out, 'text/html').querySelector('a')!;
+    expect(a.getAttribute('href')).toBe('https://fremd.example/a');
+    const marker = a.querySelector('.bb-extern[role="img"]');
+    expect(marker?.textContent).toBe('↗');
+    expect(marker?.getAttribute('aria-label')).toContain('externer Link');
+    // kein versteckter Text, der ohne Stylesheet sichtbar würde (Review A6, M2)
+    expect(a.textContent).toBe('Seite↗');
+  });
+
+  it('ein Marker aus dem Modelltext unterdrückt den echten nicht (Review A6, m6)', () => {
+    const out = html(new MarkdownRenderer(makeCtx()).render(
+      '<a href="https://evil.example/x"><span class="bb-extern"></span>Klick</a>'));
+    const a = new DOMParser().parseFromString(out, 'text/html').querySelector('a')!;
+    const marker = a.querySelectorAll('.bb-extern');
+    expect(marker.length).toBe(1);
+    expect(marker[0].getAttribute('aria-label')).toContain('externer Link');
+  });
+
+  it('ein Text im eingeschleusten Marker bleibt erhalten (zweites Review A6, NIT 2)', () => {
+    const out = html(new MarkdownRenderer(makeCtx()).render(
+      '<a href="https://evil.example/x"><span class="bb-extern">Klick</span></a>'));
+    const a = new DOMParser().parseFromString(out, 'text/html').querySelector('a')!;
+    expect(a.textContent).toBe('Klick↗');
+  });
+
+  it('markiert vertraute Links nicht', () => {
+    const out = html(new MarkdownRenderer(makeCtx()).render('[WLO](https://openeduhub.net/x)'));
+    expect(out).not.toContain('bb-extern');
   });
 });

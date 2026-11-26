@@ -112,6 +112,16 @@
     text-decoration-thickness: 2px;
   }
 
+  // Audit 2026-11-25: fremde Links im Fließtext — sichtbares ↗ in Linkfarbe (also mit deren
+  // Kontrast; Name für Vorleser per `aria-label`, `markdown-nachbearbeitung.markiereExtern`).
+  // Nur die Optik: ohne diese Regel (Inhaltsrahmen, Studio-Vorschau) steht das ↗ schlicht da.
+  ::ng-deep .bb-extern {
+    margin-inline-start: 0.15em;
+    font-size: 0.85em;
+    text-decoration: none;
+    display: inline-block;
+  }
+
   // Native lists (fallback)
   ul, ol { margin: 6px 0; padding: 0 0 0 1.4em; }
   li { margin-bottom: 4px; }
