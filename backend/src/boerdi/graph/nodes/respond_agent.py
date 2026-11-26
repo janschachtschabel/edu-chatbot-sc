@@ -500,7 +500,7 @@ async def respond_agent(
         # Ansagen übereinander, zwei davon Modell-Ausgabe in zwei Formaten.
         mit_ladehinweisen(
             append_answer_notes(
-                antwort_oder_ersatz(lauf, sprache),
+                antwort_oder_ersatz(lauf, sprache, weitere_lieferung=bool(all_cards)),
                 policy=ctx.policy, safety=ctx.safety),
             lauf.anleitungen,
         ),
@@ -531,11 +531,17 @@ async def respond_agent(
     # Häufigkeit sichtbar — ohne es war der Fall im Betrieb unauffindbar.
     _ersatzsatz = not _antwort.strip()
     if _ersatzsatz:
+        # Audit 2026-11-25: mit gelieferter Box, Ergebnis, Karten oder anzeigendem Block der
+        # Begleitsatz — wie im Muster-Weg (``respond``), nicht der Fehlersatz über einer gültigen
+        # Lieferung.
+        _geliefert = (bool(lauf.dokumente) or lauf.result is not None or bool(all_cards)
+                      or any(b.art != "abfragen" for b in lauf.ui_bloecke))
         logger.warning(
             "Agent-Modus: Antwort bestand nur aus Ansagezeilen "
-            "(%d Zeichen Lauf-Text, Ende=%s) — ehrlicher Ersatzsatz",
-            len(lauf.text or ""), lauf.stop_reason)
-        _antwort = bot_text(sprache, "agent.failed")
+            "(%d Zeichen Lauf-Text, Ende=%s) — %s",
+            len(lauf.text or ""), lauf.stop_reason,
+            "Begleitsatz" if _geliefert else "ehrlicher Ersatzsatz")
+        _antwort = bot_text(sprache, "agent.delivered" if _geliefert else "agent.failed")
     ctx.response_text = _antwort
     ctx.wlo_cards_raw = juengste_zuerst(all_cards, ernten)
     # D2: Was das Modell als Ergebnis GELIEFERT hat. ``turn_persist`` zieht es

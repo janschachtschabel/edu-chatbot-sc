@@ -69,6 +69,8 @@ from boerdi.services.llm_ereignisse import ist_voruebergehend, melde_voruebergeh
 from boerdi.services.llm_parallel import LlmAusgelastet
 from boerdi.services.mcp.parsers import parse_wlo_cards
 from boerdi.services.quick_replies_llm import generate_quick_replies
+from boerdi.services.safety.regex_gate import SCHUTZ_ANTWORTARTEN
+from boerdi.services.tool_loop import GELIEFERTE_DOKUMENTE_KEY
 from boerdi.services.tool_loop_module import (
     BELEGUNG_KEY,
     DOKUMENT_LADER_KEY,
@@ -173,6 +175,7 @@ async def respond(
     # nicht explizit erlaubt (oder ein leeres tools-Set hat), unterdrückt die
     # Speculative-Suche; ebenso ein fehlender Pflicht-Slot (Degradation).
     prefetched_tool_payload: dict | None = None
+    _schutzantwort = pattern_output.get("response_type") in SCHUTZ_ANTWORTARTEN
     # C9 (ALT ``chat_turn_answer.py:114``): "Durchsuche WLO-Inhalte" steht,
     # solange die spekulative Suche awaitet und die Karten gewählt werden.
     if spec_task is not None and not _lp_routed and not _canvas_routed:
@@ -196,6 +199,9 @@ async def respond(
             # M16 verwirft das Ergebnis ohnehin (unten) — abbrechen statt abwarten
             # (Paket 10, Audit L-12).
             or ctx.winner_id == "M16"
+            # Audit 2026-11-25 (zweites Review A1): eine Schutzantwort zeigt kein Material —
+            # auch keinen Vorabruf, der vor der Musterwahl schon lief.
+            or _schutzantwort
         )
         if spec_blocked:
             await cancel_and_drain([spec_task])
@@ -317,7 +323,7 @@ async def respond(
     if prefetched_tool_payload and prefetched_tool_payload["name"] in gesperrt:
         prefetched_tool_payload = None
     prefetched_extras_payload = [
-        p for p in prefetched_extras_payload if p["name"] not in gesperrt]
+        p for p in prefetched_extras_payload if p["name"] not in gesperrt and not _schutzantwort]
 
     # Bedarfssteuerung M16: die generische Antwort-LLM-Runde wäre verworfene
     # Arbeit — M16 baut Text + Schwimmlinien-Boxen im Assembly-Slice selbst.
@@ -629,12 +635,19 @@ async def respond(
         # Derselbe Satz wie im Agent-Modus (``agent.failed``) — es ist
         # derselbe Ausfall, und zwei Formulierungen dafür wären zwei Wahrheiten
         # (``error.answerFailed`` ist derselbe Satz mit Fehlernummer).
+        #
+        # Audit 2026-11-25: Lieferte der Zug schon etwas — eine Box (``zeige_dokument``), Karten
+        # oder Modul-Blöcke —, ist er kein Ausfall: dann der kurze Begleitsatz wie im Agent-Weg
+        # (``agent_abschluss``), nicht der Fehlersatz über einer gültigen Box.
         if not (response_text or "").strip():
+            geliefert = bool(session_state.get(GELIEFERTE_DOKUMENTE_KEY) or wlo_cards_raw
+                             or ctx.ui_bloecke)
             logger.warning(
-                "Muster-Weg: Antwort ohne Text (Muster %s) — ehrlicher Ersatzsatz",
-                ctx.winner_id)
-            response_text = bot_text(
-                resolve_locale(req.environment.locale), "agent.failed")
+                "Muster-Weg: Antwort ohne Text (Muster %s, %s) — %s",
+                ctx.winner_id, "mit Ergebnis" if geliefert else "ohne Ergebnis",
+                "Begleitsatz" if geliefert else "ehrlicher Ersatzsatz")
+            response_text = bot_text(resolve_locale(req.environment.locale),
+                                     "agent.delivered" if geliefert else "agent.failed")
 
     # Policy-Disclaimer + Medium-Risk-Notiz (seit A4c-2b in ``domain/answer_notes``,
     # weil der Agent-Modus denselben Text zu verantworten hat).

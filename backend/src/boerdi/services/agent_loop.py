@@ -455,7 +455,11 @@ async def run_agent_loop(
             # Der Aussetzer kostet eine Iteration und wird gebucht — beides
             # ist ehrlich: der Aufruf ist passiert. Frist und Token-Budget
             # pruefen oben, die Wiederholung laeuft also nicht an ihnen vorbei.
-            if _leerlaeufe < llm.LEERLAUF_VERSUCHE:
+            #
+            # Audit 2026-11-25: Hat der Lauf schon etwas geliefert (Box, Ergebnis), ist „nichts
+            # mehr“ kein Aussetzer — keine Wiederholung; den Satz ergänzt ``respond_agent``.
+            if (_leerlaeufe < llm.LEERLAUF_VERSUCHE
+                    and not run.dokumente and run.result is None):
                 _leerlaeufe += 1
                 logger.warning(
                     "Agent-Schleife: Antwort ohne Werkzeug und ohne Text "

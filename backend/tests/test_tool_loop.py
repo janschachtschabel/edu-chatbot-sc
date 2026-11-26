@@ -1738,6 +1738,20 @@ def test_ein_gelungener_zug_im_musterweg_ruft_einmal(monkeypatch):
     assert result[0] == "Da ist sie."
 
 
+def test_nach_einer_gelieferten_box_ist_leer_kein_aussetzer(monkeypatch):
+    """Audit 2026-11-25: Box über ``zeige_dokument``, danach kein Text — das ist ein fertiges
+    Ergebnis, kein Aussetzer des Anbieters. Bisher zwei nutzlose Wiederholungen, danach der
+    Fehlersatz über der Box."""
+    fake, result, st = _run_loop(monkeypatch, [
+        _resp_tools([_dok_call()]),
+        _resp_text(""),
+        _resp_text("darf nicht mehr gefragt werden"),
+    ])
+    assert len(fake.calls) == 2
+    assert (result[0] or "") == ""
+    assert st["session_state"]["_gelieferte_dokumente"]
+
+
 def test_eine_leere_inline_antwort_wird_nicht_wiederholt(monkeypatch):
     """Der Inline-Pfad (``respond_to_user``) ist anders gelagert als der
     Inhalts-Pfad — die Wiederholung darf ihn NICHT mitnehmen.
