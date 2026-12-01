@@ -54,9 +54,11 @@ Zweites, unabhängiges Review: kein CRITICAL/MAJOR mehr; behoben wurden 2 MINOR 
 
 Die CI lief erst nach dem Beheben des GitHub-Billings. Zwei Jobs waren rot:
 
-- `build-and-smoke`: das Widget-Bündel lag 352 Bytes über dem Budget (700 kB), wegen der neuen
-  Markdown-Nachbearbeitung (A4/A6). Budget angehoben wie bei TB-E4: Warnung 670 kB, Fehler 710 kB
-  (`frontend/angular.json`).
+- `build-and-smoke` und das §5.5-Gate (`frontend/scripts/check-widget-budget.mjs`): das
+  Widget-Bündel lag mit 700,37 kB knapp über 700 kB, wegen der neuen Markdown-Nachbearbeitung
+  (A4/A6). Nutzer-Entscheid 2026-12-01: Rohgrenze 705 kB (gzip bleibt 210 kB), in allen drei
+  Stellen — `angular.json` (Warnung 670 kB, Fehler 705 kB), Gate-Skript und Plan §5.5
+  (`docs/plans/2026-07-10-boerdi-chat-neubau.md`).
 - `frontend`: das npm-Audit-Gate meldete GHSA-ghv9-86vm-4v8m (critical) in `cross-spawn` 7.0.6
   (über `eslint`, nur Entwicklung). Override auf 7.1.2 (`frontend/package.json`, Lockfile ändert
   nur `cross-spawn`).
