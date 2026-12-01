@@ -189,7 +189,31 @@ brachte `ordner_frage`, `ordnung_frage` und `entwurf_beides`, die Review-Runde d
 `ohne_dokumenttext_ordner` und `ordner_chat`, Runde 2 `fragen_da` und
 `ohne_dokumenttext_material`).
 
-Die vier Upload-Schritte setzen die Vorgaben des Felds (`docs/ui-module.md`, „Ort, Rollen und
+**Thema ausdrücklich und kombinierbar (Plan 2026-12-01):**
+
+- Die Frage `grundlage` beginnt mit dem Knopf **„Ein Thema“**. Er führt zur Frage `thema`: „Zu welchem
+  Thema soll der Themenbaum entstehen?“; die Antwort wird der Teil `thema`. Ein Thema gleich zu
+  tippen geht weiter wie bisher. „Doch etwas mitbringen“ führt zurück zur Grundlage.
+- **„Mehreres davon“** öffnet ein Upload-Feld für alles (`alles_laden`): Ordner, Gliederung und
+  Dateien zusammen, die Rolle je Datei. Danach entscheidet `nach_upload` wie bei jedem Upload nach
+  dem, was ankam. Das ist die Kombination der Grundlagen, ohne dass die Engine eine Mehrfachauswahl
+  speichern muss.
+- Vor Zweck, Stufe und Umfang (auf dem Ordner-Weg nach `ordnung_frage` bzw. `ordner_weiter`) fragt
+  `thema_frage` nach einem **Thema oder Schwerpunkt**, sofern noch kein Thema und kein Umfang
+  feststeht
+  („Aus meinen Unterlagen ableiten“ oder Freitext → Teil `thema`). So lässt sich ein Thema mit
+  Gliederung, Ordnern und Material kombinieren. Die Vorbelegung nimmt den Teil `thema` zuerst, vor
+  einer getippten Grundlage, dem Dokumenttitel und dem Ordnernamen; der Generator nimmt `thema` neben
+  `aus_dokument`, `aus_inhalten` und der Ordner-Vorlage.
+- Eine neue Grundlage („Neue Struktur“, „Anderes wählen“, „Andere Grundlage“) verwirft das Thema;
+  „Nochmal auswählen“ und „Ohne Dokument weiter“ behalten es. Eine Absage an der Themenfrage
+  („Nein danke“, „Mir egal“) gilt als „ableiten“; was nur aus Absagewörtern besteht, wird nie das
+  Thema (`vorbelegung.nur_absage`).
+- 54 Schritte (Obergrenze 60). Die Wege prüfen die 20 Selbsttests im Seed und
+  `backend/tests/test_themenbaum_thema.py`. Den Ist-Stand als Mermaid zeigt
+  `docs/themenbaum-ablauf-ist-stand.md`.
+
+Die Upload-Schritte setzen die Vorgaben des Felds (`docs/ui-module.md`, „Ort, Rollen und
 Erschließung“):
 
 | Schritt | `daten` |
@@ -197,6 +221,8 @@ Erschließung“):
 | `dokument_laden` | `zweck: bereitstellen`, `rolle_vorgabe: gliederung`, `vorauswahl: auto`, `erschliessen: true` |
 | `dokument_chat` | `zweck: bereitstellen`, `rolle_vorgabe: gliederung`, `vorauswahl: auto`, `orte: [chat]` (kein Häkchen) |
 | `ordner_laden`, `dateien_laden` | `zweck: bereitstellen`, `rolle_vorgabe: material`, `vorauswahl: auto`, `erschliessen: true` |
+| `alles_laden` (Plan 2026-12-01) | `zweck: bereitstellen`, `rolle_vorgabe: auto`, `vorauswahl: auto`, `erschliessen: true` |
+| `ordner_chat` | `zweck: bereitstellen`, `rolle_vorgabe: auto`, `vorauswahl: auto`, `orte: [chat]` (kein Häkchen) |
 
 Ihre Texte nennen die Orte so, wie sie im Feld heißen, und was dort geschieht (Dauer, was WLO tut);
 `einzeldatei_als_struktur` kommt im Werkseed nicht mehr vor.
