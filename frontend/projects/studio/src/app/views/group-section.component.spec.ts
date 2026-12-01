@@ -141,6 +141,12 @@ describe("GroupSectionComponent", () => {
     }
   });
 
+  it("bietet den YAML-Austausch nur bei Abläufen an (Plan 2026-12-01)", async () => {
+    const { el } = await mount();
+    expect(el.querySelector("studio-ablauf-austausch")).toBeNull();
+    expect(el.textContent).not.toContain("Als YAML herunterladen");
+  });
+
   it("lists the documents of its group with their labels", async () => {
     const { el } = await mount();
     expect(eintraege(el)).toEqual(["Orientierung · M01", "Suche · M02"]);

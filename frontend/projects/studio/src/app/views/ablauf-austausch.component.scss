@@ -1,0 +1,59 @@
+// Abläufe als YAML austauschen (Plan 2026-12-01) — unter der Liste, wie „Neu“.
+@use './section-shell';
+@use './live-region';
+
+.ax {
+  margin-block-start: var(--st-3);
+  padding-block-start: var(--st-3);
+  border-block-start: 1px solid var(--st-rule);
+}
+
+.ax-titel {
+  margin: 0 0 var(--st-1);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ax-hinweis {
+  margin: 0 0 var(--st-2);
+  font-size: 0.875rem;
+  color: var(--st-text-muted);
+}
+
+// Unsichtbar, aber vorhanden: der Knopf „YAML importieren…“ öffnet ihn.
+.ax-datei {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ax-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--st-2);
+}
+
+.ax-ergebnis {
+  margin-block-start: var(--st-3);
+  padding: var(--st-3);
+  border: 1px solid var(--st-rule);
+  border-radius: var(--st-radius);
+}
+
+.ax-frage {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.ax-name {
+  margin: 0 0 var(--st-2);
+  font-weight: 600;
+}
+
+.ax-liste {
+  margin: 0 0 var(--st-2);
+  padding-inline-start: 1.25rem;
+  font-size: 0.875rem;
+}

@@ -68,6 +68,16 @@
                 [attr.aria-label]="t('groupSection.copyEntry', { title: entry.name })"
                 (click)="duplicate()"
               >{{ copying() ? t('groupSection.copying') : t('groupSection.copy') }}</button>
+              @if (docs.istAblauf) {
+                <!-- Plan 2026-12-01 (IE-1): der gespeicherte Stand als Datei -->
+                <button
+                  type="button"
+                  class="cs-btn"
+                  [disabled]="exportLaeuft()"
+                  [attr.aria-label]="t('ablaufAustausch.exportierenEintrag', { title: entry.name })"
+                  (click)="exportieren()"
+                >{{ t('ablaufAustausch.exportieren') }}</button>
+              }
               <button
                 #loeschKnopf
                 type="button"
@@ -145,6 +155,15 @@
             <p class="cs-state cs-state--error" role="alert">{{ newError() }}</p>
           }
         </div>
+        @if (docs.istAblauf) {
+          <!-- Plan 2026-12-01 (IE-2…IE-4): Import einer YAML-Datei und die Anleitung für die KI -->
+          <studio-ablauf-austausch
+            [gesperrt]="beschaeftigt() || editor.verwerfbar()"
+            [sperrGrund]="editor.verwerfbar() ? t('ablaufAustausch.gesperrt') : ''"
+            [freieKopie]="freieKopie"
+            (importiert)="nachImport($event)"
+          />
+        }
         }
       </div>
 

@@ -23,6 +23,7 @@ from boerdi.api import (
     chat,
     config,
     config_ablauf,
+    config_ablauf_austausch,
     config_areas,
     config_choices,
     config_documents,
@@ -395,6 +396,7 @@ def create_app() -> FastAPI:
     app.include_router(config_areas.router)
     app.include_router(config_choices.router)
     app.include_router(config_ablauf.router)
+    app.include_router(config_ablauf_austausch.router)
     app.include_router(config_ui_module.router)
     app.include_router(config_documents.router)
     app.include_router(config_effects.router)

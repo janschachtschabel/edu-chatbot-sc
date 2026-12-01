@@ -64,6 +64,17 @@ test('bearbeiten per Tastatur, dann übernehmen: der Stand geht als ui_antwort m
   await page.keyboard.press('Enter');
   await expect(baum.getByRole('treeitem', { name: 'Licht und Schatten' })).toBeFocused();
 
+  // CI-Kippler 2026-12-01: kommt die Antwort auf „Übernehmen“ schnell, holt die Shell den Fokus nach
+  // dem Zug ins Eingabefeld (`focusInput`, der Fokus lag im Chat). Ein Endzustand hinge am Tempo —
+  // darum werden die Fokuswechsel aufgezeichnet (auch im Shadow DOM: `composedPath()[0]`).
+  await page.evaluate(() => {
+    const w = window as unknown as { __fokus: string[] };
+    w.__fokus = [];
+    document.addEventListener('focusin', (e) => {
+      const el = e.composedPath()[0] as HTMLElement | undefined;
+      w.__fokus.push(el?.dataset?.['fokus'] ?? el?.className ?? '');
+    }, true);
+  });
   await page.getByRole('button', { name: 'Übernehmen' }).click();
   await w.waitForTurns(2);
   const zug = w.turnRequests()[1];
@@ -77,8 +88,11 @@ test('bearbeiten per Tastatur, dann übernehmen: der Stand geht als ui_antwort m
   await expect(page.locator('.ui-strukturentwurf__status')).toHaveText('Übernommen.');
   await expect(page.getByRole('button', { name: 'Übernehmen' })).toHaveCount(0);
   // Review U2, Befund 4, im echten Browser (Review BU-2, Befund 5): der Knopf verschwindet, die
-  // Statuszeile hat den Fokus.
-  await expect(page.locator('.ui-strukturentwurf__status')).toBeFocused();
+  // Statuszeile bekommt den Fokus — er fällt nicht ins Leere. Danach darf ihn die Antwort ins
+  // Eingabefeld holen; auf der Seite (body) landet er nie.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __fokus: string[] }).__fokus))
+    .toContain('status');
+  await expect(page.locator('.ui-strukturentwurf__status:focus, .chat-input:focus')).toHaveCount(1);
 });
 
 test('Esc im Titelfeld führt in den Baum und schließt das Chat-Fenster nicht (Review U2, Befund 2)', async ({ page }) => {

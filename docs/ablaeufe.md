@@ -747,6 +747,48 @@ Die Antwort an ein Modul muss so aussehen wie im Betrieb; bei `ui_strukturentwur
 `titel`, `quelle`, `knoten`, `uebernommen`, `bearbeitet`. Sonst meldet der Test „passt nicht zur
 Frage“.
 
+## Import, Export und Anleitung für die KI (Plan 2026-12-01)
+
+Unter der Liste der Abläufe steht **„Als YAML austauschen“**. Die Bearbeitung im Formular und im
+Rohtext bleibt, wie sie ist; der Austausch kommt dazu.
+
+- **Export:** einen Ablauf wählen → **„Als YAML herunterladen“**. Heruntergeladen wird der
+  gespeicherte Stand als `<kennung>.yaml` (dieselbe Form wie der Reiter „Rohtext“), nicht ein
+  offener Entwurf.
+- **Import:** **„YAML importieren …“** → Datei wählen. Der Server liest sie
+  (`POST /api/config/ablauf-import-vorbereiten`), schaltet sie **immer aus** (`aktiv: false`) und
+  prüft sie wie beim Speichern. Gespeichert ist da noch nichts. Danach:
+  - Befunde: Sie stehen in der Liste; speichern lässt sich so nicht. Datei korrigieren (etwa mit
+    der KI) und erneut importieren.
+  - Neue Kennung: **„Importieren (ausgeschaltet)“**.
+  - Vorhandene Kennung: **„Vorhandenen ersetzen“** (nach einer Rückfrage; überschreibt ihn gegen
+    die gelesene Version und schaltet ihn aus) oder **„Als Kopie … anlegen“** (nächste freie Kennung `<kennung>_kopie`).
+
+  Gespeichert wird über denselben Weg wie der Rohtext (`PUT /api/config/file`), also mit denselben
+  Prüfungen, Fassungen und Sicherungen. Danach öffnet das Studio den Ablauf: Tests ausführen,
+  ausprobieren, einschalten. Solange ein Entwurf offen ist, ist der Import gesperrt.
+- **Anleitung für die KI:** **„Anleitung für KI herunterladen“** bzw. **„Anleitung kopieren“**
+  (`GET /api/config/ablauf-anleitung`, Markdown). Die Anleitung erklärt Aufbau, Schrittarten,
+  Auslöser, Schnellantworten, Texte und Platzhalter, Teile, KI-Abschnitt, Aufträge (Kestra),
+  Testfälle, Führungen und Regeln, mit einem Beispiel. Dazu kommt der **Katalog dieser
+  Installation**, aus dem Code erzeugt: UI-Module mit ihren Daten, Dienste, lesende und
+  schreibende WLO-Werkzeuge, freigegebene Flows und alle Prüfregeln. So nennt sie nur, was die
+  Prüfung annimmt. Der Import lehnt YAML-Verweise (`&`, `*`) und zu tief verschachtelte Dateien
+  ab (höchstens 300 000 Zeichen).
+
+  Arbeitsweise: Anleitung in den Chat mit einer KI geben, den Ablauf beschreiben („Frag Fach und
+  Stufe ab, dann such passendes Material …“), die YAML-Antwort als Datei speichern und importieren.
+  Meldet die Prüfung Befunde, die Befunde an die KI zurückgeben.
+- **Beispiel:** `06-ablaeufe/beispiel_material` („Beispiel: Material finden“, ausgeschaltet) ist
+  das Beispiel der Anleitung: Schnellantworten, Freitext, Platzhalter (`{teil.fach}`,
+  `{teil.stufe}`), eine Verzweigung nach der Wahl, ein KI-Abschnitt mit `search_wlo_all` und
+  Startknopf, das UI-Modul `ui_inhaltsrahmen` und ein Ende mit Ausstieg; dazu drei Testfälle.
+  Ein Test hält Seed und Anleitung gleich.
+
+Die Anleitung liegt im Code (`backend/src/boerdi/services/ablauf/anleitung_kern.md` und
+`anleitung.py`). Tests verlangen, dass sie jede Schrittart, jede Auslöser-Art und jedes Feld nennt
+und dass ihr Beispiel die Prüfung besteht — ein neues Feld ohne Anleitung fällt auf.
+
 ## Gespräch und Vorgang (Entscheid E-F, 2026-11-20)
 
 Ein Lauf gehört zu einem Vorgang, und eine offene Frage gehört zu dem **Gespräch**, in dem der Lauf

@@ -540,3 +540,18 @@ def hat(schluessel: str) -> bool:
 def t(lang: str, schluessel: str, **werte: Any) -> str:
     vorlagen = _T[schluessel]
     return (vorlagen.get(lang) or vorlagen["de"]).format(**werte)
+
+
+#: Plan 2026-12-01 (zweites Review IE, Befund 3): Texte, die als Hinweis kommen (``warnungen`` —
+#: sperren das Speichern nicht). Für die Anleitung der KI; ``tests/test_ablauf_import_export.py``
+#: hält die Menge an den Aufrufern fest.
+HINWEISE: Final = frozenset({
+    "agent_zu_viele", "auftrag_frei_ersatz", "ende_stumm", "metadaten_teil", "seite_host_fremd",
+    "seiten_hosts", "start_auftrag", "tour_chip_doppelt", "tour_chip_ersetzt",
+    "tour_chip_inaktiv", "tour_chip_inaktiv_ohne_tour", "tour_chip_ohne_wendung",
+    "wendung_doppelt", "verweis_gespraech", "verweis_spaeter",
+})
+#: Textbausteine anderer Texte (Typen, Grenzen, Gründe, Orte) — keine eigene Regel.
+BAUSTEINE: Final = frozenset(
+    k for k in _T
+    if k.startswith(("typ_", "erwartet_", "muster_", "seiten_host_")) or k.endswith("_wo"))

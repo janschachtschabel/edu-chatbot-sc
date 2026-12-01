@@ -129,7 +129,12 @@ test('ein Text-Chip sagt dem Server, dass er per Klick kam — getippter Text ni
   await w.waitForTurns(1);
   await page.locator('.qr-btn', { hasText: 'Ja, bitte' }).click();
   await w.waitForTurns(2);
+  // CI-Kippler 2026-12-01: `waitForTurns` sieht den Zug, sobald er abgeschickt ist — das Widget hat
+  // das Eingabefeld dann noch nicht gesperrt gezeichnet. Ein `fill` in diesem Frame ging verloren,
+  // und „Senden“ blieb gesperrt. Erst die Antwort abwarten, wie ein Mensch.
+  await expect(page.locator('.msg-bubble', { hasText: 'Hier ist mehr.' })).toBeVisible();
   await page.locator('.chat-input').fill('Ja, bitte');
+  await expect(page.locator('.btn-send')).toBeEnabled();
   await page.locator('.btn-send').click();
   await w.waitForTurns(3);
 

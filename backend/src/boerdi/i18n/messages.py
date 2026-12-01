@@ -93,6 +93,17 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
         ),
         # Paket A1: ein Ablauf, den der Treiber nicht sicher ausführen könnte.
         "ablaeufe.ungueltig": "Ablauf nicht ausführbar: {value}",
+        # Plan 2026-12-01 (IE-2): eine Import-Datei, deren Wurzel kein Ablauf ist
+        "ablaeufe.import_kein_ablauf": (
+            "Die Datei ist kein Ablauf (erwartet: id, titel, schritte …)."),
+        "ablaeufe.import_tief": "Die Datei ist zu tief verschachtelt für einen Ablauf.",
+        "ablaeufe.import_alias": (
+            "Die Datei nutzt YAML-Verweise (& und *) — bitte jeden Wert "
+            "ausschreiben."),
+        "ablaeufe.import_kennung": (
+            "Die Kennung „{value}“ ist vergeben oder hat nicht die Form "
+            "(Kleinbuchstabe am Anfang, dann Kleinbuchstaben, Ziffern und _, "
+            "höchstens 40 Zeichen) — bitte eine andere wählen."),
         "kestra.ausserhalb": "Außerhalb der Freigabe des Servers (B_API_JOBS_FLOWS): {value}. "
                              "Erlaubt sind: {erlaubt}.",
         "kestra.genutzt": "Eingeschaltete Abläufe nutzen diese Flows noch: {value}. Erst die "
@@ -250,6 +261,16 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
             "The pattern id {value} is reserved: it marks the turns of the agent loop."
         ),
         "ablaeufe.ungueltig": "Workflow cannot be run: {value}",
+        "ablaeufe.import_kein_ablauf": (
+            "The file is not a workflow (expected: id, titel, schritte …)."),
+        "ablaeufe.import_tief": "The file is nested too deeply for a workflow.",
+        "ablaeufe.import_alias": (
+            "The file uses YAML references (& and *) — please write out every "
+            "value."),
+        "ablaeufe.import_kennung": (
+            "The id “{value}” is reserved or does not have the form (a lowercase "
+            "letter first, then lowercase letters, digits and _, at most 40 "
+            "characters) — please choose another."),
         "kestra.ausserhalb": "Outside the server's release (B_API_JOBS_FLOWS): {value}. "
                              "Allowed: {erlaubt}.",
         "kestra.genutzt": "Enabled workflows still use these flows: {value}. Switch the "

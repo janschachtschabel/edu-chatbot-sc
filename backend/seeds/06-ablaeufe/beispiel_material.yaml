@@ -1,0 +1,94 @@
+# Beispiel-Ablauf „Material finden“ (Plan docs/plans/2026-12-01-ablauf-import-export.md, IE-5):
+# zwei Fragen (Schnellantworten, Freitext, Wahl als Teil), eine Verzweigung nach der Wahl, ein
+# KI-Abschnitt mit der WLO-Suche, ein UI-Modul (ui_inhaltsrahmen) und ein Ende mit Ausstieg. Ohne Anmeldung, schreibt nichts.
+# Dieselben Daten stehen als Beispiel in der Anleitung für die KI (services/ablauf/anleitung_kern.md;
+# Wächter tests/test_ablauf_import_export.py). Aus, bis die Redaktion ihn einschaltet.
+id: beispiel_material
+titel: {de: "Beispiel: Material finden", en: "Example: find material"}
+beschreibung: >-
+  Fragt Fach und Stufe ab und sucht dann mit der KI passendes Material in WLO. Beispiel für
+  Schnellantworten, Freitext, Platzhalter, eine Verzweigung, einen KI-Abschnitt und ein UI-Modul.
+wann: [Die Person sucht Unterrichtsmaterial und will sich durch Fragen führen lassen]
+aktiv: false
+ausloeser:
+  - {art: knopf}
+  - {art: text, wendungen: [material finden lassen]}
+schritte:
+  - id: fach
+    typ: nachricht
+    text: {de: "Für welches Fach suchst du Material?", en: "Which subject do you need material for?"}
+    schreibt: fach
+    optionen:
+      - {id: mathe, label: {de: Mathematik, en: Maths}, ziel: stufe}
+      - {id: deutsch, label: {de: Deutsch, en: German}, ziel: stufe}
+      - {id: abbrechen, label: {de: Abbrechen, en: Cancel}, ziel: abbruch}
+    freitext: {ziel: stufe, schreibt: fach}
+  - id: stufe
+    typ: nachricht
+    text: {de: "Und für welche Stufe?", en: "And for which level?"}
+    schreibt: stufe
+    optionen:
+      - {id: grundschule, label: {de: Grundschule, en: Primary school}, ziel: nach_stufe}
+      - {id: sek1, label: {de: Sekundarstufe I, en: Lower secondary}, ziel: nach_stufe}
+      - {id: egal, label: {de: Alle Stufen, en: All levels}, ziel: nach_stufe}
+    freitext: {ziel: nach_stufe, schreibt: stufe}
+  - id: nach_stufe
+    typ: verzweigung
+    weiter:
+      - {wenn_gewaehlt: egal, dann: suchen_frei}
+      - {sonst: suchen}
+  - id: suchen
+    typ: agent
+    text: {de: "Ich kann jetzt Material für {teil.fach} (Stufe {teil.stufe}) suchen – drück auf „Material suchen“ oder schreib, worauf es dir ankommt.",
+           en: "I can now look for material for {teil.fach} (level {teil.stufe}) – press “Search material” or tell me what matters to you."}
+    agent:
+      startknopf: {de: "Material suchen", en: "Search material"}
+      werkzeuge: [search_wlo_all]
+      hinweis: {de: "Suche Material zu Fach und Stufe aus deinem Satz davor und zeige die besten Treffer.",
+                en: "Search material for the subject and level from the sentence before and show the best hits."}
+      zuege: 3
+    weiter: tipps
+  - id: suchen_frei
+    typ: agent
+    text: {de: "Ich kann jetzt Material für {teil.fach} für alle Stufen suchen – drück auf „Material suchen“ oder schreib, worauf es dir ankommt.",
+           en: "I can now look for material for {teil.fach} for all levels – press “Search material” or tell me what matters to you."}
+    agent:
+      startknopf: {de: "Material suchen", en: "Search material"}
+      werkzeuge: [search_wlo_all]
+      hinweis: {de: "Suche Material zum Fach aus dem Satz davor für alle Stufen und zeige die besten Treffer.",
+                en: "Search material for the subject from the sentence before for all levels and show the best hits."}
+      zuege: 3
+  - id: tipps
+    typ: modul
+    modul: ui_inhaltsrahmen
+    text: {de: "Zum Mitnehmen:", en: "To take along:"}
+    daten:
+      titel: "Gutes Material erkennen"
+      art: dokument
+      markdown: |
+        - Passt es zum Lernziel?
+        - Ist die Lizenz frei (CC BY, CC BY-SA, CC0)?
+        - Ist es aktuell und fachlich richtig?
+  - id: ende
+    typ: ende
+    text: {de: "Viel Erfolg mit dem Material!", en: "Good luck with the material!"}
+  - id: abbruch
+    typ: ende
+    ausstieg: true
+    text: {de: "Alles klar – frag mich einfach, wenn du etwas suchst.",
+           en: "All right – just ask me when you are looking for something."}
+tests:
+  - name: Mathe, Grundschule
+    eingaben:
+      - {bei: fach, option: mathe}
+      - {bei: stufe, option: grundschule}
+    erwartet: {weg: [fach, stufe, nach_stufe, suchen], status: wartet_ki, ende: suchen, teile: [fach, stufe]}
+  - name: Freitext, alle Stufen
+    eingaben:
+      - {bei: fach, text: Biologie}
+      - {bei: stufe, option: egal}
+    erwartet: {status: wartet_ki, ende: suchen_frei, teile: [fach, stufe]}
+  - name: Abbrechen
+    eingaben:
+      - {bei: fach, option: abbrechen}
+    erwartet: {weg: [fach, abbruch], status: fertig}

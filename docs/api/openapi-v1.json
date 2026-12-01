@@ -2538,6 +2538,80 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "ImportAnfrage": {
+        "properties": {
+          "inhalt": {
+            "maxLength": 300000,
+            "title": "Inhalt",
+            "type": "string"
+          },
+          "kennung": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kennung"
+          }
+        },
+        "required": [
+          "inhalt"
+        ],
+        "title": "ImportAnfrage",
+        "type": "object"
+      },
+      "ImportVorbereitet": {
+        "properties": {
+          "inhalt": {
+            "title": "Inhalt",
+            "type": "string"
+          },
+          "kennung": {
+            "title": "Kennung",
+            "type": "string"
+          },
+          "pfad": {
+            "title": "Pfad",
+            "type": "string"
+          },
+          "pruefung": {
+            "$ref": "#/components/schemas/AblaufPruefung"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "vorhanden": {
+            "title": "Vorhanden",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kennung",
+          "titel",
+          "pfad",
+          "inhalt",
+          "vorhanden",
+          "pruefung"
+        ],
+        "title": "ImportVorbereitet",
+        "type": "object"
+      },
       "InlineDocument": {
         "description": "Gerahmtes Inline-Dokument im Chat-Verlauf — typischerweise\nLernpfade (M09), KI-generierte Materialien (M10) oder iterativ\nüberarbeitete Vorgänger-Versionen (M11).\n\nWelle E (2026-05-23) — ersetzt das frühere Canvas-Pane-Konzept:\nStatt ein separates Pane aufzumachen, rendert das Frontend den\nMarkdown direkt im Chat-Verlauf als optisch konsistente Box (gleicher\nRahmen wie die Webseiten-Inhalte-Box, aber kleinere Schrift —\n``display_rules.inline_documents.font_size_percent``).",
         "properties": {
@@ -5849,6 +5923,78 @@
           }
         ],
         "summary": "Ablauf Liste",
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/config/ablauf-anleitung": {
+      "get": {
+        "operationId": "ablauf_anleitung_api_config_ablauf_anleitung_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "StudioKey": []
+          }
+        ],
+        "summary": "Ablauf Anleitung",
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/config/ablauf-import-vorbereiten": {
+      "post": {
+        "operationId": "ablauf_import_vorbereiten_api_config_ablauf_import_vorbereiten_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportVorbereitet"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "StudioKey": []
+          }
+        ],
+        "summary": "Ablauf Import Vorbereiten",
         "tags": [
           "config"
         ]
