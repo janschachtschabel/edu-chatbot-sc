@@ -43,6 +43,8 @@ GET    /api/config/choices
 POST   /api/config/ablauf-pruefen
 POST   /api/config/ablauf-testen
 GET    /api/config/ablaeufe
+POST   /api/config/ablauf-import-vorbereiten
+GET    /api/config/ablauf-anleitung
 GET    /api/config/context-actions
 PUT    /api/config/context-actions
 GET    /api/config/effects

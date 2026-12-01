@@ -78,6 +78,12 @@ class AblaufPruefung(BaseModel):
 
 @router.post("/ablauf-pruefen", response_model=AblaufPruefung)
 async def ablauf_pruefen(ablauf: AblaufArea, lang: Lang) -> AblaufPruefung:
+    return pruefbericht(ablauf, lang)
+
+
+def pruefbericht(ablauf: AblaufArea, lang: str) -> AblaufPruefung:
+    """Befunde, Hinweise und die Sicht „Daten“ — rein, ohne I/O (auch für den Import,
+    ``config_ablauf_austausch``, dort in einem Thread)."""
     return AblaufPruefung(
         befunde=[
             AblaufBefund(schritt=ablauf.schritte[i].id if i is not None else None, nr=i, text=t)
