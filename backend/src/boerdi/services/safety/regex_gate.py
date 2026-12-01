@@ -58,6 +58,13 @@ SPERRE_KRISE: Final = (
     "search_wlo_collections", "search_wlo_content", "get_collection_contents",
     "search_wlo_all", "search_wlo_content_many",
 )
+#: Antwortarten der Schutzmuster (M01 Krise, M02 Ablehnung; im Studio angelegte Muster mit
+#: derselben Art gelten ebenso): sie bieten kein Material an — auch dann nicht, wenn der
+#: Klassifikator sie über seinen Hinweis wählt statt der Sicherheit (Audit 2026-11-25).
+SCHUTZ_ANTWORTARTEN: Final = frozenset({"refusal", "empathy"})
+#: Was ein Schutzmuster zusätzlich zu :data:`SPERRE_KRISE` sperrt: auf dem Hinweis-Weg läuft der
+#: Vorabruf schon, auch als Themenseiten-Suche (zweites Review A1, MINOR 1).
+SPERRE_SCHUTZMUSTER: Final = (*SPERRE_KRISE, "search_wlo_topic_pages")
 #: Persönliche Daten in der Nachricht: keine Volltextsuche damit. Die
 #: Werkzeugliste des Studios nennt sie (ST-8b) und liest sie hier, statt sie
 #: abzuschreiben.

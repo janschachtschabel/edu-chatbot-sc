@@ -1343,6 +1343,37 @@ async def test_nur_die_master_ansage_ist_keine_antwort(monkeypatch):
 
 
 @pytest.mark.anyio
+async def test_nur_die_ansage_ueber_einer_box_ist_eine_lieferung(monkeypatch):
+    """Audit 2026-11-25: Hat der Lauf eine Box geliefert, ist „nur die Ansage“ kein
+    Ausfall — der Begleitsatz statt „Ich konnte gerade keine Antwort erzeugen“."""
+    seen: dict = {}
+    _patch(monkeypatch, seen, lauf=AgentRun(
+        text="[ edu-sharing Skill ] Chatbot Masterskill - aktiv",
+        stop_reason="text", iterations=1, tools_called=[],
+        dokumente=[{"kind": "dokument", "title": "Hilfe", "markdown": "112"}]))
+    _mit_gesamtanleitung(monkeypatch)
+    ctx = await respond_agent(_ctx())
+    assert "keine Antwort erzeugen" not in ctx.response_text
+    assert "Hier ist das Ergebnis." in ctx.response_text
+
+
+@pytest.mark.anyio
+async def test_nur_die_ansage_ueber_einem_anzeige_block_ist_eine_lieferung(monkeypatch):
+    """Review A4 (m8): wie im Muster-Weg zählt auch ein anzeigender Modul-Block."""
+    from boerdi.api.schemas_ui import UiBlock
+
+    seen: dict = {}
+    block = UiBlock(block_id="b0000001", modul="ui_linkbox", version=1, art="anzeigen",
+                    daten={}, text="t")
+    _patch(monkeypatch, seen, lauf=AgentRun(
+        text="[ edu-sharing Skill ] Chatbot Masterskill - aktiv",
+        stop_reason="text", iterations=1, tools_called=[], ui_bloecke=[block]))
+    _mit_gesamtanleitung(monkeypatch)
+    ctx = await respond_agent(_ctx())
+    assert "keine Antwort erzeugen" not in ctx.response_text
+
+
+@pytest.mark.anyio
 async def test_die_ansage_vor_einer_echten_antwort_bleibt(monkeypatch):
     """Gegenprobe: steht die Ansage VOR echtem Inhalt, wird nur die Kopie
     entfernt und die Antwort bleibt — der Zweig oben darf sie nicht kapern."""
@@ -1505,6 +1536,25 @@ def test_ein_abgebrochener_agent_lauf_nennt_die_fehlernummer():
     assert antwort_oder_ersatz(AgentRun(stop_reason="error"), "de").endswith(
         "(Fehlernummer: -)")
     assert "Fehlernummer" not in antwort_oder_ersatz(AgentRun(stop_reason="ende"), "de")
+
+
+def test_karten_oder_anzeige_block_ohne_text_sind_eine_lieferung():
+    """Zweites Review A4 (MINOR 2): wie im Muster-Weg — „Hier ist das Ergebnis.“ statt
+    „Ich konnte gerade keine Antwort erzeugen“ über gültigen Karten bzw. einem Block."""
+    from boerdi.api.schemas_ui import UiBlock
+    from boerdi.i18n.bot_text import bot_text
+    from boerdi.services.agent_abschluss import antwort_oder_ersatz
+    from boerdi.services.agent_loop import AgentRun
+
+    geliefert = bot_text("de", "agent.delivered")
+    assert antwort_oder_ersatz(AgentRun(stop_reason="empty"), "de",
+                               weitere_lieferung=True) == geliefert
+    block = UiBlock(block_id="b0000001", modul="ui_linkbox", version=1, art="anzeigen",
+                    daten={}, text="t")
+    mit_block = AgentRun(stop_reason="empty", ui_bloecke=[block])
+    assert antwort_oder_ersatz(mit_block, "de") == geliefert
+    gescheitert = bot_text("de", "agent.failed")
+    assert antwort_oder_ersatz(AgentRun(stop_reason="empty"), "de") == gescheitert
 
 
 # ── Paket V1: die Kennzeile des Arbeitsstands steht vor der Nachricht ──

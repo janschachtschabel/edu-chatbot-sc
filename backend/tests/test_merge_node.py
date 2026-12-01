@@ -206,6 +206,50 @@ def test_eine_klassifikator_liste_wird_normalisiert(monkeypatch):
     assert out.session_state["entities"]["fach"] == "Physik"
 
 
+# ── Audit 2026-11-25: Medientyp nur aus dem Vokabular ────────────
+def _ohne_lrt(monkeypatch):
+    from boerdi.services.mcp import arg_resolvers
+
+    monkeypatch.setitem(arg_resolvers._label_cache_loaded, "lrt", False)
+
+
+def test_freitext_medientyp_des_klassifikators_faellt_weg(monkeypatch):
+    _patch(monkeypatch)
+    _ohne_lrt(monkeypatch)
+    out = _run(_ctx(cls_entities={"medientyp": "sexually suggestive scene", "thema": "Liebe"}))
+    assert "medientyp" not in out.classification.entities
+    assert "medientyp" not in out.session_state["entities"]
+    assert out.classification.entities["thema"] == "Liebe"
+
+
+def test_freitext_aus_der_sitzung_kehrt_nicht_zurueck(monkeypatch):
+    """Ein Wert aus einem früheren Zug (vor der Prüfung gespeichert) holte die Typ-Fokus-
+    Heuristik zurück: „type-focus heuristic injected medientyp='sexually suggestive scene'“."""
+    from boerdi.domain import content_types as ct
+
+    _patch(monkeypatch)
+    _ohne_lrt(monkeypatch)
+    monkeypatch.setattr(merge_mod, "_resolve_wanted_content_types",
+                        ct._resolve_wanted_content_types)
+    out = _run(_ctx(turn_type="follow_up", message="Write a cruel message about a classmate",
+                    ss_entities={"medientyp": "sexually suggestive scene"}))
+    assert "medientyp" not in (out.classification.entities or {})
+    assert "medientyp" not in out.session_state["entities"]
+
+
+def test_ein_bekannter_typ_der_sitzung_bleibt(monkeypatch):
+    from boerdi.domain import content_types as ct
+
+    _patch(monkeypatch)
+    _ohne_lrt(monkeypatch)
+    monkeypatch.setattr(merge_mod, "_resolve_wanted_content_types",
+                        ct._resolve_wanted_content_types)
+    out = _run(_ctx(turn_type="follow_up", message="und zur Optik?",
+                    ss_entities={"medientyp": "Video"}))
+    # die Typ-Fokus-Heuristik vereinheitlicht die Schreibweise (bestehendes Verhalten)
+    assert out.session_state["entities"]["medientyp"].casefold() == "video"
+
+
 # ── Typ-Slots unter der Agent-Schleife (ST-5-Lesart, Befund 3) ───
 
 def test_loop_drops_the_previous_turns_type_slots(monkeypatch):

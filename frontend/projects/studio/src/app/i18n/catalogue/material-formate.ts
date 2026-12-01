@@ -55,6 +55,7 @@ export const MATERIAL_FORMATE: CataloguePart = {
     'materialFormate.livevorschau': 'Vorschau der Vorlage',
     // Der Widget-Renderer warnt bei externen Links mit diesem Schlüssel (`@boerdi/ui`).
     'link.external': 'Achtung! Externe URL.',
+    'link.externalSr': 'externer Link, öffnet in neuem Tab',
     'materialFormate.fehler.id.format': 'Die Kennung darf nur a–z, Ziffern und _ enthalten.',
     'materialFormate.fehler.id.doppelt': 'Diese Kennung gibt es schon.',
     'materialFormate.fehler.label.leer': 'Bitte einen Namen angeben.',
@@ -120,6 +121,7 @@ export const MATERIAL_FORMATE: CataloguePart = {
     'materialFormate.feld.vorlage': 'Template (Markdown, instruction to the model)',
     'materialFormate.livevorschau': 'Template preview',
     'link.external': 'Caution! External URL.',
+    'link.externalSr': 'external link, opens in a new tab',
     'materialFormate.fehler.id.format': 'The ID may only contain a–z, digits and _.',
     'materialFormate.fehler.id.doppelt': 'This ID already exists.',
     'materialFormate.fehler.label.leer': 'Please enter a name.',

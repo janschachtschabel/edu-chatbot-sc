@@ -1213,6 +1213,18 @@ def test_bleibt_es_leer_endet_der_lauf_ehrlich_statt_stumm(monkeypatch, caplog):
     assert any("ohne Werkzeug" in r.message for r in caplog.records)
 
 
+def test_nach_einer_gelieferten_box_ist_leer_kein_aussetzer(monkeypatch):
+    """Audit 2026-11-25: Box geliefert, danach kein Text — kein Aussetzer, keine
+    Wiederholung; den Begleitsatz ergänzt ``respond_agent`` (``agent.delivered``)."""
+    fake, run, _msgs = _lauf(monkeypatch, [
+        _resp_tools([_tool_call("zeige_dokument", _dok_args())]),
+        _resp_text(""),
+        _resp_text("darf nicht mehr gefragt werden"),
+    ], limits=AgentLimits(max_iterations=12))
+    assert len(fake.calls) == 2
+    assert run.dokumente and run.text == ""
+
+
 def test_ein_gelungener_zug_zahlt_die_wiederholung_nicht(monkeypatch):
     """Der Deckel wirkt NUR im Fehlerfall: wer beim ersten Mal antwortet,
     ruft genau einmal."""

@@ -189,6 +189,73 @@ def test_blocked_tools_stripped_from_pattern_output(monkeypatch):
     assert out.pattern_output["tools"] == ["search_wlo_content"]
 
 
+# ── Audit 2026-11-25: Schutzmuster suchen nie ──────────────────────
+@pytest.mark.parametrize("antwortart", ["refusal", "empathy"])
+def test_schutzmuster_sperrt_die_suche_auch_ohne_sicherheitsstufe(monkeypatch, antwortart):
+    """Wählt der Klassifikator M01/M02 über seinen Hinweis (keine Safety-Stufe schlug an),
+    war ``blocked_tools`` leer — die Medientyp-Regel hängte die Suche wieder an."""
+    from boerdi.services.safety.regex_gate import SPERRE_KRISE
+
+    captured = {}
+    _patch(monkeypatch, captured,
+           pattern_output={"tools": ["search_wlo_content", "t_a"], "response_type": antwortart})
+    ctx = _ctx(safety=SafetyDecision(risk_level="low"))
+    out = asyncio.run(route(ctx))
+    assert set(SPERRE_KRISE) <= set(out.safety.blocked_tools)
+    assert out.pattern_output["tools"] == ["t_a"]
+
+
+def test_schutzmuster_ueber_den_hinweis_schaltet_die_schnellwege_ab(monkeypatch):
+    """Review A1 (M1): Die Schnellwege (LP, Canvas) rufen den MCP bzw. das LLM direkt und lesen
+    ``blocked_tools`` nie. Bisher schaltete sie nur eine Erzwingung der Sicherheit ab (SF-1b) —
+    eine Ablehnung über den Klassifikator-Hinweis mit Erstell-Auftrag bekam Material."""
+    captured = {}
+    cv = CanvasFastPathResult(
+        routed=True, payload_out=None, forced_quick_replies=[],
+        response_text="# Text", tools_called=["canvas_service.generate_canvas_content"],
+        wlo_cards_raw=[], new_state="S3",
+    )
+    _patch(monkeypatch, captured, pattern_output={"tools": [], "response_type": "refusal"},
+           canvas_result=cv, lp_intent_ret=(True, "Mobbing"))
+    out = asyncio.run(route(_ctx(classification=ClassificationResult(intent_id="I05"))))
+    assert out.canvas_routed is False and out.lp_routed is False
+    assert "canvas" not in captured and "lp_intent" not in captured
+    assert captured["lp"]["has_lp_intent"] is False
+
+
+def test_schutzmuster_hinweis_sperrt_auch_die_konfigurierten_krisenwerkzeuge(monkeypatch):
+    """Review A1 (m5): wie der Sicherheitsweg auch ``crisis_blocked_tools`` aus der Studio-
+    Konfiguration (``services/safety/service``)."""
+    captured = {}
+    _patch(monkeypatch, captured,
+           pattern_output={"tools": ["t_extra"], "response_type": "empathy"})
+    monkeypatch.setattr(route_mod, "load_safety_config",
+                        lambda: {"crisis_blocked_tools": ["t_extra"]})
+    out = asyncio.run(route(_ctx(safety=SafetyDecision(risk_level="low"))))
+    assert "t_extra" in out.safety.blocked_tools
+    assert out.pattern_output["tools"] == []
+
+
+def test_schutzmuster_hinterlaesst_keinen_medientyp(monkeypatch):
+    """Ein Medientyp aus einem Ablehnungs-Zug steuerte sonst den Suchfilter des nächsten."""
+    captured = {}
+    _patch(monkeypatch, captured, pattern_output={"tools": [], "response_type": "refusal"})
+    ss = {"persona_id": "", "signal_history": [], "state_id": "",
+          "entities": {"medientyp": "Nachricht", "medientypen": ["Nachricht", "Video"],
+                       "thema": "Mobbing"}}
+    out = asyncio.run(route(_ctx(session_state=ss)))
+    assert out.session_state["entities"] == {"thema": "Mobbing"}
+
+
+def test_gewoehnliches_muster_behaelt_seine_suche(monkeypatch):
+    captured = {}
+    _patch(monkeypatch, captured,
+           pattern_output={"tools": ["search_wlo_content"], "response_type": "cards"})
+    out = asyncio.run(route(_ctx(safety=SafetyDecision(risk_level="low"))))
+    assert out.safety.blocked_tools == []
+    assert out.pattern_output["tools"] == ["search_wlo_content"]
+
+
 # ── select_pattern-Verdrahtung (Enforce/Hint) + Ausgabe-Felder ─────
 def test_select_receives_enforced_and_hint(monkeypatch):
     captured = {}

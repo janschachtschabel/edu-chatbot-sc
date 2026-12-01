@@ -1198,8 +1198,12 @@ async def _run_tool_loop(
             # Zeile wie bisher (eigener Test). Live gemessen 2026-08-21 blieb
             # der Muster-Weg in 10 Zuegen ohne Aussetzer, die Agent-Schleife
             # hatte 7 in 20 — hier also Vorsorge, dort ein Befund.
+            # Audit 2026-11-25: Nach einer gelieferten Box ist „kein Text“ ein fertiges Ergebnis
+            # (die Quittung bat nur noch um einen Begleitsatz) — kein Aussetzer, keine
+            # Wiederholung; den Satz ergänzt ``graph/nodes/respond``.
             if (_inline_response_text is None
                     and not (response_text or "").strip()
+                    and not session_state.get(GELIEFERTE_DOKUMENTE_KEY)
                     and _leerlaeufe < llm.LEERLAUF_VERSUCHE):
                 _leerlaeufe += 1
                 _logger.warning(

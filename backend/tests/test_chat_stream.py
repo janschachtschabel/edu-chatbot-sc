@@ -185,6 +185,9 @@ async def test_eine_beschaeftigte_sitzung_meldet_das_im_strom(monkeypatch):
     frames = await _drain(chat_api._stream_turn(_req(), _Req(), _fabrik()))
     fehler = [f for f in frames if f.startswith("event: error")]
     assert fehler and '"code": "session_busy"' in fehler[0]
+    # Audit 2026-11-25: ein erwartbarer Fall ist kein „internal error“.
+    assert '"message": "session busy"' in fehler[0]
+    assert "internal error" not in fehler[0]
 
 
 async def test_eine_beschaeftigte_sitzung_ist_keine_warnung(monkeypatch, caplog):

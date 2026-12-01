@@ -304,6 +304,26 @@ def test_m16_bricht_die_spekulative_suche_ab(monkeypatch):
     assert task.cancelled()
 
 
+def test_ein_schutzmuster_verwirft_jeden_vorabruf(monkeypatch):
+    """Zweites Review A1 (MINOR 1): auf dem Hinweis-Weg lief der Vorabruf schon vor der
+    Musterwahl — als Themenseiten-Suche stand er in keiner Sperrliste und kam mit Karten in
+    die Ablehnung."""
+    rec = _Rec()
+    _install(monkeypatch, rec)
+
+    async def _go():
+        task = asyncio.create_task(_mktask("SPECTEXT"))
+        ctx = _ctx(winner_id="M02", spec_task=task, spec_tool_name="search_wlo_topic_pages",
+                   # wie die echten M01/M02: keine Werkzeuge, ``sources`` die Vorgabe ["mcp"]
+                   pattern_output={"tools": [], "sources": ["mcp"], "response_type": "refusal"})
+        await respond(ctx, _SESSION)
+        return task
+
+    task = asyncio.run(_go())
+    assert rec.gen_kwargs["prefetched_tool"] is None
+    assert task.cancelled() or task.done()
+
+
 def test_spec_result_passed_to_generate_response(monkeypatch):
     rec = _Rec()
     _install(monkeypatch, rec)
@@ -568,6 +588,28 @@ def test_eine_leere_antwort_bleibt_nicht_stumm(monkeypatch):
     out = _run(_ctx())
     assert out.response_text.strip()
     assert "keine Antwort erzeugen" in out.response_text
+
+
+def test_eine_gelieferte_box_ist_eine_antwort(monkeypatch):
+    """Audit 2026-11-25: Das Modell lieferte die Krisen-Box über ``zeige_dokument`` und dann
+    keinen Text — über der gültigen Box stand „Ich konnte gerade keine Antwort erzeugen“."""
+    from boerdi.services.tool_loop import GELIEFERTE_DOKUMENTE_KEY
+
+    rec = _Rec()
+    _install(monkeypatch, rec, gen_result=("", [], ["zeige_dokument"], []))
+    ctx = _ctx(winner_id="M01")
+    ctx.session_state[GELIEFERTE_DOKUMENTE_KEY] = [{"titel": "Hilfe", "inhalt": "112"}]
+    out = _run(ctx)
+    assert "keine Antwort erzeugen" not in out.response_text
+    assert out.response_text.strip() == "Hier ist das Ergebnis."
+
+
+def test_karten_ohne_text_sind_eine_antwort(monkeypatch):
+    rec = _Rec()
+    _install(monkeypatch, rec,
+             gen_result=("", [{"title": "Optik", "url": "https://x"}], ["search_wlo_content"], []))
+    out = _run(_ctx())
+    assert "keine Antwort erzeugen" not in out.response_text
 
 
 # ── Token-Streaming (Plan 2026-10-01-token-streaming, T11) ──────────────────

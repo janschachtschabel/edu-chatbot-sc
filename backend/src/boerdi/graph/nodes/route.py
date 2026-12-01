@@ -62,12 +62,14 @@ from boerdi.services.config_loader import (
     load_classify_overrides_config,
     load_engine,
     load_rag_config,
+    load_safety_config,
 )
 from boerdi.services.engine_choice import (
     laeuft_ueber_die_schleife,
     zug_laeuft_ueber_die_schleife,
 )
 from boerdi.services.lp_fast_path import run_lp_fast_path
+from boerdi.services.safety.regex_gate import SCHUTZ_ANTWORTARTEN, SPERRE_SCHUTZMUSTER
 
 logger = logging.getLogger(__name__)
 
@@ -195,6 +197,23 @@ async def route(
             pattern_id_hint=getattr(cls, "pattern_id_hint", None),
         )
 
+    # 4a. Audit 2026-11-25: Eine Schutzantwort (Ablehnung, Krise) sucht nie — auch wenn keine
+    #     Safety-Stufe anschlug und der Klassifikator das Muster nur über seinen Hinweis wählte.
+    #     Dann war ``blocked_tools`` leer, und die Medientyp-Regel hängte die Suche wieder an.
+    #     Über ``blocked_tools`` folgen die späteren Sperren (Werkzeugauswahl, Schleife,
+    #     Nachbearbeitung) von selbst; die Schnellwege lesen sie nicht — sie schaltet
+    #     ``fast_paths_on`` unten ab. Wie der Sicherheitsweg auch die im Studio gepflegten
+    #     ``crisis_blocked_tools``.
+    schutzantwort = pattern_output.get("response_type") in SCHUTZ_ANTWORTARTEN
+    if schutzantwort:
+        for t in (*SPERRE_SCHUTZMUSTER,
+                  *(load_safety_config().get("crisis_blocked_tools") or [])):
+            if t not in safety.blocked_tools:
+                safety.blocked_tools.append(t)
+        # Ein Medientyp aus diesem Zug (oder davor) steuerte sonst den Filter des nächsten.
+        for slot in ("medientyp", "medientypen"):
+            (ss.get("entities") or {}).pop(slot, None)
+
     # 4b. Safety/Policy: gesperrte Tools aus dem gewählten Pattern entfernen.
     if safety.blocked_tools and "tools" in pattern_output:
         pattern_output["tools"] = [
@@ -264,6 +283,8 @@ async def route(
     fast_paths_on = (
         not laeuft_ueber_die_schleife(engine)
         and not safety.enforced_pattern
+        # Audit 2026-11-25 (Review A1): auch eine Schutzantwort über den Klassifikator-Hinweis
+        and not schutzantwort
         and not vorrang.greift
     )
     fp_response_local = ""

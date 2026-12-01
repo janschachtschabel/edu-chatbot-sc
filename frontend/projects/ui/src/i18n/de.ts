@@ -239,6 +239,8 @@ export const DE: Catalogue = {
    *  Karten- und Themenseiten-Links, der Markdown-Renderer an Bot-Links im
    *  Fließtext. Getrennte Schlüssel hießen: derselbe Tooltip, zwei Wortlaute. */
   'link.external': 'Achtung! Externe URL.',
+  /** Audit 2026-11-25: Name des sichtbaren ↗ fremder Links im Fließtext (für Vorleser). */
+  'link.externalSr': 'externer Link, öffnet in neuem Tab',
 
   // ── Schnellantwort-Chips (C1-b4) ───────────────────────────────────
   /** Rückfall, wenn das Backend im `__guide__|…`-Marker kein Label mitschickt.

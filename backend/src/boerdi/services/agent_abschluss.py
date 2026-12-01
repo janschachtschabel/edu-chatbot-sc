@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 GEDECKELT = frozenset({"deadline", "token_budget", "max_iterations", "no_progress"})
 
 
-def antwort_oder_ersatz(lauf: AgentRun, sprache: str) -> str:
+def antwort_oder_ersatz(lauf: AgentRun, sprache: str, *, weitere_lieferung: bool = False) -> str:
     """Der Antworttext — oder ein ehrlicher Satz, wenn es keinen gibt.
 
     ``AgentRun.text`` ist nur bei ``text`` und ``submit`` gefüllt; die fünf
@@ -35,6 +35,9 @@ def antwort_oder_ersatz(lauf: AgentRun, sprache: str) -> str:
 
     Geprüft wird der TEXT und nicht der Grund: auch ``stop_reason='text'`` kann
     leer sein, wenn das Modell mit leerem Inhalt antwortet.
+
+    ``weitere_lieferung``: was der Aufrufer außerhalb des Laufs gesammelt hat (Karten) — es zählt
+    wie eine Box (Audit 2026-11-25, zweites Review A4: Muster- und Agent-Weg zählen gleich).
     """
     if lauf.text.strip():
         return lauf.text
@@ -44,7 +47,8 @@ def antwort_oder_ersatz(lauf: AgentRun, sprache: str) -> str:
         from boerdi.ui_module.antwort import frage_satz
 
         return bot_text(sprache, frage_satz(lauf.ui_bloecke))
-    if lauf.dokumente or lauf.result is not None:
+    if (lauf.dokumente or lauf.result is not None or weitere_lieferung
+            or any(b.art != "abfragen" for b in lauf.ui_bloecke)):
         # Ein Lauf, der ein Ergebnis GELIEFERT hat, ist nicht gescheitert — ihm
         # fehlt nur der Begleitsatz. Der Deckel-Satz („zu umfangreich, stell sie
         # kleiner geschnitten noch einmal") stünde direkt über einer

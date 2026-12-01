@@ -21,6 +21,7 @@ import { marked } from 'marked';
 import { ICONS } from '../icons/icons';
 import type { TranslateFn } from '../i18n/i18n';
 import { formelnEinsetzen, formelnHerausnehmen, formelNonce } from './formel';
+import { alsCodeWennLeer, markiereExtern, ohneFremdeMarker } from './markdown-nachbearbeitung';
 import { stripLatex } from './latex';
 
 /** Mapping vom ``@@ICON:NAME@@``-Sentinel auf den Katalog-Schlüssel des
@@ -192,16 +193,21 @@ export class MarkdownRenderer {
     // per String-Ersatz, nie in Attribute). DOMPurify bekommt kein MathML-Profil: rohes
     // `<math href=…>` aus dem Modelltext bleibt so verboten.
     const clean = formelnEinsetzen(gereinigt, formeln, nonce);
+    // Audit 2026-11-25: nichts Sichtbares übrig (nur verworfene Tags) → der Text als Code
+    // (ohne den Canvas-Marker; gecacht wie jede Ausgabe, mit Deckel).
+    const alsCode = alsCodeWennLeer(clean, withoutCanvasSentinel);
     // Post-Process: (1) Externe Links (NICHT auf der Trusted-Hosts-Liste)
     // in neuem Tab öffnen — Tabnabbing-sicher via ``rel="noopener noreferrer"``.
     // Trusted-Hosts bleiben same-tab, damit das Outgoing-Link-Rewrite des
     // Widgets ``?bsid=<sid>`` anhängen kann und die Session über die TLD-Grenze
     // erhalten bleibt. (2) Inline-Card-Title-Wrap für korrektes Icon-Title-CSS.
-    let final = clean;
-    if (clean.includes('<a ') || clean.includes('<a>')) {
+    let final = alsCode ?? clean;
+    if (alsCode === null && (clean.includes('<a ') || clean.includes('<a>'))) {
       try {
         const tmp = document.createElement('div');
         tmp.innerHTML = clean;
+        // Review A6 (m6): ein Marker aus dem Modelltext unterdrückte sonst den echten.
+        ohneFremdeMarker(tmp);
         tmp.querySelectorAll('a').forEach(a => {
           // (1) Target-Klassifikation + bsid-Rewrite. Anker (#frag), Mailto,
           // Tel, javascript: und same-origin-Pfad-Links unangetastet lassen.
@@ -233,6 +239,8 @@ export class MarkdownRenderer {
               } else if (!existingTitle.includes(warn)) {
                 a.setAttribute('title', `${existingTitle} — ${warn}`);
               }
+              // Audit 2026-11-25: sichtbar und für Vorleser, nicht nur als Tooltip.
+              markiereExtern(a, this.ctx.t('link.externalSr'));
             }
             // Bei trusted-Hosts ``?bsid=`` schon im href verankern — dann
             // funktionieren auch Right-Click→Copy-Link, Middle-Click und
