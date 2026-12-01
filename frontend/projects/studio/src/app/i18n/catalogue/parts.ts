@@ -55,6 +55,7 @@ import { FIELDS_SICHERHEIT } from './fields-sicherheit';
 import { FIELDS_TONE } from './fields-tone';
 import { FIELDS_TOUR } from './fields-tour';
 import { ABLAEUFE_SEITE } from './ablaeufe-seite';
+import { ABLAUF_AUSTAUSCH } from './ablauf-austausch';
 import { ABLAUF_PROZESS } from './ablauf-prozess';
 import { FIELDS_ABLAEUFE } from './fields-ablaeufe';
 import { FIELDS_UPLOAD } from './fields-upload';
@@ -128,6 +129,7 @@ export const STUDIO_PARTS: readonly CataloguePart[] = [
   UI_MODULE, FIELDS_UPLOAD, FIELDS_ABLAEUFE,
   // AS-0: Seite „Abläufe“
   ABLAEUFE_SEITE,
+  ABLAUF_AUSTAUSCH,
   // Plan 2026-11-19 (N1): b-api-Betriebsart in der Statusleiste
   B_API_BETRIEB,
   // Plan 2026-11-20 (B, D): Prozessansicht eines Ablaufs, Liste der Schritte

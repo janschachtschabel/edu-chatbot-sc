@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from "@angular/common
 import { provideZonelessChangeDetection } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideRouter, Router } from "@angular/router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { AblaufZeile } from "../core/ablauf-api.service";
 import { STUDIO_LOCALE_STORAGE_KEY } from "../i18n/studio-language.service";
@@ -269,5 +269,74 @@ describe("GroupDocuments — Kennungen der Abläufe (AS-0)", () => {
   it("„katalog“ gilt als vergeben", () => {
     expect(docs().taken("katalog")).toBe(true);
     expect(docs("03-patterns").taken("katalog")).toBe(false);
+  });
+});
+
+// Die Worker laufen nicht isoliert (`isolate: false`, vgl. `core/download.spec.ts`): was diese
+// Datei an `URL` und `navigator.clipboard` ändert, wird nach jedem Test zurückgestellt — nach einem
+// Tick, damit das verzögerte `revokeObjectURL` von `saveBlob` noch den Stub trifft.
+const URL_STATISCH = URL as unknown as Record<string, unknown>;
+const ORIGINAL_URL = {
+  createObjectURL: URL_STATISCH['createObjectURL'], revokeObjectURL: URL_STATISCH['revokeObjectURL'],
+};
+const ORIGINAL_ABLAGE = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+
+async function zurueckstellen(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  vi.restoreAllMocks();
+  for (const [name, original] of Object.entries(ORIGINAL_URL)) {
+    if (original === undefined) delete URL_STATISCH[name];
+    else URL_STATISCH[name] = original;
+  }
+  if (ORIGINAL_ABLAGE) Object.defineProperty(navigator, 'clipboard', ORIGINAL_ABLAGE);
+  else delete (navigator as unknown as Record<string, unknown>)['clipboard'];
+}
+
+describe("Seite „Abläufe“ — YAML austauschen (Plan 2026-12-01)", () => {
+  afterEach(zurueckstellen);
+
+  it("bietet Import und Anleitung unter der Liste an", async () => {
+    const { el } = await mount();
+    expect(el.querySelector("studio-ablauf-austausch")).not.toBeNull();
+    expect(el.textContent).toContain("YAML importieren");
+    expect(el.textContent).toContain("Anleitung für KI herunterladen");
+  });
+
+  it("lädt den gespeicherten Stand des gewählten Ablaufs als <kennung>.yaml herunter", async () => {
+    const { el, http, fixture } = await mount();
+    fixture.componentInstance.selected.set("06-ablaeufe/lesen");
+    await fixture.whenStable();
+    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() });
+    const namen: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      namen.push(this.download);
+    });
+    const knopf = Array.from(el.querySelectorAll("button"))
+      .find((b) => b.textContent?.includes("Als YAML herunterladen"))!;
+    expect(knopf.getAttribute("aria-label")).toBe("„Vorlesen“ als YAML herunterladen");
+    knopf.click();
+    const req = http.expectOne((r) => r.url === "/studio/api/config/file");
+    expect(req.request.params.get("path")).toBe("06-ablaeufe/lesen.yaml");
+    req.flush({ path: "06-ablaeufe/lesen.yaml", content: "id: lesen\n", version: 3 });
+    await tick();
+    await fixture.whenStable();
+    expect(namen).toEqual(["lesen.yaml"]);
+    expect(el.querySelector(".gs > .cs-status")?.textContent).toContain("Heruntergeladen: lesen.yaml");
+  });
+
+  it("öffnet einen importierten Ablauf nach dem Neuladen der Liste", async () => {
+    const { http, fixture } = await mount();
+    const fertig = fixture.componentInstance.nachImport("06-ablaeufe/neu");
+    http.expectOne("/studio/api/config/ablaeufe").flush({ ablaeufe: [...LISTE.ablaeufe, zeile("neu")] });
+    await tick();
+    await fixture.whenStable();
+    http.expectOne("/studio/api/config/schema/06-ablaeufe/neu").flush(AREA_SCHEMAS["06-ablaeufe"]);
+    http.expectOne("/studio/api/config/data/06-ablaeufe/neu").flush({
+      area: "06-ablaeufe/neu", type: "yaml", version: 1,
+      data: { id: "neu", titel: { de: "Neu" }, aktiv: false,
+              schritte: [{ id: "ende", typ: "ende", text: { de: "Fertig." } }] } });
+    http.match(() => true).forEach((r) => r.flush({}));
+    await fertig;
+    expect(fixture.componentInstance.selected()).toBe("06-ablaeufe/neu");
   });
 });

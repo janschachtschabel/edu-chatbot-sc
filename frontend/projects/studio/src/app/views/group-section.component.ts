@@ -48,6 +48,7 @@ import type { CuratedAreaSection } from './curated-views';
 import { EffectBadgeComponent } from './effect-badge.component';
 import { feldAusschnitt } from './feld-ausschnitt';
 import { FeldReiter } from './feld-reiter';
+import { AblaufAustauschComponent, ablaufExportieren } from './ablauf-austausch.component';
 import { ablaufZusatz } from './ablauf-notiz';
 import { ablaufAusAdresse } from './ablauf-sprung';
 import { GroupDocuments, type GroupEntry } from './group-documents';
@@ -59,7 +60,7 @@ import { RagHinweis } from './wirksame-bereiche';
 @Component({
   selector: 'studio-group-section',
   imports: [
-    EffectBadgeComponent, EntryListComponent, SaveConflictComponent, SchemaFormComponent,
+    AblaufAustauschComponent, EffectBadgeComponent, EntryListComponent, SaveConflictComponent, SchemaFormComponent,
     TabBarComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -93,6 +94,8 @@ export class GroupSectionComponent {
   readonly creating = signal(false);
   readonly copying = signal(false);
   readonly notice = signal('');
+  /** IE-1: ein Export läuft (Review IE: kein doppelter Download). */
+  readonly exportLaeuft = signal(false);
   /** Läuft Anlegen, Duplizieren oder Löschen, bleiben Wahl und Knöpfe stehen:
    *  sonst landete das Ergebnis über einem inzwischen gewählten Dokument. */
   readonly beschaeftigt = computed(
@@ -150,6 +153,8 @@ export class GroupSectionComponent {
   );
 
   readonly idPrefix = computed(() => `gs-${this.area().replace(/[^\w-]/g, '-')}`);
+  /** IE-3: die nächste freie Kennung für „Als Kopie“ — dieselbe Regel wie „Duplizieren“. */
+  readonly freieKopie = (kennung: string): string => this.docs.freeCopyId(kennung);
   /** Die Kennung eines neuen Dokuments — den Schlüssel leitet der Server ab. */
   readonly newId = computed(() => this.docs.neueKennung(this.newName()));
 
@@ -333,6 +338,30 @@ export class GroupSectionComponent {
     } finally {
       this.copying.set(false);
     }
+  }
+
+  /** Plan 2026-12-01 (IE-1): den gespeicherten Stand des gewählten Ablaufs als YAML laden. */
+  async exportieren(): Promise<void> {
+    const entry = this.current();
+    if (!entry || this.exportLaeuft()) return;
+    this.notice.set('');
+    this.exportLaeuft.set(true);
+    try {
+      await ablaufExportieren(this.config, entry.id, entry.kennung);
+      this.notice.set(this.t('ablaufAustausch.exportiert', { datei: `${entry.kennung}.yaml` }));
+    } catch (err) {
+      this.notice.set(describeAreaError(err, this.t));
+    } finally {
+      this.exportLaeuft.set(false);
+    }
+  }
+
+  /** IE-2: nach einem Import die Liste neu laden und den Ablauf öffnen (wie nach dem Anlegen). */
+  async nachImport(key: string): Promise<void> {
+    this.changed.emit();
+    // Ersetzt der Import den offenen Ablauf, zeigt der Editor sonst den alten Stand.
+    if (key === this.selected()) this.selected.set('');
+    await this.openCreated(key);
   }
 
   /** Erster Schritt: die Rückfrage, dazu ob das Dokument zum Auslieferungsstand

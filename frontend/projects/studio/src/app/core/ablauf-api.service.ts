@@ -87,6 +87,19 @@ export interface AblaufZeile {
   readonly flow_schreibt?: boolean;
 }
 
+/** Plan 2026-12-01 (IE-2): eine YAML-Datei, für den Import vorbereitet — geschrieben ist noch nichts. */
+export interface ImportVorbereitet {
+  readonly kennung: string;
+  readonly titel: string;
+  /** Der Pfad für `PUT /api/config/file`. */
+  readonly pfad: string;
+  /** Der Text, der gespeichert würde (`aktiv: false`, ggf. mit neuer Kennung). */
+  readonly inhalt: string;
+  readonly vorhanden: boolean;
+  readonly version: number | null;
+  readonly pruefung: AblaufPruefung;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AblaufApi {
   private readonly api = inject(StudioApi);
@@ -107,5 +120,17 @@ export class AblaufApi {
     const antwort = await this.api.post<{ ergebnisse?: AblaufTestErgebnis[] }>(
       '/config/ablauf-testen', ablauf);
     return antwort.ergebnisse ?? [];
+  }
+
+  /** IE-2: eine YAML-Datei lesen, ausschalten und prüfen — schreibt nichts. Gespeichert wird danach
+   *  über `ConfigApi.saveFileText` (dieselben Prüfungen wie beim Bearbeiten). */
+  importVorbereiten(inhalt: string, kennung?: string): Promise<ImportVorbereitet> {
+    return this.api.post<ImportVorbereitet>('/config/ablauf-import-vorbereiten',
+      kennung ? { inhalt, kennung } : { inhalt });
+  }
+
+  /** IE-4: die Anleitung für eine KI, die Abläufe schreibt (Markdown). */
+  async anleitung(): Promise<string> {
+    return (await this.api.blob('/config/ablauf-anleitung')).text();
   }
 }
