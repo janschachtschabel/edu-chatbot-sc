@@ -49,3 +49,14 @@ Zweites, unabhängiges Review: kein CRITICAL/MAJOR mehr; behoben wurden 2 MINOR 
   (`agent_abschluss.antwort_oder_ersatz(…, weitere_lieferung=…)`).
 - Sichtbare Typnamen großgeschrieben bzw. als Label des Servers; eingeschleuste Marker werden
   ausgepackt statt gelöscht; die Zählung verworfener Werte läuft nur einmal.
+
+## Nachtrag CI (2026-12-01)
+
+Die CI lief erst nach dem Beheben des GitHub-Billings. Zwei Jobs waren rot:
+
+- `build-and-smoke`: das Widget-Bündel lag 352 Bytes über dem Budget (700 kB), wegen der neuen
+  Markdown-Nachbearbeitung (A4/A6). Budget angehoben wie bei TB-E4: Warnung 670 kB, Fehler 710 kB
+  (`frontend/angular.json`).
+- `frontend`: das npm-Audit-Gate meldete GHSA-ghv9-86vm-4v8m (critical) in `cross-spawn` 7.0.6
+  (über `eslint`, nur Entwicklung). Override auf 7.1.2 (`frontend/package.json`, Lockfile ändert
+  nur `cross-spawn`).
