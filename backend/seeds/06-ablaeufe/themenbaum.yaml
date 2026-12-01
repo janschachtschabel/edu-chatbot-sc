@@ -6,8 +6,9 @@
 # TG-4–6, MAJOR 4 — „erst bereitstellen, dann entscheiden“):
 # 1. ``bereit`` (Dienst ``bereitgestellt``) sagt, was im Vorgang nutzbar liegt (``art``, ``name``).
 #    Liegt etwas bereit, bietet ``einstieg_mit`` es an — sonst ``einstieg``.
-# 2. ``grundlage``: getippt ist es das Thema; sonst ein Dokument mit Gliederung, Ordner oder Dateien
-#    (Synonyme nur als ganze Wörter, MAJOR 3).
+# 2. ``grundlage``: „Ein Thema“ (Plan 2026-12-01, TK-1: eigene Frage ``thema``), ein Dokument mit
+#    Gliederung, Ordner, Dateien oder „Mehreres davon“ (TK-3: ein Upload für alles, ``alles_laden``);
+#    getippt ist es wie bisher das Thema (Synonyme nur als ganze Wörter, MAJOR 3).
 # 3. Daten: Dokument → Upload (Rolle „Gliederung“); Ordner → Upload → Entwurf aus den
 #    Ordnern → Prüfpunkt → die Frage E6 (mit Gliederung) bzw. E7 (übernehmen, mit Materialien
 #    verbessern, neu ordnen); ohne Unterordner der Weg Dateien. Dateien → Upload.
@@ -31,7 +32,10 @@
 #    „In WLO ablegen und erschließen“ ist die Zustimmung (``zustimmung: upload``, nur für Knoten,
 #    die genau dieser Upload neu anlegte — sonst die Freigabe-Box). Ohne Häkchen → ``lesen``. Eine
 #    Rückfrage „Metadaten erzeugen?“ gibt es nicht mehr.
-# 4. Fragen (wofür, für wen/Stufe, Umfang, Hinweise; Soll oder Ist nur bei Material), dann der
+# 4. Plan 2026-12-01 (TK-2): nach den Unterlagen fragt ``thema_frage`` nach einem Thema oder
+#    Schwerpunkt (oder „aus meinen Unterlagen ableiten“) — so lässt sich ein Thema mit jeder
+#    Grundlage kombinieren; der Teil ``thema`` geht in der Vorbelegung vor (TK-4).
+#    Fragen (wofür, für wen/Stufe, Umfang, Hinweise; Soll oder Ist nur bei Material), dann der
 #    KI-Schritt mit ``vorbelegen`` (TG-5) — gewählt nach der Antwort auf E6/E7 und dem Inhalt (E4):
 #    Gliederung → ``entwurf_dokument`` (mit den Materialien derselben Auswahl, E3), Ordner und
 #    Gliederung zusammen → ``entwurf_beides`` (E8), Ordner übernehmen → ``entwurf_ordner`` mit
@@ -50,8 +54,8 @@
 # Paket H: die vier ``gliederung_*``; Plan 2026-11-21, E1: ``nach_upload`` statt drei; E6/E8:
 # ``ordner_frage``, ``ordnung_frage``, ``entwurf_beides``; Review-Runde 1: ``dokument_fehlt``,
 # ``ohne_dokumenttext_ordner``, ``ordner_chat``; Review-Runde 2: ``fragen_da``,
-# ``ohne_dokumenttext_material``; Runde 3: ``dateien_fehlt`` — 51 Schritte, Obergrenze seit dem
-# 21.11. 60). Review-Runde 2
+# ``ohne_dokumenttext_material``; Runde 3: ``dateien_fehlt``; Plan 2026-12-01: ``thema``,
+# ``thema_frage``, ``alles_laden`` — 54 Schritte, Obergrenze seit dem 21.11. 60). Review-Runde 2
 # (Strukturentscheid, Plan): die Gliederung gilt nur über den Teil ``strukturdokument`` (gelesen,
 # abgewählt = verworfen), Material über ``metadaten`` dieser Auswahl, Ordner über ``structure``;
 # ``zahlen.strukturdokumente`` heißt nur „eine Gliederung kam mit Namen“.
@@ -66,8 +70,8 @@ id: themenbaum
 titel: {de: Themenbaum erstellen, en: Create a topic tree}
 beschreibung: >-
   Ein geführter Weg zum Themenbaum: zuerst die Grundlage (ein Thema, ein Dokument wie ein Lehrplan,
-  eigene Ordner oder Dateien), dann kurze Fragen und ein bearbeitbarer Entwurf im Chat.
-  Bereitgestellte Ordner, Dateien und Dokumente übernimmt er.
+  eigene Ordner oder Dateien, auch mehreres zusammen und mit einem Thema), dann kurze Fragen und
+  ein bearbeitbarer Entwurf im Chat. Bereitgestellte Ordner, Dateien und Dokumente übernimmt er.
 wann:
   - Die Person will einen Themenbaum oder eine Sammlungsstruktur neu erstellen
   - Grundlage ist ein Thema, ein Dokument wie ein Lehrplan oder eigene Ordner oder Dateien
@@ -116,7 +120,7 @@ schritte:
     text: {de: "Gern baue ich mit dir einen Themenbaum. Ich frage nach der Grundlage und kurz nach Zweck und Umfang, dann entsteht ein Entwurf, den du bearbeiten kannst. Einverstanden?",
            en: "I'll gladly build a topic tree with you. I'll ask about the basis and briefly about purpose and scope, then you get a draft you can edit. All right?"}
     optionen:
-      - {id: neu, label: {de: "Ja, neue Struktur mit Unterstützung", en: "Yes, new structure with guidance"}, ziel: grundlage, verwirft: [structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
+      - {id: neu, label: {de: "Ja, neue Struktur mit Unterstützung", en: "Yes, new structure with guidance"}, ziel: grundlage, verwirft: [structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang, thema]}
       - {id: ohne, label: {de: "Ohne Führung, frei im Chat", en: "Without guidance, free chat"}, ziel: frei}
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
   # MINOR 9: „Anderes wählen“ verwirft die Daten, nicht ``bereit``; ``art`` liest danach keine
@@ -127,8 +131,9 @@ schritte:
     text: {de: "Gern baue ich mit dir einen Themenbaum. Du hast schon {teil.bereit.name} bereitgestellt. Soll ich das verwenden?",
            en: "I'll gladly build a topic tree with you. You have already provided {teil.bereit.name}. Shall I use it?"}
     optionen:
-      - {id: verwenden, label: {de: "Ja, verwenden", en: "Yes, use it"}, ziel: daten}
-      - {id: andere, label: {de: Anderes wählen, en: Choose something else}, ziel: grundlage, verwirft: [structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
+      # Review TK, MINOR 4: ein Thema eines früheren Laufs im selben Vorgang überspränge die Themenfrage
+      - {id: verwenden, label: {de: "Ja, verwenden", en: "Yes, use it"}, ziel: daten, verwirft: [thema]}
+      - {id: andere, label: {de: Anderes wählen, en: Choose something else}, ziel: grundlage, verwirft: [structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang, thema]}
       - {id: ohne, label: {de: "Ohne Führung, frei im Chat", en: "Without guidance, free chat"}, ziel: frei}
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
   # NIT 15: ein getippter Text ist das Thema (keine zweite Frage danach). Die Synonyme ordnen einen
@@ -140,9 +145,12 @@ schritte:
     typ: nachricht
     schreibt: grundlage
     synonyme_im_satz: true
-    text: {de: "Worauf soll die Struktur aufbauen? Schreib einfach dein Thema, etwa „Optik (Physik)“ oder „Karate“ – oder wähle, was du mitbringst.",
-           en: "What should the structure be based on? Just type your topic, e.g. “Optics (physics)” or “Karate” – or pick what you bring along."}
+    text: {de: "Worauf soll dein Themenbaum aufbauen? Wähle, was du mitbringst – „Mehreres davon“, wenn du Ordner, ein Dokument und Dateien zusammen nutzen willst. Ein Thema kannst du auch gleich schreiben, etwa „Optik in Klasse 8“.",
+           en: "What should your topic tree be based on? Pick what you bring along – “Several of these” if you want to use folders, a document and files together. You can also type a topic right away, e.g. “Optics in grade 8”."}
     optionen:
+      # Plan 2026-12-01 (TK-1): das Thema als eigener Knopf und eigene Frage. Ohne Synonyme: ein
+      # getipptes „Thema Optik“ ist das Thema selbst, nicht dieser Knopf (tests/test_tg6_review2.py)
+      - {id: thema, label: {de: Ein Thema, en: A topic}, ziel: thema}
       - {id: dokument, label: {de: "Ein Dokument mit Gliederung, etwa ein Lehrplan", en: "A document with an outline, e.g. a curriculum"}, ziel: dokument_laden,
          synonyme: [Dokument, Dokumente, Lehrplan, Lehrplans, Lehrpläne, Lehrplänen, Rahmenlehrplan, Rahmenlehrpläne,
                     Bildungsplan, Bildungsplans, Bildungspläne, Kerncurriculum, Kerncurriculums, Curriculum,
@@ -151,9 +159,26 @@ schritte:
          synonyme: [Ordner, Ordnern, Ordners, folder, folders, my folders]}
       - {id: dateien, label: {de: Meine Dateien, en: My files}, ziel: dateien_laden,
          synonyme: [Datei, Dateien, Materialien, Unterlagen, files, my files, my documents]}
+      # TK-3: Ordner, Gliederung und Dateien in einem Upload (Rolle je Datei) — danach entscheidet
+      # ``nach_upload`` nach dem Inhalt, wie bei jedem Upload
+      # Review TK, MAJOR 2: nur eindeutige Wendungen — „mehrere“, „zusammen“ oder „combined“ stecken
+      # in Themen („Mehrere Sprachen lernen“, „Zusammen leben“) und führten ins Upload-Feld
+      - {id: mehreres, label: {de: Mehreres davon, en: Several of these}, ziel: alles_laden,
+         synonyme: [mehreres, mehreres davon, several of these]}
     freitext: {ziel: wofuer, schreibt: grundlage}
-    kein_treffer: {de: "Meinst du deine Ordner, deine Dateien oder ein Dokument? Wähle bitte einen Knopf – oder schreib nur dein Thema.",
-                   en: "Do you mean your folders, your files or a document? Please choose a button – or just type your topic."}
+    kein_treffer: {de: "Meinst du ein Thema, deine Ordner, deine Dateien, ein Dokument oder mehreres davon? Wähle bitte einen Knopf – oder schreib nur dein Thema.",
+                   en: "Do you mean a topic, your folders, your files, a document or several of these? Please choose a button – or just type your topic."}
+  # TK-1: die ausdrückliche Frage nach dem Thema. Getippt wird es der Teil ``thema`` (die
+  # Vorbelegung nimmt ihn zuerst, TK-4); „Doch etwas mitbringen“ führt zurück zur Grundlage
+  - id: thema
+    typ: nachricht
+    text: {de: "Zu welchem Thema soll der Themenbaum entstehen? Schreib es in ein paar Worten, etwa „Optik in Klasse 8“ oder „Karate für Anfänger“.",
+           en: "What topic should the topic tree be about? Write it in a few words, e.g. “Optics in grade 8” or “Karate for beginners”."}
+    optionen:
+      - {id: mitbringen, label: {de: Doch etwas mitbringen, en: Bring something along after all}, ziel: grundlage, verwirft: [grundlage, umfang],
+         synonyme: [mitbringen, etwas mitbringen, zurück, bring something, nichts, keine ahnung,
+                    weiß nicht, weiss nicht, kein thema, egal, mir egal]}
+    freitext: {ziel: wofuer, schreibt: thema}
   # Nach „Ja, verwenden“ und nach „Nochmal auswählen“: wohin mit den Daten
   - id: daten
     typ: verzweigung
@@ -161,6 +186,7 @@ schritte:
       - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: "Ein Dokument mit Gliederung, etwa ein Lehrplan"}, dann: dokument_laden}
       - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: Meine Ordner}, dann: ordner_laden}
       - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: Meine Dateien}, dann: dateien_laden}
+      - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: Mehreres davon}, dann: alles_laden}
       - {wenn_wert: {quelle: teil.grundlage, vergleich: vorhanden}, dann: wofuer}
       # zweites Review G: bereitgestellte Ordner nur, solange sie noch da sind — nach „Nochmal
       # auswählen“ (``structure`` verworfen) das Upload-Feld. Review-Runde 2 (MAJOR 3): Ordner vor
@@ -249,6 +275,15 @@ schritte:
     text: {de: "Wähle deine Dateien oder einen Ordner und wo sie verarbeitet werden: „In WLO ablegen und erschließen“ (nur angemeldet) legt sie in deinem Bereich in WLO ab und lässt WLO sie gründlich beschreiben (Häkchen „Metadaten von WLO erzeugen lassen“, einige Minuten), „Nur hier im Chat lesen“ liest sie nur für diese Sitzung; „Nur die Dateinamen senden“ nimmt nur die Namen.",
            en: "Choose your files or a folder and where they should be processed: “Store and index in WLO” (signed in only) keeps them in your area in WLO and has WLO describe them thoroughly (checkbox “Let WLO create metadata”, a few minutes), “Only read here in the chat” reads them for this session only; “Send file names only” takes just the names."}
     daten: {zweck: bereitstellen, rolle_vorgabe: material, vorauswahl: auto, erschliessen: true}
+    weiter: nach_upload
+  # TK-3: alles in einem Upload — ``rolle_vorgabe: auto`` (ein Lehrplan-Name wird Gliederung, sonst
+  # Material; die Rolle lässt sich je Datei ändern)
+  - id: alles_laden
+    typ: modul
+    modul: ui_upload
+    text: {de: "Wähle alles, was du mitbringst – Ordner, ein Dokument mit Gliederung (etwa einen Lehrplan) und Dateien, auch zusammen. Je Datei kannst du die Rolle ändern: „Gliederung“ gibt die Struktur vor, „Material“ wird eingeordnet. „In WLO ablegen und erschließen“ (nur angemeldet) legt sie in deinem Bereich in WLO ab und lässt WLO sie beschreiben, „Nur hier im Chat lesen“ speichert nichts in WLO.",
+           en: "Choose everything you bring along – folders, a document with an outline (such as a curriculum) and files, also together. You can change the role per file: “Outline” sets the structure, “Material” gets sorted in. “Store and index in WLO” (signed in only) keeps them in your area in WLO and has WLO describe them, “Only read here in the chat” stores nothing in WLO."}
+    daten: {zweck: bereitstellen, rolle_vorgabe: auto, vorauswahl: auto, erschliessen: true}
     weiter: nach_upload
   # ── Nach jedem Upload (Plan 2026-11-21, E1, E2) ───────────────────────────────────────────────
   # Ein Schritt für alle Upload-Felder (und „Ja, verwenden“ mit Dateien): nach dem, was die Person
@@ -373,7 +408,25 @@ schritte:
     typ: verzweigung
     weiter:
       - {wenn_wert: {quelle: teil.umfang, vergleich: vorhanden}, dann: zum_entwurf}
-      - {sonst: wofuer}
+      # TK-2: ein Thema steht schon fest (Knopf „Ein Thema“ oder eine frühere Antwort)
+      - {wenn_teil: thema, dann: wofuer}
+      - {sonst: thema_frage}
+  # TK-2: ein Thema oder Schwerpunkt auch mit Unterlagen — die Unterlagen bleiben die Grundlage,
+  # das Thema gibt die Richtung (Teil ``thema``, in der Vorbelegung zuerst). Ohne Antwort leitet der
+  # Entwurf es wie bisher aus Dokumenttitel bzw. Ordnernamen ab
+  - id: thema_frage
+    typ: nachricht
+    text: {de: "Gibt es ein Thema oder einen Schwerpunkt für den Themenbaum? Schreib es mir, etwa „Optik in Klasse 8“ – sonst leite ich es aus deinen Unterlagen ab.",
+           en: "Is there a topic or focus for the topic tree? Tell me, e.g. “Optics in grade 8” – otherwise I'll derive it from your materials."}
+    optionen:
+      # Review TK, MAJOR 1: Absagen als ganze Texte — mit Freitext trifft ein Synonym nur ganz, sonst
+      # würde „Nein danke“ das Thema (die Vorbelegung verwirft reine Absagen zusätzlich)
+      - {id: ableiten, label: {de: Aus meinen Unterlagen ableiten, en: Derive it from my materials}, ziel: wofuer,
+         synonyme: [ableiten, bitte ableiten, ableiten bitte, egal, egal was, kein thema, kein thema danke,
+                    kein schwerpunkt, keiner, keins, nein, nein danke, nichts, keine ahnung, weiß nicht,
+                    weiss nicht, mir egal, ist mir egal, weiter, nein weiter, passt so, überspringen,
+                    keine angabe, nee, skip, derive, none, no topic, no thanks, nothing]}
+    freitext: {ziel: wofuer, schreibt: thema}
   - id: wofuer
     typ: nachricht
     schreibt: zweck
@@ -457,6 +510,7 @@ schritte:
       - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: "Ein Dokument mit Gliederung, etwa ein Lehrplan"}, dann: entwurf_dokument}
       - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: Meine Dateien}, dann: inhalte_menge}
       - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: Meine Ordner}, dann: inhalte_menge}
+      - {wenn_wert: {quelle: teil.grundlage, vergleich: gleich, wert: Mehreres davon}, dann: inhalte_menge}
       - {wenn_wert: {quelle: teil.grundlage, vergleich: vorhanden}, dann: entwurf_thema}
       - {wenn_wert: {quelle: teil.bereit.art, vergleich: gleich, wert: dokument}, dann: entwurf_dokument}
       - {sonst: entwurf_thema}
@@ -499,8 +553,8 @@ schritte:
     agent:
       werkzeuge: [ui_strukturentwurf]
       hinweis:
-        de: "Erst Fragen beantworten. Den Entwurf einmal mit ui_strukturentwurf; thema = getippte Grundlage, nie nur das Fach. Nach der Übernahme nicht neu entwerfen."
-        en: "Answer questions first. Create the draft once with ui_strukturentwurf; thema = the typed grundlage, never just the subject. Once accepted, do not draft again."
+        de: "Erst Fragen beantworten. Den Entwurf einmal mit ui_strukturentwurf; thema steht in [VORBELEGT], sonst frag die Person danach; nie nur das Fach. Danach nicht neu entwerfen."
+        en: "Answer questions first. Create the draft once with ui_strukturentwurf; thema is in [VORBELEGT], otherwise ask the person; never just the subject. Afterwards, do not draft again."
       startknopf: {de: Entwurf erstellen, en: Create draft}
       vorbelegen: true
       vorgaben:
@@ -565,8 +619,8 @@ schritte:
     agent:
       werkzeuge: [ui_strukturentwurf]
       hinweis:
-        de: "Rufe ui_strukturentwurf einmal mit aus_inhalten: true auf; thema = worum es in den Dateien geht, nie der Zweck und kein Platzhalter. Nach der Übernahme nicht neu entwerfen."
-        en: "Call ui_strukturentwurf once with aus_inhalten: true; thema = what the files are about, never the purpose and no placeholder. Once accepted, do not draft again."
+        de: "Rufe ui_strukturentwurf einmal mit aus_inhalten: true auf; thema ist vorbelegt, wenn die Person eins nannte, sonst worum es in den Dateien geht (kein Platzhalter). Danach nicht neu entwerfen."
+        en: "Call ui_strukturentwurf once with aus_inhalten: true; thema is prefilled if the person named one, else what the files are about (no placeholder). Afterwards, do not draft again."
       startknopf: {de: Entwurf erstellen, en: Create draft}
       vorbelegen: true
       # Plan 2026-11-19, A2 (E4): hier nie ein freier Entwurf — der Server setzt aus_inhalten
@@ -576,14 +630,14 @@ schritte:
           Der Baum entsteht von unten aus den Materialien der Person (Titel, Beschreibungen, Schlagworte; ohne WLO nur aus Dateinamen):
           - Ordne nach Themen, worum es in den Materialien geht. Ordnernamen, Dateinamen-Reste, Jahre, Klassen, Arbeitsstände und Formate sind Herkunft, keine Punkte (Eingangsstruktur ist nicht Zielstruktur).
           - Oben 5 bis 15 Punkte, darunter je 3 bis 20; kein Punkt mit nur einem Unterpunkt; dünne Punkte bleiben als sichtbare Lücke. Facetten wie Stufe, Format oder Zielgruppe werden nie Punkte.
-          - Das Thema leitest du aus den Inhalten ab — nie den Zweck als Thema („Unterricht planen“ ist kein Thema) und kein Platzhalter („Themen aus den Dateien“); nenne das gemeinsame Sachgebiet, etwa „Fotosynthese und Zellatmung“.
+          - Nennt der Auftrag ein Thema der Person, gilt es für Titel und Richtung. Sonst leitest du das Thema aus den Inhalten ab — nie den Zweck als Thema („Unterricht planen“ ist kein Thema) und kein Platzhalter („Themen aus den Dateien“); nenne das gemeinsame Sachgebiet, etwa „Fotosynthese und Zellatmung“.
           - „Nur, was meine Dateien abdecken“ bzw. „Trotzdem nur meine Dateien“ (Ist): nur Themen, die Materialien tragen; mindestens 2 Punkte oben, auch bei wenigen Materialien (dann trägt ein Material einen Punkt); Einzelkinder vermeiden. „Alles, was zum Stoff gehört“ bzw. „Nach Stoff (Soll)“: ergänze fehlende Themen des Stoffs als Punkte (sie bleiben zunächst leer).
           - Nach dem Zweck: „Unterricht planen“ als Planungsbaum der eigenen Themen, „Material finden“ nach der Fachsystematik, „Teilen oder Redaktion“ mit publikumsnahen Bezeichnungen, „Überblick für eine Webseite“ die Hauptaspekte in verständlichen Worten.
         en: |-
           The tree grows bottom-up from the person's materials (titles, descriptions, keywords; without WLO only file names). The person's answers arrive as German labels:
           - Order by topics, i.e. what the materials are about. Folder names, file name remnants, years, grades, work states and formats are provenance, not items (input structure is not target structure).
           - 5 to 15 items at the top, 3 to 20 below each; no item with a single sub-item; thin items stay as a visible gap. Facets such as level, format or audience never become items.
-          - Derive the topic from the content — never use the purpose as the topic ("Unterricht planen" is not a topic) and no placeholder ("topics from the files"); name the shared subject area, e.g. "Photosynthesis and cellular respiration".
+          - If the request names the person's topic, it sets title and direction. Otherwise derive the topic from the content — never use the purpose as the topic ("Unterricht planen" is not a topic) and no placeholder ("topics from the files"); name the shared subject area, e.g. "Photosynthesis and cellular respiration".
           - "Nur, was meine Dateien abdecken" or "Trotzdem nur meine Dateien" (actual): only topics backed by materials; at least 2 items at the top, even with few materials (then one material may carry an item); avoid single children. "Alles, was zum Stoff gehört" or "Nach Stoff (Soll)" (target): add missing topics of the subject matter as items (they stay empty for now).
           - By purpose: "Unterricht planen" (plan lessons) as a planning tree of one's own topics, "Material finden" (find material) by subject systematics, "Teilen oder Redaktion" with audience-friendly labels, "Überblick für eine Webseite" (overview for a website) the main aspects in plain words.
       ausgabe: draft
@@ -725,7 +779,7 @@ schritte:
     optionen:
       - {id: nochmal, label: {de: Nochmal versuchen, en: Try again}, ziel: zum_entwurf}
       # zweites Review D: wie in ``ohne_daten``
-      - {id: andere, label: {de: Andere Grundlage, en: Different basis}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
+      - {id: andere, label: {de: Andere Grundlage, en: Different basis}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang, thema]}
       - {id: frei, label: {de: Frei weiter, en: Continue freely}, ziel: frei}
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
   # Plan 2026-11-20 §8, E1: der Ausweg des Dokument-Entwurfs. Hat WLO aus dem Dokument keinen Text
@@ -742,6 +796,8 @@ schritte:
            en: "No draft came out of your document. You can have it read here in the chat – there the text can often be read from scans too – or continue without the document, for example with a topic."}
     optionen:
       - {id: chat, label: {de: Dokument hier im Chat lesen lassen, en: Read the document here in the chat}, ziel: dokument_chat, verwirft: [structure, document, metadaten, ordnung]}
+      # Zweites Review TK, MINOR 5: ein genanntes Thema bleibt — der Text schlägt gerade vor, mit
+      # einem Thema weiterzumachen
       - {id: ohne, label: {de: Ohne Dokument weiter, en: Continue without the document}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
       - {id: frei, label: {de: Frei weiter, en: Continue freely}, ziel: frei}
       - {id: nochmal, label: {de: "Nochmal, falls es eben ausgelastet war", en: "Try again if it was just busy"}, ziel: zum_entwurf}
@@ -775,7 +831,7 @@ schritte:
     optionen:
       - {id: mit_ordnern, label: {de: "Ohne Gliederung weiter, mit meinen Ordnern", en: "Continue with my folders, no outline"}, ziel: ordner_pruefen, verwirft: [document, ordnung]}
       - {id: chat, label: {de: Ordner samt Gliederung hier im Chat lesen, en: Read folder and outline here in the chat}, ziel: ordner_chat, verwirft: [structure, document, metadaten, ordnerweg, ordnung]}
-      - {id: andere, label: {de: Andere Grundlage, en: Different basis}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
+      - {id: andere, label: {de: Andere Grundlage, en: Different basis}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang, thema]}
       - {id: frei, label: {de: Frei weiter, en: Continue freely}, ziel: frei}
       - {id: nochmal, label: {de: "Nochmal, falls es eben ausgelastet war", en: "Try again if it was just busy"}, ziel: zum_entwurf}
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
@@ -789,7 +845,7 @@ schritte:
     optionen:
       - {id: mit_materialien, label: {de: "Ohne Gliederung weiter, mit meinen Materialien", en: "Continue with my materials, no outline"}, ziel: zum_entwurf, verwirft: [document, ordnung]}
       - {id: chat, label: {de: Alles hier im Chat lesen lassen, en: Have everything read here in the chat}, ziel: ordner_chat, verwirft: [structure, document, metadaten, ordnerweg, ordnung]}
-      - {id: andere, label: {de: Andere Grundlage, en: Different basis}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
+      - {id: andere, label: {de: Andere Grundlage, en: Different basis}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang, thema]}
       - {id: frei, label: {de: Frei weiter, en: Continue freely}, ziel: frei}
       - {id: nochmal, label: {de: "Nochmal, falls es eben ausgelastet war", en: "Try again if it was just busy"}, ziel: zum_entwurf}
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
@@ -821,7 +877,7 @@ schritte:
       # verwerfen, nennen ``document`` und verwerfen es so mit (``typen.ALIAS_PAARE``)
       - {id: nochmal, label: {de: Nochmal auswählen, en: Choose again}, ziel: daten, verwirft: [structure, strukturdokument, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
       # MAJOR 3: ein Ausweg, wenn die Grundlage falsch getroffen war
-      - {id: andere, label: {de: Andere Grundlage, en: Different basis}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang]}
+      - {id: andere, label: {de: Andere Grundlage, en: Different basis}, ziel: grundlage, verwirft: [grundlage, structure, document, metadaten, ordnerweg, ordnung, ohne_gliederung, soll_ist, umfang, thema]}
       - {id: frei, label: {de: Frei weiter, en: Continue freely}, ziel: frei}
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
   # Drittes Review Paket K (19.11.): ohne vermutete Gründe — den Grund nennt der Satz davor
@@ -929,6 +985,7 @@ tests:
           dateien:
             - {i: 0, rolle: struktur, upload_id: 11111111-1111-4111-8111-111111111111}
             - {i: 1, rolle: inhalt, upload_id: 22222222-2222-4222-8222-222222222222}
+      - {bei: thema_frage, option: ableiten}
       - {bei: wofuer, option: material}
       - {bei: stufe, option: beruf}
       - {bei: umfang, option: mittel}
@@ -936,7 +993,7 @@ tests:
       - bei: entwurf_dokument
         teile: {draft: {titel: Augenoptik, quelle: dokument, knoten: [{titel: Kundenberatung}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload, fragen_da, wofuer, stufe,
+      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload, fragen_da, thema_frage, wofuer, stufe,
             umfang, hinweise, zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
       status: fertig
       teile: [struktur, strukturdokument, metadaten, draft]
@@ -972,6 +1029,7 @@ tests:
               format: pdf
               befund: {seiten: 3, woerter: 100, abschnitte: 4, gliederung_art: ueberschriften, warnungen: []}
               vorschau: [Kapitel 1]
+      - {bei: thema_frage, option: ableiten}
       - {bei: wofuer, option: unterricht}
       - {bei: stufe, option: sek2}
       - {bei: umfang, option: kompakt}
@@ -979,7 +1037,7 @@ tests:
       - bei: entwurf_dokument
         teile: {draft: {titel: Lehrpläne, quelle: dokument, knoten: [{titel: Mechanik}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload, fragen_da, wofuer, stufe,
+      weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload, fragen_da, thema_frage, wofuer, stufe,
             umfang, hinweise, zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
       status: fertig
       teile: [strukturdokument, draft]
@@ -1006,6 +1064,7 @@ tests:
                                           upload_id: 22222222-2222-4222-8222-222222222222}]}
     eingaben:
       - {bei: einstieg_mit, option: verwenden}
+      - {bei: thema_frage, option: ableiten}
       - {bei: wofuer, option: teilen}
       - {bei: stufe, option: beruf}
       - {bei: umfang, option: mittel}
@@ -1013,7 +1072,7 @@ tests:
       - bei: entwurf_dokument
         teile: {draft: {titel: Augenoptik, quelle: dokument, knoten: [{titel: Kundenberatung}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg_mit, daten, fragen_da, wofuer, stufe, umfang, hinweise,
+      weg: [bereit, vorhanden, einstieg_mit, daten, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise,
             zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
       status: fertig
   # MINOR 9/12: nach „Anderes wählen“ bleibt ``bereit``. U6: hier im Chat gelesen → die
@@ -1038,13 +1097,14 @@ tests:
           dateien:
             - {i: 0, rolle: inhalt, upload_id: 33333333-3333-4333-8333-333333333333}
             - {i: 1, rolle: inhalt, upload_id: 44444444-4444-4444-8444-444444444444}
+      - {bei: thema_frage, option: ableiten}
       - {bei: wofuer, option: material}
       - {bei: stufe, option: sek1}
       - {bei: umfang, option: mittel}
       - {bei: hinweise, option: keine}
       - {bei: soll_wenig, option: ist}
     erwartet:
-      weg: [bereit, vorhanden, einstieg_mit, grundlage, dateien_laden, nach_upload, fragen_da, wofuer, stufe,
+      weg: [bereit, vorhanden, einstieg_mit, grundlage, dateien_laden, nach_upload, fragen_da, thema_frage, wofuer, stufe,
             umfang, hinweise, zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte]
       status: wartet_ki
       teile: [struktur, metadaten, soll_ist]
@@ -1112,6 +1172,7 @@ tests:
       - {bei: ordner_pruefen, antwort: *geprueft}
       - {bei: ordner_weiter, text: "Ja"}
       - {bei: ordner_weiter, option: verbessern}
+      - {bei: thema_frage, option: ableiten}
       - {bei: wofuer, option: unterricht}
       - {bei: stufe, option: sek1}
       - {bei: umfang, option: ausfuehrlich}
@@ -1120,7 +1181,7 @@ tests:
         teile: {draft: {titel: Physik, quelle: ordner, knoten: [{titel: Optik}, {titel: Mechanik}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, nach_upload, aus_ordnern,
-            ordner_pruefen, ordner_frage, ordner_weiter, angaben_da, fragen_da, wofuer, stufe, umfang, hinweise, zum_entwurf,
+            ordner_pruefen, ordner_frage, ordner_weiter, angaben_da, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise, zum_entwurf,
             entwurf_ordner, gliederung_wlo, ende]
       status: fertig
       teile: [structure, metadaten, ordnerweg, draft]
@@ -1169,6 +1230,7 @@ tests:
       - bei: ordner_laden
         antwort: &flach {aktion: erfasst, struktur: *flach_struktur, zahlen: *flach_zahlen,
                          strukturdokument: null, warnungen: []}
+      - {bei: thema_frage, option: ableiten}
       - {bei: wofuer, option: material}
       - {bei: stufe, option: sek1}
       - {bei: umfang, option: kompakt}
@@ -1178,7 +1240,7 @@ tests:
         teile: {draft: {titel: Optik, quelle: dokument, knoten: [{titel: Linsen}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, nach_upload,
-            aus_dateien, fragen_da, wofuer, stufe, umfang, hinweise,
+            aus_dateien, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise,
             zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, gliederung_wlo, ende]
       status: fertig
       teile: [struktur, metadaten, draft]
@@ -1198,6 +1260,7 @@ tests:
                                    {i: 4, name: Farben.pdf, endung: pdf, groesse: 10, rolle: inhalt}]},
            zahlen: {ordner: 1, dateien: 5, inhalte: 5, ignoriert: 0, strukturdokumente: 0, bytes: 50},
            strukturdokument: null, warnungen: []}}
+      - {bei: thema_frage, option: ableiten}
       - {bei: wofuer, option: unterricht}
       - {bei: stufe, option: grundschule}
       - {bei: umfang, option: mittel}
@@ -1206,7 +1269,7 @@ tests:
       - bei: entwurf_inhalte
         teile: {draft: {titel: Optik, quelle: dokument, knoten: [{titel: Linsen}]}}
     erwartet:
-      weg: [bereit, vorhanden, einstieg, grundlage, dateien_laden, nach_upload, aus_dateien, fragen_da, wofuer,
+      weg: [bereit, vorhanden, einstieg, grundlage, dateien_laden, nach_upload, aus_dateien, fragen_da, thema_frage, wofuer,
             stufe, umfang, hinweise, zum_entwurf, inhalte_menge, soll_ist, entwurf_inhalte, gliederung_wlo, ende]
       status: fertig
       teile: [metadaten, draft]
@@ -1229,6 +1292,7 @@ tests:
             - {i: 2, name: Prismen.pdf, endung: pdf, groesse: 10, rolle: inhalt}
     eingaben:
       - {bei: einstieg_mit, option: verwenden}
+      - {bei: thema_frage, option: ableiten}
       - {bei: wofuer, option: material}
       - {bei: stufe, option: sek1}
       - {bei: umfang, option: mittel}
@@ -1238,7 +1302,7 @@ tests:
         teile: {draft: {titel: Optik, quelle: dokument, knoten: [{titel: Linsen}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg_mit, daten, nach_upload, aus_dateien,
-            fragen_da, wofuer, stufe, umfang, hinweise, zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, gliederung_wlo, ende]
+            fragen_da, thema_frage, wofuer, stufe, umfang, hinweise, zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, gliederung_wlo, ende]
       status: fertig
   # In WLO ablegen und erschließen: die Ablage schreibt der Ablage-Endpunkt beim Ablegen (nicht
   # die Antwort) — hier liegt sie wie danach im Vorgang (``block_id`` des Felds der Simulation,
@@ -1271,6 +1335,7 @@ tests:
           ablage: {layout: flach, gesamt: 1, abgelegt: 1, unklar: 0, fehler: 0, abgebrochen: 0,
                    ordner_verweigert: false, vorgang_abgelegt: false}
       - {bei: metadaten, ergebnis: {status: SUCCEEDED, outputs: {report: []}}}
+      - {bei: thema_frage, option: ableiten}
       - {bei: wofuer, option: material}
       - {bei: stufe, option: sek1}
       - {bei: umfang, option: mittel}
@@ -1280,7 +1345,7 @@ tests:
         teile: {draft: {titel: Optik, quelle: dokument, knoten: [{titel: Linsen}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dateien_laden, nach_upload, erschliessen_weg,
-            metadaten, lesen, nach_lesen, angaben_da, fragen_da, wofuer, stufe, umfang, hinweise,
+            metadaten, lesen, nach_lesen, angaben_da, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise,
             zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, gliederung_wlo, ende]
       status: fertig
       teile: [ablage, metadatenlauf, metadaten, draft]
@@ -1298,7 +1363,7 @@ tests:
       - {bei: ohne_metadaten, option: ohne}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dateien_laden, nach_upload, erschliessen_weg,
-            metadaten, ohne_metadaten, nach_lesen, angaben_da, aus_dateien, fragen_da, wofuer]
+            metadaten, ohne_metadaten, nach_lesen, angaben_da, aus_dateien, fragen_da, thema_frage]
       status: wartet_wahl
   - name: Ohne Führung
     eingaben:
@@ -1332,6 +1397,7 @@ tests:
           strukturdokument: {name: Rahmenlehrplan.pdf, groesse: 1000, endung: pdf}
           warnungen: []
           dateien: [{i: 0, rolle: struktur, upload_id: 11111111-1111-4111-8111-111111111111}]
+      - {bei: thema_frage, option: ableiten}
       - {bei: wofuer, option: unterricht}
       - {bei: stufe, option: sek1}
       - {bei: umfang, option: mittel}
@@ -1340,7 +1406,7 @@ tests:
         teile: {draft: {titel: Physik, quelle: dokument, knoten: [{titel: Mechanik}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, nach_upload, ohne_daten, daten,
-            ordner_laden, nach_upload, fragen_da, wofuer, stufe, umfang, hinweise, zum_entwurf,
+            ordner_laden, nach_upload, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise, zum_entwurf,
             entwurf_dokument, gliederung_wlo, ende]
       status: fertig
       teile: [struktur, strukturdokument, draft]
@@ -1405,6 +1471,7 @@ tests:
           strukturdokument: {name: Rahmenlehrplan.pdf, groesse: 1000, endung: pdf}
           warnungen: []
           dateien: [{i: 0, rolle: struktur, upload_id: 11111111-1111-4111-8111-111111111111}]
+      - {bei: thema_frage, option: ableiten}
       - {bei: wofuer, option: unterricht}
       - {bei: stufe, option: sek1}
       - {bei: umfang, option: mittel}
@@ -1422,7 +1489,7 @@ tests:
         teile: {draft: {titel: Optik, quelle: ki, knoten: [{titel: Linsen}, {titel: Spiegel}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload, ohne_dokumenttext,
-            dokument_chat, nach_upload, fragen_da, wofuer, stufe, umfang, hinweise,
+            dokument_chat, nach_upload, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise,
             zum_entwurf, entwurf_dokument, dokument_fehlt, ohne_dokumenttext, zum_entwurf,
             entwurf_dokument, dokument_fehlt, ohne_dokumenttext,
             grundlage, wofuer, stufe, umfang, hinweise, zum_entwurf, entwurf_thema, gliederung_wlo, ende]
@@ -1459,6 +1526,7 @@ tests:
           ablage: {layout: flach, gesamt: 1, abgelegt: 1, unklar: 0, fehler: 0, abgebrochen: 0,
                    ordner_verweigert: false, vorgang_abgelegt: false}
       - {bei: metadaten, ergebnis: {status: SUCCEEDED, outputs: {report: []}}}
+      - {bei: thema_frage, option: ableiten}
       - {bei: wofuer, option: unterricht}
       - {bei: stufe, option: sek1}
       - {bei: umfang, option: mittel}
@@ -1467,7 +1535,7 @@ tests:
         teile: {draft: {titel: Physik, quelle: dokument, knoten: [{titel: Mechanik}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload,
-            erschliessen_weg, metadaten, lesen, nach_lesen, fragen_da, wofuer, stufe, umfang, hinweise,
+            erschliessen_weg, metadaten, lesen, nach_lesen, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise,
             zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
       status: fertig
       teile: [ablage, metadatenlauf, metadaten, draft]
@@ -1483,6 +1551,7 @@ tests:
                    inhalte: [{index: 0, i: 0, titel: Rahmenlehrplan.pdf, stand: stored, neu: true,
                               node_id: 33333333-3333-4333-8333-333333333333, rolle: struktur}]}
         antwort: *lehrplan_wlo
+      - {bei: thema_frage, text: "Fahrzeugaufbereitung"}
       - {bei: wofuer, option: material}
       - {bei: stufe, option: sek1}
       - {bei: umfang, option: kompakt}
@@ -1491,7 +1560,7 @@ tests:
         teile: {draft: {titel: Physik, quelle: dokument, knoten: [{titel: Mechanik}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload,
-            erschliessen_weg, lesen, nach_lesen, fragen_da, wofuer, stufe, umfang, hinweise, zum_entwurf,
+            erschliessen_weg, lesen, nach_lesen, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise, zum_entwurf,
             entwurf_dokument, gliederung_wlo, ende]
       status: fertig
-      teile: [ablage, metadaten, draft]
+      teile: [thema, ablage, metadaten, draft]

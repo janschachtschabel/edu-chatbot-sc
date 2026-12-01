@@ -80,7 +80,10 @@ def test_b2_scheitert_beides_bei_ordnern_kommen_die_auswege_mit_ordnern():
                      {"bei": "ordner_laden", "antwort": antwort},
                      {"bei": "ordner_pruefen", "antwort": _GEPRUEFT},
                      {"bei": "ordnung_frage", "option": "beides"},
-                     {"bei": "wofuer", "option": "unterricht"}, {"bei": "stufe", "option": "sek1"},
+                     {"bei": "thema_frage", "option": "ableiten"}, {"bei": "wofuer",
+                                                                    "option": "unterricht"},
+                                                                        {"bei": "stufe",
+                                                                         "option": "sek1"},
                      {"bei": "umfang", "option": "mittel"}, {"bei": "hinweise", "option": "keine"},
                      {"bei": "entwurf_beides"}]})
     weg = asyncio.run(simulation.testen(_ablauf(), test)).weg

@@ -214,7 +214,7 @@ def test_dokument_in_wlo_ohne_haekchen_liest_nur_und_fragt_dann():
                            _vorgang(DOKUMENT, _ablage(erschliessen=False)), starter, _gelesen())
     assert starter.gerufen == [] and aus.auftrag is None and aus.auftrag_freigabe is None
     assert gerufen == ["metadaten_lesen"]
-    assert aus.lauf["schritt"] == "wofuer" and aus.lauf["status"] == treiber.WARTET_WAHL
+    assert aus.lauf["schritt"] == "thema_frage" and aus.lauf["status"] == treiber.WARTET_WAHL
 
 
 @pytest.mark.usefixtures("person")
@@ -231,7 +231,7 @@ def test_dokument_ohne_angaben_aus_wlo_geht_zu_den_fragen_nicht_zu_den_dateiname
     umgebung, gerufen = _umgebung(teile, starter)
     nach = asyncio.run(treiber.weiter_wahl(ablauf, aus.lauf, "ohne", None, umgebung))
     assert nach is not None and gerufen == []
-    assert nach.lauf["schritt"] == "wofuer" and nach.lauf["status"] == treiber.WARTET_WAHL
+    assert nach.lauf["schritt"] == "thema_frage" and nach.lauf["status"] == treiber.WARTET_WAHL
     # mit Material: die Dateinamen
     teile["struktur"]["zahlen"]["inhalte"] = 3
     umgebung, gerufen = _umgebung(teile, starter)
@@ -247,7 +247,7 @@ def test_dokument_hier_im_chat_bleibt_ohne_flow():
                                                  "quelle": "chatbot"}]}}
     aus, gerufen = _weiter(ablauf, "dokument_laden", teile, starter)
     assert starter.gerufen == [] and gerufen == []
-    assert aus.lauf["schritt"] == "wofuer"
+    assert aus.lauf["schritt"] == "thema_frage"
 
 
 @pytest.mark.usefixtures("person")
@@ -430,7 +430,7 @@ def test_dokument_vorschau_abgebrochen_dann_hier_im_chat_geht_zu_den_fragen():
                                                  "quelle": "chatbot"}]}}
     aus, starter, gerufen = _nach_antwort(ablauf, "dokument_laden", teile, CHAT_ANTWORT)
     assert starter.gerufen == [] and gerufen == []
-    assert aus.lauf["schritt"] == "wofuer" and aus.auftrag is None
+    assert aus.lauf["schritt"] == "thema_frage" and aus.auftrag is None
 
 
 @pytest.mark.usefixtures("person")
@@ -439,7 +439,7 @@ def test_ordner_vorschau_abgebrochen_dann_hier_im_chat_geht_zu_den_fragen():
     teile = {**_vorgang("Meine Ordner", _nur_vorschau()), "metadaten": _gelesen_hier()}
     aus, starter, gerufen = _nach_antwort(ablauf, "ordner_laden", teile, CHAT_ANTWORT)
     assert starter.gerufen == [] and gerufen == []
-    assert aus.lauf["schritt"] == "wofuer" and aus.auftrag is None
+    assert aus.lauf["schritt"] == "thema_frage" and aus.auftrag is None
 
 
 @pytest.mark.usefixtures("person")
@@ -457,7 +457,7 @@ def test_dateien_vorschau_abgebrochen_dann_hier_im_chat_geht_zu_den_fragen():
     teile = {**_vorgang(DATEIEN, _nur_vorschau()), "metadaten": _gelesen_hier()}
     aus, starter, gerufen = _nach_antwort(ablauf, "dateien_laden", teile, CHAT_ANTWORT)
     assert starter.gerufen == [] and gerufen == []
-    assert aus.lauf["schritt"] == "wofuer"
+    assert aus.lauf["schritt"] == "thema_frage"
 
 
 # ── Review P4 (20.11.), MAJOR 2: ein endgültiges Ergebnis löst die Bindung an den Upload ───────
@@ -509,7 +509,7 @@ def test_abgelegt_dann_andere_auswahl_hier_im_chat_geht_zu_den_fragen_ohne_box()
                                                  "quelle": "chatbot"}]}}
     aus, starter, gerufen = _nach_antwort(ablauf, "dokument_laden", teile, CHAT_ANTWORT)
     assert starter.gerufen == [] and gerufen == []
-    assert aus.lauf["schritt"] == "wofuer"
+    assert aus.lauf["schritt"] == "thema_frage"
     assert aus.auftrag is None and aus.auftrag_freigabe is None
     neu = {n: w for n, _t, w, _z in aus.neue_teile}
     assert vorgang_teil.ABGELEGT not in neu["ablage"]

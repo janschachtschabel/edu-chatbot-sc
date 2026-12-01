@@ -84,6 +84,22 @@ _UMFANG_VORSATZ: Final = {"de": "Umfang", "en": "Scope"}
 _STUFE_VORSATZ: Final = {"de": "Für wen/Stufe", "en": "Audience/level"}
 #: E: der Teil der Grundlage — getippt (kein Label einer Option) ist er das Thema (NIT 15).
 GRUNDLAGE: Final = "grundlage"
+#: Plan 2026-12-01 (TK-4): das ausdrücklich genannte Thema (Frage ``thema`` bzw. ``thema_frage``) —
+#: geht vor getippter Grundlage, Dokumenttitel und Ordnernamen.
+THEMA: Final = "thema"
+#: Review TK (MAJOR 1, zweites Review MAJOR 1): Wörter einer Absage — besteht ein genanntes Thema
+#: nur aus ihnen („Nein danke“, „Mir egal“, „Nein, weiter“, „passt so“), ist es keins; dann gilt wie
+#: ohne Antwort Dokumenttitel bzw. Ordnername. Zweites Review MINOR 2: auch „Thema“, „ein Thema
+#: bitte“, „Ich habe ein Thema“ an der Grundlage sind kein Thema. Verglichen in der Form von
+#: :func:`nur_absage` (``casefold``: „ß“ wird „ss“).
+_ABSAGE: Final = frozenset({
+    "nein", "danke", "nichts", "kein", "keine", "keins", "keiner", "keinen", "thema", "themen",
+    "schwerpunkt", "egal", "was", "ahnung", "weiss", "nicht", "ableiten", "bitte", "ok", "okay",
+    "mir", "ist", "weiter", "nö", "noe", "nee", "passt", "so", "ohne", "überspringen",
+    "ueberspringen", "angabe", "leite", "es", "ab", "ein", "eins", "mein", "ich", "habe",
+    "no", "none", "nothing", "thanks", "thank", "you", "topic", "focus", "idk", "derive", "please",
+    "skip", "next", "fine", "a", "i", "have", "my",
+})
 #: I: so viel Platz bleibt in ``hinweise`` für die Wünsche aus dem Gespräch (die KI-Hinweise).
 _KI_PLATZ: Final = 150
 #: Wie das Manifest von ``ui_strukturentwurf`` (``dienst.parameter``).
@@ -218,6 +234,14 @@ def _ohne_endung(name: Any) -> str | None:
     return re.sub(r"\.[A-Za-z0-9]{1,5}\Z", "", name.strip()) or None
 
 
+def nur_absage(text: str) -> bool:
+    """Review TK (MAJOR 1): besteht ``text`` nur aus Wörtern einer Absage (:data:`_ABSAGE`)? Zerlegt
+    wie ``treiber._ganz`` (Wörter per ``\\w+``) — Gedankenstriche und Auslassungspunkte trennen
+    (zweites Review, Nebenbefund zu MAJOR 1)."""
+    woerter = set(re.findall(r"\w+", text.casefold()))
+    return not woerter or woerter <= _ABSAGE
+
+
 def _getippte_grundlage(ablauf: Any, wert: str) -> bool:
     """E: ist ``wert`` getippt — kein deutsches Label einer Option der Frage, die ``grundlage``
     schreibt? Ohne Ablauf (oder ohne solche Frage) nein."""
@@ -260,7 +284,7 @@ async def vorbelegung(schritt: Schritt, teile: Callable[[str], Awaitable[Any]] |
     gilt = set(in_diesem_lauf)
     werte: dict[str, str] = {}
     try:
-        for name in ("umfang", "stufe", GRUNDLAGE, *(n for n, _v in ZEILEN)):
+        for name in ("umfang", "stufe", THEMA, GRUNDLAGE, *(n for n, _v in ZEILEN)):
             if name in gilt and isinstance(w := await teile(name), str) and w.strip():
                 werte[name] = w.strip()
     except Exception as fehler:  # noqa: BLE001 — ohne Vorbelegung entscheidet die KI wie bisher
@@ -287,7 +311,11 @@ async def vorbelegung(schritt: Schritt, teile: Callable[[str], Awaitable[Any]] |
     elif stufe := dokumente.get("bildungsstufe"):
         # K5: nur ohne Antwort der Person — auch „Für alle“ (bewusst keine Stufe) geht vor
         aus["bildungsstufe"] = stufe
-    if (GRUNDLAGE in werte and _getippte_grundlage(ablauf, werte[GRUNDLAGE])
+    if (THEMA in werte and not nur_absage(werte[THEMA])
+            and len(thema := _sauber(werte[THEMA], _THEMA_ZEICHEN)) >= 2):
+        aus["thema"] = thema
+    elif (GRUNDLAGE in werte and _getippte_grundlage(ablauf, werte[GRUNDLAGE])
+            and not nur_absage(werte[GRUNDLAGE])
             and len(thema := _sauber(werte[GRUNDLAGE], _THEMA_ZEICHEN)) >= 2):
         aus["thema"] = thema
     elif thema := dokumente.get("thema"):
