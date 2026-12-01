@@ -95,3 +95,11 @@ Zweites Review: 1 MAJOR, 5 MINOR, 3 NIT. Alle behoben.
 - **NIT 7:** Doku-Wortlaut zu `thema_frage` (vor Zweck, Stufe und Umfang, nur ohne Thema und Umfang).
 - **NIT 8:** „alles zusammen“ als Synonym gestrichen.
 - **NIT 9:** `[ABLAUFDATEN]` zeigt keine verworfene Absage.
+
+## Nebenbei: Audit-Gate (tar)
+
+Das npm-Audit-Gate meldete GHSA-25mm-r35j-6hgm (high) in `tar` 7.5.22. Betroffen ist jede 7er-Version,
+behoben erst in 8.x. `tar` hängt nur am Lizenz-Prüfer (`license-checker-rseidelsohn` → `pacote`,
+`node-gyp`), ist also ein reines Entwicklungswerkzeug. Override auf `tar` 8.0.4
+(`frontend/package.json`). `npm run licenses` läuft damit weiter, das Gate ist grün. `tar` 8 braucht
+Node 22; CI und Docker nutzen Node 22.
