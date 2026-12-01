@@ -105,7 +105,7 @@ def test_die_upload_schritte_nennen_den_neuen_knopf():
 def test_hier_im_chat_gelesen_fuehrt_direkt_zu_den_fragen():
     weg = _bis_nach_dem_upload(_auswahl("chat", dateien=[
         {"i": 0, "rolle": "inhalt", "upload_id": _A}]))
-    assert weg[-4:] == ["dateien_laden", "nach_upload", "fragen_da", "wofuer"]
+    assert weg[-4:] == ["dateien_laden", "nach_upload", "fragen_da", "thema_frage"]
 
 
 def test_in_wlo_abgelegt_fuehrt_zum_haekchen_nicht_zur_rueckfrage():
@@ -131,12 +131,12 @@ def test_in_wlo_gewaehlt_nichts_abgelegt_fuehrt_zu_den_dateinamen():
         _auswahl("wlo", dateien=[{"i": 0, "rolle": "inhalt"}, {"i": 1, "rolle": "inhalt"}],
                  ablage={**_ABLAGE_ZAHLEN, "abgelegt": 0, "fehler": 2}),
         teile={"ablage": offen}, angemeldet=True)
-    assert weg[-5:] == ["dateien_laden", "nach_upload", "aus_dateien", "fragen_da", "wofuer"]
+    assert weg[-5:] == ["dateien_laden", "nach_upload", "aus_dateien", "fragen_da", "thema_frage"]
 
 
 def test_nur_namen_fuehrt_zu_den_dateinamen():
     weg = _bis_nach_dem_upload(_auswahl("namen"))
-    assert weg[-5:] == ["dateien_laden", "nach_upload", "aus_dateien", "fragen_da", "wofuer"]
+    assert weg[-5:] == ["dateien_laden", "nach_upload", "aus_dateien", "fragen_da", "thema_frage"]
 
 
 def test_angaben_einer_frueheren_auswahl_zaehlen_nicht():
@@ -147,7 +147,7 @@ def test_angaben_einer_frueheren_auswahl_zaehlen_nicht():
            "inhalte": [{"i": 0, "rolle": "inhalt", "titel": "Alt", "lesbar": True,
                         "upload_id": _B}]}
     weg = _bis_nach_dem_upload(_auswahl("namen"), teile={"metadaten": alt})
-    assert weg[-5:] == ["dateien_laden", "nach_upload", "aus_dateien", "fragen_da", "wofuer"]
+    assert weg[-5:] == ["dateien_laden", "nach_upload", "aus_dateien", "fragen_da", "thema_frage"]
 
 
 def test_dokument_weg_bleibt_beim_dokument_auch_mit_gelesenen_inhalten():

@@ -29,7 +29,8 @@ def _schritt(sid: str):
 # ── MAJOR 1: Ja/Nein- und Entweder-oder-Fragen nehmen keinen Freitext ───────────────────────────
 
 #: Wo die Antwort wirklich frei ist — nur dort Freitext.
-_FREI = {"grundlage", "wofuer", "stufe", "umfang", "hinweise"}
+# Plan 2026-12-01 (TK-1/TK-2): dazu die Fragen nach dem Thema — dort ist die Antwort frei
+_FREI = {"grundlage", "thema", "thema_frage", "wofuer", "stufe", "umfang", "hinweise"}
 
 
 def test_m1_freitext_nur_wo_die_antwort_frei_ist():

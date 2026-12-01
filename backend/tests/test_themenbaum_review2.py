@@ -157,7 +157,8 @@ def test_m4_auch_mit_namen_und_beides():
             "eingaben": [{"bei": "einstieg", "option": "neu"},
                          {"bei": "grundlage", "option": "dateien"},
                          {"bei": "dateien_laden", "antwort": antwort},
-                         {"bei": "wofuer", "option": "unterricht"},
+                         {"bei": "thema_frage", "option": "ableiten"}, {"bei": "wofuer",
+                                                                        "option": "unterricht"},
                          {"bei": "stufe", "option": "sek1"},
                          {"bei": "umfang", "option": "mittel"},
                          {"bei": "hinweise", "option": "keine"},
@@ -288,6 +289,7 @@ def test_beobachtung_verwenden_nimmt_gliederung_und_material():
                               kennungen={0: _B}))
     teile[sd.TEIL] = sd.wert([sd.chatbot(_A, "Lehrplan A.pdf")])
     ergebnis = _von_vorn(teile, [{"bei": "einstieg_mit", "option": "verwenden"},
+                                 {"bei": "thema_frage", "option": "ableiten"},
                                  {"bei": "wofuer", "option": "unterricht"},
                                  {"bei": "stufe", "option": "sek1"},
                                  {"bei": "umfang", "option": "mittel"},

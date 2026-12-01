@@ -30,7 +30,9 @@ _B = "22222222-2222-4222-8222-222222222222"
 _C = "33333333-3333-4333-8333-333333333333"
 _FELD = "simulationuiupload"
 _ALTE_SCHRITTE = ("dokument_gelesen", "ordner_geladen", "dateien_weg")
-_FRAGEN = [{"bei": "wofuer", "option": "unterricht"}, {"bei": "stufe", "option": "sek1"},
+_FRAGEN = [{"bei": "thema_frage", "option": "ableiten"}, {"bei": "wofuer",
+                                                          "option": "unterricht"},
+                                                              {"bei": "stufe", "option": "sek1"},
            {"bei": "umfang", "option": "mittel"}, {"bei": "hinweise", "option": "keine"}]
 _ENTWURF = {"bei": "entwurf_dokument",
             "teile": {"draft": {"titel": "Physik", "quelle": "dokument",
@@ -104,7 +106,8 @@ def _lauf(grundlage: str, antwort: dict[str, Any], *, weiter: list[dict[str, Any
 def _zum_dokument(ergebnis: simulation.TestErgebnis, grundlage: str) -> None:
     """Nach dem Upload der eine Schritt ``nach_upload``, die Fragen, dann der Dokument-Entwurf."""
     assert ergebnis.ok, ergebnis.abweichungen
-    assert ergebnis.weg[4:] == [f"{grundlage}_laden", "nach_upload", "fragen_da", "wofuer",
+    assert ergebnis.weg[4:] == [f"{grundlage}_laden", "nach_upload", "fragen_da", "thema_frage",
+                                   "wofuer",
                                 "stufe", "umfang",
                                 "hinweise", "zum_entwurf", "entwurf_dokument", "gliederung_wlo",
                                 "ende"], ergebnis.weg
@@ -164,7 +167,8 @@ def test_nur_material_auf_dem_dokument_weg_wird_der_entwurf_aus_inhalten():
     antwort = _antwort("chat", _flach(_datei(0, "Linsen.pdf", "inhalt")), kennungen={0: _B})
     ergebnis = _lauf("dokument", antwort, weiter=[*_FRAGEN, {"bei": "soll_wenig", "option": "ist"}])
     assert ergebnis.ok, ergebnis.abweichungen
-    assert ergebnis.weg[4:] == ["dokument_laden", "nach_upload", "fragen_da", "wofuer",
+    assert ergebnis.weg[4:] == ["dokument_laden", "nach_upload", "fragen_da", "thema_frage",
+                                "wofuer",
                                 "stufe", "umfang",
                                 "hinweise", "zum_entwurf", "inhalte_menge", "soll_wenig",
                                 "entwurf_inhalte"], ergebnis.weg
@@ -185,7 +189,8 @@ def test_material_in_wlo_auf_dem_dateien_weg_bleibt_der_entwurf_aus_inhalten():
                      weiter=[*_FRAGEN, {"bei": "soll_wenig", "option": "ist"}])
     assert ergebnis.ok, ergebnis.abweichungen
     assert ergebnis.weg[4:] == ["dateien_laden", "nach_upload", "erschliessen_weg", "lesen",
-                                "nach_lesen", "angaben_da", "fragen_da", "wofuer", "stufe",
+                                "nach_lesen", "angaben_da", "fragen_da", "thema_frage",
+                                    "wofuer", "stufe",
                                     "umfang",
                                 "hinweise", "zum_entwurf", "inhalte_menge", "soll_wenig",
                                 "entwurf_inhalte"], ergebnis.weg
@@ -239,6 +244,7 @@ def test_gliederung_nur_mit_namen_und_material_versucht_das_dokument():
                                        _datei(1, "Linsen.pdf", "inhalt")))
     ergebnis = _lauf("dateien", antwort, weiter=[*_FRAGEN, {"bei": "entwurf_dokument"}])
     assert ergebnis.weg[4:] == ["dateien_laden", "nach_upload", "aus_dateien", "fragen_da",
+                                "thema_frage",
                                 "wofuer", "stufe",
                                 "umfang", "hinweise", "zum_entwurf", "entwurf_dokument",
                                 "dokument_fehlt", "ohne_dokumenttext_material"], ergebnis.weg
@@ -267,14 +273,16 @@ def test_nochmal_auswaehlen_verwirft_das_gelesene_dokument():
 
 def test_jede_wahl_die_die_auswahl_verwirft_verwirft_auch_das_dokument():
     """E5 (mit den Alias-Paaren ``structure``/``struktur`` und ``document``/``strukturdokument``,
-    ``typen.mit_aliassen``); „Ja, verwenden“ verwirft nichts."""
+    ``typen.mit_aliassen``); „Ja, verwenden“ verwirft keine Daten."""
     for schritt in _ablauf().schritte:
         for option in schritt.optionen or []:
             verworfen = typen.mit_aliassen(option.verwirft or [])
             if "structure" in verworfen:
                 assert "strukturdokument" in verworfen, (schritt.id, option.id)
             if option.id == "verwenden":
-                assert not option.verwirft
+                # Plan 2026-12-01 (Review TK, MINOR 4): nur das Thema eines früheren
+                # Laufs, nie Daten
+                assert set(option.verwirft or []) <= {"thema"}
 
 
 # ── Nachtrag: der Rückgriff auf die Ablage gehört zur Auswahl ───────────────────────────────────

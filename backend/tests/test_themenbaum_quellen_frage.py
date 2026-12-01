@@ -95,7 +95,8 @@ def _nach_e6(option: str, ki: str) -> simulation.TestErgebnis:
     ergebnis = _lauf(_mit_lehrplan_im_chat(), [{"bei": "ordnung_frage", "option": option},
                                                *_FRAGEN, {"bei": ki, "teile": _ENTWURF}])
     assert ergebnis.ok, ergebnis.abweichungen
-    assert ergebnis.weg[8:] == ["ordner_frage", "ordnung_frage", "fragen_da", "wofuer",
+    assert ergebnis.weg[8:] == ["ordner_frage", "ordnung_frage", "fragen_da", "thema_frage",
+                                "wofuer",
                                 "stufe", "umfang",
                                 "hinweise", "zum_entwurf", ki, "gliederung_wlo",
                                 "ende"], ergebnis.weg
@@ -152,7 +153,8 @@ def test_e7_verbessern_vertieft_die_vorlage():
     ergebnis = _lauf(_ordner_im_chat(), [{"bei": "ordner_weiter", "option": "verbessern"},
                                          *_FRAGEN, {"bei": "entwurf_ordner", "teile": _ENTWURF}])
     assert ergebnis.ok, ergebnis.abweichungen
-    assert ergebnis.weg[9:] == ["ordner_weiter", "angaben_da", "fragen_da", "wofuer", "stufe",
+    assert ergebnis.weg[9:] == ["ordner_weiter", "angaben_da", "fragen_da", "thema_frage",
+                                "wofuer", "stufe",
                                 "umfang", "hinweise",
                                 "zum_entwurf", "entwurf_ordner", "gliederung_wlo",
                                 "ende"], ergebnis.weg
@@ -161,7 +163,8 @@ def test_e7_verbessern_vertieft_die_vorlage():
 def test_e7_neu_ordnet_aus_den_materialien():
     ergebnis = _lauf(_ordner_im_chat(), [{"bei": "ordner_weiter", "option": "neu"}, *_FRAGEN,
                                          {"bei": "soll_wenig", "option": "ist"}])
-    assert ergebnis.weg[9:] == ["ordner_weiter", "angaben_da", "fragen_da", "wofuer", "stufe",
+    assert ergebnis.weg[9:] == ["ordner_weiter", "angaben_da", "fragen_da", "thema_frage",
+                                "wofuer", "stufe",
                                 "umfang",
                                 "hinweise", "zum_entwurf", "inhalte_menge", "soll_wenig",
                                 "entwurf_inhalte"], ergebnis.weg
@@ -171,7 +174,7 @@ def test_e7_neu_nur_mit_namen_nimmt_die_dateinamen():
     ergebnis = _lauf(_antwort("namen", _ORDNER, ordner=3),
                      [{"bei": "ordner_weiter", "option": "neu"}])
     assert ergebnis.weg[9:] == ["ordner_weiter", "angaben_da", "aus_dateien",
-                                "fragen_da", "wofuer"], ergebnis.weg
+                                "fragen_da", "thema_frage"], ergebnis.weg
 
 
 def test_nur_gliederung_oder_nur_material_ohne_zusatzfrage():
@@ -184,7 +187,7 @@ def test_nur_gliederung_oder_nur_material_ohne_zusatzfrage():
                          {"bei": "grundlage", "option": "dateien"},
                          {"bei": "dateien_laden", "antwort": antwort}]})
         weg = asyncio.run(simulation.testen(_ablauf(), test)).weg
-        assert weg[-3:] == ["nach_upload", "fragen_da", "wofuer"], weg
+        assert weg[-3:] == ["nach_upload", "fragen_da", "thema_frage"], weg
 
 
 # ── E9: „Gliederung und Material“ zählt als Material ────────────────────────────────────────────
@@ -198,7 +201,7 @@ def test_e9_beides_nur_mit_namen_wird_material():
                      {"bei": "grundlage", "option": "dateien"},
                      {"bei": "dateien_laden", "antwort": antwort}]})
     weg = asyncio.run(simulation.testen(_ablauf(), test)).weg
-    assert weg[-4:] == ["nach_upload", "aus_dateien", "fragen_da", "wofuer"], weg
+    assert weg[-4:] == ["nach_upload", "aus_dateien", "fragen_da", "thema_frage"], weg
 
 
 def test_e9_der_teil_struktur_zaehlt_material_mit_beides():
