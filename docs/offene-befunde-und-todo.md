@@ -628,6 +628,17 @@ Kurz erklärt — je Punkt, worum es geht und welche Antwort gebraucht wird — 
 
 ## 4 Beim nächsten Deploy
 
+- **Helm-Chart nach IT-Vorgaben (2026-12-03, [`plans/2026-12-03-helm-chart-nach-it-vorgaben.md`](plans/2026-12-03-helm-chart-nach-it-vorgaben.md)):**
+  Compose unverändert; JSON-Logs tragen neu `service: boerdi-chat`, OpenTelemetry heißt
+  `boerdi-chat` statt `boerdi-backend` (Filter in Jaeger anpassen). Offen mit IT und Betrieb:
+  - Chart im Cluster ausrollen (nur gerendert und gelintet, nie installiert).
+  - `deploy/gitlab-ci.yml` erst nach Klärung von Agent und Namespace für delete-pod (IT Nr. 7, 8) und
+    der Chart-Ablage (Nr. 10) als `.gitlab-ci.yml` auf GitLab übernehmen; dabei Manuels Datei ersetzen
+    und mit ihm abstimmen.
+  - Ein Name für alles: Proxy-Eintrag `badboerdichat` und GitLab-Image `wlo-chatbot-platform-v2` auf
+    `boerdi-chat` umstellen (b-api-Admin, Manuel), danach `image.name` im Chart.
+  - Ressourcen unter Last messen (Werte vorläufig), Egress-Regeln (IT Nr. 5), `promtool test rules` (Soll).
+
 - **Paket H (2026-11-21, „Gliederungsdatei in WLO behalten?“):** keine Migration, keine neue
   Variable. **Braucht MCP ≥ 1.6.0 auf der Anlage** (`wlo_delete_own_content`) — führt der
   bereitgestellte MCP das Werkzeug nicht, erscheint die Frage einfach nicht (der Chatbot fragt

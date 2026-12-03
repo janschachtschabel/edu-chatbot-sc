@@ -1,0 +1,15 @@
+apiVersion: v2
+# Dienst-ID (Leitfaden „Dienste übergeben“, IT-Vorgaben 02.12.2026). Plan:
+# docs/plans/2026-12-03-helm-chart-nach-it-vorgaben.md
+name: boerdi-chat
+description: BOERDi – Chatbot von WirLernenOnline (Backend mit Widget und Studio)
+type: application
+# version = appVersion = Release des Dienstes; ein Test hält beide gleich
+# (backend/tests/test_helm_values.py). Branch-Charts baut die CI als 0.0.0-<slug>.
+version: 0.8.3
+appVersion: "0.8.3"
+kubeVersion: ">= 1.25.0-0"
+dependencies:
+  - name: edu_sharing-community-common-lib
+    repository: https://artifacts.edu-sharing.com/repository/helm/
+    version: 1.x.x

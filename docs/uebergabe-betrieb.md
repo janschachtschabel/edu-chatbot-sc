@@ -10,7 +10,7 @@ Stand: Paket 18, 2026-10-28 (zuerst Paket 17, 2026-10-20); §5, §11 und §13 na
 - **Images:** Registry `ghcr.io/janschachtschabel/edu-chatbot-sc` (privat — Pull-Zugang für T6
   einrichten; die Sichtbarkeit des Pakets ist eine eigene Einstellung neben der des Repos).
 - **CI:**
-  - `ci.yml`: Lint, Tests, Lizenz-Gate, `pip-audit`, OpenAPI-Gate.
+  - `ci.yml`: Lint, Tests, Lizenz-Gate, `pip-audit`, OpenAPI-Gate, Chart-Prüfung (`helm`).
   - `image.yml`: Build, Smoke mit Postgres und Valkey (beide Ports, `/ready`), Veröffentlichung erst nach grünem `ci`.
 - **Image-Marken:**
 
@@ -24,6 +24,65 @@ Stand: Paket 18, 2026-10-28 (zuerst Paket 17, 2026-10-20); §5, §11 und §13 na
   - dreistufig (Node-Build, uv-Build, `python:3.12-slim`)
   - läuft nicht als root (uid 1000)
   - ohne Daten und Modelle (§12)
+- **GitLab** (`projects/wlo/wlo-chatbot-platform-v2`): Release-Spiegel; Manuels `.gitlab-ci.yml` auf `main`
+  baut `docker.edu-sharing.com/projects/wlo/wlo-chatbot-platform-v2:<Branch-Slug|Tag>`. Den Vorschlag nach
+  den IT-Vorgaben (Branch-Slug, Branch-Chart `0.0.0-<slug>`, Prüfung des Charts, delete-pod) enthält
+  `deploy/gitlab-ci.yml`; er ersetzt Manuels Datei, sobald Agent, Namespace und Chart-Ablage geklärt sind (§1a).
+
+## 1a Helm-Chart (`deploy/helm/boerdi-chat`)
+
+Seit Plan 2026-12-03 nach den Deployment-Vorgaben der IT (02.12.2026) und dem Muster-Chart; bis 0.8.3
+gab es nur Beispiel-Values (`deploy/helm/values.example.yaml`, entfallen).
+
+- **Dienst-ID** `boerdi-chat`: Chart, `nameOverride`, OpenTelemetry-`service.name`, Feld `service` der
+  JSON-Logs. Abweichend (nicht in diesem Repository): Proxy-Eintrag der b-api `badboerdichat`, Image
+  `wlo-chatbot-platform-v2`.
+- **Common Lib** `edu_sharing-community-common-lib` 1.x (gerade 1.3.1): Namen, Labels, Image-Präfix,
+  NetworkPolicy. Vor `lint`/`template`/`package`: `helm dependency update deploy/helm/boerdi-chat`
+  (`charts/` ist nicht versioniert, `Chart.lock` schon).
+- **Ohne eigene Values ausrollbar:** `helm install boerdi-chat deploy/helm/boerdi-chat` rendert
+  ConfigMap, Deployment und Service. Der Pod startet erst, wenn `config.existingSecret` ein Secret
+  mit `DATABASE_URL` nennt (Schlüssel: `config.secretKeys`); ohne Datenbank bricht der Start ab
+  (CrashLoopBackOff). Mit Secret läuft auch der Migrations-Job.
+- **Image:** `global.image.registry`/`repository` wie die IT (`docker.edu-sharing.com`, `community`), lokal
+  `image.repository: projects/wlo`, `image.name: wlo-chatbot-platform-v2`; `image.tag: ""` = `appVersion`;
+  `global.image.pullPolicy: Always`. Für GHCR: `image.registry=ghcr.io`, `image.repository=janschachtschabel`,
+  `image.name=edu-chatbot-sc` (privat: `global.image.pullSecrets`).
+- **Version:** `version` = `appVersion` = Release (ein Test hält beide gleich); Branch-Charts baut die CI
+  als `0.0.0-<slug>` mit `appVersion` = Slug.
+- **Ports:** Service `ClusterIP`, `http-api` 8100 (fest im Image) und `http-management` 8101
+  (`INTERNAL_PORT` setzt das Chart). Proben am Port `management`: Startup und Liveness `/health`,
+  Readiness `/ready` (prüft nur die eigene Datenbank, Frist 2 s).
+- **Konfiguration:** `config.env` (Name → Wert, leer = Vorgabe im Code) als ConfigMap; neue Werte starten
+  die Pods über `checksum/configmap-env` neu. Secrets nur per Name (`config.existingSecret`).
+- **Migrationen:** Helm-Hook-Job `pre-install,pre-upgrade` (`alembic upgrade head && boerdi import-config
+  --werksabgleich`) mit dem Secret und `LLM_PROVIDER`, `LLM_EMBED_MODEL`, `EMBED_DIM` aus `config.env`
+  (Migration 0001 legt `vector(dim)` danach an); einer je Release.
+- **Werte in `config.env` in Anführungszeichen** schreiben; unquotierte ganze Zahlen rendert das Chart
+  zwar ohne Exponent, Text bleibt aber eindeutiger.
+- **Abschaltbar, ab Werk aus:**
+
+| Schalter | Wirkung |
+|---|---|
+| `ingress.enabled` + `ingress.hosts` | Ingress nur auf den API-Port, Annotationen für SSE und Uploads vorbelegt (§4); ohne Hosts eine Regel ohne Host; mit Istio ohne Wirkung |
+| `global.cluster.networkPolicy.enabled` (oder `networkPolicy.enabled`) | NetworkPolicy aus der Lib: API von `networkPolicy.clients` (`[bildungs-api]`) und mit Ingress vom Ingress-Controller, `management` nur vom Monitoring |
+| `networkPolicy.fromIngressController` | Ingress-Controller ohne eigenen Ingress, etwa für `deploy/helm/boerdi-session-ingress` |
+| `global.metrics.servicemonitor.enabled` | ServiceMonitor auf `http-management` `/metrics` (nur mit `monitoring.coreos.com/v1`) |
+| `global.metrics.rules.enabled` | PrometheusRule, Regeln einzeln unter `config.metrics.rules.<regel>` (§6); nur zusammen mit `global.metrics.servicemonitor.enabled` (die Regeln filtern auf dessen Labels) |
+| `valkey.enabled` | mitgeliefertes Valkey (ohne Persistenz); setzt `RATE_LIMIT_STORAGE_URI`, Pflicht ab 2 Pods |
+| `rerankerModels.persistence.enabled` | Volume für das Reranker-Modell (§12) |
+| `global.cluster.pdb.enabled` | PodDisruptionBudget (nur mit `replicaCount` > 1) |
+
+- **Nicht mitgeliefert:** Postgres (geteilte Instanz über `DATABASE_URL`; für einen Host `deploy/compose.prod.yml`).
+- **Testen ohne Ingress:** `kubectl -n <namespace> port-forward svc/boerdi-chat 8100:8100`.
+- **Prüfen** (CI-Job `helm` in `ci.yml`, Wächter `backend/tests/test_helm_values.py`): `helm lint --strict`,
+  `helm template` ohne Values und mit allen Schaltern (`--api-versions monitoring.coreos.com/v1`).
+- **Autodeploy (GitLab, nur Staging):** Push auf `main` → Image `:main` → delete-pod mit
+  `^boerdi-chat-[0-9a-f]+-[0-9a-z]+$` (trifft weder Valkey noch den Job) → Pods ziehen wegen `Always`
+  neu. Voraussetzung: das Staging-Release läuft mit `image.tag=main` (oder dem Branch-Chart
+  `0.0.0-main`). **delete-pod führt keine Migration aus:** Erstinstallation, Chart-Änderungen, neue
+  Alembic-Migrationen und neue Werksfassungen im Seed brauchen `helm upgrade` (der Hook-Job läuft nur
+  dort). Produktion nur mit Release-Tag.
 
 ## 2 OpenAPI
 
@@ -227,15 +286,16 @@ Einzelheiten zu Betriebsarten, Rückfall-Regeln, Admin-Liste und Fehlerzuordnung
 | `boerdi_llm_platz_frist_total` | – Chat-Aufrufe ohne LLM-Platz binnen `LLM_SLOT_WAIT_S` („ausgelastet“), Paket 18F |
 | `boerdi_build_info` | version |
 
-- **Alarmregeln:** als `PrometheusRule`-Beispiel in `deploy/helm/values.example.yaml`:
+- **Alarmregeln:** im Chart (`global.metrics.rules.enabled`, je Regel `config.metrics.rules.<regel>` mit
+  `enabled`, `for`, `labels`, auf den eigenen Namespace begrenzt), dazu `serviceDown` aus dem Muster der IT:
   - 5xx-Quote
   - LLM-Fehlerquote
   - p95 der Züge
   - MCP-Transportfehler
   - Moderationsausfall (mehr als die Hälfte scheitert, Paket 18A)
-  - abgelehnter eigener LLM-Schlüssel (`BoerdiLlmSchluesselAbgelehnt`, sofort; ein
+  - abgelehnter eigener LLM-Schlüssel (`llmKeyRejected`, sofort; ein
     weitergereichter Schlüssel ist der des Aufrufers und alarmiert nicht, Paket 18F)
-  - ausgelastete Züge (`BoerdiLlmAusgelastet`, Paket 18F)
+  - ausgelastete Züge (`llmSaturated`, Paket 18F)
 - **Synthetischer Verkehr zählt mit:** Lasttest (im Prozess) und Evaluation (über die
   Loopback-Adresse) laufen durch dieselben Zähler wie echte Nutzer, ohne eigenes Label.
   Während eines Laufs können die Alarme feuern; beides startet nur die Redaktion im Studio.
@@ -243,7 +303,7 @@ Einzelheiten zu Betriebsarten, Rückfall-Regeln, Admin-Liste und Fehlerzuordnung
 ## 7 Logging und Tracing
 
 - **Ausgabe:** stdout, keine Dateien.
-- **Format:** `LOG_FORMAT=json` (eine Zeile je Eintrag: `time` UTC, `level`, `logger`, `message`, `trace_id`, ggf. `exc`; Ereigniszeilen wie `zugriff` und `mcp_aufruf` zusätzlich `event` und `fields`) oder `text`.
+- **Format:** `LOG_FORMAT=json` (eine Zeile je Eintrag: `time` UTC, `level`, `service` (Dienst-ID `boerdi-chat`), `logger`, `message`, `trace_id`, ggf. `exc`; Ereigniszeilen wie `zugriff` und `mcp_aufruf` zusätzlich `event` und `fields`) oder `text`.
 - **Level:** `LOG_LEVEL`.
 - **Trace-ID:**
   - **Quelle**, in dieser Reihenfolge: `x-client-trace-id`, sonst `X-B3-TraceId`/`b3`, sonst neu erzeugt. Eine ID, deren Anfang als Fehlernummer nichts taugt (nur Nullen, vorn kein Buchstabe und keine Ziffer), zählt als nicht mitgeschickt; eine auf 32 Zeichen aufgefüllte 64-Bit-B3-ID gilt in ihrer kurzen Form (16 Zeichen). Ein fester Vorsatz des Aufrufers (`dienst-<uuid>`) gäbe allen seinen Zügen dieselbe Nummer — solche IDs mit Team 6 abstimmen.
@@ -269,9 +329,9 @@ Einzelheiten zu Betriebsarten, Rückfall-Regeln, Admin-Liste und Fehlerzuordnung
 - **Valkey:**
   - nur für die Rate-Limit-Zähler über alle Pods
   - ohne Persistenz
-  - im Cluster **Pflicht** (`RATE_LIMIT_STORAGE_URI=valkey://…`)
-- **Abschaltbar im Chart:** Beide stehen in den Values (`postgresql.enabled`, `valkey.enabled`), eine bestehende Instanz kann genutzt werden.
-- **Migrationen:** als Job je Release, nicht je Pod (`migrateJob`).
+  - im Cluster **Pflicht ab zwei Pods** (`valkey.enabled` oder `config.env.RATE_LIMIT_STORAGE_URI`); mit einem Pod reicht `memory://`
+- **Im Chart:** Postgres wird nicht mitgeliefert (bestehende Instanz über `DATABASE_URL`); Valkey ist mitgeliefert und abschaltbar (`valkey.enabled`), eine bestehende Instanz geht über `RATE_LIMIT_STORAGE_URI`.
+- **Migrationen:** als Job je Release, nicht je Pod (`migrations.*`, §1a).
 - **Datenschutz-Schalter** (Studio, Bereich `01-base/privacy-config`): `messages`, `memory`,
   `quality` schalten das Speichern von Verlauf, Gedächtnis und Qualitätsprotokoll ab. Ist die
   Konfiguration nicht lesbar, wird nichts davon gespeichert (fail-closed, Paket 18E) — im Log
@@ -315,7 +375,7 @@ Einzelheiten zu Betriebsarten, Rückfall-Regeln, Admin-Liste und Fehlerzuordnung
 ## 10 Ressourcen
 
 **Vorläufig** (Messung unter Last ausstehend):
-- Werte in `deploy/helm/values.example.yaml`: Requests 500m CPU / 1 GiB, Limit 2 GiB.
+- Werte im Chart (`resources`): Requests 500m CPU / 1 GiB, Limit 2 GiB.
 - Der ganze Stack lief bisher auf 2 Kernen / 4 GB.
 - Der Reranker lädt etwa 135 MB ins RAM je Pod.
 - Speicher: Postgres wächst mit Verlauf (30 Tage; je Antwort seit Paket 18C/D die Zugakte im Diagnoseteil — Werkzeugaufrufe mit Argumenten, gedeckelt auf 1 000 Zeichen je Wert und 50 Aufrufe je Zug, nur im Studio sichtbar), Qualitätsprotokoll (180 Tage, Nutzertext nach 30 Tagen geleert) und Sicherheitsprotokoll (30 Tage, bis Paket 19: 90); die Tagessicherungen (`pg-backup`, `BACKUP_KEEP_DAYS`, Vorgabe 14) halten alles bis zu 14 Tage länger — im Cluster gilt das für jede eigene Sicherung entsprechend. **Sitzungen und Verbrauchszahlen (`usage_events`) werden nie automatisch gelöscht** — sie wachsen dauerhaft. Das Modell-Volume (1 GiB) braucht es nur mit eingeschaltetem Reranker.
@@ -323,7 +383,7 @@ Einzelheiten zu Betriebsarten, Rückfall-Regeln, Admin-Liste und Fehlerzuordnung
 ## 11 Konfiguration und Secrets
 
 - **Alle Einstellungen:** `deploy/.env.example` (je Variable Vorgabe und Bedeutung). Ein Test hält die Liste vollständig gegenüber dem Code.
-- **Helm-Mapping:** `deploy/helm/values.example.yaml` (`env`, `secretEnv`, `imageEnv`), ebenfalls von einem Test gegen den Code gehalten.
+- **Helm:** `deploy/helm/boerdi-chat/values.yaml` (`config.env`, `config.secretKeys`, `config.imageEnv`), ebenfalls von einem Test gegen den Code gehalten.
 - **Secrets** (in beiden Dateien als Geheimnis gekennzeichnet):
   - `STUDIO_API_KEY`, `STUDIO_PASSWORD`
   - `B_API_KEY`, `OPENAI_API_KEY`
@@ -355,8 +415,8 @@ Einzelheiten zu Betriebsarten, Rückfall-Regeln, Admin-Liste und Fehlerzuordnung
       `rewrite-target`) an das Backend leitet: im Cluster an dessen Service, sonst per `ExternalName` an
       einen Compose-Rechner (mit Zertifikatsprüfung; Vorbedingung `proxy-ssl-location-only`). Vorbild:
       das Chart des md-editors (`ingress.basePath`). Am Ingress von edu-sharing ändert sich nichts.
-      `sessionIngress` in `deploy/helm/values.example.yaml` gilt nur für ein Gesamt-Chart von Team 6,
-      das dieses Chart nicht einbindet — **nie beides zugleich** (derselbe Host und Pfad doppelt).
+      Im Cluster: `backend.service.name: boerdi-chat` und im Haupt-Chart
+      `networkPolicy.fromIngressController: true`, wenn die NetworkPolicy an ist.
     - Am MCP-Server `WLO_SESSION_EXCHANGE=1` und, wenn die Adresse im Browser von `WLO_REPOSITORY_URL`
       abweicht, `WLO_SESSION_ALLOWED_ORIGINS`. Der MCP muss dafür nicht in den Cluster; das Backend ruft ihn
       server-zu-server. Ab MCP 1.4.0 zahlen die Tausche aus dem Budget unseres Schlüssels, wenn der MCP ihn in

@@ -47,11 +47,11 @@ def test_health_trace_reaches_jaeger(monkeypatch) -> None:
     while time.monotonic() < deadline:
         r = httpx.get(
             f"{_JAEGER_UI}/api/traces",
-            params={"service": "boerdi-backend", "limit": 20},
+            params={"service": "boerdi-chat", "limit": 20},
             timeout=5,
         )
         if r.status_code == 200 and r.json().get("data"):
             trace_count = len(r.json()["data"])
             break
         time.sleep(0.5)
-    assert trace_count > 0, "no boerdi-backend trace arrived in Jaeger within 10s"
+    assert trace_count > 0, "no boerdi-chat trace arrived in Jaeger within 10s"

@@ -154,6 +154,7 @@ def test_json_zeile_mit_trace_id_und_utc_zeit() -> None:
     finally:
         trace_id.zuruecksetzen(token)
     assert zeile["level"] == "WARNING"
+    assert zeile["service"] == "boerdi-chat"  # Dienst-ID (Plan 2026-12-03)
     assert zeile["logger"] == "boerdi.test"
     assert zeile["message"] == "hallo"
     assert zeile["trace_id"] == "t-log"

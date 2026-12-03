@@ -1,0 +1,98 @@
+{{- if .Capabilities.APIVersions.Has "monitoring.coreos.com/v1" }}
+{{- if .Values.global.metrics.rules.enabled }}
+{{- $name := include "edusharing_common_lib.names.name" . }}
+{{- $sel := printf "namespace=\"%s\",service=\"%s\"" .Release.Namespace $name }}
+{{- $r := .Values.config.metrics.rules }}
+{{- /* Every rule filters on namespace and service, labels of the targets of the own
+       ServiceMonitor: without it no rule would ever match (review 2, finding 1). */}}
+{{- $mitMonitor := .Values.global.metrics.servicemonitor.enabled }}
+{{- $an := list }}
+{{- range $regel, $w := $r }}{{ if $w.enabled }}{{ $an = append $an $regel }}{{ end }}{{ end }}
+{{- if and $an $mitMonitor }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $name }}
+  labels: {{ include "edusharing_common_lib.labels.app" . | nindent 4 }}
+spec:
+  groups:
+    - name: {{ $name }}
+      rules:
+        {{- with $r.serviceDown }}{{ if .enabled }}
+        - alert: serviceDown
+          annotations:
+            summary: {{ $name }} has no reachable target.
+          expr: >-
+            absent(up{ {{- $sel -}} } == 1)
+          for: {{ .for }}
+          labels: {{ toYaml .labels | nindent 12 }}
+        {{- end }}{{ end }}
+        {{- with $r.http5xxRate }}{{ if .enabled }}
+        - alert: http5xxRate
+          annotations:
+            summary: {{ $name }} answers more than 5 % of the requests with 5xx.
+          expr: >-
+            sum(rate(boerdi_http_requests_total{ {{- $sel -}} ,status=~"5.."}[10m]))
+            / sum(rate(boerdi_http_requests_total{ {{- $sel -}} }[10m])) > 0.05
+          for: {{ .for }}
+          labels: {{ toYaml .labels | nindent 12 }}
+        {{- end }}{{ end }}
+        {{- with $r.llmErrors }}{{ if .enabled }}
+        - alert: llmErrors
+          annotations:
+            summary: More than 10 % of the LLM calls of {{ $name }} fail.
+          expr: >-
+            sum(rate(boerdi_llm_calls_total{ {{- $sel -}} ,outcome="fehler"}[10m]))
+            / sum(rate(boerdi_llm_calls_total{ {{- $sel -}} }[10m])) > 0.10
+          for: {{ .for }}
+          labels: {{ toYaml .labels | nindent 12 }}
+        {{- end }}{{ end }}
+        {{- with $r.slowTurns }}{{ if .enabled }}
+        - alert: slowTurns
+          annotations:
+            summary: The p95 of chat and agent turns of {{ $name }} is above 60 s.
+          expr: >-
+            histogram_quantile(0.95, sum by (le) (rate(boerdi_http_request_duration_seconds_bucket{ {{- $sel -}} ,route=~"/api/(chat|agent)(/stream)?"}[15m]))) > 60
+          for: {{ .for }}
+          labels: {{ toYaml .labels | nindent 12 }}
+        {{- end }}{{ end }}
+        {{- with $r.mcpTransport }}{{ if .enabled }}
+        - alert: mcpTransport
+          annotations:
+            summary: {{ $name }} cannot reach the MCP server or runs into timeouts.
+          expr: >-
+            sum(rate(boerdi_mcp_calls_total{ {{- $sel -}} ,outcome=~"transport|timeout"}[10m])) > 0.2
+          for: {{ .for }}
+          labels: {{ toYaml .labels | nindent 12 }}
+        {{- end }}{{ end }}
+        {{- with $r.moderationFailing }}{{ if .enabled }}
+        - alert: moderationFailing
+          annotations:
+            summary: More than half of the moderation calls of {{ $name }} fail.
+          expr: >-
+            sum(rate(boerdi_safety_stage_total{ {{- $sel -}} ,stage="openai_moderation",outcome="fehler"}[15m]))
+            / sum(rate(boerdi_safety_stage_total{ {{- $sel -}} ,stage="openai_moderation"}[15m])) > 0.5
+          for: {{ .for }}
+          labels: {{ toYaml .labels | nindent 12 }}
+        {{- end }}{{ end }}
+        {{- with $r.llmKeyRejected }}{{ if .enabled }}
+        - alert: llmKeyRejected
+          annotations:
+            summary: The LLM provider rejects the own key of {{ $name }}; every turn fails.
+          expr: >-
+            sum(increase(boerdi_llm_schluessel_abgelehnt_total{ {{- $sel -}} ,quelle!="weitergereicht"}[5m])) > 0
+          for: {{ .for }}
+          labels: {{ toYaml .labels | nindent 12 }}
+        {{- end }}{{ end }}
+        {{- with $r.llmSaturated }}{{ if .enabled }}
+        - alert: llmSaturated
+          annotations:
+            summary: Turns of {{ $name }} get no LLM slot in time.
+          expr: >-
+            sum(rate(boerdi_llm_platz_frist_total{ {{- $sel -}} }[10m])) > 0.05
+          for: {{ .for }}
+          labels: {{ toYaml .labels | nindent 12 }}
+        {{- end }}{{ end }}
+{{- end }}
+{{- end }}
+{{- end }}

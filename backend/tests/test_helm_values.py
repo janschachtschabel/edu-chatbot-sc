@@ -1,20 +1,23 @@
-"""Paket 17 (D7): ``deploy/helm/values.example.yaml`` — das Mapping für Team 6 (Helm).
+"""Das Chart ``deploy/helm/boerdi-chat`` (Plan 2026-12-03, IT-Vorgaben 02.12.2026).
 
-Leitfaden „Übergabe an Team 6“: T4 liefert eine Beispiel-Values-Struktur, die auf die
-Env-Variablen abgebildet wird; Secrets getrennt; optionale Bestandteile (Datenbank, Valkey)
-abschaltbar; Ressourcen, Skalierung und Proben, die Compose nicht enthält. T6 baut das Chart
-(Nutzer-Entscheid 2026-10-20). Der Wächter hält die Datei mit ``Settings`` und Compose gleich.
+Bis 0.8.3 stand hier nur ``deploy/helm/values.example.yaml`` als Mapping für Team 6 (Paket 17,
+D7). Seit Plan 2026-12-03 liefert T4 das Chart selbst, nach dem Muster-Chart der IT: Common Lib,
+Values erst global dann lokal, ohne eigene Values ausrollbar, ``ClusterIP``, Ingress aus,
+NetworkPolicy aus der Lib, Metriken und Regeln unter ``global.metrics``/``config.metrics.rules``.
+Der Wächter hält ``config.env`` mit ``Settings`` und Compose gleich; wo ``helm`` installiert ist,
+wird echt gerendert (sonst übersprungen, die Text- und YAML-Prüfungen gelten trotzdem).
 """
 
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 import yaml
 
 _REPO = Path(__file__).resolve().parents[2]
-_VALUES = _REPO / "deploy" / "helm" / "values.example.yaml"
+_HAUPT = _REPO / "deploy" / "helm" / "boerdi-chat"
 _COMPOSE = _REPO / "deploy" / "compose.prod.yml"
 
 
@@ -27,74 +30,136 @@ def _env_modul():
 
 
 def _values() -> dict:
-    return yaml.safe_load(_VALUES.read_text(encoding="utf-8"))
+    return yaml.safe_load((_HAUPT / "values.yaml").read_text(encoding="utf-8"))
+
+
+def _haupt_datei(name: str) -> str:
+    return (_HAUPT / name).read_text(encoding="utf-8")
 
 
 def test_jede_einstellung_ist_abgebildet() -> None:
-    v = _values()
-    abgebildet = set(v["env"]) | set(v["secretEnv"]["keys"]) | set(v["imageEnv"])
+    c = _values()["config"]
+    abgebildet = set(c["env"]) | set(c["secretKeys"]) | set(c["imageEnv"])
     fehlt = sorted(set(_env_modul()._einstellungen()) - abgebildet)
-    assert not fehlt, f"in values.example.yaml ergänzen: {fehlt}"
+    assert not fehlt, f"in deploy/helm/boerdi-chat/values.yaml (config.env) ergänzen: {fehlt}"
 
 
 def test_geheimnisse_nur_als_secret() -> None:
-    v = _values()
+    c = _values()["config"]
     geheim = {n for n, g in _env_modul()._einstellungen().items() if g}
-    assert geheim <= set(v["secretEnv"]["keys"])
-    assert not geheim & set(v["env"]), "Geheimnis im Klartext-Block"
+    assert geheim <= set(c["secretKeys"])
+    assert not geheim & set(c["env"]), "Geheimnis im Klartext-Block"
+    # IT Nr. 13: Secrets nur per Name — das Chart legt kein Secret an
+    assert c["existingSecret"] == ""
+    assert not list((_HAUPT / "templates").glob("secret*"))
 
 
-def test_proben_am_internen_port_und_ingress_nur_oeffentlich() -> None:
+def test_version_gleich_app_version() -> None:
+    """Leitfaden Kap. 4: version = appVersion = Version des Dienstes."""
+    chart = yaml.safe_load(_haupt_datei("Chart.yaml"))
+    assert chart["name"] == "boerdi-chat" == _values()["nameOverride"]
+    assert chart["version"] == chart["appVersion"]
+    assert re.fullmatch(r"\d+\.\d+\.\d+", chart["version"])  # SemVer für Produktion
+    lib = chart["dependencies"][0]
+    assert lib["name"] == "edu_sharing-community-common-lib" and lib["version"] == "1.x.x"
+    assert lib["repository"] == "https://artifacts.edu-sharing.com/repository/helm/"
+
+
+def test_values_wie_die_it_vorgaben() -> None:
     v = _values()
-    assert v["ports"] == {"public": 8100, "internal": 8101}
-    assert v["probes"]["liveness"]["path"] == "/health"
-    assert v["probes"]["readiness"]["path"] == "/ready"
-    assert {v["probes"][p]["port"] for p in ("liveness", "readiness", "startup")} == {"internal"}
-    assert v["ingress"]["port"] == "public"
-    assert "/metrics" not in str(v["ingress"])
+    g = v["global"]
+    assert g["image"]["pullPolicy"] == "Always"
+    # Rückfall auf appVersion: das Branch-Chart zieht das Branch-Image
+    assert v["image"]["tag"] == ""
+    assert v["ingress"]["enabled"] is False and v["ingress"]["hosts"] == []
+    assert v["networkPolicy"]["enabled"] is None
+    assert v["networkPolicy"]["clients"] == ["bildungs-api"]
+    assert g["cluster"]["networkPolicy"]["enabled"] is False
+    assert g["metrics"]["rules"]["enabled"] is False
+    assert g["metrics"]["servicemonitor"]["enabled"] is False
+    assert v["valkey"]["enabled"] is False
+    assert v["rerankerModels"]["persistence"]["enabled"] is False
+    assert v["securityContext"]["capabilities"]["drop"] == ["ALL"]
+    assert v["securityContext"]["allowPrivilegeEscalation"] is False
+    assert v["securityContext"]["runAsUser"] == 1000 and v["podSecurityContext"]["fsGroup"] == 1000
+    for regel in v["config"]["metrics"]["rules"].values():
+        assert set(regel) == {"enabled", "for", "labels"}
+
+
+def test_jeder_wert_ist_beschrieben() -> None:
+    """IT Kap. 3: jeder Wert mit ``## @param <pfad>``."""
+    text = _haupt_datei("values.yaml")
+    beschrieben = set(re.findall(r"## @param (\S+)", text))
+
+    def blaetter(knoten, pfad=""):
+        if isinstance(knoten, dict) and knoten and pfad != "config.env" \
+                and not pfad.endswith(("annotations", "labels", "resources", "spec")) \
+                and not pfad.endswith("Probe") and pfad not in ("podSecurityContext",
+                                                               "securityContext", "nodeAffinity"):
+            for k, w in knoten.items():
+                yield from blaetter(w, f"{pfad}.{k}" if pfad else k)
+        else:
+            yield pfad
+
+    fehlt = sorted(p for p in blaetter(_values()) if p not in beschrieben)
+    assert not fehlt, fehlt
+
+
+def test_service_clusterip_und_proben_am_internen_port() -> None:
+    v = _values()
+    assert v["service"]["port"] == {"api": {"internal": 8100, "external": 8100}, "management": 8101}
+    assert "type: ClusterIP" in _haupt_datei("templates/service.yaml")
+    dep = _haupt_datei("templates/deployment.yaml")
+    for probe, pfad in (("startupProbe", "/health"), ("livenessProbe", "/health"),
+                        ("readinessProbe", "/ready")):
+        assert f"{probe}:\n            httpGet: {{path: {pfad}, port: management}}" in dep, probe
+    # Ingress nur auf den API-Port; Metriken und Health bleiben intern
+    ingress = _haupt_datei("templates/ingress.yaml")
+    assert "service.port.api.external" in ingress and "management" not in ingress
+
+
+def test_der_oeffentliche_port_ist_der_des_images() -> None:
+    """Der Container-Port ist im Code fest (``serve.OEFFENTLICHER_PORT``)."""
+    from boerdi import serve
+
+    assert _values()["service"]["port"]["api"]["internal"] == serve.OEFFENTLICHER_PORT
 
 
 def test_die_gnadenfrist_deckt_das_herunterfahren() -> None:
     """Uvicorn 30 s + Nachlauf der Züge + Abbruch + Aufräumen (wie ``stop_grace_period``)."""
     from boerdi.api.sse import NACHLAUF_FRIST_S
     from boerdi.obs.tasks import ABBRUCH_FRIST_S
+    from boerdi.services.laeufe_beenden import _FRIST_S as abschluss_s
 
     v = _values()
     # Kubernetes zieht preStop von der Gnadenfrist ab (Review Phase D, K3).
-    pre_stop = v["lifecycle"]["preStopSleepSeconds"]
+    pre_stop = v["preStopSleepSeconds"]
     assert pre_stop >= 5
-    from boerdi.services.laeufe_beenden import _FRIST_S as abschluss_s
-
-    assert (v["terminationGracePeriodSeconds"]
+    assert (v["terminationGracePeriod"]
             >= abschluss_s + 30 + NACHLAUF_FRIST_S + 2 * ABBRUCH_FRIST_S + 2 + pre_stop)
 
 
 def test_proben_haben_eine_frist_ueber_der_datenbank_probe() -> None:
     v = _values()
-    assert all(v["probes"][p]["timeoutSeconds"] >= 3 for p in ("liveness", "readiness", "startup"))
+    proben = ("livenessProbe", "readinessProbe", "startupProbe")
+    assert all(v[p]["timeoutSeconds"] >= 3 for p in proben)
 
 
 def test_forwarded_for_nur_mit_bedingung() -> None:
     """Review Phase D (K1): ohne überschreibenden Ingress fälschte jeder Client seine IP."""
-    assert _values()["env"]["TRUST_FORWARDED_FOR"] == "false"
-
-
-def test_cluster_pflichten() -> None:
-    v = _values()
-    assert v["env"]["RATE_LIMIT_STORAGE_URI"].startswith("valkey://")
-    assert v["env"]["LOG_FORMAT"] == "json"
-    assert v["postgresql"]["enabled"] is False and v["postgresql"]["external"]["host"]
-    assert "enabled" in v["valkey"]
+    assert _values()["config"]["env"]["TRUST_FORWARDED_FOR"] == "false"
 
 
 def test_migration_wie_in_compose() -> None:
     compose = yaml.safe_load(_COMPOSE.read_text(encoding="utf-8"))
-    assert _values()["migrateJob"]["command"] == compose["services"]["migrate"]["command"]
+    assert _values()["migrations"]["command"] == compose["services"]["migrate"]["command"]
 
 
-def test_image_mit_versions_tag() -> None:
-    tag = _values()["image"]["tag"]
-    assert tag != "latest" and tag.count(".") == 2  # SemVer für Produktion
+def test_ohne_values_kein_pflichtwert() -> None:
+    """IT Kap. 3: ``helm install`` ohne ``-f``/``--set`` — kein required/fail im Chart."""
+    for datei in (_HAUPT / "templates").iterdir():
+        text = datei.read_text(encoding="utf-8")
+        assert "required " not in text and "fail " not in text, datei.name
 
 
 # ── Plan 2026-11-19 (E9, Paket B2): das Chart für den Tauschpfad am Repository-Host ──────────────
@@ -130,7 +195,6 @@ def test_der_pfad_ist_der_des_backends() -> None:
     assert _chart_werte()["path"] == PFAD_AM_REPOSITORY
     staging = _chart_werte("values-staging.example.yaml")
     assert staging.get("path", PFAD_AM_REPOSITORY) == PFAD_AM_REPOSITORY
-    assert _values()["sessionIngress"]["path"] == PFAD_AM_REPOSITORY
     assert f'"{PFAD_AM_REPOSITORY}"' in _chart_datei("templates/_helpers.tpl")
 
 
@@ -382,3 +446,135 @@ def test_notes_nennen_traefik_nur_bei_ziel_b_und_die_richtige_ca() -> None:
     assert "<CA-Datei>" in notes and "verifySecret: dessen ca.crt" in notes
     assert "proxySslLocationOnlyGesetzt" in notes
 
+
+# ── Plan 2026-12-03: das Haupt-Chart echt rendern (IT Kap. 10) ──────────────────────────────────
+
+
+def _helm_haupt(*argumente: str):
+    import shutil
+    import subprocess
+
+    import pytest
+
+    helm = shutil.which("helm")
+    if not helm:
+        pytest.skip("helm nicht installiert — die Textprüfungen oben gelten trotzdem")
+    if not list((_HAUPT / "charts").glob("edu_sharing-community-common-lib-*.tgz")):
+        pytest.skip("Common Lib fehlt — vorher: helm dependency update deploy/helm/boerdi-chat")
+    return subprocess.run([helm, "template", "t", str(_HAUPT), "--namespace", "wlo", *argumente],
+                          capture_output=True, text=True, encoding="utf-8", timeout=60)
+
+
+def _alle(ergebnis) -> list[dict]:
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    return [o for o in yaml.safe_load_all(ergebnis.stdout) if o]
+
+
+_ALLE_SCHALTER = (
+    "--api-versions", "monitoring.coreos.com/v1",
+    "--set", "ingress.enabled=true", "--set", "ingress.hosts[0]=chat.example.org",
+    "--set", "global.cluster.networkPolicy.enabled=true",
+    "--set", "global.metrics.rules.enabled=true",
+    "--set", "global.metrics.servicemonitor.enabled=true",
+    "--set", "valkey.enabled=true", "--set", "global.cluster.pdb.enabled=true",
+    "--set", "replicaCount=2", "--set", "rerankerModels.persistence.enabled=true",
+    "--set", "config.existingSecret=boerdi-secrets",
+)
+
+
+def test_helm_ohne_values_nur_das_noetigste() -> None:
+    objekte = _alle(_helm_haupt())
+    assert sorted(o["kind"] for o in objekte) == ["ConfigMap", "Deployment", "Service"]
+    dep = next(o for o in objekte if o["kind"] == "Deployment")
+    behaelter = dep["spec"]["template"]["spec"]["containers"][0]
+    assert behaelter["image"] == "docker.edu-sharing.com/projects/wlo/wlo-chatbot-platform-v2:" \
+        + yaml.safe_load(_haupt_datei("Chart.yaml"))["appVersion"]
+    assert behaelter["imagePullPolicy"] == "Always"
+    # Selektoren nur aus labels.app — nie mit Version
+    assert dep["spec"]["selector"]["matchLabels"] == {"app": "boerdi-chat",
+                                                       "app.kubernetes.io/name": "boerdi-chat"}
+    cm = next(o for o in objekte if o["kind"] == "ConfigMap")["data"]
+    assert cm["INTERNAL_PORT"] == "8101" and "RATE_LIMIT_STORAGE_URI" not in cm
+    assert all(w != "" for w in cm.values())  # leer = Vorgabe im Code, nicht gerendert
+
+
+def test_helm_alle_schalter() -> None:
+    objekte = _alle(_helm_haupt(*_ALLE_SCHALTER))
+    arten = sorted(o["kind"] for o in objekte)
+    for art in ("Ingress", "NetworkPolicy", "ServiceMonitor", "PrometheusRule", "Job",
+                "PodDisruptionBudget", "PersistentVolumeClaim"):
+        assert art in arten, art
+    regeln = next(o for o in objekte if o["kind"] == "PrometheusRule")["spec"]["groups"][0]["rules"]
+    assert len(regeln) == len(_values()["config"]["metrics"]["rules"])
+    assert all('namespace="wlo"' in r["expr"] for r in regeln)  # auf den eigenen Namespace begrenzt
+    cm = next(o for o in objekte if o["kind"] == "ConfigMap")["data"]
+    assert cm["RATE_LIMIT_STORAGE_URI"] == "valkey://boerdi-chat-valkey:6379/0"
+    policen = {o["metadata"]["name"]: o["spec"] for o in objekte if o["kind"] == "NetworkPolicy"}
+    api, management = policen["boerdi-chat"]["ingress"]
+    assert api["ports"] == [{"protocol": "TCP", "port": "api"}]
+    b_api = {"podSelector": {"matchLabels": {"app.kubernetes.io/name": "bildungs-api"}}}
+    assert b_api in api["from"]
+    assert management["ports"] == [{"protocol": "TCP", "port": "management"}]
+    job = next(o for o in objekte if o["kind"] == "Job")
+    assert "app" not in job["spec"]["template"]["metadata"]["labels"]  # kein Service-Endpunkt
+
+
+def test_helm_monitoring_nur_wenn_der_cluster_es_kennt() -> None:
+    arten = [o["kind"] for o in _alle(_helm_haupt(*_ALLE_SCHALTER[2:]))]
+    assert "ServiceMonitor" not in arten and "PrometheusRule" not in arten
+
+
+def test_delete_pod_muster_trifft_nur_die_eigenen_pods() -> None:
+    """IT Kap. 7: ``^<nameOverride>-[0-9a-f]+-[0-9a-z]+$`` — nicht Valkey, nicht den Job."""
+    muster = re.compile(r"^boerdi-chat-[0-9a-f]+-[0-9a-z]+$")
+    assert muster.match("boerdi-chat-5d8f7c9b6-x2k4p")
+    for fremd in ("boerdi-chat-valkey-5d8f7c9b6-x2k4p", "boerdi-chat-migrate-x2k4p"):
+        assert not muster.match(fremd), fremd
+    assert "^boerdi-chat-[0-9a-f]+-[0-9a-z]+$" in (_REPO / "deploy" / "gitlab-ci.yml").read_text(
+        encoding="utf-8")
+
+
+def test_helm_migration_kennt_die_einbettung() -> None:
+    """Review 1 (1): Migration 0001 legt ``vector(dim)`` aus diesen Werten an — wie Compose."""
+    objekte = _alle(_helm_haupt("--set", "config.existingSecret=s",
+                                "--set", "config.env.EMBED_DIM=3072",
+                                "--set", "config.env.LLM_EMBED_MODEL=text-embedding-3-large"))
+    job = next(o for o in objekte if o["kind"] == "Job")
+    env = {e["name"]: e["value"] for e in job["spec"]["template"]["spec"]["containers"][0]["env"]}
+    assert env["EMBED_DIM"] == "3072" and env["LLM_EMBED_MODEL"] == "text-embedding-3-large"
+    assert env["LLM_PROVIDER"] == _values()["config"]["env"]["LLM_PROVIDER"]
+
+
+def test_helm_grosse_zahlen_ohne_exponent(tmp_path) -> None:
+    """Review 1 (5): unquotierte Zahl aus einer Values-Datei — ``2e+07`` lehnten die Settings ab."""
+    datei = tmp_path / "v.yaml"
+    datei.write_text("config:\n  env:\n    MCP_TOOL_CACHE_MAX_CHARS: 20000000\n"
+                     "    LLM_READ_TIMEOUT: 75.5\n", encoding="utf-8")
+    cm = next(o for o in _alle(_helm_haupt("-f", datei.as_posix()))
+              if o["kind"] == "ConfigMap")["data"]
+    assert cm["MCP_TOOL_CACHE_MAX_CHARS"] == "20000000" and cm["LLM_READ_TIMEOUT"] == "75.5"
+
+
+def test_helm_regeln_nur_mit_eigenem_service_monitor() -> None:
+    """Review 1 (4), Review 2 (1): alle Regeln filtern auf die Labels der Targets des eigenen
+    ServiceMonitors — ohne ihn feuerte ``serviceDown`` dauerhaft und die übrigen nie."""
+    ohne = _alle(_helm_haupt("--api-versions", "monitoring.coreos.com/v1",
+                             "--set", "global.metrics.rules.enabled=true"))
+    assert "PrometheusRule" not in {o["kind"] for o in ohne}
+
+
+def test_helm_modellpfad_folgt_dem_volume() -> None:
+    """Review 2 (2): mit Volume lädt das Backend genau dorthin."""
+    cm = next(o for o in _alle(_helm_haupt("--set", "rerankerModels.persistence.enabled=true",
+                                           "--set", "rerankerModels.mountPath=/daten/modelle"))
+              if o["kind"] == "ConfigMap")["data"]
+    assert cm["RERANK_MODEL_DIR"] == "/daten/modelle"
+    ohne = next(o for o in _alle(_helm_haupt()) if o["kind"] == "ConfigMap")["data"]
+    assert ohne["RERANK_MODEL_DIR"] == "/models"
+
+
+def test_helm_ingress_ohne_host_ist_gueltig() -> None:
+    """Review 1 (9): ``rules: null`` wiese der API-Server ab."""
+    ingress = next(o for o in _alle(_helm_haupt("--set", "ingress.enabled=true"))
+                   if o["kind"] == "Ingress")
+    assert ingress["spec"]["rules"] and "host" not in ingress["spec"]["rules"][0]

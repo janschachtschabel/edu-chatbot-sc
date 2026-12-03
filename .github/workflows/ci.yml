@@ -59,6 +59,17 @@ jobs:
         run: |
           uv run alembic upgrade head
           uv run boerdi import-config --from seeds
+      # Plan 2026-12-03: die Rendertests in test_helm_values.py brauchen die Common Lib
+      # (charts/ ist nicht versioniert); helm ist auf ubuntu-latest vorinstalliert.
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.20.0
+      # Fällt das Helm-Repository aus, überspringen die Rendertests; hartes Gate ist der Job `helm`.
+      - name: Common Lib für die Chart-Tests
+        continue-on-error: true
+        run: |
+          helm repo add edu-sharing https://artifacts.edu-sharing.com/repository/helm/
+          helm dependency build ../deploy/helm/boerdi-chat
       - name: Tests (pytest)
         run: uv run pytest -q
       - name: OpenAPI contract gate (spec P0-4)
@@ -254,3 +265,37 @@ jobs:
           node-version: 22
       - name: Prüfungen des Beispiel-Plugins
         run: npm run check
+
+  # Plan 2026-12-03 (IT-Vorgaben Kap. 10): das Chart deploy/helm/boerdi-chat — lint --strict,
+  # Rendern ohne eigene Values und mit allen Schaltern. Die Common Lib kommt öffentlich aus dem
+  # Helm-Repository von edu-sharing (ohne Anmeldung). Die Wächter in backend/tests/test_helm_values.py
+  # rendern dasselbe, überspringen ohne helm aber; dieser Job läuft immer.
+  helm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.20.0
+      - name: Chart prüfen
+        env:
+          CHART: deploy/helm/boerdi-chat
+        run: |
+          set -euo pipefail
+          helm repo add edu-sharing https://artifacts.edu-sharing.com/repository/helm/
+          helm dependency build "$CHART"    # hält sich an Chart.lock (update nur bewusst, lokal)
+          helm lint --strict "$CHART"
+          helm template t "$CHART" > /dev/null
+          helm template t "$CHART" --namespace wlo --api-versions monitoring.coreos.com/v1 \
+            --set ingress.enabled=true --set "ingress.hosts[0]=chat.example.org" \
+            --set global.cluster.networkPolicy.enabled=true \
+            --set global.metrics.rules.enabled=true --set global.metrics.servicemonitor.enabled=true \
+            --set valkey.enabled=true --set global.cluster.pdb.enabled=true --set replicaCount=2 \
+            --set rerankerModels.persistence.enabled=true --set config.existingSecret=boerdi-secrets \
+            > /tmp/alle.yaml
+          for art in Ingress NetworkPolicy ServiceMonitor PrometheusRule Job PodDisruptionBudget PersistentVolumeClaim; do
+            grep -q "^kind: $art$" /tmp/alle.yaml || { echo "::error::$art fehlt"; exit 1; }
+          done
+          helm lint --strict deploy/helm/boerdi-session-ingress \
+            --set host=repository.example.org --set backend.service.name=boerdi-chat

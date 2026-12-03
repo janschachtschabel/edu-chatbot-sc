@@ -1,0 +1,8 @@
+{{- /* API: the clients (b-api) and, with an ingress, the ingress controller (widget, studio,
+       exchange path of chart boerdi-session-ingress). management: only the monitoring. */}}
+{{- $api := list "clients" }}
+{{- if or .Values.ingress.enabled .Values.networkPolicy.fromIngressController }}{{ $api = append $api "ingress" }}{{ end }}
+{{- include "edusharing_common_lib.networkpolicy" (dict "context" . "rules" (list
+      (dict "ports" (list "api") "from" $api)
+      (dict "ports" (list "management") "from" (list "prometheus"))
+)) }}

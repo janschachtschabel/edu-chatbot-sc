@@ -2,8 +2,9 @@ apiVersion: v2
 
 # Plan 2026-11-19 (E9): der Tauschpfad der Anmeldung aus der WLO-Sitzung am Host des Repositorys —
 # ein Ingress, sonst nichts. Das Backend selbst läuft im Cluster (Ziel `backend.service`) oder auf
-# einem eigenen Rechner mit Docker Compose (Ziel `backend.externalName`). Das vollständige Chart des
-# Chatbots baut Team 6; dieses hier ist bewusst klein und unabhängig davon.
+# einem eigenen Rechner mit Docker Compose (Ziel `backend.externalName`). Das Chart des Chatbots
+# selbst ist deploy/helm/boerdi-chat (Service `boerdi-chat`); dieses hier bleibt klein und eigenständig,
+# weil es am Host des Repositorys liegt.
 name: boerdi-session-ingress
 description: Ingress für /edu-sharing/services/boerdi/auth/session am Repository-Host (boerdi-chat)
 type: application

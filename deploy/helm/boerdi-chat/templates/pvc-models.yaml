@@ -1,0 +1,18 @@
+{{- if and .Values.rerankerModels.persistence.enabled (not .Values.rerankerModels.persistence.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "boerdi_chat.models.claim" . }}
+  labels: {{ include "edusharing_common_lib.labels.app" . | nindent 4 }}
+  annotations:
+    # The model is downloaded once; keep it when the release is removed.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [{{ .Values.rerankerModels.persistence.accessMode }}]
+  resources:
+    requests:
+      storage: {{ .Values.rerankerModels.persistence.size }}
+  {{- with .Values.global.cluster.storage.data.spec }}
+  {{- toYaml . | nindent 2 }}
+  {{- end }}
+{{- end }}

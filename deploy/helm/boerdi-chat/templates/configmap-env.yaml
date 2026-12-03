@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "edusharing_common_lib.names.name" . }}-env
+  labels: {{ include "edusharing_common_lib.labels.app" . | nindent 4 }}
+data:
+  {{- /* Empty values are left out: then the default in the code applies. */}}
+  {{- range $name, $wert := .Values.config.env }}
+  {{- if and (ne $name "INTERNAL_PORT") (ne $name "RERANK_MODEL_DIR") (ne (toString $wert) "") }}
+  {{ $name }}: {{ include "boerdi_chat.envwert" $wert }}
+  {{- end }}
+  {{- end }}
+  INTERNAL_PORT: {{ .Values.service.port.management | quote }}
+  {{- if and .Values.valkey.enabled (not .Values.config.env.RATE_LIMIT_STORAGE_URI) }}
+  RATE_LIMIT_STORAGE_URI: {{ printf "valkey://%s:6379/0" (include "boerdi_chat.valkey.name" .) | quote }}
+  {{- end }}
+  {{- /* With a volume always its mount path, otherwise an explicit value or the mount path. */}}
+  {{- if and (not .Values.rerankerModels.persistence.enabled) .Values.config.env.RERANK_MODEL_DIR }}
+  RERANK_MODEL_DIR: {{ .Values.config.env.RERANK_MODEL_DIR | quote }}
+  {{- else }}
+  RERANK_MODEL_DIR: {{ .Values.rerankerModels.mountPath | quote }}
+  {{- end }}

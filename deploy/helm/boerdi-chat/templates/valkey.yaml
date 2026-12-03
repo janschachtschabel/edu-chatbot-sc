@@ -1,0 +1,89 @@
+{{- if .Values.valkey.enabled }}
+{{- $name := include "boerdi_chat.valkey.name" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{ include "boerdi_chat.valkey.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{ include "boerdi_chat.valkey.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{ include "boerdi_chat.valkey.labels" . | nindent 8 }}
+      annotations:
+        sidecar.istio.io/inject: {{ .Values.global.cluster.istio.enabled | quote }}
+        {{- with merge (deepCopy .Values.podAnnotations) .Values.global.annotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: valkey
+          image: {{ .Values.valkey.image.registry }}/{{ .Values.valkey.image.repository }}:{{ .Values.valkey.image.tag }}
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          # Counters only: no persistence; maxmemory below the limit (Valkey does not read it).
+          args: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", {{ .Values.valkey.maxmemory | quote }}, "--maxmemory-policy", "volatile-lru"]
+          ports:
+            - name: valkey
+              containerPort: 6379
+          readinessProbe:
+            exec: {command: ["valkey-cli", "ping"]}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket: {port: valkey}
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources: {{ toYaml .Values.valkey.resources | nindent 12 }}
+          securityContext: {{ toYaml .Values.securityContext | nindent 12 }}
+      {{- with .Values.global.image.pullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with merge (deepCopy .Values.podSecurityContext) .Values.global.security }}
+      securityContext: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeAffinity }}
+      affinity:
+        nodeAffinity: {{ toYaml . | nindent 10 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{ include "boerdi_chat.valkey.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector: {{ include "boerdi_chat.valkey.labels" . | nindent 4 }}
+  ports:
+    - name: tcp-valkey
+      port: 6379
+      targetPort: valkey
+{{- if include "edusharing_common_lib.networkpolicy.enabled" . }}
+---
+# Only the chatbot reaches Valkey (the common lib helper covers the pods of the chart name only).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels: {{ include "boerdi_chat.valkey.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{ include "boerdi_chat.valkey.labels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ include "edusharing_common_lib.names.name" . }}
+      ports:
+        - protocol: TCP
+          port: valkey
+{{- end }}
+{{- end }}

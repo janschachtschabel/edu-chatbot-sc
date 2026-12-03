@@ -92,7 +92,9 @@ def test_ein_405_auf_bekanntem_pfad_zaehlt_als_sammel_route(monkeypatch) -> None
 
 
 def _values() -> dict:
-    return yaml.safe_load((_WURZEL / "deploy/helm/values.example.yaml").read_text(encoding="utf-8"))
+    # Seit Plan 2026-12-03 das Chart selbst (vorher deploy/helm/values.example.yaml).
+    datei = _WURZEL / "deploy/helm/boerdi-chat/values.yaml"
+    return yaml.safe_load(datei.read_text(encoding="utf-8"))
 
 
 def test_ingress_laesst_die_groessten_koerper_durch() -> None:
@@ -114,10 +116,10 @@ def test_die_gnadenfrist_rechnet_mit_der_echten_uvicorn_frist() -> None:
 
     v = _values()
     uvicorn_s = serve.baue_server(FastAPI(), FastAPI())[0].config.timeout_graceful_shutdown
-    pre_stop = v["lifecycle"]["preStopSleepSeconds"]
+    pre_stop = v["preStopSleepSeconds"]
     from boerdi.services.laeufe_beenden import _FRIST_S as abschluss_s
 
-    assert (v["terminationGracePeriodSeconds"]
+    assert (v["terminationGracePeriod"]
             >= abschluss_s + uvicorn_s + NACHLAUF_FRIST_S + 2 * ABBRUCH_FRIST_S + 2 + pre_stop + 5)
 
 

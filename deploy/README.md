@@ -60,6 +60,20 @@ Config-Invalidierung wäre eine, die stumm veraltete Config ausliefert. Praktisc
 heißt es, dass Postgres vor den Backends stehen muss (in compose: `depends_on`
 mit `condition: service_healthy`).
 
+## Kubernetes (Helm, Plan 2026-12-03)
+
+Chart `helm/boerdi-chat` nach den Deployment-Vorgaben der IT (Common Lib, ohne eigene Values
+ausrollbar, Ingress, NetworkPolicy und Monitoring ab Werk aus). Einzelheiten:
+[`docs/uebergabe-betrieb.md` §1a](../docs/uebergabe-betrieb.md).
+
+```bash
+helm dependency update helm/boerdi-chat
+# Secret mit DATABASE_URL, STUDIO_*, B_API_KEY … (Schlüssel: config.secretKeys)
+helm upgrade --install boerdi-chat helm/boerdi-chat -n <namespace> --set config.existingSecret=boerdi-secrets
+```
+
+Vorschlag für die GitLab-CI (Branch-Slug, Branch-Chart, delete-pod): `gitlab-ci.yml`.
+
 ## Prod-Stack (P10-2)
 
 ```bash

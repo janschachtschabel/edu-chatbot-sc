@@ -52,7 +52,7 @@ Pods schreiben keinen Herzschlag; ihre laufenden Läufe gelten bei neuen Pods na
 ## Was der Betrieb einstellen muss
 
 Werte, ohne die ein Cluster zwar startet, aber unter Last oder beim Rollout Züge verliert.
-Die Helm-Vorlage (`deploy/helm/values.example.yaml`) trägt sie bereits; hier steht, warum.
+Das Chart (`deploy/helm/boerdi-chat`) trägt sie bereits; hier steht, warum.
 
 * **DB-Verbindungen:** je Pod ein Pool von `DB_POOL_SIZE` + `DB_MAX_OVERFLOW` (Vorgabe 5 + 10),
   bis zu 4 der Sitzungssperre (eigener kleiner Pool, Paket 19), eine LISTEN-Verbindung und

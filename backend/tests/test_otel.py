@@ -42,7 +42,7 @@ def test_spans_emitted_when_configured() -> None:
     assert spans, "no spans captured"
     root = [s for s in spans if s.attributes.get("http.route") == "/health"]
     assert root, f"no /health span in {[dict(s.attributes) for s in spans]}"
-    assert root[0].resource.attributes["service.name"] == "boerdi-backend"
+    assert root[0].resource.attributes["service.name"] == "boerdi-chat"
 
 
 def test_verlaeufe_erzeugen_keine_spans(monkeypatch) -> None:
