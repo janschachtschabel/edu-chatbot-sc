@@ -16,6 +16,8 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
+from boerdi.obs import DIENST_ID
+
 _TEXT = "%(asctime)s %(levelname)s %(name)s [%(trace_id)s]: %(message)s"
 _DATUM = "%Y-%m-%d %H:%M:%S"
 
@@ -147,13 +149,15 @@ def traceback_ohne_fremdtexte(ei: Any) -> str:
 
 
 class JsonFormatter(logging.Formatter):
-    """Eine JSON-Zeile je Eintrag: Zeit (UTC, ISO 8601), Level, Logger, Nachricht, Trace-ID."""
+    """Eine JSON-Zeile je Eintrag: Zeit (UTC, ISO 8601), Level, Dienst-ID, Logger, Nachricht,
+    Trace-ID."""
 
     def format(self, record: logging.LogRecord) -> str:
         zeit = datetime.fromtimestamp(record.created, tz=UTC)
         eintrag = {
             "time": zeit.strftime("%Y-%m-%dT%H:%M:%S.") + f"{zeit.microsecond // 1000:03d}Z",
             "level": record.levelname,
+            "service": DIENST_ID,
             "logger": record.name,
             "message": geschwaerzt(nachricht_ohne_fremdtexte(record)),
             "trace_id": getattr(record, "trace_id", "-"),

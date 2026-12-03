@@ -33,11 +33,12 @@ from opentelemetry.sdk.trace import Event, ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor, SpanExporter, SpanExportResult
 from opentelemetry.trace import SpanKind, Status
 
+from boerdi.obs import DIENST_ID
 from boerdi.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
-_SERVICE_NAME = "boerdi-backend"
+_SERVICE_NAME = DIENST_ID
 #: Paket 18C/D: Spans tragen den rohen Pfad, hier mit der Sitzungs-ID, die wie ein Schlüssel
 #: zum öffentlichen Verlauf wirkt — diese Pfade werden nicht gemessen (``re.search`` je Muster,
 #: ``/api/sessions/`` deckt also auch ``/studio/api/sessions/``).
