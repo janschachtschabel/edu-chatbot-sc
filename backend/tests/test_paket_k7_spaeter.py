@@ -117,8 +117,8 @@ def test_die_frist_ist_die_fruehere_der_beiden_grenzen():
     erstellt = jetzt - timedelta(days=25)
     assert auftrag_spaeter.rueckkehr_frist(vorgang, erstellt) == erstellt + timedelta(days=30)
     assert auftrag_spaeter.rueckkehr_frist(vorgang, None) == vorgang
-    assert auftrag_spaeter.datum(datetime(2026, 12, 3, 9, tzinfo=UTC), "de") == "02.12.2026"
-    assert auftrag_spaeter.datum(datetime(2026, 12, 3, 9, tzinfo=UTC), "en") == "2 Dec 2026"
+    assert auftrag_spaeter.datum(datetime(2026, 12, 3, 9, tzinfo=UTC), "de", jetzt=jetzt) == "02.12.2026"
+    assert auftrag_spaeter.datum(datetime(2026, 12, 3, 9, tzinfo=UTC), "en", jetzt=jetzt) == "2 Dec 2026"
 
 
 def test_die_frist_des_jobs_kommt_aus_dem_auftrag(im_zug, monkeypatch):  # noqa: F811
