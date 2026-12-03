@@ -1,0 +1,133 @@
+# VORSCHLAG für die .gitlab-ci.yml auf scm.edu-sharing.com (projects/wlo/wlo-chatbot-platform-v2),
+# nach Anhang B der Deployment-Vorgaben der IT (02.12.2026). Plan: docs/plans/2026-12-03-helm-chart-nach-it-vorgaben.md
+#
+# Liegt bewusst NICHT als .gitlab-ci.yml in der Wurzel: Auf GitLab steht auf main Manuels Datei
+# (baut :<slug> und :<tag>), und jeder Release-Spiegel überschriebe sie. Sie ersetzt Manuels Datei
+# erst, wenn die IT die offenen Punkte geklärt hat — Agent und Namespace für delete-pod (Nr. 7, 8)
+# und die Ablage der Charts (Nr. 10). Bis dahin ändert sich auf GitLab nichts.
+#
+# Was anders ist als bei Manuel:
+# - Image-Pfad bleibt $DOCKER_REGISTRY/projects/wlo/wlo-chatbot-platform-v2 (= image.repository,
+#   image.name im Chart). Branch: Tag = Branch-Slug; Release: SemVer ohne „v“.
+# - Releases dieses Projekts heißen 0.8.3 (ohne „v“); beide Schreibweisen sind erlaubt.
+# - Das Chart deploy/helm/boerdi-chat wird geprüft und je Branch als 0.0.0-<slug> gepackt.
+# - Autodeploy per delete-pod auf Staging nach Push auf main (Branch-Tag + Always + delete-pod).
+# Die Tests des Dienstes (pytest, Angular, Audits) und das Smoke-Gate des Images laufen auf GitHub
+# (.github/workflows/ci.yml, image.yml); hier läuft nur die Prüfung des Charts.
+#
+# Vorausgesetzte CI/CD-Variablen (Gruppe edu-sharing/projects/wlo, wie bei Manuel):
+#   DIND_IMAGE, DIND_HOST, DIND_DRIVER, DIND_TLS_CERTDIR, DOCKER_REGISTRY, DOCKER_USERNAME, DOCKER_PASSWORD
+
+stages: [test, build, deploy]
+
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+
+variables:
+  SERVICE: boerdi-chat
+  IMAGE: $DOCKER_REGISTRY/projects/wlo/wlo-chatbot-platform-v2
+  CHART: deploy/helm/$SERVICE
+
+include:
+  - component: ${CI_SERVER_FQDN}/edu-sharing/ci-cd-components/kubernetes/delete-pod@main
+    inputs:
+      suffix: "-staging"                                      # Job: deploy-k8s-staging
+      cluster-agent: "edu-sharing/k8s-cicd/k8s-agents:edu-sharing" # Annahme der IT (wie b-api), Punkt 8
+      cluster-namespace: "b-api-staging"   # Annahme der IT: Namespace der b-api (Punkte 3, 8)
+      # nameOverride des Charts; ^ und $, sonst träfe es boerdi-chat-valkey-…
+      pod-name: "^boerdi-chat-[0-9a-f]+-[0-9a-z]+$"
+
+.docker:
+  stage: build
+  image: $DIND_IMAGE
+  interruptible: true
+  variables:
+    DOCKER_HOST: "$DIND_HOST"
+    DOCKER_DRIVER: "$DIND_DRIVER"
+    DOCKER_TLS_CERTDIR: "$DIND_TLS_CERTDIR"
+  services:
+    - name: "$DIND_IMAGE"
+      alias: docker
+      entrypoint: ["env", "-u", "DOCKER_HOST"]
+      command: ["dockerd-entrypoint.sh"]
+  before_script:
+    - echo "$DOCKER_PASSWORD" | docker login "$DOCKER_REGISTRY" -u "$DOCKER_USERNAME" --password-stdin
+
+.helm:
+  image:
+    name: alpine/helm:3.20.0
+    entrypoint: [""]
+  interruptible: true
+
+chart tests:
+  extends: .helm
+  stage: test
+  script:
+    - helm repo add edu-sharing https://artifacts.edu-sharing.com/repository/helm/
+    - helm dependency build "$CHART"    # Chart.lock; aktualisiert wird bewusst lokal (update)
+    - helm lint --strict "$CHART"
+    - helm template t "$CHART" > /dev/null    # ohne eigene Values
+    - >-
+      helm template t "$CHART" --api-versions monitoring.coreos.com/v1
+      --set ingress.enabled=true --set "ingress.hosts[0]=chat.example.org"
+      --set global.cluster.networkPolicy.enabled=true --set global.metrics.rules.enabled=true
+      --set global.metrics.servicemonitor.enabled=true --set valkey.enabled=true
+      --set config.existingSecret=boerdi-secrets > /dev/null
+
+image branch:
+  extends: .docker
+  needs: ["chart tests"]
+  script:
+    - >-
+      docker buildx build --push --tag "$IMAGE:$CI_COMMIT_REF_SLUG"
+      --build-arg "BOERDI_VERSION=$CI_COMMIT_REF_SLUG" --build-arg "GIT_SHA=$CI_COMMIT_SHA" .
+  rules:
+    - if: $CI_COMMIT_BRANCH
+
+image release:
+  extends: .docker
+  needs: ["chart tests"]
+  script:
+    - export VERSION="${CI_COMMIT_TAG#v}"
+    - >-
+      docker buildx build --push --tag "$IMAGE:$VERSION"
+      --build-arg "BOERDI_VERSION=$VERSION" --build-arg "GIT_SHA=$CI_COMMIT_SHA" .
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+$/
+
+.chart:
+  extends: .helm
+  stage: build
+  needs: ["chart tests"]
+  script:
+    - helm repo add edu-sharing https://artifacts.edu-sharing.com/repository/helm/
+    - helm dependency build "$CHART"    # Chart.lock; aktualisiert wird bewusst lokal (update)
+    - helm package "$CHART" --version "$CHART_VERSION" --app-version "$APP_VERSION" -d dist
+    # Upload in das Helm-Repository (Nexus): offener Punkt 10
+  artifacts:
+    paths: [dist/*.tgz]
+
+chart branch:
+  extends: .chart
+  before_script:
+    - export CHART_VERSION="0.0.0-$CI_COMMIT_REF_SLUG" APP_VERSION="$CI_COMMIT_REF_SLUG"
+  rules:
+    - if: $CI_COMMIT_BRANCH
+
+chart release:
+  extends: .chart
+  before_script:
+    - export CHART_VERSION="${CI_COMMIT_TAG#v}" APP_VERSION="${CI_COMMIT_TAG#v}"
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+$/
+
+# Job aus der Komponente: deploy-k8s + suffix. Erst nach dem neuen Image. Voraussetzung: das
+# Staging-Release läuft mit image.tag=main (oder dem Branch-Chart 0.0.0-main), sonst zieht der
+# Neustart wieder appVersion. delete-pod startet nur Pods neu — der Migrations-Hook läuft dabei
+# NICHT: Erstinstallation, Chart-Änderungen, neue Alembic-Migrationen und neue Werksfassungen im
+# Seed brauchen helm upgrade. Nur Staging — Produktion mit festen Versionen.
+deploy-k8s-staging:
+  needs: ["image branch"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
