@@ -31,7 +31,9 @@ tls: []    # [{secretName: …, hosts: [repository.example.org]}]
 
 # Wohin der Pfad geht — genau eins von beiden:
 backend:
-  # A) Das Backend läuft im selben Cluster: Name und öffentlicher Port seines Service (8100).
+  # A) Das Backend läuft im selben Cluster: Name und öffentlicher Port seines Service (8100) —
+  #    mit deploy/helm/boerdi-chat `boerdi-chat` (dort networkPolicy.fromIngressController: true,
+  #    wenn die NetworkPolicy an ist).
   service:
     name: ""
     port: 8100

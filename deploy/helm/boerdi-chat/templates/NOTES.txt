@@ -1,0 +1,21 @@
+{{ include "edusharing_common_lib.names.name" . }} {{ .Values.image.tag | default .Chart.AppVersion }} — Service {{ include "edusharing_common_lib.names.name" . }}:{{ .Values.service.port.api.external }} (API), :{{ .Values.service.port.management }} (health, metrics; cluster only).
+{{- if not .Values.config.existingSecret }}
+
+NOTE: config.existingSecret is empty. Without DATABASE_URL the app stops at start (no database,
+CrashLoopBackOff), and the migration job is not rendered. Create a secret (keys: config.secretKeys)
+and set config.existingSecret.
+{{- end }}
+{{- if and (gt (int .Values.replicaCount) 1) (not .Values.valkey.enabled) (not .Values.config.env.RATE_LIMIT_STORAGE_URI) }}
+
+NOTE: {{ .Values.replicaCount }} pods without a shared Valkey: every pod counts its own rate limits.
+Set valkey.enabled=true or config.env.RATE_LIMIT_STORAGE_URI (already set in the secret: ignore this).
+{{- end }}
+{{- if and .Values.ingress.enabled .Values.global.cluster.istio.enabled }}
+
+NOTE: ingress.enabled has no effect with Istio (global.cluster.istio.enabled); the chart renders no
+Gateway or VirtualService. Route the gateway to svc/{{ include "edusharing_common_lib.names.name" . }} yourself.
+{{- end }}
+
+Test without ingress:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "edusharing_common_lib.names.name" . }} 8100:{{ .Values.service.port.api.external }}
+  then http://localhost:8100/studio/ and http://localhost:8100/widget/boerdi-widget.js

@@ -51,3 +51,6 @@ backend/models/
 # Projekt, nicht in die git-Historie — dort läge es für immer, auch nach dem
 # nächsten Modellwechsel.
 reranker-model-*.tar.gz
+
+# Helm: Abhängigkeiten (Common Lib) holt `helm dependency update`; Chart.lock bleibt versioniert
+deploy/helm/*/charts/

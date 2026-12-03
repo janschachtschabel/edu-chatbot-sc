@@ -1,0 +1,399 @@
+# Values des Charts boerdi-chat — Aufbau nach den Deployment-Vorgaben der IT (02.12.2026):
+# erst global, dann lokal; ohne eigene Values ausrollbar; umgebungsabhängige Teile aus.
+# Betrieb und Schritte: docs/uebergabe-betrieb.md · Einstellungen einzeln: deploy/.env.example
+# Ein Wächter (backend/tests/test_helm_values.py) hält config.env vollständig gegenüber dem Code.
+
+global:
+  ## @param global.annotations Pod annotations for all charts
+  annotations: {}
+  cluster:
+    cert:
+      ## @param global.cluster.cert.annotations Certificate annotations (ingress)
+      annotations: {}
+    ingress:
+      ## @param global.cluster.ingress.ingressClassName Ingress class
+      ingressClassName: nginx
+    istio:
+      ## @param global.cluster.istio.enabled Istio service mesh
+      enabled: false
+    networkPolicy:
+      ## @param global.cluster.networkPolicy.enabled Render NetworkPolicies
+      enabled: false
+      ## @param global.cluster.networkPolicy.strict Empty clients list: nobody instead of the whole namespace
+      strict: false
+      ## @param global.cluster.networkPolicy.extraIngress Additional rules for all charts
+      extraIngress: []
+    pdb:
+      ## @param global.cluster.pdb.enabled PodDisruptionBudget (only with replicaCount > 1)
+      enabled: false
+    storage:
+      data:
+        ## @param global.cluster.storage.data.spec Extra PVC spec, e.g. storageClassName
+        spec: {}
+  image:
+    ## @param global.image.pullPolicy Image pull policy
+    pullPolicy: Always
+    ## @param global.image.pullSecrets Image pull secrets
+    pullSecrets: []
+    ## @param global.image.registry Image registry
+    registry: docker.edu-sharing.com
+    ## @param global.image.repository Path below the registry
+    repository: community
+  metrics:
+    rules:
+      ## @param global.metrics.rules.enabled Render PrometheusRule (only together with servicemonitor.enabled: the rules use its target labels)
+      enabled: false
+    scrape:
+      ## @param global.metrics.scrape.interval Scrape interval
+      interval: 60s
+      ## @param global.metrics.scrape.timeout Scrape timeout
+      timeout: 60s
+    servicemonitor:
+      ## @param global.metrics.servicemonitor.enabled Render ServiceMonitor
+      enabled: false
+  ## @param global.security Pod security context for all charts
+  security: {}
+
+## @param nameOverride Name of all objects (= service id)
+nameOverride: boerdi-chat
+
+image:
+  ## @param image.registry Overrides global.image.registry (empty: global value), e.g. ghcr.io
+  registry: ""
+  ## @param image.repository Overrides global.image.repository; the image of this service is built by GitLab (projects/wlo)
+  repository: projects/wlo
+  ## @param image.name Image name (GHCR: registry ghcr.io, repository janschachtschabel, name edu-chatbot-sc)
+  name: wlo-chatbot-platform-v2
+  ## @param image.tag Image tag (empty: chart appVersion); production only with a release tag
+  tag: ""
+
+## @param replicaCount Number of pods; more than one only with Valkey (valkey.enabled or RATE_LIMIT_STORAGE_URI)
+replicaCount: 1
+
+service:
+  port:
+    api:
+      ## @param service.port.api.internal Container port of the API (fixed in the image: 8100)
+      internal: 8100
+      ## @param service.port.api.external Service port of the API (widget, chat, agent, studio)
+      external: 8100
+    ## @param service.port.management Port for /health, /ready and /metrics (env INTERNAL_PORT), cluster only
+    management: 8101
+
+ingress:
+  ## @param ingress.enabled Render ingress (only the API port; health and metrics stay internal); not with Istio (no VirtualService)
+  enabled: false
+  ## @param ingress.annotations Ingress annotations; the defaults are needed for streaming and uploads (ingress-nginx)
+  annotations:
+    # SSE (/api/chat/stream, /api/agent/stream): no buffering, read timeout above the 10 s keepalive;
+    # answers take up to ~75 s (LLM_READ_TIMEOUT).
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    # Largest bodies: restore/factory upload 151 MiB, speech 11 MiB, chat 2 MiB (api/body_limit).
+    nginx.ingress.kubernetes.io/proxy-body-size: "160m"
+    # Access log: the path carries the session id. Either a log-format-upstream without
+    # $request/$request_uri/$uri/$args/$http_referer/$http_user_agent, or for this ingress:
+    # nginx.ingress.kubernetes.io/enable-access-log: "false"
+  ## @param ingress.hosts Host names, e.g. chat.example.org (empty: one rule without host)
+  hosts: []
+  ## @param ingress.tls TLS configuration, e.g. [{secretName: chat-tls, hosts: [chat.example.org]}]
+  tls: []
+  ## @param ingress.paths Public paths (/health of the API port answers only {"status":"ok"})
+  paths: [/]
+
+networkPolicy:
+  ## @param networkPolicy.enabled Overrides global.cluster.networkPolicy.enabled (null: global value)
+  enabled: null
+  ## @param networkPolicy.clients Apps (app.kubernetes.io/name) of the same namespace that may call the API
+  clients: [bildungs-api]
+  ## @param networkPolicy.fromIngressController Allow the ingress controller on the API port without own ingress (e.g. chart boerdi-session-ingress)
+  fromIngressController: false
+  ## @param networkPolicy.extraIngress Additional rules, e.g. for the b-api in another namespace
+  extraIngress: []
+  # - from:
+  #     - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: b-api}}
+  #       podSelector: {matchLabels: {app.kubernetes.io/name: bildungs-api}}
+  #   ports: [{protocol: TCP, port: api}]
+
+config:
+  ## @param config.existingSecret Secret with the secret environment variables (see secretKeys); also enables the migration job
+  existingSecret: ""
+  ## @param config.secretKeys Keys expected in config.existingSecret (documentation, not rendered)
+  secretKeys:
+    - B_API_KEY
+    - DATABASE_URL
+    - MCP_AUTH_TOKEN
+    - MCP_CLIENT_KEY      # own budget at the MCP server (plan 2026-11-07, S1)
+    - OPENAI_API_KEY
+    - POSTGRES_PASSWORD   # only for a bundled database (Compose)
+    - STUDIO_API_KEY      # at least 12 characters, otherwise administration is locked
+    - STUDIO_PASSWORD     # at least 12 characters, otherwise the studio is locked
+  ## @param config.imageEnv Set by the image (Dockerfile ENV); only set in config.env for a different layout (documentation)
+  imageEnv:
+    - BOERDI_VERSION
+    - GIT_SHA
+    - CONFIG_SEED_DIR
+    - WIDGET_DIST_DIR
+    - WIDGET_MODULE_DIR
+    - STUDIO_DIST_DIR
+    - EVAL_RUNNER_PATH
+  metrics:
+    rules:
+      serviceDown:
+        ## @param config.metrics.rules.serviceDown.enabled No reachable target
+        enabled: true
+        ## @param config.metrics.rules.serviceDown.for Duration until the alert fires
+        for: 5m
+        ## @param config.metrics.rules.serviceDown.labels Labels of the alert
+        labels: {severity: critical}
+      http5xxRate:
+        ## @param config.metrics.rules.http5xxRate.enabled More than 5 % answers with 5xx
+        enabled: true
+        ## @param config.metrics.rules.http5xxRate.for Duration until the alert fires
+        for: 10m
+        ## @param config.metrics.rules.http5xxRate.labels Labels of the alert
+        labels: {severity: warning}
+      llmErrors:
+        ## @param config.metrics.rules.llmErrors.enabled More than 10 % failed LLM calls (outcome "abbruch" does not count)
+        enabled: true
+        ## @param config.metrics.rules.llmErrors.for Duration until the alert fires
+        for: 10m
+        ## @param config.metrics.rules.llmErrors.labels Labels of the alert
+        labels: {severity: warning}
+      slowTurns:
+        ## @param config.metrics.rules.slowTurns.enabled p95 of chat/agent turns above 60 s (normal up to ~37 s)
+        enabled: true
+        ## @param config.metrics.rules.slowTurns.for Duration until the alert fires
+        for: 15m
+        ## @param config.metrics.rules.slowTurns.labels Labels of the alert
+        labels: {severity: warning}
+      mcpTransport:
+        ## @param config.metrics.rules.mcpTransport.enabled MCP server unreachable or timing out
+        enabled: true
+        ## @param config.metrics.rules.mcpTransport.for Duration until the alert fires
+        for: 10m
+        ## @param config.metrics.rules.mcpTransport.labels Labels of the alert
+        labels: {severity: warning}
+      moderationFailing:
+        ## @param config.metrics.rules.moderationFailing.enabled More than half of the moderation calls fail (with MODERATION_FAILURE_MODE=closed: rejected turns)
+        enabled: true
+        ## @param config.metrics.rules.moderationFailing.for Duration until the alert fires
+        for: 15m
+        ## @param config.metrics.rules.moderationFailing.labels Labels of the alert
+        labels: {severity: warning}
+      llmKeyRejected:
+        ## @param config.metrics.rules.llmKeyRejected.enabled The provider rejects the own key (B_API_KEY or OPENAI_API_KEY)
+        enabled: true
+        ## @param config.metrics.rules.llmKeyRejected.for Duration until the alert fires
+        for: 0m
+        ## @param config.metrics.rules.llmKeyRejected.labels Labels of the alert
+        labels: {severity: critical}
+      llmSaturated:
+        ## @param config.metrics.rules.llmSaturated.enabled Turns get no LLM slot within LLM_SLOT_WAIT_S
+        enabled: true
+        ## @param config.metrics.rules.llmSaturated.for Duration until the alert fires
+        for: 10m
+        ## @param config.metrics.rules.llmSaturated.labels Labels of the alert
+        labels: {severity: warning}
+  ## @param config.env All other settings as environment variables (ConfigMap); empty = default in the code. Meaning: deploy/.env.example
+  env:
+    AGENT_INLINE_QUICK_REPLIES: ""
+    AGENT_OPEN: "false"
+    BG_LLM_MAX_CONCURRENCY: "4"
+    BOERDI_ALLOW_LOADTEST: "false"
+    BOERDI_ALLOW_OPEN_ADMIN: "false"
+    BOERDI_MAX_INGEST_MB: "25"
+    B_API_AUDIO: "false"
+    B_API_BASE_URL: "https://b-api.prod.openeduhub.net/api/v1/llm"
+    B_API_CLEAR_CACHE: "true"
+    # auto (Vorgabe) | static (immer B_API_KEY) | forward (Zug ohne Proxy-Schlüssel → 401)
+    B_API_KEY_MODE: "auto"
+    # open (Vorgabe) | closed (keine Antwort, solange die Moderation fehlt)
+    MODERATION_FAILURE_MODE: "open"
+    B_API_ROUTE: ""
+    # Aufträge (Kestra hinter der b-api, Paket K1a): leer = aus; nur lesende Flows freischalten.
+    B_API_JOBS_START_PATH: ""
+    B_API_JOBS_STATUS_PATH: "/api/v1/jobs/{job_id}"
+    B_API_JOBS_FLOWS: ""
+    CARD_CE_GATE_COLLECTION: "-1.0"
+    CARD_CE_GATE_CONTENT: "-1.5"
+    CARD_CE_TOP_N: "3"
+    CARD_PIPELINE_V2: "false"
+    CARD_RERANKER_ENABLED: "true"
+    CHAT_DISABLE_SELECT_TOP_CARDS: "false"
+    CHAT_INLINE_QUICK_REPLIES: "true"
+    CHAT_TOKEN_STREAMING: ""
+    CLASSIFY_TIMEOUT_S: "20.0"
+    CORS_ALLOW_ALL: "false"
+    CORS_ALLOW_EXTENSIONS: "true"
+    CORS_ORIGINS: "https://wirlernenonline.de"
+    DB_COMMAND_TIMEOUT_S: "90.0"
+    DB_IDLE_IN_TRANSACTION_TIMEOUT_S: "300.0"
+    DB_LOCK_TIMEOUT_S: "30.0"
+    DB_MAX_OVERFLOW: "10"
+    DB_POOL_SIZE: "5"
+    DB_STATEMENT_TIMEOUT_S: "60.0"
+    EMBED_BACKEND: "api"
+    EMBED_DIM: ""
+    EMBED_INGEST_PARALLEL: "4"
+    EMBED_LOCAL_MODEL: "multilingual-e5-small"
+    EMBED_LOCAL_MODEL_DIR: "models"
+    EVAL_CHAT_TIMEOUT: ""
+    EVAL_CHAT_URL: "http://127.0.0.1:8100/api/chat"
+    EVAL_JUDGE_MODEL: ""
+    EVAL_SIMULATOR_MODEL: ""
+    # Wessen X-Forwarded-For Uvicorn glaubt: die Pod-CIDR des Ingress-Controllers (Beispiel).
+    # "*" nur, wenn 8100 ausschließlich über den Ingress erreichbar ist (NetworkPolicy).
+    FORWARDED_ALLOW_IPS: "10.0.0.0/8"
+    GUIDE_TRUSTED_DOMAINS: ""
+    HSTS_MAX_AGE: "86400"
+    INTERNAL_PORT: ""   # set from service.port.management
+    LLM_CHAT_MODEL: ""
+    LLM_EMBED_MODEL: ""
+    LLM_MAX_CONCURRENCY: ""
+    LLM_PROVIDER: "b-api-openai"
+    LLM_READ_TIMEOUT: "75.0"
+    LLM_SLOT_WAIT_S: "30"    # Paket 18F: Frist beim Warten auf einen LLM-Platz, 0 = ohne
+    LLM_REASONING_EFFORT: "low"
+    LLM_SERVICE_TIER: ""
+    LLM_VERBOSITY: "low"
+    LOG_CONTENT: "false"
+    LOG_FORMAT: "json"
+    LOG_LEVEL: "INFO"
+    MASTER_SKILL_ENABLED: "true"
+    MASTER_SKILL_NODE_ID: "535cabca-47e4-4cbf-9cab-ca47e40cbf4e"
+    MCP_CALL_TIMEOUT_S: "60.0"
+    # Plan 2026-11-07 (Stabilität): Verbindungsfrist, Ausfall-Schalter, Budget, Gnadenfrist.
+    # Ohne MCP_CLIENT_KEY gilt das Adress-Budget des Servers — dann MCP_BUDGET_RPM "280".
+    # Bei mehreren Repliken MCP_BUDGET_RPM durch ihre Zahl teilen (der Wächter zählt je Prozess).
+    MCP_CONNECT_TIMEOUT_S: "5.0"
+    MCP_BREAKER_FAILURES: "3"
+    MCP_BREAKER_WINDOW_S: "60.0"
+    MCP_BREAKER_OPEN_S: "30.0"
+    MCP_BUDGET_RPM: "300"
+    MCP_BUDGET_WAIT_S: "5.0"
+    MCP_BUSY_RETRY_MAX_S: "5.0"
+    AUTH_GRACE_S: "1800.0"
+    MCP_SERVER_URL: "https://wlo-mcp.87.106.195.152.nip.io/mcp"   # Staging-MCP — Prod-Adresse eintragen, sobald vorhanden
+    MCP_SESSION_URL: ""   # Anmeldung aus der WLO-Sitzung: https://<Repository-Host>/edu-sharing/…/auth/session; leer = aus
+    MCP_SESSION_EXCHANGE_RPM: "20"   # über 20 nur mit MCP_CLIENT_KEY und MCP ab 1.4.0 (deploy/README.md, Budget); dann 200 bei rpm 500
+    MCP_TOOL_CACHE_MAX_CHARS: "20000000"
+    MCP_TOOL_CACHE_MAX_ENTRY_CHARS: "1000000"
+    OPENAI_BASE_URL: ""
+    OPENAI_MODEL: ""
+    OTEL_EXPORTER_OTLP_ENDPOINT: ""
+    RAG_CHUNK_RERANKER_ENABLED: "true"
+    RAG_CONVERSION_MAX_MB: "1024"
+    RAG_CONVERSION_TIMEOUT_S: "120.0"
+    RAG_MAX_CHARS_PER_AREA: ""
+    RAG_MIN_SCORE: ""
+    RAG_RERANKER_ENABLED: "false"
+    RAG_TOP_K: ""
+    RATE_LIMIT_CHAT: "120/minute"   # Paket 18F; ungültig = kein Start; Zug-Grenzen: Studio (P19)
+    # Mit Passwort (valkey://:pw@host) gehört die Adresse in config.existingSecret, nicht hierher.
+    RATE_LIMIT_STORAGE_URI: ""   # memory:// in the code; valkey.enabled sets the bundled one; with password: secret
+    REPO_BASE_URL: "https://repository.staging.openeduhub.net"   # Staging — muss zum Repository des MCP-Servers passen
+    RERANK_AUTO_DOWNLOAD: "true"
+    RERANK_CANDIDATES: "10"
+    RERANK_INTRA_OP_THREADS: ""
+    RERANK_MAX_CONCURRENCY: ""
+    RERANK_MODEL_DIR: ""   # set from rerankerModels.mountPath
+    RERANK_URL: ""
+    SPEECH_FORCE_ENABLE: "false"
+    DOCUMENT_OCR: "auto"
+    STT_MODEL: "gpt-4o-mini-transcribe"
+    STUDIO_COOKIE_SECURE: "true"
+    STUDIO_CSP: "enforce"
+    TEXT_EXTRACTION_URL: "https://text-extraction.staging.openeduhub.net"   # derzeit ohne Verbraucher im Backend
+    # Bleibt "false": die Client-Adresse bestimmt Uvicorn aus X-Forwarded-For, und zwar nur von
+    # den Adressen in FORWARDED_ALLOW_IPS (Pod-CIDR des Ingress). "true" läse den Kopf dazu
+    # selbst — mit dem ersten, vom Client frei wählbaren Eintrag.
+    TRUST_FORWARDED_FOR: "false"
+    TTS_MODEL: "tts-1"
+
+## @param nodeAffinity Node affinity
+nodeAffinity: {}
+## @param tolerations Tolerations
+tolerations: []
+## @param podAnnotations Pod annotations
+podAnnotations: {}
+## @param podSecurityContext Pod security context
+podSecurityContext:
+  fsGroup: 1000
+  runAsNonRoot: true
+  seccompProfile: {type: RuntimeDefault}
+## @param securityContext Container security context
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+  runAsUser: 1000
+  runAsGroup: 1000
+
+# Shutdown: up to 5 s to close own runs, Uvicorn waits up to 30 s for open connections, then up to
+# 25 s for trailing turns (+5 s abort, +5 s cleanup, +2 s closing). /ready reports "not ready" from
+# the signal on. Kubernetes subtracts preStop from the grace period: 75 s + 5 s preStop + 5 s = 85.
+## @param terminationGracePeriod Seconds for a clean shutdown (incl. preStop)
+terminationGracePeriod: 85
+## @param preStopSleepSeconds Wait until the endpoint is removed from the service
+preStopSleepSeconds: 5
+
+# timeoutSeconds 3: the database check behind /ready has its own limit of 2 s.
+## @param startupProbe Timing of the startup probe (/health, port management)
+startupProbe: {failureThreshold: 30, periodSeconds: 5, timeoutSeconds: 3}
+## @param livenessProbe Timing of the liveness probe (/health, port management)
+livenessProbe: {failureThreshold: 3, periodSeconds: 10, timeoutSeconds: 3}
+## @param readinessProbe Timing of the readiness probe (/ready, port management; checks only the own database)
+readinessProbe: {failureThreshold: 2, periodSeconds: 5, timeoutSeconds: 3}
+
+# PRELIMINARY — load measurement pending (plan Paket 17, D10). The reranker loads ~135 MB per pod.
+## @param resources Requests and limits
+resources:
+  requests: {cpu: 500m, memory: 1Gi}
+  limits: {memory: 2Gi}
+
+migrations:
+  ## @param migrations.enabled Helm hook job before install/upgrade: alembic upgrade head + import-config --werksabgleich (needs config.existingSecret with DATABASE_URL)
+  enabled: true
+  ## @param migrations.command Command of the job
+  command: ["sh", "-c", "alembic upgrade head && boerdi import-config --werksabgleich"]
+  ## @param migrations.activeDeadlineSeconds Upper limit for the job
+  activeDeadlineSeconds: 600
+  ## @param migrations.resources Requests and limits of the job
+  resources:
+    requests: {cpu: 100m, memory: 512Mi}
+    limits: {memory: 1Gi}
+
+# Reranker model (~135 MB) NOT in the image: volume, filled on first start (RERANK_AUTO_DOWNLOAD).
+# Only needed with RAG_RERANKER_ENABLED=true or CARD_RERANKER_ENABLED=true and a local model.
+rerankerModels:
+  ## @param rerankerModels.mountPath Mount path (= RERANK_MODEL_DIR)
+  mountPath: /models
+  persistence:
+    ## @param rerankerModels.persistence.enabled Mount a volume for the model
+    enabled: false
+    ## @param rerankerModels.persistence.existingClaim Use an existing PVC instead of creating one
+    existingClaim: ""
+    ## @param rerankerModels.persistence.accessMode Several pods share the model (ReadWriteMany)
+    accessMode: ReadWriteMany
+    ## @param rerankerModels.persistence.size Volume size
+    size: 1Gi
+
+# Rate-limit counters across all pods (RATE_LIMIT_STORAGE_URI). Needed with more than one pod;
+# alternatively an existing instance via config.env.RATE_LIMIT_STORAGE_URI (with password: secret).
+valkey:
+  ## @param valkey.enabled Bundled Valkey (no persistence); sets RATE_LIMIT_STORAGE_URI if empty
+  enabled: false
+  image:
+    ## @param valkey.image.registry Registry of the Valkey image
+    registry: docker.io
+    ## @param valkey.image.repository Repository of the Valkey image
+    repository: valkey/valkey
+    ## @param valkey.image.tag Tag of the Valkey image
+    tag: 8-alpine
+  ## @param valkey.maxmemory Upper limit of Valkey (below the memory limit)
+  maxmemory: 48mb
+  ## @param valkey.resources Requests and limits of Valkey
+  resources:
+    requests: {cpu: 50m, memory: 32Mi}
+    limits: {memory: 64Mi}

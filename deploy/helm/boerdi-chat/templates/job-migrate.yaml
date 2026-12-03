@@ -1,0 +1,69 @@
+{{- /* Migrations and the factory sync of the configuration: ONE job per release, not per pod.
+       Only with config.existingSecret (DATABASE_URL); without it the chart renders without job and
+       "helm install" works without values. The job reads the secret and the embedding settings
+       directly from the values: at pre-install the ConfigMap does not exist yet. Pod labels without "app" (common lib): never a Service endpoint. */}}
+{{- if and .Values.migrations.enabled .Values.config.existingSecret }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "edusharing_common_lib.names.name" . }}-migrate
+  labels:
+    app.kubernetes.io/name: {{ include "edusharing_common_lib.names.name" . }}
+    app.kubernetes.io/component: migrate
+    {{- include "edusharing_common_lib.labels.version" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: {{ .Values.migrations.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "edusharing_common_lib.names.name" . }}
+        app.kubernetes.io/component: migrate
+      annotations:
+        sidecar.istio.io/inject: "false"
+        {{- with merge (deepCopy .Values.podAnnotations) .Values.global.annotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: migrate
+          image: {{ include "edusharing_common_lib.images.image" . }}{{ .Values.image.name }}:{{ .Values.image.tag | default .Chart.AppVersion }}
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          command: {{ toJson .Values.migrations.command }}
+          env:
+            - name: LOG_FORMAT
+              value: json
+            {{- /* Migration 0001 creates vector(dim) from these three — the same values as the pods,
+                   otherwise the column does not fit the embeddings (like compose.prod.yml, audit 2026-09-29). */}}
+            {{- range $name := list "LLM_PROVIDER" "LLM_EMBED_MODEL" "EMBED_DIM" }}
+            {{- $wert := index $.Values.config.env $name }}
+            {{- if and (not (kindIs "invalid" $wert)) (ne (toString $wert) "") }}
+            - name: {{ $name }}
+              value: {{ include "boerdi_chat.envwert" $wert }}
+            {{- end }}
+            {{- end }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.config.existingSecret }}
+          resources: {{ toYaml .Values.migrations.resources | nindent 12 }}
+          securityContext: {{ toYaml .Values.securityContext | nindent 12 }}
+      {{- with .Values.global.image.pullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with merge (deepCopy .Values.podSecurityContext) .Values.global.security }}
+      securityContext: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeAffinity }}
+      affinity:
+        nodeAffinity: {{ toYaml . | nindent 10 }}
+      {{- end }}
+{{- end }}
