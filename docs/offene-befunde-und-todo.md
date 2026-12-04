@@ -628,6 +628,16 @@ Kurz erklärt — je Punkt, worum es geht und welche Antwort gebraucht wird — 
 
 ## 4 Beim nächsten Deploy
 
+- **Studio: MCP-Server hinzufügen (2026-12-04, [`aenderungen/2026-12-04-studio-mcp-server-hinzufuegen.md`](aenderungen/2026-12-04-studio-mcp-server-hinzufuegen.md)):**
+  - Backend und Studio zusammen ausrollen. Das Studio schickt das neue Feld `werkzeugauswahl`, `discover` liefert `server` und `verworfen`.
+  - Keine Migration.
+  - Bestehende weitere Server (etwa FMT) einmal mit „Werkzeuge neu laden“ verbinden und speichern. Erst dann bietet der Chatbot alle ausgewählten Werkzeuge an; vorher nur die lesenden.
+  - Folge des Entscheids: Schreibende Werkzeuge fremder Server ruft der Chatbot ohne eigene Rückfrage auf, auch für anonyme Nutzer. Ausnahmen: Einbettungsmodus `read-only`, `/api/agent` mit `allow_curation=false`, Modus `curate` (gar keine fremden); Studio-Vorschau, Evaluation, Golden und Lasttest rufen sie nur trocken.
+
+- **Sitzungstausch nach Leitfaden und b-api (2026-12-03, [`plans/2026-12-03-sitzungstausch-nach-b-api.md`](plans/2026-12-03-sitzungstausch-nach-b-api.md)):**
+  Nutzer-Entscheid: Weg A bleibt, gehärtet (A+), nicht umgesetzt: MCP im Cluster (M-3), Block 2 h (M-4), Schreiben mit
+  Sitzungs-Block nur mit gebundener Bestätigung und Grenze je Block (M-6), Tauschpfad auf Staging (B-1), B-5…B-7;
+  optional Messung der b-api-Pfade (B-8). Flows statt Schreibwerkzeuge (C) erst danach.
 - **Helm-Chart nach IT-Vorgaben (2026-12-03, [`plans/2026-12-03-helm-chart-nach-it-vorgaben.md`](plans/2026-12-03-helm-chart-nach-it-vorgaben.md)):**
   Compose unverändert; JSON-Logs tragen neu `service: boerdi-chat`, OpenTelemetry heißt
   `boerdi-chat` statt `boerdi-backend` (Filter in Jaeger anpassen). Offen mit IT und Betrieb:

@@ -283,7 +283,7 @@ Der Zugang zum WLO-Bestand. Kein eigener Index, keine Kopie des Repositoriums.
 | `transport.py` | MCP-SDK, Streamable HTTP; Arten `tool`/`transport`/`timeout`/`auth`/`busy` (429/503, Budget, Schalter — nichts lief) |
 | `client.py` | `call_mcp_tool` — der eine Aufrufweg, mit Zug-Sammlern; `call_mcp_tool_antwort` liefert dazu Fehlercode und strukturierten Teil. Verzweigt wird über `structuredContent` (`error.code`, `confirm`, Plan-Stand), der Text ist Rückfall (MCP-Stand 07.11.2026, Pakete M1/M2) |
 | `tool_defs.py` / `tool_defs_curation.py` | Werkzeugliste fürs LLM |
-| `fremdwerkzeuge.py` | Werkzeuge **weiterer** MCP-Server, nur lesend, im Zug `server__werkzeug` (Paket 11) — eigener Aufrufweg, nie mit dem Block der WLO-Anmeldung |
+| `fremdwerkzeuge.py` | Werkzeuge **weiterer** MCP-Server im Zug `server__werkzeug` (Paket 11) — eigener Aufrufweg, nie mit dem Block der WLO-Anmeldung. Seit 2026-12-04 jedes im Studio angehakte (nicht abgewählte, nicht verworfene), auch anonym; `read_only` ist ein Merkmal. Bremsen: Modus `read-only` (nur lesende), `curate` (keine), `/api/agent` mit `allow_curation=false` (nur lesende); Probe, Evaluation und Lasttest führen nicht lesende nur trocken aus |
 | `tool_args.py` | Argument-Prüfung (Pydantic) vor dem Absetzen |
 | `arg_resolvers.py` | Platzhalter aus dem Zug-Zustand auflösen |
 | `schutz.py` | Ausfall-Schalter je Server (Probe über `GET /ready`) und Budget-Wächter am primären Server (`MCP_BUDGET_RPM`, gleitendes 60-s-Fenster) — Plan 2026-11-07, CB-3/CB-5 |
