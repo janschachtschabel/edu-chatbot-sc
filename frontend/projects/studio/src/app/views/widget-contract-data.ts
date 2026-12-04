@@ -39,6 +39,14 @@ export const HOST_ATTRIBUTES: readonly HostAttribute[] = [
     descKey: 'rw.attr.apiUrl',
   },
   {
+    groupKey: 'rw.group.basis', attr: 'api-key', fallback: '',
+    descKey: 'rw.attr.apiKey',
+  },
+  {
+    groupKey: 'rw.group.basis', attr: 'asset-url', fallback: 'api-url',
+    descKey: 'rw.attr.assetUrl',
+  },
+  {
     groupKey: 'rw.group.basis', attr: 'embed-mode', fallback: 'panel',
     descKey: 'rw.attr.embedMode',
   },

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { forgetAllBapiKeysForTest, holdBapiKey } from './bapi-key';
 import { readAccessBlock, writeAccessBlock } from './mcp-access';
 import { runTicketLogin, type TicketLoginContext } from './ticket-login';
 
@@ -38,6 +39,24 @@ describe('runTicketLogin', () => {
     expect(readAccessBlock()).toBe(BLOCK);
     expect(stub.calls[0]?.url).toBe(`${BASE}/auth/ticket`);
     expect(JSON.parse(stub.calls[0]!.body)).toEqual({ ticket: TICKET });
+  });
+
+  it('BA-4: der Frontend-Schlüssel der b-api geht nie an den MCP', async () => {
+    holdBapiKey('fk_test_123', '');
+    try {
+      const kopf: Headers[] = [];
+      const impl = (async (_url: unknown, init?: RequestInit) => {
+        kopf.push(new Headers(init?.headers));
+        return new Response(JSON.stringify({ ok: true, block: BLOCK, authority: 'lehrerin' }), {
+          status: 200, headers: { 'content-type': 'application/json' },
+        });
+      }) as typeof fetch;
+      await runTicketLogin(ctx({ fetchImpl: impl }));
+      expect(kopf.length).toBeGreaterThan(0);
+      expect(kopf.every((k) => !k.has('authorization'))).toBe(true);
+    } finally {
+      forgetAllBapiKeysForTest();
+    }
   });
 
   it('ohne Ticket oder ohne Anmelde-Adresse passiert gar nichts', async () => {

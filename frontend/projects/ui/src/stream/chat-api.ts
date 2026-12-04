@@ -17,6 +17,7 @@ import type { AblageRolle, AblageSchritt } from '@boerdi/ui-module';
 
 import { ChatResponse, QueryMetaEntry, UiInfo } from '../grouping/message-types';
 import { fehlerKurz } from '../obs/fehler-kurz';
+import { bapiKeyHeaders } from '../session/bapi-key';
 import { accessBlockHeaders, MCP_ACCESS_HEADER, readAccessBlock } from '../session/mcp-access';
 import { ablageSenden } from './ablage-transport';
 import { type DokumentBefund, dokumentHochladen } from './dokument-transport';
@@ -671,7 +672,7 @@ export class ChatApiClient {
   async getSpeechEnabled(): Promise<boolean> {
     const doFetch = this.fetchImpl ?? fetch;
     try {
-      const resp = await doFetch(`${this.baseUrl}/speech/status`);
+      const resp = await doFetch(`${this.baseUrl}/speech/status`, { headers: bapiKeyHeaders(`${this.baseUrl}/speech/status`) });
       if (!resp.ok) return true;
       const data = await resp.json();
       return data?.enabled !== false;
@@ -686,7 +687,7 @@ export class ChatApiClient {
     const form = new FormData();
     form.append('audio', audioBlob, 'recording.webm');
     form.append('language', 'de');
-    const resp = await doFetch(`${this.baseUrl}/speech/transcribe`, { method: 'POST', body: form });
+    const resp = await doFetch(`${this.baseUrl}/speech/transcribe`, { method: 'POST', body: form, headers: bapiKeyHeaders(`${this.baseUrl}/speech/transcribe`) });
     if (!resp.ok) throw new Error('Transcription failed');
     const data = await resp.json();
     return data.text;
@@ -699,7 +700,7 @@ export class ChatApiClient {
     const form = new FormData();
     form.append('text', text);
     form.append('voice', 'nova');
-    const resp = await doFetch(`${this.baseUrl}/speech/synthesize`, { method: 'POST', body: form, signal });
+    const resp = await doFetch(`${this.baseUrl}/speech/synthesize`, { method: 'POST', body: form, signal, headers: bapiKeyHeaders(`${this.baseUrl}/speech/synthesize`) });
     if (!resp.ok) throw new Error('Synthesis failed');
     return resp.blob();
   }
@@ -726,6 +727,7 @@ export class ChatApiClient {
     // sonst ginge der Verlauf anonym hinaus und kennte den Lauf der Person nicht.
     await this.bereit();
     return verlaufAbrufen(this.fetchImpl ?? fetch, this.baseUrl, sessionId, limit, signal,
-                          this.uiLocale || undefined, accessBlockHeaders());
+                          this.uiLocale || undefined,
+                          accessBlockHeaders());
   }
 }

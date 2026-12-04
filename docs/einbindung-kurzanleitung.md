@@ -49,6 +49,12 @@ Das war's. Alles Weitere sind Vorgaben, die ihr überschreiben könnt.
 | `master-skill` | *(leer)* | `on` \| `off`; fehlt = Betreiber-Vorgabe. Nur `agent` |
 | `tool-mode` | `full` | `read-only` \| `curate` \| `full`. Nur `agent` |
 | `ticket` | — | EDU-TICKET; der Bot handelt dann als die angemeldete Person |
+| `api-key` | *(leer)* | Frontend-Schlüssel der b-api — nur hinter dem Dienste-Proxy. Geht als `Authorization: Bearer …` an jeden Aufruf an `api-url`, nie an andere Hosts (Sitzungstausch, MCP). Öffentlich; Schutz über Rolle und Kostengrenze bei der b-api. **Nie** setzen, wenn `api-url` direkt aufs Backend zeigt: dort hielte das Backend den Schlüssel für einen b-api-Schlüssel des Zuges |
+| `asset-url` | = `api-url` | Direkter Host für nachgeladene Bündel und die Anmelde-Rückkehrseite (laden ohne Kopfzeile) |
+
+**Hinter dem b-api-Dienste-Proxy (seit 04.12.2026):** `api-url="https://<b-api>/api/v1/proxy/boerdi-chat"`,
+`api-key="<Frontend-Schlüssel>"`, `asset-url="https://<direkter Host>"`. Das Widget-Skript selbst kommt
+weiter vom direkten Host. Plan: `docs/plans/2026-12-04-dienste-ueber-b-api-proxy.md` (BA-4).
 
 ### Darstellung
 

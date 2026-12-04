@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { erzeugeLader, type NachladeIndex, zuruecksetzenFuerTests } from './nachladen';
+import { erzeugeLader, modulApiBasis, type NachladeIndex, zuruecksetzenFuerTests } from './nachladen';
 
 const INDEX: NachladeIndex = {
   ui_probe: { datei: 'ui-probe.0123abcd.js', integritaet: 'sha384-AAAA' },
@@ -119,5 +119,16 @@ describe('erzeugeLader (U3-0)', () => {
       .toBe('https://x.example/boerdi/widget/module/ui-probe.0123abcd.js');
     expect(() => regeln.createScriptURL('https://x.example/widget/module/ui-probe.js')).toThrow();
     expect(() => regeln.createScriptURL('https://x.example/boerdi/widget/modul/ui-probe.0123abcd.js')).toThrow();
+  });
+});
+
+describe('modulApiBasis (BA-4, asset-url)', () => {
+  it('ohne asset-url die API-Basis der Shell — wie bisher', () => {
+    expect(modulApiBasis('', 'https://boerdi.example/api')).toBe('https://boerdi.example/api');
+  });
+
+  it('mit asset-url kommen die Bündel vom direkten Host, nicht vom b-api-Proxy', () => {
+    expect(modulApiBasis(' https://boerdi.example/ ', 'https://b-api.example/api/v1/proxy/boerdi-chat/api'))
+      .toBe('https://boerdi.example/api');
   });
 });

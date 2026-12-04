@@ -12,6 +12,7 @@
 
 import { fehlerKurz, fehlernummer } from '../obs/fehler-kurz';
 import { httpFehlerMitCode, wartezeitMs } from './http-fehler';
+import { bapiKeyHeaders } from '../session/bapi-key';
 import { accessBlockHeaders } from '../session/mcp-access';
 
 /** Server-Sent-Event-Payload aus POST /api/chat/stream. `event` = SSE-Name
@@ -193,6 +194,7 @@ export async function streamChat<T = unknown>(opts: StreamChatOptions): Promise<
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'text/event-stream',
+        ...bapiKeyHeaders(opts.url),
         ...accessBlockHeaders(),
         ...(opts.extraHeaders ?? {}),
       },
@@ -325,6 +327,7 @@ export async function postChat<T = unknown>(opts: PostChatOptions): Promise<T> {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...bapiKeyHeaders(opts.url),
         ...accessBlockHeaders(),
         ...(opts.extraHeaders ?? {}),
       },
