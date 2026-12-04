@@ -1,7 +1,7 @@
 # Technischer Service-Steckbrief — BOERDi (WLO-Chatbot)
 
 Nach der Vorlage „Technischer Service-Steckbrief“ (Dienste an den Maschinenraum übergeben).
-Kurzfassung, Stand 2026-12-03 (Release 0.8.4, Chart nach den IT-Vorgaben vom 02.12.). Ausführlich:
+Kurzfassung, Stand 2026-12-04 (Release 0.8.5). Ausführlich:
 [Übergabe an den Betrieb](uebergabe-betrieb.md) · [b-api-Betrieb](b-api-betrieb.md) ·
 [Cluster-Checkliste](cluster-checkliste.md) · [Architektur](architektur.md).
 
@@ -13,7 +13,7 @@ Status: vorhanden · geprüft · In Klärung · In Nacharbeit · nicht vorhanden
 |---|---|
 | Service | BOERDi – Chatbot von WirLernenOnline (Dienst-ID `boerdi-chat`; Repository `edu-chatbot-sc`) |
 | Funktionalität | Chat-Widget: OER finden und erklären, Themenseiten und Sammlungen, Abläufe (z. B. Themenbaum aus Dateien), Kuratieren mit WLO-Anmeldung; Studio zur Konfiguration |
-| Stabile Version | vorhanden (0.8.4) |
+| Stabile Version | vorhanden (0.8.5) |
 | Technischer Owner | Jan Schachtschabel (T4) |
 | Jira | vorhanden ([GEN-329](https://edu-sharing.atlassian.net/browse/GEN-329)) |
 | Deployment Status | staging · prod offen |
