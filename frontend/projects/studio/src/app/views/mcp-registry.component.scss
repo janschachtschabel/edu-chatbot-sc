@@ -96,8 +96,7 @@
 .mr-id,
 .mr-name,
 .mr-url,
-.mr-desc,
-.mr-discover-url {
+.mr-desc {
   min-block-size: 2.5rem;
   padding: var(--st-2);
   border: 1px solid var(--st-text-muted);
@@ -154,21 +153,69 @@
   margin: var(--st-3) 0 0;
 }
 
-.mr-discover {
-  margin-block-start: var(--st-5);
-  padding-block-start: var(--st-4);
-  border-block-start: 1px solid var(--st-rule);
-}
-
-.mr-discover-title {
-  margin: 0 0 var(--st-1);
-  font-size: 0.9375rem;
-}
-
-.mr-discover-row {
+// 2026-12-04: Adresse und „Verbinden“ in einer Zeile; das Feld nimmt den Rest.
+.mr-verbinden {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
-  gap: var(--st-3);
-  margin-block-start: var(--st-3);
+  gap: var(--st-2);
+
+  > .mr-url {
+    flex: 1 1 16rem;
+  }
+}
+
+.mr-wahl-gruppe {
+  margin: var(--st-3) 0 0;
+  padding: var(--st-3);
+  border: 1px solid var(--st-rule);
+  border-radius: var(--st-radius);
+  display: grid;
+  gap: var(--st-2);
+}
+
+.mr-wahl-titel {
+  padding-inline: var(--st-1);
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  &:focus-visible {
+    outline: 2px solid var(--st-accent);
+    outline-offset: 2px;
+  }
+}
+
+.mr-wahl-alle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--st-2);
+  margin: 0;
+}
+
+.mr-wahl .mr-check {
+  min-block-size: 1.5rem;
+}
+
+// Deutlich, nicht als Fehler: der Server hat kein Werkzeug als lesend gekennzeichnet.
+.mr-kein-lesend {
+  margin: 0;
+  padding: var(--st-2) var(--st-3);
+  border-inline-start: 4px solid var(--st-warn-dot);
+  background: var(--st-surface-variant);
+  color: var(--st-text);
+  font-size: 0.875rem;
+}
+
+.mr-marke {
+  padding: 0 var(--st-1);
+  border: 1px solid currentColor;
+  border-radius: var(--st-radius);
+  font-size: 0.75rem;
+}
+
+// Review 4, NIT-3: `aria-disabled` statt `disabled` — der Knopf behält den Fokus. Gestrichelt,
+// damit „ohne Wirkung“ nicht nur an der Farbe hängt.
+.mr-connect[aria-disabled='true'] {
+  border-style: dashed;
+  color: var(--st-text-muted);
+  cursor: not-allowed;
 }

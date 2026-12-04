@@ -80,6 +80,8 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
         "mcp.serverRejected": "MCP-Server '{id}': {error}",
         "mcp.connectFailed": "Verbindung fehlgeschlagen: {error} (Fehlernummer: {nummer})",
         "mcp.urlRequired": "Bitte eine Server-URL angeben.",
+        "mcp.kennungKollision": "Die Kennungen „{a}“ und „{b}“ ergeben denselben "
+                                "Werkzeug-Namensraum — bitte eine ändern.",
         # Paket 7 (P1): ein anderer Zug derselben Sitzung läuft noch.
         "chat.sessionBusy": "Sitzung beschäftigt — die vorige Nachricht wird noch beantwortet.",
         # ── Element-Editoren (C1-e2) ───────────────────────────────────
@@ -254,6 +256,8 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
         "mcp.serverRejected": "MCP server '{id}': {error}",
         "mcp.connectFailed": "Connection failed: {error} (error number: {nummer})",
         "mcp.urlRequired": "Please provide a server URL.",
+        "mcp.kennungKollision": "The identifiers “{a}” and “{b}” result in the same tool "
+                                "namespace — please change one.",
         "chat.sessionBusy": "Session busy — the previous message is still being answered.",
         "entries.invalid": "Invalid {label} data.",
         "patterns.qrModeInvalid": "quick_replies_mode is invalid: {value}",

@@ -16,9 +16,11 @@ so the network + registry boundaries stay patchable at call time (like ``client.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 
+from boerdi.domain.fremdwerkzeug import angebotsfaehig, name_gueltig, verworfene
 from boerdi.domain.werkzeug_freigabe import wirksam_aus
 from boerdi.obs.drossel import gedrosselt
 from boerdi.services import config_loader
@@ -27,6 +29,7 @@ from boerdi.services.config_loader.mcp import _PRIMARY_ID
 from boerdi.services.mcp import angebot, eigene_loeschung, sammlungspflege, transport
 from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
 from boerdi.services.mcp.tool_defs_curation import CURATION_TOOL_DEFINITIONS
+from boerdi.services.url_safety import UnsafeUrlError, assert_public_url
 
 logger = logging.getLogger(__name__)
 
@@ -77,13 +80,31 @@ async def _fetch_tool_descriptions(url: str) -> dict[str, str]:
     return descs
 
 
-def _lesend_uebernommen(srv: dict) -> set[str]:
-    """Paket 11 (E): übernommene lesende Werkzeuge eines weiteren Servers bietet der Chatbot an
-    (``domain/fremdwerkzeug``) — also trägt ihr Schalter."""
+def _fremd_uebernommen(srv: dict, verworfen: dict[str, str] | None = None) -> set[str]:
+    """Paket 11 (E): übernommene Werkzeuge eines weiteren Servers bietet der Chatbot an
+    (``domain/fremdwerkzeug``) — also trägt ihr Schalter. Seit dem Nutzer-Entscheid 2026-12-04
+    unabhängig von ``read_only`` — außer bei Alt-Einträgen ohne ``werkzeugauswahl`` (Review M1)."""
     if srv.get("id") == _PRIMARY_ID:
         return set()
-    return {str(e["name"]) for e in srv.get("tool_schemas") or []
-            if isinstance(e, dict) and e.get("name") and e.get("read_only") is True}
+    # Review 5, MINOR-3: was die Laufzeit verwirft (``verworfene``), trägt keinen Schalter.
+    return {str(e.get("name")) for e in srv.get("tool_schemas") or []
+            if isinstance(e, dict) and name_gueltig(e.get("name")) and angebotsfaehig(srv, e)
+            } - set(verworfen or {})
+
+
+async def _live_beschreibungen(srv: dict) -> dict[str, str]:
+    """Live-Beschreibungen — bei einem weiteren Server erst nach der Adressprüfung (Review 2,
+    MINOR-3): seit dem Speichern kann der Name auf eine interne Adresse zeigen. Abgewiesen →
+    still keine Beschreibungen, kein Handschlag."""
+    if srv.get("id") == _PRIMARY_ID:
+        return await _fetch_tool_descriptions(srv["url"])
+    try:
+        await asyncio.to_thread(assert_public_url, srv["url"])
+    except UnsafeUrlError:
+        return {}
+    # Fremdtext — bereinigt (Review 3, NIT-4: nur hier; die WLO-Tooltips bleiben roh).
+    return {name: transport.fremde_beschreibung(text)
+            for name, text in (await _fetch_tool_descriptions(srv["url"])).items()}
 
 
 async def load_mcp_servers_with_descriptions() -> list[dict]:
@@ -94,10 +115,16 @@ async def load_mcp_servers_with_descriptions() -> list[dict]:
     the studio still renders the tags — just without tooltips.
     """
     servers = config_loader.load_mcp_servers()
+    # Review 5, MINOR-3: je gespeichertem Werkzeug, ob die Laufzeit es verwirft (UI-Beiwerk,
+    # beim Speichern entfernt) — das Studio zählt diese nicht als angeboten.
+    verworfen_je = verworfene(servers, primaer_id=_PRIMARY_ID,
+                              primaer_url=transport.resolve_mcp_url())
     for srv in servers:
+        if srv.get("id") != _PRIMARY_ID:
+            srv["werkzeuge_verworfen"] = verworfen_je.get(str(srv.get("id") or ""), {})
         live: dict[str, str] = {}
         if srv.get("enabled") and srv.get("url") and srv.get("tools"):
-            live = await _fetch_tool_descriptions(srv["url"])
+            live = await _live_beschreibungen(srv)
             srv["tool_descriptions"] = live
         # Paket 11 (gemessen 2026-10-15: ``search_skill`` fehlt am Server): Katalog-Werkzeuge,
         # die der Server laut Live-Abfrage nicht führt — eingeschaltet scheiterte jeder Aufruf.
@@ -113,5 +140,6 @@ async def load_mcp_servers_with_descriptions() -> list[dict]:
         srv["werkzeuge_aus"] = wirksam_aus(
             srv, primaer=srv.get("id") == _PRIMARY_ID, vorgabe=AUS_DEM_KATALOG)
         srv["werkzeuge_im_katalog"] = sorted(
-            (_KATALOG & set(srv.get("tools") or ())) | _lesend_uebernommen(srv))
+            (_KATALOG & set(srv.get("tools") or ()))
+            | _fremd_uebernommen(srv, srv.get("werkzeuge_verworfen")))
     return servers

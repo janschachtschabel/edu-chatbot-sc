@@ -51,7 +51,9 @@ class _FakeSession:
 
 def _patch_session(monkeypatch, fake: _FakeSession) -> None:
     @asynccontextmanager
-    async def _fake_open(url):
+    async def _fake_open(url, ablage=None):
+        if ablage is not None and hasattr(fake, "handschlag"):
+            ablage["handschlag"] = fake.handschlag
         yield fake
 
     monkeypatch.setattr(transport_mod, "_open_session", _fake_open)
@@ -406,3 +408,87 @@ def test_die_drossel_trennt_server_und_art(monkeypatch, caplog):
         for url in ("https://a/mcp", "https://b/mcp"):
             asyncio.run(call_tool("search_wlo_content", {}, url=url))
     assert _stufen(caplog) == ["WARNING", "WARNING"]
+
+
+# ── discover_server: Servername und Kurzbeschreibung für „Server hinzufügen“ ──
+def _mit_handschlag(fake: _FakeSession, *, name: str = "", title: str | None = None,
+                    instructions: str | None = None) -> _FakeSession:
+    fake.handschlag = SimpleNamespace(
+        serverInfo=SimpleNamespace(name=name, title=title), instructions=instructions)
+    return fake
+
+
+def test_discover_server_liefert_name_und_ersten_satz(monkeypatch):
+    tools = [Tool(name="a", description="x", inputSchema={"type": "object"})]
+    _patch_session(monkeypatch, _mit_handschlag(
+        _FakeSession(tools=tools), name="fmt-methodendatenbank",
+        instructions="Methoden für den Unterricht finden.  Zweiter Satz mit Details.\nMehr."))
+    out = asyncio.run(transport_mod.discover_server("https://u/mcp"))
+    assert out["server"] == {"name": "fmt-methodendatenbank",
+                             "description": "Methoden für den Unterricht finden."}
+    assert [t["name"] for t in out["tools"]] == ["a"]
+
+
+def test_discover_server_nimmt_den_titel_vor_dem_namen(monkeypatch):
+    _patch_session(monkeypatch, _mit_handschlag(_FakeSession(), name="fmt", title="FMT Methoden"))
+    out = asyncio.run(transport_mod.discover_server("https://u/mcp"))
+    assert out["server"]["name"] == "FMT Methoden"
+
+
+def test_discover_server_kuerzt_lange_beschreibungen(monkeypatch):
+    lang = "wort " * 100  # kein Satzende
+    _patch_session(monkeypatch, _mit_handschlag(_FakeSession(), name="n", instructions=lang))
+    beschreibung = asyncio.run(transport_mod.discover_server("https://u/mcp"))["server"]["description"]
+    assert len(beschreibung) <= 200
+    assert beschreibung.endswith("…")
+    assert "  " not in beschreibung
+
+
+def test_discover_server_ohne_handschlag_angaben_bleibt_leer(monkeypatch):
+    _patch_session(monkeypatch, _FakeSession())  # Fake ohne ``handschlag``
+    out = asyncio.run(transport_mod.discover_server("https://u/mcp"))
+    assert out == {"server": {"name": "", "description": ""}, "tools": []}
+
+
+def test_discover_server_macht_den_servernamen_flach(monkeypatch):
+    """Review m1: Fremdtext — ohne Zeilenumbruch und Formatzeichen, höchstens 80 Zeichen."""
+    _patch_session(monkeypatch, _mit_handschlag(
+        _FakeSession(), name="FMT\u200b\nMethoden  " + "z" * 200))
+    name = asyncio.run(transport_mod.discover_server("https://u/mcp"))["server"]["name"]
+    assert name.startswith("FMT Methoden z") and len(name) == 80
+    assert "\n" not in name and "\u200b" not in name
+
+
+def test_discover_server_bereinigt_die_instructions_vor_dem_ersten_satz(monkeypatch):
+    """Review 2, MINOR-1: NUL- und Bidi-Zeichen weg, dann erst der erste Satz."""
+    _patch_session(monkeypatch, _mit_handschlag(
+        _FakeSession(), name="n", instructions="Hallo\x00Welt\u202e. Rest"))
+    beschreibung = asyncio.run(transport_mod.discover_server("https://u/mcp"))["server"]["description"]
+    assert beschreibung == "Hallo Welt . Rest"  # Satz davor < 20 Zeichen (NIT-3)
+
+
+def test_discover_server_faellt_bei_leerem_titel_auf_den_namen_zurueck(monkeypatch):
+    """Review 2, NIT-3: ein ``title`` nur aus Leer- und Steuerzeichen zählt nicht."""
+    _patch_session(monkeypatch, _mit_handschlag(_FakeSession(), name="fmt", title=" \u200b\n "))
+    assert asyncio.run(transport_mod.discover_server("https://u/mcp"))["server"]["name"] == "fmt"
+
+
+def test_die_kurzbeschreibung_trennt_nicht_an_abkuerzungen(monkeypatch):
+    """Review 3, NIT-3."""
+    _patch_session(monkeypatch, _mit_handschlag(
+        _FakeSession(), name="n", instructions="Dies ist z. B. ein Test. Zweiter Satz hier."))
+    beschreibung = asyncio.run(transport_mod.discover_server("https://u/mcp"))["server"]["description"]
+    assert beschreibung == "Dies ist z. B. ein Test."
+
+
+def test_discover_server_liefert_beschreibungen_roh_fremde_werden_bereinigt(monkeypatch):
+    """Review 3, NIT-4: die Live-Beschreibungen des WLO-Servers bleiben wie auf main — bereinigt
+    wird nur für fremde Server (``fremde_beschreibung``)."""
+    roh = "Zeile" + chr(10) + "eins" + chr(0x202E) + " " + "y" * 3000
+    _patch_session(monkeypatch, _FakeSession(tools=[
+        Tool(name="a", description=roh, inputSchema={"type": "object"})]))
+    (t,) = asyncio.run(transport_mod.discover_server("https://u/mcp"))["tools"]
+    assert t["description"] == roh
+    sauber = transport_mod.fremde_beschreibung(roh)
+    assert sauber.startswith("Zeile eins ") and len(sauber) <= 1024
+    assert chr(0x202E) not in sauber

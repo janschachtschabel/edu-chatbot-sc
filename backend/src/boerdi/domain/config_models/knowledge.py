@@ -52,8 +52,10 @@ class RagRetrievalArea(AreaModel):
 
 
 class McpWerkzeugSchema(AreaModel):
-    """Ein Werkzeug eines weiteren Servers, übernommen aus „Server prüfen“ (Paket 11, E).
-    Angeboten wird es nur mit ``read_only`` (``domain/fremdwerkzeug``)."""
+    """Ein Werkzeug eines weiteren Servers, übernommen beim Verbinden im Studio (Paket 11, E).
+    Angeboten wird es, solange es nicht abgewählt ist (``werkzeuge_aus``, Nutzer-Entscheid
+    2026-12-04) — bei Alt-Einträgen ohne ``werkzeugauswahl`` nur mit ``read_only``
+    (``domain/fremdwerkzeug``)."""
 
     name: str
     description: Annotated[str, Textarea()] = ""
@@ -75,6 +77,9 @@ class McpServer(AreaModel):
     werkzeuge_aus: list[str] | None = None
     # Paket 11 (E): übernommene Werkzeuge eines weiteren Servers (nicht beim WLO-Server).
     tool_schemas: list[McpWerkzeugSchema] = []
+    # 2026-12-04 (Review M1): das neue Studio hat die Werkzeuge beim Verbinden ausgewählt —
+    # dann zählt jedes nicht abgewählte. Fehlt es (Altbestand), nur die lesenden.
+    werkzeugauswahl: bool = False
 
 
 class McpServersArea(AreaModel):

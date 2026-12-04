@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 _PRIMARY_ID = "wlo-mcp"
 _UI_META_KEYS = ("url_source", "url_env_var", "url_readonly", "tool_descriptions",
-                 "werkzeuge_im_katalog", "werkzeuge_fehlen_am_server")
+                 "werkzeuge_im_katalog", "werkzeuge_fehlen_am_server", "werkzeuge_verworfen")
 _PRIMARY_SKELETON: dict[str, Any] = {
     "id": _PRIMARY_ID,
     "name": "WLO MCP",

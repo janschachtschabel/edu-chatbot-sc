@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -53,6 +54,7 @@ from mcp.client.streamable_http import create_mcp_http_client, streamablehttp_cl
 from mcp.shared.exceptions import McpError
 from mcp.types import INVALID_PARAMS, METHOD_NOT_FOUND
 
+from boerdi.domain.fremdwerkzeug import flach
 from boerdi.obs import metrics
 from boerdi.obs.drossel import gedrosselt
 from boerdi.obs.log_format import ausnahme_text
@@ -146,18 +148,23 @@ class _Sitzung(ClientSession):
 
 
 @asynccontextmanager
-async def _open_session(url: str) -> AsyncIterator[ClientSession]:
+async def _open_session(
+    url: str, ablage: dict[str, Any] | None = None,
+) -> AsyncIterator[ClientSession]:
     """Öffne eine frisch initialisierte ``ClientSession`` gegen ``url``.
 
     Der SDK-Draht (streamable-HTTP-Streams → Session → Handshake). Pro Call
     geöffnet und wieder geschlossen (siehe Modul-Docstring). Reiner SDK-Seam —
-    in Tests durch eine Fake-Session ersetzt.
+    in Tests durch eine Fake-Session ersetzt. ``ablage`` bekommt unter ``"handschlag"`` die
+    Antwort auf ``initialize`` (``serverInfo``, ``instructions``) — nur ``discover_server`` fragt.
     """
     async with streamablehttp_client(
         url, httpx_client_factory=_client_fabrik(url)
     ) as (read_stream, write_stream, _get_session_id):
         async with _Sitzung(read_stream, write_stream) as session:
-            await session.initialize()
+            handschlag = await session.initialize()
+            if ablage is not None:
+                ablage["handschlag"] = handschlag
             yield session
 
 
@@ -437,24 +444,79 @@ async def _call_tool_gesendet(
     return {"result": normalisiert}
 
 
-async def discover_server_tools(url: str) -> list[dict[str, str]]:
-    """Verbinde zu einem MCP-Server, handshake, liste die Tools.
+#: Obergrenze der vorgeschlagenen Beschreibung (Studio „Server hinzufügen“).
+_BESCHREIBUNG_HOECHSTENS = 200
+#: So viel ``instructions`` wird überhaupt gelesen (der erste Satz steht vorn).
+_INSTRUCTIONS_HOECHSTENS = 4000
+#: Länge einer Werkzeugbeschreibung aus dem Studio-Abruf (Review 2, MINOR-2).
+_WERKZEUG_BESCHREIBUNG_HOECHSTENS = 1024
+_SATZGRENZE = re.compile(r"[.!?]\s+(?=[A-ZÄÖÜ])")
+_SATZ_MINDESTENS = 20
 
-    Liefert ``[{"name", "description", "input_schema", "read_only"}, …]`` (namenlose Tools
-    verworfen). Genutzt
-    vom Studio beim Registrieren eines neuen MCP-Servers. Transportfehler
-    propagieren (der aufrufende Endpoint fängt sie) — wie ALTs raise-on-failure.
+
+def _kurzbeschreibung(text: str | None) -> str:
+    """Erster Satz der ``instructions``, höchstens 200 Zeichen — vorher bereinigt (``flach``:
+    Steuer-, Format- und Bidi-Zeichen weg, Leerraum zusammengezogen; Review 2, MINOR-1)."""
+    bereinigt = flach(text, _INSTRUCTIONS_HOECHSTENS)
+    if not bereinigt:
+        return ""
+    # Review 3, NIT-3: nicht an Abkürzungen trennen („z. B. ein Test“) — eine Satzgrenze ist
+    # Satzzeichen, Leerraum, Großbuchstabe, und der Satz davor ist mindestens 20 Zeichen lang.
+    satz = bereinigt
+    for grenze in _SATZGRENZE.finditer(bereinigt):
+        if grenze.start() + 1 >= _SATZ_MINDESTENS:
+            satz = bereinigt[: grenze.start() + 1]
+            break
+    if len(satz) <= _BESCHREIBUNG_HOECHSTENS:
+        return satz
+    gekuerzt = satz[: _BESCHREIBUNG_HOECHSTENS - 1].rsplit(" ", 1)[0].rstrip(" ,;:")
+    return gekuerzt + "…"
+
+
+def _server_angaben(handschlag: Any) -> dict[str, str]:
+    """Name (``title`` vor ``name``) und Kurzbeschreibung aus dem Handschlag — leer, wo er fehlt."""
+    info = getattr(handschlag, "serverInfo", None)
+    # Review m1: Fremdtext — flach, ohne Steuer- und Formatzeichen, höchstens 80 Zeichen. Erst
+    # bereinigen, dann zurückfallen: ein ``title`` nur aus Leer-/Steuerzeichen zählt nicht (NIT-3).
+    name = flach(getattr(info, "title", None)) or flach(getattr(info, "name", None))
+    return {"name": name,
+            "description": _kurzbeschreibung(getattr(handschlag, "instructions", None))}
+
+
+async def discover_server(url: str) -> dict[str, Any]:
+    """Verbinde zu einem MCP-Server, handshake, liste die Tools — samt Servername.
+
+    Liefert ``{"server": {"name", "description"}, "tools": [{"name", "description",
+    "input_schema", "read_only"}, …]}`` (namenlose Tools verworfen). Genutzt vom Studio
+    („Server hinzufügen“ → „Verbinden“). Transportfehler propagieren (der aufrufende
+    Endpoint fängt sie) — wie ALTs raise-on-failure.
     """
     # Paket 19 (Audit 2026-10-31, N-27): dieselbe Gesamtfrist wie ``_call_tool`` — ohne sie
     # galt nur das SDK (``read=300``), und ``GET /mcp-servers`` fragt nacheinander.
     # ``TimeoutError`` geht an den Aufrufer wie jeder Transportfehler.
-    async with asyncio.timeout(_frist_s()), _open_session(resolve_mcp_url(url)) as session:
+    ablage: dict[str, Any] = {}
+    async with asyncio.timeout(_frist_s()), _open_session(resolve_mcp_url(url), ablage) as session:
         listing = await session.list_tools()
+    server = _server_angaben(ablage.get("handschlag"))
     # Paket 11 (E): Schema und Lesend-Markierung für „Werkzeuge übernehmen“ im Studio.
-    return [
+    tools = [
+        # Roh, wie der Server sie meldet (WLO-Tooltips unverändert, Review 3, NIT-4) —
+        # bereinigt wird beim fremden Server: ``fremde_beschreibung``.
         {"name": tool.name, "description": tool.description or "",
          "input_schema": dict(tool.inputSchema or {}),
          "read_only": bool(tool.annotations and tool.annotations.readOnlyHint is True)}
         for tool in listing.tools
         if getattr(tool, "name", "")
     ]
+    return {"server": server, "tools": tools}
+
+
+def fremde_beschreibung(text: Any) -> str:
+    """Werkzeugbeschreibung eines fremden Servers fürs Studio: bereinigt, höchstens 1024 Zeichen
+    (Review 2, MINOR-2). Nicht für den WLO-Server — dessen Tooltips bleiben, wie sie sind."""
+    return flach(text, _WERKZEUG_BESCHREIBUNG_HOECHSTENS)
+
+
+async def discover_server_tools(url: str) -> list[dict[str, str]]:
+    """Nur die Werkzeugliste von :func:`discover_server` (Beschreibungen, Fähigkeiten)."""
+    return (await discover_server(url))["tools"]

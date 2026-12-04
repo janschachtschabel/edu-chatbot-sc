@@ -24,17 +24,72 @@
           <details class="mr-row" [open]="si === neueZeile()">
             <summary class="mr-summary">
               <span class="mr-sum-name">{{ server.name || server.id || t('mcp.neu') }}</span>
+              <!-- 2026-12-04: ein weiterer Server sagt seinen Zustand („noch nicht verbunden“,
+                   „nicht erreichbar (…)“, „N Werkzeuge, davon M angeboten“). -->
               <span class="mr-sum-meta">{{ (server.enabled ? t('mcp.status.an') : t('mcp.status.aus')) + ' · '
-                + werkzeugZahl(server) }}</span>
+                + (server.url_readonly ? werkzeugZahl(server) : zustand(si, server)) }}</span>
               @if (server.url) { <span class="mr-sum-url">{{ server.url }}</span> }
             </summary>
             <div class="mr-grid">
+              <!-- Adresse zuerst (2026-12-04): verbinden, dann füllt der Server den Rest vor. -->
+              <div class="mr-field mr-field--wide">
+                <label class="mr-label" [for]="'mr-url-' + si">{{ t('mcp.field.url') }}</label>
+                <div class="mr-verbinden">
+                  <input
+                    type="url"
+                    class="mr-url"
+                    inputmode="url"
+                    [id]="'mr-url-' + si"
+                    [value]="server.url"
+                    [disabled]="!!server.url_readonly"
+                    [readOnly]="verbindung(si).busy"
+                    [attr.aria-invalid]="verbindung(si).error ? 'true' : null"
+                    [attr.aria-describedby]="verbindung(si).error ? 'mr-fehler-' + si
+                      : mussVerbinden(si) && si !== neueZeile() ? 'mr-noetig-' + si
+                      : (si === neueZeile() ? 'mr-url-hilfe-' + si : null)"
+                    (input)="setUrl(si, $any($event.target).value)"
+                    (keydown.enter)="verbinden(si)"
+                  />
+                  @if (!server.url_readonly) {
+                    <!-- Review 4, NIT-3: aria-disabled statt disabled — der Fokus bleibt
+                         beim Knopf, während er verbindet. -->
+                    <button
+                      type="button"
+                      class="cs-btn mr-connect"
+                      [attr.aria-disabled]="verbindung(si).busy || !server.url.trim() || saving()
+                        ? 'true' : null"
+                      [attr.aria-label]="verbindenLabel(si, server)"
+                      (click)="verbinden(si)"
+                    >{{ verbindenText(si, server) }}</button>
+                  }
+                </div>
+                @if (server.url_readonly) {
+                  <!-- Der Variablenname reist als Platzhalterwert, damit der Satz
+                       als Ganzes übersetzbar bleibt (Muster login.passwordEnv). -->
+                  <span class="mr-help">
+                    {{ t('mcp.urlFromEnv', { env: server.url_env_var || 'MCP_SERVER_URL' }) }}
+                  </span>
+                } @else if (verbindung(si).error) {
+                  <p class="cs-state cs-state--error mr-fehler" [id]="'mr-fehler-' + si">
+                    {{ verbindung(si).error }}</p>
+                } @else if (mussVerbinden(si) && si !== neueZeile()) {
+                  <p class="mr-help mr-verbinden-noetig" [id]="'mr-noetig-' + si">
+                    {{ t('mcp.connect.verbindenNoetig') }}</p>
+                } @else if (si === neueZeile() && !gefunden(si)) {
+                  <p class="mr-help" [id]="'mr-url-hilfe-' + si">{{ t('mcp.connect.hint') }}</p>
+                }
+                @if (wloAdresse(server)) {
+                  <!-- Review 5, NIT-3 -->
+                  <p class="cs-state mr-kein-lesend mr-wlo-adresse">{{ t('mcp.wloAdresse') }}</p>
+                }
+              </div>
+
               <label class="mr-check">
                 <input
                   type="checkbox"
                   class="mr-enabled"
                   [checked]="server.enabled"
-                  (change)="edit($index, { enabled: $any($event.target).checked })"
+                  (change)="edit(si, { enabled: $any($event.target).checked })"
                 />
                 {{ t('mcp.field.active') }}
               </label>
@@ -46,7 +101,7 @@
                   class="mr-id"
                   [value]="server.id"
                   [disabled]="!!server.url_readonly"
-                  (input)="edit($index, { id: $any($event.target).value })"
+                  (input)="edit(si, { id: $any($event.target).value })"
                 />
               </label>
 
@@ -56,27 +111,8 @@
                   type="text"
                   class="mr-name"
                   [value]="server.name"
-                  (input)="edit($index, { name: $any($event.target).value })"
+                  (input)="edit(si, { name: $any($event.target).value })"
                 />
-              </label>
-
-              <label class="mr-field mr-field--wide">
-                <span class="mr-label">{{ t('mcp.field.url') }}</span>
-                <input
-                  type="url"
-                  class="mr-url"
-                  inputmode="url"
-                  [value]="server.url"
-                  [disabled]="!!server.url_readonly"
-                  (input)="edit($index, { url: $any($event.target).value })"
-                />
-                @if (server.url_readonly) {
-                  <!-- Der Variablenname reist als Platzhalterwert, damit der Satz
-                       als Ganzes übersetzbar bleibt (Muster login.passwordEnv). -->
-                  <span class="mr-help">
-                    {{ t('mcp.urlFromEnv', { env: server.url_env_var || 'MCP_SERVER_URL' }) }}
-                  </span>
-                }
               </label>
 
               <label class="mr-field mr-field--wide">
@@ -85,12 +121,85 @@
                   type="text"
                   class="mr-desc"
                   [value]="server.description"
-                  (input)="edit($index, { description: $any($event.target).value })"
+                  (input)="edit(si, { description: $any($event.target).value })"
                 />
               </label>
             </div>
 
-            @if (toolsOf(server).length > 0) {
+            @if (gefunden(si); as gefunden) {
+              <!-- Nach dem Verbinden: jedes Werkzeug mit echtem Häkchen; alle vorausgewählt
+                   (Nutzer-Entscheid 2026-12-04), „lesend“ nur als Merkmal. -->
+              <fieldset class="mr-wahl-gruppe">
+                <legend class="mr-wahl-titel" tabindex="-1" [id]="'mr-werkzeuge-' + si">
+                  {{ t('mcp.tools.title') }}</legend>
+                @if (gefunden.length === 0) {
+                  <p class="cs-state">{{ t('mcp.tools.keine') }}</p>
+                } @else {
+                  <p class="mr-help">{{ t('mcp.tools.hint') }}</p>
+                  @if (keinesLesend(si)) {
+                    <p class="cs-state mr-kein-lesend">{{ t('mcp.tools.keinLesend') }}</p>
+                  }
+                  <p class="mr-wahl-alle">
+                    <button type="button" class="cs-btn mr-alle-an" [disabled]="verbindung(si).busy"
+                      [attr.aria-label]="t('mcp.tools.alleAnFor', { server: serverLabel(server) })"
+                      (click)="alleAngeboten(si, true)">{{ t('mcp.tools.alleAn') }}</button>
+                    <button type="button" class="cs-btn mr-alle-aus" [disabled]="verbindung(si).busy"
+                      [attr.aria-label]="t('mcp.tools.alleAusFor', { server: serverLabel(server) })"
+                      (click)="alleAngeboten(si, false)">{{ t('mcp.tools.alleAus') }}</button>
+                  </p>
+                  <ul class="mr-tools mr-wahl">
+                    <!-- Review 4, NIT-5: verworfene Namen können doppelt sein. -->
+                    @for (tool of gefunden; track $index; let ti = $index) {
+                      <li class="mr-tool" [attr.data-wahl]="tool.name">
+                        @if (tool.verworfen) {
+                          <!-- Review m2: verwürfe die Laufzeit — kein Häkchen, nicht angeboten. -->
+                          <span class="mr-tool-name">{{ tool.name }}</span>
+                          <span class="mr-tool-desc mr-verworfen">{{ verworfenGrund(tool) }}</span>
+                        } @else {
+                        <label class="mr-check">
+                          <input
+                            type="checkbox"
+                            class="mr-wahl-an"
+                            [checked]="isOffered(server, tool.name)"
+                            [disabled]="verbindung(si).busy"
+                            [attr.aria-describedby]="'mr-lesend-' + si + '-' + ti"
+                            (change)="setAngeboten(si, tool.name, $any($event.target).checked)"
+                          />
+                          <span class="mr-tool-name">{{ tool.name }}</span>
+                          @if (istNeu(si, tool.name)) {
+                            <span class="mr-marke mr-marke--neu">{{ t('mcp.tools.neu') }}</span>
+                          } @else if (neuAngeboten(si, tool.name)) {
+                            <span class="mr-marke mr-marke--neu-angeboten">{{ t('mcp.tools.neuAngeboten') }}</span>
+                          }
+                        </label>
+                        }
+                        @if (tool.description) {
+                          <span class="mr-tool-desc">{{ tool.description }}</span>
+                        }
+                        @if (!tool.verworfen) {
+                          <span class="mr-tool-desc mr-lesend" [id]="'mr-lesend-' + si + '-' + ti">{{ tool.read_only
+                            ? t('mcp.tools.lesend') : t('mcp.tools.nichtLesend') }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+                @if (weggefallen(si); as weg) {
+                  @if (weg.length > 0) {
+                    <p class="mr-help">{{ t('mcp.tools.weggefallen') }}</p>
+                    <ul class="mr-tools mr-weggefallen">
+                      @for (name of weg; track name) {
+                        <li class="mr-tool"><span class="mr-tool-name">{{ name }}</span></li>
+                      }
+                    </ul>
+                  }
+                }
+              </fieldset>
+            } @else if (toolsOf(server).length > 0) {
+              @if (altstand(si, server)) {
+                <!-- Review M1: übernommen mit dem alten Studio — nur lesende werden angeboten. -->
+                <p class="cs-state mr-kein-lesend mr-altstand">{{ t('mcp.tools.altstand') }}</p>
+              }
               <ul class="mr-tools">
                 @for (tool of toolsOf(server); track tool.name) {
                   <li class="mr-tool" [attr.data-werkzeug]="tool.name" [attr.title]="tool.description || null">
@@ -101,11 +210,15 @@
                     @if (tool.description) {
                       <span class="mr-tool-desc">{{ tool.description }}</span>
                     }
+                    @if (verworfenGespeichert(server, tool.name); as grund) {
+                      <!-- Review 5, MINOR-3: verwürfe die Laufzeit — zählt nicht als angeboten. -->
+                      <span class="mr-tool-desc mr-verworfen">{{ grund }}</span>
+                    }
                     @if (fehltAmServer(server, tool.name)) {
                       <span class="mr-tool-desc">{{ t('mcp.tool.serverMissing') }}</span>
                     }
                     @if (isWriting(server, tool.name)) {
-                      <span class="mr-tool-desc">{{ t('mcp.tool.writing') }}</span>
+                      <span class="mr-tool-desc">{{ t('mcp.tools.nichtLesend') }}</span>
                     } @else if (!hasSwitch(server, tool.name)) {
                       <span class="mr-tool-desc">{{ t('mcp.tool.unknown') }}</span>
                     }
@@ -115,20 +228,30 @@
               <!-- Paket 15: an- und abgeschaltet wird auf der Seite „Werkzeuge“ — einmal für alle Server. -->
               <p class="mr-help">{{ t('mcp.tool.schalterDort') }}
                 <a routerLink="/werkzeuge">{{ t('mcp.tool.schalterLink') }}</a></p>
-            } @else if (server.enabled) {
+            } @else if (server.enabled && server.url_readonly) {
               <p class="mr-help">{{ t('mcp.noTools') }}</p>
             }
 
             <p class="mr-row-actions">
               @if (si === neueZeile()) {
+                <!-- 2026-12-04: hinzufügen erst nach dem Verbinden — oder ausdrücklich ohne Werkzeuge. -->
+                <button type="button" class="cs-btn cs-btn--primary mr-commit"
+                  [disabled]="saving() || incomplete() || verbindenOffen() || beschaeftigt()
+                    || !!kennungKollision()"
+                  (click)="save()">{{ t('mcp.commit') }}</button>
+                <button type="button" class="cs-btn mr-ohne"
+                  [disabled]="saving() || !server.url.trim() || beschaeftigt()
+                    || andereMussVerbinden(si) || andereUnvollstaendig(si) || !!kennungKollision()"
+                  [attr.aria-label]="t('mcp.ohneFor')"
+                  (click)="ohneWerkzeuge(si)">{{ t('mcp.ohne') }}</button>
                 <!-- Rundgang 3: ein eben angelegter Server lässt sich wieder abbrechen. -->
-                <button type="button" class="cs-btn" (click)="remove(si)"
+                <button type="button" class="cs-btn" (click)="remove(si)" [disabled]="beschaeftigt()"
                   [attr.aria-label]="t('mcp.abbrechenNeuFor')">{{ t('mcp.abbrechenNeu') }}</button>
               } @else {
               <button
                 type="button"
                 class="cs-btn mr-del"
-                [disabled]="!!server.url_readonly"
+                [disabled]="!!server.url_readonly || beschaeftigt()"
                 [attr.aria-label]="t('mcp.removeFor', { name: server.name || server.id })"
                 (click)="remove($index)"
               >
@@ -145,27 +268,33 @@
       </ul>
 
       <div class="cs-actions">
-        <button type="button" class="cs-btn mr-add" (click)="add()">{{ t('mcp.add') }}</button>
+        <button type="button" class="cs-btn mr-add" [disabled]="neueZeile() !== null || beschaeftigt()"
+          (click)="add()">{{ t('mcp.add') }}</button>
         <button
           type="button"
           class="cs-btn cs-btn--primary mr-save"
-          [disabled]="saving() || !dirty() || incomplete()"
+          [disabled]="saving() || !dirty() || incomplete() || verbindenOffen() || beschaeftigt()
+            || !!kennungKollision()"
           (click)="save()"
         >
           {{ saving() ? t('editor.saving') : t('mcp.save') }}
         </button>
-        <button type="button" class="cs-btn" [disabled]="saving() || !dirty()"
+        <button type="button" class="cs-btn" [disabled]="saving() || !dirty() || beschaeftigt()"
           (click)="verwerfen()">{{ t('editor.discard') }}</button>
       </div>
 
-      @if (incomplete()) {
-        <p class="cs-state cs-state--error" role="alert">{{ t('mcp.incomplete') }}</p>
+      @if (unvollstaendigAnzeigen()) {
+        <p class="cs-state cs-state--error mr-unvollstaendig" role="alert">{{ t('mcp.incomplete') }}</p>
+      }
+      @if (kennungKollision(); as paar) {
+        <p class="cs-state cs-state--error mr-kennung-kollision" role="alert">
+          {{ t('mcp.kennungKollision', { a: paar[0], b: paar[1] }) }}</p>
       }
       @if (conflict(); as konflikt) {
         <!-- Paket 4, D5: jemand hat inzwischen gespeichert; der Entwurf bleibt -->
         <studio-save-conflict
           [conflict]="konflikt"
-          [busy]="saving()"
+          [busy]="saving() || beschaeftigt()"
           (reload)="load()"
           (force)="save(true)"
         />
@@ -174,94 +303,13 @@
         <p class="cs-state cs-state--error" role="alert">{{ saveError() }}</p>
       }
 
-      <section class="mr-discover">
-        <h4 class="mr-discover-title">{{ t('mcp.discover.title') }}</h4>
-        <p class="mr-help">{{ t('mcp.discover.hint') }}</p>
-        <div class="mr-discover-row">
-          <label class="mr-field mr-field--wide">
-            <span class="mr-label">{{ t('mcp.field.url') }}</span>
-            <input
-              type="url"
-              class="mr-discover-url"
-              inputmode="url"
-              [value]="discoverUrl()"
-              (input)="discoverUrl.set($any($event.target).value)"
-            />
-          </label>
-          <button
-            type="button"
-            class="cs-btn mr-discover-go"
-            [disabled]="discovering() || !discoverUrl().trim()"
-            (click)="discover()"
-          >
-            {{ discovering() ? t('mcp.discover.busy') : t('mcp.discover.go') }}
-          </button>
-        </div>
-
-        @if (discoverError()) {
-          <p class="cs-state cs-state--error" role="alert">{{ discoverError() }}</p>
-        } @else if (found(); as tools) {
-          @if (tools.length === 0) {
-            <p class="cs-state">{{ t('mcp.discover.none') }}</p>
-          } @else {
-            <ul class="mr-tools mr-found">
-              @for (tool of tools; track tool.name) {
-                <li class="mr-tool">
-                  <span class="mr-tool-name">{{ tool.name }}</span>
-                  <span class="mr-tool-desc">{{ tool.description }}</span>
-                </li>
-              }
-            </ul>
-          }
-
-          <!-- Der Abgleich: was für diese Adresse eingetragen ist, gegen das,
-               was sie wirklich führt. Angesagt wird er unten in `.mr-ansage`
-               (Status, nicht Alarm: das Ergebnis eines Knopfdrucks, auf den die
-               Person schon schaut). -->
-          <div class="mr-compare">
-            @if (comparedServer()) {
-              @if (divergence(); as diff) {
-                @if (diff.missing.length > 0) {
-                  <p class="cs-state cs-state--error">
-                    {{ t('mcp.compare.missing') }}
-                  </p>
-                  <ul class="mr-tools mr-compare-missing">
-                    @for (name of diff.missing; track name) {
-                      <li class="mr-tool"><span class="mr-tool-name">{{ name }}</span></li>
-                    }
-                  </ul>
-                  <p class="mr-help">{{ t('mcp.compare.missingWhy') }}</p>
-                } @else {
-                  <p class="cs-state">{{ t('mcp.compare.match') }}</p>
-                }
-                @if (diff.extra.length > 0) {
-                  <p class="mr-help">{{ t('mcp.compare.extra') }}</p>
-                  <ul class="mr-tools mr-compare-extra">
-                    @for (name of diff.extra; track name) {
-                      <li class="mr-tool"><span class="mr-tool-name">{{ name }}</span></li>
-                    }
-                  </ul>
-                }
-              }
-            } @else {
-              <p class="mr-help">{{ t('mcp.compare.unregistered') }}</p>
-            }
-            @if (canAdopt()) {
-              <p class="mr-help">{{ t('mcp.adopt.hint') }}</p>
-              <button type="button" class="cs-btn mr-adopt" (click)="adoptTools()">
-                {{ t('mcp.adopt.go') }}
-              </button>
-            }
-          </div>
-        }
-      </section>
     }
 
-    <!-- Paket 4b, B2: das Ergebnis des Abgleichs als ein Satz in einer Region,
+    <!-- Paket 4b, B2: das Ergebnis des Verbindens als ein Satz in einer Region,
          die schon vor dem Abruf steht. Außerhalb des Lade-Zweigs, sonst entstünde
          sie nach jedem Neuladen neu, schon mit dem neuen Satz (Review 4b). Die
-         sichtbaren Absätze beim Abgleich entstehen mit ihm und tragen keine Rolle. -->
-    <p class="sr mr-ansage" role="status">{{ abgleichAnsage() }}</p>
+         sichtbaren Absätze beim Verbinden entstehen mit ihm und tragen keine Rolle. -->
+    <p class="sr mr-ansage" role="status">{{ ansage() }}</p>
     <p class="cs-status" aria-live="polite">{{ status() }}</p>
   </div>
 </details>

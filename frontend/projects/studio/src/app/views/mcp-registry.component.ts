@@ -8,6 +8,9 @@
  *
  * The PUT replaces the registry, so there is one save for the whole list —
  * per-row saves would be N requests that can half-fail.
+ *
+ * 2026-12-04: ein weiterer Server wird über „Server hinzufügen“ angelegt — Adresse zuerst,
+ * „Verbinden“, dann Name/Beschreibung vorbefüllt und die Werkzeuge per Häkchen gewählt.
  */
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal }
   from '@angular/core';
@@ -41,14 +44,77 @@ export function compareToolsets(
   };
 }
 
+/** Eine Adresse vergleichbar machen: ohne Leerraum am Rand und nachgestellten Schrägstrich. */
+function cutAddress(url: string): string {
+  return url.trim().replace(/\/+$/, '');
+}
+
 /**
  * Zwei Adressen für den Vergleich vergleichbar machen. Ohne das Abschneiden des
  * nachgestellten Schrägstrichs griffe der Abgleich daneben und täte still
  * nichts — statt zu sagen, dass er nichts tut.
  */
 function sameAddress(a: string, b: string): boolean {
-  const cut = (url: string): string => url.trim().replace(/\/+$/, '');
-  return cut(a) !== '' && cut(a) === cut(b);
+  return cutAddress(a) !== '' && cutAddress(a) === cutAddress(b);
+}
+
+/** Der Server-Teil des Modellnamens `kennung__werkzeug` — wie `domain/fremdwerkzeug.modellpraefix`.
+ *  Zwei Kennungen mit demselben teilten sich den Namensraum (Review 4, MINOR-7). */
+export function modellPraefix(id: string): string {
+  // Review 5, NIT-1: wie Python — je Codepunkt (u-Flag, Array.from), nicht je UTF-16-Einheit.
+  return Array.from(id.replace(/[^A-Za-z0-9_-]/gu, '_')).slice(0, 30).join('');
+}
+
+/**
+ * Eine Kennung aus dem Servernamen (oder dem Host der Adresse) ableiten: klein, nur
+ * `a-z0-9-`, höchstens 30 Zeichen (so viel nimmt der Modell-Namensraum `kennung__werkzeug`).
+ * Ist sie schon vergeben, hängt eine Zahl an.
+ */
+export function kennungAus(name: string, url: string, vergeben: readonly string[]): string {
+  const host = ((): string => {
+    try { return new URL(url).hostname.split('.')[0] ?? ''; } catch { return ''; }
+  })();
+  const basis = (name.trim() || host)
+    .toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .normalize('NFKD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 30)
+    .replace(/-+$/, '') || 'server';
+  const belegt = new Set(vergeben.map(modellPraefix));
+  if (!belegt.has(basis)) return basis;
+  for (let n = 2; ; n++) {
+    const kandidat = `${basis.slice(0, 30 - String(n).length - 1)}-${n}`;
+    if (!belegt.has(kandidat)) return kandidat;
+  }
+}
+
+/** Der Stand des Verbindens je Zeile — nur in dieser Sitzung, Laden/Speichern setzt zurück. */
+interface Verbindung {
+  readonly busy: boolean;
+  readonly error: string;
+  /** Die Adresse, gegen die zuletzt erfolgreich verbunden wurde ('' = noch nie). */
+  readonly url: string;
+  /** Was der Server dabei meldete — null, solange nicht verbunden. */
+  readonly tools: readonly DiscoveredTool[] | null;
+  /** Die gespeicherten Werkzeuge — für „neu“ und „weggefallen“ (Review 4, NIT-6). */
+  readonly vorher: readonly string[] | null;
+  /** Die gespeichert angebotenen — für „neu angeboten“ (Review 4, MINOR-4). */
+  readonly vorherAngeboten: readonly string[] | null;
+  /** Review 4, MAJOR-1: die Adresse, zu der `tools`, `tool_schemas`, `werkzeuge_aus` und
+   *  `werkzeugauswahl` der Zeile in dieser Sitzung gehören (verbunden oder „ohne Werkzeuge“);
+   *  undefined = der gespeicherte Stand. */
+  readonly katalog?: string;
+}
+
+const LEER: Verbindung = {
+  busy: false, error: '', url: '', tools: null, vorher: null, vorherAngeboten: null,
+};
+
+interface DiscoverAntwort {
+  readonly server?: { readonly name?: string; readonly description?: string };
+  readonly tools?: DiscoveredTool[];
 }
 
 @Component({
@@ -79,71 +145,217 @@ export class McpRegistryComponent {
   readonly dirty = this.reg.dirty;
   readonly incomplete = this.reg.incomplete;
 
-  readonly discoverUrl = signal('');
-  readonly discovering = signal(false);
-  readonly discoverError = signal('');
-  readonly found = signal<readonly DiscoveredTool[] | null>(null);
+  /** Je Zeile (Index) der Stand des Verbindens. Solange eine Zeile verbindet, verschiebt nichts
+   *  die Zeilen (`beschaeftigt` sperrt Entfernen, Verwerfen, Laden, Hinzufügen, Speichern). */
+  readonly verbindungen = signal<ReadonlyMap<number, Verbindung>>(new Map());
+  /** Je Zeile ihr Platz im gespeicherten Stand — null für eine neu angelegte (Review m3). */
+  private readonly herkunft = signal<readonly (number | null)[]>([]);
+  /** Ein Satz für die dauerhafte Live-Region (Paket 4b, B2) — das Ergebnis des Verbindens. */
+  readonly ansage = signal('');
 
-  /**
-   * Die Adresse, die wirklich befragt wurde — nicht das Eingabefeld, das sich
-   * danach weitertippen lässt. Gegen `discoverUrl` verglichen zeigte der
-   * Abgleich sonst ein Ergebnis über eine Adresse an, die nie geprüft wurde.
-   */
-  private readonly checkedUrl = signal('');
+  /** Review M4: verbindet gerade eine Zeile? Dann bleibt die Liste, wie sie ist. */
+  readonly beschaeftigt = computed(() => [...this.verbindungen().values()].some((v) => v.busy));
 
-  /** Der Registry-Eintrag zur geprüften Adresse — null, wenn sie neu ist. */
-  readonly comparedServer = computed(
-    () => this.servers().find((s) => sameAddress(s.url, this.checkedUrl())) ?? null,
-  );
+  verbindung(index: number): Verbindung {
+    return this.verbindungen().get(index) ?? LEER;
+  }
 
-  /** Erwartung gegen Wirklichkeit; null, solange es nichts zu vergleichen gibt. */
-  readonly divergence = computed(() => {
-    const tools = this.found();
-    const server = this.comparedServer();
-    if (!tools || !server) return null;
-    return compareToolsets(server.tools ?? [], tools.map((t) => t.name));
-  });
-
-  /**
-   * Das Ergebnis des Abgleichs als ein Satz, für die dauerhafte Live-Region
-   * (Paket 4b, B2). Sichtbar steht es weiter bei seinen Listen: Die Absätze
-   * dort entstehen mit dem Abruf und würden nicht angesagt. Meldet der Server
-   * kein Werkzeug, steht das sichtbar davor — und so auch hier (Paket 4c, B1).
-   */
-  readonly abgleichAnsage = computed(() => {
-    const tools = this.found();
-    if (this.discoverError() || !tools) return '';
-    const vorweg = tools.length === 0 ? `${this.t('mcp.discover.none')} ` : '';
-    if (!this.comparedServer()) return vorweg + this.t('mcp.compare.unregistered');
-    const diff = this.divergence();
-    if (!diff) return '';
-    return vorweg + (diff.missing.length > 0
-      ? `${this.t('mcp.compare.missing')} ${diff.missing.join(', ')}`
-      : this.t('mcp.compare.match'));
-  });
-
-  /**
-   * Paket 11 (E): die geprüften Werkzeuge in den eingetragenen Server übernehmen — nicht beim
-   * WLO-Server, dessen Katalog fest im Chatbot steht (seine Adresse kommt aus der Umgebung).
-   */
-  readonly canAdopt = computed(() => {
-    const server = this.comparedServer();
-    return !!server && !server.url_readonly && (this.found()?.length ?? 0) > 0;
-  });
-
-  adoptTools(): void {
-    const server = this.comparedServer();
-    const tools = this.found();
-    if (!server || server.url_readonly || !tools) return;
-    const index = this.servers().indexOf(server);
-    this.edit(index, {
-      tools: tools.map((t) => t.name),
-      tool_schemas: tools.map((t) => ({
-        name: t.name, description: t.description,
-        input_schema: t.input_schema ?? {}, read_only: t.read_only === true,
-      })),
+  private setVerbindung(index: number, patch: Partial<Verbindung>): void {
+    this.verbindungen.update((alt) => {
+      const neu = new Map(alt);
+      neu.set(index, { ...(alt.get(index) ?? LEER), ...patch });
+      return neu;
     });
-    this.status.set(this.t('mcp.adopt.done'));
+  }
+
+  private herkunftZuruecksetzen(): void {
+    this.herkunft.set(this.servers().map((_, i) => i));
+  }
+
+  /** Der gespeicherte Stand dieser Zeile — undefined bei einer neu angelegten (Review m3). */
+  private gespeicherterStand(index: number): McpServer | undefined {
+    const platz = this.herkunft()[index];
+    return platz === null || platz === undefined ? undefined : this.reg.gespeichert()[platz];
+  }
+
+  /**
+   * Review 4, MAJOR-1: die Adresse, zu der Werkzeuge, Schemas, Abwahl und `werkzeugauswahl` der
+   * Zeile gehören — nach dem Laden die gespeicherte, nach dem Verbinden (oder „Ohne Werkzeuge“)
+   * diese; null bei einer neuen Zeile, die noch nie verbunden war.
+   */
+  katalogAdresse(index: number): string | null {
+    const v = this.verbindung(index);
+    if (v.katalog !== undefined) return v.katalog;
+    return this.gespeicherterStand(index)?.url ?? null;
+  }
+
+  /** Gespeichert wird nur, wenn der Katalog zur Adresse im Feld gehört (Review 4, MAJOR-1). */
+  mussVerbinden(index: number): boolean {
+    const server = this.servers()[index];
+    if (!server || server.url_readonly) return false;
+    const katalog = this.katalogAdresse(index);
+    // Review 5, MINOR-2: gespeichert ohne Adresse und noch immer ohne — das gehört zusammen.
+    if (katalog !== null && cutAddress(katalog) === '' && cutAddress(server.url) === '') {
+      return false;
+    }
+    return katalog === null || !sameAddress(katalog, server.url);
+  }
+
+  /** Review 5, NIT-3: ein weiterer Eintrag mit der Adresse des WLO-Servers — die Laufzeit
+   *  bietet seine Werkzeuge nie an (sonst bekäme er den Zugangsblock der Person). */
+  wloAdresse(server: McpServer): boolean {
+    if (server.url_readonly) return false;
+    const wlo = this.servers().find((s) => s.url_readonly);
+    return !!wlo && sameAddress(wlo.url, server.url);
+  }
+
+  /** Was der Server beim Verbinden meldete — nur, solange die Adresse im Feld dieselbe ist. */
+  gefunden(index: number): readonly DiscoveredTool[] | null {
+    const v = this.verbindung(index);
+    const server = this.servers()[index];
+    return v.tools !== null && !!server && sameAddress(v.url, server.url) ? v.tools : null;
+  }
+
+  /** Review 4, MINOR-7: zwei Kennungen mit demselben Modellpräfix — wie der PUT (422). */
+  readonly kennungKollision = computed((): readonly [string, string] | null => {
+    const gesehen = new Map<string, string>();
+    for (const s of this.servers()) {
+      if (s.url_readonly || s.id === 'wlo-mcp' || !s.id) continue;
+      const frueher = gesehen.get(modellPraefix(s.id));
+      // Review 5, MINOR-1: auch zweimal dieselbe Kennung (wie der PUT, 422).
+      if (frueher !== undefined) return [frueher, s.id];
+      gesehen.set(modellPraefix(s.id), s.id);
+    }
+    return null;
+  });
+
+  /** Review 4, MINOR-5: „Nicht speicherbar“ nicht für die neue Zeile, die erst verbinden muss —
+   *  die Kennung kommt mit dem Verbinden. */
+  readonly unvollstaendigAnzeigen = computed(() => this.servers().some((s, i) =>
+    !s.id.trim() && !(i === this.neueZeile() && this.mussVerbinden(i))));
+
+  /** Fehlt einer ANDEREN Zeile die Kennung? Dann speichert „Ohne Werkzeuge“ nicht. */
+  andereUnvollstaendig(index: number): boolean {
+    return this.servers().some((s, i) => i !== index && !s.id.trim());
+  }
+
+  readonly verbindenOffen = computed(() => {
+    this.verbindungen();
+    this.herkunft();
+    return this.servers().some((_, i) => this.mussVerbinden(i));
+  });
+
+  /** „Verbinden“ bei neuer Zeile, geänderter Adresse oder ohne Werkzeuge; sonst „neu laden“. */
+  verbindenText(index: number, server: McpServer): string {
+    if (this.verbindung(index).busy) return this.t('mcp.connect.busy');
+    return this.t(this.verbindenNeu(index, server) ? 'mcp.connect.go' : 'mcp.connect.reload');
+  }
+
+  /** Review m4: der zugängliche Name nennt den Server — der sichtbare Text steht vorn. */
+  verbindenLabel(index: number, server: McpServer): string | null {
+    if (this.verbindung(index).busy) return null;
+    const key = this.verbindenNeu(index, server) ? 'mcp.connect.goFor' : 'mcp.connect.reloadFor';
+    return this.t(key, { server: this.serverLabel(server) });
+  }
+
+  serverLabel(server: McpServer): string {
+    return server.name.trim() || server.url.trim() || this.t('mcp.neu');
+  }
+
+  private verbindenNeu(index: number, server: McpServer): boolean {
+    return index === this.neueZeile() || this.mussVerbinden(index)
+      || this.namenVon(server).length === 0;
+  }
+
+  /** Die Werkzeugnamen eines weiteren Servers: übernommene Schemas, sonst die Liste. */
+  private namenVon(server: McpServer): string[] {
+    const schemas = (server.tool_schemas ?? []).map((t) => t.name);
+    return schemas.length > 0 ? schemas : [...(server.tools ?? [])];
+  }
+
+  /** Was der Chatbot wirklich anbietet — wie `domain/fremdwerkzeug`: nur übernommene, nicht
+   *  abgewählte; bei einem Alt-Eintrag nur die lesenden (Review M1). */
+  private angebotenNamen(server: McpServer): string[] {
+    if (this.wloAdresse(server)) return [];
+    const aus = new Set(server.werkzeuge_aus ?? []);
+    const verworfen = server.werkzeuge_verworfen ?? {};
+    return (server.tool_schemas ?? []).filter((t) => !aus.has(t.name) && !(t.name in verworfen)
+      && (server.werkzeugauswahl === true || t.read_only === true)).map((t) => t.name);
+  }
+
+  /** Review 5, MINOR-3: warum die Laufzeit ein gespeichertes Werkzeug verwirft ('' = nicht). */
+  verworfenGespeichert(server: McpServer, name: string): string {
+    const grund = (server.werkzeuge_verworfen ?? {})[name];
+    return grund ? this.grundText(grund) : '';
+  }
+
+  private angebotenZahl(server: McpServer): number {
+    return this.angebotenNamen(server).length;
+  }
+
+  /** Zustand eines weiteren Servers statt „beim Laden nicht erreichbar“. */
+  zustand(index: number, server: McpServer): string {
+    const v = this.verbindung(index);
+    if (v.busy) return this.t('mcp.connect.busy');
+    if (v.error) return this.t('mcp.zustand.fehler', { grund: v.error });
+    // Review 5, MINOR-3: verworfene zählen nicht.
+    const verworfen = server.werkzeuge_verworfen ?? {};
+    const namen = this.namenVon(server).filter((n) => !(n in verworfen));
+    if (namen.length === 0) {
+      return this.t(this.gefunden(index) !== null ? 'mcp.zustand.leer' : 'mcp.zustand.nichtVerbunden');
+    }
+    return this.lang.plural('mcp.zustand.werkzeuge', namen.length,
+      { an: this.angebotenZahl(server) });
+  }
+
+  /** Review M1: übernommen mit dem alten Studio — dort zählen nur die lesenden. */
+  altstand(index: number, server: McpServer): boolean {
+    return !server.url_readonly && server.werkzeugauswahl !== true
+      && (server.tool_schemas ?? []).length > 0 && this.gefunden(index) === null;
+  }
+
+  /** Beim Neuladen: Werkzeuge, die gespeichert nicht eingetragen waren (Review 4, NIT-6). */
+  istNeu(index: number, name: string): boolean {
+    const vorher = this.verbindung(index).vorher;
+    return !!vorher && vorher.length > 0 && !vorher.includes(name);
+  }
+
+  /** Review 4, MINOR-4: eingetragen, aber bisher nicht angeboten (etwa ein nicht lesendes eines
+   *  Alt-Eintrags) und jetzt angehakt — die Wahl ändert sich still, also sagen. */
+  neuAngeboten(index: number, name: string): boolean {
+    const v = this.verbindung(index);
+    const server = this.servers()[index];
+    return !!v.vorher && !!v.vorherAngeboten && !!server && v.vorher.includes(name)
+      && !v.vorherAngeboten.includes(name) && this.isOffered(server, name);
+  }
+
+  /** Beim Neuladen: gespeichert eingetragen, aber vom Server nicht mehr angeboten. */
+  weggefallen(index: number): string[] {
+    const v = this.verbindung(index);
+    const tools = this.gefunden(index);
+    if (!v.vorher || !tools) return [];
+    return compareToolsets(v.vorher, tools.map((t) => t.name)).missing;
+  }
+
+  /** Meldet der Server Werkzeuge, aber keines als lesend? Dann ein deutlicher Hinweis. */
+  keinesLesend(index: number): boolean {
+    const tools = (this.gefunden(index) ?? []).filter((t) => !t.verworfen);
+    return tools.length > 0 && !tools.some((t) => t.read_only === true);
+  }
+
+  /** Review m2 / Review 4, MINOR-1: warum die Laufzeit ein gemeldetes Werkzeug verwürfe. */
+  verworfenGrund(tool: DiscoveredTool): string {
+    return this.grundText(tool.verworfen ?? '');
+  }
+
+  private grundText(grund: string): string {
+    switch (grund) {
+      case 'namenskollision': return this.t('mcp.verworfen.namenskollision');
+      case 'name_ungueltig': return this.t('mcp.verworfen.nameUngueltig');
+      case 'schema_ungueltig': return this.t('mcp.verworfen.schemaUngueltig');
+      case 'zu_viele_werkzeuge': return this.t('mcp.verworfen.zuViele');
+      default: return this.t('mcp.verworfen.schemaZuGross');
+    }
   }
 
   /** Der Server führt das Werkzeug derzeit nicht — eingeschaltet scheiterte jeder Aufruf. */
@@ -151,7 +363,7 @@ export class McpRegistryComponent {
     return (server.werkzeuge_fehlen_am_server ?? []).includes(name);
   }
 
-  /** Übernommen, aber schreibend — warum es keinen Schalter trägt. */
+  /** Übernommen, aber vom Server nicht als lesend gekennzeichnet — nur ein Merkmal. */
   isWriting(server: McpServer, name: string): boolean {
     return (server.tool_schemas ?? []).some((t) => t.name === name && t.read_only !== true);
   }
@@ -174,8 +386,12 @@ export class McpRegistryComponent {
     void this.load();
   }
 
-  load(): Promise<void> {
-    return this.reg.load();
+  async load(): Promise<void> {
+    if (this.beschaeftigt()) return;
+    this.verbindungen.set(new Map());
+    this.neueZeile.set(null);
+    await this.reg.load();
+    this.herkunftZuruecksetzen();
   }
 
   toolsOf(server: McpServer): { name: string; description: string }[] {
@@ -203,6 +419,46 @@ export class McpRegistryComponent {
     this.reg.edit(index, patch);
   }
 
+  /** Die Adresse eines weiteren Servers ändern — weicht sie vom gespeicherten Stand ab, wird
+   *  erst nach neuem Verbinden gespeichert. */
+  setUrl(index: number, url: string): void {
+    this.reg.edit(index, { url });
+    this.setVerbindung(index, { error: '' });
+    // Review 4, MAJOR-1: der Katalog der Zeile gehört zu `katalogAdresse`. Steht wieder die
+    // gespeicherte Adresse da, der Katalog stammt aber von einer anderen, gilt wieder der
+    // gespeicherte Werkzeugstand — gleich, über wie viele Zwischenschritte getippt wurde.
+    // Sonst bleibt der Katalog, und `mussVerbinden` sperrt das Speichern.
+    const v = this.verbindung(index);
+    const gespeichert = this.gespeicherterStand(index);
+    if (v.katalog !== undefined && gespeichert && sameAddress(gespeichert.url ?? '', url)
+        && !sameAddress(v.katalog, url)) {
+      this.reg.edit(index, {
+        tools: gespeichert.tools, tool_schemas: gespeichert.tool_schemas,
+        werkzeuge_aus: gespeichert.werkzeuge_aus, werkzeugauswahl: gespeichert.werkzeugauswahl,
+        werkzeuge_verworfen: gespeichert.werkzeuge_verworfen,
+      });
+      this.setVerbindung(index, {
+        katalog: undefined, tools: null, vorher: null, vorherAngeboten: null, url: '' });
+    }
+  }
+
+  /** Review 3, MINOR-1: muss eine ANDERE Zeile erst verbinden? Dann speichert auch „Ohne
+   *  Werkzeuge“ nicht — es speichert die ganze Liste. */
+  andereMussVerbinden(index: number): boolean {
+    return this.servers().some((_, i) => i !== index && this.mussVerbinden(i));
+  }
+
+  /** Ein Werkzeug an- oder abwählen (schreibt `werkzeuge_aus`, wie die Seite „Werkzeuge“). */
+  setAngeboten(index: number, name: string, an: boolean): void {
+    this.reg.setOffered(index, name, an);
+  }
+
+  alleAngeboten(index: number, an: boolean): void {
+    const server = this.servers()[index];
+    if (!server) return;
+    this.edit(index, { werkzeuge_aus: an ? [] : [...this.namenVon(server)].sort() });
+  }
+
   /** Die eben angelegte Zeile — sie steht offen, bis gespeichert, geladen oder entfernt. */
   readonly neueZeile = signal<number | null>(null);
   /** Review A-5: „Abbrechen“ verschwindet mit seiner Zeile, „Verwerfen“ sperrt sich selbst —
@@ -210,45 +466,166 @@ export class McpRegistryComponent {
   private readonly focus = injectFocus();
 
   add(): void {
+    if (this.neueZeile() !== null || this.beschaeftigt()) return;
     this.reg.add();
-    this.neueZeile.set(this.servers().length - 1);
+    this.herkunft.update((h) => [...h, null]);
+    const index = this.servers().length - 1;
+    this.neueZeile.set(index);
+    // Adresse zuerst: der Fokus steht gleich im Adressfeld der neuen Zeile.
+    this.focus(`#mr-url-${index}`);
   }
 
   remove(index: number): void {
+    if (this.beschaeftigt()) return;
     this.reg.remove(index);
-    this.neueZeile.set(null);
-    this.focus('.mr-add');
+    this.herkunft.update((h) => h.filter((_, i) => i !== index));
+    // Review 2, NIT-4: eine neue Zeile hinter der entfernten rückt mit auf, statt zu vergessen,
+    // dass sie neu ist (sonst klappte sie zu und verlöre „Abbrechen“).
+    const neu = this.neueZeile();
+    const bleibt = neu === null || neu === index ? null : neu > index ? neu - 1 : neu;
+    this.neueZeile.set(bleibt);
+    // Die Zustände der folgenden Zeilen rücken mit ihren Zeilen auf.
+    this.verbindungen.update((alt) => {
+      const neu = new Map<number, Verbindung>();
+      for (const [i, v] of alt) {
+        if (i < index) neu.set(i, v);
+        else if (i > index) neu.set(i - 1, v);
+      }
+      return neu;
+    });
+    // Review 3, NIT-1: steht eine neue Zeile offen, ist „Server hinzufügen“ gesperrt — dann ihr
+    // Adressfeld; die Kette nimmt das erste bedienbare Ziel.
+    this.focus('.mr-add', ...(bleibt === null ? [] : [`#mr-url-${bleibt}`]));
   }
 
   /** Rundgang 3: alle ungespeicherten Änderungen zurück — auch ein angelegter Server. */
   verwerfen(): void {
-    this.reg.discard();
-    this.neueZeile.set(null);
+    if (this.beschaeftigt()) return;
+    this.ansage.set('');
+    if (this.conflict()) {
+      // Nach einem Konflikt ist der gemerkte Stand veraltet — neu vom Server (wie der Store).
+      this.reg.conflict.set(null);
+      void this.load();
+    } else {
+      this.reg.discard();
+      this.neueZeile.set(null);
+      this.verbindungen.set(new Map());
+      this.herkunftZuruecksetzen();
+    }
     this.focus('.mr-add');
   }
 
   async save(force = false): Promise<void> {
+    // Review 3, MINOR-1: nicht still abbrechen — sagen, warum nicht gespeichert wurde.
+    if (this.beschaeftigt()) {
+      this.status.set(this.t('mcp.connect.busy'));
+      return;
+    }
+    if (this.verbindenOffen()) {
+      this.status.set(this.t('mcp.connect.verbindenNoetig'));
+      return;
+    }
+    const kollision = this.kennungKollision();
+    if (kollision) {
+      this.status.set(this.t('mcp.kennungKollision', { a: kollision[0], b: kollision[1] }));
+      return;
+    }
     await this.reg.save(force);
-    if (!this.reg.saveError() && !this.reg.conflict()) this.neueZeile.set(null);
+    if (!this.reg.saveError() && !this.reg.conflict()) {
+      this.neueZeile.set(null);
+      this.verbindungen.set(new Map());
+      this.herkunftZuruecksetzen();
+    }
   }
 
-  async discover(): Promise<void> {
-    const url = this.discoverUrl().trim();
-    if (!url || this.discovering()) return;
-    this.discovering.set(true);
-    this.discoverError.set('');
-    this.found.set(null);
-    this.checkedUrl.set('');
+  /** Ausdrücklich ohne Werkzeuge eintragen (der Server ist etwa gerade nicht erreichbar). */
+  async ohneWerkzeuge(index: number): Promise<void> {
+    const server = this.servers()[index];
+    if (!server?.url.trim() || server.url_readonly || this.beschaeftigt() || this.saving()
+        || this.andereMussVerbinden(index) || this.andereUnvollstaendig(index)) return;
+    // Review 2, MAJOR-1: ohne Werkzeuge heißt ohne — auch wenn vorher (an einer anderen Adresse)
+    // verbunden wurde, gehen dessen Werkzeuge nicht mit.
+    const patch: Partial<McpServer> = {
+      tools: [], tool_schemas: [], werkzeuge_aus: [], werkzeugauswahl: true,
+      werkzeuge_verworfen: {} };
+    // Review 4, MINOR-5: ohne Verbinden kommt keine Kennung vom Server — aus Name oder Host.
+    if (!server.id.trim()) {
+      const andere = this.servers().filter((_, i) => i !== index).map((s) => s.id);
+      patch.id = kennungAus(server.name, server.url.trim(), andere);
+    }
+    this.edit(index, patch);
+    this.setVerbindung(index, { ...LEER, katalog: server.url });
+    await this.save();
+  }
+
+  /**
+   * Den Server unter der Adresse der Zeile befragen: Name und Beschreibung vorbefüllen (nur leere
+   * Felder), die Kennung ableiten, alle Werkzeuge übernehmen und vorauswählen (Nutzer-Entscheid
+   * 2026-12-04: auch nicht als lesend gekennzeichnete; `werkzeugauswahl` am Eintrag). Beim
+   * Neuladen behalten bekannte Werkzeuge ihre Wahl, neue kommen angehakt dazu. Was die Laufzeit
+   * verwürfe (`verworfen`), wird gezeigt, aber nicht übernommen. Nie beim WLO-Server.
+   */
+  async verbinden(index: number): Promise<void> {
+    const server = this.servers()[index];
+    const url = server?.url.trim() ?? '';
+    // Review 4, MINOR-6: nicht während des Speicherns — das Ergebnis träfe einen Stand, den
+    // das Speichern gleich als gespeichert festschreibt.
+    if (!server || server.url_readonly || !url || this.verbindung(index).busy
+        || this.saving()) return;
+    this.setVerbindung(index, { busy: true, error: '' });
+    this.ansage.set('');
     try {
-      const answer = await this.api.post<{ tools: DiscoveredTool[] }>(
+      const antwort = await this.api.post<DiscoverAntwort>(
         '/config/mcp-servers/discover', null, { url },
       );
-      this.found.set(answer.tools ?? []);
-      this.checkedUrl.set(url);
+      // Review M3: nach dem Warten den Eintrag neu lesen — wurde inzwischen die Adresse
+      // geändert, gehört das Ergebnis zu einer anderen Adresse und wird verworfen.
+      const aktuell = this.servers()[index];
+      if (!aktuell || !sameAddress(aktuell.url, url)) {
+        this.setVerbindung(index, { busy: false });
+        return;
+      }
+      const tools = antwort.tools ?? [];
+      const nutzbar = tools.filter((t) => !t.verworfen);
+      const namen = nutzbar.map((t) => t.name);
+      const neu = index === this.neueZeile();
+      // Review 4, NIT-6/MINOR-4: verglichen wird mit dem gespeicherten Stand, nicht mit dem
+      // vorigen Neuladen dieser Sitzung.
+      const alt = this.gespeicherterStand(index);
+      const vorher = alt ? this.namenVon(alt) : null;
+      const vorherAngeboten = alt ? this.angebotenNamen(alt) : null;
+      const patch: Partial<McpServer> = {
+        tools: namen,
+        tool_schemas: nutzbar.map((t) => ({
+          name: t.name, description: t.description,
+          input_schema: t.input_schema ?? {}, read_only: t.read_only === true,
+        })),
+        werkzeuge_aus: (aktuell.werkzeuge_aus ?? []).filter((n) => namen.includes(n)),
+        werkzeugauswahl: true,
+        // Der gespeicherte Befund gilt für den alten Katalog; der neue ist schon gefiltert.
+        werkzeuge_verworfen: {},
+      };
+      const name = aktuell.name.trim() || (antwort.server?.name ?? '').trim();
+      if (!aktuell.name.trim() && name) patch.name = name;
+      if (!aktuell.description.trim() && antwort.server?.description) {
+        patch.description = antwort.server.description;
+      }
+      if (!aktuell.id.trim()) {
+        const andere = this.servers().filter((_, i) => i !== index).map((s) => s.id);
+        patch.id = kennungAus(name, url, andere);
+      }
+      if (neu) patch.enabled = true;
+      this.edit(index, patch);
+      this.setVerbindung(index, {
+        busy: false, error: '', url, tools, vorher, vorherAngeboten, katalog: url });
+      const zustand = this.zustand(index, this.servers()[index]);
+      this.ansage.set(this.t('mcp.ansage.verbunden', { zustand }));
+      this.focus(`#mr-werkzeuge-${index}`);
     } catch (err) {
-      this.discoverError.set(describeApiError(err, this.t));
-    } finally {
-      this.discovering.set(false);
+      const grund = describeApiError(err, this.t);
+      this.setVerbindung(index, { busy: false, error: grund });
+      this.ansage.set(grund);
+      this.focus(`#mr-url-${index}`);
     }
   }
 }

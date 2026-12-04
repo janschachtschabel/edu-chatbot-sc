@@ -29,6 +29,7 @@ from boerdi.api.deps import Lang, require_studio_key
 from boerdi.api.schemas import ConfigFile
 from boerdi.domain.anmelde_herkunft import anmeldung_erlaubt
 from boerdi.domain.config_models.schema import area_schema
+from boerdi.domain.fremdwerkzeug import NAME_UNGUELTIG, flach, verwerfgruende
 from boerdi.domain.mcp_herkunft import mcp_herkunft
 from boerdi.i18n import msg
 from boerdi.obs.log_format import ausnahme_text
@@ -186,8 +187,18 @@ async def discover_mcp_tools(lang: Lang, url: str = "") -> dict:
     except UnsafeUrlError as e:
         raise HTTPException(status_code=400, detail=url_einwand(e, lang)) from e
     try:
-        tools = await transport.discover_server_tools(url)
-        return {"url": url, "tools": tools}
+        # Additiv: ``server`` (Name, Kurzbeschreibung) für „Server hinzufügen“; ``tools`` bleibt.
+        gefunden = await transport.discover_server(url)
+        # Review m2: was die Laufzeit verwerfen würde, trägt ``verworfen`` (Grund-Kennung).
+        roh = gefunden["tools"]
+        tools = [{**t, "description": transport.fremde_beschreibung(t.get("description")),
+                  # Review 4, NIT-5: ein ungültiger Name nur bereinigt anzeigen — übernommen
+                  # wird ein verworfenes Werkzeug nie.
+                  **({"name": flach(t.get("name"), 200) or "?"} if grund == NAME_UNGUELTIG
+                     else {}),
+                  **({"verworfen": grund} if grund else {})}
+                 for t, grund in zip(roh, verwerfgruende(roh), strict=True)]
+        return {"url": url, "server": gefunden["server"], "tools": tools}
     except Exception as e:
         # Paket 18E: der Grund stand nur im Studio-Text. Der Traceback nur auf DEBUG —
         # ein gescheiterter Handschlag ist meist das Netz, kein Bug.
