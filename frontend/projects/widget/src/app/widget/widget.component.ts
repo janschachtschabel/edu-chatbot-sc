@@ -16,7 +16,7 @@ import {
   _attrTriState,
   PANEL_SIZE_STEPS,
   TOOL_MODES,
-  applyPrimaryColor, BOERDI_LOGO_DATA_URL, fehlerKurz, headerNavHrefWithBsid,
+  applyPrimaryColor, BOERDI_LOGO_DATA_URL, fehlerKurz, headerNavHrefWithBsid, holdBapiKey,
   headerNavIconSvg,
   pickLocalized,
   resolveMergedPageContext, resolveTheme,
@@ -91,6 +91,11 @@ const EMBED_MODES = ['panel', 'frameless'] as const;
 export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
   // ── Host-Attribut-Kontrakt (§5.5) ───────────────────────────────
   readonly apiUrl = input('');
+  /** BA-4: Frontend-Schlüssel der b-api (nur hinter dem Dienste-Proxy) → `Authorization: Bearer`
+   *  an jedem Aufruf an `api-url`, nie an andere Hosts. Leer = wie ohne b-api. */
+  readonly apiKey = input('');
+  /** BA-4: direkter Host für Bündel und OAuth-Rückkehrseite; leer = `api-url`. */
+  readonly assetUrl = input('');
   readonly pageContext = input<string | Record<string, unknown>>('');
   readonly position = input<'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'>('bottom-right');
   readonly initialState = input<'collapsed' | 'expanded'>('collapsed');
@@ -319,6 +324,17 @@ export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
     this.lang.i18n.t(key, params);
   /** Für `afterNextRender` außerhalb des Konstruktor-Injektionskontexts. */
   private readonly injector = inject(Injector);
+  /** BA-4: die Basis, für die dieses Widget zuletzt seinen Schlüssel angemeldet hat. */
+  private _bapiBasis: string | null = null;
+
+  /** BA-4: `api-key` für die eigene `api-url` anmelden; bei geänderter Basis die alte freigeben. */
+  private _bapiSchluesselHalten(): void {
+    const basis = this.apiUrl();
+    if (this._bapiBasis !== null && this._bapiBasis !== basis) holdBapiKey('', this._bapiBasis);
+    this._bapiBasis = basis;
+    // Den Wert nie ausgeben — nur, dass er unbrauchbar ist (hinter der b-api folgte sonst still 401).
+    if (!holdBapiKey(this.apiKey(), basis)) console.warn('boerdi: api-key hat eine ungültige Form');
+  }
 
   /** Auf/Zu-Zustandsmaschine (`panel-state.ts`). */
   private readonly panel = new PanelState({
@@ -384,6 +400,8 @@ export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
     // `initial-state`). Der Effect liest `language()`, die übrigen drei Quellen
     // sind Momentaufnahmen; `resolve()` ist idempotent.
     effect(() => this.lang.resolve());
+    // BA-4: ein zur Laufzeit gesetztes `api-key` wirkt ab dem nächsten Aufruf.
+    effect(() => this._bapiSchluesselHalten());
     // `initial-state` zur Laufzeit umsetzen: Angular Custom Elements mappen ein
     // gesetztes HTML-Attribut auf den Input, also kann die Host-Seite per
     // `setAttribute('initial-state', 'expanded')` öffnen bzw. schließen. Beide
@@ -566,6 +584,8 @@ export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
     // in diesem Aufruf nicht — er liefe sonst im alten Gespräch und verschwände hinter dem Wechsel.
     if (!this._wiederkehrAusAttributen()) this._ablaufAusAttributen();
     this.refreshPageContext(false);
+    // BA-4: der Schlüssel muss vor dem ersten Abruf (guide-mode) da sein, nicht erst im Effect.
+    this._bapiSchluesselHalten();
     // Allow-Liste + Studio-Config async holen — non-blocking, Fehler sind
     // kein Show-Stopper (siehe GuideBoot).
     void this.guide.load();

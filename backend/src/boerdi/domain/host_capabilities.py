@@ -26,6 +26,7 @@ Leser saehe dieselben Treffer zweimal.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Final
 
 from boerdi.domain.fremdwerkzeug import ist_fremd
@@ -95,7 +96,8 @@ def prompt_block(
     return f"{KOPF}\n" + "\n".join(saetze)
 
 
-def erlaubt(werkzeugname: str, tool_mode: str | None) -> bool:
+def erlaubt(werkzeugname: str, tool_mode: str | None, *,
+            lesende_fremde: Collection[str] = ()) -> bool:
     """Darf dieses MCP-Werkzeug in diesem Modus benutzt werden?
 
     Die Zuordnung haengt am NAMENSPRAEFIX, nicht an einer gepflegten Liste: neue
@@ -117,5 +119,10 @@ def erlaubt(werkzeugname: str, tool_mode: str | None) -> bool:
     ausserhalb = (werkzeugname in {"get_wikipedia_summary", "get_url_text"}
                   or ist_fremd(werkzeugname))
     if modus == LESEND:
+        # Review M2 (2026-12-04): ein fremdes Werkzeug nur, wenn sein Server es als lesend
+        # auszeichnet (``lesende_fremde``, aus ``services/mcp/fremdwerkzeuge.lesende_namen``) —
+        # ohne Angabe keines: der sichere Rückfall.
+        if ist_fremd(werkzeugname):
+            return werkzeugname in lesende_fremde
         return not schreibend
     return not ausserhalb  # curate: alles ausser dem Blick nach draussen

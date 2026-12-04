@@ -178,9 +178,13 @@ def test_der_eval_runner_schickt_den_studio_schluessel_nur_an_die_eigene_adresse
     Loopback-Adresse."""
     from boerdi.services.eval import runner
 
-    assert runner._interne_koepfe("http://127.0.0.1:8100/api/chat") == {"X-Studio-Key": _STUDIO}
-    assert runner._interne_koepfe("http://localhost:8100/api/chat") == {"X-Studio-Key": _STUDIO}
-    assert runner._interne_koepfe("https://chat.example.org/api/chat") == {}
+    # Review 6–8: dazu überall die Marke „automatisiert“ (kein Geheimnis).
+    marke = {"X-Boerdi-Automatisch": "1"}
+    assert runner._interne_koepfe("http://127.0.0.1:8100/api/chat") == {
+        **marke, "X-Studio-Key": _STUDIO}
+    assert runner._interne_koepfe("http://localhost:8100/api/chat") == {
+        **marke, "X-Studio-Key": _STUDIO}
+    assert runner._interne_koepfe("https://chat.example.org/api/chat") == marke
 
 
 def test_ein_vertippter_modus_wird_gemeldet(forward, caplog) -> None:

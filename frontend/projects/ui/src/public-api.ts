@@ -31,6 +31,8 @@ export {
 } from './session/trusted-host';
 export { maybeRewriteOutgoingLink, resolveGuideNavUrl } from './session/link-handoff';
 export type { LinkHandoffContext, OutgoingLinkContext } from './session/link-handoff';
+// BA-4: Frontend-Schlüssel der b-api (Widget-Attribut `api-key`).
+export { bapiKeyHeaders, holdBapiKey } from './session/bapi-key';
 
 // ── Sprache (C1): Kern aus C1-a, Seam aus C1-b1, Quellen aus C1-c ─────
 // Die Quellen-Leser standen bis C1-c bewusst NICHT hier — ihr einziger

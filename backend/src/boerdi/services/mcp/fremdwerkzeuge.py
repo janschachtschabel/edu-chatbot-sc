@@ -46,6 +46,12 @@ def definitionen() -> list[dict[str, Any]]:
     return [w.definition for w in _angebotene()]
 
 
+def lesende_namen() -> frozenset[str]:
+    """Modellnamen fremder Werkzeuge, die ihr Server als lesend auszeichnet — für den
+    Einbettungsmodus ``read-only`` (``host_capabilities.erlaubt``, Review M2)."""
+    return frozenset(w.modellname for w in _angebotene(auch_aus=True) if w.read_only)
+
+
 def fuer_die_uebersicht() -> list[FremdWerkzeug]:
     """Auch die im Studio abgeschalteten — nur für die Werkzeugübersicht, die sie zeigen muss,
     damit man sie wieder einschalten kann (Paket 15). Nie ans Modell, nie an :func:`rufen`."""
@@ -54,7 +60,12 @@ def fuer_die_uebersicht() -> list[FremdWerkzeug]:
 
 async def rufen(modellname: str, arguments: dict[str, Any]) -> tuple[str, str]:
     """``(text, art)`` wie ``client.call_mcp_tool_status`` — bei einem Fehler ist ``text`` die
-    Meldung ohne Präfix (den setzt der Client), ``art`` aus ``tool``/``transport``/``timeout``."""
+    Meldung ohne Präfix (den setzt der Client), ``art`` aus ``tool``/``transport``/``timeout``.
+
+    Prüft nur, ob das Werkzeug angeboten (angehakt, nicht verworfen) ist. Modus der Einbettung
+    (``read-only``/``curate``), ``fremd_nur_lesend`` und das Angebot dieses Zuges prüft der
+    Aufrufer (``tool_loop.zugelassen``/``aufrufbar``, ``agent_tools``); den Trockenlauf
+    ``services/mcp/client`` (Review 6, NIT-3)."""
     werkzeug = next((w for w in _angebotene() if w.modellname == modellname), None)
     if werkzeug is None:
         logger.warning("Fremdwerkzeug %s nicht angeboten — nicht gerufen", modellname)
@@ -67,7 +78,10 @@ async def rufen(modellname: str, arguments: dict[str, Any]) -> tuple[str, str]:
     ergebnis = await transport.call_tool(werkzeug.name, arguments, url=werkzeug.url)
     if "error" in ergebnis:
         art = ergebnis["error"].get("kind")
-        meldung = ergebnis["error"].get("message", "Unknown error")
+        meldung = str(ergebnis["error"].get("message", "Unknown error"))
+        # Review 4, MINOR-2: auch der Fehlertext ist Fremdtext und reist in jeder Runde mit.
+        if len(meldung) > HOECHSTENS_ZEICHEN:
+            meldung = f"{meldung[:HOECHSTENS_ZEICHEN]}\n[… gekürzt: {len(meldung)} Zeichen]"
         # Paket 18C/D: die Meldung kann die Eingabe wiederholen — sie steht in der Zugakte.
         logger.warning("Fremdwerkzeug %s @ %s: %s", modellname, werkzeug.url, inhalt(meldung))
         return meldung, art if art in ("tool", "timeout") else "transport"

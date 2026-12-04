@@ -59,6 +59,10 @@ export const REFERENCE_WIDGET: CataloguePart = {
     'rw.group.integration': 'Integration',
 
     'rw.attr.apiUrl': 'Backend-Basis-URL (Pflicht)',
+    'rw.attr.apiKey': 'Frontend-Schlüssel der b-api — nur hinter dem Dienste-Proxy; geht als '
+      + 'Authorization: Bearer an jeden Aufruf an api-url, nie an andere Hosts',
+    'rw.attr.assetUrl': 'Direkter Host für nachgeladene Bündel und die Anmelde-Rückkehrseite '
+      + '(hinter dem b-api-Proxy nötig); leer = api-url',
     'rw.attr.embedMode': 'panel | frameless — rahmenlos ohne Kopfzeile und '
       + 'Aufklapp-Knopf, füllt den Container der Gastseite',
     'rw.attr.size': 'small | large — Anfangs-Größenstufe des Panels; '
@@ -186,6 +190,10 @@ export const REFERENCE_WIDGET: CataloguePart = {
     'rw.group.integration': 'Integration',
 
     'rw.attr.apiUrl': 'Backend base URL (required)',
+    'rw.attr.apiKey': 'b-api frontend key — only behind the services proxy; sent as '
+      + 'Authorization: Bearer with every call to api-url, never to other hosts',
+    'rw.attr.assetUrl': 'Direct host for lazy-loaded bundles and the sign-in return page '
+      + '(needed behind the b-api proxy); empty = api-url',
     'rw.attr.embedMode': 'panel | frameless — frameless drops the header and '
       + 'the launcher button and fills the host container',
     'rw.attr.size': 'small | large — initial panel size step; switchable via '

@@ -104,6 +104,7 @@ def submit_result_tool(result_schema: dict[str, Any] | None = None) -> dict[str,
 
 def _mcp_werkzeuge(
     *, allow_curation: bool, blocked_tools: list[str] | None, tool_mode: str | None,
+    fremd_nur_lesend: bool = False,
 ) -> list[dict[str, Any]]:
     """Die MCP-Werkzeuge eines Laufs: ohne verborgene, ohne kuratierende ohne
     Schreibrecht, ohne gesperrte, nur was der Modus der Einbettung erlaubt."""
@@ -119,18 +120,28 @@ def _mcp_werkzeuge(
                      if t["function"]["name"] not in aus
                      and t["function"]["name"] not in NUR_IM_ABLAUF
                      and angebot.gefuehrt(t["function"]["name"]))
-    # Paket 11 (E): lesende Werkzeuge fremder MCP-Server, im eigenen Namensraum.
-    tools.extend(fremdwerkzeuge.definitionen())
+    # Paket 11 (E): Werkzeuge fremder MCP-Server, im eigenen Namensraum. Nutzer-Entscheid
+    # 2026-12-04 („Allen anbieten“): alle angehakten, auch ohne Anmeldung — unabhängig von
+    # ``allow_curation``/Schreibrecht (die gelten den WLO-Werkzeugen). Bremsen nur der Modus
+    # ``read-only`` (unten) und ``fremd_nur_lesend`` (``/api/agent`` mit ``allow_curation=false``).
+    fremd = fremdwerkzeuge.definitionen()
+    if fremd_nur_lesend:
+        lesend = fremdwerkzeuge.lesende_namen()
+        fremd = [t for t in fremd if t["function"]["name"] in lesend]
+    tools.extend(fremd)
     if blocked_tools:
         gesperrt = set(blocked_tools)
         tools = [t for t in tools if t["function"]["name"] not in gesperrt]
     if tool_mode:
-        tools = [t for t in tools if erlaubt(t["function"]["name"], tool_mode)]
+        lesend = fremdwerkzeuge.lesende_namen()
+        tools = [t for t in tools
+                 if erlaubt(t["function"]["name"], tool_mode, lesende_fremde=lesend)]
     return tools
 
 
 def angebotene_mcp_werkzeuge(
     *, allow_curation: bool, blocked_tools: list[str] | None, tool_mode: str | None,
+    fremd_nur_lesend: bool = False,
 ) -> frozenset[str]:
     """Die Namen der MCP-Werkzeuge, die ein Lauf mit diesen Angaben angeboten bekommt.
 
@@ -139,7 +150,8 @@ def angebotene_mcp_werkzeuge(
     gesperrt hatte — vorgeholt wird nur, was der Lauf selbst rufen dürfte.
     """
     return frozenset(t["function"]["name"] for t in _mcp_werkzeuge(
-        allow_curation=allow_curation, blocked_tools=blocked_tools, tool_mode=tool_mode))
+        allow_curation=allow_curation, blocked_tools=blocked_tools, tool_mode=tool_mode,
+        fremd_nur_lesend=fremd_nur_lesend))
 
 
 def build_agent_tools(
@@ -156,8 +168,13 @@ def build_agent_tools(
     antwort_tool: dict[str, Any] | None = None,
     ablauf_tools: list[dict[str, Any]] | None = None,
     lese_tool: dict[str, Any] | None = None,
+    fremd_nur_lesend: bool = False,
 ) -> list[dict[str, Any]]:
     """Der volle Katalog plus ``submit_result``.
+
+    ``fremd_nur_lesend`` (Nutzer-Entscheid 2026-12-04) nimmt von fremden Servern nur die als
+    lesend ausgezeichneten — gesetzt nur von ``/api/agent`` mit ``allow_curation=false``; der
+    Chat bietet allen alle angehakten an, getrennt von ``allow_curation``.
 
     ``antwort_tool`` (Plan 2026-09-30) legt ``respond_to_user`` dazu — die
     Antwort samt Schnellantworten in einem Aufruf, gebaut von
@@ -238,7 +255,7 @@ def build_agent_tools(
     das Studio je MCP-Server ein und aus, auch schreibende Werkzeuge.
     """
     tools = _mcp_werkzeuge(allow_curation=allow_curation, blocked_tools=blocked_tools,
-                           tool_mode=tool_mode)
+                           tool_mode=tool_mode, fremd_nur_lesend=fremd_nur_lesend)
     # Plan 2026-11-11, TW-3: Abläufe vor den Modulen — ein passender Ablauf geht vor
     tools.extend(ablauf_tools or [])
     if wissen_tool:

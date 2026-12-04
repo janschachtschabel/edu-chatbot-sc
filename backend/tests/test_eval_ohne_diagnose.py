@@ -72,9 +72,9 @@ def test_mit_debug_block_keine_warnung(monkeypatch, caplog):
 
 
 @pytest.mark.parametrize("url,erwartet", [
-    ("http://127.0.0.1:8100/api/chat", {"X-Studio-Key": "geheim"}),
-    ("http://localhost:8000/api/chat", {"X-Studio-Key": "geheim"}),
-    ("https://chat.example.org/api/chat", {}),
+    ("http://127.0.0.1:8100/api/chat", {"X-Studio-Key": "geheim", "X-Boerdi-Automatisch": "1"}),
+    ("http://localhost:8000/api/chat", {"X-Studio-Key": "geheim", "X-Boerdi-Automatisch": "1"}),
+    ("https://chat.example.org/api/chat", {"X-Boerdi-Automatisch": "1"}),
 ])
 def test_golden_schickt_den_schluessel_nur_an_die_eigene_anlage(monkeypatch, url, erwartet):
     monkeypatch.setenv("STUDIO_API_KEY", "geheim")
@@ -84,16 +84,66 @@ def test_golden_schickt_den_schluessel_nur_an_die_eigene_anlage(monkeypatch, url
 def test_golden_laesst_einen_ausdruecklichen_schluessel_stehen(monkeypatch):
     monkeypatch.setenv("STUDIO_API_KEY", "geheim")
     koepfe = {"x-studio-key": "eigener"}
-    assert rg.mit_studio_schluessel(koepfe, "http://127.0.0.1/api/chat") == koepfe
+    assert rg.mit_studio_schluessel(koepfe, "http://127.0.0.1/api/chat") == {
+        **koepfe, "X-Boerdi-Automatisch": "1"}
 
 
 def test_golden_ohne_schluessel_bleibt_ohne(monkeypatch):
     monkeypatch.delenv("STUDIO_API_KEY", raising=False)
-    assert rg.mit_studio_schluessel({}, "http://127.0.0.1/api/chat") == {}
+    assert rg.mit_studio_schluessel({}, "http://127.0.0.1/api/chat") == {
+        "X-Boerdi-Automatisch": "1"}
 
 
 def test_golden_schickt_keinen_platzhalter(monkeypatch):
     # Review Phase 3: wie der Runner (``settings.studio_schluessel``) — ``CHANGE_ME`` zählt
     # als nicht gesetzt.
     monkeypatch.setenv("STUDIO_API_KEY", "CHANGE_ME_long_random")
-    assert rg.mit_studio_schluessel({}, "http://127.0.0.1/api/chat") == {}
+    assert rg.mit_studio_schluessel({}, "http://127.0.0.1/api/chat") == {
+        "X-Boerdi-Automatisch": "1"}
+
+
+# ── Review 7: die Marke „automatisiert“ ──────────────────────────────────────────
+def test_r7_run_golden_bleibt_ohne_boerdi_importierbar():
+    """MAJOR-1: die Datei läuft auch außerhalb des Backends."""
+    import ast
+
+    baum = ast.parse((_EVALS / "run_golden.py").read_text(encoding="utf-8"))
+    module = {n.module for n in ast.walk(baum) if isinstance(n, ast.ImportFrom) and n.module}
+    module |= {a.name for n in ast.walk(baum) if isinstance(n, ast.Import) for a in n.names}
+    assert not any(m.split(".")[0] == "boerdi" for m in module)
+
+
+def test_r8_run_golden_marke_an_jede_adresse_schluessel_nur_loopback(monkeypatch):
+    """Review 8, MINOR-1 / NIT-1: die Marke auch an fremde Adressen, ein vorhandener Eintrag in
+    anderer Schreibweise wird ersetzt; der Schlüssel bleibt loopback-only."""
+    monkeypatch.setenv("STUDIO_API_KEY", "geheim")
+    assert rg.mit_studio_schluessel({"x-boerdi-automatisch": "0", "A": "b"},
+                                    "https://chat.example.org/api/chat") == {
+        "A": "b", "X-Boerdi-Automatisch": "1"}
+
+
+@pytest.mark.parametrize("schluessel,erwartet", [
+    ("s" * 40, {"X-Boerdi-Automatisch": "1", "X-Studio-Key": "s" * 40}),
+    ("", {"X-Boerdi-Automatisch": "1"}),
+])
+def test_r7_runner_schickt_die_marke_an_die_eigene_anlage_immer(monkeypatch, schluessel, erwartet):
+    """MINOR-1: die Marke immer (Review 8: an jede Adresse), den Schlüssel nur, wenn gesetzt —
+    nie an fremde Hosts."""
+    monkeypatch.setattr(runner, "studio_schluessel", lambda: schluessel)
+    assert runner._interne_koepfe("http://127.0.0.1:8000/api/chat") == erwartet
+    assert runner._interne_koepfe("https://fremd.example/api/chat") == {"X-Boerdi-Automatisch": "1"}
+
+
+def test_r7_golden_lauf_sendet_marke_und_schluessel_nur_an_die_eigene_anlage(monkeypatch):
+    """MAJOR-1: der Golden-Lauf im Backend nimmt die Kopfzeilen des generativen Laufs."""
+    from boerdi.services.eval import golden_run
+
+    monkeypatch.setattr(runner, "studio_schluessel", lambda: "s" * 40)
+    for url, erwartet in (
+            ("http://127.0.0.1:8000/api/chat",
+             {"X-Boerdi-Automatisch": "1", "X-Studio-Key": "s" * 40, "X-Boerdi-Engine": "agent"}),
+            ("https://fremd.example/api/chat",
+             {"X-Boerdi-Automatisch": "1", "X-Boerdi-Engine": "agent"})):
+        monkeypatch.setattr(golden_run, "_chat_url", lambda u=url: u)
+        koepfe = golden_run._kopfzeilen("agent")
+        assert koepfe == erwartet

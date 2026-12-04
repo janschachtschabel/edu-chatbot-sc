@@ -53,7 +53,7 @@ def wirksam_aus(server: Mapping[str, Any], *, primaer: bool,
 
 
 def uebernommen(server: Mapping[str, Any]) -> set[str]:
-    """Die Namen, die ein fremder Server über „Server prüfen“ übernommen hat."""
+    """Die Namen, die ein fremder Server beim Verbinden im Studio übernommen hat."""
     return {str(e.get("name")) for e in server.get("tool_schemas") or []
             if isinstance(e, Mapping) and e.get("name")}
 

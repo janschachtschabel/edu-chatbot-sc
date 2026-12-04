@@ -3,6 +3,7 @@ import { computed, signal } from '@angular/core';
 
 import { HeaderNavButton, parseGuideModeConfig } from './guide-mode-config';
 import { mergeTrustedDomains } from '../session/trusted-host';
+import { bapiKeyHeaders } from '../session/bapi-key';
 import { fehlerKurz } from '../obs/fehler-kurz';
 
 /** Seams des Config-Boots — Host-Attribute und der Chat-Client der Shell. */
@@ -98,7 +99,10 @@ export class GuideBoot {
   async load(): Promise<void> {
     try {
       const apiBase = (this.ctx.apiUrl() || '').replace(/\/+$/, '');
-      const resp = await fetch(`${apiBase}/api/config/guide-mode`);
+      // BA-4: hinter dem b-api-Proxy braucht auch dieser Abruf den Frontend-Schlüssel.
+      const adresse = `${apiBase}/api/config/guide-mode`;
+      const kopf = bapiKeyHeaders(adresse);
+      const resp = await (Object.keys(kopf).length ? fetch(adresse, { headers: kopf }) : fetch(adresse));
       if (resp.ok) {
         // `null` je Feld heißt „nicht in der Response" → Signal unangetastet.
         const cfg = parseGuideModeConfig(await resp.json());

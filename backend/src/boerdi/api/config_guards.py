@@ -15,6 +15,7 @@ from pydantic import BaseModel, ValidationError
 
 from boerdi.domain import regel_regex
 from boerdi.domain.config_models.patterns import ist_reservierte_kennung
+from boerdi.domain.fremdwerkzeug import modellpraefix
 from boerdi.i18n import Locale, msg
 from boerdi.services import config_loader as cl
 from boerdi.services.config_loader.mcp import _PRIMARY_ID
@@ -49,6 +50,7 @@ def _assert_servers_public(servers: object, lang: Locale) -> None:
     alles, was sie enthält (``_assert_area_document_safe``, ``pruefe_bereiche``), per
     ``asyncio.to_thread`` — ein langsamer DNS hielte sonst den ganzen Prozess an (Paket 20, B1).
     """
+    _assert_kennungen_getrennt(servers, lang)
     for srv in servers if isinstance(servers, list) else []:
         if not isinstance(srv, dict) or srv.get("id") == _PRIMARY_ID:
             continue
@@ -60,6 +62,24 @@ def _assert_servers_public(servers: object, lang: Locale) -> None:
         except UnsafeUrlError as e:
             raise HTTPException(400, msg(lang, "mcp.serverRejected", id=srv.get("id") or "?",
                                          error=url_einwand(e, lang))) from e
+
+
+def _assert_kennungen_getrennt(servers: object, lang: Locale) -> None:
+    """Zwei weitere Server mit demselben Modellpräfix teilten sich den Namensraum
+    ``kennung__werkzeug`` — das erste Werkzeug gewänne still (Review 4, MINOR-7). 422 — auch
+    bei zweimal derselben Kennung (Review 5, MINOR-1)."""
+    praefixe: dict[str, str] = {}
+    for srv in servers if isinstance(servers, list) else []:
+        if not isinstance(srv, dict):
+            continue
+        sid = str(srv.get("id") or "")
+        if not sid or sid == _PRIMARY_ID:
+            continue
+        praefix = modellpraefix(sid)
+        if praefix in praefixe:
+            raise HTTPException(422, msg(lang, "mcp.kennungKollision", a=praefixe[praefix],
+                                         b=sid))
+        praefixe[praefix] = sid
 
 
 def url_einwand(fehler: UnsafeUrlError, lang: Locale) -> str:

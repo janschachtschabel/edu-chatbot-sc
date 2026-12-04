@@ -62,11 +62,19 @@ Ziel: Werkzeuge eines im Studio eingetragenen Servers sind nutzbar; am WLO-Weg �
 1. **Übernahme statt Laufzeit-Abfrage:** „Server prüfen“ im Studio liest `tools/list`; „übernehmen“
    speichert Name, Beschreibung, Eingabeschema und `annotations` im Registry-Eintrag (`tool_schemas`).
    Der Katalog liest nur die Konfiguration — kein Netz im Zug, die Redaktion sieht, was angeboten wird.
+   *Stand 2026-12-04:* „Server prüfen“ und „übernehmen“ sind entfallen. Jetzt gilt: „Server hinzufügen“
+   → Adresse → „Verbinden“ → Werkzeuge per Häkchen wählen → „Server speichern“. Bestehende Einträge
+   haben „Werkzeuge neu laden“. Siehe `aenderungen/2026-12-04-studio-mcp-server-hinzufuegen.md`.
 2. **Eigener Namensraum:** das Modell sieht `<server-id>__<werkzeug>` (≤ 64 Zeichen, `[a-zA-Z0-9_-]`);
    Aufruf mit dem Originalnamen an die URL dieses Servers. Keine Kollision mit WLO-Namen möglich.
 3. **Nur lesende Werkzeuge** (Phase 1): angeboten wird ein Werkzeug nur mit `annotations.readOnlyHint:
    true`. Schreibende Werkzeuge fremder Server bräuchten eine eigene Abnahme — bis dahin nicht angeboten,
    im Studio als „schreibend — nicht angeboten“ gezeigt.
+   *Stand 2026-12-04 (Nutzer-Entscheid, ersetzt diesen Punkt):* Ist ein Eintrag beim Verbinden ausgewählt
+   (`werkzeugauswahl: true`), bietet der Chatbot jedes nicht abgewählte Werkzeug an, auch ohne
+   `readOnlyHint`; `read_only` ist dann nur ein Merkmal. Es gibt zwei Ausnahmen:
+   - Alt-Einträge ohne Kennzeichen behalten den Filter oben.
+   - Im Einbettungsmodus `read-only` gelten nur Werkzeuge, die der Server als lesend kennzeichnet.
 4. **Schutz:** Ausgabe als nicht vertrauenswürdig eingerahmt; kein `preparedRequest` aus fremden Servern;
    kein Zugangsblock (schon so); URL-Prüfung auch beim Aufruf; Werkzeuge im Studio einzeln abschaltbar
    (bestehende Freigabe je Werkzeug).

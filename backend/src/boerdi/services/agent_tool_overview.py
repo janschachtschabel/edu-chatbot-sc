@@ -69,7 +69,7 @@ def _policy_sperren(cfg: dict[str, Any]) -> dict[str, list[str]]:
 
 
 def _sperren(name: str, art: str, policy: dict[str, list[str]],
-             verborgen: frozenset[str]) -> list[dict]:
+             verborgen: frozenset[str], lesende_fremde: frozenset[str] = frozenset()) -> list[dict]:
     if name in NUR_IM_ABLAUF:
         # Paket H: nie im Angebot der KI — nur ein Ablauf-Schritt mit Freigabe ruft es
         return [{"code": "workflow_only"}]
@@ -80,7 +80,8 @@ def _sperren(name: str, art: str, policy: dict[str, list[str]],
     sperren: list[dict[str, Any]] = []
     if art == "curation":
         sperren.append({"code": "needs_access"})
-    modi = [modus for modus in (LESEND, KURATIEREND) if not erlaubt(name, modus)]
+    modi = [modus for modus in (LESEND, KURATIEREND)
+            if not erlaubt(name, modus, lesende_fremde=lesende_fremde)]
     if modi:
         sperren.append({"code": "tool_mode", "modes": modi})
     if name in SPERRE_PERSOENLICH or art == "external":
@@ -156,15 +157,19 @@ def werkzeugliste() -> dict[str, Any]:
             "locks": [*_sperren(bedingt["name"], "read", policy, verborgen),
                       *([] if modul.angeboten() else [{"code": "server_lacks"}])],
         })
-    # Paket 11 (E): lesende Werkzeuge fremder MCP-Server als eigene Art. Server und Originalname
-    # reisen mit (Review-Runde 2): der Modellname ist bereinigt und gekürzt, das Studio fände den
-    # Schalter daraus nicht zuverlässig wieder.
+    # Paket 11 (E): Werkzeuge fremder MCP-Server als eigene Art (seit 2026-12-04 alle nicht
+    # abgewählten, auch ohne ``read_only``). Server und Originalname reisen mit (Review-Runde 2):
+    # der Modellname ist bereinigt und gekürzt, das Studio fände den Schalter daraus nicht
+    # zuverlässig wieder.
     for w in fremd:
         zeilen.append({
             "name": w.modellname, "kind": "external",
             "description": w.definition["function"]["description"],
             "offered": w.modellname in angeboten,
-            "locks": _sperren(w.modellname, "external", policy, verborgen),
+            # Nutzer-Entscheid 2026-12-04: allen angeboten, auch ohne Anmeldung — kein
+            # ``needs_access``; nur der Modus ``read-only`` sperrt nicht lesende.
+            "locks": _sperren(w.modellname, "external", policy, verborgen,
+                              frozenset({w.modellname}) if w.read_only else frozenset()),
             "server_id": w.server_id, "tool": w.name,
         })
     dokument = dokument_werkzeug()

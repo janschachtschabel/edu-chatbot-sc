@@ -7,6 +7,7 @@
  * schluckt jeden Fehler (er darf den Boot nie brechen), die Nachfrage muss ein
  * Ratenlimit von „noch nichts da“ unterscheiden.
  */
+import { bapiKeyHeaders } from '../session/bapi-key';
 import { httpFehler } from './http-fehler';
 import type { HistoryMessage } from './chat-api';
 
@@ -35,7 +36,8 @@ export async function verlaufAbrufen(
   // trägt den Titel in ihr, wie live. `Accept-Language` löst keinen CORS-Preflight aus.
   // Querschnitts-Review Q-1: dazu der Zugangsblock der Person (`kopfzeilen`) — ihr Verweis gehört
   // ihr, ohne ihn fehlte die Leiste nach dem Neuladen. Wie bei den Zügen nur, wenn angemeldet.
-  const kopf = { ...(sprache ? { 'Accept-Language': sprache } : {}), ...kopfzeilen };
+  // BA-4: der Frontend-Schlüssel der b-api, gebunden an genau diese Adresse.
+  const kopf = { ...(sprache ? { 'Accept-Language': sprache } : {}), ...bapiKeyHeaders(url), ...kopfzeilen };
   const optionen: RequestInit = {
     ...(signal ? { signal } : {}),
     ...(Object.keys(kopf).length ? { headers: kopf } : {}),

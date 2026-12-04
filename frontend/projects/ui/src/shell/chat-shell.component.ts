@@ -60,7 +60,8 @@ import { UiBloeckeComponent } from '../ui-bloecke/ui-bloecke.component';
 import { alsBeantwortet, offeneFragenSchliessen, wiederOffen } from '../ui-bloecke/fragen-status';
 import { Vormerkungen } from '../ui-bloecke/vormerkungen';
 import { NACHLADE_INDEX } from '../ui-bloecke/nachlade-index';
-import { erzeugeLader } from '../ui-bloecke/nachladen';
+import { erzeugeLader, modulApiBasis } from '../ui-bloecke/nachladen';
+import { assetBasis } from './asset-basis';
 import { modulDarstellbar } from '../ui-bloecke/modul-darstellbar';
 import type { ShellAntworten, ShellTreffer, ShellVormerken } from '../ui-bloecke/widget-modul-host';
 import { QuickRepliesComponent } from '../chips/quick-replies.component';
@@ -305,6 +306,8 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   // ── Lebenszyklus-/Session-Inputs (8-4S-e) ───────────────────────
   /** API-Basis-URL (z.B. "https://api.wlo.de") — wird zu …/api normalisiert. */
   readonly apiUrl = input('');
+  /** BA-4: direkter Host für Nicht-API-Ressourcen (Bündel, OAuth-Rückkehrseite); leer = `apiUrl`. */
+  readonly assetUrl = input('');
   /** Optionaler Seitenkontext (JSON-String oder Objekt). */
   readonly pageContext = input<string | Record<string, any>>('');
   /** Session in localStorage/Cookie persistieren (Chat überlebt Page-Loads). */
@@ -506,7 +509,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   protected readonly modulVormerken: ShellVormerken = (auftrag) => this._vormerkungen.setzen(auftrag);
   /** U3-0: lädt die Bündel nachgeladener Module von der Widget-Adresse des Backends (gelesen beim
    *  Laden, denn `api-url` kommt erst nach dem Start). Einer je Shell: jedes Bündel lädt einmal. */
-  protected readonly modulNachladen = erzeugeLader(() => this._api.apiBasis(), NACHLADE_INDEX);
+  protected readonly modulNachladen = erzeugeLader(() => modulApiBasis(this.assetUrl(), this._api.apiBasis()), NACHLADE_INDEX);
 
   /** Trägt die Nachricht eine Trefferliste, die ihr Modul zeigt? Dann zeigt es die Boxen — die
    *  bisherigen schweigen; bei einer fremden Hauptversion (nur Textfassung) bleiben sie. */
@@ -1109,7 +1112,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   private startSignIn(): Promise<void> {
     return runSignIn({
       mcpAuthBase: () => this.mcpAuthBase(),
-      apiUrl: () => this.apiUrl(),
+      apiUrl: () => assetBasis(this.assetUrl(), this.apiUrl()),
       origin: () => (typeof window !== 'undefined' ? window.location?.origin || '' : ''),
       say: (text) => { this._store.addBotMessage(text); },
       translate: (key, params) => this.t(key, params),

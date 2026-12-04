@@ -53,6 +53,7 @@ from boerdi.db.models import LoadtestRun
 from boerdi.obs.log_format import ausnahme_text
 from boerdi.obs.tasks import cancel_run_task
 from boerdi.services.eval.run_profile import fallback_kind
+from boerdi.services.probe import AUTOMATISCH_HEADER
 from boerdi.services.session_origin import LOADTEST_PREFIX
 from boerdi.settings import studio_schluessel
 
@@ -399,11 +400,14 @@ async def _fire_request(
         # ALT sent ``environment.page_url``; NEU ``Environment`` field is ``page``.
         "environment": {"page": "https://staging.openeduhub.net/"},
     }
-    headers = {"X-Boerdi-Engine": engine} if engine != "default" else {}
+    headers: dict[str, str] = {"X-Boerdi-Engine": engine} if engine != "default" else {}
     # Review-Runde 3 (Befund 1): ein Zug der Anlage — mit B_API_KEY_MODE=forward fehlte ihm
     # sonst der Proxy-Schlüssel (401). Bleibt im Prozess (ASGITransport), geht nie ins Netz.
     if schluessel := studio_schluessel():
         headers["X-Studio-Key"] = schluessel
+    # Review 6, MAJOR-1: ein automatisierter Lauf — nicht lesende fremde Werkzeuge nur trocken
+    # (Review 8: wirkt bei jedem Zug, auch ohne Schlüssel).
+    headers[AUTOMATISCH_HEADER] = "1"
     t0 = time.perf_counter()
     try:
         r = await client.post("/api/chat", json=payload,

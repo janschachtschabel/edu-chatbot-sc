@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
+import { forgetAllBapiKeysForTest, holdBapiKey } from './bapi-key';
 
 import {
   MCP_ACCESS_STORAGE_KEY, clearAccessBlock, holdAccessBlock, readAccessBlock, sessionBlockOwner,
@@ -125,6 +126,19 @@ describe('runSessionLogin', () => {
     expect(tausch!.init.body).toBe('{}');
     expect(new Headers(tausch!.init.headers).get('content-type')).toBe('application/json');
     expect(new Headers(tausch!.init.headers).has('authorization'), 'nie zusammen mit dem Cookie').toBe(false);
+  });
+
+  it('BA-4: auch mit Frontend-Schlüssel der b-api geht keiner an den Repository-Host', async () => {
+    holdBapiKey('fk_test_123', '');
+    try {
+      const stub = fetchStub({ [ICH]: [person('lehrerin')], [URL_]: [getauscht()] });
+      await runSessionLogin(ctx(stub.impl));
+      for (const ruf of stub.rufe) {
+        expect(new Headers(ruf.init.headers).has('authorization'), ruf.url).toBe(false);
+      }
+    } finally {
+      forgetAllBapiKeysForTest();
+    }
   });
 
   it('auf einer anderen Seite geht keine Anfrage hinaus', async () => {

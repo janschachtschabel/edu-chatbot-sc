@@ -6,8 +6,8 @@ description: BOERDi – Chatbot von WirLernenOnline (Backend mit Widget und Stud
 type: application
 # version = appVersion = Release des Dienstes; ein Test hält beide gleich
 # (backend/tests/test_helm_values.py). Branch-Charts baut die CI als 0.0.0-<slug>.
-version: 0.8.4
-appVersion: "0.8.4"
+version: 0.8.5
+appVersion: "0.8.5"
 kubeVersion: ">= 1.25.0-0"
 dependencies:
   - name: edu_sharing-community-common-lib

@@ -324,6 +324,8 @@ einer Template-Bindung — die nächste Auswertung nimmt den neuen Wert.
 | `intercept-edu-sharing-links`, `emit-guide-suggestion`, `emit-routing-debug`, `emit-query-meta` | werden beim Ereignis gelesen |
 | `trusted-domains` | `computed`, mit der Backend-Liste gemergt |
 | `probe` | Effect → `shell.setProbe()`; `startAblauf()` und der Start aus `ablauf-start` übernehmen es synchron. **Achtung:** die Sitzung bleibt im Backend Probe, auch wenn das Attribut später wegfällt — nur beim Erzeugen setzen (die Studio-Vorschau baut dafür jedes Mal ein neues Element) |
+| `api-key` | Effect → `holdBapiKey()` für die aktuelle `api-url` (BA-4); gilt ab dem nächsten Aufruf. Ändert sich `api-url`, wird der Schlüssel der alten Basis freigegeben; leer nimmt ihn weg |
+| `asset-url` | Template-Bindung an die Shell, beim Nachladen eines Moduls bzw. beim Start der Anmeldung gelesen (BA-4); gilt ab dem nächsten Nachladen bzw. der nächsten Anmeldung — bereits geladene Bündel bleiben |
 | `vorschau` | Effect → `shell.setVorschau()`; das Backend merkt die Sitzung (`entities._vorschau`), sie bleibt markiert |
 
 **B · Wirkt erst beim nächsten Neustart des Chats.** Die Bindung ist live, aber

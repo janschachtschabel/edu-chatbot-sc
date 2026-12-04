@@ -35,6 +35,12 @@ export interface McpServer {
   tool_schemas?: DiscoveredTool[];
   /** Paket 11: Katalog-Werkzeuge, die der Server laut Live-Abfrage nicht führt. */
   werkzeuge_fehlen_am_server?: string[];
+  /** Review 5, MINOR-3: gespeicherte Werkzeuge, die die Laufzeit verwirft (Name → Grund) —
+   *  UI-Beiwerk des GET, beim Speichern entfernt. */
+  werkzeuge_verworfen?: Record<string, string>;
+  /** 2026-12-04 (Review M1): beim Verbinden ausgewählt — dann zählt jedes nicht abgewählte
+   *  Werkzeug. Fehlt es (Altbestand), bietet der Chatbot nur die lesenden an. */
+  werkzeugauswahl?: boolean;
 }
 
 export interface DiscoveredTool {
@@ -42,6 +48,8 @@ export interface DiscoveredTool {
   readonly description: string;
   readonly input_schema?: Record<string, unknown>;
   readonly read_only?: boolean;
+  /** Review m2: die Laufzeit verwürfe es (`schema_zu_gross`, `namenskollision`). */
+  readonly verworfen?: string;
 }
 
 export class McpRegistryStore {
@@ -58,6 +66,8 @@ export class McpRegistryStore {
 
   private readonly saved = signal('[]');
   readonly dirty = computed(() => JSON.stringify(this.servers()) !== this.saved());
+  /** Der gespeicherte Stand — gegen ihn prüft „Adresse geändert?“ (Review m3). */
+  readonly gespeichert = computed(() => JSON.parse(this.saved()) as readonly McpServer[]);
 
   /**
    * `save_mcp_servers` skips every entry without an id, so saving a nameless

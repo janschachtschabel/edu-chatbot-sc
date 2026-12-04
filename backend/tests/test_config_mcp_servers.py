@@ -15,7 +15,7 @@ was still one monolith.
 
 Offline and deterministic exactly as ALT's: numeric IPs mean ``assert_public_url``
 resolves without a real DNS round-trip, and both boundaries -- ``save_mcp_servers``
-and ``transport.discover_server_tools`` -- are spied, so neither a store write nor a
+and ``transport.discover_server`` -- are spied, so neither a store write nor a
 socket is attempted (TestClient without ``with`` -> no lifespan -> no DB). The
 cleaning logic behind the save spy (meta strip, primary restore) is pinned in the P2
 loader tests; what is under test here is the endpoints' own gates.
@@ -73,11 +73,12 @@ def discovered(monkeypatch) -> list[str]:
     """Spy on the MCP network boundary; returns the URLs a handshake was tried against."""
     calls: list[str] = []
 
-    async def _discover(url: str) -> list[dict[str, str]]:
+    async def _discover(url: str) -> dict:
         calls.append(url)
-        return [{"name": "t1", "description": "d"}]
+        return {"server": {"name": "Fremd", "description": "Ein Server."},
+                "tools": [{"name": "t1", "description": "d"}]}
 
-    monkeypatch.setattr(transport, "discover_server_tools", _discover)
+    monkeypatch.setattr(transport, "discover_server", _discover)
     return calls
 
 
@@ -237,9 +238,52 @@ def test_discover_returns_the_tools_on_success(client, discovered) -> None:
     r = client.post("/api/config/mcp-servers/discover", headers=_AUTH,
                     params={"url": "http://8.8.8.8/mcp"})
     assert r.status_code == 200
+    # Servername und Kurzbeschreibung kommen dazu (Studio „Server hinzufügen“ füllt damit vor);
+    # die Liste ``tools`` bleibt in ihrer Form.
     assert r.json() == {"url": "http://8.8.8.8/mcp",
+                        "server": {"name": "Fremd", "description": "Ein Server."},
                         "tools": [{"name": "t1", "description": "d"}]}
     assert discovered == ["http://8.8.8.8/mcp"]  # handshaked exactly the given URL
+
+
+def test_discover_markiert_was_die_laufzeit_verwerfen_wuerde(client, monkeypatch) -> None:
+    """Review m2: ein zu großes Schema verwirft die Laufzeit — das Studio soll es sagen."""
+    from boerdi.domain.fremdwerkzeug import SCHEMA_HOECHSTENS
+
+    riesig = {"type": "object", "properties": {  # je Text ≤ 2000, zusammen zu groß
+        f"p{i}": {"description": "x" * 1000} for i in range(SCHEMA_HOECHSTENS // 1000 + 1)}}
+
+    async def _discover(url: str) -> dict:
+        return {"server": {"name": "", "description": ""},
+                "tools": [{"name": "ok", "description": ""},
+                          {"name": "gross", "description": "", "input_schema": riesig}]}
+
+    monkeypatch.setattr(transport, "discover_server", _discover)
+    r = client.post("/api/config/mcp-servers/discover", headers=_AUTH,
+                    params={"url": "http://8.8.8.8/mcp"})
+    tools = {t["name"]: t for t in r.json()["tools"]}
+    assert "verworfen" not in tools["ok"]
+    assert tools["gross"]["verworfen"] == "schema_zu_gross"
+
+
+def test_discover_bereinigt_fremde_beschreibungen_und_meldet_ungueltige_namen(
+        client, monkeypatch) -> None:
+    """Review 2, MINOR-2 / Review 3, MINOR-3: am Endpunkt bereinigt; ein Name mit unsichtbaren
+    Zeichen wird nicht umgeschrieben, sondern als verworfen gemeldet."""
+    schlecht = "such" + chr(0x200B)
+
+    async def _discover(url: str) -> dict:
+        return {"server": {"name": "", "description": ""},
+                "tools": [{"name": "a", "description": "x" + chr(10) + "y" + chr(0x202E)},
+                          {"name": schlecht, "description": ""}]}
+
+    monkeypatch.setattr(transport, "discover_server", _discover)
+    r = client.post("/api/config/mcp-servers/discover", headers=_AUTH,
+                    params={"url": "http://8.8.8.8/mcp"})
+    a, b = r.json()["tools"]
+    assert a["description"] == "x y" and "verworfen" not in a
+    # Review 4, NIT-5: der verworfene Name wird nur bereinigt angezeigt.
+    assert b["name"] == "such" and b["verworfen"] == "name_ungueltig"
 
 
 def test_discover_prueft_den_namen_nicht_im_event_loop(client, monkeypatch) -> None:
@@ -254,11 +298,11 @@ def test_discover_prueft_den_namen_nicht_im_event_loop(client, monkeypatch) -> N
     monkeypatch.setattr(config_api, "assert_public_url",
                         lambda url: faeden.setdefault("pruefung", threading.get_ident()))
 
-    async def _discover(url: str) -> list[dict[str, str]]:
+    async def _discover(url: str) -> dict:
         faeden["schleife"] = threading.get_ident()
-        return []
+        return {"server": {"name": "", "description": ""}, "tools": []}
 
-    monkeypatch.setattr(transport, "discover_server_tools", _discover)
+    monkeypatch.setattr(transport, "discover_server", _discover)
     r = client.post("/api/config/mcp-servers/discover", headers=_AUTH,
                     params={"url": "http://8.8.8.8/mcp"})
     assert r.status_code == 200
@@ -269,7 +313,7 @@ def test_discover_maps_a_connection_failure_to_502(client, monkeypatch, caplog) 
     async def _boom(url: str) -> list[dict[str, str]]:
         raise RuntimeError("kaputt")
 
-    monkeypatch.setattr(transport, "discover_server_tools", _boom)
+    monkeypatch.setattr(transport, "discover_server", _boom)
     with caplog.at_level(logging.WARNING, logger="boerdi.api.config"):
         r = client.post("/api/config/mcp-servers/discover", headers=_AUTH,
                         params={"url": "http://8.8.8.8/mcp"})
@@ -289,7 +333,7 @@ def test_discover_detail_traegt_keinen_fremdtext(client, monkeypatch) -> None:
     async def _boom(url: str) -> list[dict[str, str]]:
         raise McpError(ErrorData(code=-32603, message="Interner Fehler bei KANARIE7Q"))
 
-    monkeypatch.setattr(transport, "discover_server_tools", _boom)
+    monkeypatch.setattr(transport, "discover_server", _boom)
     r = client.post("/api/config/mcp-servers/discover", headers=_AUTH,
                     params={"url": "http://8.8.8.8/mcp"})
     assert r.status_code == 502
@@ -463,3 +507,37 @@ def test_create_auf_eine_vorhandene_liste_sagt_es_gibt_sie_schon(client, monkeyp
     assert r.status_code == 409
     assert r.json()["detail"]["version"] == 5
     assert "schon" in r.json()["detail"]["message"]
+
+
+# ── Review 4, MINOR-7: Kennungen mit demselben Modellpräfix ──────────────────────
+def test_put_lehnt_kennungen_mit_demselben_modellpraefix_ab(client, saved) -> None:
+    body = {"servers": [
+        {"id": "a.b", "name": "X", "url": "http://8.8.8.8/mcp", "enabled": True},
+        {"id": "a_b", "name": "Y", "url": "http://8.8.4.4/mcp", "enabled": True},
+    ]}
+    r = client.put("/api/config/mcp-servers", headers=_AUTH, json=body)
+    assert r.status_code == 422
+    assert "a.b" in r.json()["detail"] and "a_b" in r.json()["detail"]
+    assert saved == []
+
+
+def test_generic_area_put_lehnt_kennungen_mit_demselben_modellpraefix_ab(
+        client, area_written) -> None:
+    doc = {"servers": [
+        {"id": "a.b", "name": "X", "url": "http://8.8.8.8/mcp", "enabled": True},
+        {"id": "a_b", "name": "Y", "url": "http://8.8.4.4/mcp", "enabled": True},
+    ]}
+    r = client.put("/api/config/data/05-knowledge/mcp-servers", headers=_AUTH, json={"data": doc})
+    assert r.status_code == 422
+    assert area_written == []
+
+
+def test_put_lehnt_dieselbe_kennung_zweimal_ab(client, saved) -> None:
+    """Review 5, MINOR-1."""
+    body = {"servers": [
+        {"id": "x", "name": "X", "url": "http://8.8.8.8/mcp", "enabled": True},
+        {"id": "x", "name": "Y", "url": "http://8.8.4.4/mcp", "enabled": True},
+    ]}
+    r = client.put("/api/config/mcp-servers", headers=_AUTH, json=body)
+    assert r.status_code == 422
+    assert saved == []

@@ -1,6 +1,6 @@
 /**
  * Die MCP-Registry (C1-d3c): welche Werkzeug-Server der Bot rufen darf, und
- * die Prüfung einer Adresse, bevor sie in die Liste kommt.
+ * das Verbinden eines Servers (Adresse → Werkzeuge auswählen → hinzufügen, 2026-12-04).
  *
  * Eigener Teil und nicht zusammen mit dem Wissen (`knowledge.ts`): beide sitzen
  * zwar auf der Seite „Wissen", sind aber verschiedene Sachen — Werkzeug-Server
@@ -26,15 +26,8 @@ export const MCP: CataloguePart = {
     'mcp.noTools': 'Keine Werkzeuge gemeldet — der Server war beim Laden nicht erreichbar.',
     /** Paket 7 (S5): Werkzeuge je Server an- und abschalten. */
     'mcp.tool.unknown': 'kennt der Chatbot nicht — wird nicht angeboten',
-    /** Paket 11 (E): Werkzeuge weiterer Server bietet der Chatbot nur lesend an. */
-    'mcp.tool.writing': 'schreibend — von weiteren Servern bietet der Chatbot nur lesende an',
     'mcp.tool.serverMissing':
       'führt der Server derzeit nicht — eingeschaltet scheitert jeder Aufruf, bis der Server es wieder anbietet',
-    'mcp.adopt.go': 'Werkzeuge übernehmen',
-    'mcp.adopt.hint':
-      'Nur lesende Werkzeuge (vom Server als lesend ausgezeichnet) bietet der Chatbot an — '
-      + 'dem Modell unter „Kennung__Werkzeug“. Danach speichern.',
-    'mcp.adopt.done': 'Übernommen — noch nicht gespeichert.',
     // Paket 15: Server als zugeklappte Zeilen; geschaltet wird auf der Seite „Werkzeuge“.
     'mcp.neu': 'Neuer Server',
     'mcp.status.an': 'aktiv',
@@ -61,26 +54,67 @@ export const MCP: CataloguePart = {
       'Nicht speicherbar: Jeder Server braucht eine Kennung — Einträge ohne '
       + 'Kennung verwirft der Server beim Speichern.',
 
-    // ── Adresse prüfen, ohne sie einzutragen ────────────────────────
-    'mcp.discover.title': 'Server prüfen',
-    'mcp.discover.hint':
-      'Meldet die Werkzeuge einer Adresse, ohne sie einzutragen — zum Prüfen, '
-      + 'bevor der Server in die Liste kommt.',
-    'mcp.discover.busy': 'Wird geprüft …',
-    'mcp.discover.go': 'Prüfen',
-    'mcp.discover.none': 'Der Server ist erreichbar, meldet aber kein Werkzeug.',
+    /** Review n3: der Knopf der neuen Zeile speichert — „Server hinzufügen“ legt die Zeile an. */
+    'mcp.commit': 'Server speichern',
+    'mcp.ohne': 'Ohne Werkzeuge hinzufügen',
+    'mcp.ohneFor': 'Ohne Werkzeuge hinzufügen – Server eintragen, ohne zu verbinden',
+    'mcp.connect.verbindenNoetig': 'Adresse geändert – erst verbinden, dann speichern.',
 
-    // ── Abgleich: Eintragung gegen Wirklichkeit ─────────────────────
-    // Bewusst ohne Anzahl im Satz: der Katalog kennt keine Mehrzahlregeln,
-    // und eine Überschrift über der Liste braucht auch keine.
-    'mcp.compare.missing': 'Eingetragen, aber vom Server nicht angeboten:',
-    'mcp.compare.missingWhy':
-      'Diese Werkzeuge bekommt das Modell angeboten, der Server kennt sie nicht — '
-      + 'jeder Aufruf endet im Fehler. Meist läuft dort eine ältere Fassung.',
-    'mcp.compare.match': 'Der Server bietet alles an, was für ihn eingetragen ist.',
-    'mcp.compare.extra': 'Zusätzlich angeboten und hier nicht eingetragen:',
-    'mcp.compare.unregistered':
-      'Diese Adresse steht nicht in der Liste — es gibt nichts zu vergleichen.',
+    // ── Verbinden (2026-12-04): Adresse zuerst, dann Werkzeuge auswählen ──
+    'mcp.connect.go': 'Verbinden',
+    'mcp.connect.reload': 'Werkzeuge neu laden',
+    'mcp.connect.busy': 'Verbinde …',
+    /** Review m4: zugängliche Namen mit dem Server, sichtbarer Text vorn (WCAG 2.5.3). */
+    'mcp.connect.goFor': 'Verbinden — {server}',
+    'mcp.connect.reloadFor': 'Werkzeuge neu laden — {server}',
+    'mcp.tools.alleAnFor': 'Alle an — {server}',
+    'mcp.tools.alleAusFor': 'Alle aus — {server}',
+    /** Review M1: Einträge aus dem alten Studio (ohne `werkzeugauswahl`). */
+    'mcp.tools.altstand':
+      'Werkzeugauswahl aus altem Stand – angeboten werden nur die als lesend gekennzeichneten. '
+      + 'Werkzeuge neu laden und speichern, um alle anzubieten.',
+    /** Review m2: was die Laufzeit verwürfe. */
+    'mcp.verworfen.schemaZuGross':
+      'Eingabeschema zu groß – der Chatbot bietet dieses Werkzeug nicht an.',
+    'mcp.verworfen.namenskollision':
+      'Name kollidiert nach dem Kürzen mit einem anderen Werkzeug – wird nicht angeboten.',
+    'mcp.verworfen.nameUngueltig':
+      'Name leer, mit Leerraum am Rand oder mit unsichtbaren Zeichen – wird nicht angeboten.',
+    'mcp.verworfen.schemaUngueltig':
+      'Eingabeschema enthält unsichtbare oder Steuerzeichen in Feldnamen oder festen Werten – '
+      + 'wird nicht angeboten.',
+    'mcp.verworfen.zuViele':
+      'Mehr als 64 Werkzeuge oder zu viel Eingabeschema für einen Server – wird nicht angeboten.',
+    'mcp.kennungKollision':
+      'Die Kennungen „{a}“ und „{b}“ ergeben denselben Werkzeug-Namensraum – bitte eine ändern.',
+    'mcp.connect.hint':
+      'Erst die Adresse eintragen und verbinden – Name, Beschreibung und Werkzeuge kommen vom '
+      + 'Server und bleiben änderbar.',
+    'mcp.tools.title': 'Werkzeuge des Servers',
+    'mcp.tools.hint':
+      'Angehakte Werkzeuge bietet der Chatbot dem Modell an (als „Kennung__Werkzeug“). '
+      + 'Ändern geht auch später auf der Seite „Werkzeuge“.',
+    'mcp.tools.alleAn': 'Alle an',
+    'mcp.tools.alleAus': 'Alle aus',
+    'mcp.tools.lesend': 'laut Server lesend',
+    'mcp.tools.nichtLesend': 'nicht als lesend gekennzeichnet',
+    'mcp.tools.neu': 'neu',
+    'mcp.tools.neuAngeboten': 'jetzt angeboten',
+    'mcp.wloAdresse':
+      'Das ist die Adresse des WLO-Servers – die Werkzeuge dieses Eintrags bietet der Chatbot '
+      + 'nicht an.',
+    'mcp.tools.weggefallen': 'Nicht mehr vom Server angeboten – fällt beim Speichern weg:',
+    'mcp.tools.keinLesend':
+      'Kein Werkzeug ist vom Server als lesend gekennzeichnet. Prüfe vor dem Speichern, welche '
+      + 'du anbietest – der Chatbot ruft sie ohne eigene Rückfrage auf.',
+    'mcp.tools.keine': 'Der Server ist erreichbar, meldet aber kein Werkzeug.',
+    // Zustand eines weiteren Servers (statt „beim Laden nicht erreichbar“).
+    'mcp.zustand.nichtVerbunden': 'noch nicht verbunden',
+    'mcp.zustand.fehler': 'nicht erreichbar ({grund})',
+    'mcp.zustand.leer': 'verbunden, kein Werkzeug',
+    'mcp.zustand.werkzeuge.one': '{count} Werkzeug, davon {an} angeboten',
+    'mcp.zustand.werkzeuge.other': '{count} Werkzeuge, davon {an} angeboten',
+    'mcp.ansage.verbunden': 'Verbunden: {zustand}.',
   },
 
   en: {
@@ -94,14 +128,8 @@ export const MCP: CataloguePart = {
     'mcp.urlFromEnv': 'Comes from the environment variable {env} and is not stored here.',
     'mcp.noTools': 'No tools reported — the server was unreachable while loading.',
     'mcp.tool.unknown': 'not known to the chatbot — not offered',
-    'mcp.tool.writing': 'writing — from further servers the chatbot offers read-only tools only',
     'mcp.tool.serverMissing':
       'not provided by the server right now — every call fails until the server offers it again',
-    'mcp.adopt.go': 'Adopt tools',
-    'mcp.adopt.hint':
-      'The chatbot offers only read-only tools (marked as such by the server) — to the model as '
-      + '“id__tool”. Save afterwards.',
-    'mcp.adopt.done': 'Adopted — not saved yet.',
     'mcp.neu': 'New server',
     'mcp.status.an': 'active',
     'mcp.status.aus': 'switched off',
@@ -123,21 +151,60 @@ export const MCP: CataloguePart = {
       'Cannot save: every server needs an identifier — entries without one are '
       + 'dropped on save.',
 
-    'mcp.discover.title': 'Check a server',
-    'mcp.discover.hint':
-      'Reports the tools of an address without registering it — to check before '
-      + 'the server joins the list.',
-    'mcp.discover.busy': 'Checking …',
-    'mcp.discover.go': 'Check',
-    'mcp.discover.none': 'The server is reachable but reports no tool.',
+    'mcp.commit': 'Save server',
+    'mcp.ohne': 'Add without tools',
+    'mcp.ohneFor': 'Add without tools – register the server without connecting',
+    'mcp.connect.verbindenNoetig': 'Address changed – connect first, then save.',
 
-    'mcp.compare.missing': 'Registered here, but not offered by the server:',
-    'mcp.compare.missingWhy':
-      'The model is offered these tools, the server does not know them — every '
-      + 'call ends in an error. Usually an older build is running there.',
-    'mcp.compare.match': 'The server offers everything registered for it.',
-    'mcp.compare.extra': 'Offered in addition, not registered here:',
-    'mcp.compare.unregistered':
-      'This address is not in the list — there is nothing to compare.',
+    'mcp.connect.go': 'Connect',
+    'mcp.connect.reload': 'Reload tools',
+    'mcp.connect.busy': 'Connecting …',
+    'mcp.connect.goFor': 'Connect — {server}',
+    'mcp.connect.reloadFor': 'Reload tools — {server}',
+    'mcp.tools.alleAnFor': 'All on — {server}',
+    'mcp.tools.alleAusFor': 'All off — {server}',
+    'mcp.tools.altstand':
+      'Tool selection from an older version – only tools marked read-only are offered. '
+      + 'Reload the tools and save to offer all of them.',
+    'mcp.verworfen.schemaZuGross':
+      'Input schema too large – the chatbot does not offer this tool.',
+    'mcp.verworfen.namenskollision':
+      'Name collides with another tool after shortening – not offered.',
+    'mcp.verworfen.nameUngueltig':
+      'Name empty, with surrounding whitespace or with invisible characters – not offered.',
+    'mcp.verworfen.schemaUngueltig':
+      'Input schema contains invisible or control characters in field names or fixed values – '
+      + 'not offered.',
+    'mcp.verworfen.zuViele':
+      'More than 64 tools or too much input schema for one server – not offered.',
+    'mcp.kennungKollision':
+      'The identifiers “{a}” and “{b}” result in the same tool namespace – please change one.',
+    'mcp.connect.hint':
+      'Enter the address and connect first – name, description and tools come from the server '
+      + 'and stay editable.',
+    'mcp.tools.title': 'Tools of the server',
+    'mcp.tools.hint':
+      'The chatbot offers checked tools to the model (as “id__tool”). You can change this later '
+      + 'on the page “Tools”.',
+    'mcp.tools.alleAn': 'All on',
+    'mcp.tools.alleAus': 'All off',
+    'mcp.tools.lesend': 'read-only according to the server',
+    'mcp.tools.nichtLesend': 'not marked as read-only',
+    'mcp.tools.neu': 'new',
+    'mcp.tools.neuAngeboten': 'now offered',
+    'mcp.wloAdresse':
+      'This is the address of the WLO server – the chatbot does not offer the tools of this '
+      + 'entry.',
+    'mcp.tools.weggefallen': 'No longer offered by the server – dropped on save:',
+    'mcp.tools.keinLesend':
+      'No tool is marked as read-only by the server. Check which ones you offer before saving – '
+      + 'the chatbot calls them without asking first.',
+    'mcp.tools.keine': 'The server is reachable but reports no tool.',
+    'mcp.zustand.nichtVerbunden': 'not connected yet',
+    'mcp.zustand.fehler': 'unreachable ({grund})',
+    'mcp.zustand.leer': 'connected, no tool',
+    'mcp.zustand.werkzeuge.one': '{count} tool, {an} of them offered',
+    'mcp.zustand.werkzeuge.other': '{count} tools, {an} of them offered',
+    'mcp.ansage.verbunden': 'Connected: {zustand}.',
   },
 };

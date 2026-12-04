@@ -54,6 +54,7 @@ from boerdi.services.llm_auth import KeinDelegationsToken
 from boerdi.services.llm_parallel import LlmAusgelastet
 from boerdi.services.mcp.anmeldung import abgelehnt_in_diesem_zug
 from boerdi.services.mcp.auth import zug_ablauf, zug_anzeigename
+from boerdi.services.probe import AUTOMATISCH_HEADER
 from boerdi.services.sitzungssperre import SitzungBeschaeftigt
 from boerdi.services.token_stream import TokenStrom
 from boerdi.services.usage_store import record_turn_usage
@@ -65,11 +66,21 @@ public_router = APIRouter(tags=["chat"])
 router = APIRouter(tags=["chat"], dependencies=[Security(require_studio_key)])
 
 
-def turn_kontext(req: ChatRequest, probe: bool, *, vorschau: bool = False) -> TurnContext:
+def ist_automatisch(request: Request) -> bool:
+    """Review 6, MAJOR-1 / Review 8, MINOR-1: ein automatisierter Lauf (Kopfzeile
+    ``X-Boerdi-Automatisch: 1``) — bei jedem Zug ausgewertet, auch anonym: die Marke ist kein
+    Geheimnis und schränkt nur ein (nicht lesende fremde Werkzeuge laufen trocken). Sie gibt
+    nichts frei und umgeht weder Moderation noch Protokoll noch Abrechnung."""
+    return request.headers.get(AUTOMATISCH_HEADER) == "1"
+
+
+def turn_kontext(req: ChatRequest, probe: bool, *, vorschau: bool = False,
+                 automatisch: bool = False) -> TurnContext:
     """Der Zug-Kontext beider Chat-Endpunkte. ``probe`` ist die Entscheidung aus ``pruefe_probe``
     im Vorspann — einmal getroffen (zweites Review AS-8a, Befund 3: eine zweite Prüfung nach
     Handschlag und Sitzungssperre könnte anders ausgehen, und der Zug liefe still echt)."""
-    return TurnContext(req=req, probe=probe, vorschau=vorschau or probe)
+    return TurnContext(req=req, probe=probe, vorschau=vorschau or probe,
+                       automatisch=automatisch)
 
 
 async def _record_usage(session: AsyncSession, session_id: str, state: dict) -> None:
@@ -155,8 +166,9 @@ async def chat(
                     session=session, peer_ip=peer_ip(request),
                     engine=choose_engine(request.headers.get(ENGINE_HEADER)),
                 )
-                result = await run_turn(graph, turn_kontext(req, probe_recht,
-                                                            vorschau=vorschau))
+                result = await run_turn(graph, turn_kontext(
+                    req, probe_recht, vorschau=vorschau,
+                    automatisch=ist_automatisch(request)))
                 await _record_usage(session, req.session_id, result)
                 # Abschluss-Review S1 (B-4): welche Text-Chips diese Antwort zeigt — hier, wo
                 # jeder Zug vorbeikommt (auch jeder frühe Ausgang)
@@ -317,6 +329,7 @@ async def _fehlerblase(
 async def _stream_turn(
     req: ChatRequest, request: Request, sitzungen: async_sessionmaker[AsyncSession],
     engine: str = "pattern", intern: bool = False, probe: bool = False, vorschau: bool = False,
+    automatisch: bool = False,
 ) -> AsyncIterator[str]:
     """Yield the SSE frames for one streamed turn: connected → phase* → result | error.
 
@@ -365,7 +378,8 @@ async def _stream_turn(
                     engine=engine,
                     on_token=strom,
                 )
-                state = await run_turn(graph, turn_kontext(req, probe, vorschau=vorschau))
+                state = await run_turn(graph, turn_kontext(
+                    req, probe, vorschau=vorschau, automatisch=automatisch))
                 await _record_usage(session, req.session_id, state)
                 await _schnellantworten_merken(session, req.session_id, state)  # B-4
                 return _anmeldestand(state.get("early_response") or state.get("response"),
@@ -446,7 +460,7 @@ async def chat_stream(
         _stream_turn(req, request, sitzungen,
                      engine=choose_engine(request.headers.get(ENGINE_HEADER)),
                      intern=darf_diagnose(request), probe=probe_recht,
-                     vorschau=vorschau),
+                     vorschau=vorschau, automatisch=ist_automatisch(request)),
         media_type="text/event-stream",
         headers={
             # Proxies must not buffer or transform SSE.

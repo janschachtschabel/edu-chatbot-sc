@@ -73,7 +73,7 @@ describe('WidgetComponent', () => {
     const inputs = (reflectComponentType(WidgetComponent)?.inputs ?? [])
       .map((i) => i.templateName).sort();
     expect(inputs).toEqual([
-      'ablaufStart', 'ablaufStartDaten', 'apiUrl', 'autoContext', 'embedMode', 'emitGuideSuggestion', 'emitQueryMeta', 'emitRoutingDebug',
+      'ablaufStart', 'ablaufStartDaten', 'apiKey', 'apiUrl', 'assetUrl', 'autoContext', 'embedMode', 'emitGuideSuggestion', 'emitQueryMeta', 'emitRoutingDebug',
       'engine', 'fortsetzenAuftrag', 'fortsetzenVorgang', 'greeting', 'initialState', 'inlineResultGrouping',
       'interceptEduSharingLinks', 'language', 'masterSkill', 'pageContext',
       'persistSession', 'position',

@@ -96,8 +96,8 @@ describe("ArchitectureReferenceComponent", () => {
       expect(documented, `Attribut ${attr}`).toContain(attr);
     }
     // +quick-replies-max (O-B2, 2026-08-20), +emit-query-meta (Paket 19, N-6), +probe (AS-8b),
-    // +vorschau (Plan 2026-11-10, TB-E2)
-    expect(HOST_ATTRIBUTES).toHaveLength(39);
+    // +vorschau (Plan 2026-11-10, TB-E2), +api-key/+asset-url (BA-4, 2026-12-04)
+    expect(HOST_ATTRIBUTES).toHaveLength(41);
     expect(HOST_ATTRIBUTES.map((a) => a.attr)).toContain("vorschau");
     expect(HOST_ATTRIBUTES.map((a) => a.attr)).toContain(
       "inline-result-grouping",

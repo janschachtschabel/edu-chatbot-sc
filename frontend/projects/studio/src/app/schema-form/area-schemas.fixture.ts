@@ -3476,6 +3476,11 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
             },
             "title": "Tool Schemas",
             "type": "array"
+          },
+          "werkzeugauswahl": {
+            "default": false,
+            "title": "Werkzeugauswahl",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3486,7 +3491,7 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
       },
       "McpWerkzeugSchema": {
         "additionalProperties": true,
-        "description": "Ein Werkzeug eines weiteren Servers, übernommen aus „Server prüfen“ (Paket 11, E).\nAngeboten wird es nur mit ``read_only`` (``domain/fremdwerkzeug``).",
+        "description": "Ein Werkzeug eines weiteren Servers, übernommen beim Verbinden im Studio (Paket 11, E).\nAngeboten wird es, solange es nicht abgewählt ist (``werkzeuge_aus``, Nutzer-Entscheid\n2026-12-04) — bei Alt-Einträgen ohne ``werkzeugauswahl`` nur mit ``read_only``\n(``domain/fremdwerkzeug``).",
         "properties": {
           "name": {
             "title": "Name",

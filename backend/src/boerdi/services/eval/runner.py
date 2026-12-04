@@ -48,6 +48,7 @@ from boerdi.services.eval.scenario_gen import (
 )
 from boerdi.services.eval.verbrauch import EvalVerbrauch
 from boerdi.services.llm import chat_completion
+from boerdi.services.probe import AUTOMATISCH_HEADER
 from boerdi.services.session_origin import EVAL_PREFIX
 from boerdi.settings import studio_schluessel
 
@@ -88,13 +89,19 @@ _EIGENE_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
 def _interne_koepfe(chat_url: str) -> dict[str, str]:
-    """Der Studio-Schlüssel für Züge an die EIGENE Anlage (Review-Runde 3, Befund 1): mit
-    ``B_API_KEY_MODE=forward`` fehlte den Eval-Zügen sonst der Proxy-Schlüssel (401).
-    ``EVAL_CHAT_URL`` kann eine fremde Anlage nennen — das Admin-Geheimnis geht nur an die
-    Loopback-Adresse."""
+    """Die Kopfzeilen der Eval-Züge.
+
+    Immer die Marke ``X-Boerdi-Automatisch: 1`` (Review 6, MAJOR-1; Review 8, MINOR-1: an jede
+    Adresse, auch eine fremde ``EVAL_CHAT_URL`` — kein Geheimnis, nicht lesende fremde Werkzeuge
+    laufen dann nur trocken). Den Studio-Schlüssel nur an die EIGENE Anlage (Review-Runde 3,
+    Befund 1: mit ``B_API_KEY_MODE=forward`` fehlte den Eval-Zügen sonst der Proxy-Schlüssel, 401)
+    und nur, wenn gesetzt — das Admin-Geheimnis geht nie an eine fremde Adresse."""
     host = (urlsplit(chat_url).hostname or "").lower()
     schluessel = studio_schluessel()
-    return {"X-Studio-Key": schluessel} if schluessel and host in _EIGENE_HOSTS else {}
+    koepfe = {AUTOMATISCH_HEADER: "1"}
+    if schluessel and host in _EIGENE_HOSTS:
+        koepfe["X-Studio-Key"] = schluessel
+    return koepfe
 
 
 async def _post_chat(

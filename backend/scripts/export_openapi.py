@@ -9,12 +9,14 @@ import json
 import sys
 from pathlib import Path
 
-from boerdi.api.openapi_public import oeffentliche_spec
+from boerdi.api.openapi_public import oeffentliche_spec, proxy_spec
 from boerdi.main import create_app
 
 OUT = Path(__file__).resolve().parents[2] / "docs" / "api" / "openapi-v1.json"
 #: Paket 17 (D5): die öffentliche Chat-API für die b-api — abgeleitet, eigenes Gate.
 OUT_PUBLIC = OUT.with_name("openapi-public.json")
+#: Plan 2026-12-04, BA-1: die Spec für den Eintrag im Dienste-Proxy der b-api.
+OUT_BAPI = OUT.with_name("openapi-bapi.json")
 
 
 def _dump(spec: dict) -> str:
@@ -32,8 +34,14 @@ def render_public() -> str:
     return _dump(spec)
 
 
+def render_bapi() -> str:
+    spec = proxy_spec(create_app())
+    spec["info"]["version"] = "1"
+    return _dump(spec)
+
+
 def main() -> int:
-    paare = ((OUT, render()), (OUT_PUBLIC, render_public()))
+    paare = ((OUT, render()), (OUT_PUBLIC, render_public()), (OUT_BAPI, render_bapi()))
     if "--check" in sys.argv:
         for ziel, text in paare:
             if not ziel.exists():

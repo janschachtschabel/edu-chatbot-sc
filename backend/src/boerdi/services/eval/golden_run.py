@@ -27,6 +27,7 @@ from boerdi.obs.usage import new_accumulator
 from boerdi.services.config_loader import load_gold_flows
 from boerdi.services.engine_choice import choose_engine
 from boerdi.services.eval import golden, prompts_v2
+from boerdi.services.eval import runner as eval_runner
 from boerdi.services.eval.cancel import RunCancelled
 from boerdi.services.eval.flow_wahl import flows_waehlen
 from boerdi.services.eval.run_conditions import (
@@ -247,6 +248,14 @@ def _maschine(conditions: dict[str, Any] | None, engine: str) -> str | None:
     return engine if engine in ("agent", "pattern") else None
 
 
+def _kopfzeilen(engine: str) -> dict[str, str] | None:
+    """Review 7, MAJOR-1: wie der generative Lauf (``runner._interne_koepfe``) — die Marke
+    „automatisiert“ an jede Adresse, den Studio-Schlüssel nur an die eigene Loopback-Anlage."""
+    koepfe = {**eval_runner._interne_koepfe(_chat_url()),
+              **({"X-Boerdi-Engine": engine} if engine != "default" else {})}
+    return koepfe or None
+
+
 async def _execute_golden_run(
     session_factory: async_sessionmaker[AsyncSession] | None,
     run_id: str, flows: list[dict[str, Any]], judge_enabled: bool,
@@ -282,7 +291,8 @@ async def _execute_golden_run(
         fresh_tool_cache(run_id)
         conditions = await run_conditions(
             judge_enabled=judge_enabled, engine=engine, flows=flows, ui_module=ui_module)
-        headers = {"X-Boerdi-Engine": engine} if engine != "default" else None
+        # Review 7, MAJOR-1: wie der generative Lauf (``_kopfzeilen``).
+        headers = _kopfzeilen(engine)
         # Feedback 2026-08-22: Flow für Flow statt EIN Block — nur so gibt es
         # Zwischenstände und Teil-Transkripte. ``run_flows`` öffnet je Flow
         # ohnehin eine frische Session; die Schleife ändert am Messverhalten

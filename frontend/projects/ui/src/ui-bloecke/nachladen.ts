@@ -34,6 +34,14 @@ interface TrustedTypesFabrik {
   createPolicy(name: string, regeln: { createScriptURL(url: string): string }): { createScriptURL(url: string): unknown };
 }
 
+/** Paket BA-4: die API-Basis, aus der der Lader die Bündel-Adresse ableitet. Mit `asset-url` der
+ *  direkte Host (`https://x` → `https://x/api`), sonst die API-Basis der Shell — hinter dem
+ *  b-api-Proxy bekäme ein Skript-Tag ohne Frontend-Schlüssel sonst 401. */
+export function modulApiBasis(assetUrl: string, apiBasis: string): string {
+  const direkt = (assetUrl || '').trim().replace(/\/+$/, '');
+  return direkt ? `${direkt}/api` : apiBasis;
+}
+
 /** Basis der Modul-Dateien aus der API-Basis der Shell: `https://x/api` → `https://x/widget/module/`. */
 function modulBasis(apiBasis: string): string {
   return apiBasis.replace(/\/+$/, '').replace(/\/api$/, '') + PFAD;

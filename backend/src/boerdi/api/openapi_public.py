@@ -35,6 +35,24 @@ OEFFENTLICH: tuple[tuple[str, str], ...] = (
     ("/api/ui/themenbaum/zweig", "post"),
 )
 
+#: Plan 2026-12-04, BA-1: die Spec für den Dienste-Proxy der b-api (``/openapi-bapi.json``).
+#: Die b-api vergibt Rechte NUR für Pfade dieser Spec — deshalb alles, was das Widget an seine
+#: API-Basis schickt (Test ``test_openapi_bapi`` sammelt es aus dem Widget-Quelltext). Nie darin:
+#: Studio, Verwaltung, Eval, Sitzungstausch, Widget-Dateien.
+PROXY: tuple[tuple[str, str], ...] = (
+    *OEFFENTLICH,
+    ("/api/auth/abmelden", "post"),
+    ("/api/ui/dokumente", "post"),
+    ("/api/ui/ablage/vorbereiten", "post"),
+    ("/api/ui/ablage/datei", "post"),
+    ("/api/ui/ablage/abschluss", "post"),
+    ("/api/ui/auftrag/stand", "post"),
+    ("/api/ui/vorgaenge/offen", "post"),
+    ("/api/ui/vorgaenge/wiederkehr", "post"),
+    ("/api/ui/vorgaenge/liste", "post"),
+    ("/api/ui/vorgaenge/loeschen", "post"),
+)
+
 TITEL = "BOERDi – Chatbot von WirLernenOnline"
 #: Entwurf (Plan Paket 17, §8) — vom Nutzer abzunehmen.
 BESCHREIBUNG = (
@@ -67,10 +85,19 @@ def _refs(knoten: Any) -> set[str]:
 
 def oeffentliche_spec(app: FastAPI) -> dict[str, Any]:
     """Die volle Spec der App, beschnitten auf :data:`OEFFENTLICH` und die gebrauchten Schemas."""
+    return _beschnitten(app, OEFFENTLICH)
+
+
+def proxy_spec(app: FastAPI) -> dict[str, Any]:
+    """Wie :func:`oeffentliche_spec`, aber mit allen Widget-Pfaden (:data:`PROXY`, BA-1)."""
+    return _beschnitten(app, PROXY)
+
+
+def _beschnitten(app: FastAPI, operationen: tuple[tuple[str, str], ...]) -> dict[str, Any]:
     voll = app.openapi()
     spec = copy.deepcopy({k: v for k, v in voll.items() if k not in ("paths", "components")})
     pfade: dict[str, Any] = {}
-    for pfad, methode in OEFFENTLICH:
+    for pfad, methode in operationen:
         op = voll.get("paths", {}).get(pfad, {}).get(methode)
         if op is not None:
             pfade.setdefault(pfad, {})[methode] = copy.deepcopy(op)

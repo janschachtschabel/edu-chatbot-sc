@@ -103,15 +103,34 @@ Welche Art zuletzt galt, zeigt der Chatbot selbst — ohne Werte:
 
 ## 3 Für den b-api-Admin (Proxy-Eintrag `badboerdichat`)
 
+Stand 04.12.: geprüft gegen den b-api-Code und eine CORS-Messung. Grenzen und Plan:
+`docs/plans/2026-12-04-dienste-ueber-b-api-proxy.md` §2.5, §10.
+
+- `openApiPath: /openapi-bapi.json` (BA-1). Die Datei enthält alle Pfade, die das Widget ruft;
+  die b-api vergibt Rechte nur für Pfade der Spec, ein fehlender Pfad antwortet sonst mit 403.
+  Die öffentliche `/openapi.json` bleibt der schlanke Katalog. Export:
+  `docs/api/openapi-bapi.json`; der CI-Test sammelt die Widget-Pfade aus dem Quelltext.
 - `forwardDelegation: true` und `delegationScopes: [llm]`.
   - Mehr braucht der Chatbot nicht, denn WLO läuft über den MCP.
 - `delegationLifetimeSeconds` mindestens 300 (längster Zug samt Agent-Schleife).
 - `responseTimeout` mindestens 120 s.
 - `allowedResponseContentTypes` mit `text/event-stream` (der Chat-Strom).
 - `allowedRequestHeaders`: `WLO-Access-Block`, `X-Boerdi-Engine`, `Accept-Language`,
-  `x-client-trace-id` und die B3-Köpfe.
+  `X-Forwarded-For`.
   - Ohne `WLO-Access-Block` reißt die Auth-Kette Widget → Backend → MCP hinter dem Proxy.
-- `pathToIgnore`: Studio-, Admin-, Eval- und Debug-Pfade (nicht in die öffentliche Doku).
+  - Ohne `X-Forwarded-For` teilen sich alle Aufrufer der b-api eine Drossel.
+  - Trace-Köpfe (`x-client-trace-id`, B3) gibt die b-api immer weiter; sie gehören nicht in die
+    Liste.
+- **CORS der b-api** (global, nicht am Eintrag): `WLO-Access-Block` (optional `X-Boerdi-Engine`)
+  muss erlaubt sein, sonst lehnt die b-api die Vorabanfrage des Widgets mit 403 ab (gemessen
+  04.12.). Der Frontend-Schlüssel geht als `Authorization: Bearer`.
+- **Adresse der Person im Backend:** keine neue Einstellung. Uvicorn liest `X-Forwarded-For` von
+  Absendern in `FORWARDED_ALLOW_IPS` (Helm-Vorgabe `10.0.0.0/8`, die b-api-Pods gehören dazu) von
+  rechts und nimmt den ersten fremden Eintrag. `TRUST_FORWARDED_FOR` bleibt `false`. Offen:
+  ob der Ingress der b-api ein vom Client mitgeschicktes `X-Forwarded-For` ergänzt oder nur
+  durchreicht (sonst fälschbar).
+- `pathToIgnore`: Studio-, Admin-, Eval- und Debug-Pfade, `/api/sitzung*`, `/widget/*`,
+  `/api/static/*`.
 - **Für den Kestra-Weg** (Jobs-Doku der b-api, 18.11.; gilt seit Paket K):
   - Der b-api-Schlüssel des **Repositorys** (den sein Proxy `/rest/bapi/**` setzt) braucht die
     Rolle `JOBS` bzw. das Privileg `JOB_RUN_EDUSHARING_CHATBOT_NODE-METADATA-WRITE`.

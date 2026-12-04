@@ -8,6 +8,7 @@
  * `zu_langsam` (Frist) und `fehler` (nicht lesbar) setzt der Transport selbst; ein Abbruch von außen
  * lehnt mit einem `AbortError` ab.
  */
+import { bapiKeyHeaders } from '../session/bapi-key';
 import { accessBlockHeaders } from '../session/mcp-access';
 
 export interface TransportFehler extends Error {
@@ -62,7 +63,7 @@ export function xhrSenden(o: SendenOptionen): Promise<unknown> {
       if (uhr !== undefined) clearTimeout(uhr);
     };
     xhr.open('POST', o.url);
-    for (const [name, wert] of Object.entries(accessBlockHeaders())) xhr.setRequestHeader(name, wert);
+    for (const [name, wert] of Object.entries({ ...bapiKeyHeaders(o.url), ...accessBlockHeaders() })) xhr.setRequestHeader(name, wert);
     xhr.timeout = o.fristMs;
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && e.total > 0) o.onFortschritt?.(Math.min(1, e.loaded / e.total));
