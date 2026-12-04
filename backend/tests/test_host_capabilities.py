@@ -121,10 +121,15 @@ class TestLesendeWloWerkzeuge:
 
 def test_fremde_mcp_server_sind_der_blick_nach_draussen():
     """Paket 11 (E): „kuratierend“ heißt WLO ohne Blick nach außen — ein fremder Server ist außen.
-    Lesend bleibt er erlaubt (angeboten werden ohnehin nur lesende fremde Werkzeuge)."""
+    Review M2 (2026-12-04): im Modus ``read-only`` nur, wenn sein Server das Werkzeug als lesend
+    auszeichnet (``lesende_fremde``); ohne Angabe keines — der sichere Rückfall."""
     from boerdi.domain.host_capabilities import erlaubt
 
-    assert erlaubt("wikidata__search_entities", "read-only")
+    lesend = {"wikidata__search_entities"}
+    assert erlaubt("wikidata__search_entities", "read-only", lesende_fremde=lesend)
+    assert not erlaubt("x__edit", "read-only", lesende_fremde=lesend)
+    assert not erlaubt("wikidata__search_entities", "read-only")
+    assert erlaubt("x__edit", "full")
     assert erlaubt("wikidata__search_entities", "full")
     assert not erlaubt("wikidata__search_entities", "curate")
 

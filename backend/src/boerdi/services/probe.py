@@ -25,6 +25,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Final
 
+from boerdi.domain.fremdwerkzeug import ist_fremd
 from boerdi.domain.host_capabilities import LESENDE_WLO_WERKZEUGE
 from boerdi.domain.write_confirm import CONFIRMABLE_TOOLS, SCHLUESSEL_FELDER
 from boerdi.i18n.bot_text import bot_text
@@ -35,6 +36,10 @@ ENTITY_KEY: Final = "_probe"
 #: Plan 2026-11-10, TB-E2: diese Sitzung ist ein Gespräch der Studio-Vorschau — zählt nicht als
 #: Betrieb (``services/session_origin``), schränkt aber nichts ein (kein Trockenlauf).
 VORSCHAU_KEY: Final = "_vorschau"
+#: Review 6, MAJOR-1: Kopfzeile automatisierter Läufe (Evaluation, Golden, Lasttest). Kein
+#: Geheimnis, wirkt bei jedem Zug (Review 8, MINOR-1) — und schränkt nur ein: nicht lesende fremde
+#: Werkzeuge laufen trocken.
+AUTOMATISCH_HEADER: Final = "X-Boerdi-Automatisch"
 
 
 @dataclass
@@ -45,14 +50,19 @@ class _Merker:
     sprache: Locale = "de"
     #: TB-E2: nur aus dem Cookie dieses Zuges, wie ``recht``
     vorschau: bool = False
+    #: Review 6, MAJOR-1: ein automatisierter Lauf (Kopfzeile, ``api/chat.ist_automatisch``) —
+    #: nicht lesende fremde Werkzeuge laufen trocken; WLO-Werkzeuge wie sonst.
+    fremd_trocken: bool = False
 
 
 _merker: ContextVar[_Merker | None] = ContextVar("probe_merker", default=None)
 
 
-def binde(aktiv: bool, sprache: Locale = "de", *, vorschau: bool = False) -> None:
+def binde(aktiv: bool, sprache: Locale = "de", *, vorschau: bool = False,
+          fremd_trocken: bool = False) -> None:
     """Den Merker des Zuges binden — einmal, vor dem Graphen (``begin_turn``)."""
-    _merker.set(_Merker(aktiv=aktiv, recht=aktiv, sprache=sprache, vorschau=vorschau or aktiv))
+    _merker.set(_Merker(aktiv=aktiv, recht=aktiv, sprache=sprache, vorschau=vorschau or aktiv,
+                        fremd_trocken=fremd_trocken))
 
 
 def aktiv() -> bool:
@@ -96,12 +106,33 @@ def uebernehmen(entities: dict[str, Any]) -> bool:
 
 def trocken_noetig(name: str, args: dict[str, Any]) -> bool:
     """Würde dieser Aufruf schreiben? Schreibend ist jedes ``wlo_``-Werkzeug außer den lesenden
-    (``host_capabilities``); erlaubt bleibt nur die Vorschau eines bestätigbaren Werkzeugs, also ein
+    (``host_capabilities``) und jedes fremde, das sein Server nicht als lesend auszeichnet; erlaubt
+    bleibt nur die Vorschau eines bestätigbaren Werkzeugs, also ein
     Aufruf ohne Schlüssel — der Server schreibt dabei nichts und zeigt den echten Plan."""
+    if ist_fremd(name):
+        # Review 3, MAJOR-1: ein fremdes Werkzeug läuft in der Probe nur, wenn sein Server es als
+        # lesend auszeichnet — unbekannt gilt als schreibend (sicherer Rückfall).
+        try:
+            from boerdi.services.mcp import fremdwerkzeuge
+
+            return name not in fremdwerkzeuge.lesende_namen()
+        except Exception:  # noqa: BLE001 — ohne Registry kein Risiko eingehen
+            return True
     if not name.startswith("wlo_") or name in LESENDE_WLO_WERKZEUGE:
         return False
     vorschau = name in CONFIRMABLE_TOOLS and not any(k in args for k in SCHLUESSEL_FELDER)
     return not vorschau
+
+
+def trocken_fuer_zug(name: str, args: dict[str, Any]) -> bool:
+    """Läuft dieser Aufruf in diesem Zug trocken? In der Probe jedes schreibende Werkzeug; in einem
+    automatisierten Lauf (Review 6, MAJOR-1) jedes nicht lesende fremde."""
+    merker = _merker.get()
+    if merker is None:
+        return False
+    if merker.aktiv or (merker.fremd_trocken and ist_fremd(name)):
+        return trocken_noetig(name, args)
+    return False
 
 
 def trocken_text(name: str) -> str:

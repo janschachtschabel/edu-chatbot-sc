@@ -511,3 +511,32 @@ def test_zweites_review_1_2_ein_ausgeschalteter_ablauf_zeigt_in_der_probe_seine_
     assert stand is not None and stand["status"] == "wartet_seite"
     assert stand["persoenlich"] is False          # Befund 2: die Probe hängt nicht an der Anmeldung
     assert seite_zug.wartend(_SITZUNG, state) is not None
+
+
+
+@pytest.mark.parametrize(("name", "lesend", "trocken"), [
+    ("wikidata__edit_entity", False, True),
+    ("wikidata__search_entities", True, False),
+    ("unbekannt__irgendwas", None, True),
+])
+def test_fremde_werkzeuge_im_trockenlauf(monkeypatch, name, lesend, trocken):
+    """Review 3, MAJOR-1: ein nicht als lesend gekennzeichnetes fremdes Werkzeug liefe in der
+    Studio-Vorschau sonst echt — unbekannte gelten als schreibend."""
+    from boerdi.services.mcp import fremdwerkzeuge
+
+    monkeypatch.setattr(fremdwerkzeuge, "_registry", lambda: [{
+        "id": "wikidata", "name": "Wikidata", "enabled": True, "url": "https://wd.example/mcp",
+        "werkzeugauswahl": True,
+        "tool_schemas": [{"name": "search_entities", "read_only": True},
+                         {"name": "edit_entity", "read_only": False}]}])
+    assert probe.trocken_noetig(name, {}) is trocken
+
+
+def test_ohne_registry_gilt_ein_fremdes_werkzeug_als_schreibend(monkeypatch):
+    from boerdi.services.mcp import fremdwerkzeuge
+
+    def _kaputt():
+        raise RuntimeError("keine Registry")
+
+    monkeypatch.setattr(fremdwerkzeuge, "_registry", _kaputt)
+    assert probe.trocken_noetig("x__y", {}) is True

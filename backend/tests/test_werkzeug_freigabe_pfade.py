@@ -128,11 +128,11 @@ def test_das_speichern_reicht_create_an_den_store(monkeypatch):
     assert bedingungen == [(None, True), (7, False)]
 
 
-def test_uebernommene_lesende_werkzeuge_eines_weiteren_servers_tragen_einen_schalter(monkeypatch):
-    """Paket 11 (E): übernommen und lesend → der Chatbot bietet es an, also wirkt der Schalter.
-    Schreibende bietet er nicht an — kein Schalter."""
+def test_uebernommene_werkzeuge_eines_weiteren_servers_tragen_einen_schalter(monkeypatch):
+    """Paket 11 (E): übernommen → der Chatbot bietet es an, also wirkt der Schalter. Seit dem
+    Nutzer-Entscheid 2026-12-04 auch ohne ``read_only``."""
     weiterer = {"id": "x", "enabled": True, "url": "https://x.example",
-                "tools": ["suche_x", "aendere_x"],
+                "werkzeugauswahl": True, "tools": ["suche_x", "aendere_x"],
                 "tool_schemas": [{"name": "suche_x", "read_only": True},
                                  {"name": "aendere_x", "read_only": False}]}
 
@@ -141,6 +141,11 @@ def test_uebernommene_lesende_werkzeuge_eines_weiteren_servers_tragen_einen_scha
 
     monkeypatch.setattr(tool_descriptions.config_loader, "load_mcp_servers", lambda: [weiterer])
     monkeypatch.setattr(tool_descriptions, "_fetch_tool_descriptions", _keine)
+    (server,) = asyncio.run(tool_descriptions.load_mcp_servers_with_descriptions())
+    assert server["werkzeuge_im_katalog"] == ["aendere_x", "suche_x"]
+    # Review M1: ein Alt-Eintrag ohne Kennzeichen — schreibende ohne Schalter, wie bisher.
+    alt = {k: v for k, v in weiterer.items() if k != "werkzeugauswahl"}
+    monkeypatch.setattr(tool_descriptions.config_loader, "load_mcp_servers", lambda: [alt])
     (server,) = asyncio.run(tool_descriptions.load_mcp_servers_with_descriptions())
     assert server["werkzeuge_im_katalog"] == ["suche_x"]
 

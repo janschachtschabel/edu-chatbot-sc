@@ -126,7 +126,8 @@ def _nameable_tools() -> list[dict]:
     katalog = [angebot.fuer_muster(t) for t in (
         lesend if not schreiben_erlaubt() else [*lesend, *CURATION_TOOL_DEFINITIONS])]
     aus = verborgene_werkzeuge()
-    # Paket 11 (E): auch lesende Werkzeuge fremder MCP-Server, wenn ein Muster sie nennt.
+    # Paket 11 (E): auch Werkzeuge fremder MCP-Server, wenn ein Muster sie nennt (im Modus
+    # ``read-only`` filtert ``erlaubt`` die nicht lesenden heraus, Review M2).
     # SW-3: ohne die Kuratier-Werkzeuge, die der bereitgestellte Server nicht führt.
     # Paket H: nie ein Werkzeug, das nur ein Ablauf-Schritt mit Freigabe rufen darf — auch wenn
     # ein Muster es beim Namen nennt.
@@ -134,6 +135,16 @@ def _nameable_tools() -> list[dict]:
               and t["function"]["name"] not in NUR_IM_ABLAUF
               and angebot.gefuehrt(t["function"]["name"])),
             *fremdwerkzeuge.definitionen()]
+
+
+def im_modus(tools: list[dict[str, Any]], tool_mode: str | None) -> list[dict[str, Any]]:
+    """Nur, was der Modus der Einbettung erlaubt — im Modus ``read-only`` fremde Werkzeuge nur,
+    wenn ihr Server sie als lesend auszeichnet (Review M2)."""
+    if not tool_mode:
+        return tools
+    lesend = fremdwerkzeuge.lesende_namen()
+    return [t for t in tools
+            if erlaubt(t["function"]["name"], tool_mode, lesende_fremde=lesend)]
 
 
 def wissensbereiche(tools: list[dict[str, Any]]) -> frozenset[str]:
@@ -613,5 +624,5 @@ def _select_active_tools(
     if _inline_qr_enabled:
         active_tools = active_tools + [antwort_werkzeug(_inline_anzahl, _max_chars())]
     if tool_mode:
-        active_tools = [t for t in active_tools if erlaubt(t["function"]["name"], tool_mode)]
+        active_tools = im_modus(active_tools, tool_mode)
     return active_tools, _pattern_sources_decl, _rag_allowed_for_pattern, _inline_qr_enabled

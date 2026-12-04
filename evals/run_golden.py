@@ -122,19 +122,28 @@ def detect_register(text: str) -> tuple[str, int, int]:
 
 
 _EIGENE_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+#: Wie ``boerdi.services.probe.AUTOMATISCH_HEADER`` — hier ohne Import (Datei läuft auch außerhalb
+#: des Backends); ein Gleichlauf-Test hält beide gleich.
+_AUTOMATISCH = "X-Boerdi-Automatisch"
 
 
 def mit_studio_schluessel(headers: dict[str, str], chat_url: str) -> dict[str, str]:
     """Paket 18C/D: ab Phase 4 kommt der Debug-Block (Muster, Werkzeuge, Spur — was dieser Lauf
     misst) nur mit Freigabe. ``STUDIO_API_KEY`` geht wie beim Eval-Runner nur an die eigene
     Anlage (Loopback); eine fremde Adresse bekommt ihn nur, wenn ``EVAL_CHAT_HEADERS`` ihn
-    ausdrücklich trägt — ein solcher Kopf bleibt stehen."""
+    ausdrücklich trägt — ein solcher Kopf bleibt stehen.
+
+    Dazu an JEDE Adresse die Marke ``X-Boerdi-Automatisch: 1`` (Review 7/8): nicht lesende fremde
+    Werkzeuge laufen dann nur trocken. Kein Geheimnis; ein vorhandener Eintrag in anderer
+    Schreibweise wird ersetzt."""
+    host = (urlparse(chat_url).hostname or "").lower()
+    headers = {**{k: v for k, v in headers.items() if k.lower() != _AUTOMATISCH.lower()},
+               _AUTOMATISCH: "1"}
     if any(k.lower() == "x-studio-key" for k in headers):
         return headers
     schluessel = os.getenv("STUDIO_API_KEY", "").strip()
     if schluessel.upper().startswith("CHANGE_ME"):  # Platzhalter wie beim Runner: nicht gesetzt
         schluessel = ""
-    host = (urlparse(chat_url).hostname or "").lower()
     if schluessel and host in _EIGENE_HOSTS:
         return {**headers, "X-Studio-Key": schluessel}
     return headers

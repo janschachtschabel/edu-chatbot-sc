@@ -173,7 +173,7 @@ def test_die_direktaktion_ruft_kein_gesperrtes_werkzeug(monkeypatch, save, sperr
         monkeypatch.setattr(agent_tools, "verborgene_werkzeuge", lambda: frozenset({WERKZEUG}))
     else:
         # Kein Modus nimmt ein lesendes Werkzeug — die Prüfung selbst muss den Modus fragen.
-        monkeypatch.setattr(agent_tools, "erlaubt", lambda name, modus: name != WERKZEUG)
+        monkeypatch.setattr(agent_tools, "erlaubt", lambda name, modus, **_kw: name != WERKZEUG)
         req.environment.tool_mode = "read-only"
 
     resp = asyncio.run(themenbaum_aktion.handle_show_collection_tree(

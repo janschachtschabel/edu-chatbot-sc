@@ -136,7 +136,9 @@ def test_der_report_nennt_die_kopfzeilen_namen_ohne_werte(
              "--out", str(tmp_path)])
     roh = next(tmp_path.glob("golden-*.json")).read_text(encoding="utf-8")
     assert "geheim-jti-123" not in roh
-    assert json.loads(roh)["chat_headers"] == ["WLO-Access-Block", "X-Boerdi-Engine"]
+    # Review 7/8: die Marke „automatisiert“ geht an jede Adresse mit.
+    assert json.loads(roh)["chat_headers"] == [
+        "WLO-Access-Block", "X-Boerdi-Automatisch", "X-Boerdi-Engine"]
 
 
 # ── Latenz je Zug ───────────────────────────────────────────────────────────
@@ -249,3 +251,11 @@ def test_die_ersatzsaetze_des_runners_folgen_der_anlage() -> None:
     from boerdi.services.eval.run_profile import fallback_texts
 
     assert set(rg.FALLBACK_TEXTS) == set(fallback_texts())
+
+
+def test_r8_die_marke_heisst_wie_im_backend() -> None:
+    """Review 8, NIT-3: ``run_golden`` importiert nichts aus ``boerdi`` — der Name der Marke muss
+    trotzdem derselbe sein."""
+    from boerdi.services.probe import AUTOMATISCH_HEADER
+
+    assert rg._AUTOMATISCH == AUTOMATISCH_HEADER

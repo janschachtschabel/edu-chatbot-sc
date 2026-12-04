@@ -724,8 +724,10 @@ def test_execute_golden_run_uses_ported_runner_and_persists_done(monkeypatch):
     assert [[x["id"] for x in call] for call in fake_runner.calls] == [
         [f["id"]] for f in flows
     ]
-    # Ohne Engine-Wahl KEINE Kopfzeile — der Lauf misst die Server-Vorgabe.
-    assert fake_runner.headers is None
+    # Ohne Engine-Wahl KEINE Engine-Kopfzeile — der Lauf misst die
+    # Server-Vorgabe. Die Marke „automatisiert“ geht an jede Adresse (R8),
+    # der Studio-Schlüssel nicht an den fremden Host.
+    assert fake_runner.headers == {"X-Boerdi-Automatisch": "1"}
     assert captured["summary"]["engine"] == "default"
     assert captured["status"] == "done"
     assert captured["total_turns"] == 3
@@ -782,7 +784,9 @@ def test_execute_golden_run_passes_the_engine_header(monkeypatch):
     asyncio.run(svc._execute_golden_run(
         lambda: _FakeCtx(), "eval-g", _golden_flows(), False, engine="agent"))
 
-    assert fake_runner.headers == {"X-Boerdi-Engine": "agent"}
+    # Review 7, MAJOR-1: dazu die Marke „automatisiert“ (eigene Anlage; Schlüssel, falls gesetzt)
+    assert fake_runner.headers["X-Boerdi-Engine"] == "agent"
+    assert fake_runner.headers["X-Boerdi-Automatisch"] == "1"
     assert captured["summary"]["engine"] == "agent"
 
 

@@ -46,6 +46,7 @@ from typing import TYPE_CHECKING, Any
 
 from boerdi.domain.antwort_werkzeug import RESPOND_TO_USER, antwort_aus_argumenten
 from boerdi.domain.content_types import als_liste
+from boerdi.domain.fremdwerkzeug import ist_fremd
 from boerdi.domain.host_capabilities import erlaubt
 from boerdi.domain.inline_documents import (
     DOKUMENT_DECKEL,
@@ -101,6 +102,7 @@ from boerdi.services.llm_ereignisse import ist_voruebergehend, melde_voruebergeh
 from boerdi.services.llm_parallel import LlmAusgelastet
 from boerdi.services.llm_streaming import _stream_completion
 from boerdi.services.master_skill import keine_anleitung
+from boerdi.services.mcp import fremdwerkzeuge
 from boerdi.services.mcp.auth import aufrufer_kennung
 from boerdi.services.mcp.client import is_mcp_error, nimm_bestaetigung
 from boerdi.services.mcp.parsers import skill_registry_note, skill_titel
@@ -165,6 +167,23 @@ def _nimm_dokument_an(roh_args: str, session_state: dict) -> str:
     _logger.info("Inhaltsrahmen: Box übernommen (%s, %d Zeichen)",
                  dokument["kind"], len(dokument["content"]))
     return quittung(dokument)
+
+
+def aufrufbar(active_tools: list[dict[str, Any]]) -> set[str]:
+    """Was der Musterweg rufen darf, vor Modus und Verbergen: die Werkzeuge dieses Zuges und der
+    nennbare WLO-Katalog — fremde nur, wenn dieser Zug sie anbietet (Review 6, MINOR-2): ihr Muster
+    muss sie nennen; ein geratener Name eines anderen Servers läuft nicht."""
+    return angebotene_namen(active_tools) | {
+        n for n in angebotene_namen(_nameable_tools()) if not ist_fremd(n)}
+
+
+def zugelassen(namen: set[str], tool_mode: str | None, verborgen: frozenset[str]) -> set[str]:
+    """Was die Schleife rufen darf: erlaubt im Modus der Einbettung (fremde Werkzeuge im Modus
+    ``read-only`` nur, wenn ihr Server sie als lesend auszeichnet, Review M2) und nicht im Studio
+    verborgen."""
+    lesend = fremdwerkzeuge.lesende_namen() if tool_mode else frozenset()
+    return {name for name in namen
+            if erlaubt(name, tool_mode, lesende_fremde=lesend) and name not in verborgen}
 
 
 async def _run_tool_loop(
@@ -248,7 +267,7 @@ async def _run_tool_loop(
     # Katalog die kuratierenden Werkzeuge. Dazu das Werkzeug des offenen
     # Vorgangs aus dem vorigen Zug, sonst liefe eine Zustimmung über den
     # Fingerabdruck-Weg ins Leere; ob zugestimmt wurde, entscheidet die Wall.
-    _angeboten = angebotene_namen(active_tools) | angebotene_namen(_nameable_tools())
+    _angeboten = aufrufbar(active_tools)
     if isinstance(_pending_at_turn_start, dict) and _pending_at_turn_start.get("tool"):
         _angeboten = _angeboten | {str(_pending_at_turn_start["tool"])}
     # Die Erlaubnis der Einbettung gilt auch hier, wie im Agent-Weg (Paket 4,
@@ -257,8 +276,7 @@ async def _run_tool_loop(
     # hier und nicht in ``blocked_tools`` (Review Paket 9): ein Aufruf gilt dann wie
     # ein Name außerhalb des Katalogs, nicht als Sicherheitssperre mit ``error``.
     _verborgen = verborgene_werkzeuge()
-    _angeboten = {name for name in _angeboten
-                  if erlaubt(name, tool_mode) and name not in _verborgen}
+    _angeboten = zugelassen(_angeboten, tool_mode, _verborgen)
     # Die Darstellungswerkzeuge laufen nur, wenn dieser Zug sie anbietet
     # (Paket 4, A2): die Auswahl hält sie bewusst zurück, etwa im Rückfrage-
     # Muster oder bei abgeschalteter Karten-Auswahl (``response_tool_selection``).

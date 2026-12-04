@@ -418,7 +418,8 @@ async def call_mcp_tool_antwort(
     # Einlösen, Werkzeug-Schleifen, Agent-Schreiben und Plan-Fortsetzen alle hier durchgehen. Ohne
     # Aufruf entsteht auch kein ``preparedRequest`` (eingebetteter Modus). ``complete``: ein Plan
     # gilt als fertig, sonst böte ``plan_fortsetzen`` das Fortsetzen an.
-    if probe.aktiv() and probe.trocken_noetig(tool_name, arguments):
+    # Review 6, MAJOR-1: ebenso nicht lesende fremde Werkzeuge in Evaluation und Lasttest.
+    if probe.trocken_fuer_zug(tool_name, arguments):
         logger.info("Trockenlauf: %s nicht ausgeführt", tool_name)
         return McpAntwort(text=probe.trocken_text(tool_name),
                           strukturiert={"trockenlauf": True, "werkzeug": tool_name,

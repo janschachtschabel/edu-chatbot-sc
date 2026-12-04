@@ -107,7 +107,9 @@ async def run_agent(
         messages=messages,
         tools=build_agent_tools(
             result_schema=req.result_schema, allow_curation=req.allow_curation,
-            blocked_tools=entscheid.blocked_tools),
+            blocked_tools=entscheid.blocked_tools,
+            # Nutzer-Entscheid 2026-12-04: ohne Kuratierrecht von fremden Servern nur lesende.
+            fremd_nur_lesend=not req.allow_curation),
         limits=limits,
         usage_acc=usage_acc,
         progress=progress,

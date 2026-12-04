@@ -384,8 +384,10 @@ def test_fire_request_setzt_die_engine_kopfzeile():
     _asyncio.run(_fire_request(c, "wissen", "Optik", "s1", engine="agent"))
     _asyncio.run(_fire_request(c, "wissen", "Optik", "s1", engine="default"))
 
-    assert c.calls[0] == {"X-Boerdi-Engine": "agent"}
-    assert c.calls[1] is None
+    # Review 6, MAJOR-1: jeder Lasttest-Zug trägt die Marke „automatisiert“ (Trockenlauf
+    # nicht lesender fremder Werkzeuge).
+    assert c.calls[0] == {"X-Boerdi-Engine": "agent", "X-Boerdi-Automatisch": "1"}
+    assert c.calls[1] == {"X-Boerdi-Automatisch": "1"}
 
 
 # ── Prod-Befund 3, übertragen: Lauf stoppen statt nur die Zeile löschen ──

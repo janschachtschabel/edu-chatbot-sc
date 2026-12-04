@@ -868,3 +868,30 @@ async def test_ein_beschaeftigter_strom_braucht_keine_nummer(monkeypatch):
     frames = await _drain(chat_api._stream_turn(_req(), _Req(), _fabrik()))
     fehler = [f for f in frames if f.startswith("event: error")]
     assert "nummer" not in fehler[0]
+
+
+# ── Review 7, MINOR-2: die Marke „automatisiert“ am Endpunkt ─────────────────────
+@pytest.mark.parametrize("marke_mit,schluessel_mit,erwartet", [
+    (True, True, True), (True, False, True), (False, True, False), (False, False, False)])
+def test_r8_marke_automatisiert_bei_jedem_zug(monkeypatch, client, marke_mit, schluessel_mit,
+                                              erwartet):
+    """Review 8, MINOR-1: die Kopfzeile setzt ``ctx.automatisch`` bei jedem Zug, auch anonym
+    (sie schränkt nur ein); ohne Kopfzeile nie."""
+    monkeypatch.setenv("STUDIO_API_KEY", "schluessel-1")
+    get_settings.cache_clear()
+    _patch(monkeypatch, result={"response": ChatResponse(session_id=SID, content="x")})
+    kontexte: list = []
+    echt = chat_api.run_turn
+
+    async def _fangen(graph, ctx, *a, **k):
+        kontexte.append(ctx)
+        return await echt(graph, ctx, *a, **k)
+
+    monkeypatch.setattr(chat_api, "run_turn", _fangen)
+    koepfe = {"X-Boerdi-Automatisch": "1"} if marke_mit else {}
+    if schluessel_mit:
+        koepfe["X-Studio-Key"] = "schluessel-1"
+    r = client.post("/api/chat/stream", json={"session_id": SID, "message": "hallo"},
+                    headers=koepfe)
+    assert r.status_code == 200
+    assert [c.automatisch for c in kontexte] == [erwartet]
