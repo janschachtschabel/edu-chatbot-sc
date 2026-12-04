@@ -54,7 +54,7 @@ from boerdi.api import (
 from boerdi.api import (
     eval as eval_api,
 )
-from boerdi.api.openapi_public import oeffentliche_spec
+from boerdi.api.openapi_public import oeffentliche_spec, proxy_spec
 from boerdi.api.sse import nachlaeufer_abwarten
 from boerdi.obs.drittlogger import drittlogger_einstellen
 from boerdi.obs.log_format import StdoutHandler, formatter_fuer
@@ -307,6 +307,13 @@ def create_app() -> FastAPI:
         if "spec" not in oeffentlich:
             oeffentlich["spec"] = oeffentliche_spec(app)
         return oeffentlich["spec"]
+
+    @app.get("/openapi-bapi.json", include_in_schema=False)
+    def openapi_bapi() -> dict:
+        # BA-1: die Spec für den Eintrag im Dienste-Proxy der b-api (alle Widget-Pfade).
+        if "bapi" not in oeffentlich:
+            oeffentlich["bapi"] = proxy_spec(app)
+        return oeffentlich["bapi"]
 
     # HTTP-layer rate limit (P1-4/V7); the limiter lives in api/ratelimit.py
     from boerdi.api.ratelimit import limiter

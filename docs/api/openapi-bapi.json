@@ -1,0 +1,3222 @@
+{
+  "components": {
+    "schemas": {
+      "Abgemeldet": {
+        "properties": {
+          "erreicht": {
+            "title": "Erreicht",
+            "type": "boolean"
+          },
+          "widerrufen": {
+            "title": "Widerrufen",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "widerrufen",
+          "erreicht"
+        ],
+        "title": "Abgemeldet",
+        "type": "object"
+      },
+      "AblaufStand": {
+        "description": "Paket AS-Ua (Plan 2026-11-09 §5h, U-2): der Stand des Ablaufs, der in diesem Gespräch läuft\n— für die Leiste im Widget. ``nr``/``von``: „Schritt n von m“ (``services/ablauf/fortschritt``).\n``status`` ist der Status des Laufs (``laeuft``, ``wartet_wahl``, ``wartet_person``,\n``wartet_ki``, ``wartet_auftrag``, ``wartet_freigabe`` …).",
+        "properties": {
+          "fuehrung": {
+            "default": false,
+            "title": "Fuehrung",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lauf": {
+            "default": "",
+            "title": "Lauf",
+            "type": "string"
+          },
+          "nr": {
+            "title": "Nr",
+            "type": "integer"
+          },
+          "persoenlich": {
+            "default": false,
+            "title": "Persoenlich",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "teile": {
+            "items": {
+              "$ref": "#/components/schemas/AblaufTeilText"
+            },
+            "title": "Teile",
+            "type": "array"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          },
+          "von": {
+            "title": "Von",
+            "type": "integer"
+          },
+          "weg": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AblaufWeg"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "titel",
+          "nr",
+          "von",
+          "status"
+        ],
+        "title": "AblaufStand",
+        "type": "object"
+      },
+      "AblaufTeilText": {
+        "description": "Paket AS-Ua: ein Teil eines laufenden Ablaufs, als Kurztext (ohne Kennungen).",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "text"
+        ],
+        "title": "AblaufTeilText",
+        "type": "object"
+      },
+      "AblaufWeg": {
+        "description": "AS-7 (Querschnitts-Review, Befund 1): der Weg einer wartenden Führung — Aufschrift und Ziel\ndes Chips (``__fuehrung__``). Die Leiste zeigt ihn als Knopf, auch nach dem Neuladen.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "url"
+        ],
+        "title": "AblaufWeg",
+        "type": "object"
+      },
+      "Abschluss": {
+        "properties": {
+          "batch_token": {
+            "pattern": "^[A-Za-z0-9_.\\-]{10,200}$",
+            "title": "Batch Token",
+            "type": "string"
+          },
+          "block_id": {
+            "pattern": "^[a-z0-9]{8,32}$",
+            "title": "Block Id",
+            "type": "string"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "block_id",
+          "batch_token"
+        ],
+        "title": "Abschluss",
+        "type": "object"
+      },
+      "AgentRequest": {
+        "description": "Der Auftrag eines Gastgebers.",
+        "properties": {
+          "allow_curation": {
+            "default": true,
+            "title": "Allow Curation",
+            "type": "boolean"
+          },
+          "collection_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Id"
+          },
+          "instruction": {
+            "maxLength": 200000,
+            "title": "Instruction",
+            "type": "string"
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
+          },
+          "node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Node Ids",
+            "type": "array"
+          },
+          "result_schema": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Schema"
+          },
+          "write_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "propose",
+                  "execute"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Write Mode"
+          }
+        },
+        "required": [
+          "instruction"
+        ],
+        "title": "AgentRequest",
+        "type": "object"
+      },
+      "AgentResponse": {
+        "description": "Das Ergebnis eines Laufs.\n\n``stop_reason`` gehört zur Antwort und nicht ins Protokoll: ein Lauf, der an\nder Frist abgeschnitten wurde, sähe von außen sonst aus wie einer, der\nfertig geworden ist. Wer auswertet, muss beides unterscheiden können.",
+        "properties": {
+          "iterations": {
+            "title": "Iterations",
+            "type": "integer"
+          },
+          "result": {
+            "title": "Result"
+          },
+          "stop_reason": {
+            "title": "Stop Reason",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "tools_called": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools Called",
+            "type": "array"
+          }
+        },
+        "required": [
+          "text",
+          "stop_reason",
+          "iterations"
+        ],
+        "title": "AgentResponse",
+        "type": "object"
+      },
+      "Body_datei_api_ui_ablage_datei_post": {
+        "properties": {
+          "batch_token": {
+            "pattern": "^[A-Za-z0-9_.\\-]{10,200}$",
+            "title": "Batch Token",
+            "type": "string"
+          },
+          "block_id": {
+            "pattern": "^[a-z0-9]{8,32}$",
+            "title": "Block Id",
+            "type": "string"
+          },
+          "datei": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Datei",
+            "type": "string"
+          },
+          "index": {
+            "maximum": 199.0,
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "block_id",
+          "batch_token",
+          "index",
+          "datei"
+        ],
+        "title": "Body_datei_api_ui_ablage_datei_post",
+        "type": "object"
+      },
+      "Body_dokument_hochladen_api_ui_dokumente_post": {
+        "properties": {
+          "block_id": {
+            "pattern": "^[a-z0-9]{8,32}$",
+            "title": "Block Id",
+            "type": "string"
+          },
+          "datei": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Datei",
+            "type": "string"
+          },
+          "rolle": {
+            "default": "struktur",
+            "enum": [
+              "inhalt",
+              "struktur",
+              "beides"
+            ],
+            "title": "Rolle",
+            "type": "string"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "block_id",
+          "datei"
+        ],
+        "title": "Body_dokument_hochladen_api_ui_dokumente_post",
+        "type": "object"
+      },
+      "Body_synthesize_api_speech_synthesize_post": {
+        "properties": {
+          "speed": {
+            "default": 1.0,
+            "title": "Speed",
+            "type": "number"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "voice": {
+            "default": "nova",
+            "title": "Voice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Body_synthesize_api_speech_synthesize_post",
+        "type": "object"
+      },
+      "Body_transcribe_api_speech_transcribe_post": {
+        "properties": {
+          "audio": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio",
+            "type": "string"
+          },
+          "language": {
+            "default": "de",
+            "title": "Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "audio"
+        ],
+        "title": "Body_transcribe_api_speech_transcribe_post",
+        "type": "object"
+      },
+      "ChatRequest": {
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "action_params": {
+            "additionalProperties": true,
+            "title": "Action Params",
+            "type": "object"
+          },
+          "canvas_state": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canvas State"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/Environment"
+          },
+          "from_host": {
+            "default": false,
+            "title": "From Host",
+            "type": "boolean"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "probe": {
+            "default": false,
+            "title": "Probe",
+            "type": "boolean"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "ui_antwort": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UiAntwort"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vorschau": {
+            "default": false,
+            "title": "Vorschau",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "session_id",
+          "message"
+        ],
+        "title": "ChatRequest",
+        "type": "object"
+      },
+      "ChatResponse": {
+        "properties": {
+          "auth_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auth Display Name"
+          },
+          "auth_expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auth Expires At"
+          },
+          "auth_invalid": {
+            "default": false,
+            "title": "Auth Invalid",
+            "type": "boolean"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/WloCard"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "debug": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DebugInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "display_rules": {
+            "additionalProperties": true,
+            "title": "Display Rules",
+            "type": "object"
+          },
+          "eingabe_gesperrt": {
+            "default": false,
+            "title": "Eingabe Gesperrt",
+            "type": "boolean"
+          },
+          "follow_up": {
+            "default": "none",
+            "title": "Follow Up",
+            "type": "string"
+          },
+          "inline_documents": {
+            "deprecated": true,
+            "description": "Veraltet seit U1-b2, immer leer — Boxen stehen als ui_inhaltsrahmen in ui.ui_bloecke.",
+            "items": {
+              "$ref": "#/components/schemas/InlineDocument"
+            },
+            "title": "Inline Documents",
+            "type": "array"
+          },
+          "page_action": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Action"
+          },
+          "pagination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prepared_write": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreparedWriteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "query_metas": {
+            "items": {
+              "$ref": "#/components/schemas/QueryMetaEntry"
+            },
+            "title": "Query Metas",
+            "type": "array"
+          },
+          "quick_replies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quick Replies",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "result_stop_reason": {
+            "default": "",
+            "title": "Result Stop Reason",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "topic_page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicPageView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tour": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tour"
+          },
+          "ui": {
+            "$ref": "#/components/schemas/UiInfo"
+          },
+          "web_links": {
+            "items": {
+              "$ref": "#/components/schemas/WebLink"
+            },
+            "title": "Web Links",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session_id",
+          "content"
+        ],
+        "title": "ChatResponse",
+        "type": "object"
+      },
+      "ContextSnapshot": {
+        "description": "Context layer snapshot (T-04/05).\n\nFormalised conversation/session context: aggregated entities, relevant\nhistory slice, environment, memory keys. Drives pattern fit + LLM prompts.",
+        "properties": {
+          "device": {
+            "default": "",
+            "title": "Device",
+            "type": "string"
+          },
+          "entities": {
+            "additionalProperties": true,
+            "title": "Entities",
+            "type": "object"
+          },
+          "last_intent": {
+            "default": "",
+            "title": "Last Intent",
+            "type": "string"
+          },
+          "last_state": {
+            "default": "",
+            "title": "Last State",
+            "type": "string"
+          },
+          "locale": {
+            "default": "",
+            "title": "Locale",
+            "type": "string"
+          },
+          "memory_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Memory Keys",
+            "type": "array"
+          },
+          "page": {
+            "default": "",
+            "title": "Page",
+            "type": "string"
+          },
+          "recent_signals": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Recent Signals",
+            "type": "array"
+          },
+          "session_duration": {
+            "default": 0,
+            "title": "Session Duration",
+            "type": "integer"
+          },
+          "turn_count": {
+            "default": 0,
+            "title": "Turn Count",
+            "type": "integer"
+          }
+        },
+        "title": "ContextSnapshot",
+        "type": "object"
+      },
+      "DebugInfo": {
+        "properties": {
+          "confidence": {
+            "default": 1.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContextSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "engine": {
+            "default": "",
+            "title": "Engine",
+            "type": "string"
+          },
+          "entities": {
+            "additionalProperties": true,
+            "title": "Entities",
+            "type": "object"
+          },
+          "intent": {
+            "default": "",
+            "title": "Intent",
+            "type": "string"
+          },
+          "llm_engine_match": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Engine Match"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/ToolOutcome"
+            },
+            "title": "Outcomes",
+            "type": "array"
+          },
+          "pattern": {
+            "default": "",
+            "title": "Pattern",
+            "type": "string"
+          },
+          "pattern_id_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern Id Hint"
+          },
+          "pattern_reasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern Reasoning"
+          },
+          "persona": {
+            "default": "",
+            "title": "Persona",
+            "type": "string"
+          },
+          "phase1_eliminated": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Phase1 Eliminated",
+            "type": "array"
+          },
+          "phase2_scores": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Phase2 Scores",
+            "type": "object"
+          },
+          "phase3_modulations": {
+            "additionalProperties": true,
+            "title": "Phase3 Modulations",
+            "type": "object"
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolicyDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "safety": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SafetyDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signals": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Signals",
+            "type": "array"
+          },
+          "state": {
+            "default": "",
+            "title": "State",
+            "type": "string"
+          },
+          "token_usage": {
+            "additionalProperties": true,
+            "title": "Token Usage",
+            "type": "object"
+          },
+          "tools_called": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools Called",
+            "type": "array"
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/TraceEntry"
+            },
+            "title": "Trace",
+            "type": "array"
+          },
+          "turn_type": {
+            "default": "",
+            "title": "Turn Type",
+            "type": "string"
+          }
+        },
+        "title": "DebugInfo",
+        "type": "object"
+      },
+      "DokumentAntwort": {
+        "description": "Was das Modul anzeigt und in seiner Antwort mitschickt — kein Text des Dokuments.",
+        "properties": {
+          "angaben": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Angaben"
+          },
+          "befund": {
+            "additionalProperties": true,
+            "title": "Befund",
+            "type": "object"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rolle": {
+            "default": "struktur",
+            "enum": [
+              "inhalt",
+              "struktur",
+              "beides"
+            ],
+            "title": "Rolle",
+            "type": "string"
+          },
+          "ueberschriften_vorschau": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ueberschriften Vorschau",
+            "type": "array"
+          },
+          "upload_id": {
+            "title": "Upload Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_id",
+          "name",
+          "format",
+          "befund",
+          "ueberschriften_vorschau"
+        ],
+        "title": "DokumentAntwort",
+        "type": "object"
+      },
+      "EigeneVorgaenge": {
+        "properties": {
+          "vorgaenge": {
+            "items": {
+              "$ref": "#/components/schemas/EigenerVorgang"
+            },
+            "title": "Vorgaenge",
+            "type": "array"
+          }
+        },
+        "required": [
+          "vorgaenge"
+        ],
+        "title": "EigeneVorgaenge",
+        "type": "object"
+      },
+      "EigenerVorgang": {
+        "properties": {
+          "ablauf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ablauf"
+          },
+          "geaendert": {
+            "format": "date-time",
+            "title": "Geaendert",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lauf_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lauf Status"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titel",
+          "ablauf",
+          "status",
+          "session_id",
+          "geaendert",
+          "id"
+        ],
+        "title": "EigenerVorgang",
+        "type": "object"
+      },
+      "Eintrag": {
+        "properties": {
+          "art": {
+            "pattern": "^(pdf|docx|pptx|xlsx|odt|ods|odp|png|jpg|gif|webp|mp3|mp4|txt|md)$",
+            "title": "Art",
+            "type": "string"
+          },
+          "groesse": {
+            "exclusiveMinimum": 0.0,
+            "title": "Groesse",
+            "type": "integer"
+          },
+          "i": {
+            "anyOf": [
+              {
+                "maximum": 4999.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "I"
+          },
+          "rolle": {
+            "default": "inhalt",
+            "pattern": "^(inhalt|struktur|beides)$",
+            "title": "Rolle",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "titel": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Titel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titel",
+          "sha256",
+          "groesse",
+          "art"
+        ],
+        "title": "Eintrag",
+        "type": "object"
+      },
+      "Environment": {
+        "properties": {
+          "ai_content_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Content Enabled"
+          },
+          "device": {
+            "default": "desktop",
+            "title": "Device",
+            "type": "string"
+          },
+          "eingabe": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eingabe"
+          },
+          "forced_quick_replies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Forced Quick Replies",
+            "type": "array"
+          },
+          "guide_mode": {
+            "default": true,
+            "title": "Guide Mode",
+            "type": "boolean"
+          },
+          "host": {
+            "default": "",
+            "title": "Host",
+            "type": "string"
+          },
+          "host_instruction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Instruction"
+          },
+          "inline_result_grouping": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inline Result Grouping"
+          },
+          "locale": {
+            "default": "de-DE",
+            "title": "Locale",
+            "type": "string"
+          },
+          "master_skill": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Master Skill"
+          },
+          "page": {
+            "default": "/",
+            "title": "Page",
+            "type": "string"
+          },
+          "page_context": {
+            "additionalProperties": true,
+            "title": "Page Context",
+            "type": "object"
+          },
+          "page_event": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Event"
+          },
+          "quick_replies_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quick Replies Max"
+          },
+          "referrer": {
+            "default": "direkt",
+            "title": "Referrer",
+            "type": "string"
+          },
+          "result_schema": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Schema"
+          },
+          "session_duration": {
+            "default": 0,
+            "title": "Session Duration",
+            "type": "integer"
+          },
+          "tool_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Mode"
+          },
+          "tour_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tour Action"
+          },
+          "ui_module": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^ui_[a-z0-9_]{2,40}$",
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ui Module"
+          }
+        },
+        "title": "Environment",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InlineDocument": {
+        "description": "Gerahmtes Inline-Dokument im Chat-Verlauf — typischerweise\nLernpfade (M09), KI-generierte Materialien (M10) oder iterativ\nüberarbeitete Vorgänger-Versionen (M11).\n\nWelle E (2026-05-23) — ersetzt das frühere Canvas-Pane-Konzept:\nStatt ein separates Pane aufzumachen, rendert das Frontend den\nMarkdown direkt im Chat-Verlauf als optisch konsistente Box (gleicher\nRahmen wie die Webseiten-Inhalte-Box, aber kleinere Schrift —\n``display_rules.inline_documents.font_size_percent``).",
+        "properties": {
+          "content": {
+            "default": "",
+            "title": "Content",
+            "type": "string"
+          },
+          "kind": {
+            "default": "ki_material",
+            "title": "Kind",
+            "type": "string"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "title": "InlineDocument",
+        "type": "object"
+      },
+      "ListenAnfrage": {
+        "properties": {
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "sprache": {
+            "default": "de",
+            "enum": [
+              "de",
+              "en"
+            ],
+            "title": "Sprache",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id"
+        ],
+        "title": "ListenAnfrage",
+        "type": "object"
+      },
+      "LoeschAnfrage": {
+        "properties": {
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "vorgang": {
+            "pattern": "^[0-9a-fA-F-]{8,64}$",
+            "title": "Vorgang",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "vorgang"
+        ],
+        "title": "LoeschAnfrage",
+        "type": "object"
+      },
+      "OffenAnfrage": {
+        "properties": {
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "sprache": {
+            "default": "de",
+            "enum": [
+              "de",
+              "en"
+            ],
+            "title": "Sprache",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id"
+        ],
+        "title": "OffenAnfrage",
+        "type": "object"
+      },
+      "OffeneVorgaenge": {
+        "properties": {
+          "vorgaenge": {
+            "items": {
+              "$ref": "#/components/schemas/OffenerVorgang"
+            },
+            "title": "Vorgaenge",
+            "type": "array"
+          }
+        },
+        "required": [
+          "vorgaenge"
+        ],
+        "title": "OffeneVorgaenge",
+        "type": "object"
+      },
+      "OffenerVorgang": {
+        "properties": {
+          "ablauf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ablauf"
+          },
+          "geaendert": {
+            "format": "date-time",
+            "title": "Geaendert",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titel",
+          "ablauf",
+          "status",
+          "session_id",
+          "geaendert"
+        ],
+        "title": "OffenerVorgang",
+        "type": "object"
+      },
+      "PaginationInfo": {
+        "description": "Pagination metadata for card results.",
+        "properties": {
+          "collection_id": {
+            "default": "",
+            "title": "Collection Id",
+            "type": "string"
+          },
+          "collection_title": {
+            "default": "",
+            "title": "Collection Title",
+            "type": "string"
+          },
+          "has_more": {
+            "default": false,
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "page_size": {
+            "default": 5,
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "skip_count": {
+            "default": 0,
+            "title": "Skip Count",
+            "type": "integer"
+          },
+          "total_count": {
+            "default": 0,
+            "title": "Total Count",
+            "type": "integer"
+          }
+        },
+        "title": "PaginationInfo",
+        "type": "object"
+      },
+      "PolicyDecision": {
+        "description": "Policy layer decision (T-13/14).\n\nOrg/regulatory policy gating that runs alongside Safety. Distinguishes\nbetween hard blocks (required by policy) and soft warnings.",
+        "properties": {
+          "allowed": {
+            "default": true,
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "blocked_tools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocked Tools",
+            "type": "array"
+          },
+          "matched_rules": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Matched Rules",
+            "type": "array"
+          },
+          "required_disclaimers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Disclaimers",
+            "type": "array"
+          }
+        },
+        "title": "PolicyDecision",
+        "type": "object"
+      },
+      "PreparedWriteOut": {
+        "description": "Eine bestätigte Änderung, beschrieben statt ausgeführt (E3).\n\nIm eingebetteten Betrieb schreibt der MCP-Server nicht selbst; die Anfrage\nwird in der Repository-Seite abgesetzt, mit der dort bestehenden Anmeldung —\nso trägt die Änderung den Namen der Person und nicht den eines Sammelkontos.\nGelesen und geprüft wird sie in ``domain/prepared_write.py``; die\nErlaubnisliste, welcher Aufruf überhaupt abgesetzt werden darf, liegt im\nWidget, das ihn absetzt (E4).\n\n**Ein eigenes Feld und kein weiterer ``page_action``-Typ.** ``page_action``\nist ein einzelner Platz und schon von Canvas/Guide belegt — ein Zug, der eine\nLeinwand öffnet *und* eine Änderung vorbereitet, überschriebe sich selbst.",
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "done_message": {
+            "default": "",
+            "title": "Done Message",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "path"
+        ],
+        "title": "PreparedWriteOut",
+        "type": "object"
+      },
+      "QueryMetaEntry": {
+        "description": "Metadata about a single MCP search query — forwarded from MCP server\nthrough backend to the frontend so the widget can display what was queried.",
+        "properties": {
+          "criteria": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Criteria",
+            "type": "array"
+          },
+          "pagination": {
+            "additionalProperties": true,
+            "title": "Pagination",
+            "type": "object"
+          },
+          "query_type": {
+            "default": "",
+            "title": "Query Type",
+            "type": "string"
+          },
+          "repository_url": {
+            "default": "",
+            "title": "Repository Url",
+            "type": "string"
+          },
+          "search_term": {
+            "default": "",
+            "title": "Search Term",
+            "type": "string"
+          },
+          "search_url": {
+            "default": "",
+            "title": "Search Url",
+            "type": "string"
+          },
+          "tool_name": {
+            "default": "",
+            "title": "Tool Name",
+            "type": "string"
+          }
+        },
+        "title": "QueryMetaEntry",
+        "type": "object"
+      },
+      "SafetyDecision": {
+        "description": "Safety layer decision (T-12/19).\n\nRisk-based gating that can block tools or enforce specific patterns\nindependently of pattern selection.",
+        "properties": {
+          "blocked_tools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocked Tools",
+            "type": "array"
+          },
+          "categories": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Categories",
+            "type": "object"
+          },
+          "enforced_pattern": {
+            "default": "",
+            "title": "Enforced Pattern",
+            "type": "string"
+          },
+          "escalated": {
+            "default": false,
+            "title": "Escalated",
+            "type": "boolean"
+          },
+          "flagged_categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flagged Categories",
+            "type": "array"
+          },
+          "legal_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Legal Flags",
+            "type": "array"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "risk_level": {
+            "default": "low",
+            "title": "Risk Level",
+            "type": "string"
+          },
+          "stages_failed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stages Failed",
+            "type": "array"
+          },
+          "stages_run": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stages Run",
+            "type": "array"
+          }
+        },
+        "title": "SafetyDecision",
+        "type": "object"
+      },
+      "StandAnfrage": {
+        "properties": {
+          "ablauf": {
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Ablauf",
+            "type": "string"
+          },
+          "kuerzel": {
+            "pattern": "^[0-9a-f]{12}$",
+            "title": "Kuerzel",
+            "type": "string"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "ablauf",
+          "kuerzel"
+        ],
+        "title": "StandAnfrage",
+        "type": "object"
+      },
+      "StandAntwort": {
+        "description": "Der Stand eines Auftrags, nie Ausgaben oder die Job-ID. ``fertig``/``gesamt`` nur, wenn der\nTräger „k von n fertig“ meldet; sonst fehlen beide Felder.",
+        "properties": {
+          "fehlgeschlagen": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fehlgeschlagen"
+          },
+          "fertig": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fertig"
+          },
+          "gesamt": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gesamt"
+          },
+          "stand": {
+            "enum": [
+              "laeuft",
+              "fertig",
+              "fehler"
+            ],
+            "title": "Stand",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stand"
+        ],
+        "title": "StandAntwort",
+        "type": "object"
+      },
+      "SwimlaneBox": {
+        "description": "Eine Schwimmlinie (Abschnitt) einer Themenseite als eigene Anzeige-Box.\nFrontend-Box-Titel = ``heading`` + „(Auszug)\"; max. 3 Karten je Box.",
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/WloCard"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "has_more": {
+            "default": false,
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "heading": {
+            "default": "",
+            "title": "Heading",
+            "type": "string"
+          },
+          "type": {
+            "default": "",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "SwimlaneBox",
+        "type": "object"
+      },
+      "ThemenbaumZweigAnfrage": {
+        "description": "Welcher Knoten, in welcher Sitzung, unter welchem Modus der Einbettung.",
+        "properties": {
+          "node_id": {
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "tool_mode": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Mode"
+          }
+        },
+        "required": [
+          "session_id",
+          "node_id"
+        ],
+        "title": "ThemenbaumZweigAnfrage",
+        "type": "object"
+      },
+      "ThemenbaumZweigAntwort": {
+        "description": "Die Unterthemen in der Form der Block-Daten von ``ui_themenbaum`` (ohne Überschrift) —\noder ``{\"knoten\": [], \"nicht_lesbar\": \"gesperrt\"}`` für einen nicht zugänglichen Zweig (N5).",
+        "properties": {
+          "daten": {
+            "additionalProperties": true,
+            "title": "Daten",
+            "type": "object"
+          }
+        },
+        "required": [
+          "daten"
+        ],
+        "title": "ThemenbaumZweigAntwort",
+        "type": "object"
+      },
+      "ToolOutcome": {
+        "description": "Outcome of a tool call — separate from final content (T-23/24).\n\nTracks what happened with a tool call beyond the raw result text:\nsuccess/error/empty status, error messages, item counts, latency.\nUsed to feedback into Confidence (T-25) and State (T-27).",
+        "properties": {
+          "error": {
+            "default": "",
+            "title": "Error",
+            "type": "string"
+          },
+          "item_count": {
+            "default": 0,
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "latency_ms": {
+            "default": 0,
+            "title": "Latency Ms",
+            "type": "integer"
+          },
+          "status": {
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          },
+          "tool": {
+            "default": "",
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "title": "ToolOutcome",
+        "type": "object"
+      },
+      "TopicPageView": {
+        "description": "Inhalte EINER Themenseite, nach Schwimmlinien gruppiert (Pattern M16).\nWird ANSTELLE der normalen Sammlungs-/Inhalts-Boxen gerendert; mit\n``topic_page_url`` als Absprung-Button auf die vollständige Themenseite.",
+        "properties": {
+          "swimlanes": {
+            "items": {
+              "$ref": "#/components/schemas/SwimlaneBox"
+            },
+            "title": "Swimlanes",
+            "type": "array"
+          },
+          "topic_page_url": {
+            "default": "",
+            "title": "Topic Page Url",
+            "type": "string"
+          },
+          "variant_title": {
+            "default": "",
+            "title": "Variant Title",
+            "type": "string"
+          }
+        },
+        "title": "TopicPageView",
+        "type": "object"
+      },
+      "TraceEntry": {
+        "description": "Single trace step (T-29/30/31).\n\nObservability records for each layer transition: when, what, outcome.\nBuilt up over the request lifecycle and shipped in DebugInfo.",
+        "properties": {
+          "data": {
+            "additionalProperties": true,
+            "title": "Data",
+            "type": "object"
+          },
+          "duration_ms": {
+            "default": 0,
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "step": {
+            "default": "",
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "title": "TraceEntry",
+        "type": "object"
+      },
+      "UiAntwort": {
+        "description": "Die Antwort der Person auf einen abfragenden Block (Paket U1-d1), an der Anfrage.\n\n``daten`` folgt dem Antwort-Schema des Moduls (``manifest.antwort``); geprüft wird im ersten\nKnoten des Zugs gegen die offene Frage der Sitzung (``services/ui_antwort``). Passt sie nicht,\nfällt sie weg, und ``message`` zählt wie getippt. ``message`` bleibt die lesbare Antwort —\nsie ist die Nutzerblase und steht so im Verlauf.",
+        "properties": {
+          "block_id": {
+            "pattern": "^[a-z0-9]{8,32}$",
+            "title": "Block Id",
+            "type": "string"
+          },
+          "daten": {
+            "additionalProperties": true,
+            "title": "Daten",
+            "type": "object"
+          }
+        },
+        "required": [
+          "block_id"
+        ],
+        "title": "UiAntwort",
+        "type": "object"
+      },
+      "UiBlock": {
+        "description": "Ein Aufruf eines UI-Moduls in einer Bot-Antwort (Paket U1).\n\n``text`` ist die Textfassung: Sie steht da, wo das Widget das Modul nicht kennt (ältere\nWidgets, ``/api/agent``). Anzeigende Blöcke sind ``nur_anzeige``; ein abfragender ist\n``offen``, bis die Person antwortet.",
+        "properties": {
+          "antwort": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Antwort"
+          },
+          "art": {
+            "enum": [
+              "anzeigen",
+              "abfragen"
+            ],
+            "title": "Art",
+            "type": "string"
+          },
+          "block_id": {
+            "pattern": "^[a-z0-9]{8,32}$",
+            "title": "Block Id",
+            "type": "string"
+          },
+          "daten": {
+            "additionalProperties": true,
+            "title": "Daten",
+            "type": "object"
+          },
+          "modul": {
+            "pattern": "^ui_[a-z0-9_]{2,40}$",
+            "title": "Modul",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "offen",
+                  "beantwortet",
+                  "nur_anzeige",
+                  "veraltet"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "block_id",
+          "modul",
+          "version",
+          "art"
+        ],
+        "title": "UiBlock",
+        "type": "object"
+      },
+      "UiInfo": {
+        "description": "Öffentlicher Teil einer Antwort; alle Felder optional, Vorgabe leer.",
+        "properties": {
+          "ablauf": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AblaufStand"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ablauf_unbestimmt": {
+            "default": false,
+            "title": "Ablauf Unbestimmt",
+            "type": "boolean"
+          },
+          "direkt_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direkt Start"
+          },
+          "dokumente": {
+            "deprecated": true,
+            "description": "Veraltet seit U1-b2 — die Boxen stehen als ui_inhaltsrahmen in ui_bloecke.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Dokumente",
+            "type": "array"
+          },
+          "fester_text": {
+            "default": false,
+            "title": "Fester Text",
+            "type": "boolean"
+          },
+          "from_host": {
+            "default": false,
+            "title": "From Host",
+            "type": "boolean"
+          },
+          "intent": {
+            "default": "",
+            "title": "Intent",
+            "type": "string"
+          },
+          "modulations": {
+            "additionalProperties": true,
+            "title": "Modulations",
+            "type": "object"
+          },
+          "pattern": {
+            "default": "",
+            "title": "Pattern",
+            "type": "string"
+          },
+          "prepared_write": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepared Write"
+          },
+          "query_metas": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Query Metas",
+            "type": "array"
+          },
+          "state": {
+            "default": "",
+            "title": "State",
+            "type": "string"
+          },
+          "tools_called": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools Called",
+            "type": "array"
+          },
+          "topic_page_view": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Page View"
+          },
+          "type_focus": {
+            "default": "",
+            "title": "Type Focus",
+            "type": "string"
+          },
+          "ui_bloecke": {
+            "items": {
+              "$ref": "#/components/schemas/UiBlock"
+            },
+            "title": "Ui Bloecke",
+            "type": "array"
+          },
+          "web_links": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Web Links",
+            "type": "array"
+          }
+        },
+        "title": "UiInfo",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "Vorbereiten": {
+        "properties": {
+          "block_id": {
+            "pattern": "^[a-z0-9]{8,32}$",
+            "title": "Block Id",
+            "type": "string"
+          },
+          "eintraege": {
+            "items": {
+              "$ref": "#/components/schemas/Eintrag"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Eintraege",
+            "type": "array"
+          },
+          "erschliessen": {
+            "default": false,
+            "title": "Erschliessen",
+            "type": "boolean"
+          },
+          "ordner": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Ordner",
+            "type": "string"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "block_id",
+          "ordner",
+          "eintraege"
+        ],
+        "title": "Vorbereiten",
+        "type": "object"
+      },
+      "WebLink": {
+        "description": "Strukturierter Web-Link aus dem Bot-Antwort-Text — typischerweise\nRAG-Quellen (FAQ-Artikel, WLO-Themenseiten, externe Referenzen) die\nder LLM während der Antwort zitiert hat. Vom Backend rausgezogen,\ndamit das Frontend sie in einer eigenen Box rendern kann ohne den\nBot-Text mit fragilen Regex zu parsen. Die zugehörigen Markdown-\nLinks werden aus ``ChatResponse.content`` entfernt — Bullet-Zeilen\nkomplett, Inline-Links nur die ``(url)``-Klammer (Label bleibt\nPlain-Text).",
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url"
+        ],
+        "title": "WebLink",
+        "type": "object"
+      },
+      "WiederkehrAnfrage": {
+        "description": "Genau eine Kennung: ``vorgang`` (UUID des Vorgangs) oder ``auftrag`` (Job-ID der b-api).",
+        "properties": {
+          "auftrag": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auftrag"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "sprache": {
+            "default": "de",
+            "enum": [
+              "de",
+              "en"
+            ],
+            "title": "Sprache",
+            "type": "string"
+          },
+          "vorgang": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-fA-F-]{8,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vorgang"
+          }
+        },
+        "required": [
+          "session_id"
+        ],
+        "title": "WiederkehrAnfrage",
+        "type": "object"
+      },
+      "WloCard": {
+        "properties": {
+          "collection_link": {
+            "default": "",
+            "title": "Collection Link",
+            "type": "string"
+          },
+          "content_url": {
+            "default": "",
+            "title": "Content Url",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "disciplines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Disciplines",
+            "type": "array"
+          },
+          "download_url": {
+            "default": "",
+            "title": "Download Url",
+            "type": "string"
+          },
+          "educational_contexts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Educational Contexts",
+            "type": "array"
+          },
+          "file_size": {
+            "default": 0,
+            "title": "File Size",
+            "type": "integer"
+          },
+          "guide_url": {
+            "default": "",
+            "title": "Guide Url",
+            "type": "string"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Keywords",
+            "type": "array"
+          },
+          "learning_resource_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Learning Resource Types",
+            "type": "array"
+          },
+          "license": {
+            "default": "",
+            "title": "License",
+            "type": "string"
+          },
+          "link": {
+            "default": "",
+            "title": "Link",
+            "type": "string"
+          },
+          "mime_type": {
+            "default": "",
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "node_id": {
+            "default": "",
+            "title": "Node Id",
+            "type": "string"
+          },
+          "node_type": {
+            "default": "content",
+            "title": "Node Type",
+            "type": "string"
+          },
+          "preview_is_icon": {
+            "default": false,
+            "title": "Preview Is Icon",
+            "type": "boolean"
+          },
+          "preview_url": {
+            "default": "",
+            "title": "Preview Url",
+            "type": "string"
+          },
+          "publisher": {
+            "default": "",
+            "title": "Publisher",
+            "type": "string"
+          },
+          "skill_count": {
+            "default": 0,
+            "title": "Skill Count",
+            "type": "integer"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_pages": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Topic Pages",
+            "type": "array"
+          },
+          "url": {
+            "default": "",
+            "title": "Url",
+            "type": "string"
+          },
+          "user_roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "User Roles",
+            "type": "array"
+          },
+          "wlo_url": {
+            "default": "",
+            "title": "Wlo Url",
+            "type": "string"
+          }
+        },
+        "title": "WloCard",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "StudioKey": {
+        "in": "header",
+        "name": "X-Studio-Key",
+        "type": "apiKey"
+      },
+      "WloAccessBlock": {
+        "description": "Zugangsblock der angemeldeten WLO-Person (vom MCP-Server ausgestellt). Der Studio-Schlüssel (StudioKey) ist der Verwaltungsschlüssel und gehört nie in eine Gastanwendung.",
+        "in": "header",
+        "name": "WLO-Access-Block",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "description": "BOERDi hilft beim Finden und Nutzen offener Bildungsinhalte von WirLernenOnline: Fragen stellen, passende Materialien, Themenseiten und Sammlungen erhalten, Inhalte zusammenfassen lassen.",
+    "title": "BOERDi – Chatbot von WirLernenOnline",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/agent": {
+      "post": {
+        "description": "Run one agent task and return its text plus structured result.",
+        "operationId": "agent_api_agent_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "WloAccessBlock": []
+          },
+          {
+            "StudioKey": []
+          }
+        ],
+        "summary": "Agent",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/agent/stream": {
+      "post": {
+        "description": "Stream one agent task as Server-Sent-Events (connected → result | error).",
+        "operationId": "agent_stream_api_agent_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "WloAccessBlock": []
+          },
+          {
+            "StudioKey": []
+          }
+        ],
+        "summary": "Agent Stream",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/auth/abmelden": {
+      "post": {
+        "operationId": "abmelden_api_auth_abmelden_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Abgemeldet"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Abmelden",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/chat": {
+      "post": {
+        "description": "Run one chat turn through the LangGraph pipeline.\n\nSerialised per ``session_id`` across all replicas (Paket 7, P1:\n``sitzung_sperren``) so two turns of one session never read/write\n``session_state`` in parallel; a second one waits briefly, then gets 409.\nDifferent sessions still run fully in parallel. The compiled graph yields a\nstate dict — ``early_response`` (tour/preflight/fast-path early exit) wins over\n``response`` (normal path). Any unhandled error becomes a graceful bubble\ninstead of an HTTP 500 so the widget shows something actionable.",
+        "operationId": "chat_api_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chat",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/chat/stream": {
+      "post": {
+        "description": "Stream one chat turn as Server-Sent-Events (connected → result | error).\n\nSame turn pipeline as POST /api/chat, wrapped so the frontend gets an\nimmediate ``connected`` handshake and keepalives through proxies during the\n2–5 s classification + tool-loop, instead of a static spinner. See\n``_stream_turn`` for the frame contract (no ``phase`` frames in NEU).",
+        "operationId": "chat_stream_api_chat_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chat Stream",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/config/guide-mode": {
+      "get": {
+        "description": "Widget boot request (P2-8) — shape identical to ALT config_areas.py:\nguide-mode config + header_nav buttons + welcome, one round-trip.",
+        "operationId": "get_guide_mode_api_config_guide_mode_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Guide Mode Api Config Guide Mode Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Guide Mode",
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/sessions/{session_id}/messages": {
+      "get": {
+        "description": "Public: widget history restore — rate-limited (spec §5.1 / V7).\n\nUnauthenticated by design (the widget restores history on every page load).\n``session_id`` is a client-held high-entropy bearer secret; its shape is\nvalidated and ``limit`` is bounded to 1..200 (trust-boundary hygiene + DoS\ncap, ALT Audit T2). ``request``/``response`` are required by the rate-limit\ndecorator: the peer-IP key and the ``X-RateLimit-*`` header injection.",
+        "operationId": "get_session_messages_api_sessions__session_id__messages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Get Session Messages Api Sessions  Session Id  Messages Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Session Messages",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/speech/status": {
+      "get": {
+        "description": "Public capability probe — tells the widget whether STT/TTS is available\nso it can show/hide the mic + speaker buttons instead of firing into the\nvoid (ALT speech.py::speech_status).\n\n``response`` is the FastAPI-injected response: ``@public_rate_limit`` runs\nwith ``headers_enabled`` and, for a dict-returning endpoint, injects the\n``X-RateLimit-*`` headers into it — slowapi raises without a real Response to\nwrite to (extension.py::_inject_headers), so the parameter is required even\nthough the body never touches it.",
+        "operationId": "speech_status_api_speech_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Speech Status Api Speech Status Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Speech Status",
+        "tags": [
+          "speech"
+        ]
+      }
+    },
+    "/api/speech/synthesize": {
+      "post": {
+        "description": "Synthesize text to speech (TTS).\n\nCaps the input at ``MAX_TTS_CHARS`` (413) before the enablement gate (503)\nand the upstream call, mirroring ALT's order. On success returns raw\n``audio/mpeg`` bytes — NOT JSON; the ``-> dict`` stub annotation is kept for\nthe P7 contract, and FastAPI returns the ``Response`` as-is. An upstream\nfailure becomes a generic 502.",
+        "operationId": "synthesize_api_speech_synthesize_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_synthesize_api_speech_synthesize_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Synthesize Api Speech Synthesize Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Synthesize",
+        "tags": [
+          "speech"
+        ]
+      }
+    },
+    "/api/speech/transcribe": {
+      "post": {
+        "description": "Transcribe uploaded audio to text (STT).\n\nReads at most ``MAX_AUDIO_BYTES + 1`` and rejects an oversized upload with\n413 BEFORE any enablement/upstream work — the cost + memory DoS floor (ALT\nAudit T3). Then gates on enablement (503) and proxies to the STT service;\nall-models-failed becomes a generic 502.\n\n``response`` is the FastAPI-injected response the rate-limit decorator writes\nits ``X-RateLimit-*`` headers into on the (dict-returning) success path —\nrequired, see ``speech_status``. The 413/503/502 paths raise before it is used.",
+        "operationId": "transcribe_api_speech_transcribe_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_transcribe_api_speech_transcribe_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Transcribe Api Speech Transcribe Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Transcribe",
+        "tags": [
+          "speech"
+        ]
+      }
+    },
+    "/api/ui/ablage/abschluss": {
+      "post": {
+        "operationId": "abschluss_api_ui_ablage_abschluss_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Abschluss"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Abschluss Api Ui Ablage Abschluss Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Abschluss",
+        "tags": [
+          "ui"
+        ]
+      }
+    },
+    "/api/ui/ablage/datei": {
+      "post": {
+        "operationId": "datei_api_ui_ablage_datei_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_datei_api_ui_ablage_datei_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Datei Api Ui Ablage Datei Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Datei",
+        "tags": [
+          "ui"
+        ]
+      }
+    },
+    "/api/ui/ablage/vorbereiten": {
+      "post": {
+        "operationId": "vorbereiten_api_ui_ablage_vorbereiten_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vorbereiten"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Vorbereiten Api Ui Ablage Vorbereiten Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Vorbereiten",
+        "tags": [
+          "ui"
+        ]
+      }
+    },
+    "/api/ui/auftrag/stand": {
+      "post": {
+        "operationId": "stand_api_ui_auftrag_stand_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StandAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandAntwort"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stand",
+        "tags": [
+          "ui"
+        ]
+      }
+    },
+    "/api/ui/dokumente": {
+      "post": {
+        "description": "Liest das Dokument, legt Markdown und Gliederung an der Sitzung ab, gibt den Befund.\n\n``response`` braucht der Decorator der Drosselung für seine Kopfzeilen (wie beim Zweig).",
+        "operationId": "dokument_hochladen_api_ui_dokumente_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_dokument_hochladen_api_ui_dokumente_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DokumentAntwort"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dokument Hochladen",
+        "tags": [
+          "ui"
+        ]
+      }
+    },
+    "/api/ui/themenbaum/zweig": {
+      "post": {
+        "description": "Lädt die Unterthemen eines Knotens für den Themenbaum im Widget.\n\n``response`` braucht der Decorator der Drosselung für seine Kopfzeilen (wie beim Verlauf).",
+        "operationId": "themenbaum_zweig_api_ui_themenbaum_zweig_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThemenbaumZweigAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemenbaumZweigAntwort"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Themenbaum Zweig",
+        "tags": [
+          "ui"
+        ]
+      }
+    },
+    "/api/ui/vorgaenge/liste": {
+      "post": {
+        "operationId": "liste_api_ui_vorgaenge_liste_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListenAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EigeneVorgaenge"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "nur_angemeldet"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Liste",
+        "tags": [
+          "ui"
+        ]
+      }
+    },
+    "/api/ui/vorgaenge/loeschen": {
+      "post": {
+        "operationId": "loeschen_api_ui_vorgaenge_loeschen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoeschAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Loeschen Api Ui Vorgaenge Loeschen Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "nur_angemeldet"
+          },
+          "404": {
+            "description": "unbekannt — fremd, unbekannt, abgeschlossen, ohne Gespräch oder der des aktuellen Gesprächs"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Loeschen",
+        "tags": [
+          "ui"
+        ]
+      }
+    },
+    "/api/ui/vorgaenge/offen": {
+      "post": {
+        "operationId": "offen_api_ui_vorgaenge_offen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OffenAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffeneVorgaenge"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Offen",
+        "tags": [
+          "ui"
+        ]
+      }
+    },
+    "/api/ui/vorgaenge/wiederkehr": {
+      "post": {
+        "operationId": "wiederkehr_api_ui_vorgaenge_wiederkehr_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WiederkehrAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffenerVorgang"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "nur_angemeldet"
+          },
+          "404": {
+            "description": "unbekannt — fremd, unbekannt, abgeschlossen, abgelaufen oder ohne Gespräch"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wiederkehr",
+        "tags": [
+          "ui"
+        ]
+      }
+    }
+  }
+}
