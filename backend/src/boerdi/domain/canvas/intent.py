@@ -66,18 +66,27 @@ def extract_material_type_from_message(msg: str) -> str | None:
     low_nohyp = low.replace("-", "") if "-" in low else None
     aliases = get_type_aliases()
     whitelist = get_short_alias_whitelist()
-    for alias in sorted(aliases.keys(), key=len, reverse=True):
-        if len(alias) >= 6:
-            if alias in low:
-                return aliases[alias]
-            if low_nohyp is not None and alias in low_nohyp:
-                return aliases[alias]
-        elif alias in whitelist:
-            # Short whitelisted alias: require word boundary on both sides.
-            if _phrase_matches(low, alias):
-                return aliases[alias]
-            if low_nohyp is not None and _phrase_matches(low_nohyp, alias):
-                return aliases[alias]
+    for text in (low, low_nohyp):
+        if text is None:
+            continue
+        # Materialvorlagen 2026-12-07: nennt die Nachricht mehrere Typen, gilt der ZUERST
+        # genannte — „Quiz zur Vorbereitung auf die Klassenarbeit“ ist ein Quiz. Bei gleicher
+        # Startstelle der längere Alias; ein Alias in einem längeren beginnt nie vor diesem,
+        # „arbeitsblatt“ verliert also weiter gegen „differenziertes arbeitsblatt“. Vorrang hat
+        # nur das ausdrücklich verlangte Format: „ein Quiz als Arbeitsblatt“ ist ein Arbeitsblatt.
+        treffer: list[tuple[bool, int, int, str]] = []
+        for alias, typ in aliases.items():
+            if len(alias) >= 6:
+                pos = text.find(alias)
+            elif alias in whitelist:
+                # Short whitelisted alias: require word boundary on both sides.
+                pos = _phrase_pos(text, alias)
+            else:
+                continue
+            if pos >= 0:
+                treffer.append((not text[:pos].endswith("als "), pos, -len(alias), typ))
+        if treffer:
+            return min(treffer)[3]
     return None
 
 
@@ -128,7 +137,12 @@ _WORD_BOUNDARY_CHARS = " ,.;:!?\t\n"
 
 
 def _phrase_matches(haystack: str, needle: str) -> bool:
-    """Match a phrase with word-boundary awareness.
+    """Match a phrase with word-boundary awareness (see :func:`_phrase_pos`)."""
+    return _phrase_pos(haystack, needle) >= 0
+
+
+def _phrase_pos(haystack: str, needle: str) -> int:
+    """Start of the first word-boundary match of ``needle``, or ``-1``.
 
     Avoids false positives like "mach ein" matching "mach es einfacher"
     (where "mach e" would greedily prefix-match). We require the needle to
@@ -136,14 +150,14 @@ def _phrase_matches(haystack: str, needle: str) -> bool:
     end-of-string or at a word boundary char.
     """
     if not needle:
-        return False
+        return -1
     idx = 0
     n_len = len(needle)
     h_len = len(haystack)
     while idx <= h_len - n_len:
         pos = haystack.find(needle, idx)
         if pos < 0:
-            return False
+            return -1
         left_ok = pos == 0 or haystack[pos - 1] in _WORD_BOUNDARY_CHARS
         end = pos + n_len
         # If the needle ends with whitespace (e.g. "zeig "), the caller
@@ -154,6 +168,6 @@ def _phrase_matches(haystack: str, needle: str) -> bool:
             or haystack[end] in _WORD_BOUNDARY_CHARS
         )
         if left_ok and right_ok:
-            return True
+            return pos
         idx = pos + 1
-    return False
+    return -1

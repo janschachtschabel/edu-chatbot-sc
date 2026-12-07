@@ -68,3 +68,25 @@ def test_english_aliases_do_not_displace_german_ones():
     assert aliases["arbeitsblatt"] == "arbeitsblatt"
     assert aliases["präsentation"] == "praesentation"
     assert aliases["übungsaufgaben"] == "uebung"
+
+
+@pytest.mark.parametrize(("nachricht", "typ"), [
+    # Materialvorlagen 2026-12-07 (Review M1): mehrere Typwörter — der zuerst genannte gilt.
+    ("Erstelle ein Quiz zur Vorbereitung auf die Klassenarbeit", "quiz"),
+    ("Mach mir ein Arbeitsblatt für meine Unterrichtsreihe zur Photosynthese", "arbeitsblatt"),
+    ("Arbeitsblatt mit Erwartungshorizont zu Brüchen", "arbeitsblatt"),
+    ("Projektauftrag mit Bewertungsraster", "projektauftrag"),
+    ("Lernkarten zur Zusammenfassung von Kapitel 3", "lernkarten"),
+    ("Erwartungshorizont für die Klassenarbeit", "erwartungshorizont"),
+    # Ineinander liegende Aliase: der längere beginnt früher oder gleich — er bleibt.
+    ("Ein differenziertes Arbeitsblatt zu Brüchen", "differenziert"),
+    ("Lesetext mit Fragen zu Igeln", "lesetext"),
+    ("Info-Blatt zu Vulkanen", "infoblatt"),
+])
+def test_der_zuerst_genannte_typ_gilt(seed_aliases, nachricht, typ):
+    assert canvas_intent.extract_material_type_from_message(nachricht) == typ
+
+
+def test_das_verlangte_format_nach_als_hat_vorrang(seed_aliases):
+    assert canvas_intent.extract_material_type_from_message(
+        "Mach die Zusammenfassung als Lernkarten") == "lernkarten"
