@@ -31,6 +31,7 @@ import asyncio
 import io
 import logging
 import multiprocessing
+import os
 import pathlib
 import zipfile
 from collections.abc import Callable
@@ -56,6 +57,12 @@ MAX_PDF_SEITEN = 1000
 MAX_TEXT_ZEICHEN = 50_000_000
 
 _MB = 1024 * 1024
+
+#: Rechen-Threads im Kind. numpy/OpenBLAS reserviert beim Import Puffer je Thread, und
+#: ohne Vorgabe so viele Threads wie Kerne (gemessen rund 40 MB je Kern: 2 Kerne 90 MB,
+#: 16 Kerne 650 MB). Auf einem Rechner mit vielen Kernen sprengte schon der Import die
+#: Speichergrenze (GitLab-Runner, 2026-12-07). Eine Umwandlung braucht keinen zweiten.
+_THREAD_VORGABEN = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
 
 _semaphores: dict[int, asyncio.Semaphore] = {}
 #: Laufende Umwandlungen — starke Referenzen, auch nach dem Abbruch ihres Aufrufers.
@@ -150,7 +157,12 @@ def _ausfuehren(funktion: Callable[..., str], args: tuple[Any, ...],
 
 def _kind(funktion: Callable[..., str], args: tuple[Any, ...], max_mb: int,
           verbindung: Connection) -> None:
-    """Im Kindprozess: Grenzen setzen, umwandeln, Ergebnis zurückschicken."""
+    """Im Kindprozess: Grenzen setzen, umwandeln, Ergebnis zurückschicken.
+
+    Die Thread-Vorgaben wirken nur, solange numpy noch nicht geladen ist: Dieses Modul
+    und die Umwandlungsmodule laden markitdown (und damit numpy) erst beim Umwandeln."""
+    for name in _THREAD_VORGABEN:
+        os.environ[name] = "1"
     _grenzen_setzen(max_mb)
     try:
         ergebnis = funktion(*args)

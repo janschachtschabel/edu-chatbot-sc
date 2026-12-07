@@ -6,6 +6,7 @@ importiert — eine Funktion im Testmodul selbst zöge dessen Fixtures mit.
 
 from __future__ import annotations
 
+import os
 import time
 
 
@@ -39,3 +40,9 @@ def pdf_mit_seiten(anzahl: int) -> bytes:
 
 def langer_text(zeichen: int) -> str:
     return "x" * zeichen
+
+
+def rechen_threads(_egal: object) -> str:
+    """Die Thread-Vorgaben, die im Kindprozess gelten."""
+    namen = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
+    return ",".join(os.environ.get(n, "-") for n in namen)

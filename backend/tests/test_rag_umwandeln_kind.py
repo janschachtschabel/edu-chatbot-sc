@@ -109,6 +109,15 @@ class TestKindprozess:
         assert isinstance(aus, Umwandlungsfehler) and aus.art == "text_zu_lang"
         assert aus.wert == kind.MAX_TEXT_ZEICHEN / 1_000_000
 
+    def test_das_kind_rechnet_mit_einem_thread(self, monkeypatch):
+        """GitLab-Runner 2026-12-07: numpy/OpenBLAS reserviert beim Import rund 40 MB je
+        Kern (gemessen: 2 Kerne 90 MB, 16 Kerne 650 MB) — auf vielen Kernen sprengte
+        schon der Import ``RLIMIT_DATA`` (1024 MB), jede Umwandlung endete als
+        „braucht zu viel Speicher“. Das Kind setzt die Vorgaben vor jedem Import."""
+        monkeypatch.setenv("OMP_NUM_THREADS", "64")
+        aus = asyncio.run(kind.im_kindprozess(helfer.rechen_threads, None))
+        assert aus == "1,1,1"
+
     def test_eine_echte_umwandlung_laeuft_im_kind(self, tmp_path):
         csv = tmp_path / "tabelle.csv"
         csv.write_text("Fach,Stufe\nPhysik,Sek I\n", encoding="utf-8")
