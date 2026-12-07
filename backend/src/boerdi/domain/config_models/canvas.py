@@ -23,6 +23,12 @@ class MaterialType(AreaModel):
 
 
 class CanvasMaterialTypesArea(AreaModel):
+    # Materialvorlagen 2026-12-07: das Agent-Werkzeug ``material_vorlage`` an/aus und die
+    # gemeinsamen Regeln aller didaktischen Typen (Muster-Weg: vor den Vorgaben des Typs;
+    # Agent: in jeder Vorlage). Gepflegt im Panel „Materialtypen“, nicht als eigenes Formular:
+    # ein zweiter Abschnitt auf denselben Bereich gäbe 409 beim Speichern.
+    agent_werkzeug: bool = True
+    global_rules: Annotated[str, Textarea()] = ""
     material_types: list[MaterialType] = []
 
 

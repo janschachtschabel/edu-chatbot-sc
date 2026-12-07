@@ -64,6 +64,7 @@ export const AGENT_CENTER: CataloguePart = {
     'agentTools.lock.policy.one': 'Fällt weg, wenn die Policy-Regel {rules} greift.',
     'agentTools.lock.policy.other': 'Fällt weg, wenn eine der Policy-Regeln {rules} greift.',
     'agentTools.lock.knowledgeAreas': 'Nur mit mindestens einem Wissensbereich für den Agenten.',
+    'agentTools.lock.materialTemplatesOff': 'Im Studio abgeschaltet (Materialformate → Materialtypen → Gemeinsam für alle Materialtypen).',
     'agentTools.lock.hostSchema': 'Nur wenn die Einbettung ein Ergebnis-Schema erklärt.',
     'agentTools.lock.sessionDocument': 'Nur wenn die Person im Chat ein Dokument hat lesen lassen.',
     // U1-d2: UI-Module als Werkzeuge (`environment.ui_module`).
@@ -186,6 +187,7 @@ export const AGENT_CENTER: CataloguePart = {
     'agentTools.lock.policy.one': 'Dropped when the policy rule {rules} applies.',
     'agentTools.lock.policy.other': 'Dropped when one of the policy rules {rules} applies.',
     'agentTools.lock.knowledgeAreas': 'Only with at least one knowledge area for the agent.',
+    'agentTools.lock.materialTemplatesOff': 'Switched off in the Studio (Material formats → Material types → Shared by all material types).',
     'agentTools.lock.hostSchema': 'Only when the embedding declares a result schema.',
     'agentTools.lock.sessionDocument': 'Only when the person has had a document read in the chat.',
     'agentTools.lock.widgetModule':

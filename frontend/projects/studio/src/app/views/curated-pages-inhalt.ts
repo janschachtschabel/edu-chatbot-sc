@@ -151,7 +151,7 @@ export const INHALT_SEITEN: readonly CuratedView[] = [
     sections: [
       {
         // Paket 14 (D3): Liste und Detail mit gerenderter Vorschau statt eines Formulars über
-        // alle 19 Typen — wie das alte Studio, dazu Querbezüge zu Aliasen und Vorrang.
+        // alle Typen — wie das alte Studio, dazu Querbezüge zu Aliasen und Vorrang.
         panel: 'material-typen',
         labelKey: 'curated.materialFormate.typen.label',
         hintKey: 'curated.materialFormate.typen.hint',

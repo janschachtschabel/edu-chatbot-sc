@@ -91,6 +91,7 @@ from boerdi.services.llm_ereignisse import ist_voruebergehend, melde_voruebergeh
 from boerdi.services.llm_parallel import LlmAusgelastet
 from boerdi.services.llm_streaming import _stream_completion
 from boerdi.services.master_skill import keine_anleitung
+from boerdi.services.material_vorlage import WERKZEUG as MATERIAL_VORLAGE
 from boerdi.services.mcp.parsers import skill_registry_note, skill_titel
 from boerdi.ui_module.antwort import NACH_DER_FRAGE, ZWEITE_FRAGE, frage_quittung
 from boerdi.ui_module.aufruf import Umgebung as ModulUmgebung
@@ -287,6 +288,7 @@ async def run_agent_loop(
     modul_feste: dict[str, dict[str, Any]] | None = None,
     modul_umlenkung: Callable[..., str | None] | None = None,
     dokument_leser: Callable[[dict[str, Any]], Awaitable[str]] | None = None,
+    material_vorlage: Callable[[dict[str, Any]], str] | None = None,
 ) -> AgentRun:
     """Fahre die Schleife, bis ein Grund sie beendet.
 
@@ -649,6 +651,16 @@ async def run_agent_loop(
                 progress.record("agent_result", "Ergebnis an die Anwendung übergeben",
                                 {"felder": len(ergebnis)})
                 messages.append(_tool_turn(tc.id, ERGEBNIS_UEBERNOMMEN))
+                continue
+
+            # Materialvorlagen 2026-12-07: die Vorlage eines Materialtyps — virtuell und gepflegt
+            # wie die Wissensdatenbank, ohne Fremdtext-Rahmen; liest nur den Konfig-Speicher.
+            # VOR der Stillstands-Prüfung (Review m1): zwei Materialien desselben Typs holen
+            # dieselbe Vorlage zweimal — das ist kein Stillstand; die Runden-Grenze bleibt.
+            if material_vorlage is not None and name == MATERIAL_VORLAGE:
+                progress.record("agent_tool", f"Werkzeug: {name}", {"tool": name})
+                run.tools_called.append(name)
+                messages.append(_tool_turn(tc.id, material_vorlage(args)))
                 continue
 
             # Paket V2: ``{"$teil": name}`` aus dem Vorgang — VOR der Wall, damit Vorschau,

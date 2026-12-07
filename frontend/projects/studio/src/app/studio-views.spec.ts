@@ -84,8 +84,7 @@ const OHNE_ALT_VORBILD: Readonly<Record<string, string>> = {
 /** Paket 14: was die Navigation je Arbeitsbereich in ihrem eigenen Block zeigt. */
 const BLOCK: Readonly<Record<'agent' | 'pattern', readonly string[]>> = {
   agent: ['agent-uebersicht', 'agent-rolle', 'agent-prompt'],
-  pattern: ['uebersicht', 'identitaet', 'domain-wissen', 'patterns', 'dimensionen',
-    'material-formate'],
+  pattern: ['uebersicht', 'identitaet', 'domain-wissen', 'patterns', 'dimensionen'],
 };
 
 describe('studio view registry', () => {
@@ -149,7 +148,8 @@ describe('studio view registry', () => {
   it('führt Werkzeuge, Skills und Zielgruppen unter „Gemeinsam“ (Paket 15)', () => {
     const gemeinsam = navGroups('agent').find((g) => g.titleKey === 'nav.group.gemeinsam')!;
     expect(gemeinsam.views.map((v) => v.slug)).toEqual([
-      'begruessung', 'kontext-aktionen', 'fuehrung', 'zielgruppen', 'wissen', 'werkzeuge',
+      'material-formate', 'begruessung', 'kontext-aktionen', 'fuehrung', 'zielgruppen', 'wissen',
+      'werkzeuge',
       'skills', 'ui-module', 'ablaeufe', 'anzeige', 'datenschutz',
     ]);
     // Lesezeichen auf die alte Agent-Seite „Werkzeuge & Skills“

@@ -168,6 +168,7 @@ def build_agent_tools(
     antwort_tool: dict[str, Any] | None = None,
     ablauf_tools: list[dict[str, Any]] | None = None,
     lese_tool: dict[str, Any] | None = None,
+    vorlage_tool: dict[str, Any] | None = None,
     fremd_nur_lesend: bool = False,
 ) -> list[dict[str, Any]]:
     """Der volle Katalog plus ``submit_result``.
@@ -242,6 +243,10 @@ def build_agent_tools(
     Abläufen mit Auslöser ``agent``. Virtuell und nicht sperrbar: sie rufen nichts, sie setzen nur
     einen Knopf.
 
+    ``vorlage_tool`` (Materialvorlagen 2026-12-07) legt ``material_vorlage`` dazu — gebaut von
+    ``services/material_vorlage.definition``, ``None``, wenn das Studio es abgeschaltet hat.
+    Virtuell und nicht sperrbar wie ``wissen_suchen``: es liest nur gepflegte Vorlagen.
+
     ``list(TOOL_DEFINITIONS)`` und nicht die Modul-Globale selbst: unten wird
     angehaengt, und eine Referenz schriebe in den Katalog. Genau so wuchs er im
     E2-Fund bei jedem Zug um einen Eintrag.
@@ -265,6 +270,8 @@ def build_agent_tools(
     # liest nur, was die Person selbst hochgeladen hat, geprüft und gerahmt.
     if lese_tool:
         tools.append(lese_tool)
+    if vorlage_tool:
+        tools.append(vorlage_tool)
     if include_dokument:
         tools.append(dokument_werkzeug())
     if ui_module:

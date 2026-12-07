@@ -28,6 +28,7 @@ from boerdi.services.config_loader._store import (
     write_config_file,
 )
 from boerdi.services.config_loader.canvas import (
+    load_canvas_material_settings,
     load_canvas_material_types,
     load_canvas_persona_priorities,
     load_canvas_type_aliases,
@@ -105,7 +106,8 @@ __all__ = [
     "card_pipeline_v2_enabled", "get_all_rag_areas",
     "get_enabled_mcp_servers", "get_on_demand_rag_areas", "get_repo_base_url",
     "get_state_directive", "get_tone_modifier_for_persona", "invalidate_yaml_cache",
-    "list_config_files", "load_base_persona", "load_canvas_material_types",
+    "list_config_files", "load_base_persona", "load_canvas_material_settings",
+    "load_canvas_material_types",
     "load_canvas_persona_priorities", "load_canvas_type_aliases",
     "load_card_pipeline_config", "load_classify_overrides_config",
     "load_context_actions", "load_device_config", "load_display_rules_config",

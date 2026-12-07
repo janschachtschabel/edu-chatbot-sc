@@ -27,6 +27,7 @@ from boerdi.domain.canvas.postprocess import (
 )
 from boerdi.domain.canvas.types import (
     get_analytical_personas,
+    get_global_rules,
     get_lrt_mapping,
     get_material_types,
     get_short_alias_whitelist,
@@ -281,6 +282,11 @@ async def generate_canvas_content(
     # Begriff durchreichen, damit das LLM das am besten passende ECHTE Format
     # aus dem Vokabular wählt und das Material entsprechend benennt.
     _req_label = (requested_label or "").strip()
+    # Materialvorlagen 2026-12-07: die gemeinsamen Regeln vor den Vorgaben des Typs — nur bei
+    # didaktischen Typen (sie sprechen von Unterrichtsmaterial). Leer = Prompt wie bisher.
+    _regeln = get_global_rules() if category != "analytisch" else ""
+    _vorgaben = (f"Gemeinsame Regeln:\n{_regeln}\n\n" if _regeln else "") + \
+        f"Vorgaben:\n{mat['structure']}"
     if material_type_key == "auto" and _req_label:
         _type_block = (
             f"Der Nutzer hat ausdrücklich um **{_req_label}** gebeten. "
@@ -288,12 +294,12 @@ async def generate_canvas_content(
             f"besten dazu passende Format aus der folgenden Liste und gestalte "
             f"das Material so, dass es einer „{_req_label}\" entspricht "
             f"(H1 z.B. '# {_req_label}: {topic}').\n\n"
-            f"Vorgaben:\n{mat['structure']}"
+            f"{_vorgaben}"
         )
     else:
         _type_block = (
             f"Typ: **{mat['emoji']} {mat['label']}**\n\n"
-            f"Vorgaben:\n{mat['structure']}"
+            f"{_vorgaben}"
         )
     prompt = (
         f"Erstelle folgendes Material zum Thema **{topic}**:\n\n"

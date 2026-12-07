@@ -101,8 +101,8 @@ export const OVERVIEW: CataloguePart = {
     'overview.layer.dimensionen.tag.tone': 'Tonalitäts-Modifier',
 
     'overview.layer.material.headline': 'Wie sieht KI-generierter Inhalt im Chat aus?',
-    'overview.layer.material.primary': '18 Material-Typen',
-    'overview.layer.material.tag.didactic': '13 didaktisch',
+    'overview.layer.material.primary': '35 Material-Typen',
+    'overview.layer.material.tag.didactic': '30 didaktisch',
     'overview.layer.material.tag.analytic': '5 analytisch',
     'overview.layer.material.tag.aliases': 'Typ-Aliase',
 
@@ -219,8 +219,8 @@ export const OVERVIEW: CataloguePart = {
     'overview.layer.dimensionen.tag.tone': 'Tone modifiers',
 
     'overview.layer.material.headline': 'What does AI-generated content look like in the chat?',
-    'overview.layer.material.primary': '18 material types',
-    'overview.layer.material.tag.didactic': '13 didactic',
+    'overview.layer.material.primary': '35 material types',
+    'overview.layer.material.tag.didactic': '30 didactic',
     'overview.layer.material.tag.analytic': '5 analytic',
     'overview.layer.material.tag.aliases': 'Type aliases',
 

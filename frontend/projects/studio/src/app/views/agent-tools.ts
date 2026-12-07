@@ -89,6 +89,9 @@ export function lockText(lock: AgentToolLock, w: LockWords): string {
     // Paket H: nie im Angebot der KI — nur ein Ablauf-Schritt mit Freigabe ruft es.
     case 'workflow_only':
       return w.t('agentTools.lock.workflowOnly');
+    // Materialvorlagen 2026-12-07: der Schalter im Panel „Materialtypen“.
+    case 'material_templates_off':
+      return w.t('agentTools.lock.materialTemplatesOff');
     default:
       return lock.code;
   }
@@ -108,6 +111,8 @@ export function lockLink(lock: AgentToolLock, ansicht: Engine): string | null {
     // Review U1 gesamt: ein Modul mit Datenquelle fehlt mit seinem Werkzeug — dessen Schalter.
     case 'data_source':
       return 'werkzeuge';
+    case 'material_templates_off':
+      return 'material-formate';
     default:
       return null;
   }

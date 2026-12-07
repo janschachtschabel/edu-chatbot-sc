@@ -229,9 +229,6 @@ describe("CURATED_VIEWS declaration", () => {
     "04-signals/signal-modulations": "Agent: keine Signale",
     "01-base/placeholder-topics": "Agent: keine Entitäten-Erkennung",
     "04-states/states": "Agent: nur die Zustands-Direktive, Zustand bleibt meist S1",
-    "05-canvas/material-types": "Agent: nur der Canvas-Schnellweg, der dort aus ist",
-    "05-canvas/type-aliases": "Agent: nur Randwirkung (Typ des Zugs)",
-    "05-canvas/persona-priorities": "Agent: nur Randwirkung (Chip-Hinweise)",
   };
 
   it("gibt jedem Bereich je Arbeitsbereich höchstens eine Heimat, Ausschnitte ohne Überschneidung (P14)", () => {

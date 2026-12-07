@@ -324,9 +324,12 @@ async def update_canvas_material_types(
                 400, f"Invalid category '{mt.category}' for id '{mt.id}' "
                 f"(must be one of {sorted(valid_categories)})",
             )
+    # Materialvorlagen 2026-12-07: die Einstellungen neben der Liste (Schalter, gemeinsame
+    # Regeln) kennt diese schmale Route nicht — sie bleiben stehen, statt still zu verschwinden.
     await cl.write_area(
         "05-canvas/material-types",
-        {"material_types": [mt.model_dump() for mt in payload.material_types]},
+        {**cl.load_canvas_material_settings(),
+         "material_types": [mt.model_dump() for mt in payload.material_types]},
     )
     items = cl.load_canvas_material_types() or []
     return CanvasMaterialTypesPayload(material_types=[CanvasMaterialType(**i) for i in items])

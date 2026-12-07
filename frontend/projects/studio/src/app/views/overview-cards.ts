@@ -169,8 +169,8 @@ export const LAYER_CARDS: readonly LayerCard[] = [
   {
     num: 5, slug: 'material-formate', icon: '🎨',
     headlineKey: 'overview.layer.material.headline',
-    // Counted in `05-canvas/material-types.yaml`: 19 entries, of which `auto` is
-    // the "pick one for me" selector rather than a type ⇒ 18 types, 13
+    // Counted in `05-canvas/material-types.yaml` (2026-12-07): 36 entries, of which `auto` is
+    // the "pick one for me" selector rather than a type ⇒ 35 types, 30
     // didaktisch + 5 analytisch. No endpoint reports this, so it cannot be live.
     primary: flat('overview.layer.material.primary'),
     tags: [

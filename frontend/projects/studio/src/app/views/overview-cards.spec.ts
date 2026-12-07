@@ -91,9 +91,9 @@ describe('layer figures', () => {
   });
 
   it('keeps the figures a layer does not read from the backend', () => {
-    // The 18 material types are not in /config/elements, so they cannot be
+    // The 35 material types are not in /config/elements, so they cannot be
     // measured here; the number is checked into the card with its source.
-    expect(primary(5, null)).toBe('18 Material-Typen');
+    expect(primary(5, null)).toBe('35 Material-Typen');
     expect(primary(1, null)).toBe('Persona · Guardrails · Safety · Policy');
   });
 

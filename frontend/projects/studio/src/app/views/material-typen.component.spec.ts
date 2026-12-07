@@ -41,9 +41,9 @@ describe('MaterialTypenComponent (Paket 14, D3)', () => {
     await fixture.whenStable();
   }
 
-  async function laden(typen: object[] = TYPEN, version = 7): Promise<void> {
-    http.expectOne(`${BASE}/material-types`).flush(
-      { area: '05-canvas/material-types', type: 'yaml', version, data: { material_types: typen } });
+  async function laden(typen: object[] = TYPEN, version = 7, mehr: object = {}): Promise<void> {
+    http.expectOne(`${BASE}/material-types`).flush({ area: '05-canvas/material-types', type: 'yaml',
+      version, data: { ...mehr, material_types: typen } });
     http.expectOne(`${BASE}/type-aliases`).flush(
       { area: '05-canvas/type-aliases', type: 'yaml', version: 2, data: { aliases: ALIASE } });
     http.expectOne(`${BASE}/persona-priorities`).flush({
@@ -257,14 +257,24 @@ describe('MaterialTypenComponent (Paket 14, D3)', () => {
     expect(el.textContent).not.toContain('Ungespeicherte Änderungen');
   });
 
-  it('„Trotzdem speichern“ schreibt den Entwurf gegen die gemeldete Version', async () => {
+  /** „Trotzdem speichern“ liest den Bereich frisch (Review m2) — hier der Stand der anderen Person. */
+  async function frisch(data: object, version = 12): Promise<void> {
+    http.expectOne((r) => r.method === 'GET' && r.url === `${BASE}/material-types`)
+      .flush({ area: '05-canvas/material-types', type: 'yaml', version, data });
+    await settle();
+  }
+
+  it('„Trotzdem speichern“ schreibt den Entwurf gegen den frischen Stand', async () => {
     await konfliktNachAenderung();
     knopf('Trotzdem speichern').click();
     await fixture.whenStable();
+    await frisch({ agent_werkzeug: false, global_rules: 'fremd', material_types: [TYPEN[1]] });
     const req = http.expectOne((r) => r.method === 'PUT');
     expect(req.request.body.expected_version).toBe(12);
     expect(req.request.body.data.material_types.map((t: { label: string }) => t.label))
       .toEqual(['Arbeitsbogen', 'Faktenblatt']);
+    // Der andere Abschnitt kommt frisch mit — kein Zurückdrehen des fremden Schalters.
+    expect(req.request.body.data).toMatchObject({ agent_werkzeug: false, global_rules: 'fremd' });
     req.flush({ area: '05-canvas/material-types', type: 'yaml', version: 13,
       data: req.request.body.data });
     await settle();
@@ -304,5 +314,118 @@ describe('MaterialTypenComponent (Paket 14, D3)', () => {
     await fixture.whenStable();
     await laden();
     expect(eintraege()).toHaveLength(2);
+  });
+
+  // ── Materialvorlagen 2026-12-07: Abschnitt „Gemeinsam“ ──
+  const schalter = () => el.querySelector<HTMLInputElement>('.mf-schalter input')!;
+  const regeln = () => el.querySelector<HTMLTextAreaElement>('#mf-regeln')!;
+
+  it('zeigt Schalter und gemeinsame Regeln; ohne gespeicherten Schalter gilt „an“', async () => {
+    await laden(TYPEN, 7, { global_rules: '1. Lernziele zuerst.' });
+    expect(norm(el.querySelector('.mf-gemeinsam legend')?.textContent))
+      .toBe('Gemeinsam für alle Materialtypen');
+    expect(norm(schalter().closest('label')?.textContent))
+      .toBe('Im Agentenmodus als Werkzeug anbieten');
+    expect(schalter().checked).toBe(true);
+    expect(regeln().value).toBe('1. Lernziele zuerst.');
+    expect(knopf('Einstellungen speichern').disabled).toBe(true);
+  });
+
+  it('speichert Schalter und Regeln getrennt von der Liste, bedingt auf die Version', async () => {
+    await laden(TYPEN, 7, { agent_werkzeug: true, global_rules: 'alt' });
+    schalter().checked = false;
+    schalter().dispatchEvent(new Event('change'));
+    await tippe('#mf-regeln', 'neu');
+    expect(el.textContent).toContain('Ungespeicherte Änderungen');
+    // Die Liste bleibt dabei frei: der Abschnitt hat seinen eigenen Entwurf.
+    expect(eintraege().every((b) => !b.disabled)).toBe(true);
+    knopf('Einstellungen speichern').click();
+    await fixture.whenStable();
+    const req = http.expectOne((r) => r.method === 'PUT' && r.url === `${BASE}/material-types`);
+    expect(req.request.body.expected_version).toBe(7);
+    expect(req.request.body.data).toEqual(
+      { agent_werkzeug: false, global_rules: 'neu', material_types: TYPEN });
+    req.flush({ area: '05-canvas/material-types', type: 'yaml', version: 8,
+      data: req.request.body.data });
+    await settle();
+    expect(schalter().checked).toBe(false);
+    expect(norm(el.querySelector('.mf-gemeinsam-meldung')?.textContent)).toBe('Gespeichert.');
+    expect(knopf('Einstellungen speichern').disabled).toBe(true);
+  });
+
+  it('„Einstellungen verwerfen“ stellt den gespeicherten Stand wieder her', async () => {
+    await laden(TYPEN, 7, { agent_werkzeug: false, global_rules: 'alt' });
+    expect(schalter().checked).toBe(false);
+    await tippe('#mf-regeln', 'neu');
+    knopf('Einstellungen verwerfen').click();
+    await fixture.whenStable();
+    expect(regeln().value).toBe('alt');
+    expect(knopf('Einstellungen speichern').disabled).toBe(true);
+  });
+
+  it('lässt Schalter und Regeln stehen, wenn ein Typ gespeichert wird', async () => {
+    await laden(TYPEN, 7, { agent_werkzeug: false, global_rules: 'R' });
+    eintraege()[0].click();
+    await fixture.whenStable();
+    reiter('Bearbeiten').click();
+    await fixture.whenStable();
+    await tippe('#mf-label', 'Arbeitsbogen');
+    knopf('Speichern').click();
+    await fixture.whenStable();
+    const req = http.expectOne((r) => r.method === 'PUT');
+    expect(req.request.body.data).toMatchObject({ agent_werkzeug: false, global_rules: 'R' });
+  });
+
+  it('meldet einen Konflikt beim Abschnitt und speichert ihn auf Wunsch trotzdem', async () => {
+    await laden(TYPEN, 7, { global_rules: 'alt' });
+    await tippe('#mf-regeln', 'neu');
+    knopf('Einstellungen speichern').click();
+    await fixture.whenStable();
+    http.expectOne((r) => r.method === 'PUT').flush(KONFLIKT, { status: 409, statusText: 'Conflict' });
+    await settle();
+    expect(el.querySelectorAll('studio-save-conflict')).toHaveLength(1);
+    expect(el.querySelector('.mf-gemeinsam studio-save-conflict')).not.toBeNull();
+    expect(regeln().value).toBe('neu');
+    knopf('Trotzdem speichern').click();
+    await fixture.whenStable();
+    const andere = [...TYPEN, { id: 'neu', label: 'Neu', category: 'didaktisch' }];
+    await frisch({ global_rules: 'fremd', material_types: andere });
+    const req = http.expectOne((r) => r.method === 'PUT');
+    expect(req.request.body.expected_version).toBe(12);
+    // Nur der eigene Abschnitt überschreibt; die Liste der anderen Person bleibt.
+    expect(req.request.body.data).toEqual(
+      { agent_werkzeug: true, global_rules: 'neu', material_types: andere });
+  });
+
+  it('„Neu laden“ im Konflikt von „Gemeinsam“ behält einen halb bearbeiteten Typ', async () => {
+    await laden(TYPEN, 7, { global_rules: 'alt' });
+    eintraege()[0].click();
+    await fixture.whenStable();
+    reiter('Bearbeiten').click();
+    await fixture.whenStable();
+    await tippe('#mf-label', 'Arbeitsbogen');
+    await tippe('#mf-regeln', 'neu');
+    knopf('Einstellungen speichern').click();
+    await fixture.whenStable();
+    http.expectOne((r) => r.method === 'PUT').flush(KONFLIKT, { status: 409, statusText: 'Conflict' });
+    await settle();
+    knopf('Neu laden').click();
+    await fixture.whenStable();
+    await frisch({ global_rules: 'fremd', material_types: TYPEN }, 9);
+    expect(el.querySelector('studio-save-conflict')).toBeNull();
+    expect(regeln().value).toBe('fremd');
+    expect((el.querySelector('#mf-label') as HTMLInputElement).value).toBe('Arbeitsbogen');
+  });
+
+  it('ein Klick in der Liste räumt den Konflikt von „Gemeinsam“ nicht ab', async () => {
+    await laden(TYPEN, 7, { global_rules: 'alt' });
+    await tippe('#mf-regeln', 'neu');
+    knopf('Einstellungen speichern').click();
+    await fixture.whenStable();
+    http.expectOne((r) => r.method === 'PUT').flush(KONFLIKT, { status: 409, statusText: 'Conflict' });
+    await settle();
+    eintraege()[1].click();
+    await fixture.whenStable();
+    expect(el.querySelector('.mf-gemeinsam studio-save-conflict')).not.toBeNull();
   });
 });

@@ -58,8 +58,9 @@ export const STUDIO_VIEWS: readonly StudioView[] = [
   view('domain-wissen', 'muster', '9-4'),
   view('patterns', 'muster', '9-4'),
   view('dimensionen', 'muster', '9-4'),
-  view('material-formate', 'muster', '9-4'),
   // ── Gemeinsam ──
+  // Materialvorlagen 2026-12-07: der Agent holt die Vorlagen per Werkzeug — gilt in beiden Modi.
+  view('material-formate', 'gemeinsam', '9-4'),
   view('begruessung', 'gemeinsam', '9-4'),
   view('kontext-aktionen', 'gemeinsam', '9-4'),
   view('fuehrung', 'gemeinsam', 'P14'),

@@ -81,6 +81,9 @@ describe('lockText (ST-8b)', () => {
         + '(fest im Code).');
     expect(lockText({ code: 'knowledge_areas' }, de))
       .toBe('Nur mit mindestens einem Wissensbereich für den Agenten.');
+    expect(lockText({ code: 'material_templates_off' }, de))
+      .toBe('Im Studio abgeschaltet (Materialformate → Materialtypen → Gemeinsam für alle '
+        + 'Materialtypen).');
     expect(lockText({ code: 'host_schema' }, de))
       .toBe('Nur wenn die Einbettung ein Ergebnis-Schema erklärt.');
     // Plan 2026-11-16, Durchtest TG-7 (M2): `dokument_lesen` nur mit gelesenem Dokument.
@@ -152,6 +155,8 @@ describe('lockLink (ST-8b)', () => {
     expect(lockLink({ code: 'policy', rules: ['x'] }, 'agent')).toBe('agent-rolle');
     expect(lockLink({ code: 'knowledge_areas' }, 'agent')).toBe('wissen');
     expect(lockLink({ code: 'studio_off' }, 'pattern')).toBe('ui-module');
+    // Materialvorlagen 2026-12-07: der Schalter steht im Panel „Materialtypen“ — in beiden Modi.
+    expect(lockLink({ code: 'material_templates_off' }, 'agent')).toBe('material-formate');
     // Review U1 gesamt, Befund 19: ein UI-Modul mit Datenquelle hängt am Schalter seines Werkzeugs.
     expect(lockLink({ code: 'data_source', tool: 'browse_collection_tree' }, 'agent')).toBe('werkzeuge');
     expect(lockLink({ code: 'safety_fixed', signals: ['pii'] }, 'agent')).toBeNull();

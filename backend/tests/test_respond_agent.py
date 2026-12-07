@@ -93,7 +93,7 @@ def _patch(monkeypatch, seen, *, lauf=None, limits=None, personal=False,
                     on_token=None, start=None, modul_vorlage=None, modul_dokument=None,
                     modul_teile=None, modul_belegung=None, modul_texte=None, modul_vorgaben="",
                     modul_vorbelegung=None, modul_feste=None,
-                    modul_umlenkung=None, dokument_leser=None):
+                    modul_umlenkung=None, dokument_leser=None, material_vorlage=None):
         seen["run_agent_loop"] = {
             "messages": messages, "tools": tools, "limits": limits,
             "usage_acc": usage_acc, "progress": progress,
@@ -1517,7 +1517,11 @@ async def test_der_systemteil_wird_als_prompt_fassung_vermerkt(monkeypatch):
     await respond_agent(ctx)
     kette = seen["run_agent_loop"]["messages"]
     prompts = ctx.usage["prompts"]
-    assert prompts["agent.kopf"] == prompt_ablage.pruefsumme(kette[0]["content"])
+    # Die Prüfsumme gilt dem festen Kopf; die Regel des Vorlagen-Werkzeugs hängt erst danach an.
+    from boerdi.services import material_vorlage
+    assert kette[0]["content"].endswith(material_vorlage.REGEL)
+    assert prompts["agent.kopf"] == prompt_ablage.pruefsumme(
+        kette[0]["content"].removesuffix(material_vorlage.REGEL))
     assert prompts["agent.master_skill"] == prompt_ablage.pruefsumme(
         "## Gesamtanleitung — Inhalt.")
     assert prompts["seitenregeln"] == prompt_ablage.pruefsumme(SEITEN_REGELN)

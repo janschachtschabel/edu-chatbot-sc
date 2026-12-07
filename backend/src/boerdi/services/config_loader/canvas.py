@@ -11,6 +11,19 @@ def load_canvas_material_types() -> list[dict[str, Any]]:
     return area("05-canvas/material-types").get("material_types") or []
 
 
+def load_canvas_material_settings() -> dict[str, Any]:
+    """Die Einstellungen neben der Typenliste (Materialvorlagen 2026-12-07).
+
+    Kuratiert wie die Nachbarn: ein neuer Schlüssel wirkt erst, wenn er hier steht.
+    Ein fehlendes ``agent_werkzeug`` heißt „an“ — wie die Vorgabe im Modell.
+    """
+    data = area("05-canvas/material-types")
+    return {
+        "agent_werkzeug": data.get("agent_werkzeug", True) is not False,
+        "global_rules": str(data.get("global_rules") or ""),
+    }
+
+
 def load_canvas_type_aliases() -> dict[str, Any]:
     data = area("05-canvas/type-aliases")
     return {

@@ -41,7 +41,7 @@ from boerdi.domain.host_capabilities import KURATIEREND, LESEND, erlaubt
 from boerdi.domain.inline_documents import dokument_werkzeug
 from boerdi.domain.result_delivery import ergebnis_werkzeug
 from boerdi.domain.write_confirm import NUR_IM_ABLAUF
-from boerdi.services import dokument_lesen
+from boerdi.services import dokument_lesen, material_vorlage
 from boerdi.services.agent_knowledge import WISSEN_SUCHEN, wissen_werkzeug
 from boerdi.services.agent_tools import build_agent_tools, verborgene_werkzeuge
 from boerdi.services.config_loader import load_policy_config, load_rag_config
@@ -123,9 +123,10 @@ def werkzeugliste() -> dict[str, Any]:
     # was ein Zug ohne Anmeldung bekommt; mit Anmeldung kämen sie dazu.
     module = list(modul_werkzeug_titel())
     manifeste = modul_katalog.katalog()
+    vorlage = material_vorlage.definition()
     angeboten = {t["function"]["name"] for t in build_agent_tools(
         include_submit=False, include_dokument=True, wissen_tool=wissen,
-        allow_curation=schreiben_erlaubt(), ui_module=module)}
+        allow_curation=schreiben_erlaubt(), ui_module=module, vorlage_tool=vorlage)}
     policy = _policy_sperren(load_policy_config())
     fremd = fremdwerkzeuge.fuer_die_uebersicht()
     fremd_an = {d["function"]["name"] for d in fremdwerkzeuge.definitionen()}
@@ -181,6 +182,10 @@ def werkzeugliste() -> dict[str, Any]:
         _virtuell(dokument_lesen.definition([("…", "…")]), dokument_lesen.WERKZEUG, angeboten,
                   "session_document"),
         _virtuell(dokument, dokument["function"]["name"], angeboten, None),
+        # Materialvorlagen 2026-12-07: abschaltbar im Panel „Materialtypen“; abgeschaltet bleibt
+        # die Zeile stehen (mit Sperre), sonst fände man den Weg zum Schalter nicht.
+        _virtuell(material_vorlage.definition(trotz_schalter=True), material_vorlage.WERKZEUG,
+                  angeboten, None if vorlage else "material_templates_off"),
         # Nur wenn der Gastgeber ein ``result_schema`` erklärt (J1).
         _virtuell(ergebnis, ergebnis["function"]["name"], angeboten, "host_schema"),
         # U1-d2: nur, wenn das Widget das Modul meldet (Modulkopf).
