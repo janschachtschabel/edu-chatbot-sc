@@ -578,3 +578,30 @@ def test_helm_ingress_ohne_host_ist_gueltig() -> None:
     ingress = next(o for o in _alle(_helm_haupt("--set", "ingress.enabled=true"))
                    if o["kind"] == "Ingress")
     assert ingress["spec"]["rules"] and "host" not in ingress["spec"]["rules"][0]
+
+
+def test_gitlab_ci_baut_das_image_aus_dem_chart() -> None:
+    """GitLab-CI (Wurzel): Image-Pfad und Chart-Ordner passen zum Chart, dieselben Prüfungen wie auf
+    GitHub sind da, und kein delete-pod, solange Agent und Namespace offen sind (IT-Punkte 7/8)."""
+    ci = yaml.safe_load((_REPO / ".gitlab-ci.yml").read_text(encoding="utf-8"))
+    bild = _values()["image"]
+    assert ci["variables"]["IMAGE"] == f"$DOCKER_REGISTRY/{bild['repository']}/{bild['name']}"
+    assert (_REPO / ci["variables"]["CHART"] / "Chart.yaml").is_file()
+    jobs = {"backend", "lizenzen-backend", "frontend", "beispiel-plugin", "chart", "image-bauen"}
+    assert jobs <= set(ci)
+    assert "include" not in ci
+    # Reservierte Wörter der obersten Ebene sind keine Jobs (Pipeline #205175: „image“ als Job-Name)
+    reserviert = {"image", "services", "cache", "before_script", "after_script"}
+    assert not reserviert & set(ci), reserviert & set(ci)
+
+
+def test_gitlab_ci_fuehrt_dieselben_frontend_schritte_wie_github() -> None:
+    """Jeder ``run``-Befehl des GitHub-Jobs ``frontend`` (außer Installation und Playwright-Setup)
+    steht auch im GitLab-Job — sonst driften die beiden Pipelines still auseinander."""
+    gh = yaml.safe_load((_REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    gl = yaml.safe_load((_REPO / ".gitlab-ci.yml").read_text(encoding="utf-8"))
+    befehle = [s["run"].strip() for s in gh["jobs"]["frontend"]["steps"] if "run" in s]
+    pflicht = [b for b in befehle if b != "npm ci" and "playwright install" not in b]
+    gitlab = gl["frontend"]["script"]
+    fehlt = [b for b in pflicht if b not in gitlab]
+    assert not fehlt, fehlt

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import os
 from pathlib import Path
 
 import asyncpg
@@ -14,7 +15,8 @@ BACKEND = Path(__file__).resolve().parents[1]
 # 127.0.0.1 statt localhost (Paket 7, gemessen 2026-10-09): unter Windows versucht
 # „localhost“ zuerst IPv6 ::1 und kostet je frischer Verbindung ~2,1 s statt ~0,06 s —
 # bei Hunderten PG-Tests der Großteil der Suite-Laufzeit. In der CI gleichwertig.
-HOST = "127.0.0.1:5432"
+# GitLab-CI: der Postgres-Dienst heißt dort ``postgres`` (BOERDI_TEST_PG_HOST=postgres:5432).
+HOST = os.environ.get("BOERDI_TEST_PG_HOST", "").strip() or "127.0.0.1:5432"
 ADMIN_DSN = f"postgresql://boerdi:boerdi@{HOST}/postgres"
 
 SKIP_REASON = (
