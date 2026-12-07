@@ -14,9 +14,7 @@
 #                           uid 1000, HEALTHCHECK); Push in die Registry nur auf main und bei Release-Tags
 #                           (main → :main, Tag → :<version>), gepacktes Chart als Artefakt
 #
-# Übergang: das Image hängt noch NICHT an den Tests (needs: [chart]), damit Manuels Image-Bau
-# weiterläuft, falls ein Test-Job an der Runner-Umgebung scheitert. Sobald die Tests auf GitLab
-# verlässlich grün sind: in „image-bauen“ needs um backend, lizenzen-backend, frontend ergänzen.
+# Das Image entsteht nur, wenn alle Test-Jobs grün sind (needs, seit 2026-12-07).
 # Bewusst noch nicht: delete-pod und Chart-Upload (offene IT-Punkte 7, 8, 10; Block in
 # deploy/gitlab-ci.yml). Der Jaeger-Live-Test (test_otel_live) überspringt ohne Jaeger.
 #
@@ -196,7 +194,7 @@ image-bauen:
   stage: build
   image: $DIND_IMAGE
   timeout: 45m
-  needs: [chart]
+  needs: [backend, lizenzen-backend, frontend, beispiel-plugin, chart]
   variables:
     DOCKER_HOST: "$DIND_HOST"
     DOCKER_DRIVER: "$DIND_DRIVER"
