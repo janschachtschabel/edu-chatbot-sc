@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 
 from boerdi.services import agent_tool_overview as ov
-from boerdi.services import agent_tools
+from boerdi.services import agent_tools, material_vorlage
 from boerdi.services.engine_choice import zug_laeuft_ueber_die_schleife
 from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
 from boerdi.services.mcp.tool_defs_curation import CURATION_TOOL_DEFINITIONS
@@ -43,7 +43,8 @@ def test_angeboten_ist_genau_der_katalog_eines_chat_zugs():
     """Ein Chat-Zug aus dem heutigen Widget: es meldet alle seine Module (U1-d2)."""
     liste = ov.werkzeugliste()
     im_zug = {t["function"]["name"] for t in agent_tools.build_agent_tools(
-        include_submit=False, include_dokument=True, ui_module=modul_werkzeug_titel())}
+        include_submit=False, include_dokument=True, ui_module=modul_werkzeug_titel(),
+        vorlage_tool=material_vorlage.definition())}
     assert {t["name"] for t in liste["tools"] if t["offered"]} == im_zug
 
 

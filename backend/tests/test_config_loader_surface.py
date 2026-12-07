@@ -32,6 +32,7 @@ ZERO_ARG_CONTRACT: dict[str, type] = {
     "get_repo_base_url": str,
     "list_config_files": list,
     "load_base_persona": str,
+    "load_canvas_material_settings": dict,
     "load_canvas_material_types": list,
     "load_canvas_persona_priorities": dict,
     "load_canvas_type_aliases": dict,

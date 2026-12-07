@@ -499,6 +499,24 @@ def get_material_types() -> dict[str, dict[str, str]]:
     return result or copy.deepcopy(_DEFAULT_MATERIAL_TYPES)
 
 
+def _material_settings() -> dict[str, object]:
+    try:
+        return config_loader.load_canvas_material_settings()
+    except Exception as e:  # noqa: BLE001 — defensive, defaults are safe
+        _vorgabe_gemeldet("material_settings", e)
+        return {"agent_werkzeug": True, "global_rules": ""}
+
+
+def get_global_rules() -> str:
+    """Gemeinsame Regeln aller didaktischen Typen (Materialvorlagen 2026-12-07); leer = keine."""
+    return str(_material_settings().get("global_rules") or "").strip()
+
+
+def material_vorlage_aktiv() -> bool:
+    """Bietet der Agent-Modus das Werkzeug ``material_vorlage`` an? (Studio, Vorgabe an)"""
+    return _material_settings().get("agent_werkzeug", True) is not False
+
+
 def material_type_label(entry: dict[str, str], lang: Locale = DEFAULT) -> str:
     """Beschriftung eines Material-Typs in ``lang``.
 

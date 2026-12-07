@@ -105,8 +105,9 @@ AREA_EFFECTS: Final[dict[str, dict[str, Effect]]] = {
     "04-personas": _e("voll", "teilweise"),
     # Agent: die Zustands-Direktive im Chip-Generator; der Zustand bleibt meist S1.
     "04-states/states": _e("voll", "teilweise"),
-    # Nur der Canvas-Schnellweg; Schnellwege sind unter der Agent-Schleife aus.
-    "05-canvas/material-types": _e("voll", "keine"),
+    # Muster: der Canvas-Schnellweg. Agent: das Werkzeug `material_vorlage` (Vorlagen und
+    # gemeinsame Regeln), abschaltbar über `agent_werkzeug` (Materialvorlagen 2026-12-07).
+    "05-canvas/material-types": _e("voll", "voll"),
     # Agent: nur `analytical_personas` in den Chip-Hinweisen.
     "05-canvas/persona-priorities": _e("voll", "teilweise"),
     # `merge` läuft für jede Maschine; im Muster-Weg filtert sein Materialtyp
@@ -162,6 +163,10 @@ FIELD_EFFECTS: Final[dict[str, dict[str, dict[str, Effect]]]] = {
         # die Kartenzahl je Gerät über `agent_pattern` → `phase3_modulate` (Review Paket 16).
         "device_max_items": _e("voll", "voll"),
         "persona_formality": _e("voll", "voll"),
+    },
+    "05-canvas/material-types": {
+        # Der Schalter des Agent-Werkzeugs `material_vorlage`; der Muster-Weg liest ihn nicht.
+        "agent_werkzeug": _e("keine", "voll"),
     },
     "02-domain/guide-rules": {
         # Kein Leser (`guide_qr_injector.py` nutzt eine feste Liste je Wissensbereich).

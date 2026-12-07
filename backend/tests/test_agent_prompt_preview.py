@@ -25,7 +25,7 @@ from boerdi.graph.nodes import respond_agent as agent_mod
 from boerdi.graph.nodes.respond_agent import respond_agent
 from boerdi.i18n.prompt_language import language_name
 from boerdi.services import agent_prompt_preview as pv
-from boerdi.services import agent_tools, agent_write
+from boerdi.services import agent_tools, agent_write, material_vorlage
 from boerdi.services.agent_knowledge import WISSENS_REGEL, wissen_werkzeug
 from boerdi.services.agent_kopf import kopf
 from boerdi.services.agent_loop import AgentRun
@@ -67,7 +67,7 @@ async def test_kopf_und_master_skill_sind_wortgleich_mit_dem_zug(quellen, monkey
                     on_token=None, start=None, modul_vorlage=None, modul_dokument=None,
                     modul_teile=None, modul_belegung=None, modul_texte=None, modul_vorgaben="",
                     modul_vorbelegung=None, modul_feste=None,
-                    modul_umlenkung=None, dokument_leser=None):
+                    modul_umlenkung=None, dokument_leser=None, material_vorlage=None):
         gesehen["messages"] = [dict(m) for m in messages]
         return AgentRun(text="ok", stop_reason="text", iterations=1)
 
@@ -94,8 +94,15 @@ async def test_kopf_und_master_skill_sind_wortgleich_mit_dem_zug(quellen, monkey
 async def test_ohne_wissensbereiche_steht_keine_wissensregel_im_kopf(quellen, monkeypatch):
     monkeypatch.setattr(pv, "load_rag_config", lambda: {})
     kopf_block = (await pv.prompt_vorschau("de"))["chain"][0]
-    assert kopf_block == {"id": "head", "text": kopf(_engine().agent_rolle, "de"),
-                          "chars": len(kopf(_engine().agent_rolle, "de"))}
+    erwartet = kopf(_engine().agent_rolle, "de") + material_vorlage.REGEL
+    assert kopf_block == {"id": "head", "text": erwartet, "chars": len(erwartet)}
+
+
+async def test_abgeschaltete_materialvorlage_steht_nicht_im_kopf(quellen, monkeypatch):
+    monkeypatch.setattr(pv, "load_rag_config", lambda: {})
+    monkeypatch.setattr(material_vorlage, "material_vorlage_aktiv", lambda: False)
+    vorschau = await pv.prompt_vorschau("de")
+    assert vorschau["chain"][0]["text"] == kopf(_engine().agent_rolle, "de")
 
 
 async def test_die_sprache_der_vorschau_ist_die_des_widgets(quellen):
@@ -137,7 +144,8 @@ async def test_was_je_zug_folgt_steht_in_der_reihenfolge_des_zugs_ohne_text(quel
 async def test_nennt_zahl_und_umfang_der_werkzeug_beschreibungen(quellen):
     werkzeuge = (await pv.prompt_vorschau("de"))["tools"]
     im_zug = agent_tools.build_agent_tools(
-        include_submit=False, include_dokument=True, wissen_tool=wissen_werkzeug(_RAG))
+        include_submit=False, include_dokument=True, wissen_tool=wissen_werkzeug(_RAG),
+        vorlage_tool=material_vorlage.definition())
     assert werkzeuge["count"] == len(im_zug)
     assert werkzeuge["chars"] > 1000
 
@@ -154,7 +162,8 @@ async def test_zaehlt_die_werkzeuge_einer_person_ohne_anmeldung(quellen, monkeyp
     wissen = wissen_werkzeug(_RAG)
     ohne, mit = (agent_tools.build_agent_tools(
         allow_curation=kuratieren, include_submit=False, include_dokument=True,
-        wissen_tool=wissen) for kuratieren in (False, True))
+        wissen_tool=wissen, vorlage_tool=material_vorlage.definition())
+        for kuratieren in (False, True))
     assert len(mit) > len(ohne)  # sonst prüfte der Test nichts
     assert (await pv.prompt_vorschau("de"))["tools"]["count"] == len(ohne)
 
@@ -194,7 +203,7 @@ async def test_die_bloecke_je_zug_stehen_in_der_reihenfolge_des_echten_zugs(quel
                     on_token=None, start=None, modul_vorlage=None, modul_dokument=None,
                     modul_teile=None, modul_belegung=None, modul_texte=None, modul_vorgaben="",
                     modul_vorbelegung=None, modul_feste=None,
-                    modul_umlenkung=None, dokument_leser=None):
+                    modul_umlenkung=None, dokument_leser=None, material_vorlage=None):
         gesehen["messages"] = [dict(m) for m in messages]
         return AgentRun(text="ok", stop_reason="text", iterations=1)
 
@@ -246,7 +255,8 @@ async def test_nennt_die_modul_werkzeuge_getrennt(quellen):
         fuer="agent"),
         ensure_ascii=False))
     im_zug = agent_tools.build_agent_tools(
-        include_submit=False, include_dokument=True, wissen_tool=wissen_werkzeug(_RAG))
+        include_submit=False, include_dokument=True, wissen_tool=wissen_werkzeug(_RAG),
+        vorlage_tool=material_vorlage.definition())
     assert werkzeuge["count"] == len(im_zug)
 
 

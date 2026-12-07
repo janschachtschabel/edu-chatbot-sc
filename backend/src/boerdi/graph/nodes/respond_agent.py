@@ -77,6 +77,7 @@ from boerdi.services import (
     betriebsschalter,
     dokument_lesen,
     master_skill,
+    material_vorlage,
     page_context,
     prompt_ablage,
     seitenkontext_prompt,
@@ -344,6 +345,11 @@ async def respond_agent(
     # sperrbar: ist es hier gebaut, ist es in JEDER Runde da.
     if _wissen_tool:
         messages[0]["content"] += WISSENS_REGEL
+    # Materialvorlagen 2026-12-07: die Vorlage je Materialtyp — nur, wenn das Studio sie dem
+    # Agenten lässt, und nicht im agent-Schritt eines Laufs (er nennt seine Werkzeuge selbst).
+    _vorlage_tool = None if _ki else material_vorlage.definition()
+    if _vorlage_tool:
+        messages[0]["content"] += material_vorlage.REGEL
 
     async def _wissen(args: dict) -> str:
         return await wissen_antwort(session, args, ctx.rag_config or {})
@@ -386,7 +392,8 @@ async def respond_agent(
             wissen_tool=_wissen_tool,
             antwort_tool=_antwort_tool,
             ablauf_tools=_ablauf_werkzeuge,
-            lese_tool=_lese_tool)
+            lese_tool=_lese_tool,
+            vorlage_tool=_vorlage_tool)
     _vorbelegt: dict[str, Any] = {}
     if _ki:
         _werkzeuge = ki_schritt.einengen(_werkzeuge, _ki[1])
@@ -445,6 +452,7 @@ async def respond_agent(
         wissen=_wissen if _wissen_tool else None,
         dokument_leser=(dokument_lesen.leser(session, ctx.req.session_id)
                         if _lese_tool else None),
+        material_vorlage=material_vorlage.antwort if _vorlage_tool else None,
         # Paket 2: eine nicht eingelöste Schreib-Vorschau nimmt die Person im
         # nächsten Zug an — Box und Merkposten wie im Muster-Weg. Nur mit
         # Schreibrecht (Nutzer-Entscheid 2026-08-12, Paket 7 S4): sonst liefe das

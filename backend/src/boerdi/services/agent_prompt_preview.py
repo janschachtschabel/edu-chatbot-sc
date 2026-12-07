@@ -18,7 +18,7 @@ import json
 from typing import Any, Final
 
 from boerdi.i18n.locale import Locale
-from boerdi.services import master_skill
+from boerdi.services import master_skill, material_vorlage
 from boerdi.services.ablauf import vorschlag as ablauf_vorschlag
 from boerdi.services.agent_knowledge import WISSENS_REGEL, wissen_werkzeug
 from boerdi.services.agent_kopf import kopf
@@ -54,7 +54,9 @@ async def prompt_vorschau(sprache: Locale) -> dict[str, Any]:
     """Kopf und Master-Skill im Wortlaut, danach die Blöcke je Zug als Kennungen."""
     einstellung = load_engine()
     wissen = wissen_werkzeug(load_rag_config())
-    kopf_text = kopf(einstellung.agent_rolle, sprache) + (WISSENS_REGEL if wissen else "")
+    vorlage = material_vorlage.definition()
+    kopf_text = (kopf(einstellung.agent_rolle, sprache) + (WISSENS_REGEL if wissen else "")
+                 + (material_vorlage.REGEL if vorlage else ""))
     block = await master_skill.prompt_block(None)
     zustand = master_skill.zustand()
     # Die Werkzeuge einer Person ohne Anmeldung (Paket 9): die kuratierenden nur,
@@ -62,7 +64,8 @@ async def prompt_vorschau(sprache: Locale) -> dict[str, Any]:
     # Review AS-5a, Befund 6: die Ablauf-Werkzeuge reisen in jedem Agent-Zug mit — sie zählen.
     werkzeuge = build_agent_tools(allow_curation=schreiben_erlaubt(), include_submit=False,
                                   include_dokument=True, wissen_tool=wissen,
-                                  ablauf_tools=ablauf_vorschlag.werkzeuge(sprache))
+                                  ablauf_tools=ablauf_vorschlag.werkzeuge(sprache),
+                                  vorlage_tool=vorlage)
     # U1-d2: Die Modul-Werkzeuge kommen nur dazu, wenn das Widget sie meldet — getrennt genannt.
     # U1-f: nur die, die das Studio dem Agenten lässt; mit Datenquelle (U1-e) nur bei
     # verfügbarem Werkzeug — wie im Zug. Namen und Umfang zählen dieselben (Review U1-f, #11).

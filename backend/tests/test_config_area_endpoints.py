@@ -356,6 +356,23 @@ def test_canvas_material_types_put(cfg) -> None:
                       headers=_AUTH, json=badcat).status_code == 400
 
 
+
+def test_canvas_material_types_put_behaelt_schalter_und_regeln(cfg) -> None:
+    """Materialvorlagen 2026-12-07: die schmale Route kennt nur die Liste — Schalter und
+    gemeinsame Regeln aus dem Panel dürfen dabei nicht still verschwinden."""
+    client, seed = cfg
+    seed("05-canvas/material-types", {
+        "agent_werkzeug": False, "global_rules": "1. Regel aus dem Studio.",
+        "material_types": [{"id": "ab", "label": "Arbeitsblatt", "category": "didaktisch"}]})
+    neu = {"material_types": [{"id": "an", "label": "Analyse", "category": "analytisch"}]}
+    assert client.put("/api/config/canvas/material-types",
+                      headers=_AUTH, json=neu).status_code == 200
+    roh = config_loader.area("05-canvas/material-types")
+    assert roh["agent_werkzeug"] is False
+    assert roh["global_rules"] == "1. Regel aus dem Studio."
+    assert [m["id"] for m in roh["material_types"]] == ["an"]
+
+
 # ── intents / states / entities (single-area list editors) ─────────
 def test_intents_put_and_get_roundtrip(cfg) -> None:
     client, _ = cfg
