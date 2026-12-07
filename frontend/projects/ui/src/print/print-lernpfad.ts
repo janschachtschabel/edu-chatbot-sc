@@ -9,8 +9,14 @@ import { ChatMessage } from '../grouping/message-types';
 import { BOERDI_LOGO_DATA_URL } from '../branding/boerdi-logo';
 import type { TranslateFn } from '../i18n/i18n';
 import { verdrahteDruckknopf } from './print-fenster';
-import { PRINTABLE_CANVAS_RE, esc, printDate, printMdToHtml, safePrintHref } from './print-utils';
+import { PRINTABLE_CANVAS_RE, PRINT_MD_CSS, esc, printDate, printMdToHtml, safePrintHref } from './print-utils';
 
+/* Zur Druckvorlage unten (Kommentare stehen hier, nicht im Vorlagen-String — dort kämen
+ * sie ins Widget-Bundle):
+ * - Browser-Preview: zentriertes "Papier" auf grauem Hintergrund. Im Druck übernehmen die @page-margins, body wird entkleidet.
+ * - Mindest-Padding, falls der User "Ränder: Minimum/Keine" wählt und damit die @page-margins (18/16mm) überschreibt. Sonst randlos.
+ * - Kein auto-print mehr: der User sieht erst die Preview im neuen Tab und klickt dann selbst "Drucken / Als PDF speichern". Vorher auto-print direkt nach load, was den User vor dem Druck-Dialog stranden ließ wenn er ihn versehentlich abbrach.
+ */
 /**
  * Open a clean, printable Lernpfad view in a new window and trigger the
  * browser print dialog. Users can then "Save as PDF" from the dialog —
@@ -68,8 +74,7 @@ export function printLearningPath(msg: ChatMessage, t: TranslateFn): void {
 <meta charset="utf-8">
 <title>${esc(t('print.docTitle', { title: lpTitel }))}</title>
 <style>
-  /* Browser-Preview: zentriertes "Papier" auf grauem Hintergrund. Im
-     Druck übernehmen die @page-margins, body wird entkleidet. */
+  ${PRINT_MD_CSS}
   @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
   html { background: #f1f5f9; }
   body {
@@ -109,8 +114,6 @@ export function printLearningPath(msg: ChatMessage, t: TranslateFn): void {
   @media print {
     html { background: #fff; }
     .print-bar { display: none; }
-    /* Mindest-Padding, falls der User "Ränder: Minimum/Keine" wählt und
-       damit die @page-margins (18/16mm) überschreibt. Sonst randlos. */
     body {
       padding: 12mm 14mm;
       margin: 0;
@@ -132,10 +135,6 @@ export function printLearningPath(msg: ChatMessage, t: TranslateFn): void {
 </main>
 ${cards.length ? `<section class="cards"><h2>${esc(t('print.usedContents', { count: cards.length }))}</h2>${cardsHtml}</section>` : ''}
 <footer>${esc(t('print.footer', { date: today }))}</footer>
-<!-- Kein auto-print mehr: der User sieht erst die Preview im neuen
-     Tab und klickt dann selbst "Drucken / Als PDF speichern". Vorher
-     auto-print direkt nach load, was den User vor dem Druck-Dialog
-     stranden ließ wenn er ihn versehentlich abbrach. -->
 </body>
 </html>`;
 
