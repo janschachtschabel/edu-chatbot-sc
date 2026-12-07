@@ -27,9 +27,10 @@ Stand: Paket 18, 2026-10-28 (zuerst Paket 17, 2026-10-20); §5, §11 und §13 na
 - **GitLab** (`projects/wlo/wlo-chatbot-platform-v2`): Release-Spiegel, später Entwicklungsort. Die
   `.gitlab-ci.yml` in der Wurzel führt dieselben Prüfungen wie GitHub aus (Backend mit Postgres-Dienst,
   Lizenzen + pip-audit, Frontend inkl. E2E, Beispiel-Plugin, Chart) und baut das Image mit Smoke-Test;
-  gepusht wird nur auf `main` (`:main`) und bei Release-Tags (`:<version>`). Ein Test
+  gepusht wird nur auf `main` (`:main`) und bei Release-Tags (`:<version>`). Das Image entsteht erst,
+  wenn alle Test-Jobs grün sind. Ein Test
   (`test_gitlab_ci_fuehrt_dieselben_frontend_schritte_wie_github`) hält die Frontend-Schritte gleich.
-  Noch offen: Image erst nach grünen Tests (sobald sie auf GitLab verlässlich laufen), delete-pod und
+  Noch offen: delete-pod und
   Chart-Upload (Block in `deploy/gitlab-ci.yml`, nach Klärung von Agent, Namespace, Chart-Ablage, §1a).
 
 ## 1a Helm-Chart (`deploy/helm/boerdi-chat`)

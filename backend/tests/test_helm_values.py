@@ -593,6 +593,9 @@ def test_gitlab_ci_baut_das_image_aus_dem_chart() -> None:
     # Reservierte Wörter der obersten Ebene sind keine Jobs (Pipeline #205175: „image“ als Job-Name)
     reserviert = {"image", "services", "cache", "before_script", "after_script"}
     assert not reserviert & set(ci), reserviert & set(ci)
+    # Das Image entsteht nur nach grünen Tests (seit 2026-12-07; vorher needs: [chart])
+    tests = jobs - {"image-bauen"}
+    assert set(ci["image-bauen"]["needs"]) == tests
 
 
 def test_gitlab_ci_fuehrt_dieselben_frontend_schritte_wie_github() -> None:
