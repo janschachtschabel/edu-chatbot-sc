@@ -71,6 +71,17 @@ export const MATERIAL_FORMATE: CataloguePart = {
     'materialFormate.gespeichert': 'Gespeichert.',
     'materialFormate.geloescht': 'Gelöscht.',
     'materialFormate.ungespeichert': 'Ungespeicherte Änderungen',
+    'materialFormate.gemeinsam': 'Gemeinsam für alle Materialtypen',
+    'materialFormate.gemeinsam.speichern': 'Einstellungen speichern',
+    'materialFormate.gemeinsam.verwerfen': 'Einstellungen verwerfen',
+    'materialFormate.agentWerkzeug': 'Im Agentenmodus als Werkzeug anbieten',
+    'materialFormate.agentWerkzeug.hinweis':
+      'Der Agent holt vor dem Schreiben neuen Materials die passende Vorlage (Werkzeug '
+      + '„material_vorlage“). Aus: er schreibt Material ohne Vorlage.',
+    'materialFormate.globalRules': 'Gemeinsame Regeln',
+    'materialFormate.globalRules.hinweis':
+      'Gelten für jeden didaktischen Typ — im Mustermodus vor den Vorgaben des Typs, im '
+      + 'Agentenmodus mit jeder Vorlage. Leer: keine gemeinsamen Regeln.',
   },
   en: {
     'curated.materialFormate.typen.label': 'Material types',
@@ -137,5 +148,16 @@ export const MATERIAL_FORMATE: CataloguePart = {
     'materialFormate.gespeichert': 'Saved.',
     'materialFormate.geloescht': 'Deleted.',
     'materialFormate.ungespeichert': 'Unsaved changes',
+    'materialFormate.gemeinsam': 'Shared by all material types',
+    'materialFormate.gemeinsam.speichern': 'Save settings',
+    'materialFormate.gemeinsam.verwerfen': 'Discard settings',
+    'materialFormate.agentWerkzeug': 'Offer as a tool in agent mode',
+    'materialFormate.agentWerkzeug.hinweis':
+      'Before writing new material, the agent fetches the matching template (tool '
+      + '“material_vorlage”). Off: it writes material without a template.',
+    'materialFormate.globalRules': 'Shared rules',
+    'materialFormate.globalRules.hinweis':
+      'Apply to every didactic type — in pattern mode before the type’s outline, in agent '
+      + 'mode with every template. Empty: no shared rules.',
   },
 };

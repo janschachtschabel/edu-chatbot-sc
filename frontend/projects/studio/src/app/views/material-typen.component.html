@@ -13,6 +13,41 @@
     } @else if (laedt() && !doc()) {
       <p class="cs-state" aria-busy="true">{{ t('materialFormate.laedt') }}</p>
     } @else if (doc()) {
+      <fieldset class="mf-gemeinsam">
+        <legend>{{ t('materialFormate.gemeinsam') }}</legend>
+        <label class="mf-schalter">
+          <input type="checkbox" [checked]="werkzeugWert()" [disabled]="busy()"
+            aria-describedby="mf-schalter-hinweis"
+            (change)="setzeWerkzeug($any($event.target).checked)" />
+          {{ t('materialFormate.agentWerkzeug') }}
+        </label>
+        <p id="mf-schalter-hinweis" class="mf-hinweis">{{ t('materialFormate.agentWerkzeug.hinweis') }}</p>
+        <label class="mf-feld-label" for="mf-regeln">{{ t('materialFormate.globalRules') }}</label>
+        <p id="mf-regeln-hinweis" class="mf-hinweis">{{ t('materialFormate.globalRules.hinweis') }}</p>
+        <textarea id="mf-regeln" class="mf-regeln" rows="10" aria-describedby="mf-regeln-hinweis"
+          [value]="regelnWert()" [disabled]="busy()"
+          (input)="setzeRegeln($any($event.target).value)"></textarea>
+        <div class="cs-actions mf-aktionen">
+          @if (gemeinsamDirty()) { <span class="mf-dirty">{{ t('materialFormate.ungespeichert') }}</span> }
+          <button type="button" class="cs-btn cs-btn--primary mf-gemeinsam-speichern"
+            [disabled]="busy() || !gemeinsamDirty()" (click)="speichernGemeinsam()">
+            {{ schreibt() === 'gemeinsam' ? t('materialFormate.speichert') : t('materialFormate.gemeinsam.speichern') }}
+          </button>
+          <button type="button" class="cs-btn" [disabled]="busy() || !gemeinsamDirty()"
+            (click)="verwerfenGemeinsam()">{{ t('materialFormate.gemeinsam.verwerfen') }}</button>
+        </div>
+        @if (unterbrochen() === 'gemeinsam') {
+          @if (konflikt(); as stand) {
+            <studio-save-conflict [conflict]="stand" [busy]="busy()"
+              (reload)="neuLaden()" (force)="erzwingen()" />
+          }
+        }
+        @if (gemeinsamFehler(); as grund) {
+          <p class="cs-state cs-state--error mf-gemeinsam-fehler" role="alert" tabindex="-1">{{ grund }}</p>
+        }
+        <p class="mf-meldung mf-gemeinsam-meldung" role="status" tabindex="-1">{{ gemeinsamMeldung() }}</p>
+      </fieldset>
+
       <div class="mf">
         <div class="mf-liste">
           <fieldset class="mf-filter">
@@ -67,7 +102,7 @@
               @if (dirty()) { <span class="mf-dirty">{{ t('materialFormate.ungespeichert') }}</span> }
               <button type="button" class="cs-btn cs-btn--primary" [disabled]="busy() || !dirty()"
                 (click)="speichern()">
-                {{ busy() ? t('materialFormate.speichert')
+                {{ schreibt() === 'speichern' ? t('materialFormate.speichert')
                   : neu() ? t('materialFormate.anlegen') : t('materialFormate.speichern') }}
               </button>
               <button type="button" class="cs-btn" [disabled]="busy() || !dirty()" (click)="verwerfen()">
@@ -91,9 +126,11 @@
           } @else {
             <p class="mf-leer">{{ t('materialFormate.waehlen') }}</p>
           }
-          @if (konflikt(); as stand) {
-            <studio-save-conflict [conflict]="stand" [busy]="busy()"
-              (reload)="neuLaden()" (force)="erzwingen()" />
+          @if (unterbrochen() !== 'gemeinsam') {
+            @if (konflikt(); as stand) {
+              <studio-save-conflict [conflict]="stand" [busy]="busy()"
+                (reload)="neuLaden()" (force)="erzwingen()" />
+            }
           }
           @if (fehler(); as grund) {
             <p class="cs-state cs-state--error mf-speicherfehler" role="alert" tabindex="-1">{{ grund }}</p>

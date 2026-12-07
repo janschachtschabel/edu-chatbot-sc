@@ -1645,6 +1645,17 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
     },
     "additionalProperties": true,
     "properties": {
+      "agent_werkzeug": {
+        "default": true,
+        "title": "Agent Werkzeug",
+        "type": "boolean"
+      },
+      "global_rules": {
+        "default": "",
+        "title": "Global Rules",
+        "type": "string",
+        "x-widget": "textarea"
+      },
       "material_types": {
         "default": [],
         "items": {

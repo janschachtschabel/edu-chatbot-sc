@@ -131,6 +131,47 @@
   }
 }
 
+.mf-gemeinsam {
+  display: grid;
+  gap: var(--st-2);
+  margin: 0 0 var(--st-4);
+  padding: var(--st-3);
+  border: 1px solid var(--st-text-muted);
+  border-radius: var(--st-radius);
+
+  legend {
+    padding: 0 var(--st-1);
+    font-weight: 600;
+  }
+}
+
+.mf-schalter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--st-2);
+  font-weight: 600;
+}
+
+.mf-feld-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.mf-regeln {
+  inline-size: 100%;
+  box-sizing: border-box;
+  padding: var(--st-2);
+  border: 1px solid var(--st-text-muted);
+  border-radius: var(--st-radius);
+  background: var(--st-panel);
+  color: var(--st-text);
+  font: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  resize: vertical;
+}
+
+.mf-hinweis,
 .mf-gesperrt,
 .mf-leer,
 .mf-meldung {

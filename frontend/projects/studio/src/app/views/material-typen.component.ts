@@ -9,6 +9,11 @@
  * Version (Plan §5.4).
  *
  * Ein ungespeicherter Entwurf sperrt die Liste: ein Wechsel verlöre ihn sonst ohne Rückfrage.
+ *
+ * Materialvorlagen 2026-12-07: darüber der Abschnitt „Gemeinsam“ — ob der Agent-Modus die Vorlagen
+ * als Werkzeug bekommt (``agent_werkzeug``) und die gemeinsamen Regeln aller didaktischen Typen
+ * (``global_rules``). Beide liegen im selben Bereich wie die Liste; ein eigenes Formular auf ihn gäbe
+ * auf derselben Seite 409. Der Abschnitt hat seinen eigenen Entwurf und speichert getrennt.
  */
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked,
@@ -33,6 +38,7 @@ const NEU = '__neu__';
 const LEER: MaterialTyp = { id: '', label: '', label_en: '', emoji: '', category: '', structure: '' };
 
 type Filter = 'alle' | 'didaktisch' | 'analytisch';
+type Aktion = 'speichern' | 'loeschen' | 'gemeinsam';
 
 @Component({
   selector: 'studio-material-typen',
@@ -67,7 +73,9 @@ export class MaterialTypenComponent {
   readonly fehler = signal('');
   readonly konflikt = signal<SaveConflict | null>(null);
   /** Was der Konflikt unterbrach — „Trotzdem speichern“ wiederholt genau das. */
-  private unterbrochen: 'speichern' | 'loeschen' | null = null;
+  readonly unterbrochen = signal<Aktion | null>(null);
+  /** Was gerade schreibt — der Knopf des anderen Abschnitts sagt dann nicht „Speichert …“. */
+  readonly schreibt = signal<Aktion | null>(null);
   readonly meldung = signal('');
   readonly loeschFrage = signal(false);
   /** Review PR #18 (WCAG 2.4.3): die Knöpfe der Rückfrage verschwinden mit ihr. */
@@ -82,6 +90,19 @@ export class MaterialTypenComponent {
     this.loeschFrage.set(false);
     this.focus('.mf-loeschen');
   }
+
+  /** „Gemeinsam“: der gespeicherte Stand (ein fehlender Schalter heißt „an“, wie im Backend) … */
+  readonly werkzeugAn = computed(() => this.doc()?.data['agent_werkzeug'] !== false);
+  readonly regeln = computed(() => String(this.doc()?.data['global_rules'] ?? ''));
+  /** … und der Entwurf darüber — ``null`` heißt: unverändert. */
+  readonly werkzeugEntwurf = signal<boolean | null>(null);
+  readonly regelnEntwurf = signal<string | null>(null);
+  readonly werkzeugWert = computed(() => this.werkzeugEntwurf() ?? this.werkzeugAn());
+  readonly regelnWert = computed(() => this.regelnEntwurf() ?? this.regeln());
+  readonly gemeinsamDirty = computed(
+    () => this.werkzeugWert() !== this.werkzeugAn() || this.regelnWert() !== this.regeln());
+  readonly gemeinsamFehler = signal('');
+  readonly gemeinsamMeldung = signal('');
 
   readonly typen = computed<readonly MaterialTyp[]>(
     () => (this.doc()?.data['material_types'] as MaterialTyp[] | undefined) ?? []);
@@ -190,7 +211,11 @@ export class MaterialTypenComponent {
     this.entwurf.set(original ? { ...original } : null);
     this.versucht.set(false);
     this.fehler.set('');
-    this.konflikt.set(null);
+    // Ein Konflikt von „Gemeinsam“ gehört nicht zum Typ — ein Klick in der Liste räumt ihn nicht ab.
+    if (this.unterbrochen() !== 'gemeinsam') {
+      this.konflikt.set(null);
+      this.unterbrochen.set(null);
+    }
     this.loeschFrage.set(false);
   }
 
@@ -205,7 +230,7 @@ export class MaterialTypenComponent {
     }
     const liste = this.neu() ? [...this.typen(), entwurf]
       : this.typen().map((t) => (t.id === this.gewaehlt() ? entwurf : t));
-    if (await this.schreibe(liste, 'speichern')) {
+    if (await this.schreibe({ material_types: liste }, 'speichern')) {
       this.zuruecksetzen(entwurf.id);
       this.meldung.set(this.t('materialFormate.gespeichert'));
       this.fokusNachSpeichern('.mf-meldung');
@@ -214,39 +239,94 @@ export class MaterialTypenComponent {
 
   async loeschen(): Promise<void> {
     const id = this.gewaehlt();
-    if (await this.schreibe(this.typen().filter((t) => t.id !== id), 'loeschen')) {
+    if (await this.schreibe({ material_types: this.typen().filter((t) => t.id !== id) }, 'loeschen')) {
       this.zuruecksetzen('');
       this.meldung.set(this.t('materialFormate.geloescht'));
       this.focus('.mf-neu');
     }
   }
 
-  /** Nach einem Konflikt: dieselbe Aktion gegen die gemeldete Version. */
-  async erzwingen(): Promise<void> {
-    const konflikt = this.konflikt();
-    const aktion = this.unterbrochen;
-    if (!konflikt || !aktion) return;
-    this.doc.update((doc) => (doc ? { ...doc, version: konflikt.version } : doc));
-    await (aktion === 'speichern' ? this.speichern() : this.loeschen());
+  setzeWerkzeug(an: boolean): void {
+    this.werkzeugEntwurf.set(an);
+    this.gemeinsamMeldung.set('');
   }
 
-  private async schreibe(
-    liste: readonly MaterialTyp[], aktion: 'speichern' | 'loeschen',
-  ): Promise<boolean> {
+  setzeRegeln(text: string): void {
+    this.regelnEntwurf.set(text);
+    this.gemeinsamMeldung.set('');
+  }
+
+  verwerfenGemeinsam(): void {
+    this.werkzeugEntwurf.set(null);
+    this.regelnEntwurf.set(null);
+    this.gemeinsamFehler.set('');
+    if (this.unterbrochen() === 'gemeinsam') this.konflikt.set(null);
+  }
+
+  /** ``erzwungen``: nach „Trotzdem speichern“ auch dann, wenn der frische Stand zufällig gleich ist. */
+  async speichernGemeinsam(erzwungen = false): Promise<void> {
+    if ((!erzwungen && !this.gemeinsamDirty()) || this.busy()) return;
+    const daten = { agent_werkzeug: this.werkzeugWert(), global_rules: this.regelnWert() };
+    if (await this.schreibe(daten, 'gemeinsam')) {
+      this.werkzeugEntwurf.set(null);
+      this.regelnEntwurf.set(null);
+      this.gemeinsamMeldung.set(this.t('materialFormate.gespeichert'));
+      this.fokusNachSpeichern('.mf-gemeinsam-meldung');
+    }
+  }
+
+  /** Nach einem Konflikt: dieselbe Aktion gegen den frischen Stand. Der Bereich trägt zwei
+   *  Abschnitte — „Trotzdem“ überschreibt nur den eigenen, den anderen nimmt es frisch mit
+   *  (Review m2); sonst drehte ein erzwungener Typ den Schalter einer anderen Person zurück. */
+  async erzwingen(): Promise<void> {
+    const aktion = this.unterbrochen();
+    const doc = this.doc();
+    if (!this.konflikt() || !aktion || !doc) return;
+    this.busy.set(true);
+    let frisch: AreaDocument;
+    try {
+      frisch = await this.config.data(TYPEN);
+    } catch (err) {
+      (aktion === 'gemeinsam' ? this.gemeinsamFehler : this.fehler).set(describeApiError(err, this.t));
+      return;
+    } finally {
+      this.busy.set(false);
+    }
+    if (aktion === 'gemeinsam') {
+      // Die Liste der anderen Person bleibt; der eigene Entwurf liegt in den Entwurfs-Signalen.
+      this.doc.set(frisch);
+      await this.speichernGemeinsam(true);
+    } else {
+      // Die eigene Liste überschreibt (wie bisher), Schalter und Regeln kommen frisch.
+      this.doc.set({ ...frisch, data: { ...frisch.data, material_types: doc.data['material_types'] } });
+      await (aktion === 'speichern' ? this.speichern() : this.loeschen());
+    }
+  }
+
+  /** Schreibt den Bereich mit ``teil`` über dem geladenen Stand: die Liste und „Gemeinsam“
+   *  lassen einander dabei stehen. */
+  private async schreibe(teil: Record<string, unknown>, aktion: Aktion): Promise<boolean> {
     const doc = this.doc();
     if (!doc) return false;
+    const gemeinsam = aktion === 'gemeinsam';
     this.busy.set(true);
-    this.fehler.set('');
+    this.schreibt.set(aktion);
+    (gemeinsam ? this.gemeinsamFehler : this.fehler).set('');
+    // Eine Meldung gilt dem letzten Speichern — die des anderen Abschnitts wäre jetzt veraltet.
+    (gemeinsam ? this.meldung : this.gemeinsamMeldung).set('');
     try {
-      this.doc.set(await this.config.saveData(TYPEN, { ...doc.data, material_types: liste },
+      this.doc.set(await this.config.saveData(TYPEN, { ...doc.data, ...teil },
         saveCondition(doc.version)));
       this.konflikt.set(null);
-      this.unterbrochen = null;
+      this.unterbrochen.set(null);
       return true;
     } catch (err) {
       if (err instanceof StudioApiError && err.status === 409) {
         this.konflikt.set(err.conflict ?? { version: null, updatedBy: null, updatedAt: null });
-        this.unterbrochen = aktion;
+        this.unterbrochen.set(aktion);
+      } else if (gemeinsam) {
+        this.gemeinsamFehler.set(describeApiError(err, this.t));
+        this.fokusNachSpeichern('.mf-gemeinsam-fehler');
       } else {
         this.fehler.set(describeApiError(err, this.t));
         this.fokusNachSpeichern('.mf-speicherfehler');
@@ -254,12 +334,34 @@ export class MaterialTypenComponent {
       return false;
     } finally {
       this.busy.set(false);
+      this.schreibt.set(null);
       this.loeschFrage.set(false);
     }
   }
 
   neuLaden(): void {
+    if (this.unterbrochen() === 'gemeinsam') {
+      void this.gemeinsamNeuLaden();
+      return;
+    }
     this.entwurf.set(null);
     void this.laden();
+  }
+
+  /** „Neu laden“ im Konflikt von „Gemeinsam“ verwirft nur dessen Entwurf — ein halb bearbeiteter
+   *  Typ bleibt stehen (Review m3). */
+  private async gemeinsamNeuLaden(): Promise<void> {
+    this.busy.set(true);
+    try {
+      this.doc.set(await this.config.data(TYPEN));
+      this.werkzeugEntwurf.set(null);
+      this.regelnEntwurf.set(null);
+      this.konflikt.set(null);
+      this.unterbrochen.set(null);
+    } catch (err) {
+      this.gemeinsamFehler.set(describeApiError(err, this.t));
+    } finally {
+      this.busy.set(false);
+    }
   }
 }
