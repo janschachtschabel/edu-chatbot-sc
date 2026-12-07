@@ -195,3 +195,83 @@ describe('printMdToHtml — Formeln (Querschnitts-Review Gruppe E, Befund 5)', (
     expect(html).toContain('href="https://x.de"');
   });
 });
+
+describe('printMdToHtml — Tabellen, Trennlinien, Code (Druck-Fix 2026-12-07)', () => {
+  it('GFM-Tabelle: Kopf, Zeilen, Ausrichtung, Fett/Links in Zellen, leere Zellen', () => {
+    const html = printMdToHtml([
+      '| Zeit | Phase | Medien |',
+      '|:-----|:-----:|------:|',
+      '| 5 Min. | **Einstieg** | [Tafel](https://x.de) |',
+      '| 10 Min. | Erarbeitung |  |',
+    ].join('\n'));
+    expect(html).toContain('<table>');
+    expect(html).toContain('<thead><tr><th>Zeit</th><th class="ac">Phase</th><th class="ar">Medien</th></tr></thead>');
+    expect(html).toContain('<td>5 Min.</td><td class="ac"><strong>Einstieg</strong></td>');
+    expect(html).toContain('<a href="https://x.de" target="_blank" rel="noopener">Tafel</a>');
+    expect(html).toContain('<td>10 Min.</td><td class="ac">Erarbeitung</td><td class="ar"></td>');
+    expect(html).not.toContain('|');
+  });
+
+  it('Tabelle: maskierte Pipe bleibt in der Zelle, fehlende Zellen werden aufgefüllt, HTML escaped', () => {
+    const html = printMdToHtml('a | b\n--- | ---\nx \\| y | <i>\nnur');
+    expect(html).toContain('<td>x | y</td><td>&lt;i&gt;</td>');
+    expect(html).toContain('<p>nur</p>');
+  });
+
+  it('Formel in einer Zelle wird gezeichnet', () => {
+    const html = printMdToHtml('| A | B |\n|---|---|\n| \\(\\frac{1}{2}\\) | x |');
+    expect(html).toContain('<mfrac>');
+  });
+
+  it('ohne Trennzeile keine Tabelle', () => {
+    expect(printMdToHtml('a | b')).toBe('<p>a | b</p>');
+    // Eine Trennlinie unter einer Zeile mit | ist keine Tabellen-Trennzeile.
+    expect(printMdToHtml('Preis 5 | 6\n---')).toBe('<p>Preis 5 | 6</p>\n<hr>');
+  });
+
+  it('--- / *** / ___ → <hr>', () => {
+    expect(printMdToHtml('oben\n---\nunten')).toBe('<p>oben</p>\n<hr>\n<p>unten</p>');
+    expect(printMdToHtml('***')).toBe('<hr>');
+    expect(printMdToHtml('___')).toBe('<hr>');
+  });
+
+  it('Code-Block → <pre>, Inhalt escaped und ohne Markdown-Auswertung; Inline-Code → <code>', () => {
+    const html = printMdToHtml('```js\nconst a = 2 * 3 * 4;\n# kein Titel\n<b>\n```\nmit `x*y*z` drin');
+    expect(html).toContain('<pre><code>const a = 2 * 3 * 4;\n# kein Titel\n&lt;b&gt;</code></pre>');
+    expect(html).toContain('<p>mit <code>x*y*z</code> drin</p>');
+  });
+});
+
+describe('Druckfenster: Titel nicht doppelt (Druck-Fix 2026-12-07)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const fenster = () => {
+    const geschrieben: string[] = [];
+    const w = {
+      document: { open: vi.fn(), write: (s: string) => geschrieben.push(s), close: vi.fn(),
+        readyState: 'complete', addEventListener: vi.fn(), querySelector: () => null },
+      addEventListener: vi.fn(), print: vi.fn(), focus: vi.fn(), setTimeout: vi.fn(),
+    };
+    vi.spyOn(window, 'open').mockReturnValue(w as unknown as Window);
+    return geschrieben;
+  };
+
+  it('Inhaltsrahmen: eine erste H1 gleich dem Titel fällt weg, andere bleiben', async () => {
+    const { printMarkdownDocument } = await import('./print-utils');
+    const t = createTranslator(DE, DE);
+    let html = fenster();
+    printMarkdownDocument('Arbeitsblatt Brüche', '# Arbeitsblatt  brüche\n\nText', t);
+    expect(html.join('').match(/Arbeitsblatt/gi)?.length).toBe(2); // <title> + <h1>
+    vi.restoreAllMocks();
+    html = fenster();
+    printMarkdownDocument('Arbeitsblatt', '# Etwas anderes\n\nText', t);
+    expect(html.join('')).toContain('<h2>Etwas anderes</h2>');
+  });
+
+  it('Druckfenster tragen Tabellen-CSS', async () => {
+    const { printMarkdownDocument } = await import('./print-utils');
+    const html = fenster();
+    printMarkdownDocument('T', '| a |\n|---|\n| b |', createTranslator(DE, DE));
+    expect(html.join('')).toMatch(/thead\{display:table-header-group\}/);
+  });
+});

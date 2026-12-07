@@ -1,0 +1,48 @@
+// Gemeinsame Regeln für Markdown-Tabellen und Formeln — in der Chat-Blase (`_markdown-content`)
+// und im Inhaltsrahmen (`ui-module/.../ui-inhaltsrahmen`). Der Inhaltsrahmen liegt AUSSERHALB von
+// `.msg-content`, erbte aber das `word-break: break-word` der `.msg-bubble`; ohne eigene Regeln
+// rechnete der Browser dort die erste Spalte auf ein Zeichen Mindestbreite herunter
+// („4 / Min / .“, Nutzermeldung 2026-12-07). Aufruf innerhalb eines `::ng-deep`-Kontexts.
+
+// Tabellen: `table-layout: auto` verteilt die Breite nach dem Inhalt. Die Mindestbreite einer
+// Spalte ist ihr längstes Wort, solange `word-break` NICHT `break-word` ist — deshalb `normal` an
+// den Zellen. Passt die Tabelle dann nicht, rollt sie waagerecht statt sich zu stauchen.
+@mixin tabelle($kopf-linie, $zeilen-linie) {
+  table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 0.6em 0;
+  }
+  th,
+  td {
+    word-break: normal;
+    // `break-word` und NICHT `anywhere`: `anywhere` fliesst in die Mindestbreiten-Berechnung ein
+    // und baut den Fehler wieder ein (am Browser gemessen 2026-08-13: ungestylt 29px · `anywhere`
+    // 46px · `break-word` 78px für „Bereich“).
+    overflow-wrap: break-word;
+    padding: 0.35em 0.6em;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    font-weight: 600;
+    border-bottom: 1px solid $kopf-linie;
+  }
+  td {
+    border-bottom: 1px solid $zeilen-linie;
+  }
+  // Ausrichtung aus der GFM-Trennzeile (`:---:`) setzt marked als `align`-Attribut.
+  [align="center"] { text-align: center; }
+  [align="right"] { text-align: right; }
+}
+
+// Brüche im Fließtext: `<math>` ist ein unteilbarer Inline-Kasten und so hoch wie der Bruch; die
+// Zeilen wachsen genau bis an ihn heran, Brüche zweier Zeilen stoßen aneinander
+// (Nutzermeldung 2026-12-07). Rand in Blockrichtung schafft Luft — nur an Formeln mit Bruch.
+@mixin formel-abstand {
+  math:has(mfrac) {
+    margin-block: 0.4em;
+  }
+}

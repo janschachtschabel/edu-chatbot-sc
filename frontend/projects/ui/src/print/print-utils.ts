@@ -93,44 +93,100 @@ export function printMdToHtml(
   // im DOM einsetzen (nie per String-Ersatz); das Druckfenster zeichnet MathML
   const nonce = formelNonce();
   const { text: ohneFormeln, formeln } = formelnHerausnehmen(text, nonce);
-  let html = stripLatex(ohneFormeln, { dollar: false })
+  // Erst escapen, dann zeilenweise Blöcke erkennen; Fett/Links erst im Block (`_inline`), damit
+  // Code-Blöcke unberührt bleiben. Blockquote-Marker stehen hier noch als `&gt;`.
+  const lines = stripLatex(ohneFormeln, { dollar: false })
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em>$1</em>');
-  if (blockquotes) {
-    // Restore blockquote markers (we just HTML-escaped them to &gt;)
-    html = html.replace(/^&gt;\s?/gm, '> ');
-  }
-  html = html.replace(/\[(.+?)\]\((https?:[^)]+)\)/g,
-    // A4 (2026-06-10): URL-Sonderzeichen encoden — ein '"' in der
-    // Markdown-URL brach sonst aus dem href-Attribut aus (XSS im
-    // Druckfenster, das die Host-Origin erbt).
-    (_m: string, label: string, url: string) =>
-      `<a href="${url.replace(/["'\s]/g, (c: string) => encodeURIComponent(c))}" target="_blank" rel="noopener">${label}</a>`);
-  const lines = html.split('\n');
+    .split('\n');
   const out: string[] = [];
-  for (const raw of lines) {
-    const line = raw.trim();
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    const zaun = line.match(/^(`{3,}|~{3,})/);
+    if (zaun) {
+      const code: string[] = [];
+      while (++i < lines.length && !lines[i].trim().startsWith(zaun[1])) code.push(lines[i]);
+      out.push(`<pre><code>${code.join('\n')}</code></pre>`);
+      continue;
+    }
+    const trenn = (lines[i + 1] ?? '').trim();
+    // `|` auch in der Trennzeile: sonst würde eine Trennlinie `---` unter einer Zeile mit `|` zur Tabelle.
+    if (line.includes('|') && trenn.includes('|') && _TRENNZEILE.test(trenn)) {
+      const ausrichtung = _zellen(lines[i + 1]).map(z =>
+        z.startsWith(':') && z.endsWith(':') ? ' class="ac"' : z.endsWith(':') ? ' class="ar"' : '');
+      const zeile = (roh: string, tag: string) => '<tr>' + ausrichtung.map((a, k) =>
+        `<${tag}${a}>${_inline(_zellen(roh)[k] ?? '')}</${tag}>`).join('') + '</tr>';
+      const rumpf: string[] = [];
+      for (i += 2; i < lines.length && lines[i].trim().includes('|'); i++) rumpf.push(zeile(lines[i], 'td'));
+      i--;
+      out.push(`<table><thead>${zeile(line, 'th')}</thead><tbody>${rumpf.join('')}</tbody></table>`);
+      continue;
+    }
+    if (/^(?:-\s*){3,}$|^(?:\*\s*){3,}$|^(?:_\s*){3,}$/.test(line)) { out.push('<hr>'); continue; }
     const h = line.match(/^(#{1,6})\s+(.*)$/);
     if (h) {
       const lvl = Math.min(h[1].length + 1, 6);
-      out.push(`<h${lvl}>${h[2]}</h${lvl}>`);
+      out.push(`<h${lvl}>${_inline(h[2])}</h${lvl}>`);
       continue;
     }
     if (blockquotes) {
-      const bq = line.match(/^>\s?(.*)$/);
-      if (bq) { out.push(`<blockquote>${bq[1]}</blockquote>`); continue; }
+      const bq = line.match(/^&gt;\s?(.*)$/);
+      if (bq) { out.push(`<blockquote>${_inline(bq[1])}</blockquote>`); continue; }
     }
     const ol = line.match(/^(\d+)\.\s+(.*)$/);
-    if (ol) { out.push(`<div class="ol"><span class="n">${ol[1]}.</span> ${ol[2]}</div>`); continue; }
+    if (ol) { out.push(`<div class="ol"><span class="n">${ol[1]}.</span> ${_inline(ol[2])}</div>`); continue; }
     const li = line.match(/^(?:[-•]|\*(?!\*))\s+(.*)/);
-    if (li) { out.push(`<div class="li"><span class="b">•</span> ${li[1]}</div>`); continue; }
-    if (line) out.push(`<p>${line}</p>`);
+    if (li) { out.push(`<div class="li"><span class="b">•</span> ${_inline(li[1])}</div>`); continue; }
+    if (line) out.push(`<p>${_inline(line)}</p>`);
   }
   return formelnEinsetzen(out.join('\n'), formeln, nonce);
 }
+
+/** GFM-Trennzeile unter dem Tabellenkopf: `|:---|---:|` (mindestens ein Strich je Zelle). */
+const _TRENNZEILE = /^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?$/;
+
+/** Zellen einer Tabellenzeile; `\|` ist eine Pipe im Text, kein Trenner. */
+function _zellen(zeile: string): string[] {
+  return zeile.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '')
+    .split(/(?<!\\)\|/).map(z => z.trim().replace(/\\\|/g, '|'));
+}
+
+/** Inline-Auszeichnung eines (schon escapten) Textstücks: Code, Fett, Kursiv, Links. */
+function _inline(s: string): string {
+  const codes: string[] = [];
+  return s
+    .replace(/`([^`]+)`/g, (_m, c: string) => `${codes.push(c) - 1}`)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\[(.+?)\]\((https?:[^)]+)\)/g,
+      // A4 (2026-06-10): URL-Sonderzeichen encoden — ein '"' in der
+      // Markdown-URL brach sonst aus dem href-Attribut aus (XSS im
+      // Druckfenster, das die Host-Origin erbt).
+      (_m: string, label: string, url: string) =>
+        `<a href="${url.replace(/["'\s]/g, (c: string) => encodeURIComponent(c))}" target="_blank" rel="noopener">${label}</a>`)
+    .replace(/(\d+)/g, (_m, n: string) => `<code>${codes[Number(n)]}</code>`);
+}
+
+/** Steht als erste Zeile eine H1 mit dem Titel des Fensters, fiele der Titel doppelt —
+ *  dann fällt die Zeile weg (Vergleich ohne Groß-/Kleinschreibung und Mehrfach-Leerraum). */
+export function ohneTitelZeile(markdown: string, titel: string): string {
+  const norm = (s: string) => s.replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const m = markdown.match(/^\s*#\s+(.+?)\s*#*\s*(?:\n|$)/);
+  return m && norm(titel) && norm(m[1]) === norm(titel) ? markdown.slice(m[0].length) : markdown;
+}
+
+/** Gemeinsames CSS der Druckfenster für Tabellen, Trennlinien, Code und Formeln.
+ *  Brüche: `<math>` mit `mfrac` ist ein unteilbarer Inline-Kasten; ohne Rand in Blockrichtung
+ *  stoßen die Brüche zweier Zeilen aneinander (Nutzermeldung 2026-12-07). */
+export const PRINT_MD_CSS = 'table{border-collapse:collapse;width:100%;margin:.6em 0;font-size:.95em}'
+  + 'th,td{border:1px solid #c5cbd6;padding:4px 8px;text-align:left;vertical-align:top}'
+  + 'th{background:#eef2f8;font-weight:600}th.ac,td.ac{text-align:center}th.ar,td.ar{text-align:right}'
+  + 'thead{display:table-header-group}tr{break-inside:avoid}'
+  + 'hr{border:0;border-top:1px solid #d0d5dd;margin:1em 0}'
+  + 'pre{background:#f6f8fb;border:1px solid #e5e7eb;padding:8px 10px;white-space:pre-wrap;font-size:.9em;break-inside:avoid}'
+  + 'code{font-family:Consolas,Menlo,monospace;font-size:.92em}'
+  + 'math:has(mfrac){margin-block:.4em}';
 
 /** Markdown-Druck des Inhaltsrahmens (``WidgetModulHost.drucken``)
  *  (vorher ``ChatComponent._printMarkdown``). Auto-Print nach Load — seit
@@ -141,12 +197,12 @@ export function printMdToHtml(
  *  zwei Sprachen im Spiel wäre ein nicht ausgezeichnetes Dokument die Vorlage
  *  dafür, dass ein Screenreader englischen Text deutsch vorliest (WCAG 3.1.1). */
 export function printMarkdownDocument(title: string, markdown: string, t: TranslateFn): void {
-  const body = printMdToHtml(markdown || '', { blockquotes: false });
+  const body = printMdToHtml(ohneTitelZeile(markdown || '', title), { blockquotes: false });
   const html = `<!doctype html><html lang="${esc(t('format.htmlLang'))}"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:780px;margin:32px auto;padding:0 24px;color:#111;line-height:1.5}
 h1,h2,h3,h4{color:#1c4587;margin:1em 0 .4em}h1{font-size:1.6em;border-bottom:2px solid #1c4587;padding-bottom:.2em}
 p{margin:.4em 0}.li,.ol{margin:.2em 0 .2em 1em}.n,.b{display:inline-block;width:1.5em;color:#1c4587;font-weight:600}
-a{color:#1c4587}@media print{a{color:inherit;text-decoration:none}}</style></head>
+a{color:#1c4587}@media print{a{color:inherit;text-decoration:none}}${PRINT_MD_CSS}</style></head>
 <body><h1>${esc(title)}</h1>${body}</body></html>`;
   const w = window.open('', '_blank');
   if (w) {
@@ -156,6 +212,12 @@ a{color:#1c4587}@media print{a{color:inherit;text-decoration:none}}</style></hea
   }
 }
 
+/* Zur Druckvorlage unten (Kommentare stehen hier, nicht im Vorlagen-String — dort kämen
+ * sie ins Widget-Bundle):
+ * - @page steuert den Druck-Rand (A4 mit komfortabler Marge). Im Browser-Modus arbeitet der body mit auto-margin + festem max-width, damit der Inhalt zentriert ist und genug Rand-Whitespace zum Fenster bleibt.
+ * - Im Druck: keine Schatten, keine max-width — die @page-margins übernehmen das Seiten-Layout, sonst verschwendet die feste body-Breite Platz auf der Druckseite. Body behält ein Mindest-Padding, falls der User in Chrome "Ränder: Minimum" oder "Keine" wählt und damit die @page-margins überschreibt — sonst wäre der Druck randlos.
+ * - Kein auto-print mehr: der User sieht erst die Preview im neuen Tab und klickt dann selbst "Drucken / Als PDF speichern". Vorher auto-print direkt nach load, was den User vor dem Druck-Dialog stranden ließ wenn er ihn versehentlich abbrach.
+ */
 /**
  * Render an inline canvas-material message (Arbeitsblatt, Quiz, Bericht,
  * …) into a clean printable window — same pattern as ``printLearningPath``
@@ -188,9 +250,6 @@ export function printCanvasMaterial(msg: ChatMessage, t: TranslateFn): void {
 <meta charset="utf-8">
 <title>${esc(t('print.docTitle', { title: docTitle }))}</title>
 <style>
-  /* @page steuert den Druck-Rand (A4 mit komfortabler Marge). Im Browser-
-     Modus arbeitet der body mit auto-margin + festem max-width, damit der
-     Inhalt zentriert ist und genug Rand-Whitespace zum Fenster bleibt. */
   @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
   html { background: #f1f5f9; }
   body {
@@ -213,14 +272,10 @@ export function printCanvasMaterial(msg: ChatMessage, t: TranslateFn): void {
   a { color: #2563eb; text-decoration: none; }
   a:hover { text-decoration: underline; }
   footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #e5e7eb; font-size: 8.5pt; color: #6b7280; text-align: center; }
+  ${PRINT_MD_CSS}
   .print-bar { position: fixed; top: 0; right: 0; padding: 10px 14px; background: #fff; border-bottom-left-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.1); z-index: 10; }
   .print-bar button { padding: 6px 14px; background: #3b82f6; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 10pt; }
   .print-bar button:hover { background: #2563eb; }
-  /* Im Druck: keine Schatten, keine max-width — die @page-margins über-
-     nehmen das Seiten-Layout, sonst verschwendet die feste body-Breite
-     Platz auf der Druckseite. Body behält ein Mindest-Padding, falls
-     der User in Chrome "Ränder: Minimum" oder "Keine" wählt und damit
-     die @page-margins überschreibt — sonst wäre der Druck randlos. */
   @media print {
     html { background: #fff; }
     .print-bar { display: none; }
@@ -241,13 +296,9 @@ export function printCanvasMaterial(msg: ChatMessage, t: TranslateFn): void {
   <span class="meta">${esc(t('print.meta', { date: today }))}</span>
 </header>
 <main>
-  ${printMdToHtml(md)}
+  ${printMdToHtml(ohneTitelZeile(md, docTitle))}
 </main>
 <footer>${esc(t('print.footer', { date: today }))}</footer>
-<!-- Kein auto-print mehr: der User sieht erst die Preview im neuen
-     Tab und klickt dann selbst "Drucken / Als PDF speichern". Vorher
-     auto-print direkt nach load, was den User vor dem Druck-Dialog
-     stranden ließ wenn er ihn versehentlich abbrach. -->
 </body>
 </html>`;
 
