@@ -24,10 +24,13 @@ Stand: Paket 18, 2026-10-28 (zuerst Paket 17, 2026-10-20); §5, §11 und §13 na
   - dreistufig (Node-Build, uv-Build, `python:3.12-slim`)
   - läuft nicht als root (uid 1000)
   - ohne Daten und Modelle (§12)
-- **GitLab** (`projects/wlo/wlo-chatbot-platform-v2`): Release-Spiegel; Manuels `.gitlab-ci.yml` auf `main`
-  baut `docker.edu-sharing.com/projects/wlo/wlo-chatbot-platform-v2:<Branch-Slug|Tag>`. Den Vorschlag nach
-  den IT-Vorgaben (Branch-Slug, Branch-Chart `0.0.0-<slug>`, Prüfung des Charts, delete-pod) enthält
-  `deploy/gitlab-ci.yml`; er ersetzt Manuels Datei, sobald Agent, Namespace und Chart-Ablage geklärt sind (§1a).
+- **GitLab** (`projects/wlo/wlo-chatbot-platform-v2`): Release-Spiegel, später Entwicklungsort. Die
+  `.gitlab-ci.yml` in der Wurzel führt dieselben Prüfungen wie GitHub aus (Backend mit Postgres-Dienst,
+  Lizenzen + pip-audit, Frontend inkl. E2E, Beispiel-Plugin, Chart) und baut das Image mit Smoke-Test;
+  gepusht wird nur auf `main` (`:main`) und bei Release-Tags (`:<version>`). Ein Test
+  (`test_gitlab_ci_fuehrt_dieselben_frontend_schritte_wie_github`) hält die Frontend-Schritte gleich.
+  Noch offen: Image erst nach grünen Tests (sobald sie auf GitLab verlässlich laufen), delete-pod und
+  Chart-Upload (Block in `deploy/gitlab-ci.yml`, nach Klärung von Agent, Namespace, Chart-Ablage, §1a).
 
 ## 1a Helm-Chart (`deploy/helm/boerdi-chat`)
 
