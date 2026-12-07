@@ -1,0 +1,288 @@
+# GitLab-CI für scm.edu-sharing.com (projects/wlo/wlo-chatbot-platform-v2).
+#
+# Ziel: dieselben Prüfungen wie auf GitHub (.github/workflows/ci.yml + image.yml), damit die
+# Entwicklung später ohne Prüflücke nach GitLab umziehen kann. Grundlage für den Image-Bau ist
+# Manuels Datei (Docker-in-Docker, Gruppen-Variablen, Image-Pfad).
+#
+# Jobs (je Merge-Request, Branch und Tag):
+#   test   backend          ruff, Migration + Seed, pytest (Postgres/pgvector als Dienst), OpenAPI-Vertrag
+#          lizenzen-backend Lizenz-Sperrliste, pip-audit
+#          frontend         Lint, check:*-Wächter, Unit-Tests, Lizenzen, npm-Audit, Budgets, Studio-Build, E2E
+#          beispiel-plugin  Prüfungen von examples/chrome-plugin
+#          chart            helm lint/template wie der GitHub-Job „helm“
+#   build  image-bauen      Image bauen, Smoke-Test (Postgres + Valkey, /health, /ready, Widget, Studio,
+#                           uid 1000, HEALTHCHECK); Push in die Registry nur auf main und bei Release-Tags
+#                           (main → :main, Tag → :<version>), gepacktes Chart als Artefakt
+#
+# Übergang: das Image hängt noch NICHT an den Tests (needs: [chart]), damit Manuels Image-Bau
+# weiterläuft, falls ein Test-Job an der Runner-Umgebung scheitert. Sobald die Tests auf GitLab
+# verlässlich grün sind: in „image-bauen“ needs um backend, lizenzen-backend, frontend ergänzen.
+# Bewusst noch nicht: delete-pod und Chart-Upload (offene IT-Punkte 7, 8, 10; Block in
+# deploy/gitlab-ci.yml). Der Jaeger-Live-Test (test_otel_live) überspringt ohne Jaeger.
+#
+# Vorausgesetzte CI/CD-Variablen (Gruppe edu-sharing/projects/wlo):
+#   DIND_IMAGE, DIND_HOST, DIND_DRIVER, DIND_TLS_CERTDIR, DOCKER_REGISTRY, DOCKER_USERNAME, DOCKER_PASSWORD
+
+stages: [test, build]
+
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never                     # kein doppelter Lauf (Branch + Merge-Request)
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+variables:
+  IMAGE: $DOCKER_REGISTRY/projects/wlo/wlo-chatbot-platform-v2
+  CHART: deploy/helm/boerdi-chat
+  HELM_VERSION: v3.20.0
+  UV_CACHE_DIR: $CI_PROJECT_DIR/.cache/uv
+  npm_config_cache: $CI_PROJECT_DIR/.cache/npm
+
+default:
+  interruptible: true
+
+# ── Tests ────────────────────────────────────────────────────────────────────
+
+.uv:
+  image: ghcr.io/astral-sh/uv:python3.12-bookworm
+  cache:
+    key:
+      files: [backend/uv.lock]
+    paths: [.cache/uv]
+
+backend:
+  extends: .uv
+  stage: test
+  timeout: 45m
+  services:
+    - name: pgvector/pgvector:pg17
+      alias: postgres
+      variables:
+        POSTGRES_USER: boerdi
+        POSTGRES_PASSWORD: boerdi
+        POSTGRES_DB: boerdi
+  variables:
+    # Die App-Tests fahren die echte App gegen diese Datenbank hoch; pg_utils liest den Host.
+    DATABASE_URL: postgresql+asyncpg://boerdi:boerdi@postgres:5432/boerdi
+    BOERDI_TEST_PG_HOST: postgres:5432
+  before_script:
+    - cd backend
+    - uv sync --locked
+  script:
+    - uv run ruff check .
+    # Fehlt der Dienst, würden alle Datenbank-Tests still überspringen statt rot zu werden.
+    - |
+      uv run python - <<'EOF'
+      import sys, time
+      sys.path.insert(0, "tests")
+      import pg_utils
+      for _ in range(30):
+          pg_utils.pg_available.cache_clear()
+          if pg_utils.pg_available():
+              break
+          time.sleep(2)
+      else:
+          sys.exit("Postgres-Dienst nicht erreichbar — die Datenbank-Tests würden übersprungen")
+      EOF
+    - uv run alembic upgrade head
+    - uv run boerdi import-config --from seeds
+    # Die Rendertests in test_helm_values.py brauchen helm + Common Lib; fehlt beides, überspringen
+    # sie (hartes Gate ist der Job „chart“).
+    - |
+      ( curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" | tar xz -C /tmp \
+        && install /tmp/linux-amd64/helm /usr/local/bin/helm \
+        && helm repo add edu-sharing https://artifacts.edu-sharing.com/repository/helm/ \
+        && helm dependency build ../$CHART ) || echo "helm/Common Lib nicht verfügbar — Rendertests überspringen"
+    - uv run pytest -q
+    - uv run python scripts/export_openapi.py --check
+
+lizenzen-backend:
+  extends: .uv
+  stage: test
+  before_script:
+    - cd backend
+    - uv sync --locked
+  script:
+    # Dokumentierte MPL-2.0-Ausnahme: siehe .github/workflows/ci.yml
+    - uv run pip-licenses --partial-match --fail-on "GPL;AGPL;LGPL;SSPL;Elastic;BUSL"
+    - uv export --locked --no-dev --no-emit-project --format requirements-txt > /tmp/req.txt
+    - uvx pip-audit==2.10.1 --strict --disable-pip -r /tmp/req.txt
+
+frontend:
+  stage: test
+  timeout: 60m
+  # Node + Chromium samt Systembibliotheken; Version = @playwright/test aus package-lock.json
+  image: mcr.microsoft.com/playwright:v1.62.1-noble
+  cache:
+    key:
+      files: [frontend/package-lock.json]
+    paths: [.cache/npm]
+  variables:
+    CI: "true"
+  before_script:
+    - cd frontend
+    - node --version
+    - npm ci
+  script:
+    - npm run lint
+    - npm run check:tokens
+    - npm run check:a11y
+    - npm run check:contrast
+    - npm run check:radii
+    - npm run check:docs
+    - npm test
+    - npm run licenses
+    - node --test scripts/check-audit.test.mjs
+    - npm run check:audit
+    - node --test scripts/module-register.test.mjs
+    - npm run module:register -- --pruefen
+    - node --test scripts/build-nachlade-module.test.mjs scripts/check-module-budget.test.mjs
+    - node --test scripts/build-widget-huelle.test.mjs scripts/check-widget-huelle.test.mjs
+    - npm run build:widget
+    - node scripts/check-widget-budget.mjs
+    - node scripts/check-module-budget.mjs
+    - node scripts/check-widget-huelle.mjs
+    - npm run build:studio
+    - npx playwright test
+  artifacts:
+    when: on_failure
+    paths: [frontend/test-results/]
+    expire_in: 7 days
+
+beispiel-plugin:
+  stage: test
+  image: node:22-bookworm-slim
+  script:
+    - cd examples/chrome-plugin
+    - npm run check
+
+.helm:
+  image:
+    name: alpine/helm:3.20.0
+    entrypoint: [""]
+  before_script:
+    - helm repo add edu-sharing https://artifacts.edu-sharing.com/repository/helm/
+    - helm dependency build "$CHART"
+
+chart:
+  extends: .helm
+  stage: test
+  script:
+    - helm lint --strict "$CHART"
+    - helm template t "$CHART" > /dev/null
+    - >-
+      helm template t "$CHART" --namespace wlo --api-versions monitoring.coreos.com/v1
+      --set ingress.enabled=true --set "ingress.hosts[0]=chat.example.org"
+      --set global.cluster.networkPolicy.enabled=true
+      --set global.metrics.rules.enabled=true --set global.metrics.servicemonitor.enabled=true
+      --set valkey.enabled=true --set global.cluster.pdb.enabled=true --set replicaCount=2
+      --set rerankerModels.persistence.enabled=true --set config.existingSecret=boerdi-secrets
+      > /tmp/alle.yaml
+    - |
+      for art in Ingress NetworkPolicy ServiceMonitor PrometheusRule Job PodDisruptionBudget PersistentVolumeClaim; do
+        grep -q "^kind: $art$" /tmp/alle.yaml || { echo "$art fehlt"; exit 1; }
+      done
+    - >-
+      helm lint --strict deploy/helm/boerdi-session-ingress
+      --set host=repository.example.org --set backend.service.name=boerdi-chat
+
+# ── Image + Chart ────────────────────────────────────────────────────────────
+
+image-bauen:
+  stage: build
+  image: $DIND_IMAGE
+  timeout: 45m
+  needs: [chart]
+  variables:
+    DOCKER_HOST: "$DIND_HOST"
+    DOCKER_DRIVER: "$DIND_DRIVER"
+    DOCKER_TLS_CERTDIR: "$DIND_TLS_CERTDIR"
+    NET: boerdi-smoke
+    DB_URL: postgresql+asyncpg://boerdi:boerdi@postgres:5432/boerdi
+  services:
+    - name: "$DIND_IMAGE"
+      alias: docker
+      # "env -u DOCKER_HOST" unsetzt DOCKER_HOST fuer den Service-Container
+      entrypoint: ["env", "-u", "DOCKER_HOST"]
+      command: ["dockerd-entrypoint.sh"]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"   # bauen + Smoke, kein Push
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+$/
+  script:
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then IMAGE_TAG="${CI_COMMIT_TAG#v}"; else IMAGE_TAG="$CI_COMMIT_REF_SLUG"; fi
+      echo "Image-Tag: $IMAGE_TAG"
+    - docker --version
+    - >-
+      docker buildx build --load --tag boerdi-chat
+      --build-arg "BOERDI_VERSION=$IMAGE_TAG" --build-arg "GIT_SHA=$CI_COMMIT_SHA" .
+    # Smoke-Test wie image.yml auf GitHub. Abfragen laufen aus einem Container im selben Netz,
+    # damit es egal ist, wo der Docker-Dienst des Runners seine Ports veröffentlicht.
+    - |
+      set -eu
+      docker network create "$NET"
+      docker run -d --name postgres --network "$NET" \
+        -e POSTGRES_USER=boerdi -e POSTGRES_PASSWORD=boerdi -e POSTGRES_DB=boerdi \
+        --health-cmd "pg_isready -U boerdi -d boerdi" --health-interval 3s --health-retries 20 \
+        pgvector/pgvector:pg17
+      docker run -d --name valkey --network "$NET" \
+        --health-cmd "valkey-cli ping" --health-interval 2s --health-retries 15 \
+        valkey/valkey:8-alpine valkey-server --save '' --appendonly no
+      for name in postgres valkey; do
+        for i in $(seq 1 40); do
+          [ "$(docker inspect -f '{{.State.Health.Status}}' "$name")" = healthy ] && break
+          [ "$i" = 40 ] && { echo "$name wurde nicht healthy"; docker logs "$name"; exit 1; }
+          sleep 2
+        done
+      done
+      docker run --rm --network "$NET" -e DATABASE_URL="$DB_URL" boerdi-chat alembic upgrade head
+      docker run -d --name boerdi --network "$NET" \
+        -e DATABASE_URL="$DB_URL" -e RATE_LIMIT_STORAGE_URI=valkey://valkey:6379/0 \
+        -e STUDIO_API_KEY=smoke-nur-fuer-ci-kein-secret boerdi-chat
+      abfrage() { docker run --rm --network "$NET" curlimages/curl:8.11.1 -sS "$@"; }
+      for i in $(seq 1 60); do
+        abfrage -fs -o /dev/null http://boerdi:8100/health 2>/dev/null && break
+        [ "$(docker inspect -f '{{.State.Running}}' boerdi)" = true ] || { docker logs boerdi; exit 1; }
+        [ "$i" = 60 ] && { echo "/health antwortet nicht"; docker logs boerdi; exit 1; }
+        sleep 2
+      done
+      abfrage http://boerdi:8100/health | grep -q '"status":"ok"'
+      abfrage http://boerdi:8101/health | grep -q '"status":"ok"'
+      abfrage http://boerdi:8101/ready | grep -q '"status":"ready"'
+      test "$(abfrage -o /dev/null -w '%{http_code}' http://boerdi:8100/api/health)" = 401
+      loc=$(abfrage -o /dev/null -w '%{redirect_url}' http://boerdi:8100/widget/boerdi-widget.js)
+      echo "$loc" | grep -Eq '/widget/boerdi-widget\.[0-9a-f]{12}\.js$' || { echo "Widget: $loc"; exit 1; }
+      abfrage -D - -o /dev/null "$loc" | grep -qi '^cache-control: public, max-age=31536000, immutable'
+      test "$(abfrage -o /dev/null -w '%{http_code}' http://boerdi:8100/studio/)" = 200
+      test "$(docker exec boerdi id -u)" = 1000
+      for i in $(seq 1 40); do
+        [ "$(docker inspect -f '{{.State.Health.Status}}' boerdi)" = healthy ] && break
+        [ "$i" = 40 ] && { echo "HEALTHCHECK nicht healthy"; exit 1; }
+        sleep 2
+      done
+      echo "Smoke-Test bestanden"
+    - |
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then echo "Merge-Request: kein Push"; exit 0; fi
+      echo "$DOCKER_PASSWORD" | docker login "$DOCKER_REGISTRY" -u "$DOCKER_USERNAME" --password-stdin
+      docker tag boerdi-chat "$IMAGE:$IMAGE_TAG"
+      docker image push "$IMAGE:$IMAGE_TAG"
+
+chart-paket:
+  extends: .helm
+  stage: build
+  needs: [chart]
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+$/
+  script:
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then V="${CI_COMMIT_TAG#v}"; CV="$V"; else V="$CI_COMMIT_REF_SLUG"; CV="0.0.0-$V"; fi
+      helm package "$CHART" --version "$CV" --app-version "$V" -d dist
+  artifacts:
+    paths: [dist/*.tgz]
+    expire_in: 30 days

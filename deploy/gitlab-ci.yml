@@ -1,10 +1,10 @@
 # VORSCHLAG für die .gitlab-ci.yml auf scm.edu-sharing.com (projects/wlo/wlo-chatbot-platform-v2),
 # nach Anhang B der Deployment-Vorgaben der IT (02.12.2026). Plan: docs/plans/2026-12-03-helm-chart-nach-it-vorgaben.md
 #
-# Liegt bewusst NICHT als .gitlab-ci.yml in der Wurzel: Auf GitLab steht auf main Manuels Datei
-# (baut :<slug> und :<tag>), und jeder Release-Spiegel überschriebe sie. Sie ersetzt Manuels Datei
-# erst, wenn die IT die offenen Punkte geklärt hat — Agent und Namespace für delete-pod (Nr. 7, 8)
-# und die Ablage der Charts (Nr. 10). Bis dahin ändert sich auf GitLab nichts.
+# Die wirksame Datei ist die .gitlab-ci.yml in der Wurzel (Manuels Grundgerüst plus Chart-Prüfung).
+# Diese Fassung ist der volle Stand nach Anhang B: zusätzlich Images je Branch, delete-pod auf Staging
+# und Chart-Ablage. Sie ersetzt die Wurzel-Datei, wenn die IT Agent und Namespace (Nr. 7, 8) und die
+# Ablage der Charts (Nr. 10) geklärt hat.
 #
 # Was anders ist als bei Manuel:
 # - Image-Pfad bleibt $DOCKER_REGISTRY/projects/wlo/wlo-chatbot-platform-v2 (= image.repository,
