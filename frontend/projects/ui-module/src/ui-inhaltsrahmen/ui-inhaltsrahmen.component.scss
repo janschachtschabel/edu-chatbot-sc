@@ -2,6 +2,8 @@
 // (bis U1-b3 `ui/src/inline-doc/`, dort der ALT-Port), gleiche Klassen.
 // Nur Theme-Token; die Schriftskala kommt als `--inline-doc-scale` aus dem Kontext.
 
+@use '../../../ui/src/markdown/md-bloecke';
+
 $border: var(--mat-sys-outline-variant);
 $text: var(--mat-sys-on-surface);
 $text-muted: var(--mat-sys-on-surface-variant);
@@ -126,6 +128,10 @@ $text-muted: var(--mat-sys-on-surface-variant);
       text-decoration: underline;
       text-underline-offset: 2px;
     }
+
+    // Tabellen und Brüche wie in der Chat-Blase (`ui/src/markdown/_md-bloecke.scss`).
+    @include md-bloecke.tabelle($border, color-mix(in srgb, #{$border} 50%, transparent));
+    @include md-bloecke.formel-abstand;
 
     // Erste Heading-Zeile direkt unterm Box-Header braucht keinen margin-top.
     > :first-child {
