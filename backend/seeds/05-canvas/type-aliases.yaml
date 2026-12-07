@@ -29,7 +29,7 @@ aliases:
   infoblatt: infoblatt
   info: infoblatt
   informationsblatt: infoblatt
-  zusammenfassung: infoblatt
+  merkblatt: infoblatt
 
   praesentation: praesentation
   präsentation: praesentation
@@ -89,6 +89,81 @@ aliases:
   rollenspielkarten: rollenspiel
   rollen: rollenspiel
 
+  # Neue Typen (Materialvorlagen 2026-12-07). Teilwort-Treffer ab 6 Zeichen:
+  # keine Aliase, die als Fach- oder Themenwort vorkommen ("recherche",
+  # "stationen", "zuordnung", "projekt" allein bleiben deshalb draussen) und
+  # keine, die in einer anderen Anfrage als Beiwort stehen ("Quiz zur
+  # Klausurvorbereitung", "Arbeitsblatt mit Musterloesung").
+  lueckentext: lueckentext
+  lückentext: lueckentext
+  lueckentexte: lueckentext
+  lückentexte: lueckentext
+  luckentext: lueckentext
+
+  lernkarten: lernkarten
+  karteikarten: lernkarten
+  lernkarte: lernkarten
+  karteikarte: lernkarten
+
+  lesetext: lesetext
+  "lesetext mit fragen": lesetext
+
+  zuordnungsaufgaben: zuordnung
+  zuordnungsaufgabe: zuordnung
+  zuordnungsuebung: zuordnung
+  zuordnungsübung: zuordnung
+
+  "differenziertes arbeitsblatt": differenziert
+  "differenzierte arbeitsblätter": differenziert
+  "differenziertes material": differenziert
+
+  zusammenfassung: zusammenfassung
+  lernzettel: zusammenfassung
+  spickzettel: zusammenfassung
+
+  stationenlernen: stationen
+  lernzirkel: stationen
+  lernstationen: stationen
+
+  wochenplan: wochenplan
+  lernplan: wochenplan
+  wochenplanarbeit: wochenplan
+
+  projektauftrag: projektauftrag
+  projektaufgabe: projektauftrag
+
+  rechercheauftrag: recherche
+  rechercheaufgabe: recherche
+  recherchauftrag: recherche
+
+  klassenarbeit: klassenarbeit
+  klassentest: klassenarbeit
+
+  exit-ticket: exit_ticket
+  exitticket: exit_ticket
+  "exit ticket": exit_ticket
+
+  erwartungshorizont: erwartungshorizont
+
+  bewertungsraster: bewertungsraster
+  bewertungsbogen: bewertungsraster
+  kriterienraster: bewertungsraster
+  rubric: bewertungsraster
+
+  selbsttest: selbsttest
+  selbsteinschaetzungsbogen: selbsttest
+  selbsteinschätzungsbogen: selbsttest
+
+  unterrichtsverlaufsplan: verlaufsplan
+  verlaufsplan: verlaufsplan
+  stundenverlauf: verlaufsplan
+  stundenentwurf: verlaufsplan
+
+  unterrichtsreihe: unterrichtsreihe
+  sequenzplan: unterrichtsreihe
+  sequenzplanung: unterrichtsreihe
+
+
   # Analytisch
   bericht: bericht
   report: bericht
@@ -143,6 +218,29 @@ aliases:
   "project profile": steckbrief
   "press release": pressemitteilung
   comparison: vergleich
+  # Neue Typen (2026-12-07)
+  "cloze text": lueckentext
+  cloze: lueckentext
+  flashcards: lernkarten
+  "reading text with questions": lesetext
+  "reading text": lesetext
+  "matching tasks": zuordnung
+  "differentiated worksheet": differenziert
+  summary: zusammenfassung
+  "learning stations": stationen
+  "weekly plan": wochenplan
+  "project assignment": projektauftrag
+  "research assignment": recherche
+  "discussion cards": diskussion
+  "role play cards": rollenspiel
+  "experiment guide": versuch
+  "class test": klassenarbeit
+  "marking scheme": erwartungshorizont
+  "assessment rubric": bewertungsraster
+  self-assessment: selbsttest
+  selfassessment: selbsttest
+  "lesson plan": verlaufsplan
+  "teaching unit": unterrichtsreihe
 
 # Kurze Keywords (unter 6 Zeichen), die trotzdem matchen dürfen.
 # Vorsicht: nur aufnehmen, wenn die Verwechslungsgefahr minimal ist.
@@ -168,13 +266,13 @@ lrt_to_type:
   übungsaufgabe: uebung
   test: quiz
   quiz: quiz
-  selbsttest: quiz
+  selbsttest: selbsttest
   praesentation: praesentation
   präsentation: praesentation
   folie: praesentation
   infoblatt: infoblatt
   informationsblatt: infoblatt
-  lesetext: infoblatt
+  lesetext: lesetext
   nachschlagewerk: glossar
   glossar: glossar
   begriffsdefinition: glossar

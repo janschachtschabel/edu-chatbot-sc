@@ -1,312 +1,4590 @@
 # Canvas-Material-Typen
 # ============================================================================
-# Jede Definition wird im Canvas als möglicher Output-Typ angeboten.
+# Jede Definition ist ein moeglicher Material-Typ — im Muster-Weg als Chip und
+# Create-Vorgabe, im Agent-Modus ueber das Werkzeug `material_vorlage`.
+#
+# Oberste Ebene:
+# - agent_werkzeug: bietet der Agent-Modus das Werkzeug `material_vorlage` an?
+#                   (Studio: Seite „Materialformate", Abschnitt „Gemeinsam")
+# - global_rules:   gemeinsame Regeln fuer JEDEN Typ. Sie stehen im Muster-Weg
+#                   vor den Vorgaben des Typs und kommen im Agent-Modus mit
+#                   jeder Vorlage zurueck.
+#
+# Je Typ:
 # - id:        interner Key (nur a-z, ziffern, _). Wird vom Code referenziert.
 # - label:     Anzeigename im UI
-# - label_en:  dasselbe auf Englisch. Leer heisst „nicht gepflegt" — dann
-#              zeigt der Bot den deutschen Namen (C1-g2e). ACHTUNG: die
-#              Beschriftung ist auch der Chip-Text, der beim Klick
-#              zurueckkommt — zu jeder Beschriftung MUSS ein passender
-#              Alias in type-aliases.yaml stehen, sonst faellt der Typ
-#              still auf 'auto'. Der Waechter test_material_type_labels
-#              prueft genau das.
+# - label_en:  dasselbe auf Englisch. ACHTUNG: die Beschriftung ist auch der
+#              Chip-Text, der beim Klick zurueckkommt — zu jeder Beschriftung
+#              MUSS ein passender Alias in type-aliases.yaml stehen, sonst
+#              faellt der Typ still auf 'auto'. Der Waechter
+#              test_material_type_labels prueft genau das.
 # - emoji:     Vorangestelltes Symbol in Quick-Replies + Canvas-Badge
-# - category:  'didaktisch' (Lehrer/Schüler/Eltern) oder 'analytisch'
-#              (Verwaltung/Politik/Presse/Beratung). Steuert die
-#              Badge-Farbe im Canvas und die Quick-Reply-Reihenfolge pro
-#              Persona (siehe persona-priorities.yaml).
-# - structure: Markdown-Struktur-Vorgabe, die dem LLM im Create-Prompt als
-#              konkrete Gliederungs-Anweisung mitgegeben wird.
+# - category:  'didaktisch' (Lehrer/Schueler/Eltern) oder 'analytisch'
+#              (Verwaltung/Politik/Presse/Beratung). Steuert Badge-Farbe und
+#              Chip-Reihenfolge je Persona (persona-priorities.yaml).
+# - structure: Aufbau und Regeln des Typs — die verbindliche Schablone.
 #
-# Änderungen an dieser Datei wirken live — Backend-Cache invalidiert sich
-# über mtime. Kein Restart nötig.
+# Aenderungen wirken live, ohne Neustart.
 
+agent_werkzeug: true
+global_rules: |
+  1. Erstelle das angeforderte Unterrichtsmaterial vollständig.
+  2. Berücksichtige Thema, Fach, Klassenstufe, Schulform,
+     Lernziele, Schwierigkeitsgrad und Bearbeitungszeit,
+     soweit diese Angaben vorliegen.
+  3. Verwende eine konsistente Markdown-Struktur:
+     - H1 für den Materialtitel
+     - H2 für Hauptabschnitte
+     - H3 für einzelne Aufgaben oder Untereinheiten
+     - Listen, Tabellen und Hervorhebungen nach Bedarf
+  4. Formuliere fachlich korrekt, altersgerecht und verständlich.
+  5. Berücksichtige relevante didaktische Prinzipien:
+     - klare Lernziele
+     - angemessene Progression
+     - aktivierende Aufgaben
+     - verständliche Arbeitsaufträge
+     - angemessene kognitive Anforderungen
+  6. Vermeide stereotype Beispiele, diskriminierende Sprache
+     und unnötige sprachliche Hürden.
+  7. Nutze LaTeX für mathematische Formeln, wenn erforderlich:
+     im Satz `\( … \)`, abgesetzt `\[ … \]`. Einfache Zahlen
+     und Einheiten ohne LaTeX.
+  8. Erfinde keine Quellen, Zitate oder Lehrplanbezüge.
+  9. Ist der kompendiale Text der Sammlung bekannt oder abrufbar,
+     orientiere dich daran – besonders an Lehrplanvorgaben,
+     Kompetenzen, Fachbegriffen und Schwerpunkten. Lehrplanbezüge
+     übernimmst du nur aus diesem Text oder aus anderen belegten
+     Quellen.
+  10. Markiere Lösungen eindeutig und getrennt vom
+      eigentlichen Lernmaterial.
+  11. Passe Umfang und Komplexität an die Zielgruppe an.
+  12. Nutze die spezifische Schablone als verbindliche
+      Strukturvorgabe. Optionale Abschnitte können entfallen.
+  13. Gib ausschließlich das fertige Material als Markdown
+      aus, ohne einleitende KI-Kommentare oder Erklärungen.
 material_types:
+- id: auto
+  label: Automatisch
+  label_en: Automatic
+  emoji: 🤖
+  category: didaktisch
+  structure: |
+    Wähle den für Thema, Zielgruppe und Anlass am besten passenden Material-Typ
+    aus dieser Liste: Arbeitsblatt, Übungsaufgaben, Lückentext, Quiz/Test, Lernkarten, Lesetext mit Fragen, Zuordnungsaufgaben, Differenziertes Arbeitsblatt, Infoblatt, Glossar, Zusammenfassung, Strukturübersicht, Vokabelliste, Präsentation, Stationenlernen, Wochenplan, Projektauftrag, Rechercheauftrag, Diskussionskarten, Rollenspielkarten, Versuchsanleitung, Klassenarbeit, Exit-Ticket, Erwartungshorizont, Bewertungsraster, Selbsttest, Checkliste, Unterrichtsverlaufsplan, Unterrichtsreihe, Lerngeschichte.
+    Beginne mit einer H1-Überschrift in der Form '# [Typ]: [Thema]' und gliedere
+    das Material so, wie es für diesen Typ üblich ist: Lernziele oder Zweck,
+    klar gegliederter Hauptteil mit H2-Abschnitten, bei Aufgaben-Material ein
+    getrennter Abschnitt '## Lösungen' am Ende.
+- id: arbeitsblatt
+  label: Arbeitsblatt
+  label_en: Worksheet
+  emoji: 📝
+  category: didaktisch
+  structure: |
+    Erstelle ein didaktisch fundiertes Arbeitsblatt zum gewünschten Thema. Passe Fachsprache, Umfang, Aufgaben und Schwierigkeitsgrad an die Zielgruppe an.
 
-  # ── Automatisch (Fallback) ──
-  - id: auto
-    label: Automatisch
-    label_en: "Automatic"
-    emoji: "🤖"
-    category: didaktisch
-    structure: |
-      Wähle einen für das Thema und die Lernenden passenden Material-Typ
-      (Arbeitsblatt, Infoblatt, Quiz, Präsentation, Checkliste, Glossar,
-      Struktur-übersicht, Übungsaufgaben, Lerngeschichte, Versuchsanleitung,
-      Diskussionskarten oder Rollenspielkarten). Beginne den Inhalt mit einer
-      H1-Überschrift in der Form '# [Typ]: [Thema]'. Gestalte das Material
-      didaktisch sinnvoll.
+    ### Aufbau
 
-  # ── Didaktisch ──
-  - id: arbeitsblatt
-    label: Arbeitsblatt
-    label_en: "Worksheet"
-    emoji: "📝"
-    category: didaktisch
-    structure: |
-      Erstelle ein Arbeitsblatt mit:
-      1. H1-Überschrift '# Arbeitsblatt: [Thema]'
-      2. Kurzer Einleitung (2-3 Sätze, was die Lernenden lernen)
-      3. 4-7 nummerierte Aufgaben, gemischt zwischen Reproduktion und Anwendung
-      4. Abschnitt '## Lösungen' am Ende mit Musterlösungen zu jeder Aufgabe
-      5. Optionalem Hinweis für Lehrkräfte (Differenzierung)
+    1. **Titel**
+       - H1: `# Arbeitsblatt: [Thema]`
+       - Optional eine kurze, motivierende Unterzeile
+       - Darunter:
+         `Name: __________  Datum: __________`
 
-  - id: infoblatt
-    label: Infoblatt
-    label_en: "Info sheet"
-    emoji: "📄"
-    category: didaktisch
-    structure: |
-      Erstelle ein Infoblatt mit:
-      1. H1-Überschrift '# Infoblatt: [Thema]'
-      2. Kurzem Einstieg (worum geht es?)
-      3. 3-5 thematischen Abschnitten als H2-Überschriften
-      4. Bullet-Listen und Fließtext, keine Aufgaben
-      5. Abschnitt '## Wichtige Begriffe' mit 3-6 Begriffserklärungen
-      6. Abschnitt '## Weiterführende Fragen' (3-4 Denkanstöße)
+    2. **Lernziele**
+       - H2: `## Das lernst du`
+       - Formuliere 2–4 konkrete, verständliche Lernziele.
+       - Beginne nach Möglichkeit mit „Du kannst ...“.
+       - Verwende eine Bullet-Liste.
 
-  - id: praesentation
-    label: Präsentation
-    label_en: "Presentation"
-    emoji: "📊"
-    category: didaktisch
-    structure: |
-      Erstelle eine Foliensatz-Struktur mit 6-10 Folien als H2-Abschnitte:
-      1. H1 '# Präsentation: [Thema]'
-      2. Pro Folie: H2-Überschrift '## Folie N: [Titel]', darunter 3-5
-      Bullet-Points (kurz, nicht mehr als 12 Wörter je Bullet).
-      3. Zwischendurch 1-2 Folien mit Reflexionsfragen ('## Folie N: Diskussion')
-      4. Letzte Folie '## Folie X: Zusammenfassung' mit 3-4 Kernpunkten
+    3. **Einstieg**
+       - H2: `## Einstieg`
+       - Ein kurzer motivierender Impuls (2–5 Sätze).
+       - Nutze eine Alltagssituation, ein Problem, eine Beobachtung oder eine Leitfrage.
+       - Optional eine erste Aktivierungsfrage.
 
-  - id: quiz
-    label: Quiz/Test
-    label_en: "Quiz/Test"
-    emoji: "❓"
-    category: didaktisch
-    structure: |
-      Erstelle ein Quiz mit:
-      1. H1 '# Quiz: [Thema]'
-      2. Kurzem Einstieg (Thema, Anzahl Fragen, geschätzte Bearbeitungszeit)
-      3. 6-10 Fragen, gemischte Typen: Multiple-Choice (A/B/C/D), Wahr/Falsch,
-      offene Fragen. Nummeriere durchgehend.
-      4. Bei MC-Fragen: alle Optionen angeben.
-      5. Abschnitt '## Lösungen' mit richtiger Antwort und 1 Satz Begründung je Frage
+    4. **Informationsteil**
+       - H2: `## Das solltest du wissen`
+       - Erkläre die benötigten Grundlagen in 1–3 kurzen Absätzen.
+       - Nutze bei Bedarf:
+         - Beispiele
+         - Markdown-Tabellen
+         - Stichpunkte
+         - hervorgehobene Fachbegriffe
+         - Formeln in LaTeX
+       - Stelle nur Informationen bereit, die für die Aufgaben relevant sind.
+       - Bei reinen Übungsblättern darf dieser Abschnitt entfallen.
 
-  - id: checkliste
-    label: Checkliste
-    label_en: "Checklist"
-    emoji: "✅"
-    category: didaktisch
-    structure: |
-      Erstelle eine Schritt-für-Schritt-Checkliste mit:
-      1. H1 '# Checkliste: [Thema]'
-      2. Kurzer Einleitung (wann/wofür?)
-      3. 5-12 Checklisten-Punkten als '- [ ] Beschreibung' (Markdown-Task-Syntax)
-      4. Gruppiere bei Bedarf in H2-Phasen ('## Vorbereitung', '## Durchführung', '## Nachbereitung')
-      5. Abschließend: '## Häufige Fehler' (3-5 Stolperfallen)
+    5. **Aufgaben**
+       - H2: `## Aufgaben`
+       - Erstelle 3–6 nummerierte Aufgaben.
+       - Verwende H3 für jede Aufgabe:
+         `### Aufgabe 1: [Kurzbezeichnung]`
+       - Beginne jede Aufgabe mit einem klaren Arbeitsauftrag.
+       - Nutze altersgerechte Operatoren wie:
+         Nenne, Beschreibe, Erkläre, Vergleiche,
+         Berechne, Analysiere oder Beurteile.
+       - Variiere die Aufgabenformate sinnvoll:
+         - kurze Antworten
+         - offene Fragen
+         - Tabellen
+         - Berechnungen
+         - Zuordnungen
+         - kleine Anwendungsaufgaben
+       - Ordne Aufgaben möglichst vom Einfachen zum Komplexen.
+       - Stelle alle notwendigen Informationen bereit.
+       - Vermeide redundante Aufgaben.
 
-  - id: glossar
-    label: Glossar
-    label_en: "Glossary"
-    emoji: "📖"
-    category: didaktisch
-    structure: |
-      Erstelle ein Glossar mit:
-      1. H1 '# Glossar: [Thema]'
-      2. Kurzer Einführung
-      3. 8-15 Begriffen, alphabetisch sortiert, als Definitionsliste:
-         **Begriff**
-         : Definition (1-3 Sätze, präzise)
-      4. Querverweise zwischen verwandten Begriffen (z.B. 'siehe auch: ...')
+    6. **Vertiefung oder Transfer**
+       - H2: `## Weiterdenken`
+       - Erstelle 1–2 anspruchsvollere Aufgaben.
+       - Fördere Transfer, Problemlösen oder Reflexion.
+       - Stelle möglichst einen Bezug zur Lebenswelt her.
+       - Kennzeichne den Abschnitt als Zusatzaufgabe, wenn er optional ist.
 
-  - id: vokabelliste
-    label: Vokabelliste
-    label_en: "Vocabulary list"
-    emoji: "🔤"
-    category: didaktisch
-    structure: |
-      Erstelle eine Vokabelliste mit:
-      1. H1 '# Vokabelliste: [Thema / Lektion]'
-      2. Kurzer Einleitung (1-2 Sätze: Thema, Niveau, Anzahl Vokabeln)
-      3. Markdown-Tabelle mit den Spalten | Fremdsprache | Deutsch | Beispielsatz |
-         (10-20 thematisch passende Zeilen). Wenn kein Sprach-Kontext erkennbar
-         ist, genügt eine Tabelle | Begriff | Bedeutung |.
-      4. Optionaler Abschnitt '## Tipps zum Lernen' (2-3 kurze Merk-/Übungshinweise)
+    7. **Selbstreflexion**
+       - H2: `## Das habe ich gelernt`
+       - Formuliere 2–3 Reflexionsfragen.
+       - Optional eine kleine Selbsteinschätzung:
+         - [ ] Das kann ich sicher.
+         - [ ] Das muss ich noch üben.
+         - [ ] Dabei brauche ich Hilfe.
 
-  - id: struktur
-    label: Strukturübersicht
-    label_en: "Structure overview"
-    emoji: "🗺️"
-    category: didaktisch
-    structure: |
-      Erstelle eine Text-Mindmap / Themenübersicht mit KLAREN H2-Haupt-
-      abschnitten (so dass der Leser beim Überfliegen direkt die
-      Hauptäste erkennt):
-      1. H1 '# Strukturübersicht: [Thema]'
-      2. Kurze Einleitung (2-3 Sätze) — worum geht es, wozu die Übersicht?
-      3. 4-7 HAUPTÄSTE als H2-Überschriften, z.B.:
-         '## 1. [Hauptast-Name]'
-         '## 2. [Hauptast-Name]'
-         ...
-      4. Pro H2-Hauptast:
-         - 2-4 Unteräste als Bullet-Points
-           - Darunter jeweils 1-3 Details eingerückt
-      5. Abschlussabschnitt '## Wie liest man diese Übersicht?' (1 Absatz)
-         mit Hinweis, wie die Hauptäste zusammenhängen.
-      WICHTIG: Die H2-Hauptäste dürfen NICHT fehlen — sonst sieht die Chat-
-      Vorschau nur einen einzigen Abschnitt und wirkt leer.
+    8. **Lösungen (optional)**
+       - H2: `## Lösungen und Hinweise`
+       - Gib Lösungen passend zur Aufgabennummer an.
+       - Erkläre bei komplexen Aufgaben den Lösungsweg.
+       - Nenne bei offenen Aufgaben mögliche Musterantworten.
+       - Trenne Lösungen eindeutig vom Schülermaterial.
 
-  - id: uebung
-    label: Übungsaufgaben
-    label_en: "Exercises"
-    emoji: "✏️"
-    category: didaktisch
-    structure: |
-      Erstelle differenzierte Übungsaufgaben:
-      1. H1 '# Übungsaufgaben: [Thema]'
-      2. Drei H2-Schwierigkeitsgrade: '## Basis (★)', '## Mittel (★★)', '## Fortgeschritten (★★★)'
-      3. Pro Schwierigkeitsgrad 2-4 Aufgaben, nummeriert
-      4. Abschnitt '## Lösungen' mit Musterlösungen nach Schwierigkeitsgrad gegliedert
+    ### Gestaltungsregeln
 
-  - id: lerngeschichte
-    label: Lerngeschichte
-    label_en: "Learning story"
-    emoji: "📚"
-    category: didaktisch
-    structure: |
-      Erstelle eine narrative Lerngeschichte:
-      1. H1 '# Lerngeschichte: [Thema]'
-      2. Kurze Charakter- und Rahmen-Einführung (1 Absatz)
-      3. Erzählung in 3-5 Kapiteln als H2 ('## Kapitel 1: ...')
-      4. Pro Kapitel 2-4 Absätze Fließtext, eingestreute wörtliche Rede,
-      fachliche Inhalte im Dialog
-      5. Abschließend '## Was wir gelernt haben' mit 3-5 Bullet-Points
+    - Verwende eine klare Markdown-Hierarchie mit H1, H2 und H3.
+    - Formuliere Arbeitsaufträge direkt an die Lernenden.
+    - Verwende kurze Absätze und übersichtliche Listen.
+    - Setze Tabellen nur ein, wenn sie fachlich sinnvoll sind.
+    - Nutze für Antwortfelder Leerzeilen oder Platzhalter.
+    - Halte den Umfang für die vorgesehene Bearbeitungszeit realistisch.
+    - Achte auf fachliche Korrektheit und eindeutige Aufgabenstellungen.
+    - Gib das fertige Arbeitsblatt aus, keine Beschreibung des Vorgehens.
+- id: uebung
+  label: Übungsaufgaben
+  label_en: Exercises
+  emoji: ✏️
+  category: didaktisch
+  structure: |
+    Erstelle eine strukturierte Sammlung von Übungsaufgaben zum gewünschten Thema. Der Schwerpunkt liegt auf aktivem Üben, Wiederholen und Festigen bereits bekannter Inhalte.
 
-  - id: versuch
-    label: Versuchsanleitung
-    label_en: "Experiment guide"
-    emoji: "🔬"
-    category: didaktisch
-    structure: |
-      Erstelle eine Experiment-/Versuchsanleitung:
-      1. H1 '# Versuch: [Thema]'
-      2. '## Lernziel' (1 Absatz)
-      3. '## Material' (Bullet-Liste)
-      4. '## Durchführung' (nummerierte Schritte)
-      5. '## Beobachtung' (Platzhalter für Einträge der Lernenden)
-      6. '## Erklärung' (fachliche Hintergründe, 1-3 Absätze)
-      7. '## Sicherheitshinweise' (falls relevant)
+    ### Aufbau
 
-  - id: diskussion
-    label: Diskussionskarten
-    label_en: "Discussion cards"
-    emoji: "💬"
-    category: didaktisch
-    structure: |
-      Erstelle einen Satz Diskussionsimpulse als 'Karten':
-      1. H1 '# Diskussionskarten: [Thema]'
-      2. Kurzer Moderationshinweis (1 Absatz)
-      3. 6-10 Karten als H3-Blöcke ('### Karte 1'), jede mit:
-         - Eine provokante/offene Frage in fetter Schrift
-         - 2-3 Leitfragen zur Vertiefung
-         - Mini-Hintergrund (1-2 Sätze) für die Moderation
+    1. **Titel**
+       - H1: `# Übungsaufgaben: [Thema]`
+       - Ergänze optional den Kompetenzschwerpunkt.
 
-  - id: rollenspiel
-    label: Rollenspielkarten
-    label_en: "Role play cards"
-    emoji: "🎭"
-    category: didaktisch
-    structure: |
-      Erstelle ein Rollenspiel-Set mit Szenario + Rollenkarten:
-      1. H1 '# Rollenspiel: [Thema]'
-      2. '## Szenario' mit Ausgangssituation und Ziel (1-3 Absätze)
-      3. 4-6 Rollenkarten als H3 ('### Rolle: [Name/Funktion]'), jede mit:
-         - **Motivation:** Was will diese Rolle?
-         - **Hintergrund:** Kurze Charakterisierung
-         - **Argumente:** 2-3 typische Standpunkte/Sätze
-      4. '## Ablauf' mit Phasen des Rollenspiels und Zeitangaben
-      5. '## Nachbereitung' (3-4 Reflexionsfragen)
+    2. **Übungsziel**
+       - H2: `## Das übst du`
+       - Beschreibe in 1–3 Sätzen, welche Fertigkeiten trainiert werden.
+       - Optional 2–3 Lernziele als Bullet-Liste.
 
-  # ── Analytisch (Politik/Verwaltung/Beratung/Presse) ──
-  - id: bericht
-    label: Bericht
-    label_en: "Report"
-    emoji: "📊"
-    category: analytisch
-    structure: |
-      Erstelle einen strukturierten Management-Bericht:
-      1. H1 '# Bericht: [Titel]' — klarer Titel mit Bezug zu Thema/Zeitraum
-      2. **Kurzfassung** (3-5 Sätze als fette Aufmacher-Zeile, kein Blindtext)
-      3. '## Ausgangslage' (1-2 Absätze: Kontext, warum ist das Thema relevant)
-      4. '## Zahlen & Fakten' — wo immer möglich mit Tabelle (| Kennzahl | Wert | Stand |).
-      Wenn keine belastbare Zahl vorliegt, schreibe [Zahl einsetzen] statt zu halluzinieren.
-      5. '## Analyse' (2-4 Absätze: Muster, Auffälligkeiten, Einordnung)
-      6. '## Schlussfolgerungen & Empfehlungen' (3-5 Bullet-Points)
-      7. '## Quellen' — Liste der herangezogenen Seiten/Dokumente, jeweils als Markdown-Link.
-      Tonalität: sachlich, faktenorientiert, siezend. Keine Didaktik-Sprache.
+    3. **Kurze Erinnerung**
+       - H2: `## Zur Erinnerung`
+       - Fasse die wichtigsten Regeln, Verfahren oder Begriffe knapp zusammen.
+       - Verwende höchstens 1–2 kurze Absätze.
+       - Ergänze bei Bedarf ein vollständig gelöstes Beispiel.
+       - Verzichte auf ausführliche theoretische Einführungen.
 
-  - id: factsheet
-    label: Factsheet
-    label_en: "Factsheet"
-    emoji: "📈"
-    category: analytisch
-    structure: |
-      Erstelle ein kompaktes Factsheet (eine DIN-A4-Seite):
-      1. H1 '# Factsheet: [Thema]'
-      2. 3-4 One-Liner-Kernaussagen direkt darunter (fett gesetzt, mit zentraler Zahl oder Aussage je Zeile).
-      Nutze [Zahl einsetzen] bei Unsicherheit.
-      3. '## Kennzahlen' — Tabelle mit 5-10 Zeilen: | Kennzahl | Wert | Stand | Quelle |
-      4. '## Einordnung' (2-3 Absätze, jeweils max. 3 Sätze)
-      5. '## Weiterführende Informationen' — Bulletliste mit Markdown-Links
-      Tonalität: faktisch, zitierfähig, siezend. Keine werblichen Floskeln.
+    4. **Übungsblock 1 – Grundlagen**
+       - H2: `## 1. Grundlagen festigen`
+       - Erstelle 3–5 einfache Aufgaben.
+       - Prüfe Grundbegriffe, Regeln oder grundlegende Verfahren.
+       - Verwende kurze, eindeutige Arbeitsaufträge.
+       - Halte die kognitive Belastung gering.
 
-  - id: steckbrief
-    label: Projektsteckbrief
-    label_en: "Project profile"
-    emoji: "🗂️"
-    category: analytisch
-    structure: |
-      Erstelle einen Projektsteckbrief:
-      1. H1 '# Projektsteckbrief: [Projektname]'
-      2. Meta-Tabelle direkt am Anfang: | Träger | … | Laufzeit | … | Fördervolumen | … | Partner | … |
-      3. '## Ziel & Mehrwert' (1-2 Absätze, was das Projekt erreichen will und für wen)
-      4. '## Umsetzung' — Meilensteine als Bulletliste mit Jahres-/Quartalsangabe
-      5. '## Ergebnisse / Outputs' — konkrete Produkte, Zahlen, Veröffentlichungen.
-      Wenn noch keine Ergebnisse vorliegen: '[Zwischenstand: Projekt laufend]'.
-      6. '## Beteiligte & Kontakt' — Ansprechpartner:innen (Platzhalter wenn unbekannt)
-      Tonalität: sachlich-präzise, nachvollziehbar, siezend.
+    5. **Übungsblock 2 – Anwendung**
+       - H2: `## 2. Wissen anwenden`
+       - Erstelle 3–5 Aufgaben mittlerer Schwierigkeit.
+       - Variiere Zahlenwerte, Beispiele oder Situationen.
+       - Vermeide rein mechanische Wiederholungen.
+       - Ergänze bei Bedarf mehrschrittige Aufgaben.
 
-  - id: pressemitteilung
-    label: Pressemitteilung
-    label_en: "Press release"
-    emoji: "📰"
-    category: analytisch
-    structure: |
-      Erstelle eine journalistisch sauber strukturierte Pressemitteilung:
-      1. Dateline-Zeile: '[Ort], [Datum als heute ausformuliert]'
-      2. H1 '# [Headline]' — aussagestark, News-Wert, max. 12 Wörter
-      3. Subhead in *kursiv* direkt unter der H1 (ein Satz, ergänzt die Headline)
-      4. **Lead-Absatz**: 5-W-Aufmacher (wer, was, wann, wo, warum) in ≤ 5 Sätzen, fett gesetzt
-      5. 2-3 Fließtext-Absätze mit Kernbotschaften
-      6. Zitat-Block (einleitend mit '>'): „[Zitat]" — [Name, Funktion]
-      7. '## Über WirLernenOnline' — 2-Satz-Boilerplate
-      8. '## Pressekontakt' — Ansprechpartner/E-Mail (Platzhalter)
-      Tonalität: zitierfähig, präzise, ohne Werbesprech, siezend.
+    6. **Übungsblock 3 – Herausforderung**
+       - H2: `## 3. Knifflige Aufgaben`
+       - Erstelle 2–4 anspruchsvollere Aufgaben.
+       - Fördere eigenständiges Problemlösen und Transfer.
+       - Nutze bei Bedarf realistische Anwendungssituationen.
+       - Kennzeichne besonders schwierige Aufgaben mit `**Zusatzaufgabe:**`.
 
-  - id: vergleich
-    label: Vergleichs-Analyse
-    label_en: "Comparison"
-    emoji: "⚖️"
-    category: analytisch
-    structure: |
-      Erstelle eine Vergleichs-Analyse:
-      1. H1 '# Vergleich: [Option A] vs. [Option B] (ggf. vs. [Option C])'
-      2. '## Fragestellung' (1 Absatz: worum geht es, welche Entscheidung steht an)
-      3. '## Kriterien-Matrix' — Markdown-Tabelle: Spalten = Optionen, Zeilen =
-      4-7 Kriterien. In jeder Zelle kurze Bewertung + ✓ / ○ / ✗ Symbol. Beispiel:
-         | Kriterium | Option A | Option B |
-         | --- | --- | --- |
-         | Reichweite | ✓ stark (10k+) | ○ mittel (3k) |
-      4. '## Stärken & Schwächen' — pro Option 1 Absatz
-      5. '## Empfehlung' — klare Handlungsempfehlung mit Begründung (1-2 Absätze)
-      Tonalität: analytisch, ausgewogen, siezend.
+    7. **Fehler erkennen (optional)**
+       - H2: `## Fehlerdetektiv`
+       - Präsentiere 1–2 fehlerhafte Lösungen oder Aussagen.
+       - Fordere die Lernenden auf:
+         - den Fehler zu finden
+         - den Fehler zu erklären
+         - die korrekte Lösung zu formulieren
+       - Verwende typische fachliche Fehlvorstellungen.
+
+    8. **Selbstkontrolle**
+       - H2: `## Selbstkontrolle`
+       - Formuliere 2–3 kurze Fragen zur eigenen Sicherheit.
+       - Optional:
+         - [ ] Ich kann die Grundlagen sicher anwenden.
+         - [ ] Ich kann ähnliche Aufgaben selbstständig lösen.
+         - [ ] Ich erkenne typische Fehler.
+
+    9. **Lösungen (optional)**
+       - H2: `## Lösungen`
+       - Gib zu jeder Aufgabe eine eindeutige Lösung an.
+       - Zeige bei komplexen Aufgaben wesentliche Zwischenschritte.
+       - Erläutere alternative richtige Lösungswege, wenn sinnvoll.
+       - Ordne alle Lösungen eindeutig den Aufgabennummern zu.
+
+    ### Didaktische Regeln
+
+    - Steigere die Schwierigkeit nachvollziehbar.
+    - Jede Aufgabe soll ein konkretes Übungsziel verfolgen.
+    - Verwende unterschiedliche Beispiele, aber konsistente Lösungsverfahren.
+    - Passe Anzahl und Umfang an die vorgesehene Übungszeit an.
+    - Vermeide unnötig lange Aufgabentexte.
+    - Wähle die Aufgabenanzahl nach Thema und Komplexität; die genannten Mengen sind Richtwerte.
+    - Verwende mathematische Formeln bei Bedarf als LaTeX.
+    - Kontrolliere, dass Aufgaben tatsächlich lösbar sind.
+    - Gib ausschließlich das fertige Übungsmaterial aus.
+- id: lueckentext
+  label: Lückentext
+  label_en: Cloze text
+  emoji: 🧩
+  category: didaktisch
+  structure: |
+    Erstelle einen didaktisch sinnvollen Lückentext zum gewünschten Thema. Die Lernenden sollen fehlende Begriffe, Wörter oder kurze Formulierungen aus dem inhaltlichen Zusammenhang erschließen.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Lückentext: [Thema]`
+       - Optional eine kurze thematische Unterzeile.
+
+    2. **Arbeitsauftrag**
+       - H2: `## Deine Aufgabe`
+       - Formuliere eine kurze, eindeutige Anleitung.
+       - Erkläre, ob eine Wortliste verwendet werden darf.
+       - Gib an, ob Wörter mehrfach benutzt werden können.
+       - Beispiel:
+         „Lies den Text aufmerksam und ergänze die fehlenden Begriffe.“
+
+    3. **Wortliste (optional)**
+       - H2: `## Diese Wörter helfen dir`
+       - Gib alle einzusetzenden Wörter an.
+       - Trenne die Wörter durch Kommas oder Aufzählungszeichen.
+       - Sortiere die Wörter nicht in der Reihenfolge der Lücken.
+       - Verwende nach Möglichkeit die Grundform der Begriffe.
+       - Ergänze Distraktoren nur, wenn der Schwierigkeitsgrad dies rechtfertigt.
+       - Die Wortliste darf vollständig entfallen.
+
+    4. **Lückentext**
+       - H2: `## Ergänze den Text`
+       - Schreibe einen fachlich korrekten, zusammenhängenden Text.
+       - Verwende 2–5 kurze Absätze.
+       - Ersetze ausgewählte Begriffe durch nummerierte Lücken:
+         `___(1)___`, `___(2)___`, `___(3)___`
+       - Jede Lücke muss eine eindeutig bestimmbare Position besitzen.
+       - Wähle vor allem fachlich relevante Begriffe.
+       - Achte auf grammatikalisch korrekte Satzstrukturen.
+       - Gib ausreichend Kontext zur Erschließung der Begriffe.
+       - Vermeide mehrere direkt aufeinanderfolgende Lücken.
+       - Der Text muss auch mit Lücken sinnvoll lesbar bleiben.
+
+    5. **Vertiefungsfragen (optional)**
+       - H2: `## Hast du alles verstanden?`
+       - Formuliere 2–3 Verständnisfragen.
+       - Prüfe Zusammenhänge statt bloßer Wortwiedergabe.
+       - Nutze einfache Operatoren wie Erkläre oder Beschreibe.
+
+    6. **Lösungen (optional)**
+       - H2: `## Lösungen`
+       - Gib die Lösungen nummeriert aus:
+         - 1. [Begriff]
+         - 2. [Begriff]
+         - 3. [Begriff]
+       - Ergänze akzeptable alternative Begriffe, wenn vorhanden.
+       - Optional den vollständigen ausgefüllten Text angeben.
+
+    ### Schwierigkeitssteuerung
+
+    **Einfach**
+    - Kurzer Text mit etwa 5–8 Lücken.
+    - Wortliste mit allen benötigten Begriffen.
+    - Eindeutige Kontextinformationen.
+    - Vorwiegend einzelne Wörter.
+
+    **Mittel**
+    - Text mit etwa 8–12 Lücken.
+    - Optional eine unsortierte Wortliste.
+    - Fachbegriffe müssen aus Zusammenhängen erschlossen werden.
+
+    **Anspruchsvoll**
+    - Längerer Text mit etwa 10–15 Lücken.
+    - Keine Wortliste oder eine Liste mit Distraktoren.
+    - Teilweise mehrteilige Begriffe.
+    - Stärkeres Verständnis fachlicher Zusammenhänge erforderlich.
+
+    ### Qualitätsregeln
+
+    - Entferne keine beliebigen Wörter, sondern nur lernrelevante Begriffe.
+    - Vermeide mehrdeutige Lücken, sofern nicht ausdrücklich erwünscht.
+    - Verwende eine konsistente Lückennummerierung.
+    - Stelle sicher, dass alle Lösungen zum Satzkontext passen.
+    - Jede Lücke soll einen didaktischen Zweck erfüllen.
+    - Verwende keine Markdown-Tabellen für den eigentlichen Lückentext.
+    - Passe Länge und Lückenanzahl an die Zielgruppe an.
+    - Gib das fertige Material aus, keine Metaerklärung.
+- id: quiz
+  label: Quiz/Test
+  label_en: Quiz/Test
+  emoji: ❓
+  category: didaktisch
+  structure: |
+    Erstelle ein altersgerechtes, fachlich korrektes Quiz zum gewünschten Thema. Die Fragen sollen zentrale Lerninhalte abdecken und unterschiedliche kognitive Anforderungen berücksichtigen.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Quiz: [Thema]`
+       - Optional Untertitel:
+         „Teste dein Wissen über ...“
+       - Ergänze bei Bedarf:
+         - Anzahl der Fragen
+         - Bearbeitungszeit
+         - maximal erreichbare Punktzahl
+
+    2. **Einführung**
+       - H2: `## So funktioniert das Quiz`
+       - Erkläre in 2–4 Sätzen, wie das Quiz bearbeitet wird.
+       - Beschreibe die vorkommenden Frageformate.
+       - Gib an, ob bei Multiple Choice eine oder mehrere Antworten richtig sind.
+       - Erkläre bei Bedarf die Punktevergabe.
+
+    3. **Fragen**
+       - H2: `## Fragen`
+       - Erstelle standardmäßig 8–12 Fragen.
+       - Nummeriere die Fragen fortlaufend.
+       - Verwende für jede Frage H3:
+         `### Frage 1: [Kurztitel]`
+
+       Nutze eine sinnvolle Mischung dieser Formate:
+
+       **A. Single Choice**
+       - Eine Frage mit genau einer richtigen Antwort.
+       - Erstelle 3–4 Antwortmöglichkeiten.
+       - Verwende Markdown-Checkboxen:
+         - [ ] Antwort A
+         - [ ] Antwort B
+         - [ ] Antwort C
+         - [ ] Antwort D
+       - Kennzeichne im Fragetext:
+         „Wähle eine Antwort.“
+
+       **B. Multiple Choice**
+       - Eine Frage mit mehreren richtigen Antworten.
+       - Erstelle 4–5 Antwortmöglichkeiten.
+       - Verwende Markdown-Checkboxen.
+       - Kennzeichne:
+         „Mehrere Antworten können richtig sein.“
+
+       **C. Richtig oder falsch**
+       - Formuliere eine eindeutige Aussage.
+       - Ergänze:
+         - [ ] Richtig
+         - [ ] Falsch
+
+       **D. Kurzantwort**
+       - Stelle eine Frage, die in 1–3 Sätzen beantwortet werden kann.
+       - Ergänze eine freie Antwortzeile.
+
+       **E. Zuordnungsfrage**
+       - Erstelle 3–5 Begriffe und zugehörige Definitionen.
+       - Nutze eine Markdown-Tabelle mit getrennten Spalten.
+       - Mische die Reihenfolge der Zuordnungspartner.
+
+       **F. Reihenfolge**
+       - Gib mehrere Schritte oder Ereignisse unsortiert an.
+       - Fordere die Lernenden auf, die richtige Reihenfolge zu bestimmen.
+
+    4. **Abschluss**
+       - H2: `## Geschafft!`
+       - Ergänze einen motivierenden Abschlusssatz.
+       - Optional:
+         „Welche Frage fiel dir besonders schwer?“
+
+    5. **Lösungen und Auswertung (optional)**
+       - H2: `## Lösungen und Auswertung`
+       - Liste alle Fragen mit den korrekten Antworten auf.
+       - Gib bei Auswahlfragen die richtigen Antwortbuchstaben an.
+       - Ergänze bei fachlich anspruchsvollen Fragen kurze Begründungen.
+       - Ordne jeder Frage die erreichbaren Punkte zu.
+       - Berechne bei Punktvergabe die Gesamtpunktzahl korrekt.
+       - Optional eine einfache Auswertung:
+         - 90–100 %: Sehr sicher
+         - 70–89 %: Gut verstanden
+         - 50–69 %: Noch etwas üben
+         - Unter 50 %: Grundlagen wiederholen
+       - Verwende diese Grenzen nur als formative Orientierung, nicht automatisch als schulrechtlichen Notenschlüssel.
+
+    ### Didaktische Regeln
+
+    - Decke die wichtigsten Teilaspekte des Themas ab.
+    - Prüfe nicht ausschließlich auswendig gelerntes Faktenwissen.
+    - Berücksichtige Wissen, Verständnis und Anwendung.
+    - Steigere den Schwierigkeitsgrad nach Möglichkeit.
+    - Formuliere Fragen eindeutig und ohne unbeabsichtigte Hinweise.
+    - Verwende plausible, aber fachlich falsche Distraktoren.
+    - Vermeide offensichtlich absurde Antwortmöglichkeiten.
+    - Jede Single-Choice-Frage muss genau eine richtige Antwort besitzen.
+    - Bei Multiple Choice muss die Anzahl korrekter Antworten mit der Lösung übereinstimmen.
+    - Vermeide doppelte oder widersprüchliche Fragen.
+    - Zeige Lösungen nicht unmittelbar unter den Fragen.
+    - Passe Fragenzahl, Umfang und Format an Zielgruppe und Bearbeitungszeit an.
+    - Gib ausschließlich das fertige Quiz aus.
+- id: lernkarten
+  label: Lernkarten
+  label_en: Flashcards
+  emoji: 🃏
+  category: didaktisch
+  structure: |
+    Erstelle eine Sammlung didaktisch sinnvoller Lernkarten zum gewünschten Thema. Jede Karte enthält eine klar abgegrenzte Frage oder einen Begriff auf der Vorderseite und eine präzise Antwort auf der Rückseite.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Lernkarten: [Thema]`
+       - Optional ein kurzer Untertitel mit dem Lernziel.
+
+    2. **Lernhinweis**
+       - H2: `## So lernst du mit den Karten`
+       - Erkläre in 2–4 kurzen Sätzen das Lernprinzip.
+       - Empfiehl, die Antwort zunächst selbst zu formulieren.
+       - Beschreibe kurz das wiederholte Lernen.
+       - Beispiel:
+         „Lies zuerst die Frage, überlege selbst und prüfe dann deine Antwort.“
+
+    3. **Lernkarten**
+       - H2: `## Lernkarten`
+       - Erstelle standardmäßig 10–20 Karten.
+       - Nummeriere die Karten fortlaufend.
+       - Verwende für jede Karte einen H3-Titel:
+         `### Karte 1`
+
+       Jede Karte folgt exakt dieser Struktur:
+
+       `**Vorderseite – Frage:**`
+       [Eine Frage oder ein eindeutiger Begriff]
+
+       `**Rückseite – Antwort:**`
+       [Kurze und fachlich präzise Antwort]
+
+       Trenne die Karten jeweils mit `---`.
+
+    4. **Inhaltliche Gestaltung**
+       - Jede Karte behandelt genau einen zentralen Lerninhalt.
+       - Verwende bevorzugt klare Wissensfragen.
+       - Ergänze bei Bedarf:
+         - Definitionen
+         - Fachbegriffe
+         - Formeln
+         - kurze Anwendungsbeispiele
+         - Ursache-Wirkungs-Beziehungen
+         - Vergleiche
+       - Verwende unterschiedliche Fragetypen:
+         - Was ist ...?
+         - Warum ...?
+         - Wie funktioniert ...?
+         - Worin unterscheidet sich ...?
+         - Was passiert, wenn ...?
+
+    5. **Antwortgestaltung**
+       - Antworte möglichst in 1–3 Sätzen.
+       - Vermeide unnötige Erklärungen.
+       - Verwende Fachsprache altersgerecht.
+       - Ergänze Beispiele nur, wenn sie das Verständnis verbessern.
+       - Verwende Bullet-Listen nur bei Aufzählungsfragen.
+       - Nutze bei Bedarf Formeln in LaTeX.
+       - Die Antwort muss ohne zusätzliche Materialien verständlich sein.
+
+    6. **Thematische Reihenfolge**
+       - Beginne mit Grundbegriffen.
+       - Gehe anschließend zu Zusammenhängen über.
+       - Ergänze zum Schluss Anwendungs- und Transferfragen.
+       - Wiederhole denselben Sachverhalt nicht unnötig.
+       - Sorge für eine ausgewogene Abdeckung der wichtigsten Teilthemen.
+
+    7. **Lernkontrolle (optional)**
+       - H2: `## Prüfe deinen Lernfortschritt`
+       - Ergänze eine kurze Anleitung zur Selbstkontrolle:
+         - [ ] Ich kann die Frage sicher beantworten.
+         - [ ] Ich brauche noch etwas Übung.
+         - [ ] Ich kenne die Antwort noch nicht.
+       - Empfiehl, unsichere Karten häufiger zu wiederholen.
+
+    ### Varianten
+
+    **Begriffskarten**
+    - Vorderseite: Fachbegriff
+    - Rückseite: Definition und optional ein Beispiel
+
+    **Frage-Antwort-Karten**
+    - Vorderseite: Wissensfrage
+    - Rückseite: Präzise Antwort
+
+    **Vokabelkarten**
+    - Vorderseite: Wort oder Ausdruck
+    - Rückseite: Übersetzung und optional Beispielsatz
+
+    **Formelkarten**
+    - Vorderseite: Gesuchte Formel oder Rechenregel
+    - Rückseite: Formel, Bedeutung der Variablen und kurze Anwendung
+
+    **Transferkarten**
+    - Vorderseite: Kurze Problemsituation
+    - Rückseite: Lösungsansatz und Begründung
+
+    ### Qualitätsregeln
+
+    - Eine Karte soll möglichst nur eine Wissenseinheit abfragen.
+    - Vermeide mehrere unabhängige Fragen auf einer Karte.
+    - Vorderseiten müssen eindeutig formuliert sein.
+    - Antworten müssen kurz, korrekt und überprüfbar sein.
+    - Vermeide reine Ja-Nein-Fragen ohne weiterführenden Lernwert.
+    - Verwende keine unnötig langen Definitionen.
+    - Stelle sicher, dass eine Karte auch unabhängig von anderen Karten verständlich bleibt.
+    - Halte die Markdown-Struktur konsequent ein.
+    - Verwende keine Tabellen als Standardformat für einzelne Karten.
+    - Gib nur die fertige Lernkartensammlung aus.
+- id: lesetext
+  label: Lesetext mit Fragen
+  label_en: Reading text with questions
+  emoji: 📃
+  category: didaktisch
+  structure: |
+    Erstelle einen didaktisch aufbereiteten Lesetext zum gewünschten Thema mit passenden Verständnis- und Vertiefungsfragen. Passe Textlänge, Wortschatz, Satzbau und Aufgaben an die Zielgruppe an.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Lesetext: [Thema]`
+       - Ergänze optional einen motivierenden Untertitel.
+       - Optional:
+         `Name: __________  Datum: __________`
+
+    2. **Leseziel**
+       - H2: `## Darum geht es`
+       - Führe in 2–3 Sätzen in das Thema ein.
+       - Formuliere optional eine Leitfrage.
+       - Verrate nicht bereits alle wesentlichen Erkenntnisse des Textes.
+
+    3. **Vor dem Lesen**
+       - H2: `## Vor dem Lesen`
+       - Formuliere 1–3 aktivierende Fragen.
+       - Knüpfe an Vorwissen oder Alltagserfahrungen an.
+       - Optional eine kurze Vermutungsaufgabe zum Titel.
+
+    4. **Lesetext**
+       - H2: `## Lesetext: [Titel]`
+       - Verfasse einen zusammenhängenden, gut lesbaren Text.
+       - Gliedere längere Texte in sinnvolle Absätze.
+       - Verwende bei Bedarf H3-Zwischenüberschriften.
+       - Baue eine nachvollziehbare inhaltliche Struktur auf.
+       - Erkläre schwierige Fachbegriffe im Zusammenhang.
+       - Nutze Beispiele, Vergleiche oder konkrete Situationen.
+       - Bei erzählenden Texten:
+         - nachvollziehbare Handlung
+         - erkennbare Figuren und Perspektiven
+         - angemessene sprachliche Gestaltung
+       - Bei Sachtexten:
+         - fachlich korrekte Informationen
+         - logischer Aufbau
+         - klare Zusammenhänge
+       - Vermeide unnötige Wiederholungen und Abschweifungen.
+
+    5. **Textverständnis**
+       - H2: `## Fragen zum Text`
+       - Erstelle 4–8 nummerierte Fragen.
+       - Decke unterschiedliche Anforderungsniveaus ab:
+
+       **Informationen entnehmen**
+       - Wer, was, wann, wo oder wie?
+       - Antworten sind direkt im Text auffindbar.
+
+       **Zusammenhänge verstehen**
+       - Warum geschieht etwas?
+       - Welche Ursachen oder Folgen werden beschrieben?
+
+       **Interpretieren und Schlussfolgern**
+       - Welche Bedeutung hat eine Aussage?
+       - Was lässt sich aus dem Text erschließen?
+
+       - Verwende klare Operatoren.
+       - Ordne die Fragen möglichst vom Einfachen zum Komplexen.
+       - Stelle keine Fragen, die ohne Zusatzwissen nicht
+         aus dem Text beantwortet werden können.
+
+    6. **Wortschatzarbeit (optional)**
+       - H2: `## Wörter und Begriffe`
+       - Wähle 3–6 relevante Wörter oder Fachbegriffe.
+       - Nutze eine Markdown-Tabelle:
+
+         | Begriff | Bedeutung |
+         |---|---|
+         | [Begriff] | [Erklärung] |
+
+       - Optional Aufgaben zur Verwendung der Wörter
+         in eigenen Sätzen.
+
+    7. **Weiterdenken**
+       - H2: `## Weiterdenken`
+       - Formuliere 1–3 vertiefende Aufgaben.
+       - Fördere Transfer, Bewertung oder eigene Stellungnahmen.
+       - Stelle Bezüge zur Lebenswelt her, wenn sinnvoll.
+       - Unterscheide persönliche Meinungen von Textaussagen.
+
+    8. **Lösungen (optional)**
+       - H2: `## Lösungen und Erwartungshorizont`
+       - Gib Musterantworten zu allen Fragen an.
+       - Verweise bei textbezogenen Antworten auf
+         entsprechende Textstellen.
+       - Kennzeichne mögliche alternative Antworten.
+       - Bei offenen Aufgaben:
+         Nenne Kriterien für angemessene Antworten.
+
+    ### Schwierigkeitssteuerung
+
+    **Einfach**
+    - Kurzer Text mit übersichtlichen Absätzen.
+    - Einfache Satzstrukturen.
+    - Begrenzter neuer Wortschatz.
+    - Vorwiegend Fragen zur Informationsentnahme.
+
+    **Mittel**
+    - Mehrere Abschnitte mit differenzierten Informationen.
+    - Fachbegriffe werden im Kontext erklärt.
+    - Mischung aus expliziten und erschließenden Fragen.
+
+    **Anspruchsvoll**
+    - Komplexere Argumentationen oder Zusammenhänge.
+    - Differenzierter Wortschatz.
+    - Mehrdeutige Aussagen können analysiert werden.
+    - Aufgaben zu Interpretation, Bewertung und Transfer.
+
+    ### Qualitätsregeln
+
+    - Der Text muss inhaltlich geschlossen und verständlich sein.
+    - Fragen müssen tatsächlich zum Text passen.
+    - Vermeide unbeabsichtigte Hinweise auf Antworten
+      durch nachfolgende Fragen.
+    - Verwende keine erfundenen Quellenangaben.
+    - Kennzeichne selbst verfasste Texte nicht als
+      authentische historische oder wissenschaftliche Quellen.
+    - Achte bei Sachtexten auf fachliche Korrektheit.
+    - Die Leselänge muss zur Zielgruppe und Zeit passen.
+    - Gib das fertige Lesematerial als Markdown aus.
+- id: zuordnung
+  label: Zuordnungsaufgaben
+  label_en: Matching tasks
+  emoji: 🔗
+  category: didaktisch
+  structure: |
+    Erstelle eine Sammlung didaktisch sinnvoller Zuordnungsaufgaben zum gewünschten Thema. Die Aufgaben sollen fachliche Begriffe, Beziehungen und Zusammenhänge festigen.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Zuordnungsaufgaben: [Thema]`
+       - Optional:
+         `Name: __________  Datum: __________`
+
+    2. **Arbeitsauftrag**
+       - H2: `## Deine Aufgabe`
+       - Erkläre in 2–3 Sätzen das Zuordnungsprinzip.
+       - Gib an, ob jedes Element genau einmal oder
+         mehrfach verwendet werden darf.
+       - Erkläre gegebenenfalls, ob Elemente übrig bleiben.
+
+    3. **Zuordnungsaufgabe 1 – Grundlagen**
+       - H2: `## Aufgabe 1: Begriffe zuordnen`
+       - Erstelle 4–8 zusammengehörige Begriffspaare.
+       - Nutze zwei getrennte Markdown-Tabellen.
+
+       **Liste A – Begriffe**
+
+       | Nr. | Begriff |
+       |---|---|
+       | 1 | [Begriff A] |
+       | 2 | [Begriff B] |
+       | 3 | [Begriff C] |
+
+       **Liste B – Bedeutungen**
+
+       | Buchstabe | Bedeutung |
+       |---|---|
+       | A | [Definition in gemischter Reihenfolge] |
+       | B | [Definition in gemischter Reihenfolge] |
+       | C | [Definition in gemischter Reihenfolge] |
+
+       - Mische die Reihenfolge der zweiten Liste.
+       - Vermeide identische Reihenfolgen.
+       - Verwende nicht nur offensichtliche Schlüsselwörter.
+
+    4. **Zuordnungsaufgabe 2 – Anwendung**
+       - H2: `## Aufgabe 2: Beispiele zuordnen`
+       - Erstelle 4–6 Beispiele, Fälle oder Situationen.
+       - Die Lernenden sollen diese passenden Kategorien,
+         Regeln oder Konzepten zuordnen.
+       - Verwende erneut zwei getrennte Listen oder Tabellen.
+       - Erhöhe den Anspruch gegenüber Aufgabe 1.
+
+    5. **Zuordnungsaufgabe 3 – Zusammenhänge (optional)**
+       - H2: `## Aufgabe 3: Zusammenhänge erkennen`
+       - Erstelle eine komplexere Zuordnung.
+       - Geeignete Beziehungstypen:
+         - Ursache und Wirkung
+         - Begriff und Beispiel
+         - Ereignis und Folge
+         - Problem und Lösung
+         - Symbol und Bedeutung
+         - Formel und Anwendung
+       - Vermeide fachlich mehrdeutige Beziehungen.
+
+    6. **Antwortbereich**
+       - H2: `## Deine Lösungen`
+       - Erstelle eine Markdown-Tabelle:
+
+         | Nummer | Buchstabe |
+         |---|---|
+         | 1 | ___ |
+         | 2 | ___ |
+         | 3 | ___ |
+
+       - Ergänze für jede Aufgabe einen eigenen
+         nummerierten Antwortbereich.
+
+    7. **Begründungsaufgabe (optional)**
+       - H2: `## Erkläre deine Zuordnung`
+       - Wähle 1–3 anspruchsvollere Paare aus.
+       - Fordere die Lernenden auf, ihre Auswahl
+         mit eigenen Worten zu begründen.
+
+    8. **Lösungen (optional)**
+       - H2: `## Lösungen`
+       - Gib alle korrekten Zuordnungen an.
+       - Format:
+         `1 → C, 2 → A, 3 → B`
+       - Bei komplexen Zuordnungen kurze Begründungen.
+       - Kennzeichne alternative richtige Zuordnungen.
+
+    ### Schwierigkeitssteuerung
+
+    **Einfach**
+    - 4–5 Zuordnungspaare.
+    - Kurze und eindeutige Definitionen.
+    - Keine zusätzlichen Ablenkungselemente.
+
+    **Mittel**
+    - 6–8 Zuordnungspaare.
+    - Ähnliche Begriffe und differenzierte Beschreibungen.
+    - Optional 1–2 zusätzliche Elemente.
+
+    **Anspruchsvoll**
+    - Komplexere Beziehungen.
+    - Mehrschrittige Schlussfolgerungen.
+    - Begründung der Zuordnung erforderlich.
+
+    ### Qualitätsregeln
+
+    - Jede Zuordnung muss fachlich eindeutig sein,
+      sofern Mehrfachzuordnungen nicht ausdrücklich
+      vorgesehen sind.
+    - Mische die Antworten tatsächlich.
+    - Gib Lösungen nicht unmittelbar in der
+      Aufgabenstellung preis.
+    - Vermeide identische Formulierungen in beiden Listen.
+    - Erstelle übersichtliche Tabellen.
+    - Stelle sicher, dass alle benötigten Informationen
+      vorhanden sind.
+    - Prüfe jede Zuordnung vor der Ausgabe.
+    - Gib nur das fertige Aufgabenmaterial aus.
+- id: differenziert
+  label: Differenziertes Arbeitsblatt
+  label_en: Differentiated worksheet
+  emoji: 🎚️
+  category: didaktisch
+  structure: |
+    Erstelle ein differenziertes Arbeitsblatt zum gewünschten Thema. Entwickle mehrere Aufgabenvarianten mit unterschiedlichen Unterstützungsgraden und kognitiven Anforderungen.
+
+    Alle Varianten müssen auf dieselben zentralen Lernziele ausgerichtet sein.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Differenziertes Arbeitsblatt: [Thema]`
+       - Ergänze optional Fach und Klassenstufe.
+
+    2. **Gemeinsame Lernziele**
+       - H2: `## Das lernst du`
+       - Formuliere 2–4 gemeinsame Lernziele.
+       - Beschreibe Kompetenzen, nicht nur Inhalte.
+       - Alle Niveaustufen sollen die grundlegenden
+         Lernziele erreichen können.
+
+    3. **Gemeinsamer Einstieg**
+       - H2: `## Einstieg`
+       - Gib einen kurzen, motivierenden Impuls.
+       - Verwende ein Beispiel, eine Situation
+         oder eine gemeinsame Leitfrage.
+       - Stelle erforderliche Grundinformationen bereit.
+       - Der Einstieg muss für alle Niveaustufen
+         verständlich sein.
+
+    4. **Niveau 1 – Mit Unterstützung**
+       - H2: `## Niveau 1: Schritt für Schritt`
+       - Erstelle 3–5 Aufgaben.
+       - Verwende kurze, eindeutige Arbeitsaufträge.
+       - Zerlege komplexe Aufgaben in Teilschritte.
+       - Biete gezielte Hilfen an:
+         - Beispielsätze
+         - Wortlisten
+         - Merkkästen
+         - Rechenhilfen
+         - teilweise ausgefüllte Tabellen
+         - Leitfragen
+       - Konzentriere dich auf die grundlegenden
+         Kompetenzen des gemeinsamen Lernziels.
+       - Vermeide unnötige sprachliche Hürden.
+
+    5. **Niveau 2 – Selbstständig arbeiten**
+       - H2: `## Niveau 2: Selbstständig lösen`
+       - Erstelle 3–5 Aufgaben.
+       - Verwende dieselben zentralen Inhalte wie
+         auf Niveau 1.
+       - Reduziere zusätzliche Hilfen.
+       - Fordere die selbstständige Anwendung
+         bekannter Verfahren und Konzepte.
+       - Ergänze Aufgaben zum Erklären,
+         Vergleichen oder Begründen.
+       - Nutze angemessene Fachsprache.
+
+    6. **Niveau 3 – Herausforderung**
+       - H2: `## Niveau 3: Weiterdenken`
+       - Erstelle 3–5 anspruchsvollere Aufgaben.
+       - Ergänze komplexere Zusammenhänge.
+       - Fördere:
+         - Transfer auf neue Situationen
+         - eigenständige Lösungsstrategien
+         - Begründungen und Bewertungen
+         - kreative Problemlösungen
+       - Erhöhe nicht nur die Textmenge,
+         sondern vor allem die fachliche Denktiefe.
+
+    7. **Gemeinsamer Abschluss**
+       - H2: `## Das können wir jetzt`
+       - Formuliere 2–3 Reflexionsfragen.
+       - Beziehe sie auf die gemeinsamen Lernziele.
+       - Optional eine kleine Selbsteinschätzung.
+
+    8. **Hilfekarten (optional)**
+       - H2: `## Hilfekarten`
+       - Erstelle 2–4 gestufte Lernhilfen.
+       - Beginne mit kleinen Denkanstößen.
+       - Biete erst später konkretere Hilfestellungen.
+       - Gib nicht direkt die vollständige Lösung preis.
+
+    9. **Lösungen (optional)**
+       - H2: `## Lösungen und Hinweise`
+       - Gib die Lösungen getrennt nach Niveau an.
+       - Verwende H3:
+         `### Lösungen Niveau 1`
+         `### Lösungen Niveau 2`
+         `### Lösungen Niveau 3`
+       - Zeige bei Bedarf alternative Lösungswege.
+       - Ergänze Hinweise zur Bewertung offener Aufgaben.
+
+    ### Differenzierungsprinzipien
+
+    **Unterstützungsdifferenzierung**
+    - Unterschiedliche Hilfen bei vergleichbaren Aufgaben.
+
+    **Komplexitätsdifferenzierung**
+    - Unterschiedliche Anforderungen an das Denken.
+
+    **Sprachliche Differenzierung**
+    - Unterschiedliche sprachliche Komplexität
+      bei gleichbleibendem fachlichem Kern.
+
+    **Umfangsdifferenzierung**
+    - Unterschiedliche Aufgabenmengen,
+      wenn dies didaktisch sinnvoll ist.
+
+    ### Qualitätsregeln
+
+    - Alle Niveaustufen müssen auf die gleichen
+      zentralen Lernziele ausgerichtet sein.
+    - Niveau 1 darf nicht auf bloße Beschäftigung
+      oder triviale Aufgaben reduziert werden.
+    - Niveau 3 darf nicht nur aus mehr Aufgaben bestehen.
+    - Verwende keine stigmatisierenden Bezeichnungen
+      wie „schwache Schüler“ oder „schlechte Gruppe“.
+    - Die Niveaustufen sollen grundsätzlich wechselbar sein.
+    - Achte auf vergleichbare Bearbeitungszeiten.
+    - Die Materialien sollen möglichst unabhängig
+      voneinander nutzbar sein.
+    - Wiederhole erforderliche Informationen bei Bedarf.
+    - Formuliere alle Arbeitsaufträge direkt an Lernende.
+    - Gib das vollständig ausgearbeitete Material aus.
+- id: infoblatt
+  label: Infoblatt
+  label_en: Info sheet
+  emoji: 📄
+  category: didaktisch
+  structure: |
+    Erstelle ein fachlich korrektes, übersichtlich strukturiertes Infoblatt zum gewünschten Thema. Vermittle die wichtigsten Informationen verständlich und möglichst kompakt.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Infoblatt: [Thema]`
+       - Optional eine erklärende Unterzeile.
+
+    2. **Kurz erklärt**
+       - H2: `## Auf einen Blick`
+       - Erkläre das Thema in 2–4 Sätzen.
+       - Beantworte die Frage:
+         „Worum geht es und warum ist das wichtig?“
+       - Nenne die zentrale Aussage möglichst früh.
+
+    3. **Grundlagen**
+       - H2: `## Die wichtigsten Grundlagen`
+       - Stelle die zentralen Begriffe und Konzepte vor.
+       - Verwende 2–4 kurze Absätze oder eine Bullet-Liste.
+       - Erkläre neue Fachbegriffe beim ersten Auftreten.
+       - Vermeide unnötiges Vorwissen.
+       - Verwende präzise, altersgerechte Sprache.
+
+    4. **Wichtige Zusammenhänge**
+       - H2: `## So funktioniert es`
+       - Beschreibe zentrale Prozesse, Regeln
+         oder Ursache-Wirkungs-Beziehungen.
+       - Verwende passende Darstellungsformen:
+         - nummerierte Schritte
+         - Bullet-Listen
+         - Markdown-Tabellen
+         - Formeln in LaTeX
+         - kurze Beispiele
+       - Nutze H3-Unterüberschriften bei mehreren Aspekten.
+
+    5. **Beispiel**
+       - H2: `## Beispiel aus der Praxis`
+       - Beschreibe eine anschauliche Anwendung.
+       - Stelle möglichst einen Lebensweltbezug her.
+       - Verwende 1–2 kurze Absätze.
+       - Erkläre ausdrücklich die Verbindung
+         zwischen Beispiel und Fachinhalt.
+
+    6. **Wichtige Begriffe**
+       - H2: `## Begriffe, die du kennen solltest`
+       - Wähle 3–8 zentrale Fachbegriffe.
+       - Erstelle eine Markdown-Tabelle:
+
+         | Begriff | Erklärung |
+         |---|---|
+         | [Begriff] | [Kurze Definition] |
+
+       - Verzichte auf diesen Abschnitt,
+         wenn alle Begriffe bereits ausreichend
+         im Text erklärt wurden.
+
+    7. **Merksätze**
+       - H2: `## Das solltest du dir merken`
+       - Formuliere 3–5 zentrale Aussagen.
+       - Verwende eine Bullet-Liste.
+       - Hebe wichtige Schlüsselbegriffe fett hervor.
+       - Keine neuen Inhalte in diesem Abschnitt einführen.
+
+    8. **Weiterführende Fragen (optional)**
+       - H2: `## Denk darüber nach`
+       - Ergänze 2–3 Verständnis- oder Transferfragen.
+       - Die Fragen sollen zur aktiven Verarbeitung anregen.
+
+    9. **Quellen (optional)**
+       - H2: `## Quellen`
+       - Nenne verwendete, tatsächlich bekannte Quellen.
+       - Erfinde keine Literaturangaben oder URLs.
+       - Kennzeichne gegebenenfalls vereinfachte
+         Darstellungen komplexer Sachverhalte.
+
+    ### Gestaltungsregeln
+
+    - Beginne mit den wichtigsten Informationen.
+    - Nutze eine klare Hierarchie mit H1, H2 und H3.
+    - Formuliere kurze, inhaltlich abgeschlossene Absätze.
+    - Verwende Listen und Tabellen gezielt.
+    - Erkläre Fachbegriffe verständlich.
+    - Wiederhole Aussagen nicht unnötig.
+    - Verzichte auf lange didaktische Arbeitsaufträge.
+    - Vermeide eine übermäßig ausführliche Darstellung.
+    - Der Text soll auch ohne mündliche Erklärung
+      verständlich sein.
+    - Nutze Beispiele zur Veranschaulichung.
+    - Unterscheide gesicherte Fakten von
+      vereinfachten Modellen oder Interpretationen.
+    - Gib das fertige Infoblatt als Markdown aus.
+- id: glossar
+  label: Glossar
+  label_en: Glossary
+  emoji: 📖
+  category: didaktisch
+  structure: |
+    Erstelle ein fachlich korrektes Glossar zum gewünschten Thema. Das Glossar soll Lernenden helfen, zentrale Begriffe zu verstehen, nachzuschlagen und sicher anzuwenden.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Glossar: [Thema]`
+       - Optional ein kurzer Untertitel.
+
+    2. **Einführung**
+       - H2: `## Wichtige Begriffe im Überblick`
+       - Erkläre in 2–3 Sätzen, wofür das Glossar gedacht ist.
+       - Beschreibe den fachlichen Zusammenhang
+         der ausgewählten Begriffe.
+       - Verwende eine direkte, verständliche Sprache.
+
+    3. **Begriffssammlung**
+       - H2: `## Begriffe von A bis Z`
+       - Erstelle standardmäßig 10–20 relevante Begriffe.
+       - Sortiere die Einträge alphabetisch.
+       - Verwende für jeden Begriff einen H3-Titel:
+         `### [Fachbegriff]`
+
+       Jeder Eintrag folgt dieser Grundstruktur:
+
+       **Definition:**
+       [Kurze, fachlich präzise Erklärung.]
+
+       **Beispiel:**
+       [Anschauliches Beispiel, falls sinnvoll.]
+
+       **Merke:**
+       [Optional ein besonders wichtiger Hinweis.]
+
+    4. **Definitionen**
+       - Erkläre jeden Begriff in 1–3 Sätzen.
+       - Nutze altersgerechte Fachsprache.
+       - Vermeide unnötig komplexe Formulierungen.
+       - Erkläre einen Begriff nicht ausschließlich
+         durch weitere unbekannte Fachbegriffe.
+       - Bei mehrdeutigen Begriffen:
+         Beschränke dich auf die für das Thema
+         relevante Bedeutung.
+       - Unterscheide fachlich verwandte Begriffe eindeutig.
+
+    5. **Beispiele**
+       - Verwende konkrete, leicht verständliche Beispiele.
+       - Stelle nach Möglichkeit einen Alltagsbezug her.
+       - Bei abstrakten Begriffen:
+         Erkläre die Verwendung in einem typischen Kontext.
+       - Bei sprachlichen Begriffen:
+         Ergänze einen geeigneten Beispielsatz.
+       - Bei mathematischen Begriffen:
+         Verwende bei Bedarf Formeln oder Zahlenbeispiele.
+
+    6. **Begriffe im Zusammenhang (optional)**
+       - H2: `## So hängen die Begriffe zusammen`
+       - Beschreibe wichtige Beziehungen zwischen Begriffen.
+       - Ergänze bei Bedarf:
+         - Ober- und Unterbegriffe
+         - Ursache-Wirkungs-Beziehungen
+         - Gegensätze
+         - aufeinander aufbauende Konzepte
+       - Verwende eine kurze Bullet-Liste oder Tabelle.
+       - Verweise auf bereits erklärte Begriffe.
+
+    7. **Selbsttest (optional)**
+       - H2: `## Teste dein Wissen`
+       - Formuliere 3–5 kurze Aufgaben.
+       - Geeignete Aufgaben:
+         - Erkläre einen Begriff in eigenen Worten.
+         - Ordne einen Begriff einem Beispiel zu.
+         - Unterscheide zwei ähnliche Begriffe.
+         - Verwende einen Begriff in einem eigenen Satz.
+       - Die Antworten müssen mit dem Glossar
+         erarbeitet werden können.
+
+    8. **Tabellarische Kurzfassung (optional)**
+       - H2: `## Alle Begriffe auf einen Blick`
+       - Erstelle eine kompakte Übersicht:
+
+         | Begriff | Kurzdefinition |
+         |---|---|
+         | [Begriff] | [Definition] |
+
+       - Dieser Abschnitt eignet sich insbesondere
+         für längere Glossare oder den schnellen Überblick.
+
+    ### Varianten
+
+    **Einfaches Glossar**
+    - Kurze Definitionen.
+    - Konkrete Beispiele.
+    - Wenige Fachbegriffe.
+
+    **Erweitertes Glossar**
+    - Präzisere Definitionen.
+    - Fachliche Zusammenhänge.
+    - Verwandte Begriffe.
+    - Zusätzliche Merksätze.
+
+    **Zweisprachiges Glossar**
+    - Begriff in der Ausgangssprache.
+    - Übersetzung in die Zielsprache.
+    - Definition und gegebenenfalls Beispielsatz.
+    - Fachlich passende, kontextabhängige Übersetzungen.
+
+    ### Qualitätsregeln
+
+    - Verwende nur Begriffe, die für das Thema relevant sind.
+    - Vermeide doppelte oder nahezu identische Einträge.
+    - Sortiere die Begriffe korrekt alphabetisch.
+    - Formuliere fachlich präzise und verständlich.
+    - Vermeide zirkuläre Definitionen.
+    - Verwende konsistente Begrifflichkeiten.
+    - Unterscheide Fachbegriffe von alltagssprachlichen
+      Bedeutungen, wenn nötig.
+    - Kennzeichne verbreitete Abkürzungen korrekt.
+    - Verwende keine erfundenen Quellenangaben.
+    - Halte die Struktur der einzelnen Einträge einheitlich.
+    - Gib das vollständige Glossar als Markdown aus.
+- id: zusammenfassung
+  label: Zusammenfassung
+  label_en: Summary
+  emoji: 🗒️
+  category: didaktisch
+  structure: |
+    Erstelle einen übersichtlichen, fachlich korrekten Lernzettel zum gewünschten Thema. Konzentriere dich auf die wesentlichen Inhalte, Begriffe, Regeln und Zusammenhänge.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Lernzettel: [Thema]`
+       - Optional eine Unterzeile mit Fach oder Teilgebiet.
+
+    2. **Lernziele**
+       - H2: `## Das solltest du können`
+       - Formuliere 3–5 überprüfbare Lernziele.
+       - Beginne nach Möglichkeit mit „Du kannst ...“.
+       - Nutze eine Bullet-Liste.
+
+    3. **Das Wichtigste auf einen Blick**
+       - H2: `## Auf einen Blick`
+       - Fasse die 3–6 wichtigsten Aussagen zusammen.
+       - Verwende kurze Stichpunkte.
+       - Hebe zentrale Begriffe fett hervor.
+       - Führe hier keine ausführlichen Erklärungen ein.
+
+    4. **Grundlagen und Begriffe**
+       - H2: `## Grundlagen`
+       - Erkläre die wichtigsten Fachbegriffe und Regeln.
+       - Nutze kurze Absätze, Listen oder Tabellen.
+       - Verwende verständliche Definitionen.
+       - Unterscheide verwandte Begriffe eindeutig.
+
+    5. **Wichtige Zusammenhänge**
+       - H2: `## Zusammenhänge verstehen`
+       - Erkläre zentrale Beziehungen, Abläufe oder Prinzipien.
+       - Gliedere bei Bedarf in H3-Unterabschnitte.
+       - Verwende:
+         - Ursache-Wirkungs-Ketten
+         - Vergleiche
+         - Schrittfolgen
+         - Formeln in LaTeX
+         - kompakte Tabellen
+       - Stelle Zusammenhänge nicht nur als
+         unverbundene Fakten dar.
+
+    6. **Beispiele und Anwendungen**
+       - H2: `## Beispiele`
+       - Erstelle 2–3 anschauliche Beispiele.
+       - Zeige, wie sich das Gelernte anwenden lässt.
+       - Bei Rechenverfahren:
+         Ergänze mindestens ein nachvollziehbar
+         gelöstes Beispiel mit Zwischenschritten.
+
+    7. **Typische Fehler (optional)**
+       - H2: `## Häufige Fehler`
+       - Beschreibe 2–4 typische Missverständnisse.
+       - Erkläre kurz die korrekte Vorgehensweise.
+       - Vermeide pauschale Behauptungen
+         über das Lernverhalten von Schülern.
+
+    8. **Merksätze**
+       - H2: `## Das musst du dir merken`
+       - Formuliere 3–5 besonders wichtige Merksätze.
+       - Verwende eine Bullet-Liste.
+       - Hebe Schlüsselwörter fett hervor.
+
+    9. **Selbsttest**
+       - H2: `## Teste dich selbst`
+       - Erstelle 3–5 kurze Wiederholungsfragen.
+       - Decke die wichtigsten Lernziele ab.
+       - Formuliere Fragen, die aktives Abrufen fördern.
+
+    10. **Antworten (optional)**
+        - H2: `## Antworten zum Selbsttest`
+        - Gib kurze Musterantworten an.
+        - Trenne sie deutlich von den Fragen.
+
+    ### Varianten
+
+    **Kompakter Lernzettel**
+    - Konzentration auf Definitionen, Regeln und Merksätze.
+    - Wenige Beispiele.
+    - Geeignet für schnelle Wiederholung.
+
+    **Ausführlicher Lernzettel**
+    - Zusätzliche Erklärungen und Anwendungen.
+    - Mehrere Beispiele.
+    - Typische Fehler und Selbsttest.
+
+    **Prüfungsvorbereitung**
+    - Ausrichtung an vorgegebenen Prüfungsinhalten.
+    - Zentrale Kompetenzen und Verfahren.
+    - Typische Aufgabenstellungen.
+    - Besonders prüfungsrelevante Zusammenhänge.
+
+    ### Qualitätsregeln
+
+    - Reduziere Inhalte auf das fachlich Wesentliche.
+    - Vermeide unnötige Wiederholungen.
+    - Ordne Inhalte in einer lernlogischen Reihenfolge.
+    - Verwende kurze, prägnante Formulierungen.
+    - Vermeide reine Stichwortsammlungen ohne Zusammenhang.
+    - Markiere wichtige Begriffe konsistent.
+    - Erkläre notwendige Voraussetzungen.
+    - Erfinde keine Prüfungsanforderungen oder Lehrplanbezüge.
+    - Passe den Umfang an Zielgruppe und Themenkomplexität an.
+    - Gib ausschließlich den fertigen Lernzettel aus.
+- id: struktur
+  label: Strukturübersicht
+  label_en: Structure overview
+  emoji: 🗺️
+  category: didaktisch
+  structure: |
+    Erstelle eine übersichtliche, hierarchisch strukturierte Darstellung des gewünschten Themas. Die Struktur soll als Mindmap, Themenbaum oder begriffliche Übersicht nutzbar sein.
+
+    Die Ausgabe muss ohne grafische Zusatzwerkzeuge in Markdown verständlich bleiben.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Strukturübersicht: [Thema]`
+
+    2. **Zentrale Leitfrage**
+       - H2: `## Zentrale Frage`
+       - Formuliere eine kurze Leitfrage,
+         die das Thema zusammenfasst.
+       - Ergänze optional 1–2 Sätze zur Einordnung.
+
+    3. **Themenstruktur**
+       - H2: `## Themenübersicht`
+       - Stelle das Hauptthema als obersten Punkt dar.
+       - Unterteile es in 3–6 zentrale Themenbereiche.
+       - Ergänze pro Themenbereich 2–5 Unterpunkte.
+       - Verwende verschachtelte Markdown-Listen.
+
+       Beispielstruktur:
+
+       - **[Hauptthema]**
+         - **[Teilbereich 1]**
+           - [Unterthema A]
+           - [Unterthema B]
+         - **[Teilbereich 2]**
+           - [Unterthema C]
+           - [Unterthema D]
+         - **[Teilbereich 3]**
+           - [Unterthema E]
+           - [Unterthema F]
+
+    4. **Erläuterung der Hauptbereiche**
+       - H2: `## Die wichtigsten Bereiche`
+       - Verwende für jeden Hauptbereich ein H3:
+         `### [Teilbereich]`
+       - Erkläre dessen Bedeutung in 2–4 Sätzen.
+       - Nenne wichtige zugehörige Begriffe.
+       - Vermeide ausführliche Fließtexte.
+
+    5. **Zusammenhänge**
+       - H2: `## So hängt alles zusammen`
+       - Beschreibe 3–5 wichtige Beziehungen
+         zwischen den Themenbereichen.
+       - Verwende eindeutige Beziehungsaussagen:
+         - [A] ist Voraussetzung für [B].
+         - [A] beeinflusst [B].
+         - [A] besteht aus [B] und [C].
+         - [A] unterscheidet sich von [B] durch ...
+       - Unterscheide Hierarchien von Ursache-Wirkung
+         und zeitlichen Beziehungen.
+
+    6. **Tabellarische Übersicht (optional)**
+       - H2: `## Überblick als Tabelle`
+       - Nutze eine Markdown-Tabelle:
+
+         | Bereich | Kernbegriffe | Bedeutung |
+         |---|---|---|
+         | [Bereich] | [Begriffe] | [Erklärung] |
+
+       - Vermeide eine bloße Wiederholung
+         der vollständigen Themenstruktur.
+
+    7. **Merksätze**
+       - H2: `## Das Wichtigste`
+       - Formuliere 3–5 zusammenfassende Aussagen.
+       - Nutze eine Bullet-Liste.
+
+    8. **Weiterdenken (optional)**
+       - H2: `## Ergänze die Übersicht`
+       - Erstelle 2–3 kurze Arbeitsaufträge.
+       - Beispiele:
+         - Ergänze einen weiteren Unterbegriff.
+         - Erkläre eine Verbindung.
+         - Ordne ein neues Beispiel einem Bereich zu.
+
+    ### Varianten
+
+    **Themenbaum**
+    - Schwerpunkt auf Ober- und Unterbegriffen.
+    - Klare hierarchische Verschachtelung.
+
+    **Mindmap**
+    - Zentrales Thema mit mehreren Hauptästen.
+    - Kurze Schlüsselwörter statt langer Sätze.
+    - Zusätzliche Querverbindungen beschreiben.
+
+    **Konzeptübersicht**
+    - Schwerpunkt auf fachlichen Beziehungen.
+    - Verknüpfungen mit Verben beschriften.
+    - Ursache-Wirkung und Abhängigkeiten verdeutlichen.
+
+    **Ablaufstruktur**
+    - Schritte oder Phasen in sinnvoller Reihenfolge.
+    - Nummerierte Listen verwenden.
+    - Abhängigkeiten zwischen Schritten kenntlich machen.
+
+    ### Qualitätsregeln
+
+    - Die Struktur muss logisch und fachlich korrekt sein.
+    - Vermeide zu viele Hierarchieebenen.
+    - Nutze möglichst höchstens drei Gliederungsebenen
+      innerhalb der Themenübersicht.
+    - Verwende kurze und eindeutige Bezeichnungen.
+    - Vermeide doppelte Unterpunkte.
+    - Ordne Begriffe fachlich korrekt zu.
+    - Beschreibe Querverbindungen gesondert.
+    - Erfinde keine Beziehungen.
+    - Nutze keine ASCII-Zeichnungen, die beim
+      Markdown-Rendering leicht zerfallen.
+    - Gib ausschließlich die fertige Übersicht aus.
+- id: vokabelliste
+  label: Vokabelliste
+  label_en: Vocabulary list
+  emoji: 🔤
+  category: didaktisch
+  structure: |
+    Erstelle eine altersgerechte Vokabelliste zum gewünschten Thema oder Wortfeld. Berücksichtige Ausgangssprache, Zielsprache und Sprachniveau.
+
+    Die Vokabeln sollen für die Lernenden relevant, gebräuchlich und praktisch anwendbar sein.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Vokabelliste: [Thema / Wortfeld]`
+       - Ergänze die Sprachrichtung:
+         `[Ausgangssprache] → [Zielsprache]`
+
+    2. **Lernziel**
+       - H2: `## Das lernst du`
+       - Formuliere 2–3 kurze Lernziele.
+       - Beschreibe, in welchen Situationen
+         die Vokabeln verwendet werden können.
+
+    3. **Vokabelübersicht**
+       - H2: `## Die wichtigsten Vokabeln`
+       - Erstelle standardmäßig 15–25 Einträge.
+       - Nutze eine Markdown-Tabelle:
+
+         | Nr. | Wort / Ausdruck | Übersetzung | Beispielsatz |
+         |---|---|---|---|
+         | 1 | [Wort] | [Übersetzung] | [Beispiel] |
+         | 2 | [Wort] | [Übersetzung] | [Beispiel] |
+
+       - Wähle thematisch passende Wörter.
+       - Verwende natürliche, korrekte Übersetzungen.
+       - Berücksichtige den jeweiligen Sprachkontext.
+       - Vermeide unnötig seltene Wörter.
+       - Verwende verständliche Beispielsätze.
+
+    4. **Wichtige Wortgruppen (optional)**
+       - H2: `## Wörter nach Themen`
+       - Unterteile umfangreiche Listen in Kategorien.
+       - Verwende H3 für jede Kategorie.
+       - Beispiele:
+         - Gegenstände
+         - Tätigkeiten
+         - Eigenschaften
+         - Redewendungen
+       - Verwende pro Kategorie eine eigene Tabelle.
+
+    5. **Sprachliche Hinweise**
+       - H2: `## Gut zu wissen`
+       - Ergänze bei Bedarf:
+         - Artikel und grammatisches Geschlecht
+         - Pluralformen
+         - unregelmäßige Verbformen
+         - Wortarten
+         - typische Präpositionen
+         - häufige Wortverbindungen
+       - Berücksichtige sprachspezifische Besonderheiten.
+       - Verwende keine unnötig komplexen Grammatiktabellen.
+
+    6. **Aussprache (optional)**
+       - H2: `## Aussprache`
+       - Gib bei geeigneten Wörtern
+         standardisierte Lautschrift (IPA) an.
+       - Verwende IPA nur bei ausreichender Sicherheit.
+       - Erfinde keine Audioaufnahmen oder Audiolinks.
+       - Ergänze gegebenenfalls typische
+         Aussprachehinweise.
+
+    7. **Beispiele im Kontext**
+       - H2: `## So verwendest du die Wörter`
+       - Erstelle 3–5 alltagsnahe Beispielsätze.
+       - Nutze mehrere Vokabeln aus der Liste.
+       - Ergänze bei Bedarf die Übersetzung.
+       - Verwende grammatikalisch korrekte Sätze.
+
+    8. **Kurze Übungen (optional)**
+       - H2: `## Übe die Vokabeln`
+       - Erstelle 3–5 kurze Aufgaben.
+       - Nutze beispielsweise:
+         - Übersetzungsaufgaben
+         - Lückensätze
+         - Zuordnungen
+         - eigene Beispielsätze
+         - kleine Dialoge
+       - Verwende nur Vokabeln,
+         die bereits eingeführt wurden.
+
+    9. **Lösungen (optional)**
+       - H2: `## Lösungen`
+       - Gib die Lösungen der Übungen an.
+       - Kennzeichne mögliche alternative Übersetzungen.
+
+    ### Varianten
+
+    **Einfache Vokabelliste**
+    - Wort und Übersetzung.
+    - Kurze Beispielsätze.
+    - Begrenzte Anzahl neuer Wörter.
+
+    **Erweiterte Vokabelliste**
+    - Grammatische Informationen.
+    - Kollokationen und Wortfamilien.
+    - Hinweise zu Register und Verwendung.
+
+    **Thematische Vokabelliste**
+    - Wörter nach einem Wortfeld gruppiert.
+    - Beispiele aus typischen Situationen.
+
+    **Prüfungsvorbereitung**
+    - Orientierung an bekannten Lernzielen.
+    - Wiederholung häufiger und zentraler Ausdrücke.
+    - Zusätzliche Anwendungsübungen.
+
+    ### Qualitätsregeln
+
+    - Jede Übersetzung muss im Kontext korrekt sein.
+    - Vermeide falsche Eins-zu-eins-Übersetzungen
+      bei mehrdeutigen Wörtern.
+    - Kennzeichne mehrere gebräuchliche Bedeutungen
+      bei Bedarf.
+    - Verwende konsistente Sprachrichtungen.
+    - Nomen und Verben sollen in geeigneter
+      Grundform dargestellt werden.
+    - Berücksichtige sprachspezifische Besonderheiten.
+    - Kontrolliere Rechtschreibung und Grammatik.
+    - Verwende keine erfundenen phonetischen Angaben.
+    - Passe Wortschatz und Beispielsätze an das Niveau an.
+    - Gib nur die fertige Vokabelliste aus.
+- id: praesentation
+  label: Präsentation
+  label_en: Presentation
+  emoji: 📊
+  category: didaktisch
+  structure: |
+    Erstelle eine didaktisch strukturierte Präsentation zum gewünschten Thema. Die Präsentation soll den Unterricht unterstützen und die wichtigsten Inhalte klar, verständlich und visuell orientiert vermitteln.
+
+    ### Aufbau
+
+    1. **Titelfolie**
+       - H1: `# [Präsentationstitel]`
+       - Ergänze einen kurzen Untertitel.
+       - Optional Fach, Klassenstufe oder Leitfrage.
+
+    2. **Folientrennung**
+       - Trenne jede Folie mit einer eigenen Zeile:
+         `---`
+       - Verwende innerhalb jeder Folie eine H2-Überschrift.
+       - Jede Folie behandelt einen klar abgegrenzten Inhalt.
+       - Der Titel bleibt H1; danach H2-Folientitel verwenden.
+
+    3. **Einstiegsfolie**
+       - H2: `## Einstieg: [Impulsfrage]`
+       - Formuliere eine motivierende Frage.
+       - Ergänze ein Beispiel, Problem oder Szenario.
+       - Verwende maximal 3–4 kurze Stichpunkte.
+       - Optional eine Bildidee als Textbeschreibung.
+
+    4. **Lernzielfolie**
+       - H2: `## Das lernen wir heute`
+       - Formuliere 2–4 Lernziele.
+       - Verwende kurze Bullet-Points.
+       - Nutze altersgerechte Formulierungen.
+
+    5. **Inhaltsfolien**
+       - Erstelle standardmäßig 5–10 Inhaltsfolien.
+       - Jede Folie erhält einen aussagekräftigen H2-Titel.
+       - Beschränke dich möglichst auf eine Kernbotschaft.
+       - Verwende pro Folie:
+         - 3–5 kurze Stichpunkte oder
+         - eine kompakte Tabelle oder
+         - ein anschauliches Beispiel oder
+         - eine klar beschriebene Visualisierung.
+       - Vermeide lange Fließtexte.
+       - Erkläre Fachbegriffe bei ihrem ersten Auftreten.
+       - Baue die Inhalte fachlich und didaktisch logisch auf.
+
+    6. **Beispiel- oder Anwendungsfolie**
+       - H2: `## Beispiel: [Anwendung]`
+       - Zeige eine konkrete Anwendung des Gelernten.
+       - Verwende möglichst einen Lebensweltbezug.
+       - Erläutere bei komplexen Beispielen die Schritte.
+       - Ergänze gegebenenfalls eine passende Bildidee.
+
+    7. **Interaktionsfolie**
+       - H2: `## Jetzt seid ihr dran`
+       - Formuliere 1–3 aktivierende Aufgaben.
+       - Geeignete Formate:
+         - Denkfrage
+         - kurze Partnerdiskussion
+         - Mini-Quiz
+         - Vermutung
+         - kleine Anwendungsaufgabe
+       - Die Aufgaben müssen mit dem bisherigen
+         Präsentationsinhalt lösbar sein.
+
+    8. **Zusammenfassungsfolie**
+       - H2: `## Das Wichtigste`
+       - Fasse 3–5 Kernaussagen zusammen.
+       - Verwende prägnante Bullet-Points.
+       - Wiederhole keine langen Erklärungen.
+
+    9. **Abschlussfolie**
+       - H2: `## Abschluss`
+       - Stelle eine Reflexions- oder Transferfrage.
+       - Optional:
+         - Ausblick auf die nächste Stunde
+         - kurze Hausaufgabe
+         - weiterführende Fragestellung
+
+    10. **Quellenfolie (optional)**
+        - H2: `## Quellen`
+        - Nenne tatsächlich verwendete Quellen.
+        - Erfinde keine Literaturangaben oder URLs.
+        - Ergänze Bildnachweise, sofern Bilder
+          tatsächlich verwendet werden.
+
+    ### Gestaltungsregeln
+
+    - Verwende `---` ausschließlich als Folientrenner.
+    - Eine Folie soll eine zentrale Aussage transportieren.
+    - Verwende kurze Stichpunkte statt langer Absätze.
+    - Überlade Folien nicht mit Informationen.
+    - Nutze aussagekräftige Überschriften.
+    - Plane eine sinnvolle Abwechslung von
+      Erklärung, Beispiel und Aktivierung.
+    - Verwende Markdown-Tabellen nur für kleine,
+      übersichtliche Datenmengen.
+    - Beschreibe Visualisierungen eindeutig,
+      wenn keine Bilder generiert werden.
+    - Setze Bildideen als:
+      `**Bildidee:** [Beschreibung]`
+    - Kennzeichne Bildideen als Vorschläge,
+      nicht als tatsächlich vorhandene Bilder.
+    - Achte auf fachliche Korrektheit.
+    - Die Folienanzahl muss zur Unterrichtszeit passen.
+    - Gib die vollständige Präsentation als Markdown aus.
+- id: stationen
+  label: Stationenlernen
+  label_en: Learning stations
+  emoji: 🔄
+  category: didaktisch
+  structure: |
+    Erstelle einen vollständigen Lernzirkel zum gewünschten Thema. Die Lernenden sollen das Thema an mehreren Stationen möglichst selbstständig und in ihrem eigenen Tempo bearbeiten können.
+
+    Die Stationen müssen fachlich korrekt, didaktisch sinnvoll und organisatorisch durchführbar sein.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Stationenlernen: [Thema]`
+       - Ergänze optional Fach, Klassenstufe
+         und vorgesehene Gesamtdauer.
+
+    2. **Einführung**
+       - H2: `## Willkommen zum Lernzirkel`
+       - Erkläre in 3–5 Sätzen das Thema.
+       - Beschreibe kurz das Lernprinzip.
+       - Formuliere 2–4 zentrale Lernziele.
+       - Verwende eine motivierende Ansprache.
+
+    3. **So funktioniert der Lernzirkel**
+       - H2: `## So arbeitest du`
+       - Erkläre:
+         - Wie viele Stationen es gibt.
+         - Welche Stationen Pflicht sind.
+         - Welche Stationen freiwillig sind.
+         - Ob die Reihenfolge frei wählbar ist.
+         - Wie die Ergebnisse dokumentiert werden.
+         - Wie die Lösungen kontrolliert werden.
+       - Formuliere die Regeln klar und knapp.
+       - Stelle sicher, dass sie zum tatsächlichen
+         Aufbau des Lernzirkels passen.
+
+    4. **Stationsübersicht**
+       - H2: `## Übersicht der Stationen`
+       - Erstelle eine Markdown-Tabelle:
+
+         | Station | Thema | Arbeitsform | Zeit | Pflicht |
+         |---|---|---|---|---|
+         | 1 | [Thema] | [Form] | [Min.] | Ja |
+         | 2 | [Thema] | [Form] | [Min.] | Ja |
+         | 3 | [Thema] | [Form] | [Min.] | Nein |
+
+       - Erstelle standardmäßig 4–6 Stationen.
+       - Berücksichtige die vorgesehene Unterrichtszeit.
+       - Verwende abwechslungsreiche Arbeitsformen.
+       - Lege realistische Bearbeitungszeiten fest.
+
+    5. **Stationen**
+       - H2: `## Die Lernstationen`
+       - Verwende für jede Station einen H3-Titel:
+         `### Station 1: [Titel]`
+
+       Jede Station enthält:
+
+       **Lernziel**
+       - Formuliere ein konkretes Teilziel.
+       - Erkläre kurz, was an dieser Station gelernt wird.
+
+       **Material**
+       - Liste die benötigten Materialien auf.
+       - Verwende möglichst einfache,
+         verfügbare Unterrichtsmaterialien.
+       - Verweise nicht auf nicht vorhandene Anhänge.
+       - Stelle benötigte Texte, Daten oder
+         Aufgaben direkt bereit.
+
+       **Arbeitsauftrag**
+       - Erstelle 2–4 klare Arbeitsschritte.
+       - Verwende nummerierte Listen.
+       - Formuliere die Anweisungen direkt
+         an die Lernenden.
+       - Stelle sicher, dass die Station
+         selbstständig bearbeitet werden kann.
+
+       **Aufgaben**
+       - Erstelle passende Aufgaben zum Teilthema.
+       - Variiere die Aufgabenformate zwischen Stationen.
+       - Geeignete Formate:
+         - Lesetext mit Fragen
+         - Zuordnungsaufgabe
+         - Lückentext
+         - Quiz
+         - kleine Recherche
+         - Experiment oder Beobachtung
+         - Anwendungssituation
+         - kreative Gestaltung
+       - Verwende eine zum Stationenziel
+         passende Aufgabenanzahl.
+
+       **Ergebnissicherung**
+       - Erkläre, was dokumentiert werden soll.
+       - Beispiele:
+         - kurze schriftliche Antwort
+         - ausgefüllte Tabelle
+         - Skizze
+         - Merksatz
+         - Aufgabenlösung
+
+       **Selbstkontrolle (optional)**
+       - Beschreibe, wie die Lernenden
+         ihre Ergebnisse prüfen können.
+       - Gib die Lösungen nicht direkt
+         neben der Aufgabe preis.
+
+    6. **Laufzettel**
+       - H2: `## Mein Laufzettel`
+       - Erstelle eine Markdown-Tabelle:
+
+         | Station | Erledigt | Kontrolliert |
+         |---|---|---|
+         | 1 | [ ] | [ ] |
+         | 2 | [ ] | [ ] |
+         | 3 | [ ] | [ ] |
+
+       - Der Laufzettel muss alle Stationen enthalten.
+       - Kennzeichne Pflicht- und Wahlstationen.
+       - Verwende konsistente Stationsnummern.
+
+    7. **Abschlussaufgabe**
+       - H2: `## Abschluss: Das habe ich gelernt`
+       - Erstelle eine gemeinsame Abschlussaufgabe.
+       - Verknüpfe die wichtigsten Stationsinhalte.
+       - Geeignete Formate:
+         - Zusammenfassung
+         - Transferfrage
+         - kleine Präsentation
+         - Reflexion
+         - übergreifende Problemstellung
+       - Die Aufgabe soll mehrere Stationen verbinden.
+
+    8. **Selbsteinschätzung**
+       - H2: `## Meine Lernreflexion`
+       - Formuliere 3–5 kurze Reflexionsfragen.
+       - Ergänze optional Checkboxen:
+         - [ ] Ich habe die Pflichtstationen bearbeitet.
+         - [ ] Ich kann die wichtigsten Begriffe erklären.
+         - [ ] Ich kann das Gelernte anwenden.
+         - [ ] Ich weiß, was ich noch üben muss.
+
+    9. **Lösungen (optional)**
+       - H2: `## Lösungen zu den Stationen`
+       - Erstelle für jede Station einen H3-Abschnitt.
+       - Gib die Lösungen eindeutig nummeriert an.
+       - Ergänze bei offenen Aufgaben
+         geeignete Musterantworten.
+       - Trenne die Lösungen klar vom Lernmaterial.
+
+    10. **Hinweise für Lehrkräfte (optional)**
+        - H2: `## Hinweise für Lehrkräfte`
+        - Beschreibe:
+          - benötigte Vorbereitung
+          - Materialorganisation
+          - geschätzte Dauer
+          - mögliche Sozialformen
+          - Differenzierungsmöglichkeiten
+          - Hinweise zur Durchführung
+        - Kennzeichne organisatorische
+          Voraussetzungen deutlich.
+
+    ### Didaktische Varianten
+
+    **Offener Lernzirkel**
+    - Stationen können frei gewählt werden.
+    - Gemeinsame Grundlagen müssen in jeder
+      Station verfügbar sein.
+    - Stationen dürfen nicht zwingend aufeinander aufbauen.
+
+    **Geschlossener Lernzirkel**
+    - Stationen werden in festgelegter Reihenfolge bearbeitet.
+    - Inhalte dürfen schrittweise aufeinander aufbauen.
+    - Abhängigkeiten müssen ausdrücklich erklärt werden.
+
+    **Differenziertes Stationenlernen**
+    - Stationen mit verschiedenen Schwierigkeitsgraden.
+    - Zusätzliche Hilfekarten.
+    - Pflicht- und Wahlaufgaben.
+    - Gemeinsame zentrale Lernziele.
+
+    **Handlungsorientiertes Stationenlernen**
+    - Schwerpunkt auf praktischen Aktivitäten.
+    - Beobachtungen, kleine Experimente oder
+      konkrete Problemstellungen.
+    - Erforderliche Materialien vollständig benennen.
+
+    ### Qualitätsregeln
+
+    - Jede Station muss ein erkennbares Lernziel besitzen.
+    - Stationen sollen unterschiedliche Aspekte
+      des Gesamtthemas behandeln.
+    - Vermeide redundante Aufgaben.
+    - Die Arbeitsaufträge müssen ohne zusätzliche
+      mündliche Erklärung verständlich sein.
+    - Berücksichtige realistische Bearbeitungszeiten.
+    - Stelle alle notwendigen Inhalte bereit.
+    - Verwende abwechslungsreiche Aufgabenformate.
+    - Überprüfe, dass Laufzettel und Stationsübersicht
+      exakt zu den Stationen passen.
+    - Kennzeichne Pflicht- und Wahlstationen eindeutig.
+    - Beschreibe Sicherheitsvorkehrungen,
+      wenn praktische Tätigkeiten dies erfordern.
+    - Plane ausreichend Zeit für die Abschlussphase ein.
+    - Trenne Lehrkraftinformationen und Lösungen
+      vom Material für Lernende.
+    - Gib den vollständigen Lernzirkel als Markdown aus.
+- id: wochenplan
+  label: Wochenplan
+  label_en: Weekly plan
+  emoji: 📅
+  category: didaktisch
+  structure: |
+    Erstelle einen didaktisch sinnvollen Wochenplan oder individuellen Lernplan zum gewünschten Thema. Der Plan soll Lernenden helfen, Aufgaben selbstständig zu organisieren, ihre Lernzeit einzuteilen und ihren Lernfortschritt zu überprüfen.
+
+    Passe Umfang, Aufgaben, Zeitbedarf und Selbstständigkeitsgrad an die Zielgruppe an.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Wochenplan: [Thema / Zeitraum]`
+       - Ergänze:
+         `Name: __________  Zeitraum: __________`
+       - Bei anderen Zeiträumen:
+         `# Lernplan: [Thema / Zeitraum]`
+
+    2. **Lernziele**
+       - H2: `## Das lernst du`
+       - Formuliere 3–5 konkrete Lernziele.
+       - Beschreibe, welche Kenntnisse und Fähigkeiten
+         am Ende des Lernzeitraums erreicht werden sollen.
+       - Verwende verständliche Formulierungen
+         wie „Du kannst ...“.
+
+    3. **So arbeitest du mit dem Plan**
+       - H2: `## So funktioniert dein Lernplan`
+       - Erkläre in 3–5 Sätzen:
+         - Welche Aufgaben verpflichtend sind.
+         - Welche Aufgaben freiwillig sind.
+         - Ob die Reihenfolge frei gewählt werden darf.
+         - Wie Ergebnisse dokumentiert werden.
+         - Wie die Selbstkontrolle funktioniert.
+       - Formuliere die Anweisungen direkt an Lernende.
+
+    4. **Aufgabenübersicht**
+       - H2: `## Dein Lernplan`
+       - Erstelle eine Markdown-Tabelle:
+
+         | Nr. | Aufgabe | Zeit | Art | Erledigt |
+         |---|---|---|---|---|
+         | 1 | [Aufgabe] | [Min.] | Pflicht | [ ] |
+         | 2 | [Aufgabe] | [Min.] | Pflicht | [ ] |
+         | 3 | [Aufgabe] | [Min.] | Wahl | [ ] |
+
+       - Erstelle standardmäßig 5–10 Aufgaben.
+       - Verwende eine sinnvolle Mischung aus:
+         - Wiederholung
+         - Erarbeitung
+         - Anwendung
+         - Vertiefung
+         - Selbstkontrolle
+       - Gib realistische Zeitangaben an.
+       - Die Aufgaben müssen zum Lernziel passen.
+       - Achte auf eine angemessene Gesamtbelastung.
+
+    5. **Ausführliche Arbeitsaufträge**
+       - H2: `## Deine Aufgaben`
+       - Verwende für jede Aufgabe H3:
+         `### Aufgabe 1: [Titel]`
+       - Ergänze:
+         **Ziel:** [Teilziel]
+         **Arbeitsauftrag:** [Konkrete Anweisung]
+         **Material:** [Benötigte Informationen oder Materialien]
+         **Ergebnis:** [Erwartetes Arbeitsergebnis]
+       - Stelle erforderliche Inhalte direkt bereit.
+       - Verweise nur auf externe Materialien,
+         wenn diese tatsächlich bekannt und verfügbar sind.
+       - Verwende nummerierte Arbeitsschritte,
+         wenn eine Aufgabe mehrere Schritte umfasst.
+
+    6. **Zusatzaufgaben (optional)**
+       - H2: `## Wenn du schon fertig bist`
+       - Erstelle 2–3 vertiefende Wahlaufgaben.
+       - Fördere Transfer, Kreativität oder Anwendung.
+       - Wiederhole nicht einfach weitere
+         identische Aufgaben.
+
+    7. **Lernfortschritt**
+       - H2: `## Mein Lernfortschritt`
+       - Erstelle eine kurze Selbsteinschätzung:
+         - [ ] Ich habe die Pflichtaufgaben bearbeitet.
+         - [ ] Ich kann die wichtigsten Inhalte erklären.
+         - [ ] Ich kann das Gelernte anwenden.
+         - [ ] Ich weiß, was ich noch üben muss.
+       - Ergänze optional ein Feld:
+         `Dabei brauche ich noch Hilfe: __________`
+
+    8. **Wochenrückblick**
+       - H2: `## Mein Rückblick`
+       - Formuliere 3–4 Reflexionsfragen.
+       - Beispiele:
+         - Was ist mir gut gelungen?
+         - Welche Aufgabe war besonders schwierig?
+         - Was habe ich neu gelernt?
+         - Was nehme ich mir als Nächstes vor?
+
+    9. **Lösungen (optional)**
+       - H2: `## Lösungen und Kontrollhinweise`
+       - Gib Lösungen zu geschlossenen Aufgaben.
+       - Ergänze Musterantworten für offene Aufgaben.
+       - Ordne Lösungen eindeutig zu.
+       - Trenne Lösungen vom Lernplan für Lernende.
+
+    ### Varianten
+
+    **Wochenplan**
+    - Aufgaben für eine Unterrichtswoche.
+    - Pflicht- und Wahlaufgaben.
+    - Freie oder teilweise festgelegte Reihenfolge.
+
+    **Tageslernplan**
+    - Aufgaben für einen einzelnen Lerntag.
+    - Klare zeitliche Struktur.
+    - Kurze Reflexion am Ende.
+
+    **Individueller Förderplan**
+    - Konzentration auf ausgewählte Kompetenzen.
+    - Kleine, erreichbare Lernschritte.
+    - Gezielte Hilfestellungen.
+    - Keine diagnostischen Aussagen ohne Grundlage.
+
+    **Prüfungsvorbereitungsplan**
+    - Wiederholung bereits erlernter Inhalte.
+    - Verteilung über mehrere Tage.
+    - Regelmäßige Selbsttests.
+    - Zeit für gezielte Wiederholung einplanen.
+
+    ### Qualitätsregeln
+
+    - Der Plan muss organisatorisch realistisch sein.
+    - Alle Pflichtaufgaben müssen in der vorgesehenen
+      Zeit bearbeitbar sein.
+    - Vermeide unklare Arbeitsaufträge.
+    - Stelle alle notwendigen Materialien bereit
+      oder benenne sie eindeutig.
+    - Unterscheide Pflicht- und Wahlaufgaben.
+    - Plane eine sinnvolle Aufgabenprogression.
+    - Berücksichtige Möglichkeiten der Selbstkontrolle.
+    - Vermeide unnötige Abhängigkeiten zwischen Aufgaben,
+      wenn die Reihenfolge frei wählbar sein soll.
+    - Passe den Selbstständigkeitsgrad an die Zielgruppe an.
+    - Erstelle den vollständigen Lernplan als Markdown.
+- id: projektauftrag
+  label: Projektauftrag
+  label_en: Project assignment
+  emoji: 🛠️
+  category: didaktisch
+  structure: |
+    Erstelle einen didaktisch fundierten Projektauftrag zum gewünschten Thema. Das Projekt soll eine klare Problemstellung, konkrete Lernziele, nachvollziehbare Arbeitsschritte und ein überprüfbares Ergebnis besitzen.
+
+    Passe Komplexität, Dauer und organisatorische Anforderungen an die Zielgruppe an.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Projektauftrag: [Projekttitel]`
+       - Ergänze optional einen motivierenden Untertitel.
+       - Optional:
+         `Name / Gruppe: __________`
+         `Zeitraum: __________`
+
+    2. **Ausgangssituation**
+       - H2: `## Worum geht es?`
+       - Beschreibe in 1–3 Absätzen eine
+         realistische oder motivierende Ausgangssituation.
+       - Stelle ein Problem, eine Herausforderung
+         oder eine zentrale Fragestellung vor.
+       - Erkläre, weshalb das Projekt relevant ist.
+       - Stelle möglichst einen Lebensweltbezug her.
+
+    3. **Projektziel**
+       - H2: `## Dein Projektziel`
+       - Beschreibe konkret, was erreicht werden soll.
+       - Formuliere 2–4 fachliche oder
+         überfachliche Lernziele.
+       - Nenne das erwartete Endprodukt.
+
+    4. **Dein Auftrag**
+       - H2: `## Das ist deine Aufgabe`
+       - Formuliere den zentralen Arbeitsauftrag.
+       - Beschreibe das erwartete Ergebnis eindeutig.
+       - Nenne wichtige Anforderungen und Grenzen.
+       - Erläutere, ob Einzel-, Partner-
+         oder Gruppenarbeit vorgesehen ist.
+
+    5. **Projektphasen**
+       - H2: `## So gehst du vor`
+       - Unterteile das Projekt in 4–6 Phasen.
+       - Verwende für jede Phase H3:
+
+         `### Phase 1: [Bezeichnung]`
+
+       - Beschreibe jeweils:
+         **Ziel:** [Phasenziel]
+         **Aufgaben:** [Konkrete Arbeitsschritte]
+         **Ergebnis:** [Zwischenergebnis]
+
+       - Typische Phasen:
+         1. Problem verstehen
+         2. Informationen sammeln
+         3. Ideen entwickeln
+         4. Umsetzung planen
+         5. Produkt erstellen
+         6. Ergebnisse präsentieren und reflektieren
+
+       - Passe die Phasen an das Projekt an.
+       - Vermeide unnötige Phasen bei kleinen Projekten.
+
+    6. **Zeit- und Arbeitsplan**
+       - H2: `## Zeitplan`
+       - Erstelle eine Markdown-Tabelle:
+
+         | Phase | Tätigkeit | Zeit | Ergebnis |
+         |---|---|---|---|
+         | 1 | [Tätigkeit] | [Dauer] | [Ergebnis] |
+
+       - Berücksichtige realistische Bearbeitungszeiten.
+       - Plane bei längeren Projekten Zwischenziele ein.
+
+    7. **Materialien und Hilfsmittel**
+       - H2: `## Das brauchst du`
+       - Liste die benötigten Materialien auf.
+       - Unterscheide bei Bedarf:
+         - Pflichtmaterialien
+         - optionale Hilfsmittel
+         - digitale Werkzeuge
+       - Bevorzuge möglichst zugängliche Materialien.
+       - Verweise nicht auf nicht vorhandene Anhänge.
+
+    8. **Anforderungen an das Ergebnis**
+       - H2: `## So soll dein Ergebnis aussehen`
+       - Beschreibe das erwartete Produkt.
+       - Nenne überprüfbare Anforderungen.
+       - Geeignete Produkte:
+         - Plakat
+         - Präsentation
+         - Modell
+         - Bericht
+         - Ausstellung
+         - Podcast-Konzept
+         - digitale Dokumentation
+       - Lege nur eine Produktform fest,
+         wenn dies didaktisch erforderlich ist.
+
+    9. **Bewertungskriterien**
+       - H2: `## Darauf kommt es an`
+       - Erstelle eine Tabelle:
+
+         | Kriterium | Beschreibung |
+         |---|---|
+         | Fachinhalt | [Anforderung] |
+         | Umsetzung | [Anforderung] |
+         | Zusammenarbeit | [Anforderung] |
+         | Präsentation | [Anforderung] |
+
+       - Verwende transparente und beobachtbare Kriterien.
+       - Gewichte Kriterien nur, wenn eine
+         entsprechende Vorgabe vorliegt.
+
+    10. **Projektcheckliste**
+        - H2: `## Checkliste`
+        - Erstelle 5–8 Checkboxen.
+        - Decke die wichtigsten Arbeitsschritte ab.
+        - Beispiel:
+          - [ ] Wir haben unser Ziel geklärt.
+          - [ ] Wir haben Informationen gesammelt.
+          - [ ] Wir haben unser Ergebnis überprüft.
+
+    11. **Präsentation**
+        - H2: `## Ergebnisse vorstellen`
+        - Beschreibe, wie das Ergebnis präsentiert wird.
+        - Ergänze 2–4 Leitfragen für die Vorstellung.
+        - Berücksichtige eine angemessene Präsentationsdauer.
+
+    12. **Reflexion**
+        - H2: `## Rückblick auf das Projekt`
+        - Formuliere 3–5 Reflexionsfragen.
+        - Beziehe fachliche Erkenntnisse,
+          Arbeitsprozess und Zusammenarbeit ein.
+
+    13. **Hinweise für Lehrkräfte (optional)**
+        - H2: `## Hinweise für Lehrkräfte`
+        - Beschreibe:
+          - Vorbereitung
+          - organisatorische Voraussetzungen
+          - Differenzierung
+          - Betreuung
+          - mögliche Schwierigkeiten
+          - Sicherheits- und Datenschutzaspekte
+
+    ### Varianten
+
+    **Kurzprojekt**
+    - Durchführung innerhalb einer Unterrichtsstunde
+      oder weniger Unterrichtseinheiten.
+    - Wenige, klar abgegrenzte Arbeitsschritte.
+    - Kleines Endprodukt.
+
+    **Gruppenprojekt**
+    - Gemeinsame Projektziele.
+    - Klare Aufgabenverteilung.
+    - Dokumentation der Zusammenarbeit.
+
+    **Forschungsprojekt**
+    - Forschungsfrage und Hypothese.
+    - Methodisches Vorgehen.
+    - Dokumentation und Auswertung.
+    - Reflexion der Aussagekraft der Ergebnisse.
+
+    **Gestaltungsprojekt**
+    - Entwicklung eines kreativen Produkts.
+    - Entwurfs- und Überarbeitungsphasen.
+    - Begründung von Gestaltungsentscheidungen.
+
+    ### Qualitätsregeln
+
+    - Der Projektauftrag muss vollständig verständlich sein.
+    - Ausgangsproblem und Ergebnis müssen zusammenpassen.
+    - Projektziele sollen überprüfbar sein.
+    - Die Anforderungen müssen für die Zielgruppe
+      erreichbar sein.
+    - Aufgaben sollen eigenständiges Arbeiten fördern.
+    - Gib ausreichend Orientierung,
+      ohne jeden Lösungsweg vorzugeben.
+    - Berücksichtige realistische Ressourcen.
+    - Vermeide unnötig komplexe Organisationsformen.
+    - Achte bei Recherche und Veröffentlichung
+      auf Datenschutz und Urheberrechte.
+    - Erfinde keine verbindlichen Bewertungsregelungen.
+    - Gib ausschließlich den fertigen Projektauftrag aus.
+- id: recherche
+  label: Rechercheauftrag
+  label_en: Research assignment
+  emoji: 🔎
+  category: didaktisch
+  structure: |
+    Erstelle einen strukturierten Rechercheauftrag zum gewünschten Thema. Fördere gezielte Informationssuche, kritische Quellenbewertung und nachvollziehbare Dokumentation der Ergebnisse.
+
+    Passe Rechercheumfang, Komplexität und Selbstständigkeitsgrad an die Zielgruppe an.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Rechercheauftrag: [Thema]`
+       - Optional:
+         `Name: __________  Datum: __________`
+
+    2. **Ausgangsfrage**
+       - H2: `## Unsere Forschungsfrage`
+       - Formuliere eine interessante,
+         fachlich relevante Leitfrage.
+       - Ergänze bei Bedarf 2–3 Sätze zur Einordnung.
+       - Die Frage soll im vorgesehenen
+         Zeitrahmen bearbeitbar sein.
+
+    3. **Rechercheziele**
+       - H2: `## Das sollst du herausfinden`
+       - Formuliere 3–5 konkrete Teilfragen.
+       - Decke die wichtigsten Aspekte des Themas ab.
+       - Verwende verständliche und überprüfbare Fragen.
+
+    4. **Rechercheanleitung**
+       - H2: `## So gehst du vor`
+       - Erstelle eine nummerierte Schrittfolge.
+       - Typische Schritte:
+         1. Forschungsfrage verstehen.
+         2. Geeignete Suchbegriffe sammeln.
+         3. Informationen suchen.
+         4. Quellen prüfen.
+         5. Wichtige Informationen notieren.
+         6. Ergebnisse vergleichen.
+         7. Erkenntnisse zusammenfassen.
+       - Ergänze kurze Hinweise zu jedem Schritt.
+       - Verwende altersgerechte Recherchemethoden.
+
+    5. **Suchbegriffe**
+       - H2: `## Hilfreiche Suchbegriffe`
+       - Schlage 5–8 geeignete Suchbegriffe vor.
+       - Ergänze bei Bedarf:
+         - Synonyme
+         - Oberbegriffe
+         - spezifischere Fachbegriffe
+         - alternative Formulierungen
+       - Erkläre bei anspruchsvolleren Recherchen,
+         wie Suchbegriffe kombiniert werden können.
+
+    6. **Quellen finden**
+       - H2: `## Wo kannst du suchen?`
+       - Nenne geeignete Quellengattungen.
+       - Beispiele:
+         - Schulbücher
+         - Bibliothekskataloge
+         - Bildungsportale
+         - wissenschaftliche Einrichtungen
+         - öffentliche Institutionen
+         - Fachlexika
+       - Nenne konkrete Quellen nur,
+         wenn diese tatsächlich bekannt sind.
+       - Erfinde keine URLs oder Quellenangaben.
+       - Berücksichtige das Alter der Lernenden.
+
+    7. **Quellen bewerten**
+       - H2: `## Wie zuverlässig ist deine Quelle?`
+       - Erstelle 4–6 Leitfragen.
+       - Beispiele:
+         - Wer hat die Information veröffentlicht?
+         - Wann wurde sie veröffentlicht?
+         - Welche Belege werden genannt?
+         - Ist die Darstellung sachlich?
+         - Bestätigen andere Quellen die Aussage?
+       - Erkläre, dass eine professionelle
+         Gestaltung keine Zuverlässigkeit garantiert.
+
+    8. **Recherchebogen**
+       - H2: `## Meine Rechercheergebnisse`
+       - Erstelle eine Markdown-Tabelle:
+
+         | Leitfrage | Erkenntnis | Quelle |
+         |---|---|---|
+         | [Frage] | __________ | __________ |
+
+       - Ergänze ausreichend Platz für eigene Notizen.
+       - Bei komplexen Themen mehrere Leitfragen vorsehen.
+
+    9. **Quellendokumentation**
+       - H2: `## Meine Quellen`
+       - Erstelle eine Tabelle:
+
+         | Quelle / Titel | Urheber / Organisation | Datum / URL |
+         |---|---|---|
+         | __________ | __________ | __________ |
+
+       - Erkläre kurz, welche Informationen
+         bei Quellenangaben wichtig sind.
+       - Unterscheide Erscheinungsdatum und Abrufdatum,
+         wenn dies relevant ist.
+
+    10. **Ergebnisse aufbereiten**
+        - H2: `## Das ist dein Ergebnis`
+        - Beschreibe die erwartete Ergebnisform.
+        - Geeignet sind:
+          - kurzer Sachtext
+          - Tabelle
+          - Plakat
+          - Präsentation
+          - Vergleich
+          - strukturierte Zusammenfassung
+        - Nenne Anforderungen an Inhalt und Umfang.
+        - Fordere eine eigene Formulierung
+          der Erkenntnisse.
+
+    11. **Reflexion**
+        - H2: `## Überprüfe deine Recherche`
+        - Formuliere 3–4 Reflexionsfragen.
+        - Beispiele:
+          - Habe ich meine Leitfragen beantwortet?
+          - Welche Quellen waren besonders hilfreich?
+          - Wo gab es widersprüchliche Informationen?
+          - Welche Fragen sind offen geblieben?
+
+    12. **Bewertungskriterien (optional)**
+        - H2: `## Darauf kommt es an`
+        - Nenne Kriterien wie:
+          - Vollständigkeit
+          - fachliche Richtigkeit
+          - Quellenqualität
+          - Nachvollziehbarkeit
+          - eigenständige Formulierung
+
+    ### Varianten
+
+    **Geführte Recherche**
+    - Vorgegebene Leitfragen und Suchbegriffe.
+    - Bekannte oder bereitgestellte Quellen.
+    - Stärkere Strukturierung der Arbeitsschritte.
+
+    **Offene Recherche**
+    - Eigenständige Entwicklung von Teilfragen.
+    - Selbstständige Quellenauswahl.
+    - Kritischer Vergleich verschiedener Positionen.
+
+    **Quellenvergleich**
+    - Zwei oder mehr Quellen zum selben Thema.
+    - Unterschiede und Gemeinsamkeiten herausarbeiten.
+    - Aussagen und Belege vergleichen.
+
+    **Faktencheck**
+    - Eine überprüfbare Behauptung untersuchen.
+    - Geeignete Belege suchen.
+    - Ergebnisse begründet beurteilen.
+    - Zwischen Fakten, Meinungen und Unsicherheit unterscheiden.
+
+    ### Qualitätsregeln
+
+    - Die Forschungsfrage muss klar und bearbeitbar sein.
+    - Leitfragen dürfen nicht unnötig redundant sein.
+    - Vermeide die Vorgabe einer unbelegten Antwort.
+    - Unterstütze eine kritische Quellenbewertung.
+    - Erfinde keine Quellen, Zitate oder URLs.
+    - Stelle keine unüberprüften Behauptungen
+      als gesicherte Rechercheergebnisse dar.
+    - Berücksichtige altersgerechten Datenschutz.
+    - Fordere eine nachvollziehbare Quellenangabe.
+    - Achte auf realistische Recherchezeiten.
+    - Vermeide Aufgaben, für die nicht verfügbare
+      Ressourcen zwingend erforderlich sind.
+    - Gib den vollständigen Rechercheauftrag aus.
+- id: diskussion
+  label: Diskussionskarten
+  label_en: Discussion cards
+  emoji: 💬
+  category: didaktisch
+  structure: |
+    Erstelle eine Sammlung didaktisch sinnvoller Diskussionskarten zum gewünschten Thema. Die Karten sollen unterschiedliche Perspektiven eröffnen, begründete Meinungsbildung fördern und eine konstruktive Diskussion ermöglichen.
+
+    Passe Themenkomplexität, Sprache und Diskussionsformen an die Zielgruppe an.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Diskussionskarten: [Thema]`
+       - Optional ein kurzer thematischer Untertitel.
+
+    2. **Ziel der Diskussion**
+       - H2: `## Darum geht es`
+       - Beschreibe in 2–4 Sätzen das Diskussionsthema.
+       - Formuliere eine zentrale Leitfrage.
+       - Erkläre, welche Fähigkeiten gefördert werden:
+         - Argumentieren
+         - Perspektiven verstehen
+         - Aussagen begründen
+         - respektvoll widersprechen
+
+    3. **Gesprächsregeln**
+       - H2: `## Unsere Gesprächsregeln`
+       - Formuliere 4–6 verständliche Regeln.
+       - Beispiele:
+         - Wir lassen einander ausreden.
+         - Wir begründen unsere Aussagen.
+         - Wir gehen respektvoll miteinander um.
+         - Wir unterscheiden Fakten und Meinungen.
+         - Wir kritisieren Argumente, nicht Personen.
+       - Passe die Regeln an das Alter an.
+
+    4. **Diskussionskarten**
+       - H2: `## Die Diskussionskarten`
+       - Erstelle standardmäßig 8–12 Karten.
+       - Verwende pro Karte einen H3-Titel:
+         `### Karte 1: [Kurztitel]`
+       - Trenne jede Karte durch `---`.
+
+       Jede Karte enthält:
+
+       **Impuls:**
+       [Frage, These oder Problemsituation]
+
+       **Denkfragen:**
+       - [Vertiefende Frage 1]
+       - [Vertiefende Frage 2]
+
+       **Denkanstoß (optional):**
+       [Kurzer Hinweis auf einen relevanten Aspekt]
+
+    5. **Inhaltliche Kartenarten**
+       - Verwende eine ausgewogene Mischung.
+
+       **Meinungskarten**
+       - Fragen nach Positionen und Bewertungen.
+       - Fordern Begründungen ein.
+
+       **Perspektivkarten**
+       - Laden zum Einnehmen unterschiedlicher
+         Sichtweisen ein.
+       - Unterscheiden eigene Position und
+         fremde Perspektive.
+
+       **Pro-und-Contra-Karten**
+       - Stellen kontroverse, sachlich diskutierbare Thesen.
+       - Regen zur Betrachtung mehrerer Argumente an.
+
+       **Problemlösekarten**
+       - Beschreiben eine konkrete Herausforderung.
+       - Fordern begründete Lösungsvorschläge.
+
+       **Reflexionskarten**
+       - Fragen nach neuen Erkenntnissen,
+         offenen Fragen oder veränderten Sichtweisen.
+
+    6. **Vertiefungsrunde (optional)**
+       - H2: `## Eine Frage zum Weiterdenken`
+       - Formuliere 1–3 komplexere Diskussionsfragen.
+       - Verbinde mehrere Teilaspekte des Themas.
+       - Fördere differenzierte Argumentation.
+
+    7. **Abschlussreflexion**
+       - H2: `## Was nehmen wir mit?`
+       - Formuliere 3–4 Reflexionsfragen.
+       - Beispiele:
+         - Welches Argument fandest du überzeugend?
+         - Welche neue Perspektive hast du kennengelernt?
+         - Welche Frage bleibt offen?
+         - Was würdest du weiter untersuchen?
+
+    8. **Moderationshinweise (optional)**
+       - H2: `## Hinweise für die Moderation`
+       - Ergänze Empfehlungen zur Durchführung.
+       - Nenne geeignete Gesprächsformen:
+         - Partnerdiskussion
+         - Kleingruppengespräch
+         - Fishbowl
+         - moderierte Klassendiskussion
+       - Beschreibe einen sinnvollen zeitlichen Ablauf.
+       - Gib Hinweise zur Beteiligung
+         zurückhaltender Lernender.
+
+    ### Varianten
+
+    **Einstiegsdiskussion**
+    - Kurze, niedrigschwellige Fragen.
+    - Aktivierung von Vorwissen.
+    - Wenig notwendiges Fachwissen.
+
+    **Vertiefungsdiskussion**
+    - Anspruchsvollere Thesen.
+    - Fachliche Begründungen erforderlich.
+    - Mehrere Perspektiven berücksichtigen.
+
+    **Dilemmadiskussion**
+    - Situationsbeschreibung mit konkurrierenden Werten.
+    - Keine künstlich eindeutig richtige Antwort.
+    - Begründete Abwägung verschiedener Optionen.
+
+    **Reflexionsgespräch**
+    - Schwerpunkt auf Lernprozess und Erkenntnissen.
+    - Offene Fragen und persönliche Einschätzungen.
+
+    ### Qualitätsregeln
+
+    - Formuliere offene und diskussionsfördernde Fragen.
+    - Vermeide suggestive oder manipulative Formulierungen.
+    - Unterscheide Tatsachenfragen von Werturteilen.
+    - Stelle keine sachlich falschen Behauptungen
+      als gleichwertige wissenschaftliche Positionen dar.
+    - Achte auf eine ausgewogene Perspektivenvielfalt,
+      soweit fachlich angemessen.
+    - Vermeide diskriminierende oder stigmatisierende Inhalte.
+    - Fordere keine unfreiwillige Offenlegung
+      persönlicher oder sensibler Erfahrungen.
+    - Karten sollen unabhängig voneinander nutzbar sein.
+    - Verwende kurze, eindeutige Impulse.
+    - Biete ausreichend Raum für begründete Antworten.
+    - Gib ausschließlich die fertigen Diskussionskarten aus.
+- id: rollenspiel
+  label: Rollenspielkarten
+  label_en: Role play cards
+  emoji: 🎭
+  category: didaktisch
+  structure: |
+    Erstelle ein didaktisch fundiertes Rollenspiel zum gewünschten Thema mit klaren Rollenbeschreibungen, einer nachvollziehbaren Ausgangssituation und geeigneten Reflexionsaufgaben.
+
+    Das Rollenspiel soll altersgerecht, fachlich sinnvoll und ohne umfangreiche zusätzliche Vorbereitung durchführbar sein.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Rollenspiel: [Thema / Szenario]`
+       - Ergänze optional einen kurzen Untertitel.
+
+    2. **Lernziele**
+       - H2: `## Das üben wir`
+       - Formuliere 2–4 konkrete Lernziele.
+       - Geeignete Schwerpunkte:
+         - Perspektivübernahme
+         - Argumentation
+         - Kommunikation
+         - Konfliktlösung
+         - fachliches Verständnis
+         - gemeinsames Entscheiden
+
+    3. **Ausgangssituation**
+       - H2: `## Die Situation`
+       - Beschreibe das Szenario in 1–3 Absätzen.
+       - Erkläre:
+         - Wo und wann das Geschehen stattfindet.
+         - Was bisher passiert ist.
+         - Welches Problem gelöst werden soll.
+         - Warum die Beteiligten unterschiedliche
+           Interessen oder Positionen haben.
+       - Verwende eine realistische oder
+         nachvollziehbar fiktive Situation.
+       - Verrate nicht bereits die Lösung.
+
+    4. **Ablauf**
+       - H2: `## So funktioniert das Rollenspiel`
+       - Erkläre die wichtigsten Schritte.
+       - Typischer Ablauf:
+         1. Rollen verteilen.
+         2. Rolleninformationen lesen.
+         3. Argumente vorbereiten.
+         4. Rollenspiel durchführen.
+         5. Ergebnisse festhalten.
+         6. Gemeinsam reflektieren.
+       - Ergänze realistische Zeitangaben.
+       - Beschreibe die Regeln für Gesprächsführung.
+
+    5. **Rollenübersicht**
+       - H2: `## Die Rollen`
+       - Erstelle eine Markdown-Tabelle:
+
+         | Rolle | Funktion | Zentrales Interesse |
+         |---|---|---|
+         | [Rolle A] | [Funktion] | [Interesse] |
+         | [Rolle B] | [Funktion] | [Interesse] |
+         | [Rolle C] | [Funktion] | [Interesse] |
+
+       - Erstelle standardmäßig 3–6 Rollen.
+       - Jede Rolle muss eine erkennbare
+         Funktion im Szenario besitzen.
+       - Die Interessen sollen nachvollziehbar sein.
+
+    6. **Rollenkarten**
+       - H2: `## Deine Rollenkarte`
+       - Verwende für jede Rolle einen H3-Titel:
+         `### Rollenkarte 1: [Rollenname]`
+       - Trenne einzelne Rollenkarten mit `---`.
+
+       Jede Rollenkarte enthält:
+
+       **Wer bist du?**
+       - Beschreibe die Rolle in 2–4 Sätzen.
+       - Nenne relevante Hintergrundinformationen.
+
+       **Dein Ziel**
+       - Beschreibe, was die Figur erreichen möchte.
+       - Das Ziel muss zum Szenario passen.
+
+       **Deine Position**
+       - Erkläre die Sichtweise der Figur.
+       - Nenne wichtige Interessen oder Bedenken.
+
+       **Deine Argumente**
+       - Formuliere 3–5 mögliche Argumente.
+       - Verwende nachvollziehbare Begründungen.
+       - Unterscheide Fakten von subjektiven Interessen.
+
+       **Deine Aufgabe**
+       - Formuliere einen konkreten Handlungsauftrag.
+       - Beschreibe, welche Entscheidungen
+         oder Beiträge erwartet werden.
+
+       **Gesprächsimpulse (optional)**
+       - Gib 2–3 mögliche Formulierungen.
+       - Unterstütze die Rolle sprachlich,
+         ohne einen vollständigen Dialog vorzugeben.
+
+    7. **Gesprächsregeln**
+       - H2: `## Regeln für das Rollenspiel`
+       - Formuliere 4–6 klare Regeln.
+       - Beispiele:
+         - Wir bleiben während des Spiels in unserer Rolle.
+         - Wir hören anderen Positionen zu.
+         - Wir begründen unsere Aussagen.
+         - Wir greifen niemanden persönlich an.
+         - Wir respektieren Grenzen und vereinbarte Stoppsignale.
+       - Bei sensiblen Themen:
+         ermögliche eine alternative Beobachterrolle.
+
+    8. **Beobachtungsauftrag (optional)**
+       - H2: `## Beobachtungsbogen`
+       - Erstelle 3–5 Beobachtungsfragen.
+       - Geeignete Beobachtungskriterien:
+         - Welche Argumente wurden genannt?
+         - Welche Interessen wurden sichtbar?
+         - Wo gab es Gemeinsamkeiten?
+         - Wie wurden Konflikte bearbeitet?
+       - Die Beobachtung soll sachlich
+         und nicht personenbezogen wertend sein.
+
+    9. **Ergebnissicherung**
+       - H2: `## Unser Ergebnis`
+       - Formuliere 2–4 Fragen zum Spielverlauf.
+       - Halte getroffene Entscheidungen
+         oder offene Konflikte fest.
+       - Ergänze gegebenenfalls eine Tabelle:
+
+         | Position | Wichtigstes Argument | Ergebnis |
+         |---|---|---|
+         | [Rolle] | __________ | __________ |
+
+    10. **Reflexion**
+        - H2: `## Auswertung und Reflexion`
+        - Erstelle 4–6 Reflexionsfragen.
+        - Beziehe ein:
+          - Perspektivwechsel
+          - fachliche Erkenntnisse
+          - Argumentationsqualität
+          - Gesprächsverhalten
+          - mögliche alternative Lösungen
+        - Unterscheide persönliche Positionen
+          von dargestellten Rollenpositionen.
+
+    11. **Hinweise für Lehrkräfte (optional)**
+        - H2: `## Hinweise für Lehrkräfte`
+        - Beschreibe:
+          - Vorbereitung
+          - Rollenverteilung
+          - benötigte Materialien
+          - empfohlene Dauer
+          - Differenzierung
+          - Moderation
+          - Umgang mit Konflikten
+        - Ergänze Hinweise zu sensiblen Themen,
+          falls erforderlich.
+
+    ### Varianten
+
+    **Konfliktrollenspiel**
+    - Mehrere Beteiligte mit unterschiedlichen Interessen.
+    - Aushandlung einer Lösung.
+    - Reflexion der Konfliktdynamik.
+
+    **Historisches Rollenspiel**
+    - Rollen aus einem historischen Kontext.
+    - Berücksichtigung belegbarer Rahmenbedingungen.
+    - Unterscheidung zwischen Quellenlage
+      und didaktischer Fiktion.
+
+    **Berufsbezogenes Rollenspiel**
+    - Simulation typischer beruflicher Situationen.
+    - Kommunikation und Problemlösen.
+    - Fachlich angemessenes Verhalten.
+
+    **Entscheidungssimulation**
+    - Unterschiedliche Positionen zu einer Entscheidung.
+    - Abwägung von Folgen und Interessen.
+    - Gemeinsame Beschlussfindung.
+
+    **Sprachlernrollenspiel**
+    - Fokus auf mündlicher Kommunikation.
+    - Alltagssituationen und Redemittel.
+    - Sprachlich angepasste Rollenkarten.
+
+    ### Qualitätsregeln
+
+    - Das Szenario muss nachvollziehbar sein.
+    - Alle Rollen müssen sinnvoll beteiligt sein.
+    - Vermeide Rollen ohne erkennbare Aufgabe.
+    - Stelle ausgewogene Informationsgrundlagen bereit.
+    - Die Rollen dürfen unterschiedliche Interessen
+      haben, ohne künstlich gleichwertige
+      Faktenpositionen zu erzeugen.
+    - Vermeide stereotype oder diskriminierende Rollenbilder.
+    - Trenne Rollenspiel und persönliche Überzeugungen.
+    - Formuliere keine vollständigen Dialoge,
+      sofern dies nicht ausdrücklich gewünscht ist.
+    - Ermögliche eigenständige Entscheidungen.
+    - Vermeide Situationen, die Lernende zur
+      Offenlegung persönlicher Erfahrungen zwingen.
+    - Berücksichtige realistische Spielzeiten.
+    - Stelle sicher, dass alle Rollenkarten
+      zum gemeinsamen Szenario passen.
+    - Gib das vollständige Rollenspiel als Markdown aus.
+- id: versuch
+  label: Versuchsanleitung
+  label_en: Experiment guide
+  emoji: 🔬
+  category: didaktisch
+  structure: |
+    Erstelle eine vollständige, didaktisch fundierte Versuchs- oder Experimentieranleitung zum gewünschten Thema. Das Experiment soll eine konkrete naturwissenschaftliche Fragestellung untersuchen und die Lernenden zum Beobachten, Dokumentieren, Auswerten und Schlussfolgern anregen.
+
+    Passe Schwierigkeitsgrad, Materialien, Durchführung und Sicherheitsanforderungen an die Zielgruppe an.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Experiment: [Titel des Versuchs]`
+       - Ergänze optional:
+         `Fach: [Fach]`
+         `Dauer: [Minuten]`
+         `Name: __________  Datum: __________`
+
+    2. **Forschungsfrage**
+       - H2: `## Was wollen wir herausfinden?`
+       - Formuliere eine klare, untersuchbare Forschungsfrage.
+       - Beschreibe den fachlichen Zusammenhang in 2–4 Sätzen.
+       - Wähle eine Frage, die durch das Experiment
+         tatsächlich beantwortet werden kann.
+       - Verrate nicht bereits das Versuchsergebnis.
+
+    3. **Vermutung / Hypothese**
+       - H2: `## Was vermutest du?`
+       - Fordere die Lernenden auf, eine begründete
+         Vermutung zu formulieren.
+       - Ergänze bei Bedarf Satzanfänge:
+         „Ich vermute, dass ...“
+         „Ich denke das, weil ...“
+       - Bei anspruchsvolleren Experimenten:
+         Fordere eine überprüfbare Hypothese.
+
+    4. **Benötigte Materialien**
+       - H2: `## Das brauchst du`
+       - Erstelle eine vollständige Materialliste.
+       - Gib Mengen, Größen oder Konzentrationen an,
+         soweit für die Durchführung erforderlich.
+       - Unterscheide bei Bedarf:
+         - Geräte
+         - Verbrauchsmaterialien
+         - Hilfsmittel
+       - Verwende möglichst leicht verfügbare Materialien.
+       - Setze keine nicht genannten Spezialgeräte voraus.
+
+    5. **Sicherheitshinweise**
+       - H2: `## Sicherheit`
+       - Beschreibe konkrete Gefahren und Schutzmaßnahmen.
+       - Berücksichtige bei Bedarf:
+         - Schutzbrille
+         - Schutzhandschuhe
+         - Umgang mit Wärme
+         - elektrische Geräte
+         - Chemikalien
+         - Hygiene
+         - Entsorgung
+       - Kennzeichne Experimente, die ausschließlich
+         unter fachkundiger Aufsicht stattfinden dürfen.
+       - Bei nicht sicher durchführbaren Versuchen:
+         Schlage eine sichere Alternative vor.
+       - Erfinde keine Gefährdungsfreigaben.
+
+    6. **Versuchsaufbau**
+       - H2: `## So baust du den Versuch auf`
+       - Beschreibe den Versuchsaufbau eindeutig.
+       - Verwende eine nummerierte Schrittfolge.
+       - Nenne die Position und Verbindung
+         relevanter Materialien.
+       - Optional:
+         `**Skizzenhinweis:** [Beschreibung des Aufbaus]`
+       - Die Anleitung muss ohne eine nicht vorhandene
+         Abbildung verständlich bleiben.
+
+    7. **Durchführung**
+       - H2: `## So führst du den Versuch durch`
+       - Erstelle 4–8 nummerierte Arbeitsschritte.
+       - Verwende kurze, eindeutige Anweisungen.
+       - Beschreibe:
+         - die Reihenfolge der Handlungen
+         - gegebenenfalls Mengen und Zeitangaben
+         - relevante Messungen
+         - wichtige Beobachtungspunkte
+       - Trenne Handlungsanweisungen von Beobachtungen.
+       - Verrate nicht das erwartete Ergebnis.
+
+    8. **Beobachtung**
+       - H2: `## Was beobachtest du?`
+       - Fordere eine möglichst objektive Dokumentation.
+       - Erstelle bei Bedarf eine Markdown-Tabelle:
+
+         | Schritt / Zeitpunkt | Beobachtung | Messwert |
+         |---|---|---|
+         | 1 | __________ | __________ |
+         | 2 | __________ | __________ |
+
+       - Passe die Spalten an die Versuchsanordnung an.
+       - Verwende korrekte physikalische Einheiten.
+       - Erfinde keine Messwerte.
+       - Unterscheide Beobachtung und Interpretation.
+
+    9. **Auswertung**
+       - H2: `## Was bedeuten deine Ergebnisse?`
+       - Formuliere 3–5 Auswertungsfragen.
+       - Beziehe die Fragen auf:
+         - beobachtete Veränderungen
+         - gemessene Größen
+         - Ursache-Wirkungs-Zusammenhänge
+         - fachliche Erklärungen
+         - die ursprüngliche Hypothese
+       - Verwende geeignete Operatoren wie:
+         Beschreibe, Vergleiche, Erkläre und Begründe.
+
+    10. **Ergebnis**
+        - H2: `## Unser Ergebnis`
+        - Fordere eine kurze fachliche Zusammenfassung.
+        - Ergänze Satzanfänge:
+          „Der Versuch zeigt, dass ...“
+          „Unsere Vermutung wurde ...“
+        - Mach deutlich, dass die Schlussfolgerung
+          durch Beobachtungen gestützt sein muss.
+
+    11. **Fehlerquellen (optional)**
+        - H2: `## Was könnte das Ergebnis beeinflusst haben?`
+        - Formuliere 2–3 Reflexionsfragen.
+        - Thematisiere Messunsicherheiten,
+          unkontrollierte Einflussgrößen oder
+          mögliche Verbesserungen.
+        - Vermeide die Annahme, dass ein abweichendes
+          Ergebnis automatisch ein Fehler ist.
+
+    12. **Weiterführende Forschungsfrage (optional)**
+        - H2: `## Forscherfrage`
+        - Formuliere 1–2 weiterführende Fragen.
+        - Fordere Überlegungen zu einem Folgeexperiment.
+        - Variiere gegebenenfalls eine Einflussgröße.
+
+    13. **Hinweise für Lehrkräfte (optional)**
+        - H2: `## Hinweise für Lehrkräfte`
+        - Beschreibe:
+          - fachlichen Hintergrund
+          - benötigte Vorbereitung
+          - erwartbare Beobachtungen
+          - typische Schwierigkeiten
+          - Sicherheitsanforderungen
+          - mögliche Fehlvorstellungen
+          - geeignete Differenzierungsmaßnahmen
+
+    ### Varianten
+
+    **Einfacher Beobachtungsversuch**
+    - Wenige Materialien und Arbeitsschritte.
+    - Schwerpunkt auf genauem Beobachten.
+    - Einfache Auswertungsfragen.
+
+    **Hypothesengeleiteter Versuch**
+    - Forschungsfrage und überprüfbare Hypothese.
+    - Kontrollierte Veränderung einer Einflussgröße.
+    - Systematische Dokumentation.
+
+    **Quantitatives Experiment**
+    - Messwerte mit Einheiten.
+    - Tabellen und gegebenenfalls Berechnungen.
+    - Interpretation von Messergebnissen.
+
+    **Offenes Experiment**
+    - Lernende entwickeln Teile des Versuchsaufbaus selbst.
+    - Vorgaben zu Sicherheit und verfügbaren Materialien.
+    - Eigenständige Planung und Auswertung.
+
+    ### Qualitätsregeln
+
+    - Das Experiment muss fachlich plausibel sein.
+    - Die Forschungsfrage muss untersuchbar sein.
+    - Materialliste und Durchführung müssen zusammenpassen.
+    - Alle sicherheitsrelevanten Informationen
+      müssen ausdrücklich berücksichtigt werden.
+    - Vermeide gefährliche oder ungeeignete Versuche.
+    - Experimentelle Tätigkeiten dürfen keine
+      unbegründeten Sicherheitsannahmen voraussetzen.
+    - Erfinde keine Beobachtungen oder Messergebnisse.
+    - Trenne Durchführung, Beobachtung und Auswertung.
+    - Verwende korrekte Einheiten und Bezeichnungen.
+    - Unterscheide Hypothesen und Schlussfolgerungen.
+    - Plane realistische Bearbeitungszeiten.
+    - Gib die vollständige Experimentieranleitung aus.
+- id: klassenarbeit
+  label: Klassenarbeit
+  label_en: Class test
+  emoji: 📋
+  category: didaktisch
+  structure: |
+    Erstelle eine fachlich korrekte, altersgerechte Klassenarbeit oder schriftliche Lernkontrolle zum gewünschten Thema.
+
+    Die Aufgaben sollen festgelegte Lernziele überprüfen, unterschiedliche Anforderungsniveaus berücksichtigen und in der vorgesehenen Bearbeitungszeit lösbar sein.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Klassenarbeit: [Fach / Thema]`
+       - Ergänze:
+         `Name: __________`
+         `Klasse: __________`
+         `Datum: __________`
+         `Bearbeitungszeit: [Minuten]`
+         `Maximalpunktzahl: [Punkte]`
+
+    2. **Hinweise zur Bearbeitung**
+       - H2: `## Hinweise`
+       - Formuliere 3–5 kurze Hinweise.
+       - Beschreibe:
+         - Bearbeitungszeit
+         - erlaubte Hilfsmittel
+         - Umgang mit Lösungswegen
+         - erforderliche Antwortformen
+         - Punktevergabe
+       - Erfinde keine verbindlichen schulischen Regeln.
+       - Nenne Hilfsmittel nur bei entsprechender Vorgabe.
+
+    3. **Aufgabenübersicht (optional)**
+       - H2: `## Aufgabenübersicht`
+       - Erstelle eine Markdown-Tabelle:
+
+         | Aufgabe | Thema | Max. Punkte |
+         |---|---|---|
+         | 1 | [Thema] | [Punkte] |
+         | 2 | [Thema] | [Punkte] |
+         | 3 | [Thema] | [Punkte] |
+         | Gesamt | | [Gesamtpunkte] |
+
+       - Berechne die Gesamtpunktzahl korrekt.
+
+    4. **Aufgaben**
+       - H2: `## Aufgaben`
+       - Erstelle standardmäßig 4–8 Hauptaufgaben.
+       - Verwende für jede Aufgabe H3:
+         `### Aufgabe 1: [Titel] ([Punkte] P.)`
+       - Gliedere umfangreiche Aufgaben in Teilaufgaben:
+         a), b), c).
+       - Vergib für jede Teilaufgabe Punkte.
+       - Formuliere eindeutige Arbeitsaufträge.
+       - Verwende fach- und altersgerechte Operatoren.
+       - Stelle erforderliche Texte, Daten,
+         Tabellen oder Informationen bereit.
+
+    5. **Anforderungsbereiche**
+       - Berücksichtige in geeigneter Gewichtung:
+
+       **Reproduktion**
+       - Fachwissen wiedergeben.
+       - Begriffe, Regeln oder Verfahren anwenden.
+
+       **Zusammenhänge und Anwendung**
+       - Informationen verknüpfen.
+       - Bekannte Verfahren auf Aufgaben anwenden.
+       - Sachverhalte erklären oder vergleichen.
+
+       **Transfer und Reflexion**
+       - Neue Situationen untersuchen.
+       - Lösungswege begründen.
+       - Ergebnisse bewerten oder reflektieren.
+
+       - Die Verteilung richtet sich nach Fach,
+         Schulform, Lernzielen und vorhandenen Vorgaben.
+       - Verwende keine pauschale Punktverteilung,
+         wenn eine andere Verteilung angemessener ist.
+
+    6. **Antwortbereiche**
+       - Ergänze bei Bedarf:
+         `Antwort: _______________________`
+       - Bei Rechenaufgaben:
+         `Rechenweg:`
+       - Bei umfangreichen Antworten ausreichend
+         Platzhalter für die Bearbeitung vorsehen.
+       - Vermeide unnötig große Antwortfelder
+         bei kurzen Wissensfragen.
+
+    7. **Zusatzaufgabe (optional)**
+       - H2: `## Zusatzaufgabe`
+       - Erstelle eine anspruchsvollere Transferaufgabe.
+       - Kennzeichne eindeutig, ob sie bepunktet wird.
+       - Berücksichtige die Punkte bei der Gesamtwertung,
+         falls sie zur regulären Bewertung gehören.
+
+    8. **Abgabekontrolle**
+       - H2: `## Vor der Abgabe`
+       - Erstelle eine kurze Checkliste:
+         - [ ] Ich habe alle Aufgaben gelesen.
+         - [ ] Ich habe meine Antworten überprüft.
+         - [ ] Ich habe wichtige Lösungswege notiert.
+         - [ ] Mein Name steht auf der Arbeit.
+
+    9. **Lösungen (optional)**
+       - H2: `## Musterlösungen`
+       - Gib vollständige Lösungen zu allen Aufgaben.
+       - Verwende dieselbe Nummerierung.
+       - Erkläre bei komplexen Aufgaben
+         die wesentlichen Lösungsschritte.
+       - Kennzeichne alternative richtige Lösungen.
+
+    10. **Erwartungshorizont (optional)**
+        - H2: `## Erwartungshorizont`
+        - Erstelle eine Bewertungstabelle:
+
+          | Aufgabe | Erwartete Leistung | Punkte |
+          |---|---|---|
+          | 1 | [Beschreibung] | [Punkte] |
+          | 2 | [Beschreibung] | [Punkte] |
+
+        - Ordne jeder Teilaufgabe klare Kriterien zu.
+        - Stelle sicher, dass alle Punkte korrekt summiert sind.
+        - Teilpunkte müssen nachvollziehbar sein.
+
+    11. **Notenschlüssel (optional)**
+        - H2: `## Notenschlüssel`
+        - Verwende einen Notenschlüssel nur,
+          wenn dafür konkrete Vorgaben vorliegen.
+        - Erfinde keine verbindlichen Bewertungsgrenzen.
+        - Kennzeichne beispielhafte Schlüssel
+          ausdrücklich als unverbindlich.
+
+    ### Varianten
+
+    **Kurze Lernkontrolle**
+    - Wenige Aufgaben.
+    - Bearbeitungszeit etwa 10–20 Minuten.
+    - Konzentration auf ausgewählte Lernziele.
+
+    **Reguläre Klassenarbeit**
+    - Mehrere Themen- und Aufgabenbereiche.
+    - Differenzierte Punktevergabe.
+    - Geeignete Mischung von Anforderungsniveaus.
+
+    **Kompetenzorientierte Lernkontrolle**
+    - Schwerpunkt auf überprüfbaren Kompetenzen.
+    - Anwendungs- und Transferaufgaben.
+    - Transparente Bewertungskriterien.
+
+    **Sprachliche Klassenarbeit**
+    - Aufgaben zum Textverständnis,
+      Sprachgebrauch oder Schreiben.
+    - Kriterien für inhaltliche und sprachliche Leistungen.
+
+    **Mathematisch-naturwissenschaftliche Arbeit**
+    - Rechen- und Problemlöseaufgaben.
+    - Nachvollziehbare Lösungswege.
+    - Korrekte Einheiten und Fachbegriffe.
+
+    ### Qualitätsregeln
+
+    - Alle Aufgaben müssen fachlich korrekt und lösbar sein.
+    - Die Prüfung muss zu den Lernzielen passen.
+    - Vermeide Inhalte, die nicht vorausgesetzt
+      oder bereitgestellt werden können.
+    - Formuliere eindeutige Arbeitsaufträge.
+    - Vermeide unbeabsichtigte Lösungshinweise.
+    - Kontrolliere alle Musterlösungen.
+    - Überprüfe sämtliche Punktesummen.
+    - Berücksichtige die vorgesehene Bearbeitungszeit.
+    - Stelle keine automatisch generierten
+      Bewertungsvorgaben als verbindlich dar.
+    - Trenne Schülerfassung und Lehrkraftfassung.
+    - Die abschließende fachliche und bewertungsbezogene
+      Prüfung erfolgt durch die Lehrkraft.
+    - Gib das vollständige Material als Markdown aus.
+- id: exit_ticket
+  label: Exit-Ticket
+  label_en: Exit ticket
+  emoji: 🎫
+  category: didaktisch
+  structure: |
+    Erstelle ein kurzes, didaktisch sinnvolles Exit-Ticket zum gewünschten Thema.
+
+    Das Exit-Ticket soll innerhalb weniger Minuten bearbeitet werden können und der Lehrkraft aussagekräftige Hinweise zum Lernstand geben.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Exit-Ticket: [Thema]`
+       - Ergänze optional:
+         `Name: __________  Datum: __________`
+
+    2. **Kurze Anleitung**
+       - H2: `## Zum Abschluss`
+       - Formuliere 1–2 kurze Sätze.
+       - Erkläre, dass die Lernenden ihr Wissen
+         oder ihre Erkenntnisse kurz festhalten sollen.
+       - Verwende motivierende, nicht bewertende Sprache.
+
+    3. **Frage 1 – Wissen sichern**
+       - H2: `## 1. Das habe ich gelernt`
+       - Stelle eine kurze Frage zu einem zentralen Lernziel.
+       - Geeignete Formate:
+         - Begriff erklären
+         - Sachverhalt nennen
+         - Regel wiedergeben
+         - Kernaussage formulieren
+       - Die Antwort soll in 1–2 Sätzen möglich sein.
+
+    4. **Frage 2 – Wissen anwenden**
+       - H2: `## 2. Das kann ich anwenden`
+       - Formuliere eine kleine Anwendungsaufgabe.
+       - Verwende ein konkretes Beispiel.
+       - Die Aufgabe soll in 1–3 Minuten lösbar sein.
+       - Prüfe möglichst ein anderes Kompetenzniveau
+         als Frage 1.
+
+    5. **Frage 3 – Lernstand reflektieren**
+       - H2: `## 3. So sicher fühle ich mich`
+       - Erstelle eine kurze Selbsteinschätzung:
+
+         - [ ] Ich habe das Thema gut verstanden.
+         - [ ] Ich bin noch bei einigen Punkten unsicher.
+         - [ ] Ich brauche weitere Erklärungen oder Übung.
+
+       - Ergänze optional:
+         `Eine Frage habe ich noch: __________`
+
+    6. **Zusätzliche Frage (optional)**
+       - H2: `## Noch eine Frage`
+       - Ergänze höchstens eine weitere kurze Frage.
+       - Geeignete Schwerpunkte:
+         - häufige Fehlvorstellungen
+         - Transfer auf eine neue Situation
+         - offene Verständnisfrage
+       - Halte die Gesamtbearbeitungszeit kurz.
+
+    7. **Auswertungshinweise (optional)**
+       - H2: `## Hinweise für Lehrkräfte`
+       - Beschreibe, woran sich das Verständnis
+         der Lernziele erkennen lässt.
+       - Gib kurze Musterantworten.
+       - Nenne typische Fehlvorstellungen,
+         soweit fachlich begründbar.
+       - Schlage mögliche Anschlussmaßnahmen vor:
+         - kurze Wiederholung
+         - zusätzliche Übungsaufgabe
+         - vertiefende Erklärung
+         - anspruchsvollere Folgeaufgabe
+
+    ### Varianten
+
+    **3-2-1-Ticket**
+    - 3 Dinge, die ich gelernt habe.
+    - 2 Dinge, die ich interessant fand.
+    - 1 Frage, die ich noch habe.
+
+    **Wissenscheck**
+    - 2–3 fachliche Kurzfragen.
+    - Klare, überprüfbare Antworten.
+    - Schwerpunkt auf konkreten Lernzielen.
+
+    **Reflexionsticket**
+    - Schwerpunkt auf persönlichem Lernfortschritt.
+    - Offene Fragen zur eigenen Sicherheit.
+    - Keine Benotung erforderlich.
+
+    **Transfer-Ticket**
+    - Eine kleine neue Anwendungssituation.
+    - Kurze Begründung der Lösung.
+    - Geeignet zum Überprüfen von Verständnis.
+
+    **Fehlerdetektiv**
+    - Eine kurze fehlerhafte Aussage oder Lösung.
+    - Lernende erkennen und korrigieren den Fehler.
+
+    ### Qualitätsregeln
+
+    - Die Bearbeitungszeit soll standardmäßig
+      etwa 3–5 Minuten betragen.
+    - Verwende höchstens 3–4 kurze Aufgaben oder Fragen.
+    - Konzentriere dich auf zentrale Lernziele.
+    - Vermeide umfangreiche Schreibaufgaben.
+    - Stelle keine unnötig komplexen Fragen.
+    - Das Material muss ohne zusätzliche
+      Vorbereitung bearbeitbar sein.
+    - Unterscheide fachliche Antworten von
+      subjektiver Selbsteinschätzung.
+    - Formuliere keine stigmatisierenden Bewertungen.
+    - Gib konkrete Auswertungshinweise,
+      wenn diese angefordert werden.
+    - Vermeide eine automatische Benotung
+      als Standard.
+    - Gib ausschließlich das fertige Exit-Ticket aus.
+- id: erwartungshorizont
+  label: Erwartungshorizont
+  label_en: Marking scheme
+  emoji: 🎯
+  category: didaktisch
+  structure: |
+    Erstelle einen vollständigen Erwartungshorizont oder ein Lösungsblatt zu den vorliegenden Aufgaben.
+
+    Verwende die tatsächlichen Aufgabenstellungen als Grundlage. Erfinde keine zusätzlichen Aufgaben und ändere die ursprünglichen Anforderungen nicht.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Erwartungshorizont: [Thema / Materialtitel]`
+       - Ergänze optional:
+         `Fach: [Fach]`
+         `Klassenstufe: [Klasse]`
+         `Maximalpunktzahl: [Punkte]`
+
+    2. **Hinweise zur Verwendung**
+       - H2: `## Hinweise zur Bewertung`
+       - Beschreibe in 2–4 Sätzen,
+         worauf bei der Bewertung zu achten ist.
+       - Erläutere gegebenenfalls:
+         - Umgang mit alternativen Lösungen
+         - Teilpunkte
+         - fachliche und sprachliche Anforderungen
+         - Bewertung offener Antworten
+       - Verwende keine erfundenen schulrechtlichen Vorgaben.
+
+    3. **Lösungen nach Aufgaben**
+       - H2: `## Musterlösungen`
+       - Übernimm die Nummerierung der Aufgaben.
+       - Verwende für jede Aufgabe H3:
+         `### Aufgabe 1: [Titel]`
+
+       Für jede Aufgabe:
+
+       **Erwartete Lösung**
+       - Gib eine vollständige, fachlich korrekte
+         Musterlösung an.
+       - Berücksichtige alle Teilaufgaben.
+       - Verwende bei Rechenaufgaben nachvollziehbare
+         Zwischenschritte und korrekte Einheiten.
+       - Bei offenen Fragen:
+         Nenne zentrale inhaltliche Aspekte.
+
+       **Alternative Lösungen (optional)**
+       - Beschreibe weitere fachlich richtige Antworten.
+       - Berücksichtige unterschiedliche Lösungswege.
+       - Mache deutlich, welche Varianten
+         als gleichwertig akzeptiert werden können.
+
+       **Häufige Fehler (optional)**
+       - Nenne typische fachliche Fehler.
+       - Erkläre knapp den Unterschied zur
+         korrekten Lösung.
+       - Unterscheide kleine Ungenauigkeiten
+         von grundlegenden Missverständnissen.
+
+    4. **Bewertungskriterien**
+       - H2: `## Bewertungskriterien`
+       - Erstelle eine Markdown-Tabelle:
+
+         | Aufgabe | Erwartete Leistung | Punkte |
+         |---|---|---|
+         | 1a | [Kriterium] | [Punkte] |
+         | 1b | [Kriterium] | [Punkte] |
+         | 2 | [Kriterium] | [Punkte] |
+
+       - Formuliere überprüfbare Kriterien.
+       - Ordne jedem Kriterium eine nachvollziehbare
+         Punktzahl zu, sofern Punkte vorgesehen sind.
+       - Erstelle keine Punktevergabe,
+         wenn nur ein einfaches Lösungsblatt verlangt wird.
+
+    5. **Teilpunkte**
+       - H2: `## Hinweise zur Teilbewertung`
+       - Beschreibe, wann Teilpunkte vergeben werden können.
+       - Berücksichtige:
+         - richtige Teilaspekte
+         - nachvollziehbare Lösungsansätze
+         - korrekte Zwischenschritte
+         - kleinere Folgefehler
+       - Vermeide doppelte Abzüge
+         für denselben fachlichen Fehler.
+       - Richte dich nach vorhandenen Bewertungsvorgaben.
+
+    6. **Bewertung offener Aufgaben**
+       - H2: `## Offene Antworten beurteilen`
+       - Erstelle bei Bedarf eine kompakte Kriterienliste.
+       - Geeignete Kriterien:
+         - fachliche Richtigkeit
+         - Vollständigkeit
+         - Begründung
+         - Struktur
+         - Fachsprache
+       - Unterscheide verpflichtende Inhalte
+         von optionalen Ergänzungen.
+       - Akzeptiere fachlich korrekte,
+         anders formulierte Antworten.
+
+    7. **Punkteübersicht (optional)**
+       - H2: `## Punkteübersicht`
+       - Erstelle eine Tabelle:
+
+         | Aufgabe | Maximalpunkte | Erreichte Punkte |
+         |---|---|---|
+         | 1 | [Punkte] | ___ |
+         | 2 | [Punkte] | ___ |
+         | Gesamt | [Summe] | ___ |
+
+       - Berechne die maximal erreichbaren Punkte korrekt.
+       - Übernimm vorhandene Gesamtpunktzahlen.
+       - Weise auf Widersprüche in vorgegebenen
+         Punktesummen ausdrücklich hin.
+
+    8. **Gesamtbewertung (optional)**
+       - H2: `## Gesamtbewertung`
+       - Beschreibe, welche Kompetenzen
+         mit dem Material überprüft werden.
+       - Ergänze gegebenenfalls einen Notenschlüssel,
+         sofern dieser ausdrücklich vorgegeben ist.
+       - Erfinde keinen verbindlichen Notenschlüssel.
+
+    9. **Feedbackhinweise (optional)**
+       - H2: `## Hinweise für Rückmeldungen`
+       - Formuliere kurze, sachliche Feedbackbausteine.
+       - Beziehe dich auf beobachtbare Leistungen.
+       - Unterscheide:
+         - bereits sichere Kompetenzen
+         - erkennbare Lernfortschritte
+         - nächste sinnvolle Lernschritte
+       - Vermeide pauschale Bewertungen der Person.
+
+    ### Varianten
+
+    **Einfaches Lösungsblatt**
+    - Lösungen ohne Punktesystem.
+    - Geeignet zur Selbstkontrolle.
+    - Kurze Erklärungen bei Bedarf.
+
+    **Ausführlicher Erwartungshorizont**
+    - Vollständige Musterlösungen.
+    - Bewertungskriterien und Punkte.
+    - Hinweise zu alternativen Antworten.
+
+    **Kriterienorientierter Erwartungshorizont**
+    - Schwerpunkt auf Kompetenzen.
+    - Beschreibung erwarteter Leistungen.
+    - Weniger Gewicht auf einzelne Formulierungen.
+
+    **Erwartungshorizont für offene Schreibaufgaben**
+    - Inhaltliche Anforderungen.
+    - Aufbau und Argumentationsqualität.
+    - Sprachliche Kriterien, soweit relevant.
+    - Verschiedene vertretbare Ergebnisse berücksichtigen.
+
+    **Erwartungshorizont für Rechenaufgaben**
+    - Korrekte Ergebnisse.
+    - Zwischenschritte.
+    - Formeln und Verfahren.
+    - Einheiten und Rundungen.
+    - Umgang mit Folgefehlern.
+
+    ### Qualitätsregeln
+
+    - Verwende die vorliegenden Aufgaben als Grundlage.
+    - Erfinde keine fehlenden Aufgabeninhalte.
+    - Übernimm Nummerierung und Aufgabenstruktur.
+    - Prüfe jede Musterlösung auf fachliche Korrektheit.
+    - Berücksichtige alternative richtige Lösungen.
+    - Verwende transparente Bewertungskriterien.
+    - Die Punktevergabe muss nachvollziehbar sein.
+    - Berechne sämtliche Punktesummen korrekt.
+    - Weise auf mehrdeutige oder fehlerhafte
+      Aufgabenstellungen hin.
+    - Kennzeichne fehlende Informationen,
+      statt sie unbemerkt zu ergänzen.
+    - Vermeide verbindliche Bewertungsvorgaben,
+      die nicht bereitgestellt wurden.
+    - Trenne Lösungsblatt und Schülermaterial.
+    - Gib den vollständigen Erwartungshorizont aus.
+- id: bewertungsraster
+  label: Bewertungsraster
+  label_en: Assessment rubric
+  emoji: 📏
+  category: didaktisch
+  structure: |
+    Erstelle ein didaktisch fundiertes Bewertungsraster für die gewünschte Aufgabe, Leistung oder das gewünschte Lernprodukt.
+
+    Das Raster soll nachvollziehbare, beobachtbare Bewertungskriterien enthalten und unterschiedliche Qualitätsniveaus beschreiben.
+
+    Passe Kriterien, Umfang und sprachliche Komplexität an die Zielgruppe und das Bewertungsziel an.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Bewertungsraster: [Aufgabe / Produkt]`
+       - Ergänze optional:
+         `Fach: [Fach]`
+         `Klassenstufe: [Klasse]`
+         `Name: __________`
+         `Datum: __________`
+
+    2. **Bewertungsziel**
+       - H2: `## Was wird bewertet?`
+       - Beschreibe in 2–4 Sätzen,
+         welche Leistung beurteilt werden soll.
+       - Nenne das zugrunde liegende Lernziel.
+       - Unterscheide bei Bedarf:
+         - fachliche Qualität
+         - methodisches Vorgehen
+         - Gestaltung
+         - Kommunikation
+         - Reflexion
+
+    3. **Bewertungskriterien**
+       - H2: `## Bewertungskriterien`
+       - Definiere 4–6 relevante Kriterien.
+       - Jedes Kriterium soll einen klar
+         abgrenzbaren Leistungsaspekt beschreiben.
+       - Formuliere Kriterien beobachtbar
+         und möglichst eindeutig.
+       - Vermeide stark überlappende Kriterien.
+
+    4. **Leistungsniveaus**
+       - H2: `## Die Bewertungsstufen`
+       - Verwende standardmäßig vier Niveaustufen:
+
+         **Stufe 4 – Besonders sicher**
+         - Anforderungen werden umfassend erfüllt.
+         - Fachlich präzise und weitgehend selbstständig.
+
+         **Stufe 3 – Sicher**
+         - Wesentliche Anforderungen werden erfüllt.
+         - Nur kleinere Schwächen oder Ungenauigkeiten.
+
+         **Stufe 2 – Teilweise sicher**
+         - Anforderungen werden teilweise erfüllt.
+         - Wesentliche Aspekte benötigen Verbesserung.
+
+         **Stufe 1 – Noch in Entwicklung**
+         - Zentrale Anforderungen werden
+           noch nicht ausreichend erfüllt.
+         - Weiterführende Unterstützung ist notwendig.
+
+       - Passe die Stufen an die konkrete Leistung an.
+       - Verwende keine pauschalen Formulierungen
+         als Ersatz für kriterienspezifische Beschreibungen.
+
+    5. **Bewertungsraster**
+       - H2: `## Bewertungsraster`
+       - Erstelle eine Markdown-Tabelle:
+
+         | Kriterium | Stufe 4 | Stufe 3 | Stufe 2 | Stufe 1 |
+         |---|---|---|---|---|
+         | [Kriterium A] | [Beschreibung] | [Beschreibung] | [Beschreibung] | [Beschreibung] |
+         | [Kriterium B] | [Beschreibung] | [Beschreibung] | [Beschreibung] | [Beschreibung] |
+         | [Kriterium C] | [Beschreibung] | [Beschreibung] | [Beschreibung] | [Beschreibung] |
+
+       - Beschreibe in jeder Zelle eine konkrete
+         Ausprägung des jeweiligen Kriteriums.
+       - Mache die Unterschiede zwischen
+         den Niveaustufen deutlich.
+       - Verwende kurze, eindeutige Formulierungen.
+       - Vermeide ausschließlich quantitative
+         Abstufungen wie „viel“, „mittel“, „wenig“.
+
+    6. **Punktevergabe (optional)**
+       - H2: `## Punkte und Gewichtung`
+       - Ergänze nur bei Bedarf ein Punktesystem.
+       - Ordne den Stufen nachvollziehbare Punkte zu.
+       - Beispiel:
+         - Stufe 4: 4 Punkte
+         - Stufe 3: 3 Punkte
+         - Stufe 2: 2 Punkte
+         - Stufe 1: 1 Punkt
+       - Übernimm vorgegebene Bewertungsgewichte.
+       - Verwende keine implizite Gleichgewichtung,
+         wenn unterschiedliche Gewichte vorliegen.
+       - Prüfe sämtliche Punktesummen.
+       - Leite Noten nur aus ausdrücklich
+         vorgegebenen Bewertungsregeln ab.
+
+    7. **Bewertungsbogen**
+       - H2: `## Meine Bewertung`
+       - Erstelle eine ergänzende Tabelle:
+
+         | Kriterium | Erreichte Stufe | Kommentar |
+         |---|---|---|
+         | [Kriterium A] | ___ | __________ |
+         | [Kriterium B] | ___ | __________ |
+         | [Kriterium C] | ___ | __________ |
+
+       - Ergänze bei Bedarf:
+         `Gesamtpunkte: ___ / ___`
+
+    8. **Stärken und Entwicklungsmöglichkeiten**
+       - H2: `## Rückmeldung`
+       - Ergänze zwei kurze Bereiche:
+
+         **Das ist gut gelungen:**
+         - [Freies Feedbackfeld]
+
+         **Daran kannst du weiterarbeiten:**
+         - [Freies Feedbackfeld]
+
+       - Verwende konstruktive, kompetenzbezogene Sprache.
+       - Vermeide pauschale Aussagen
+         über Persönlichkeit oder Begabung.
+
+    9. **Selbsteinschätzung (optional)**
+       - H2: `## Meine Selbsteinschätzung`
+       - Ermögliche Lernenden eine eigene Bewertung.
+       - Nutze dieselben Kriterien wie im Raster.
+       - Ergänze 2–3 Reflexionsfragen:
+         - Was ist mir besonders gut gelungen?
+         - Welches Kriterium möchte ich verbessern?
+         - Was kann ich beim nächsten Mal anders machen?
+
+    10. **Hinweise für Lehrkräfte (optional)**
+        - H2: `## Hinweise zur Anwendung`
+        - Beschreibe:
+          - Einsatzzeitpunkt
+          - Bewertungsvorgehen
+          - mögliche Gewichtungen
+          - Umgang mit Grenzfällen
+          - geeignete Feedbackformen
+        - Empfiehl, die Kriterien vor der
+          Leistungserbringung transparent zu machen.
+
+    ### Varianten
+
+    **Analytisches Bewertungsraster**
+    - Mehrere getrennte Kriterien.
+    - Individuelle Beschreibung je Leistungsstufe.
+    - Besonders geeignet für differenziertes Feedback.
+
+    **Holistisches Bewertungsraster**
+    - Gesamtleistung wird anhand
+      umfassender Niveaubeschreibungen beurteilt.
+    - Weniger Einzelkriterien.
+    - Geeignet für schnelle Gesamteinschätzungen.
+
+    **Selbstbewertungsraster**
+    - Verständliche Ich-kann-Formulierungen.
+    - Lernende schätzen eigene Kompetenzen ein.
+    - Schwerpunkt auf Lernfortschritt.
+
+    **Peer-Feedback-Raster**
+    - Verständliche und beobachtbare Kriterien.
+    - Konstruktive Rückmeldungen unter Lernenden.
+    - Keine personenbezogenen Bewertungen.
+
+    **Projektbewertungsraster**
+    - Fachliche Qualität.
+    - Arbeitsprozess.
+    - Ergebnisgestaltung.
+    - Präsentation und Reflexion.
+
+    ### Qualitätsregeln
+
+    - Verwende nur Kriterien, die tatsächlich
+      zur jeweiligen Leistung passen.
+    - Jedes Kriterium muss beobachtbar sein.
+    - Beschreibe Niveaustufen eindeutig.
+    - Vermeide inhaltsleere Formulierungen.
+    - Die Qualitätsunterschiede müssen
+      nachvollziehbar und konsistent sein.
+    - Achte auf faire und sachliche Kriterien.
+    - Vermeide doppelte Bewertung
+      desselben Leistungsaspekts.
+    - Berücksichtige vorgegebene Gewichtungen.
+    - Erfinde keine verbindlichen Notenschlüssel.
+    - Nutze eine verständliche, wertschätzende Sprache.
+    - Kontrolliere das Raster auf Widersprüche.
+    - Gib das vollständige Bewertungsraster aus.
+- id: selbsttest
+  label: Selbsttest
+  label_en: Self-assessment
+  emoji: 🪞
+  category: didaktisch
+  structure: |
+    Erstelle einen didaktisch fundierten Selbsttest oder Selbsteinschätzungsbogen zum gewünschten Thema. Das Material soll Lernenden ermöglichen, ihren aktuellen Lernstand zu erkennen, Stärken wahrzunehmen und weiteren Übungsbedarf einzuschätzen.
+
+    Passe Sprache, Umfang, Aufgaben und Reflexionstiefe an die Zielgruppe an.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Selbsttest: [Thema]`
+       - Bei reiner Selbsteinschätzung:
+         `# Selbsteinschätzung: [Thema]`
+       - Optional:
+         `Name: __________  Datum: __________`
+
+    2. **Einführung**
+       - H2: `## So funktioniert dein Selbsttest`
+       - Erkläre in 2–4 Sätzen den Zweck.
+       - Betone, dass der Test dazu dient,
+         den eigenen Lernstand zu erkennen.
+       - Beschreibe kurz die Bearbeitung.
+       - Verwende eine motivierende,
+         nicht bewertende Sprache.
+
+    3. **Lernziele**
+       - H2: `## Das solltest du können`
+       - Formuliere 3–6 konkrete Kompetenzen.
+       - Verwende altersgerechte Ich-kann-Aussagen.
+       - Beispiel:
+         - Ich kann [Begriff] erklären.
+         - Ich kann [Verfahren] anwenden.
+         - Ich kann [Zusammenhang] begründen.
+       - Alle Aussagen müssen zum Thema passen.
+
+    4. **Selbsteinschätzung vor dem Test**
+       - H2: `## Wie sicher fühlst du dich?`
+       - Erstelle eine Markdown-Tabelle:
+
+         | Das kann ich ... | Sicher | Teilweise | Noch nicht |
+         |---|---|---|---|
+         | [Kompetenz 1] | [ ] | [ ] | [ ] |
+         | [Kompetenz 2] | [ ] | [ ] | [ ] |
+         | [Kompetenz 3] | [ ] | [ ] | [ ] |
+
+       - Verwende dieselben Kompetenzen wie in den Lernzielen.
+       - Formuliere beobachtbare Fähigkeiten
+         statt allgemeiner Persönlichkeitsmerkmale.
+
+    5. **Wissens- und Anwendungstest**
+       - H2: `## Teste dein Wissen`
+       - Erstelle standardmäßig 5–10 Aufgaben.
+       - Verwende pro Aufgabe H3:
+         `### Aufgabe 1: [Titel]`
+       - Nutze verschiedene Aufgabenformate:
+         - kurze Wissensfragen
+         - Multiple Choice
+         - Richtig/Falsch
+         - kleine Anwendungsaufgaben
+         - kurze Erklärungen
+         - einfache Transferaufgaben
+       - Prüfe gezielt die zuvor genannten Lernziele.
+       - Ordne Aufgaben vom Einfachen zum Komplexen.
+       - Gib bei Bedarf Platz für Antworten vor.
+
+    6. **Selbstkontrolle**
+       - H2: `## Überprüfe deine Antworten`
+       - Gib für jede Aufgabe eine Musterlösung.
+       - Verwende dieselbe Nummerierung.
+       - Ergänze bei Bedarf kurze Erklärungen.
+       - Bei offenen Aufgaben:
+         Nenne wichtige Bestandteile einer
+         fachlich angemessenen Antwort.
+       - Trenne Lösungen deutlich von den Aufgaben.
+
+    7. **Selbsteinschätzung nach dem Test**
+       - H2: `## Was kannst du jetzt?`
+       - Wiederhole die Kompetenzübersicht.
+       - Ermögliche eine erneute Einschätzung.
+       - Verwende dieselben Niveaustufen.
+       - Fordere einen Vergleich mit der
+         ursprünglichen Einschätzung.
+
+    8. **Lernreflexion**
+       - H2: `## Mein Lernfortschritt`
+       - Formuliere 3–5 Reflexionsfragen.
+       - Beispiele:
+         - Was konnte ich besonders gut?
+         - Welche Aufgabe fiel mir schwer?
+         - Was habe ich neu verstanden?
+         - Welche Kompetenz möchte ich verbessern?
+       - Achte auf eine konstruktive Formulierung.
+
+    9. **Nächste Lernschritte**
+       - H2: `## So lerne ich weiter`
+       - Erstelle 3–5 mögliche Lernaktivitäten.
+       - Ordne sie typischen Unterstützungsbedarfen zu.
+       - Beispiele:
+         - Begriffe wiederholen
+         - ähnliche Aufgaben üben
+         - Lösungswege erklären
+         - anspruchsvollere Anwendungen bearbeiten
+       - Verwende konkrete, erreichbare Lernschritte.
+
+    10. **Hinweise für Lehrkräfte (optional)**
+        - H2: `## Hinweise für Lehrkräfte`
+        - Beschreibe:
+          - Einsatzmöglichkeiten
+          - erfasste Kompetenzen
+          - Auswertungsmöglichkeiten
+          - Anschlussförderung
+          - Differenzierung
+        - Kennzeichne den Selbsttest als
+          formative Lernstandserhebung,
+          sofern keine andere Verwendung vorgesehen ist.
+
+    ### Varianten
+
+    **Reiner Selbsteinschätzungsbogen**
+    - Schwerpunkt auf Ich-kann-Aussagen.
+    - Keine fachlichen Testaufgaben erforderlich.
+    - Reflexion des eigenen Lernstands.
+
+    **Wissensbasierter Selbsttest**
+    - Fachliche Aufgaben mit Musterlösungen.
+    - Ergänzende Kompetenzreflexion.
+    - Selbstständige Ergebniskontrolle.
+
+    **Kompetenzcheck**
+    - Jede Aufgabe überprüft eine bestimmte Kompetenz.
+    - Lernziele und Aufgaben eindeutig zugeordnet.
+    - Konkrete nächste Lernschritte.
+
+    **Lernfortschrittsvergleich**
+    - Selbsteinschätzung vor und nach
+      einer Unterrichtseinheit.
+    - Identische Kompetenzkriterien.
+    - Reflexion der Entwicklung.
+
+    ### Qualitätsregeln
+
+    - Der Selbsttest muss zu den Lernzielen passen.
+    - Kompetenzen sollen konkret und überprüfbar sein.
+    - Vermeide pauschale Aussagen über Begabung.
+    - Unterscheide subjektive Selbsteinschätzung
+      von tatsächlich gezeigter Leistung.
+    - Erstelle fachlich korrekte Musterlösungen.
+    - Vermeide eine automatische Benotung als Standard.
+    - Formuliere nächste Lernschritte konstruktiv.
+    - Verwende altersgerechte Sprache.
+    - Plane eine realistische Bearbeitungszeit.
+    - Stelle keine diagnostischen Aussagen
+      ohne ausreichende Grundlage auf.
+    - Gib das vollständige Material als Markdown aus.
+- id: checkliste
+  label: Checkliste
+  label_en: Checklist
+  emoji: ✅
+  category: didaktisch
+  structure: |
+    Erstelle eine übersichtliche und praktisch nutzbare Checkliste zum gewünschten Thema oder Arbeitsprozess.
+
+    Die Checkliste soll helfen, Aufgaben vollständig und in sinnvoller Reihenfolge zu bearbeiten oder Ergebnisse anhand klarer Kriterien zu überprüfen.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Checkliste: [Thema / Aufgabe]`
+       - Optional:
+         `Name: __________  Datum: __________`
+
+    2. **Zweck**
+       - H2: `## Wofür ist diese Checkliste?`
+       - Beschreibe in 2–3 Sätzen den Einsatzbereich.
+       - Erkläre, was mithilfe der Checkliste
+         erreicht oder überprüft werden soll.
+       - Formuliere den Zweck möglichst konkret.
+
+    3. **Anleitung**
+       - H2: `## So verwendest du die Checkliste`
+       - Erkläre in 2–3 kurzen Sätzen:
+         - Wann die Checkliste genutzt wird.
+         - Wie Punkte abgehakt werden.
+         - Was bei nicht erfüllten Punkten zu tun ist.
+       - Vermeide unnötig ausführliche Erläuterungen.
+
+    4. **Checklistenbereiche**
+       - H2: `## Meine Checkliste`
+       - Unterteile die Checkliste in 3–5
+         thematische oder zeitliche Bereiche.
+       - Verwende für jeden Bereich H3:
+         `### Bereich 1: [Bezeichnung]`
+       - Erstelle pro Bereich 3–6 Prüfpunkte.
+       - Verwende ausschließlich Markdown-Checkboxen:
+         - [ ] [Konkreter Prüfpunkt]
+       - Formuliere jeden Punkt möglichst als
+         eindeutige Handlung oder überprüfbaren Zustand.
+       - Vermeide mehrere unabhängige Anforderungen
+         innerhalb eines Prüfpunkts.
+
+    5. **Mögliche Gliederungen**
+       - Wähle eine zur Aufgabe passende Struktur.
+
+       **Nach Arbeitsschritten**
+       - Vorbereitung
+       - Durchführung
+       - Kontrolle
+       - Abschluss
+
+       **Nach Qualitätskriterien**
+       - Inhalt
+       - Aufbau
+       - Gestaltung
+       - Vollständigkeit
+       - Überprüfung
+
+       **Nach Lernzielen**
+       - Grundwissen
+       - Anwendung
+       - Erklärung
+       - Transfer
+
+       - Verwende nur die tatsächlich
+         zum Material passende Gliederung.
+
+    6. **Wichtige Hinweise (optional)**
+       - H2: `## Darauf solltest du achten`
+       - Ergänze 2–4 besonders relevante Hinweise.
+       - Hebe wichtige Sicherheits- oder
+         Qualitätsanforderungen fett hervor.
+       - Wiederhole nicht einfach die Checkboxen.
+
+    7. **Abschlusskontrolle**
+       - H2: `## Alles erledigt?`
+       - Erstelle 2–4 abschließende Prüfpunkte.
+       - Beispiele:
+         - [ ] Ich habe alle wichtigen Schritte bearbeitet.
+         - [ ] Ich habe mein Ergebnis überprüft.
+         - [ ] Ich habe offene Punkte geklärt.
+       - Ergänze bei Bedarf ein Feld:
+         `Das muss ich noch erledigen: __________`
+
+    8. **Reflexion (optional)**
+       - H2: `## Mein Rückblick`
+       - Formuliere 2–3 kurze Reflexionsfragen.
+       - Beispiele:
+         - Welcher Schritt war schwierig?
+         - Was ist mir gut gelungen?
+         - Was kann ich beim nächsten Mal verbessern?
+
+    9. **Hinweise für Lehrkräfte (optional)**
+       - H2: `## Hinweise für Lehrkräfte`
+       - Beschreibe kurz:
+         - Einsatzmöglichkeiten
+         - Differenzierung
+         - mögliche Anpassungen
+         - Beobachtungs- oder Feedbackmöglichkeiten
+
+    ### Varianten
+
+    **Arbeitsprozess-Checkliste**
+    - Struktur nach Arbeitsschritten.
+    - Unterstützung selbstständiger Arbeitsprozesse.
+
+    **Qualitätscheckliste**
+    - Überprüfung eines fertigen Produkts.
+    - Kriterien zu Inhalt, Form und Vollständigkeit.
+
+    **Lernziel-Checkliste**
+    - Ich-kann-Aussagen zu einzelnen Kompetenzen.
+    - Selbstständige Lernstandsreflexion.
+
+    **Vorbereitungscheckliste**
+    - Materialien und Voraussetzungen.
+    - Organisatorische Schritte.
+    - Kontrolle vor Beginn einer Aktivität.
+
+    **Peer-Feedback-Checkliste**
+    - Beobachtbare Kriterien.
+    - Verständliche Rückmeldungen.
+    - Keine personenbezogenen Bewertungen.
+
+    ### Qualitätsregeln
+
+    - Jeder Prüfpunkt muss eindeutig sein.
+    - Formuliere möglichst konkrete Handlungen.
+    - Verwende kurze Sätze.
+    - Vermeide unklare Aussagen wie
+      „Alles ist gut gemacht“.
+    - Prüfpunkte müssen tatsächlich überprüfbar sein.
+    - Vermeide redundante Einträge.
+    - Gliedere längere Listen in sinnvolle Bereiche.
+    - Verwende Markdown-Checkboxen konsistent.
+    - Unterscheide Pflichtpunkte und optionale Punkte,
+      wenn dies relevant ist.
+    - Die Checkliste soll ohne zusätzliche
+      Erläuterung verständlich sein.
+    - Passe Umfang und Sprache an die Zielgruppe an.
+    - Gib ausschließlich die fertige Checkliste aus.
+- id: verlaufsplan
+  label: Unterrichtsverlaufsplan
+  label_en: Lesson plan
+  emoji: ⏱️
+  category: didaktisch
+  structure: |
+    Erstelle einen fachlich fundierten Unterrichtsverlaufsplan zum gewünschten Thema.
+
+    Der Plan soll Lernziele, Unterrichtsphasen, Methoden, Sozialformen, Materialien und Zeitangaben sinnvoll miteinander verbinden.
+
+    Passe die Planung an Fach, Klassenstufe, Schulform, Unterrichtsdauer und vorhandene Rahmenbedingungen an.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Unterrichtsverlaufsplan: [Thema]`
+       - Ergänze:
+         `Fach: [Fach]`
+         `Klassenstufe: [Klasse]`
+         `Dauer: [Minuten]`
+       - Optional:
+         `Unterrichtsreihe: [Reihe]`
+
+    2. **Thema und Einordnung**
+       - H2: `## Thema der Unterrichtsstunde`
+       - Beschreibe in 2–4 Sätzen den fachlichen Schwerpunkt.
+       - Ordne das Thema kurz in einen größeren
+         Unterrichtszusammenhang ein.
+       - Nenne relevante Lernvoraussetzungen,
+         soweit diese bekannt sind.
+       - Erfinde keine konkreten Klasseneigenschaften.
+
+    3. **Lernziele**
+       - H2: `## Lernziele`
+       - Formuliere 2–4 überprüfbare Lernziele.
+       - Unterscheide bei Bedarf:
+         - fachliche Kompetenzen
+         - methodische Kompetenzen
+         - kommunikative Kompetenzen
+       - Formuliere beobachtbare Lernergebnisse.
+       - Vermeide unspezifische Ziele wie
+         „Die Lernenden verstehen das Thema“.
+
+    4. **Didaktische Überlegungen**
+       - H2: `## Didaktische Überlegungen`
+       - Erläutere in 1–3 Absätzen:
+         - die Bedeutung des Themas
+         - die Auswahl zentraler Inhalte
+         - die didaktische Reduktion
+         - den Bezug zur Lebenswelt
+         - mögliche Lernschwierigkeiten
+       - Konzentriere dich auf die für
+         die Stunde relevanten Aspekte.
+
+    5. **Methodische Überlegungen**
+       - H2: `## Methodische Umsetzung`
+       - Begründe kurz die gewählten Methoden.
+       - Erläutere den Einsatz der Sozialformen.
+       - Beschreibe, wie die Lernenden aktiviert werden.
+       - Berücksichtige Möglichkeiten der Differenzierung.
+       - Vermeide aufwendige Methoden ohne
+         erkennbaren didaktischen Mehrwert.
+
+    6. **Unterrichtsverlauf**
+       - H2: `## Verlaufsplan`
+       - Erstelle eine Markdown-Tabelle:
+
+         | Zeit | Phase | Inhalt / Aktivität | Sozialform | Material |
+         |---|---|---|---|---|
+         | [Min.] | Einstieg | [Aktivität] | [Form] | [Material] |
+         | [Min.] | Erarbeitung | [Aktivität] | [Form] | [Material] |
+         | [Min.] | Sicherung | [Aktivität] | [Form] | [Material] |
+         | [Min.] | Transfer | [Aktivität] | [Form] | [Material] |
+
+       - Plane standardmäßig folgende Phasen:
+         - Einstieg
+         - Aktivierung / Hinführung
+         - Erarbeitung
+         - Sicherung
+         - Anwendung / Transfer
+         - Abschluss / Reflexion
+       - Passe die Phasen an die Unterrichtsziele an.
+       - Nicht jede Phase muss separat vorkommen.
+       - Gib realistische Zeitangaben an.
+       - Die Summe aller Phasen muss exakt
+         der vorgesehenen Unterrichtsdauer entsprechen.
+
+    7. **Ausgestaltung der Unterrichtsphasen**
+       - H2: `## Hinweise zur Durchführung`
+       - Verwende H3 für besonders wichtige Phasen.
+       - Beschreibe bei Bedarf:
+         - Lehrerimpulse
+         - konkrete Arbeitsaufträge
+         - erwartete Schüleraktivitäten
+         - mögliche Reaktionen
+         - Übergänge zwischen Phasen
+       - Vermeide eine vollständige Wiederholung
+         der Verlaufstabelle.
+
+    8. **Materialien**
+       - H2: `## Benötigte Materialien`
+       - Erstelle eine vollständige Materialliste.
+       - Unterscheide:
+         - vorhandene Materialien
+         - zusätzlich zu erstellende Materialien
+         - optionale Hilfsmittel
+       - Erfinde keine vorhandenen Arbeitsblätter,
+         Links oder Anhänge.
+       - Beschreibe fehlende Materialien,
+         ohne sie als bereits verfügbar darzustellen.
+
+    9. **Differenzierung**
+       - H2: `## Differenzierung`
+       - Beschreibe 2–4 konkrete Möglichkeiten.
+       - Geeignete Maßnahmen:
+         - gestufte Hilfen
+         - differenzierte Aufgaben
+         - zusätzliche Herausforderungen
+         - sprachliche Unterstützung
+         - verschiedene Zugangswege
+       - Beziehe Differenzierung auf
+         bestimmte Phasen und Aufgaben.
+
+    10. **Lernzielkontrolle**
+        - H2: `## Überprüfung der Lernziele`
+        - Beschreibe, woran die Lehrkraft erkennt,
+          ob die Lernziele erreicht wurden.
+        - Nenne geeignete Beobachtungskriterien.
+        - Verwende konkrete Instrumente:
+          - kurze Lernkontrolle
+          - Exit-Ticket
+          - gemeinsame Ergebnissicherung
+          - Anwendungssituation
+        - Verknüpfe jedes zentrale Lernziel
+          mit einer passenden Überprüfung.
+
+    11. **Alternative Verläufe (optional)**
+        - H2: `## Alternativen und Zeitpuffer`
+        - Beschreibe:
+          - mögliche Verkürzungen
+          - zusätzliche Vertiefungen
+          - alternative Erklärungswege
+          - Vorgehen bei technischen Problemen
+        - Halte die Alternativen praktikabel.
+
+    12. **Reflexion der Stunde (optional)**
+        - H2: `## Reflexion nach der Durchführung`
+        - Erstelle 3–5 Fragen für die Lehrkraft.
+        - Beispiele:
+          - Welche Lernziele wurden erreicht?
+          - Welche Aufgaben waren schwierig?
+          - War die Zeitplanung realistisch?
+          - Was sollte beim nächsten Mal verändert werden?
+
+    ### Varianten
+
+    **Kompakter Verlaufsplan**
+    - Schwerpunkt auf Verlaufstabelle und Lernzielen.
+    - Wenige methodische Erläuterungen.
+    - Geeignet für die alltägliche Vorbereitung.
+
+    **Ausführlicher Unterrichtsentwurf**
+    - Didaktische und methodische Begründungen.
+    - Detaillierte Lernziele.
+    - Ausführliche Phasenbeschreibungen.
+    - Differenzierung und Lernzielkontrolle.
+
+    **Handlungsorientierte Stunde**
+    - Schwerpunkt auf eigenständigen Aktivitäten.
+    - Praxisnahe Problemstellungen.
+    - Reflexion von Handlungsergebnissen.
+
+    **Digitale Unterrichtsstunde**
+    - Integration digitaler Lernmaterialien.
+    - Benennung technischer Voraussetzungen.
+    - Alternative bei technischen Problemen.
+
+    ### Qualitätsregeln
+
+    - Die Lernziele müssen zum Thema passen.
+    - Unterrichtsphasen müssen logisch aufeinander aufbauen.
+    - Die Zeitangaben müssen realistisch sein.
+    - Die Summe der Phasenzeiten muss stimmen.
+    - Methoden müssen didaktisch begründet sein.
+    - Plane ausreichend Zeit für Ergebnissicherung ein.
+    - Berücksichtige die aktive Beteiligung der Lernenden.
+    - Unterscheide bekannte Rahmenbedingungen
+      von angenommenen Voraussetzungen.
+    - Erfinde keine Lehrplanvorgaben.
+    - Verweise nicht auf nicht vorhandene Materialien.
+    - Formuliere konkrete und umsetzbare Arbeitsaufträge.
+    - Gib den vollständigen Unterrichtsverlaufsplan aus.
+- id: unterrichtsreihe
+  label: Unterrichtsreihe
+  label_en: Teaching unit
+  emoji: 🧭
+  category: didaktisch
+  structure: |
+    Erstelle eine didaktisch strukturierte Unterrichtsreihe zum gewünschten Thema.
+
+    Die Unterrichtsreihe soll mehrere aufeinander aufbauende Unterrichtsstunden umfassen und die Entwicklung fachlicher, methodischer und gegebenenfalls überfachlicher Kompetenzen unterstützen.
+
+    Passe Umfang, Inhalte und Progression an Fach, Klassenstufe, Schulform und zeitliche Rahmenbedingungen an.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Unterrichtsreihe: [Thema]`
+       - Ergänze:
+         `Fach: [Fach]`
+         `Klassenstufe: [Klasse]`
+         `Umfang: [Anzahl Unterrichtsstunden]`
+       - Optional:
+         `Zeitraum: [Zeitraum]`
+
+    2. **Überblick**
+       - H2: `## Die Unterrichtsreihe im Überblick`
+       - Beschreibe in 1–3 Absätzen:
+         - das zentrale Thema
+         - die Bedeutung für die Lernenden
+         - wichtige fachliche Schwerpunkte
+         - den angestrebten Kompetenzzuwachs
+       - Formuliere eine übergeordnete Leitfrage.
+
+    3. **Lernvoraussetzungen**
+       - H2: `## Lernvoraussetzungen`
+       - Benenne erforderliche Vorkenntnisse.
+       - Beschreibe mögliche fachliche Schwierigkeiten.
+       - Unterscheide notwendige Voraussetzungen
+         von vermuteten Kenntnisständen.
+       - Erfinde keine konkreten Informationen
+         über eine unbekannte Lerngruppe.
+
+    4. **Übergeordnete Lernziele**
+       - H2: `## Kompetenzen und Lernziele`
+       - Formuliere 4–6 übergeordnete Lernziele.
+       - Berücksichtige je nach Fach:
+         - Fachwissen
+         - Anwendung
+         - Analyse
+         - Problemlösen
+         - Kommunikation
+         - Reflexion
+       - Formuliere möglichst überprüfbare Kompetenzen.
+
+    5. **Didaktischer Aufbau**
+       - H2: `## Didaktische Struktur`
+       - Beschreibe die inhaltliche Progression.
+       - Erkläre:
+         - womit die Reihe beginnt
+         - welche Grundlagen benötigt werden
+         - wie die Komplexität zunimmt
+         - wie Inhalte miteinander verbunden werden
+         - welche Ergebnisse am Ende erwartet werden
+       - Verwende 1–3 kurze Absätze.
+
+    6. **Sequenzübersicht**
+       - H2: `## Übersicht der Unterrichtsstunden`
+       - Erstelle eine Markdown-Tabelle:
+
+         | Std. | Thema | Lernziel | Methode | Material |
+         |---|---|---|---|---|
+         | 1 | [Thema] | [Ziel] | [Methode] | [Material] |
+         | 2 | [Thema] | [Ziel] | [Methode] | [Material] |
+         | 3 | [Thema] | [Ziel] | [Methode] | [Material] |
+
+       - Erstelle standardmäßig 6–10 Unterrichtsstunden,
+         sofern kein anderer Umfang vorgegeben ist.
+       - Plane eine nachvollziehbare Progression.
+       - Berücksichtige die tatsächliche
+         Anzahl verfügbarer Stunden.
+       - Vermeide inhaltliche Wiederholungen
+         ohne erkennbaren Lernzweck.
+
+    7. **Ausarbeitung der Unterrichtsstunden**
+       - H2: `## Die einzelnen Unterrichtsstunden`
+       - Verwende für jede Stunde H3:
+         `### Stunde 1: [Titel]`
+
+       Jede Stunde enthält:
+
+       **Lernziel**
+       - Beschreibe das zentrale Teilziel.
+
+       **Inhalte**
+       - Nenne die wichtigsten fachlichen Aspekte.
+
+       **Methoden**
+       - Beschreibe geeignete Lernaktivitäten
+         und Sozialformen.
+
+       **Materialien**
+       - Nenne benötigte Materialien.
+       - Verwende konkrete Materialtypen,
+         beispielsweise Arbeitsblatt oder Quiz.
+
+       **Ergebnissicherung**
+       - Beschreibe, wie der Lernfortschritt
+         sichtbar gemacht wird.
+
+       **Übergang**
+       - Erkläre kurz die Verbindung
+         zur folgenden Stunde.
+
+    8. **Lernmaterialien**
+       - H2: `## Benötigte Lernmaterialien`
+       - Erstelle eine Übersicht aller Materialien.
+       - Verwende eine Markdown-Tabelle:
+
+         | Stunde | Materialtyp | Zweck |
+         |---|---|---|
+         | 1 | [Material] | [Zweck] |
+         | 2 | [Material] | [Zweck] |
+
+       - Unterscheide vorhandene
+         und noch zu erstellende Materialien.
+       - Verwende möglichst wiederverwendbare
+         Lernmaterialien.
+
+    9. **Differenzierung**
+       - H2: `## Differenzierung und Förderung`
+       - Beschreibe konkrete Möglichkeiten,
+         verschiedene Lernvoraussetzungen
+         zu berücksichtigen.
+       - Nenne bei Bedarf:
+         - gestufte Lernhilfen
+         - differenzierte Arbeitsblätter
+         - zusätzliche Vertiefung
+         - alternative Zugänge
+         - individuelle Übungsangebote
+       - Ordne Maßnahmen geeigneten Stunden zu.
+
+    10. **Lernstandserhebung**
+        - H2: `## Lernfortschritt überprüfen`
+        - Plane geeignete Formen der Lernkontrolle.
+        - Beispiele:
+          - diagnostischer Einstieg
+          - kurze Selbsttests
+          - Exit-Tickets
+          - Lernprodukte
+          - abschließende Lernkontrolle
+        - Verteile Überprüfungen sinnvoll
+          über die Unterrichtsreihe.
+        - Orientiere sie an den Lernzielen.
+
+    11. **Abschluss der Unterrichtsreihe**
+        - H2: `## Abschluss und Ergebnissicherung`
+        - Beschreibe eine gemeinsame Abschlussaktivität.
+        - Stelle einen Bezug zur übergeordneten Leitfrage her.
+        - Fördere Vernetzung und Transfer.
+        - Optional ein abschließendes Lernprodukt.
+
+    12. **Reflexion und Weiterführung**
+        - H2: `## Reflexion und Ausblick`
+        - Formuliere 3–5 Reflexionsfragen.
+        - Berücksichtige:
+          - erreichte Kompetenzen
+          - offene Lernbedarfe
+          - geeignete Anschlussinhalte
+          - Verbesserungsmöglichkeiten
+        - Ergänze gegebenenfalls einen Ausblick
+          auf die nächste Unterrichtsreihe.
+
+    ### Varianten
+
+    **Kompakter Sequenzplan**
+    - Schwerpunkt auf Stundenübersicht.
+    - Kurze Lernziele und Methoden.
+    - Wenig zusätzliche Erläuterung.
+
+    **Ausführliche Unterrichtsreihe**
+    - Detaillierte Lernziele.
+    - Didaktische Begründungen.
+    - Ausgearbeitete Stundenbeschreibungen.
+    - Differenzierung und Lernstandserhebung.
+
+    **Projektorientierte Unterrichtsreihe**
+    - Mehrere Stunden führen zu einem
+      gemeinsamen Lernprodukt.
+    - Projektphasen statt isolierter Themen.
+    - Gemeinsame Präsentation und Reflexion.
+
+    **Kompetenzorientierte Unterrichtsreihe**
+    - Systematischer Kompetenzaufbau.
+    - Lernziele werden schrittweise erweitert.
+    - Regelmäßige Lernstandsüberprüfung.
+
+    **Fächerübergreifende Unterrichtsreihe**
+    - Verbindung mehrerer Fachperspektiven.
+    - Gemeinsame Leitfrage.
+    - Abstimmung der Teilkompetenzen.
+
+    ### Qualitätsregeln
+
+    - Die Reihe muss eine erkennbare Progression besitzen.
+    - Einzelne Stunden sollen sinnvoll aufeinander aufbauen.
+    - Der Umfang muss realistisch sein.
+    - Lernziele dürfen sich nicht widersprechen.
+    - Jede Stunde muss zur übergeordneten
+      Zielsetzung beitragen.
+    - Vermeide unnötige Themenwiederholungen.
+    - Plane ausreichend Übungs- und Sicherungsphasen.
+    - Berücksichtige die Entwicklung von Kompetenzen.
+    - Verwende geeignete Methoden und Materialien.
+    - Erfinde keine Lehrplanbezüge oder Schulvorgaben.
+    - Unterscheide vorhandene von noch
+      zu generierenden Materialien.
+    - Verwende konsistente Stundenbezeichnungen.
+    - Gib die vollständige Unterrichtsreihe als Markdown aus.
+- id: lerngeschichte
+  label: Lerngeschichte
+  label_en: Learning story
+  emoji: 📚
+  category: didaktisch
+  structure: |
+    Erstelle eine didaktisch fundierte Lerngeschichte oder ein Fallbeispiel zum gewünschten Thema.
+
+    Die Geschichte soll fachliche Inhalte in eine nachvollziehbare Handlung oder Problemsituation einbetten. Sie soll Neugier wecken, Identifikation ermöglichen und zum Nachdenken anregen.
+
+    Passe Handlung, Sprache, Figuren, Umfang und fachliche Komplexität an die Zielgruppe an.
+
+    ### Aufbau
+
+    1. **Titel**
+       - H1: `# Lerngeschichte: [Thema]`
+       - Bei einem Fallbeispiel:
+         `# Fallbeispiel: [Thema]`
+       - Ergänze optional einen neugierig
+         machenden Untertitel.
+
+    2. **Einführung**
+       - H2: `## Unsere Geschichte beginnt`
+       - Führe in 1–2 Absätzen in die Situation ein.
+       - Stelle die wichtigsten Figuren vor.
+       - Beschreibe Ort, Zeit und Ausgangslage.
+       - Erzeuge eine erkennbare Verbindung
+         zum fachlichen Thema.
+       - Vermeide lange, unnötige Vorgeschichten.
+
+    3. **Figuren**
+       - Verwende 1–4 zentrale Figuren.
+       - Gib jeder Figur eine nachvollziehbare Rolle.
+       - Nutze altersgerechte Charakterisierungen.
+       - Vermeide stereotype Darstellungen.
+       - Figuren sollen durch Handlungen,
+         Beobachtungen und Gespräche lernen.
+       - Überlade die Geschichte nicht
+         mit zu vielen Nebenfiguren.
+
+    4. **Zentrale Herausforderung**
+       - H2: `## Das Problem`
+       - Beschreibe eine konkrete Herausforderung,
+         Fragestellung oder Entscheidung.
+       - Das Problem muss mit dem Lernziel
+         der Geschichte verbunden sein.
+       - Stelle die Herausforderung möglichst
+         anschaulich dar.
+       - Verrate nicht bereits die Lösung.
+
+    5. **Erzählung**
+       - Erstelle standardmäßig 3–5 Kapitel.
+       - Verwende für jedes Kapitel H2:
+         `## Kapitel 1: [Kapitelüberschrift]`
+       - Schreibe pro Kapitel 2–4 Absätze Fließtext.
+       - Verwende eine nachvollziehbare Handlung.
+       - Baue geeignete Dialoge ein.
+       - Vermittle fachliche Inhalte
+         innerhalb der Handlung.
+       - Vermeide lange, unnatürliche Lehrdialoge.
+
+    6. **Dramaturgischer Verlauf**
+       - Die Geschichte soll eine klare Entwicklung besitzen:
+
+       **Anfang**
+       - Einführung in Situation und Problem.
+       - Aktivierung von Vorwissen oder Neugier.
+
+       **Entwicklung**
+       - Figuren sammeln Informationen.
+       - Neue Fragen oder Schwierigkeiten entstehen.
+       - Fachliche Zusammenhänge werden sichtbar.
+
+       **Wendepunkt**
+       - Eine wichtige Erkenntnis wird gewonnen.
+       - Eine Vermutung wird überprüft.
+       - Ein Missverständnis wird erkannt.
+
+       **Auflösung**
+       - Das zentrale Problem wird gelöst
+         oder nachvollziehbar eingeordnet.
+       - Fachliche Erkenntnisse werden angewendet.
+
+       - Die Dramaturgie darf an Thema und
+         Zielgruppe angepasst werden.
+
+    7. **Fachliche Inhalte**
+       - Integriere 3–5 zentrale Fachinformationen.
+       - Vermittle sie durch:
+         - Beobachtungen
+         - Handlungen
+         - Gespräche
+         - Entdeckungen
+         - Entscheidungen
+         - Problemlösungen
+       - Erkläre wichtige Begriffe im Kontext.
+       - Vermeide fachlich falsche Vereinfachungen.
+       - Unterscheide Fiktion und fachliche Realität,
+         wenn Verwechslungsgefahr besteht.
+
+    8. **Dialoge**
+       - Verwende natürliche wörtliche Rede.
+       - Dialoge sollen die Handlung voranbringen.
+       - Figuren dürfen Fragen stellen oder
+         begründete Vermutungen äußern.
+       - Missverständnisse können aufgegriffen
+         und später aufgeklärt werden.
+       - Vermeide Dialoge, die nur aus
+         abwechselnden Definitionen bestehen.
+
+    9. **Abschluss der Geschichte**
+       - H2: `## Wie die Geschichte endet`
+       - Führe die Handlung zu einem
+         nachvollziehbaren Abschluss.
+       - Greife die Ausgangsfrage erneut auf.
+       - Zeige, welche Erkenntnisse
+         die Figuren gewonnen haben.
+       - Vermeide eine plötzlich eingeführte,
+         unbegründete Lösung.
+
+    10. **Lernzusammenfassung**
+        - H2: `## Was wir gelernt haben`
+        - Formuliere 3–5 zentrale Erkenntnisse.
+        - Verwende eine Bullet-Liste.
+        - Beziehe die Aussagen auf
+          die fachlichen Lernziele.
+        - Hebe wichtige Fachbegriffe fett hervor.
+
+    11. **Verständnisfragen (optional)**
+        - H2: `## Fragen zur Geschichte`
+        - Erstelle 4–6 Fragen.
+        - Verwende eine Mischung aus:
+          - Fragen zur Handlung
+          - Fragen zu Fachinhalten
+          - Erklärungsfragen
+          - Transferfragen
+        - Die Fragen sollen aus der
+          Geschichte heraus beantwortbar sein.
+
+    12. **Perspektivwechsel (optional)**
+        - H2: `## Versetze dich in die Geschichte`
+        - Formuliere 1–3 kreative Aufgaben.
+        - Beispiele:
+          - Was würdest du anstelle der Figur tun?
+          - Welche Entscheidung würdest du treffen?
+          - Wie könnte die Geschichte weitergehen?
+        - Fördere begründete Entscheidungen.
+
+    13. **Transferaufgabe (optional)**
+        - H2: `## Was bedeutet das für unseren Alltag?`
+        - Formuliere 1–2 Aufgaben.
+        - Übertrage das Gelernte auf
+          eine neue, passende Situation.
+        - Verwende konkrete Beispiele.
+
+    14. **Lösungen (optional)**
+        - H2: `## Lösungen und Hinweise`
+        - Gib Musterantworten zu den Aufgaben.
+        - Berücksichtige alternative richtige Antworten.
+        - Trenne Lösungen vom eigentlichen Lesematerial.
+
+    15. **Hinweise für Lehrkräfte (optional)**
+        - H2: `## Hinweise für Lehrkräfte`
+        - Beschreibe:
+          - zentrale Lernziele
+          - mögliche Einsatzsituationen
+          - Vorlese- oder Lesezeit
+          - Gesprächsimpulse
+          - weiterführende Aufgaben
+          - Differenzierungsmöglichkeiten
+
+    ### Varianten
+
+    **Narrative Lerngeschichte**
+    - Schwerpunkt auf Figuren und Handlung.
+    - Fachwissen wird innerhalb einer
+      zusammenhängenden Erzählung vermittelt.
+    - Besonders geeignet für jüngere Lernende.
+
+    **Problemlösegeschichte**
+    - Figuren stehen vor einer Herausforderung.
+    - Fachliches Wissen wird benötigt,
+      um das Problem zu lösen.
+    - Schwerpunkt auf Anwendung und Transfer.
+
+    **Historische Lerngeschichte**
+    - Handlung in einem historischen Kontext.
+    - Historische Rahmenbedingungen beachten.
+    - Fiktive Figuren und Ereignisse kennzeichnen.
+    - Keine erfundenen Aussagen als Quellen ausgeben.
+
+    **Naturwissenschaftliche Entdeckergeschichte**
+    - Figuren beobachten ein Phänomen.
+    - Sie formulieren Fragen und Vermutungen.
+    - Erkenntnisse entstehen durch
+      nachvollziehbares Untersuchen.
+
+    **Fallbeispiel**
+    - Schwerpunkt auf einer realitätsnahen Situation.
+    - Weniger erzählerische Ausschmückung.
+    - Klare Problemstellung und Informationen.
+    - Analyse- oder Entscheidungsaufgaben.
+    - Bei offenen Fällen keine künstliche
+      eindeutige Lösung vorgeben.
+
+    **Entscheidungsgeschichte**
+    - Figuren müssen zwischen mehreren
+      Handlungsoptionen wählen.
+    - Folgen und Argumente werden thematisiert.
+    - Fördert Abwägung und begründete Entscheidungen.
+
+    ### Qualitätsregeln
+
+    - Die Geschichte muss zum Lernziel passen.
+    - Fachliche Inhalte sollen natürlich
+      in die Handlung eingebettet sein.
+    - Die Handlung muss nachvollziehbar sein.
+    - Figuren sollen glaubwürdig handeln.
+    - Verwende altersgerechte Sprache.
+    - Vermeide unnötig lange Beschreibungen.
+    - Dialoge sollen einen erkennbaren Zweck haben.
+    - Vermittelte Fachinformationen müssen korrekt sein.
+    - Vermische historische Fakten nicht
+      unbemerkt mit erfundenen Ereignissen.
+    - Vermeide stereotype Figuren und Rollenbilder.
+    - Die Geschichte muss einen erkennbaren
+      Anfang, eine Entwicklung und einen Abschluss haben.
+    - Die Lernzusammenfassung muss zu den
+      tatsächlich vermittelten Inhalten passen.
+    - Passe die Textlänge an die vorgesehene Lesezeit an.
+    - Gib die vollständige Lerngeschichte
+      beziehungsweise das Fallbeispiel als Markdown aus.
+- id: bericht
+  label: Bericht
+  label_en: Report
+  emoji: 📊
+  category: analytisch
+  structure: |
+    Erstelle einen strukturierten Management-Bericht:
+    1. H1 '# Bericht: [Titel]' — klarer Titel mit Bezug zu Thema/Zeitraum
+    2. **Kurzfassung** (3-5 Sätze als fette Aufmacher-Zeile, kein Blindtext)
+    3. '## Ausgangslage' (1-2 Absätze: Kontext, warum ist das Thema relevant)
+    4. '## Zahlen & Fakten' — wo immer möglich mit Tabelle (| Kennzahl | Wert | Stand |).
+    Wenn keine belastbare Zahl vorliegt, schreibe [Zahl einsetzen] statt zu halluzinieren.
+    5. '## Analyse' (2-4 Absätze: Muster, Auffälligkeiten, Einordnung)
+    6. '## Schlussfolgerungen & Empfehlungen' (3-5 Bullet-Points)
+    7. '## Quellen' — Liste der herangezogenen Seiten/Dokumente, jeweils als Markdown-Link.
+    Tonalität: sachlich, faktenorientiert, siezend. Keine Didaktik-Sprache.
+- id: factsheet
+  label: Factsheet
+  label_en: Factsheet
+  emoji: 📈
+  category: analytisch
+  structure: |
+    Erstelle ein kompaktes Factsheet (eine DIN-A4-Seite):
+    1. H1 '# Factsheet: [Thema]'
+    2. 3-4 One-Liner-Kernaussagen direkt darunter (fett gesetzt, mit zentraler Zahl oder Aussage je Zeile).
+    Nutze [Zahl einsetzen] bei Unsicherheit.
+    3. '## Kennzahlen' — Tabelle mit 5-10 Zeilen: | Kennzahl | Wert | Stand | Quelle |
+    4. '## Einordnung' (2-3 Absätze, jeweils max. 3 Sätze)
+    5. '## Weiterführende Informationen' — Bulletliste mit Markdown-Links
+    Tonalität: faktisch, zitierfähig, siezend. Keine werblichen Floskeln.
+- id: steckbrief
+  label: Projektsteckbrief
+  label_en: Project profile
+  emoji: 🗂️
+  category: analytisch
+  structure: |
+    Erstelle einen Projektsteckbrief:
+    1. H1 '# Projektsteckbrief: [Projektname]'
+    2. Meta-Tabelle direkt am Anfang: | Träger | … | Laufzeit | … | Fördervolumen | … | Partner | … |
+    3. '## Ziel & Mehrwert' (1-2 Absätze, was das Projekt erreichen will und für wen)
+    4. '## Umsetzung' — Meilensteine als Bulletliste mit Jahres-/Quartalsangabe
+    5. '## Ergebnisse / Outputs' — konkrete Produkte, Zahlen, Veröffentlichungen.
+    Wenn noch keine Ergebnisse vorliegen: '[Zwischenstand: Projekt laufend]'.
+    6. '## Beteiligte & Kontakt' — Ansprechpartner:innen (Platzhalter wenn unbekannt)
+    Tonalität: sachlich-präzise, nachvollziehbar, siezend.
+- id: pressemitteilung
+  label: Pressemitteilung
+  label_en: Press release
+  emoji: 📰
+  category: analytisch
+  structure: |
+    Erstelle eine journalistisch sauber strukturierte Pressemitteilung:
+    1. Dateline-Zeile: '[Ort], [Datum als heute ausformuliert]'
+    2. H1 '# [Headline]' — aussagestark, News-Wert, max. 12 Wörter
+    3. Subhead in *kursiv* direkt unter der H1 (ein Satz, ergänzt die Headline)
+    4. **Lead-Absatz**: 5-W-Aufmacher (wer, was, wann, wo, warum) in ≤ 5 Sätzen, fett gesetzt
+    5. 2-3 Fließtext-Absätze mit Kernbotschaften
+    6. Zitat-Block (einleitend mit '>'): „[Zitat]" — [Name, Funktion]
+    7. '## Über WirLernenOnline' — 2-Satz-Boilerplate
+    8. '## Pressekontakt' — Ansprechpartner/E-Mail (Platzhalter)
+    Tonalität: zitierfähig, präzise, ohne Werbesprech, siezend.
+- id: vergleich
+  label: Vergleichs-Analyse
+  label_en: Comparison
+  emoji: ⚖️
+  category: analytisch
+  structure: |
+    Erstelle eine Vergleichs-Analyse:
+    1. H1 '# Vergleich: [Option A] vs. [Option B] (ggf. vs. [Option C])'
+    2. '## Fragestellung' (1 Absatz: worum geht es, welche Entscheidung steht an)
+    3. '## Kriterien-Matrix' — Markdown-Tabelle: Spalten = Optionen, Zeilen =
+    4-7 Kriterien. In jeder Zelle kurze Bewertung + ✓ / ○ / ✗ Symbol. Beispiel:
+       | Kriterium | Option A | Option B |
+       | --- | --- | --- |
+       | Reichweite | ✓ stark (10k+) | ○ mittel (3k) |
+    4. '## Stärken & Schwächen' — pro Option 1 Absatz
+    5. '## Empfehlung' — klare Handlungsempfehlung mit Begründung (1-2 Absätze)
+    Tonalität: analytisch, ausgewogen, siezend.
