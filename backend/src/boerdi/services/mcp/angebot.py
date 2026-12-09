@@ -29,6 +29,7 @@ from boerdi.services.mcp import (
     baum_lesen,
     baum_metadaten,
     eigene_loeschung,
+    faehigkeiten,
     sammlung_per_name,
     sammlungspflege,
     suche_mehrfach,
@@ -50,13 +51,39 @@ def nach_faehigkeit(definition: dict[str, Any]) -> dict[str, Any]:
 def fuer_muster(definition: dict[str, Any]) -> dict[str, Any]:
     """Wie :func:`nach_faehigkeit`, ohne die Sammlung per Titel: Die bleibt an den direkten
     Werkzeugen dem Agenten vorbehalten (N3). Für Werkzeuge, die ein Muster beim Namen nennt."""
-    return sammlungspflege.erweitert(
-        baum_metadaten.erweitert(baum_lesen.erweitert(werte_hinzufuegen.erweitert(definition))))
+    return zugeschnitten(sammlungspflege.erweitert(
+        baum_metadaten.erweitert(baum_lesen.erweitert(werte_hinzufuegen.erweitert(definition)))))
+
+
+def zugeschnitten(definition: dict[str, Any]) -> dict[str, Any]:
+    """Nur die Parameter, die der Server an diesem Werkzeug nennt (Plan 2026-12-09).
+
+    Ein Profil ohne eine Dimension (etwa kein Fach-Filter) oder ein älterer Stand führt den
+    Parameter nicht; der Server verwürfe ihn still, das Modell erwartete eine Wirkung. Ohne
+    Werkzeugliste bleibt die Definition unberührt (dieselbe, keine Kopie)."""
+    fn = definition.get("function") or {}
+    name = fn.get("name") or ""
+    schema = fn.get("parameters") or {}
+    eigenschaften = schema.get("properties") or {}
+    if not (faehigkeiten.bekannt() and faehigkeiten.kennt_werkzeug(name)):
+        return definition
+    bleiben = {p: s for p, s in eigenschaften.items() if faehigkeiten.kennt(name, p)}
+    if len(bleiben) == len(eigenschaften):
+        return definition
+    neu_schema = {**schema, "properties": bleiben}
+    if "required" in schema:
+        neu_schema["required"] = [p for p in schema["required"] if p in bleiben]
+    return {**definition, "function": {**fn, "parameters": neu_schema}}
 
 
 def gefuehrt(werkzeug: str) -> bool:
     """Darf dieses Katalog-Werkzeug angeboten werden? Nein nur für die Kuratier-Werkzeuge, die
-    der bereitgestellte Server (noch) nicht führt — ein Aufruf endete dort im Fehler."""
+    der bereitgestellte Server (noch) nicht führt — ein Aufruf endete dort im Fehler.
+
+    Plan 2026-12-09 (generische Anbindung): liegt die Werkzeugliste des Servers vor, wird nur
+    angeboten, was sie nennt — so passt sich der Chatbot jedem Server und jeder Linie an."""
+    if faehigkeiten.bekannt() and not faehigkeiten.kennt_werkzeug(werkzeug):
+        return False
     if werkzeug == eigene_loeschung.WERKZEUG:           # Paket H: ab MCP 1.6.0
         return eigene_loeschung.gefuehrt()
     return sammlungspflege.gefuehrt(werkzeug)

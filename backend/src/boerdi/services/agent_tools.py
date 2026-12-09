@@ -111,8 +111,9 @@ def _mcp_werkzeuge(
     aus = verborgene_werkzeuge()
     # N3/N2: was nur der neuere Server kann (Sammlung per Titel, Werte hinzufügen) — angeboten
     # nur, wenn der bereitgestellte es führt.
+    # Plan 2026-12-09: und nur, was der Server in seiner Werkzeugliste nennt (``gefuehrt``).
     tools = [angebot.nach_faehigkeit(t) for t in (*TOOL_DEFINITIONS, *angebot.zusaetzliche())
-             if t["function"]["name"] not in aus]
+             if t["function"]["name"] not in aus and angebot.gefuehrt(t["function"]["name"])]
     if allow_curation and has_auth_token():
         # SW-3: ohne die Kuratier-Werkzeuge, die der bereitgestellte Server nicht führt.
         # Paket H: und nie eines, das nur ein Ablauf-Schritt mit Freigabe rufen darf.
