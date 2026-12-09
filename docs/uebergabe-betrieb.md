@@ -408,6 +408,9 @@ Einzelheiten zu Betriebsarten, Rückfall-Regeln, Admin-Liste und Fehlerzuordnung
     `MCP_BREAKER_OPEN_S` 30 s.
     - Danach fragt der Chatbot `GET /ready` des MCP-Servers.
     - Metrik `boerdi_mcp_breaker_open`; dazu der Ausgang `busy` in `boerdi_mcp_calls_total`.
+  - `MCP_CONTRACT` (Vorgabe `auto`): Server-Linie des Hauptservers, erkannt an `serverInfo.name`
+    (`wlo-mcp` → `wlo-1.8`, `edu-sharing-mcp` → `core`). Wechsel zwischen altem und neuem MCP = nur
+    `MCP_SERVER_URL` umstellen (Plan 2026-12-09, `docs/plans/2026-12-09-generische-mcp-anbindung.md`).
   - `MCP_CONNECT_TIMEOUT_S` 5 s für den Verbindungsaufbau (die Gesamtfrist bleibt `MCP_CALL_TIMEOUT_S`).
   - `AUTH_GRACE_S` 1800: So lange gilt die letzte Bestätigung einer Person weiter, wenn der MCP-Server die
     Anmeldung gerade nicht prüfen kann.

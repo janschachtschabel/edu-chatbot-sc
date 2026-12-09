@@ -263,6 +263,8 @@ config:
     MASTER_SKILL_ENABLED: "true"
     MASTER_SKILL_NODE_ID: "535cabca-47e4-4cbf-9cab-ca47e40cbf4e"
     MCP_CALL_TIMEOUT_S: "60.0"
+    # Plan 2026-12-09: Server-Linie des MCP (auto = am Handschlag erkannt).
+    MCP_CONTRACT: "auto"
     # Plan 2026-11-07 (Stabilität): Verbindungsfrist, Ausfall-Schalter, Budget, Gnadenfrist.
     # Ohne MCP_CLIENT_KEY gilt das Adress-Budget des Servers — dann MCP_BUDGET_RPM "280".
     # Bei mehreren Repliken MCP_BUDGET_RPM durch ihre Zahl teilen (der Wächter zählt je Prozess).

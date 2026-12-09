@@ -245,6 +245,7 @@ services:
       # dem MCP-Update, deploy/README.md). Leer = Vorgabe.
       MCP_SESSION_EXCHANGE_RPM: ${MCP_SESSION_EXCHANGE_RPM:-}
       MCP_CALL_TIMEOUT_S: ${MCP_CALL_TIMEOUT_S:-}
+      MCP_CONTRACT: ${MCP_CONTRACT:-auto}
       MCP_TOOL_CACHE_MAX_CHARS: ${MCP_TOOL_CACHE_MAX_CHARS:-}
       MCP_TOOL_CACHE_MAX_ENTRY_CHARS: ${MCP_TOOL_CACHE_MAX_ENTRY_CHARS:-}
       # Geheimnis (C2): Zugangsblock des MCP-Servers, aus der .env auf dem
