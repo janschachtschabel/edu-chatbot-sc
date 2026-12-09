@@ -25,7 +25,9 @@ import time
 from collections.abc import Iterable, Mapping
 from typing import Any, Final
 
+from boerdi.domain import mcp_vertrag
 from boerdi.obs.drossel import gedrosselt
+from boerdi.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -46,9 +48,27 @@ _gesehen: dict[str, float] = {}
 _jetzt = time.monotonic
 
 
+#: Plan 2026-12-09: die am Handschlag erkannte Server-Linie (``None``: noch keine Auskunft).
+_erkannt: str | None = None
+
+
+def linie() -> str:
+    """Die Server-Linie des Hauptservers: ``MCP_CONTRACT``, sonst die erkannte, sonst ``wlo-1.8``.
+    Die Werkzeugnamen hier sind immer die internen (``domain/mcp_vertrag``)."""
+    gesetzt = get_settings().mcp_contract
+    if gesetzt != "auto":
+        return gesetzt
+    return _erkannt or mcp_vertrag.WLO_18
+
+
 def kennt(werkzeug: str, parameter: str) -> bool:
     """Führt der Server ``parameter`` an ``werkzeug``? ``False``, solange das offen ist."""
     return parameter in _parameter.get(werkzeug, {})
+
+
+def bekannt() -> bool:
+    """Liegt eine Werkzeugliste des Servers vor? Ohne sie gilt der Katalog (Plan 2026-12-09)."""
+    return bool(_parameter)
 
 
 def kennt_werkzeug(werkzeug: str) -> bool:
@@ -70,13 +90,22 @@ def kennt_wert(werkzeug: str, parameter: str, wert: str) -> bool:
     return wert in _parameter.get(werkzeug, {}).get(parameter, frozenset())
 
 
-def uebernehmen(werkzeuge: Iterable[Mapping[str, Any]]) -> bool:
+def uebernehmen(werkzeuge: Iterable[Mapping[str, Any]], *, software: str | None = None) -> bool:
     """Die Werkzeugliste des Servers übernehmen (Form von ``discover_server_tools``).
 
     Eine leere Liste ist keine Auskunft: Der Server führt immer Werkzeuge, und „kann nichts
     mehr“ nach einer kaputten Antwort nähme dem Modell alles Neue weg. Dann bleibt der Stand.
+
+    ``software`` ist ``serverInfo.name`` aus dem Handschlag (Plan 2026-12-09): daran hängt die
+    Server-Linie, und die Namen des Servers werden in die internen übersetzt.
     """
-    global _parameter, _fehlversuche
+    global _parameter, _fehlversuche, _erkannt
+    werkzeuge = [w for w in werkzeuge if isinstance(w, Mapping)]
+    # Review: die Linie erst mit brauchbarer Liste übernehmen (unten), aber mit ihr übersetzen.
+    kandidat = (mcp_vertrag.erkennen(software, (str(w.get("name") or "") for w in werkzeuge))
+                if software is not None else None)
+    gesetzt = get_settings().mcp_contract
+    zur_linie = gesetzt if gesetzt != "auto" else (kandidat or _erkannt or mcp_vertrag.WLO_18)
     neu: dict[str, dict[str, frozenset[str]]] = {}
     for w in werkzeuge:
         if not isinstance(w, Mapping):
@@ -85,10 +114,14 @@ def uebernehmen(werkzeuge: Iterable[Mapping[str, Any]]) -> bool:
         schema = w.get("input_schema")
         eigenschaften = schema.get("properties") if isinstance(schema, Mapping) else None
         if isinstance(name, str) and name:
-            neu[name] = {str(p): _aufzaehlung(s) for p, s in eigenschaften.items()} if isinstance(
+            neu[mcp_vertrag.intern(name, zur_linie)] = {
+                str(p): _aufzaehlung(s) for p, s in eigenschaften.items()} if isinstance(
                 eigenschaften, Mapping) else {}
     if not neu:
         return False
+    if kandidat is not None and kandidat != _erkannt:
+        logger.info("MCP-Server-Linie: %s (serverInfo.name %r)", kandidat, software)
+        _erkannt = kandidat
     _parameter = neu
     _fehlversuche = 0
     jetzt = _jetzt()
@@ -105,9 +138,10 @@ def _aufzaehlung(schema: Any) -> frozenset[str]:
 
 def vergessen() -> None:
     """Den Stand leeren (Tests)."""
-    global _parameter, _fehlversuche
+    global _parameter, _fehlversuche, _erkannt
     _parameter = {}
     _fehlversuche = 0
+    _erkannt = None
     _gesehen.clear()
 
 
@@ -124,12 +158,19 @@ def _gescheitert(grund: str) -> None:
                        _fehlversuche)
 
 
+async def _abfragen() -> bool:
+    """Handschlag und Werkzeugliste des Hauptservers in einem Abruf übernehmen."""
+    from boerdi.services.mcp import transport
+
+    entdeckt = await transport.discover_server("")
+    return uebernehmen(entdeckt.get("tools") or [],
+                       software=(entdeckt.get("server") or {}).get("software") or "")
+
+
 async def erkunden() -> bool:
     """Den Server einmal fragen. ``False``, wenn er nicht (brauchbar) geantwortet hat."""
-    from boerdi.services.mcp.transport import discover_server_tools
-
     try:
-        gelungen = uebernehmen(await discover_server_tools(""))
+        gelungen = await _abfragen()
     except Exception as err:  # noqa: BLE001 — der nächste Takt fragt wieder
         _gescheitert(type(err).__name__)
         return False
@@ -144,10 +185,8 @@ async def nachfragen() -> bool:
     """Paket K, zweites Review (Z7): außer der Reihe fragen (etwa nach „unbekanntes Werkzeug“).
     Ein Fehlschlag zählt hier **nicht** zu :data:`FEHLVERSUCHE_BIS_UNBEKANNT` — sonst verwürfen
     ein paar Nachfragen während eines Neustarts des MCP alle Fähigkeiten; das bleibt dem Takt."""
-    from boerdi.services.mcp.transport import discover_server_tools
-
     try:
-        return uebernehmen(await discover_server_tools(""))
+        return await _abfragen()
     except Exception as err:  # noqa: BLE001 — der Takt fragt ohnehin wieder
         logger.info("MCP-Fähigkeiten: Nachfrage gescheitert (%s)", type(err).__name__)
         return False

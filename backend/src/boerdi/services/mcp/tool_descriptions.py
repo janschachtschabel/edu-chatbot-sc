@@ -20,13 +20,20 @@ import asyncio
 import logging
 import time
 
+from boerdi.domain import mcp_vertrag
 from boerdi.domain.fremdwerkzeug import angebotsfaehig, name_gueltig, verworfene
 from boerdi.domain.werkzeug_freigabe import wirksam_aus
 from boerdi.obs.drossel import gedrosselt
 from boerdi.services import config_loader
 from boerdi.services.agent_tools import AUS_DEM_KATALOG
 from boerdi.services.config_loader.mcp import _PRIMARY_ID
-from boerdi.services.mcp import angebot, eigene_loeschung, sammlungspflege, transport
+from boerdi.services.mcp import (
+    angebot,
+    eigene_loeschung,
+    faehigkeiten,
+    sammlungspflege,
+    transport,
+)
 from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
 from boerdi.services.mcp.tool_defs_curation import CURATION_TOOL_DEFINITIONS
 from boerdi.services.url_safety import UnsafeUrlError, assert_public_url
@@ -97,7 +104,11 @@ async def _live_beschreibungen(srv: dict) -> dict[str, str]:
     MINOR-3): seit dem Speichern kann der Name auf eine interne Adresse zeigen. Abgewiesen →
     still keine Beschreibungen, kein Handschlag."""
     if srv.get("id") == _PRIMARY_ID:
-        return await _fetch_tool_descriptions(srv["url"])
+        # Plan 2026-12-09 (Review MAJOR): der Hauptserver nennt Werkzeuge in seiner Linie — das
+        # Studio vergleicht mit dem Katalog, also mit den internen Namen.
+        linie = faehigkeiten.linie()
+        return {mcp_vertrag.intern(name, linie): text
+                for name, text in (await _fetch_tool_descriptions(srv["url"])).items()}
     try:
         await asyncio.to_thread(assert_public_url, srv["url"])
     except UnsafeUrlError:
