@@ -425,7 +425,8 @@ def test_discover_server_liefert_name_und_ersten_satz(monkeypatch):
         instructions="Methoden für den Unterricht finden.  Zweiter Satz mit Details.\nMehr."))
     out = asyncio.run(transport_mod.discover_server("https://u/mcp"))
     assert out["server"] == {"name": "fmt-methodendatenbank",
-                             "description": "Methoden für den Unterricht finden."}
+                             "description": "Methoden für den Unterricht finden.",
+                             "software": "fmt-methodendatenbank"}
     assert [t["name"] for t in out["tools"]] == ["a"]
 
 
@@ -447,7 +448,7 @@ def test_discover_server_kuerzt_lange_beschreibungen(monkeypatch):
 def test_discover_server_ohne_handschlag_angaben_bleibt_leer(monkeypatch):
     _patch_session(monkeypatch, _FakeSession())  # Fake ohne ``handschlag``
     out = asyncio.run(transport_mod.discover_server("https://u/mcp"))
-    assert out == {"server": {"name": "", "description": ""}, "tools": []}
+    assert out == {"server": {"name": "", "description": "", "software": ""}, "tools": []}
 
 
 def test_discover_server_macht_den_servernamen_flach(monkeypatch):

@@ -21,6 +21,7 @@ from boerdi.services import agent_tools, response_tool_selection
 from boerdi.services.mcp import angebot, faehigkeiten, tool_args, werte_hinzufuegen
 from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
 from boerdi.services.mcp.tool_defs_curation import CURATION_TOOL_DEFINITIONS
+from tests._mcp_katalog import serverliste
 from tests.test_mcp_client import (  # noqa: F401 — ``mcp_state`` ist eine Fixture
     _wire_tool_url,
     _wire_transport,
@@ -67,11 +68,11 @@ def _eig(definition: dict) -> dict:
 def test_ein_neuer_wert_an_einem_alten_parameter_ist_erkennbar():
     """``vocabulary`` gab es immer, ``contentType`` als sein Wert erst im neuen Stand."""
     assert not faehigkeiten.kennt_wert("lookup_wlo_vocabulary", "vocabulary", "contentType")
-    faehigkeiten.uebernehmen(_ALT)
+    faehigkeiten.uebernehmen(serverliste(*_ALT))
     assert faehigkeiten.kennt("lookup_wlo_vocabulary", "query")
     assert not faehigkeiten.kennt_wert("lookup_wlo_vocabulary", "vocabulary", "contentType")
     assert not werte_hinzufuegen.angeboten()
-    faehigkeiten.uebernehmen(_NEU)
+    faehigkeiten.uebernehmen(serverliste(*_NEU))
     assert faehigkeiten.kennt_wert("lookup_wlo_vocabulary", "vocabulary", "contentType")
     assert not faehigkeiten.kennt_wert("lookup_wlo_vocabulary", "query", "contentType")
     assert not faehigkeiten.kennt_wert("gibt_es_nicht", "vocabulary", "contentType")
@@ -92,7 +93,7 @@ def test_eine_unerwartete_aufzaehlung_wirft_nicht(schema):
                                   "wlo_create_content", "lookup_wlo_vocabulary"])
 def test_ohne_den_neuen_stand_bleibt_die_definition_wie_sie_ist(stand, name):
     if stand:
-        faehigkeiten.uebernehmen(stand)
+        faehigkeiten.uebernehmen(serverliste(*stand))
     assert angebot.nach_faehigkeit(_d(name)) is _d(name)
 
 
@@ -115,7 +116,7 @@ def test_die_felder_des_angebots_sind_die_der_argumentmodelle():
 def test_der_inhaltstyp_darf_nachgeschlagen_werden_wenn_der_server_es_anbietet():
     """Review N2, M1: das Feld sagte weiter „nicht nachschlagen“, während das Nachschlagen den
     Weg anbot — drei Texte gegen einen."""
-    faehigkeiten.uebernehmen(_NEU)
+    faehigkeiten.uebernehmen(serverliste(*_NEU))
     for name in ("wlo_update_content", "wlo_create_content"):
         text = _eig(angebot.nach_faehigkeit(_d(name)))["contentType"]["description"]
         assert "vocabulary=contentType" in text and "(nicht nachschlagen)" not in text
@@ -127,7 +128,7 @@ def test_der_inhaltstyp_darf_nachgeschlagen_werden_wenn_der_server_es_anbietet()
 
 
 def test_die_uebrigen_werkzeuge_bleiben_im_neuen_stand_unberuehrt():
-    faehigkeiten.uebernehmen(_NEU)
+    faehigkeiten.uebernehmen(serverliste(*_NEU))
     geaendert = {t["function"]["name"] for t in (*TOOL_DEFINITIONS, *CURATION_TOOL_DEFINITIONS)
                  if werte_hinzufuegen.erweitert(t) is not t}
     assert geaendert == {"wlo_update_content", "wlo_update_contents", "wlo_create_content",
@@ -135,15 +136,15 @@ def test_die_uebrigen_werkzeuge_bleiben_im_neuen_stand_unberuehrt():
 
 
 def test_ein_rueckbau_des_servers_nimmt_das_angebot_zurueck():
-    faehigkeiten.uebernehmen(_NEU)
+    faehigkeiten.uebernehmen(serverliste(*_NEU))
     assert angebot.nach_faehigkeit(_d("wlo_update_content")) is not _d("wlo_update_content")
-    faehigkeiten.uebernehmen(_ALT)
+    faehigkeiten.uebernehmen(serverliste(*_ALT))
     for name in ("wlo_update_content", "lookup_wlo_vocabulary"):
         assert angebot.nach_faehigkeit(_d(name)) is _d(name)
 
 
 def test_aendern_bietet_hinzufuegen_und_listen_an():
-    faehigkeiten.uebernehmen(_NEU)
+    faehigkeiten.uebernehmen(serverliste(*_NEU))
     vorlage = _d("wlo_update_content")
     vorher = json.dumps(vorlage, sort_keys=True)
     neu = angebot.nach_faehigkeit(vorlage)["function"]
@@ -165,7 +166,7 @@ def test_aendern_bietet_hinzufuegen_und_listen_an():
 
 
 def test_der_stapel_bietet_es_je_eintrag_an():
-    faehigkeiten.uebernehmen(_NEU)
+    faehigkeiten.uebernehmen(serverliste(*_NEU))
     neu = angebot.nach_faehigkeit(_d("wlo_update_contents"))["function"]
     eintrag = neu["parameters"]["properties"]["items"]["items"]["properties"]
     assert {"addDiscipline", "addEducationalContext", "addUserRole"} <= set(eintrag)
@@ -182,7 +183,7 @@ def test_der_stapel_bietet_es_je_eintrag_an():
 def test_anlegen_bekommt_listen_aber_kein_hinzufuegen():
     """Ein neuer Datensatz hat nichts, wozu etwas hinzukäme; der Server kennt die Felder dort
     nicht."""
-    faehigkeiten.uebernehmen(_NEU)
+    faehigkeiten.uebernehmen(serverliste(*_NEU))
     eig = _eig(angebot.nach_faehigkeit(_d("wlo_create_content")))
     assert eig["discipline"]["type"] == "array"
     assert "ERSETZT" not in eig["discipline"]["description"]      # dort gibt es nichts Bisheriges
@@ -191,7 +192,7 @@ def test_anlegen_bekommt_listen_aber_kein_hinzufuegen():
 
 
 def test_nachschlagen_nennt_die_inhaltstypen_des_schreibens():
-    faehigkeiten.uebernehmen(_NEU)
+    faehigkeiten.uebernehmen(serverliste(*_NEU))
     neu = angebot.nach_faehigkeit(_d("lookup_wlo_vocabulary"))["function"]
     eig = neu["parameters"]["properties"]
     assert "contentType" in eig["vocabulary"]["enum"] and "lrt" in eig["vocabulary"]["enum"]
@@ -204,7 +205,7 @@ def test_nachschlagen_nennt_die_inhaltstypen_des_schreibens():
 
 
 def test_agent_und_muster_bekommen_dasselbe_angebot(monkeypatch):
-    faehigkeiten.uebernehmen(_NEU)
+    faehigkeiten.uebernehmen(serverliste(*_NEU))
     monkeypatch.setattr(agent_tools, "has_auth_token", lambda: True)
     monkeypatch.setattr(response_tool_selection, "schreiben_erlaubt", lambda: True)
     agent = {t["function"]["name"]: t for t in agent_tools._mcp_werkzeuge(
@@ -218,7 +219,7 @@ def test_agent_und_muster_bekommen_dasselbe_angebot(monkeypatch):
 
 
 def test_ohne_schreibrecht_kommt_kein_schreibwerkzeug_dazu(monkeypatch):
-    faehigkeiten.uebernehmen(_NEU)
+    faehigkeiten.uebernehmen(serverliste(*_NEU))
     monkeypatch.setattr(agent_tools, "has_auth_token", lambda: False)
     monkeypatch.setattr(response_tool_selection, "schreiben_erlaubt", lambda: False)
     agent = {t["function"]["name"] for t in agent_tools._mcp_werkzeuge(
@@ -342,7 +343,7 @@ def test_hinzufuegen_an_einem_alten_server_wird_gesagt_statt_verschluckt():
     schriebe er nur den Titel, und das Fach fehlte wortlos."""
     args = {"nodeId": "n1", "title": "T", "addDiscipline": "Mathematik"}
     assert werte_hinzufuegen.nicht_moeglich("wlo_update_content", args) is None   # Stand unbekannt
-    faehigkeiten.uebernehmen(_ALT)
+    faehigkeiten.uebernehmen(serverliste(*_ALT))
     grund = werte_hinzufuegen.nicht_moeglich("wlo_update_content", args)
     assert grund and "addDiscipline" in grund and "wlo_suggest_metadata" in grund
     assert "Mathematik" not in grund                               # kein Inhalt im Fehlertext
@@ -352,7 +353,7 @@ def test_hinzufuegen_an_einem_alten_server_wird_gesagt_statt_verschluckt():
         {"nodeId": "n1", "title": "T"}, {"nodeId": "n2", "addUserRole": "Lehrer"}, "kaputt"]})
     assert grund and "addUserRole" in grund
     assert werte_hinzufuegen.nicht_moeglich("wlo_create_content", args) is None
-    faehigkeiten.uebernehmen(_NEU)
+    faehigkeiten.uebernehmen(serverliste(*_NEU))
     assert werte_hinzufuegen.nicht_moeglich("wlo_update_content", args) is None
 
 
@@ -363,7 +364,7 @@ def test_der_client_schickt_einen_solchen_aufruf_nicht_hinaus(monkeypatch, mcp_s
 
     _wire_tool_url(monkeypatch)
     calls = _wire_transport(monkeypatch, [])
-    faehigkeiten.uebernehmen(_ALT)
+    faehigkeiten.uebernehmen(serverliste(*_ALT))
     antwort = asyncio.run(client.call_mcp_tool_antwort(
         "wlo_update_content", {"nodeId": "n1", "title": "T", "addDiscipline": "Mathematik"}))
     assert calls == []

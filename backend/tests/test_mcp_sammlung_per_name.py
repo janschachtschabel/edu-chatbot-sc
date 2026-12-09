@@ -21,6 +21,7 @@ from boerdi.services.mcp import faehigkeiten, sammlung_per_name, tool_args
 from boerdi.services.mcp.parsers.skill_registry import skill_registry_note
 from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
 from boerdi.ui_module import datenquelle, katalog, werkzeuge
+from tests._mcp_katalog import serverliste
 from tests.test_mcp_client import (  # noqa: F401 — ``mcp_state`` ist eine Fixture
     _result,
     _text_part,
@@ -66,9 +67,9 @@ def _baum_per_titel(**gewaehlt) -> str:
 
 def _server_kennt(*werkzeuge_namen: str) -> None:
     namen = werkzeuge_namen or tuple(sammlung_per_name.WERKZEUGE)
-    assert faehigkeiten.uebernehmen([
+    assert faehigkeiten.uebernehmen(serverliste(*(
         {"name": n, "input_schema": {"properties": {"collection": {}, "nodeId": {}}}}
-        for n in namen])
+        for n in namen)))
 
 
 def _fehler_mit(kandidaten: list) -> str:
@@ -117,7 +118,7 @@ async def test_eine_gescheiterte_abfrage_laesst_den_stand_stehen(monkeypatch):
         raise ConnectionError("keine Verbindung zu http://geheim.example")
 
     _server_kennt()
-    monkeypatch.setattr(transport, "discover_server_tools", _weg)
+    monkeypatch.setattr(transport, "discover_server", _weg)
     assert await faehigkeiten.erkunden() is False
     assert faehigkeiten.kennt("browse_collection_tree", "collection")
 
@@ -132,7 +133,7 @@ async def test_nach_drei_gescheiterten_abfragen_gilt_wieder_unbekannt(monkeypatc
         raise TimeoutError
 
     _server_kennt()
-    monkeypatch.setattr(transport, "discover_server_tools", _weg)
+    monkeypatch.setattr(transport, "discover_server", _weg)
     for _ in range(faehigkeiten.FEHLVERSUCHE_BIS_UNBEKANNT - 1):
         assert await faehigkeiten.erkunden() is False
     assert faehigkeiten.kennt("browse_collection_tree", "collection")
@@ -140,10 +141,10 @@ async def test_nach_drei_gescheiterten_abfragen_gilt_wieder_unbekannt(monkeypatc
     assert not faehigkeiten.kennt("browse_collection_tree", "collection")
 
     async def _da(_url):
-        return [{"name": "browse_collection_tree",
-                 "input_schema": {"properties": {"collection": {}}}}]
+        return {"server": {}, "tools": [{"name": "browse_collection_tree",
+                                         "input_schema": {"properties": {"collection": {}}}}]}
 
-    monkeypatch.setattr(transport, "discover_server_tools", _da)
+    monkeypatch.setattr(transport, "discover_server", _da)
     assert await faehigkeiten.erkunden() is True
     assert faehigkeiten.kennt("browse_collection_tree", "collection")
 
@@ -176,10 +177,11 @@ async def test_erkunden_uebernimmt_die_antwort_des_servers(monkeypatch):
 
     async def _liste(url):
         gefragt.append(url)
-        return [{"name": "get_compendium_text", "description": "", "read_only": True,
-                 "input_schema": {"type": "object", "properties": {"collection": {}}}}]
+        return {"server": {"software": "wlo-mcp"}, "tools": [
+            {"name": "get_compendium_text", "description": "", "read_only": True,
+             "input_schema": {"type": "object", "properties": {"collection": {}}}}]}
 
-    monkeypatch.setattr(transport, "discover_server_tools", _liste)
+    monkeypatch.setattr(transport, "discover_server", _liste)
     assert await faehigkeiten.erkunden() is True
     assert gefragt == [""]                                    # die eingestellte Adresse
     assert faehigkeiten.kennt("get_compendium_text", "collection")

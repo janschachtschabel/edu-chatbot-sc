@@ -503,7 +503,7 @@ def test_z7_unbekanntes_werkzeug_holt_nur_im_takt_und_zaehlt_nicht(mcp_fixture, 
         gefragt.append(uhr.t)
         raise RuntimeError("MCP startet neu")
 
-    monkeypatch.setattr(transport, "discover_server_tools", kaputt)
+    monkeypatch.setattr(transport, "discover_server", kaputt)
     mcp_fixture["antworten"]["wlo_flow_status"] = [START_NICHT_DA]
     try:
         for schritt in range(6):
