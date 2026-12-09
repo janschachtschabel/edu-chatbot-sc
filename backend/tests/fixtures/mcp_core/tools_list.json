@@ -1,0 +1,859 @@
+{
+ "_quelle": "edu-sharing-mcp 2.0.0, Commit 4458722, PROFILE=wlo, Gast, tools/list am 2026-12-09 (verkleinert: Name, Annotationen, Parameter)",
+ "serverInfo": {
+  "name": "edu-sharing-mcp",
+  "version": "2.0.0"
+ },
+ "tools": [
+  {
+   "name": "search_collections",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "discipline",
+    "educationalContext",
+    "excludeNodeIds",
+    "includeSkillRegistry",
+    "maxResults",
+    "outputFormat",
+    "parentNodeId",
+    "query"
+   ],
+   "pflicht": []
+  },
+  {
+   "name": "get_collection_contents",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "contentFilter",
+    "excludeNodeIds",
+    "includeSubcollections",
+    "maxResults",
+    "nodeId",
+    "outputFormat",
+    "query",
+    "skillContext",
+    "skipCount"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "search_within_collection",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "discipline",
+    "educationalContext",
+    "learningResourceType",
+    "license",
+    "maxResults",
+    "nodeId",
+    "outputFormat",
+    "publisher",
+    "query",
+    "skillContext",
+    "skipCount",
+    "userRole"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "search_content",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "discipline",
+    "educationalContext",
+    "excludeNodeIds",
+    "includeFacets",
+    "includeTextContent",
+    "learningResourceType",
+    "license",
+    "maxResults",
+    "outputFormat",
+    "publisher",
+    "query",
+    "skipCount",
+    "userRole"
+   ],
+   "pflicht": [
+    "query"
+   ]
+  },
+  {
+   "name": "search_all",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "discipline",
+    "educationalContext",
+    "excludeNodeIds",
+    "include",
+    "includeCompendium",
+    "includeFacets",
+    "includeSkillRegistry",
+    "includeTextContent",
+    "includeTopicPageContent",
+    "includeWikipedia",
+    "learningResourceType",
+    "license",
+    "maxCollections",
+    "maxContent",
+    "maxPerSwimlane",
+    "outputFormat",
+    "publisher",
+    "query",
+    "skipCount",
+    "userRole"
+   ],
+   "pflicht": [
+    "query"
+   ]
+  },
+  {
+   "name": "get_node_details",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "includeAccessInfo",
+    "includeParents",
+    "includeQualityInfo",
+    "includeRaw",
+    "includeTextContent",
+    "nodeId",
+    "outputFormat",
+    "skillContext"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "get_nodes_details",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "includeAccessInfo",
+    "includeParents",
+    "includeQualityInfo",
+    "includeTextContent",
+    "nodeIds"
+   ],
+   "pflicht": [
+    "nodeIds"
+   ]
+  },
+  {
+   "name": "lookup_vocabulary",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "query",
+    "vocabulary"
+   ],
+   "pflicht": [
+    "vocabulary"
+   ]
+  },
+  {
+   "name": "search_topic_pages",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "collectionId",
+    "educationalContext",
+    "includeContent",
+    "maxPerSwimlane",
+    "maxResults",
+    "mergeVariants",
+    "outputFormat",
+    "query",
+    "sort",
+    "targetGroup",
+    "withinCollectionId"
+   ],
+   "pflicht": []
+  },
+  {
+   "name": "list_top_collections",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "educationalContext",
+    "includeContentCounts",
+    "outputFormat"
+   ],
+   "pflicht": []
+  },
+  {
+   "name": "browse_collection_tree",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "depth",
+    "includeContentCounts",
+    "includeContentPreview",
+    "maxResults",
+    "nodeId",
+    "outputFormat",
+    "subject"
+   ],
+   "pflicht": []
+  },
+  {
+   "name": "health_check",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [],
+   "pflicht": []
+  },
+  {
+   "name": "get_topic_page_content",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "collectionId",
+    "maxPerSwimlane",
+    "outputFormat",
+    "query",
+    "skillContext",
+    "targetGroup",
+    "variantId"
+   ],
+   "pflicht": []
+  },
+  {
+   "name": "get_wikipedia_summary",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "fullText",
+    "language",
+    "maxChars",
+    "outputFormat",
+    "query",
+    "sections"
+   ],
+   "pflicht": [
+    "query"
+   ]
+  },
+  {
+   "name": "get_collection_text",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "nodeId",
+    "nodeIds",
+    "outputFormat",
+    "query"
+   ],
+   "pflicht": []
+  },
+  {
+   "name": "get_content_text",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "maxChars",
+    "nodeId",
+    "outputFormat"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "search",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "query"
+   ],
+   "pflicht": [
+    "query"
+   ]
+  },
+  {
+   "name": "fetch",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "id"
+   ],
+   "pflicht": [
+    "id"
+   ]
+  },
+  {
+   "name": "lookup_publishers",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "discipline",
+    "educationalContext",
+    "maxResults",
+    "outputFormat",
+    "query"
+   ],
+   "pflicht": []
+  },
+  {
+   "name": "get_related_content",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "includeSiblings",
+    "maxResults",
+    "nodeId",
+    "outputFormat",
+    "skillContext"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "get_node_breadcrumb",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "nodeId",
+    "outputFormat"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "get_node_collections",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "nodeId",
+    "outputFormat"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "get_collection_stats",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "nodeId",
+    "outputFormat"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "get_collection_overview",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "collectionId",
+    "include",
+    "maxContents",
+    "maxSubcollections",
+    "order"
+   ],
+   "pflicht": [
+    "collectionId"
+   ]
+  },
+  {
+   "name": "list_collection_tree",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "depth",
+    "includeContentCounts",
+    "maxItems",
+    "nodeId",
+    "order",
+    "outputFormat",
+    "skipCount"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "count_content_matches",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "queries",
+    "top"
+   ],
+   "pflicht": [
+    "queries"
+   ]
+  },
+  {
+   "name": "find_content_by_url",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "includeCollections",
+    "urls"
+   ],
+   "pflicht": [
+    "urls"
+   ]
+  },
+  {
+   "name": "search_skill",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "collectionId",
+    "discipline",
+    "educationalContext",
+    "includeSubcollections",
+    "maxResults",
+    "outputFormat",
+    "query"
+   ],
+   "pflicht": []
+  },
+  {
+   "name": "get_skill",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "includeFiles",
+    "nodeId",
+    "outputFormat"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "get_skill_registry",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "collectionId",
+    "context",
+    "outputFormat"
+   ],
+   "pflicht": [
+    "collectionId"
+   ]
+  },
+  {
+   "name": "auth_status",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [],
+   "pflicht": []
+  },
+  {
+   "name": "update_content",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": false
+   },
+   "parameter": [
+    "author",
+    "commit",
+    "confirmToken",
+    "content",
+    "contentFormat",
+    "contentType",
+    "description",
+    "discipline",
+    "educationalContext",
+    "fileBase64",
+    "keywords",
+    "language",
+    "licenseKey",
+    "licenseVersion",
+    "nodeId",
+    "publisher",
+    "qualityCopyrightLaw",
+    "qualityCorrectness",
+    "qualityCriminalLaw",
+    "qualityCurrentness",
+    "qualityDataPrivacy",
+    "qualityDidactics",
+    "qualityLanguage",
+    "qualityLogin",
+    "qualityMedial",
+    "qualityNeutralness",
+    "qualityPersonalLaw",
+    "qualityProtectionOfMinors",
+    "qualityRelevance",
+    "qualityTransparentness",
+    "title",
+    "url",
+    "userRole",
+    "versionComment"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "create_content",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": false
+   },
+   "parameter": [
+    "author",
+    "confirmToken",
+    "content",
+    "contentFormat",
+    "contentType",
+    "description",
+    "discipline",
+    "educationalContext",
+    "fileBase64",
+    "keywords",
+    "language",
+    "licenseKey",
+    "licenseVersion",
+    "publisher",
+    "qualityCopyrightLaw",
+    "qualityCorrectness",
+    "qualityCriminalLaw",
+    "qualityCurrentness",
+    "qualityDataPrivacy",
+    "qualityDidactics",
+    "qualityLanguage",
+    "qualityLogin",
+    "qualityMedial",
+    "qualityNeutralness",
+    "qualityPersonalLaw",
+    "qualityProtectionOfMinors",
+    "qualityRelevance",
+    "qualityTransparentness",
+    "title",
+    "url",
+    "userRole"
+   ],
+   "pflicht": [
+    "title"
+   ]
+  },
+  {
+   "name": "submit_content",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": false
+   },
+   "parameter": [
+    "comment",
+    "confirmToken",
+    "nodeId"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "create_collection",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": false
+   },
+   "parameter": [
+    "confirmToken",
+    "description",
+    "parentId",
+    "title"
+   ],
+   "pflicht": [
+    "title"
+   ]
+  },
+  {
+   "name": "rename_collection",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": false
+   },
+   "parameter": [
+    "confirmToken",
+    "description",
+    "nodeId",
+    "title"
+   ],
+   "pflicht": [
+    "nodeId",
+    "title"
+   ]
+  },
+  {
+   "name": "add_to_collection",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": false
+   },
+   "parameter": [
+    "collectionId",
+    "confirmToken",
+    "nodeId"
+   ],
+   "pflicht": [
+    "collectionId",
+    "nodeId"
+   ]
+  },
+  {
+   "name": "remove_from_collection",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": false
+   },
+   "parameter": [
+    "collectionId",
+    "confirmToken",
+    "nodeId"
+   ],
+   "pflicht": [
+    "collectionId",
+    "nodeId"
+   ]
+  },
+  {
+   "name": "update_collection_text",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": false
+   },
+   "parameter": [
+    "confirmToken",
+    "nodeId",
+    "remove",
+    "text"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "set_topic_page",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": true
+   },
+   "parameter": [
+    "collectionId",
+    "confirmToken",
+    "variantId"
+   ],
+   "pflicht": [
+    "collectionId",
+    "variantId"
+   ]
+  },
+  {
+   "name": "suggest_metadata",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": false
+   },
+   "parameter": [
+    "confirmToken",
+    "nodeId",
+    "suggestions"
+   ],
+   "pflicht": [
+    "nodeId",
+    "suggestions"
+   ]
+  },
+  {
+   "name": "list_suggestions",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "nodeId",
+    "status"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "decide_suggestion",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": false
+   },
+   "parameter": [
+    "confirmToken",
+    "decision",
+    "nodeId",
+    "suggestionId"
+   ],
+   "pflicht": [
+    "decision",
+    "nodeId",
+    "suggestionId"
+   ]
+  },
+  {
+   "name": "delete_content",
+   "annotations": {
+    "destructiveHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": false
+   },
+   "parameter": [
+    "confirmToken",
+    "nodeId"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  },
+  {
+   "name": "delete_collection",
+   "annotations": {
+    "destructiveHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": false
+   },
+   "parameter": [
+    "confirmToken",
+    "nodeId"
+   ],
+   "pflicht": [
+    "nodeId"
+   ]
+  }
+ ]
+}
