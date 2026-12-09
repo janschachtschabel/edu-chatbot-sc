@@ -47,6 +47,12 @@ Plan: `docs/plans/2026-12-09-generische-mcp-anbindung.md`. Branch `generische-mc
 
 - Muster und Abläufe, die ein fehlendes Werkzeug fest nennen (Themenbaum anlegen, Umhängen, Ordnen,
   Vorschläge an Sammlungen), blenden sich noch nicht selbst aus (G-5 vollständig).
+- **Abmelden beim neuen MCP widerruft nicht:** `/auth/revoke` nimmt dort nur einen JSON-Body
+  `{"token": …}`, unser Backend schickt den Block als Bearer (Form des alten MCP seit R2). Der neue
+  antwortet 415, der Block bleibt bis zum Ablauf gültig. Vorschlag: bei 400/415 einmal mit JSON-Body
+  nachfassen; zusätzlich Wunsch an den MCP-Entwickler. Gemessen an der Pre-Staging-Instanz.
+- Anmeldestand beim neuen MCP ohne `/auth/status`: Rückfall auf das Werkzeug `auth_status`
+  (langsamer, ohne Ablaufdatum).
 - Sicherheitsnetz der Filter in `tool_loop` (Fach, Stufe, Materialart nachsetzen) prüft noch nicht, ob
   der Server den Filter führt (Review NIT).
 - Studio: Linie und erkannte/fehlende Werkzeuge des Hauptservers anzeigen (G-7).
