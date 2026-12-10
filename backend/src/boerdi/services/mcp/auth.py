@@ -48,8 +48,16 @@ _turn_block: _ctxvars.ContextVar[str] = _ctxvars.ContextVar("_turn_block", defau
 # Fingerabdruck gebunden: ein anderer Block gilt erst nach eigener Bestätigung.
 # Gesetzt von ``services/mcp/anmeldung`` zu Beginn jedes Zuges. (Den Benutzernamen für
 # ``X-Edu-User-Id``, TB-F1, hält er seit Paket D nicht mehr: die b-api schaffte den Kopf ab.)
-_bestaetigung: _ctxvars.ContextVar[tuple[str, bool, str] | None] = _ctxvars.ContextVar(
+# Zweites Review 10.12.: dazu die Adresse des Hauptservers, der bestätigt hat — wechselt er
+# mitten im Zug (Studio), gilt die Bestätigung beim neuen nicht.
+_bestaetigung: _ctxvars.ContextVar[tuple[str, bool, str, str] | None] = _ctxvars.ContextVar(
     "_bestaetigung", default=None)
+
+
+def _hauptserver_adresse() -> str:
+    from boerdi.services.config_loader.mcp import hauptserver_adresse
+
+    return hauptserver_adresse()
 
 
 @dataclass
@@ -147,7 +155,7 @@ def set_turn_auth_block(raw: str | None) -> bool:
 def setze_bestaetigung(*, person: bool, kennung: str = "") -> None:
     """Das Ergebnis der Echtheitsprüfung (``services/mcp/anmeldung``) für den gerade
     gesetzten Block — ``kennung`` ist ein Streuwert der Person, nie der Block."""
-    _bestaetigung.set((caller_fingerprint(), person, kennung))
+    _bestaetigung.set((caller_fingerprint(), person, kennung, _hauptserver_adresse()))
 
 
 def verwirf_zug_block() -> None:
@@ -221,7 +229,7 @@ def hat_zug_block() -> bool:
 def _bestaetigt() -> tuple[bool, str]:
     """``(person, kennung)`` für den aktuellen Block — ``(False, "")`` ohne Bestätigung."""
     stand = _bestaetigung.get()
-    if stand is None or stand[0] != caller_fingerprint():
+    if stand is None or stand[0] != caller_fingerprint() or stand[3] != _hauptserver_adresse():
         return False, ""
     return stand[1], stand[2]
 

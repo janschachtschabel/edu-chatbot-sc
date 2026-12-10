@@ -20,6 +20,7 @@ import httpx
 from boerdi.obs.trace_id import ausgehende_koepfe
 from boerdi.services.mcp import schutz, transport
 from boerdi.services.mcp.http_fabrik import client_schluessel_kopf
+from boerdi.services.url_safety import UnsafeUrlError
 from boerdi.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,17 @@ def _koepfe(block: str) -> dict[str, str]:
     return {**ausgehende_koepfe(), **client_schluessel_kopf(), "Authorization": f"Bearer {block}"}
 
 
+async def _adresse_tauglich(url: str) -> bool:
+    """Zweites Review 10.12.: der Block der Person geht nur an eine Studio-Adresse, die noch
+    öffentlich auflöst — wie bei jedem Werkzeugaufruf (``transport.pruefe_hauptserver``)."""
+    try:
+        await transport.pruefe_hauptserver(url)
+    except UnsafeUrlError:
+        logger.warning("Hauptserver-Adresse löst nicht öffentlich auf — Anmeldung nicht gesendet")
+        return False
+    return True
+
+
 def _client(frist_s: float) -> httpx.AsyncClient:
     return httpx.AsyncClient(timeout=httpx.Timeout(
         frist_s, connect=get_settings().mcp_connect_timeout_s), follow_redirects=False)
@@ -45,7 +57,7 @@ def _client(frist_s: float) -> httpx.AsyncClient:
 async def status_abfragen(block: str, frist_s: float) -> tuple[StatusArt, dict[str, Any]]:
     """``GET /auth/status`` für ``block``. Steht der Ausfall-Schalter offen, wird nicht gefragt."""
     url = transport.resolve_mcp_url()
-    if schutz.ist_offen(url):
+    if schutz.ist_offen(url) or not await _adresse_tauglich(url):
         return "unklar", {}
     try:
         async with _client(frist_s) as client:
@@ -98,6 +110,8 @@ async def widerrufen(block: str, frist_s: float = 10.0) -> bool | None:
     (``revoked``; ``False`` heißt auch „war schon weg“ — bewusst nicht unterscheidbar),
     ``None``, wenn der Server nicht zu fragen war."""
     url = transport.resolve_mcp_url()
+    if not await _adresse_tauglich(url):
+        return None
     ziel = f"{schutz.wurzel(url)}/auth/revoke"
     try:
         async with _client(frist_s) as client:

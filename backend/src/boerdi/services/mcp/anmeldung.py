@@ -50,6 +50,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 
+from boerdi.services.config_loader.mcp import hauptserver_adresse
 from boerdi.services.mcp import anmelde_endpunkte, auth, transport
 from boerdi.settings import get_settings
 
@@ -98,9 +99,24 @@ _cache: OrderedDict[str, tuple[float, Befund]] = OrderedDict()
 _pause: dict[str, float] = {}
 #: Schlüssel in :data:`_pause` für „alle Blöcke“ — das Budget des Chatbots ist erschöpft.
 _ALLE = "*"
+#: Review 10.12. (Befund 1): die Adresse des Hauptservers, dessen Antworten im Speicher stehen.
+#: Seit der Hauptserver im Studio wechselt (Plan 2026-12-09), gilt eine Bestätigung von Server A
+#: nie bei Server B — jeder Prozess vergleicht beim Lesen selbst und leert bei einem Wechsel.
+_server: str | None = None
+
+
+def _speicher_pruefen() -> None:
+    global _server
+    jetzt = hauptserver_adresse()
+    if _server is not None and _server != jetzt:
+        logger.info("Hauptserver gewechselt — gemerkte Anmeldungen verworfen")
+        _cache.clear()
+        _pause.clear()
+    _server = jetzt
 
 
 def _merken(fingerabdruck: str, eintrag: tuple[float, Befund]) -> None:
+    _speicher_pruefen()
     _cache[fingerabdruck] = eintrag
     _cache.move_to_end(fingerabdruck)
     _verdraengen()
@@ -124,6 +140,7 @@ def ist_bestaetigte_person(block: str | None) -> bool:
     (Paket 19, M-4 / P19-E3). Ein erfundener oder abgelaufener Block ist keine Person."""
     if not auth.is_personal_block(block):
         return False
+    _speicher_pruefen()
     gemerkt = _cache.get(auth.fingerabdruck(block))
     return gemerkt is not None and gemerkt[0] > time.monotonic() and gemerkt[1].person
 
@@ -134,6 +151,7 @@ async def bestaetige_anmeldung() -> Befund:
         return Befund(person=False)
     fingerabdruck = auth.caller_fingerprint()
     jetzt = time.monotonic()
+    _speicher_pruefen()
     gemerkt = _cache.get(fingerabdruck)
     if gemerkt is not None and gemerkt[0] > jetzt:
         befund = gemerkt[1]
@@ -145,7 +163,11 @@ async def bestaetige_anmeldung() -> Befund:
             befund = Befund(person=False, unklar=True)
         else:
             _pause.pop(fingerabdruck, None)
+            gefragt_bei = _server
             befund = await _fragen()
+            if hauptserver_adresse() != gefragt_bei:
+                # während der Frage gewechselt: die Antwort gehört zum alten Server
+                befund, gemerkt = Befund(person=False, unklar=True), None
             if befund.pause_s > 0:
                 if len(_pause) >= HOECHSTENS:
                     _pause.clear()
