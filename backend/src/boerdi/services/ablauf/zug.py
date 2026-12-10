@@ -344,8 +344,9 @@ async def starten_mit(session: Any, req: ChatRequest, session_state: dict, ablau
     ausgaenge = ausgaenge if ausgaenge is not None else []
     if (fehlt := ausloeser.fehlt(ablauf)) is not None:
         # R2-b: ist Lesen im Studio aus, hilft keine Anmeldung — dann ein eigener Satz
-        return await basis.nur_text(session, req, "action.ablauf.dokumentLesenAus"
-                                    if fehlt == "dokument_lesen" else "action.ablauf.anmeldung")
+        return await basis.nur_text(session, req, {
+            "dokument_lesen": "action.ablauf.dokumentLesenAus",
+            "server": "action.ablauf.server"}.get(fehlt, "action.ablauf.anmeldung"))
     if start is None and startdaten.pflichtfelder(ablauf):
         # AS-4a: Wendung, Modul oder Knopf bringen keine Startdaten — ohne Pflichtfelder kein Start
         return await basis.nur_text(session, req, "action.ablauf.startdaten")
