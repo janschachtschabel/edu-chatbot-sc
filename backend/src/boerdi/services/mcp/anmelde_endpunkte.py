@@ -20,6 +20,7 @@ import httpx
 from boerdi.obs.trace_id import ausgehende_koepfe
 from boerdi.services.mcp import schutz, transport
 from boerdi.services.mcp.http_fabrik import client_schluessel_kopf
+from boerdi.services.url_safety import UnsafeUrlError
 from boerdi.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,17 @@ def _koepfe(block: str) -> dict[str, str]:
     return {**ausgehende_koepfe(), **client_schluessel_kopf(), "Authorization": f"Bearer {block}"}
 
 
+async def _adresse_tauglich(url: str) -> bool:
+    """Zweites Review 10.12.: der Block der Person geht nur an eine Studio-Adresse, die noch
+    öffentlich auflöst — wie bei jedem Werkzeugaufruf (``transport.pruefe_hauptserver``)."""
+    try:
+        await transport.pruefe_hauptserver(url)
+    except UnsafeUrlError:
+        logger.warning("Hauptserver-Adresse löst nicht öffentlich auf — Anmeldung nicht gesendet")
+        return False
+    return True
+
+
 def _client(frist_s: float) -> httpx.AsyncClient:
     return httpx.AsyncClient(timeout=httpx.Timeout(
         frist_s, connect=get_settings().mcp_connect_timeout_s), follow_redirects=False)
@@ -45,7 +57,7 @@ def _client(frist_s: float) -> httpx.AsyncClient:
 async def status_abfragen(block: str, frist_s: float) -> tuple[StatusArt, dict[str, Any]]:
     """``GET /auth/status`` für ``block``. Steht der Ausfall-Schalter offen, wird nicht gefragt."""
     url = transport.resolve_mcp_url()
-    if schutz.ist_offen(url):
+    if schutz.ist_offen(url) or not await _adresse_tauglich(url):
         return "unklar", {}
     try:
         async with _client(frist_s) as client:
@@ -88,15 +100,27 @@ def _code(antwort: httpx.Response) -> str:
     return str(rumpf.get("code") or "") if isinstance(rumpf, dict) else ""
 
 
+#: Antwort eines Servers, der den Block an ``/auth/revoke`` nicht als Bearer nimmt (415 Unsupported
+#: Media Type, ``edu-sharing-mcp``); ein 400 bleibt eine Ablehnung (Review 10.12.).
+_OHNE_BEARER = frozenset({415})
+
+
 async def widerrufen(block: str, frist_s: float = 10.0) -> bool | None:
     """``POST /auth/revoke`` mit ``block`` als Bearer. ``True``/``False`` wie der Server
     (``revoked``; ``False`` heißt auch „war schon weg“ — bewusst nicht unterscheidbar),
     ``None``, wenn der Server nicht zu fragen war."""
     url = transport.resolve_mcp_url()
+    if not await _adresse_tauglich(url):
+        return None
+    ziel = f"{schutz.wurzel(url)}/auth/revoke"
     try:
         async with _client(frist_s) as client:
-            antwort = await client.post(f"{schutz.wurzel(url)}/auth/revoke",
-                                        headers=_koepfe(block))
+            antwort = await client.post(ziel, headers=_koepfe(block))
+            if antwort.status_code in _OHNE_BEARER:
+                # Plan 2026-12-09: ``edu-sharing-mcp`` nimmt den Block nur als JSON-Body (an der
+                # Pre-Staging-Instanz gemessen: 415 auf Bearer) — einmal in dieser Form nachfassen.
+                koepfe = {k: v for k, v in _koepfe(block).items() if k != "Authorization"}
+                antwort = await client.post(ziel, headers=koepfe, json={"token": block})
     except httpx.HTTPError as exc:
         logger.warning("Widerruf des Zugangsblocks nicht möglich (%s)", type(exc).__name__)
         return None

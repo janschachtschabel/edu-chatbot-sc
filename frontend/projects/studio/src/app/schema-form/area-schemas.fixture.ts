@@ -3457,6 +3457,16 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
             "default": null,
             "title": "Url"
           },
+          "vertrag": {
+            "default": "",
+            "title": "Vertrag",
+            "type": "string",
+            "x-choices": [
+              "auto",
+              "wlo-1.8",
+              "core"
+            ]
+          },
           "tools": {
             "default": [],
             "items": {

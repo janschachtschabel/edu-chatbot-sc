@@ -41,6 +41,31 @@ Die zugehörigen Pläne:
 
 ## 1 Befunde mit Wirkung im Betrieb
 
+- **orjson: drei Ausnahmen in `pip-audit` (11.12.2026, Wiedervorlage).** `orjson 3.11.9` hat
+  `PYSEC-2026-4403` (Hash-Kollision in `loads`), `-4405` (Use-after-free in `loads`) und `-4406`
+  (Heap-Überlauf in `dumps`). Es gibt keine bereinigte Version, auch 3.12.0 und 3.13.0 sind
+  betroffen (OSV). orjson lässt sich nicht entfernen: `langgraph` lädt beim Start `langgraph_sdk`,
+  das orjson fest importiert (ohne orjson startet das Backend nicht); `langsmith` kommt über
+  `langchain-core`. Unser Code und die genutzten LangGraph-Teile rufen orjson nicht auf, kein
+  Checkpointer, kein LangSmith-Tracing. Darum in beiden CIs (`.github/workflows/ci.yml`,
+  `.gitlab-ci.yml`) per `--ignore-vuln` ausgenommen. **Streichen**, sobald orjson eine bereinigte
+  Version bringt: `uv lock --upgrade-package orjson`, Ausnahmen entfernen, CI grün.
+
+- **Chat-Auswertung 10.12. (generische MCP-Anbindung): Schwächen, die schon vorher bestanden.**
+  Auf beiden Hauptservern gleich, unabhängig vom Umschalten (Rohdaten der 42 Züge nicht im Repo):
+  - **Muster-Modus:** Er antwortet auf eine Suche mit „schauen Sie in die Suche unten“, obwohl
+    Kacheln darüber stehen, und wechselt dabei zwischen „Sie“ und „du“. Die Folgefrage „Erzähl
+    mir mehr über den ersten Treffer“ versteht er nicht („ich sehe den ersten Treffer hier
+    nicht“).
+  - **Unbekannter Filterwert:** Er wird still übergangen. Ein Fach „Quantenkochen“ liefert die
+    ungefilterten Treffer, ohne Hinweis an die Person.
+  - **Agent-Modus beim WLO-MCP:** Er antwortet auf eine Unsinns-Suche mit „Ich bin damit nicht
+    fertig geworden — die Anfrage war zu umfangreich“ statt „nichts gefunden“.
+  - **Kein Fehler:** Der edu-sharing-mcp auf Pre-Staging fand in den Stichproben keine
+    Themenseiten (`search_topic_pages` 0 Treffer, ohne Fehler). Vermutlich hängt er an einem
+    anderen Repository ohne Themenseiten (Nutzer 10.12.). Erst prüfen, wenn beide Server
+    dasselbe Repository nutzen.
+
 - **Sicherheit — Schreib-Freigabe an die gezeigte Vorschau binden.** ~~Der Bestätigungs-Chip
   „Ja, so ausführen“ war gewöhnlicher Text; ein alter Chip galt jeder Vorschau, die gerade offen
   war (zweites F0/A-Review, Plan
@@ -1225,6 +1250,13 @@ Kurz erklärt — je Punkt, worum es geht und welche Antwort gebraucht wird — 
   26 kB), nicht das Hauptbündel.
 
 ## 6 Zurückgestellte Plan-Teile
+
+- **MCP generisch über die Namen hinaus (Konzept 10.12., nicht freigegeben):** Hauptserver auf die
+  edu-sharing-Familie begrenzen samt „Verbindung prüfen“, Kacheln aus dem Antwortschema für weitere Server,
+  Rollen in `_meta` statt Werkzeugnamen (Wunsch an die MCP-Entwickler) — `plans/2026-12-10-mcp-generisch-rollen-und-kacheln.md`.
+  Umgesetzt (Review 10.12.): Handschlag und Familienprüfung beim Speichern einer neuen
+  Hauptserver-Adresse über `PUT /api/config/mcp-servers`. Offen bleiben der rohe Schreibweg,
+  die Kacheln und die Rollen.
 
 - ~~**AS-5c `direkt` (Plan 2026-11-09 §5g, A5-5):**~~ **Umgesetzt 10.11. als TB-E3** (Notiz
   `aenderungen/2026-11-10-paket-tb-e3-ablauf-direkt.md`): `modus: direkt`, das Widget drückt den Knopf.

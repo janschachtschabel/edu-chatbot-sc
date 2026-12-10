@@ -83,6 +83,85 @@ export const AGENT_CENTER: CataloguePart = {
     'agentTools.lock.workflowOnly':
       'Die KI bekommt dieses Werkzeug nie. Nur ein Ablauf-Schritt mit Freigabe ruft es — für '
       + 'Dateien, die der Ablauf selbst abgelegt hat.',
+    // Plan 2026-12-09: Werkzeugverwaltung — Abläufe, fehlende Parameter, Filter, Server-Kasten
+    'agentTools.lock.serverLacksTools':
+      'Der angebundene MCP-Server führt Werkzeuge nicht, die dieser Ablauf braucht: {tools}. Der '
+      + 'Ablauf wird weder vorgeschlagen noch gestartet.',
+    'agentTools.lock.serverParams.one':
+      'Der Server kennt den Parameter {params} nicht — er wird dem Modell nicht angeboten.',
+    'agentTools.lock.serverParams.other':
+      'Der Server kennt die Parameter {params} nicht — sie werden dem Modell nicht angeboten.',
+    'agentTools.lock.noAgentTrigger':
+      'Ohne Auslöser „KI schlägt vor“ bietet die KI diesen Ablauf nicht an.',
+    'agentTools.lock.needsSignIn': 'Nur mit persönlicher WLO-Anmeldung.',
+    'agentTools.lock.documentReadingOff':
+      'Braucht „Nur hier im Chat lesen“ — auf der Seite „UI-Module“ (Hochladen) ausgeschaltet.',
+    'agentTools.lock.unknownPrecondition':
+      'Eine Voraussetzung des Ablaufs kennt diese Version nicht — er startet nicht.',
+    'agentTools.group.workflow': 'Abläufe',
+    'agentTools.group.workflow.hint':
+      'aktive Abläufe, die die KI vorschlagen kann — ein- und ausschalten auf der Seite „Abläufe“',
+    'agentTools.herkunft.ablauf': 'Ablauf',
+    'agentTools.filter.label': 'Werkzeuge filtern',
+    'agentTools.filter.text': 'Suche',
+    'agentTools.filter.textHint': 'Name oder Beschreibung',
+    'agentTools.filter.herkunft': 'Herkunft',
+    'agentTools.filter.alle': 'alle',
+    'agentTools.filter.nurFehlend': 'nur, was ein Zug nicht bekommt',
+    'agentTools.filter.shown': '{shown} von {count} Werkzeugen gezeigt.',
+    'agentTools.filter.server': 'Nur Werkzeuge des Servers {server}.',
+    'agentTools.filter.serverAlle': 'Alle Server zeigen',
+    'agentTools.serverLink.text':
+      'Adresse, Server-Linie und Stand der Werkzeugliste des Hauptservers pflegen Sie unter',
+    'agentTools.serverLink.link': 'Wissen → MCP-Server',
+    'mcpStatus.loading': 'Stand wird geladen …',
+    'mcpStatus.title': 'Angebundener MCP-Server',
+    'mcpStatus.url': 'Adresse',
+    'mcpStatus.software': 'Meldet sich als',
+    'mcpStatus.softwareUnknown': 'noch keine Auskunft',
+    'mcpStatus.line': 'Server-Linie',
+    'mcpStatus.line.wlo-1.8': 'WLO-MCP 1.8 (Werkzeugnamen wie im Katalog)',
+    'mcpStatus.line.core': 'edu-sharing-mcp (eigene Werkzeugnamen, der Chatbot übersetzt)',
+    'mcpStatus.contract.auto': 'automatisch erkannt',
+    'mcpStatus.contract.fixed': 'fest eingestellt ({value})',
+    'mcpStatus.tools': 'Werkzeugliste',
+    'mcpStatus.toolsKnown': '{count} Werkzeuge, übernommen {time}',
+    'mcpStatus.toolsUnknown':
+      'Der Server hat seine Werkzeugliste noch nicht genannt. Bis dahin bietet der Chatbot den '
+      + 'Katalog an — ohne die Kuratier-Werkzeuge, die erst neuere Server führen.',
+    'mcpStatus.missing.one': '{count} Werkzeug des Katalogs führt dieser Server nicht',
+    'mcpStatus.missing.other': '{count} Werkzeuge des Katalogs führt dieser Server nicht',
+    'mcpStatus.missingNone': 'Der Server führt alle Werkzeuge des Katalogs.',
+    'mcpStatus.refresh': 'Liste neu abrufen',
+    'mcpStatus.refreshing': 'wird abgerufen …',
+    'mcpStatus.refreshFailed':
+      'Der Server hat nicht brauchbar geantwortet. Die bisherige Liste gilt weiter.',
+    'mcpStatus.refreshSame': 'Neu abgerufen — keine Änderung.',
+    'mcpStatus.refreshAdded': 'Neu: {names}',
+    'mcpStatus.refreshRemoved': 'Weggefallen: {names}',
+    'mcpStatus.refreshChanged': '{name}: Parameter {params}',
+    'mcpStatus.paramsAdded': 'neu {names}',
+    'mcpStatus.paramsRemoved': 'weg {names}',
+    'mcpStatus.help.title': 'Den MCP-Server austauschen — so geht es',
+    'mcpStatus.help.1':
+      'Adresse und Server-Linie stehen im Eintrag des Hauptservers unter „Wissen → MCP-Server“. '
+      + 'Leer gilt die Vorgabe aus MCP_SERVER_URL. Nach dem Speichern wirkt die neue Adresse ohne '
+      + 'Neustart.',
+    'mcpStatus.help.2':
+      'Der Chatbot erkennt am Handschlag, welche Art von Server antwortet, und übersetzt die '
+      + 'Werkzeugnamen. Nur wenn das nicht greift (etwa hinter einem vorgeschalteten Dienst), die '
+      + 'Server-Linie fest einstellen: wlo-1.8 oder core.',
+    'mcpStatus.help.3':
+      'Danach hier „Liste neu abrufen“. Die Seite „Werkzeuge“ zeigt, was der Server nicht führt: diese '
+      + 'Werkzeuge, ihre fehlenden Parameter und die Abläufe, die sie brauchen, bietet der Chatbot '
+      + 'nicht an. Filter „nur, was ein Zug nicht bekommt“ zeigt sie gesammelt. Der Knopf gleicht '
+      + 'den Backend-Prozess ab, der ihn beantwortet; laufen mehrere, holen die übrigen die Liste '
+      + 'innerhalb weniger Minuten von selbst.',
+    'mcpStatus.help.4':
+      'Die Anmeldung mit dem eigenen WLO-Konto richtet der Betrieb des MCP-Servers ein (dort '
+      + 'AUTH_PRIVATE_KEY, für OAuth PUBLIC_BASE_URL). Ohne sie liest der Chatbot nur öffentlich.',
+    'mcpStatus.help.5':
+      'Die Schalter auf der Seite „Werkzeuge“ gelten je Werkzeug und bleiben beim Austausch erhalten.',
 
     'curated.agent.skills.label': 'Skill-Verzeichnis',
     'curated.agent.skills.hint':
@@ -203,6 +282,85 @@ export const AGENT_CENTER: CataloguePart = {
     'agentTools.lock.workflowOnly':
       'The AI never gets this tool. Only a workflow step with approval calls it — for files the '
       + 'workflow stored itself.',
+    // Plan 2026-12-09: tool management — workflows, missing parameters, filters, server box
+    'agentTools.lock.serverLacksTools':
+      'The connected MCP server does not provide tools this workflow needs: {tools}. The workflow '
+      + 'is neither suggested nor started.',
+    'agentTools.lock.serverParams.one':
+      'The server does not know the parameter {params} — it is not offered to the model.',
+    'agentTools.lock.serverParams.other':
+      'The server does not know the parameters {params} — they are not offered to the model.',
+    'agentTools.lock.noAgentTrigger':
+      'Without the trigger “AI suggests” the AI does not offer this workflow.',
+    'agentTools.lock.needsSignIn': 'Only with a personal WLO sign-in.',
+    'agentTools.lock.documentReadingOff':
+      'Needs “Only read here in the chat” — switched off on the page “UI modules” (upload).',
+    'agentTools.lock.unknownPrecondition':
+      'This version does not know one of the workflow’s preconditions — it does not start.',
+    'agentTools.group.workflow': 'Workflows',
+    'agentTools.group.workflow.hint':
+      'active workflows the AI can suggest — switched on and off on the page “Workflows”',
+    'agentTools.herkunft.ablauf': 'Workflow',
+    'agentTools.filter.label': 'Filter tools',
+    'agentTools.filter.text': 'Search',
+    'agentTools.filter.textHint': 'name or description',
+    'agentTools.filter.herkunft': 'Origin',
+    'agentTools.filter.alle': 'all',
+    'agentTools.filter.nurFehlend': 'only what a turn does not get',
+    'agentTools.filter.shown': 'Showing {shown} of {count} tools.',
+    'agentTools.filter.server': 'Only tools of server {server}.',
+    'agentTools.filter.serverAlle': 'Show all servers',
+    'agentTools.serverLink.text':
+      'Address, server line and tool list status of the primary server are maintained under',
+    'agentTools.serverLink.link': 'Knowledge → MCP servers',
+    'mcpStatus.loading': 'Loading status …',
+    'mcpStatus.title': 'Connected MCP server',
+    'mcpStatus.url': 'Address',
+    'mcpStatus.software': 'Identifies as',
+    'mcpStatus.softwareUnknown': 'no answer yet',
+    'mcpStatus.line': 'Server line',
+    'mcpStatus.line.wlo-1.8': 'WLO MCP 1.8 (tool names as in the catalogue)',
+    'mcpStatus.line.core': 'edu-sharing-mcp (own tool names, the chatbot translates)',
+    'mcpStatus.contract.auto': 'detected automatically',
+    'mcpStatus.contract.fixed': 'set explicitly ({value})',
+    'mcpStatus.tools': 'Tool list',
+    'mcpStatus.toolsKnown': '{count} tools, taken over {time}',
+    'mcpStatus.toolsUnknown':
+      'The server has not named its tool list yet. Until then the chatbot offers the catalogue — '
+      + 'without the curation tools that only newer servers provide.',
+    'mcpStatus.missing.one': 'This server does not provide {count} catalogue tool',
+    'mcpStatus.missing.other': 'This server does not provide {count} catalogue tools',
+    'mcpStatus.missingNone': 'The server provides every catalogue tool.',
+    'mcpStatus.refresh': 'Fetch list again',
+    'mcpStatus.refreshing': 'fetching …',
+    'mcpStatus.refreshFailed': 'The server gave no usable answer. The previous list stays in use.',
+    'mcpStatus.refreshSame': 'Fetched again — no change.',
+    'mcpStatus.refreshAdded': 'New: {names}',
+    'mcpStatus.refreshRemoved': 'Gone: {names}',
+    'mcpStatus.refreshChanged': '{name}: parameters {params}',
+    'mcpStatus.paramsAdded': 'new {names}',
+    'mcpStatus.paramsRemoved': 'gone {names}',
+    'mcpStatus.help.title': 'Replacing the MCP server — how it works',
+    'mcpStatus.help.1':
+      'Address and server line live in the primary server’s entry under “Knowledge → MCP servers”. '
+      + 'Left empty, the default from MCP_SERVER_URL applies. A new address takes effect after '
+      + 'saving, without a restart.',
+    'mcpStatus.help.2':
+      'The chatbot recognises from the handshake which kind of server answers and translates the '
+      + 'tool names. Only if that fails (for instance behind a gateway), fix the server line: '
+      + 'wlo-1.8 or core.',
+    'mcpStatus.help.3':
+      'Then use “Fetch list again” here. The “Tools” page shows what the server lacks: the chatbot does '
+      + 'not offer these tools, their missing parameters or the workflows that need them. The '
+      + 'filter “only what a turn does not get” collects them. The button updates the backend '
+      + 'process that answers it; if several run, the others fetch the list on their own within a '
+      + 'few minutes.',
+    'mcpStatus.help.4':
+      'Sign-in with a personal WLO account is set up by whoever runs the MCP server (there '
+      + 'AUTH_PRIVATE_KEY, for OAuth PUBLIC_BASE_URL). Without it the chatbot reads public content '
+      + 'only.',
+    'mcpStatus.help.5':
+      'The switches on the “Tools” page apply per tool and survive a replacement.',
 
     'curated.agent.skills.label': 'Skill directory',
     'curated.agent.skills.hint':

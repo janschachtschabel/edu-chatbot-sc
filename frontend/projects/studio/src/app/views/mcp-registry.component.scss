@@ -45,6 +45,30 @@
   font-weight: 600;
 }
 
+// 10.12.: der Hauptserver ist in der zugeklappten Liste erkennbar — als Wort, nicht nur als Farbe.
+// Textfarbe bewusst nicht `--st-accent` (als Text unter 4,5:1, offener Befund).
+.mr-badge {
+  padding-inline: var(--st-2);
+  border: 1px solid var(--st-rule-strong);
+  border-radius: var(--st-radius);
+  background: var(--st-accent-soft);
+  color: var(--st-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+// Ein Knopf, der wie ein Verweis aussieht: er springt nur ins Adressfeld derselben Zeile.
+.mr-zur-adresse {
+  min-block-size: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--st-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .mr-sum-meta,
 .mr-sum-url {
   color: var(--st-text-muted);

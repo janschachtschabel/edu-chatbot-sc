@@ -138,3 +138,45 @@
   color: var(--st-text-muted);
   overflow-wrap: anywhere;
 }
+
+// Plan 2026-12-09: Filter über der Tabelle; Abläufe als eigene Herkunft
+.agt-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--st-2) var(--st-4);
+  align-items: flex-end;
+  margin: 0 0 var(--st-3);
+  padding: var(--st-2) var(--st-3);
+  border: 1px solid var(--st-rule);
+  border-radius: var(--st-radius);
+}
+
+.agt-filter-legend {
+  padding-inline: var(--st-1);
+  font-weight: 600;
+}
+
+.agt-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-1);
+  font-size: 0.875rem;
+}
+
+.agt-filter-check {
+  display: flex;
+  gap: var(--st-1);
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+.agt-filter-count {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--st-text-muted);
+}
+
+.agt-herkunft-tag--ablauf {
+  border-style: dotted;
+}

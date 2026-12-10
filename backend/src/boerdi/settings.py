@@ -18,6 +18,7 @@ EMBED_DIM -> derived from embed model (P3).
 """
 
 from functools import lru_cache
+from typing import Literal
 
 from limits import parse_many
 from pydantic import AliasChoices, Field, SecretStr, field_validator
@@ -279,6 +280,11 @@ class Settings(BaseSettings):
     # Verbindung und Handshake. Vorher galten nur die SDK-Vorgaben (30 s
     # Verbindung, 300 s je Lesevorgang, keine Gesamtgrenze) plus ein Retry.
     mcp_call_timeout_s: float = Field(60.0, validation_alias=_env("MCP_CALL_TIMEOUT_S"))
+    # Plan 2026-12-09 (generische Anbindung): Server-Linie des Hauptservers. ``auto`` erkennt sie
+    # an ``serverInfo.name`` (``domain/mcp_vertrag``); fest setzen, wenn ein Server sich anders
+    # nennt.
+    mcp_contract: Literal["auto", "wlo-1.8", "core"] = Field(
+        "auto", validation_alias=_env("MCP_CONTRACT"))
     mcp_auth_token: SecretStr = Field(
         SecretStr(""),
         validation_alias=_env("MCP_AUTH_TOKEN"),

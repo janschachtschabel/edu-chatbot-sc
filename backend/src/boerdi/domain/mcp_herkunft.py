@@ -80,3 +80,10 @@ def sitzungs_adresse(url: str | None) -> str:
         if teile.scheme == schema and herkunft.endswith(port):
             herkunft = herkunft[: -len(port)]
     return herkunft + teile.path
+
+
+def anzeige_adresse(url: str | None) -> str:
+    """Herkunft und Pfad fürs Studio — ohne Zugangsdaten, Abfrage und Anker: ``MCP_SERVER_URL``
+    kann ``nutzer:geheim@`` oder einen Token tragen (Review 10.12.)."""
+    herkunft = mcp_herkunft(url)
+    return herkunft + urlparse(url or "").path if herkunft else ""

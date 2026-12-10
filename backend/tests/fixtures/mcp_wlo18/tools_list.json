@@ -1,0 +1,770 @@
+{
+ "_quelle": "WLO-MCP Staging (serverInfo wlo-mcp), tools/list ohne Anmeldung am 2026-12-09 (verkleinert)",
+ "serverInfo": {
+  "name": "wlo-mcp"
+ },
+ "tools": [
+  {
+   "name": "search_wlo_collections",
+   "read_only": true,
+   "parameter": [
+    "discipline",
+    "educationalContext",
+    "excludeNodeIds",
+    "includeSkillRegistry",
+    "maxResults",
+    "outputFormat",
+    "parentNodeId",
+    "query"
+   ]
+  },
+  {
+   "name": "get_collection_contents",
+   "read_only": true,
+   "parameter": [
+    "collection",
+    "contentFilter",
+    "discipline",
+    "excludeNodeIds",
+    "includeSubcollections",
+    "maxResults",
+    "nodeId",
+    "outputFormat",
+    "query",
+    "skillContext",
+    "skipCount"
+   ]
+  },
+  {
+   "name": "search_wlo_within_collection",
+   "read_only": true,
+   "parameter": [
+    "collection",
+    "collectionDiscipline",
+    "discipline",
+    "educationalContext",
+    "excludeNodeIds",
+    "learningResourceType",
+    "license",
+    "maxResults",
+    "nodeId",
+    "outputFormat",
+    "publisher",
+    "query",
+    "skillContext",
+    "skipCount",
+    "userRole"
+   ]
+  },
+  {
+   "name": "search_wlo_content",
+   "read_only": true,
+   "parameter": [
+    "discipline",
+    "educationalContext",
+    "excludeNodeIds",
+    "includeFacets",
+    "includeTextContent",
+    "learningResourceType",
+    "license",
+    "maxResults",
+    "outputFormat",
+    "publisher",
+    "query",
+    "skipCount",
+    "userRole"
+   ]
+  },
+  {
+   "name": "search_wlo_all",
+   "read_only": true,
+   "parameter": [
+    "discipline",
+    "educationalContext",
+    "excludeNodeIds",
+    "include",
+    "includeCompendium",
+    "includeFacets",
+    "includeSkillRegistry",
+    "includeTextContent",
+    "includeTopicPageContent",
+    "includeWikipedia",
+    "learningResourceType",
+    "license",
+    "maxCollections",
+    "maxContent",
+    "maxPerSwimlane",
+    "outputFormat",
+    "publisher",
+    "query",
+    "skipCount",
+    "userRole"
+   ]
+  },
+  {
+   "name": "get_node_details",
+   "read_only": true,
+   "parameter": [
+    "includeAccessInfo",
+    "includeParents",
+    "includeQualityInfo",
+    "includeRaw",
+    "includeTextContent",
+    "nodeId",
+    "nodeIds",
+    "outputFormat",
+    "skillContext"
+   ]
+  },
+  {
+   "name": "get_nodes_details",
+   "read_only": true,
+   "parameter": [
+    "includeAccessInfo",
+    "includeParents",
+    "includeQualityInfo",
+    "includeTextContent",
+    "nodeIds"
+   ]
+  },
+  {
+   "name": "lookup_wlo_vocabulary",
+   "read_only": true,
+   "parameter": [
+    "query",
+    "vocabulary"
+   ]
+  },
+  {
+   "name": "resolve_wlo_filters",
+   "read_only": true,
+   "parameter": [
+    "filters"
+   ]
+  },
+  {
+   "name": "find_content_by_url",
+   "read_only": true,
+   "parameter": [
+    "includeCollections",
+    "urls"
+   ]
+  },
+  {
+   "name": "search_wlo_topic_pages",
+   "read_only": true,
+   "parameter": [
+    "collectionId",
+    "educationalContext",
+    "includeContent",
+    "maxPerSwimlane",
+    "maxResults",
+    "mergeVariants",
+    "outputFormat",
+    "query",
+    "sort",
+    "targetGroup",
+    "withinCollectionId"
+   ]
+  },
+  {
+   "name": "get_subject_portals",
+   "read_only": true,
+   "parameter": [
+    "educationalContext",
+    "includeContentCounts",
+    "outputFormat"
+   ]
+  },
+  {
+   "name": "browse_collection_tree",
+   "read_only": true,
+   "parameter": [
+    "collection",
+    "depth",
+    "discipline",
+    "includeContentCounts",
+    "includeContentPreview",
+    "maxResults",
+    "nodeId",
+    "order",
+    "outputFormat",
+    "subject"
+   ]
+  },
+  {
+   "name": "wlo_health_check",
+   "read_only": true,
+   "parameter": []
+  },
+  {
+   "name": "get_topic_page_content",
+   "read_only": true,
+   "parameter": [
+    "collectionId",
+    "maxPerSwimlane",
+    "outputFormat",
+    "query",
+    "skillContext",
+    "targetGroup",
+    "variantId"
+   ]
+  },
+  {
+   "name": "get_wikipedia_summary",
+   "read_only": true,
+   "parameter": [
+    "fullText",
+    "language",
+    "maxChars",
+    "outputFormat",
+    "query",
+    "sections"
+   ]
+  },
+  {
+   "name": "get_compendium_text",
+   "read_only": true,
+   "parameter": [
+    "collection",
+    "discipline",
+    "nodeId",
+    "nodeIds",
+    "outputFormat",
+    "query"
+   ]
+  },
+  {
+   "name": "get_wlo_content_text",
+   "read_only": true,
+   "parameter": [
+    "maxChars",
+    "nodeId",
+    "outputFormat"
+   ]
+  },
+  {
+   "name": "get_url_text",
+   "read_only": true,
+   "parameter": [
+    "maxChars",
+    "method",
+    "outputFormat",
+    "url"
+   ]
+  },
+  {
+   "name": "search",
+   "read_only": true,
+   "parameter": [
+    "query"
+   ]
+  },
+  {
+   "name": "fetch",
+   "read_only": true,
+   "parameter": [
+    "id"
+   ]
+  },
+  {
+   "name": "lookup_wlo_publishers",
+   "read_only": true,
+   "parameter": [
+    "discipline",
+    "educationalContext",
+    "maxResults",
+    "outputFormat",
+    "query"
+   ]
+  },
+  {
+   "name": "get_related_content",
+   "read_only": true,
+   "parameter": [
+    "includeSiblings",
+    "maxResults",
+    "nodeId",
+    "outputFormat",
+    "skillContext"
+   ]
+  },
+  {
+   "name": "get_node_breadcrumb",
+   "read_only": true,
+   "parameter": [
+    "nodeId",
+    "outputFormat"
+   ]
+  },
+  {
+   "name": "get_node_collections",
+   "read_only": true,
+   "parameter": [
+    "nodeId",
+    "outputFormat"
+   ]
+  },
+  {
+   "name": "get_collection_stats",
+   "read_only": true,
+   "parameter": [
+    "nodeId",
+    "outputFormat"
+   ]
+  },
+  {
+   "name": "get_collection_overview",
+   "read_only": true,
+   "parameter": [
+    "collection",
+    "collectionId",
+    "discipline",
+    "include",
+    "maxContents",
+    "maxSubcollections",
+    "order"
+   ]
+  },
+  {
+   "name": "list_collection_tree",
+   "read_only": true,
+   "parameter": [
+    "collection",
+    "depth",
+    "discipline",
+    "includeContentCounts",
+    "maxItems",
+    "nodeId",
+    "order",
+    "outputFormat",
+    "skipCount"
+   ]
+  },
+  {
+   "name": "count_wlo_content_matches",
+   "read_only": true,
+   "parameter": [
+    "queries",
+    "top"
+   ]
+  },
+  {
+   "name": "search_wlo_content_many",
+   "read_only": true,
+   "parameter": [
+    "discipline",
+    "distinct",
+    "educationalContext",
+    "learningResourceType",
+    "license",
+    "maxResults",
+    "outputFormat",
+    "publisher",
+    "queries",
+    "userRole"
+   ]
+  },
+  {
+   "name": "get_skill",
+   "read_only": true,
+   "parameter": [
+    "includeFiles",
+    "nodeId",
+    "outputFormat"
+   ]
+  },
+  {
+   "name": "get_skill_registry",
+   "read_only": true,
+   "parameter": [
+    "collectionId",
+    "context",
+    "outputFormat",
+    "task"
+   ]
+  },
+  {
+   "name": "wlo_auth_status",
+   "read_only": true,
+   "parameter": []
+  },
+  {
+   "name": "wlo_update_content",
+   "read_only": false,
+   "parameter": [
+    "addDiscipline",
+    "addEducationalContext",
+    "addUserRole",
+    "author",
+    "commit",
+    "confirmToken",
+    "content",
+    "contentFormat",
+    "contentType",
+    "description",
+    "discipline",
+    "educationalContext",
+    "fileBase64",
+    "keywords",
+    "language",
+    "licenseKey",
+    "licenseVersion",
+    "nodeId",
+    "publisher",
+    "qualityCopyrightLaw",
+    "qualityCorrectness",
+    "qualityCriminalLaw",
+    "qualityCurrentness",
+    "qualityDataPrivacy",
+    "qualityDidactics",
+    "qualityLanguage",
+    "qualityLogin",
+    "qualityMedial",
+    "qualityNeutralness",
+    "qualityPersonalLaw",
+    "qualityProtectionOfMinors",
+    "qualityRelevance",
+    "qualityTransparentness",
+    "title",
+    "url",
+    "userRole",
+    "versionComment"
+   ]
+  },
+  {
+   "name": "wlo_create_content",
+   "read_only": false,
+   "parameter": [
+    "addToCollectionId",
+    "author",
+    "confirmToken",
+    "content",
+    "contentFormat",
+    "contentType",
+    "description",
+    "discipline",
+    "educationalContext",
+    "fileBase64",
+    "keywords",
+    "language",
+    "licenseKey",
+    "licenseVersion",
+    "publisher",
+    "qualityCopyrightLaw",
+    "qualityCorrectness",
+    "qualityCriminalLaw",
+    "qualityCurrentness",
+    "qualityDataPrivacy",
+    "qualityDidactics",
+    "qualityLanguage",
+    "qualityLogin",
+    "qualityMedial",
+    "qualityNeutralness",
+    "qualityPersonalLaw",
+    "qualityProtectionOfMinors",
+    "qualityRelevance",
+    "qualityTransparentness",
+    "title",
+    "url",
+    "userRole"
+   ]
+  },
+  {
+   "name": "wlo_submit_content",
+   "read_only": false,
+   "parameter": [
+    "comment",
+    "confirmToken",
+    "nodeId"
+   ]
+  },
+  {
+   "name": "wlo_update_contents",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "continuationToken",
+    "items"
+   ]
+  },
+  {
+   "name": "wlo_attach_fulltext",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "language",
+    "markdown",
+    "nodeId",
+    "replace",
+    "source",
+    "sourceUrl"
+   ]
+  },
+  {
+   "name": "wlo_attach_fulltexts",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "continuationToken",
+    "items",
+    "replace"
+   ]
+  },
+  {
+   "name": "wlo_create_collection",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "description",
+    "parentId",
+    "title"
+   ]
+  },
+  {
+   "name": "wlo_rename_collection",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "description",
+    "nodeId",
+    "title"
+   ]
+  },
+  {
+   "name": "wlo_add_to_collection",
+   "read_only": false,
+   "parameter": [
+    "collectionId",
+    "confirmToken",
+    "nodeId"
+   ]
+  },
+  {
+   "name": "wlo_remove_from_collection",
+   "read_only": false,
+   "parameter": [
+    "collectionId",
+    "confirmToken",
+    "nodeId"
+   ]
+  },
+  {
+   "name": "wlo_create_collection_tree",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "continuationToken",
+    "onExisting",
+    "parentCollectionId",
+    "shared",
+    "tree"
+   ]
+  },
+  {
+   "name": "wlo_add_to_collections",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "continuationToken",
+    "pairs"
+   ]
+  },
+  {
+   "name": "wlo_remove_from_collections",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "continuationToken",
+    "pairs"
+   ]
+  },
+  {
+   "name": "wlo_order_collection",
+   "read_only": false,
+   "parameter": [
+    "collectionId",
+    "confirmToken",
+    "order"
+   ]
+  },
+  {
+   "name": "wlo_move_collection",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "newParentId",
+    "nodeId"
+   ]
+  },
+  {
+   "name": "wlo_list_collection_proposals",
+   "read_only": true,
+   "parameter": [
+    "collectionId",
+    "status"
+   ]
+  },
+  {
+   "name": "wlo_decide_collection_proposal",
+   "read_only": false,
+   "parameter": [
+    "collectionId",
+    "confirmToken",
+    "decision",
+    "nodeId"
+   ]
+  },
+  {
+   "name": "wlo_submit_contents",
+   "read_only": false,
+   "parameter": [
+    "comment",
+    "confirmToken",
+    "continuationToken",
+    "items"
+   ]
+  },
+  {
+   "name": "wlo_update_compendium",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "nodeId",
+    "remove",
+    "text"
+   ]
+  },
+  {
+   "name": "wlo_set_topic_page",
+   "read_only": false,
+   "parameter": [
+    "collectionId",
+    "confirmToken",
+    "variantId"
+   ]
+  },
+  {
+   "name": "wlo_suggest_metadata",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "nodeId",
+    "suggestions"
+   ]
+  },
+  {
+   "name": "wlo_list_suggestions",
+   "read_only": true,
+   "parameter": [
+    "nodeId",
+    "status"
+   ]
+  },
+  {
+   "name": "wlo_decide_suggestion",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "decision",
+    "nodeId",
+    "suggestionId"
+   ]
+  },
+  {
+   "name": "wlo_delete_content",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "nodeId"
+   ]
+  },
+  {
+   "name": "wlo_delete_collection",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "nodeId"
+   ]
+  },
+  {
+   "name": "wlo_delete_collections",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "continuationToken",
+    "nodeIds"
+   ]
+  },
+  {
+   "name": "wlo_delete_own_content",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "continuationToken",
+    "nodeIds"
+   ]
+  },
+  {
+   "name": "wlo_list_my_batches",
+   "read_only": true,
+   "parameter": [
+    "limit",
+    "nodeId"
+   ]
+  },
+  {
+   "name": "wlo_prepare_file_batch",
+   "read_only": false,
+   "parameter": [
+    "entries",
+    "folderName",
+    "target"
+   ]
+  },
+  {
+   "name": "wlo_store_batch_file",
+   "read_only": false,
+   "parameter": [
+    "batchToken",
+    "index",
+    "ref"
+   ]
+  },
+  {
+   "name": "wlo_store_batch_manifest",
+   "read_only": false,
+   "parameter": [
+    "batchToken"
+   ]
+  },
+  {
+   "name": "wlo_start_flow",
+   "read_only": false,
+   "parameter": [
+    "confirmToken",
+    "flow",
+    "inputs"
+   ]
+  },
+  {
+   "name": "wlo_flow_status",
+   "read_only": true,
+   "parameter": [
+    "jobId"
+   ]
+  },
+  {
+   "name": "wlo_cancel_flow",
+   "read_only": false,
+   "parameter": [
+    "jobId"
+   ]
+  },
+  {
+   "name": "wlo_list_flows",
+   "read_only": true,
+   "parameter": []
+  }
+ ]
+}

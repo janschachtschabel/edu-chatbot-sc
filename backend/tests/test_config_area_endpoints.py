@@ -532,7 +532,9 @@ def test_mcp_servers_get_returns_registry(cfg, monkeypatch) -> None:
     ]})
     servers = client.get("/api/config/mcp-servers", headers=_AUTH).json()
     by_id = {s["id"]: s for s in servers}
-    assert by_id["wlo-mcp"]["url_readonly"] is True  # primary URL is env-owned
+    # Plan 2026-12-09, S10: the primary URL is editable in the studio; empty = env default
+    assert by_id["wlo-mcp"]["url_readonly"] is False
+    assert by_id["wlo-mcp"]["url_source"] == "env"
     assert by_id["other"]["url"] == "https://x/mcp"
 
 

@@ -20,7 +20,7 @@ export interface ToolGroup {
 }
 
 /** Lesend vorn: das sind die Werkzeuge, die jeder Zug hat. */
-const KIND_ORDER = ['read', 'curation', 'external', 'virtual'];
+const KIND_ORDER = ['read', 'curation', 'external', 'virtual', 'workflow'];
 
 export function groupTools(tools: readonly AgentTool[]): ToolGroup[] {
   const kinds = [...KIND_ORDER, ...new Set(tools.map((t) => t.kind).filter((k) => !KIND_ORDER.includes(k)))];
@@ -83,9 +83,26 @@ export function lockText(lock: AgentToolLock, w: LockWords): string {
       return w.t('agentTools.lock.dataSource', { tool: lock.tool ?? '' });
     case 'studio_off':
       return w.t('agentTools.lock.studioOff');
-    // N4: der bereitgestellte MCP-Server führt das Werkzeug (noch) nicht.
+    // N4: der bereitgestellte MCP-Server führt das Werkzeug (noch) nicht. Plan 2026-12-09: bei
+    // einem Ablauf mit den Werkzeugen, die ihm fehlen.
     case 'server_lacks':
-      return w.t('agentTools.lock.serverLacks');
+      return lock.tools?.length
+        ? w.t('agentTools.lock.serverLacksTools', { tools: lock.tools.join(', ') })
+        : w.t('agentTools.lock.serverLacks');
+    // Plan 2026-12-09: Parameter unserer Beschreibung, die der Server nicht kennt — nicht angeboten.
+    case 'server_params': {
+      const params = lock.params ?? [];
+      return w.plural('agentTools.lock.serverParams', params.length, { params: params.join(', ') });
+    }
+    case 'no_agent_trigger':
+      return w.t('agentTools.lock.noAgentTrigger');
+    // Review 10.12.: die übrigen Voraussetzungen eines Ablaufs (ohne Anmeldung betrachtet)
+    case 'needs_sign_in':
+      return w.t('agentTools.lock.needsSignIn');
+    case 'document_reading_off':
+      return w.t('agentTools.lock.documentReadingOff');
+    case 'unknown_precondition':
+      return w.t('agentTools.lock.unknownPrecondition');
     // Paket H: nie im Angebot der KI — nur ein Ablauf-Schritt mit Freigabe ruft es.
     case 'workflow_only':
       return w.t('agentTools.lock.workflowOnly');
@@ -113,6 +130,11 @@ export function lockLink(lock: AgentToolLock, ansicht: Engine): string | null {
       return 'werkzeuge';
     case 'material_templates_off':
       return 'material-formate';
+    case 'no_agent_trigger':
+    case 'unknown_precondition':
+      return 'ablaeufe';
+    case 'document_reading_off':
+      return 'ui-module';
     default:
       return null;
   }
@@ -134,7 +156,8 @@ const WLO_SERVER_ID = 'wlo-mcp';
  * Werkzeuge ohne Katalog-Eintrag tragen keinen: dort wirkt ein Schalter nicht.
  */
 export function schalterFuer(tool: AgentTool, servers: readonly McpServer[]): Schalter | null {
-  if (tool.kind === 'virtual') return null;
+  // Abläufe schaltet die Seite „Abläufe“ (aktiv, Auslöser) — hier kein Schalter.
+  if (tool.kind === 'virtual' || tool.kind === 'workflow') return null;
   // Fremd: Server und Originalname aus der Zeile; WLO: nur am WLO-Server — ein fremder Server
   // mit gleichnamigem Werkzeug ist ein anderer Namensraum (Review-Runde 2).
   const fremd = tool.kind === 'external';
@@ -149,7 +172,7 @@ export function schalterFuer(tool: AgentTool, servers: readonly McpServer[]): Sc
 
 /** Paket 16, C7: woher ein Werkzeug kommt — nach Art, unabhängig davon, ob es einen Schalter
  *  trägt (das Schreibwerkzeug hat keinen und kommt doch vom WLO-MCP). */
-export type HerkunftArt = 'eingebaut' | 'wlo' | 'fremd';
+export type HerkunftArt = 'eingebaut' | 'wlo' | 'fremd' | 'ablauf';
 
 export interface Herkunft {
   readonly art: HerkunftArt;
@@ -160,10 +183,11 @@ export interface Herkunft {
 
 export function herkunftVon(tool: AgentTool, servers: readonly McpServer[]): Herkunft {
   if (tool.kind === 'virtual') return { art: 'eingebaut', server: '', host: '' };
+  if (tool.kind === 'workflow') return { art: 'ablauf', server: '', host: '' };
   const art: HerkunftArt = tool.kind === 'external' ? 'fremd' : 'wlo';
   const id = art === 'fremd' ? tool.server_id ?? '' : WLO_SERVER_ID;
   const eintrag = servers.find((s) => s.id === id);
-  return { art, server: eintrag ? eintrag.name || eintrag.id : id, host: hostVon(eintrag?.url) };
+  return { art, server: eintrag ? eintrag.name || eintrag.id : id, host: hostVon(eintrag?.url || eintrag?.url_vorgabe) };
 }
 
 function hostVon(url: string | undefined): string {
@@ -174,4 +198,31 @@ function hostVon(url: string | undefined): string {
     // Eine noch nicht gespeicherte, halbe Eingabe im MCP-Panel — dann eben ohne Host.
     return '';
   }
+}
+
+/** Plan 2026-12-09: die Filter über der Tabelle. `nurFehlend`: was ein gewöhnlicher Zug nicht
+ *  bekommt — dort steht in „Wann es fehlt“ der Grund. */
+export interface ToolFilter {
+  readonly text: string;
+  readonly herkunft: HerkunftArt | 'alle';
+  readonly nurFehlend: boolean;
+  /** S12: nur die Werkzeuge dieses Servers (Kennung; leer = alle) — Verweis aus „Wissen“. */
+  readonly server?: string;
+}
+
+/** Die Kennung des Servers, der ein Werkzeug führt — leer bei eingebauten und Abläufen. */
+function serverKennung(tool: AgentTool): string {
+  if (tool.kind === 'external') return tool.server_id ?? '';
+  return tool.kind === 'read' || tool.kind === 'curation' ? WLO_SERVER_ID : '';
+}
+
+export function filterTools(tools: readonly AgentTool[], filter: ToolFilter,
+                            servers: readonly McpServer[]): AgentTool[] {
+  const suche = filter.text.trim().toLocaleLowerCase();
+  return tools.filter((tool) =>
+    (!suche || tool.name.toLocaleLowerCase().includes(suche)
+      || tool.description.toLocaleLowerCase().includes(suche))
+    && (filter.herkunft === 'alle' || herkunftVon(tool, servers).art === filter.herkunft)
+    && (!filter.server || serverKennung(tool) === filter.server)
+    && (!filter.nurFehlend || !tool.offered));
 }

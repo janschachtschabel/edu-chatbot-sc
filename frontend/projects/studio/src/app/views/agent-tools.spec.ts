@@ -6,7 +6,8 @@ import { STUDIO_DE } from '../i18n/de';
 import { STUDIO_EN } from '../i18n/en';
 import type { McpServer } from '../core/mcp-registry-store';
 import {
-  type LockWords, firstSentence, groupTools, herkunftVon, lockLink, lockText, schalterFuer,
+  type LockWords, type ToolFilter, filterTools, firstSentence, groupTools, herkunftVon, lockLink,
+  lockText, schalterFuer,
 } from './agent-tools';
 
 function wörter(locale: 'de' | 'en'): LockWords {
@@ -220,11 +221,79 @@ describe('herkunftVon (Paket 16, C7)', () => {
       .toEqual({ art: 'eingebaut', server: '', host: '' });
   });
 
+  it('nennt beim Hauptserver den Host der Vorgabe, wenn das Adressfeld leer ist (Review 10.12.)', () => {
+    const mitVorgabe = [{ id: 'wlo-mcp', name: 'WLO', url: '', url_vorgabe: 'https://wlo.example/mcp',
+      description: '', enabled: true }] as McpServer[];
+    expect(herkunftVon(tool({ kind: 'read' }), mitVorgabe).host).toBe('wlo.example');
+  });
+
   it('nennt die Server-Kennung, solange die Liste fehlt, und verträgt eine kaputte URL', () => {
     expect(herkunftVon(tool({ kind: 'external', server_id: 'wikidata' }), []))
       .toEqual({ art: 'fremd', server: 'wikidata', host: '' });
     const kaputt = [{ ...servers[0], url: 'kein url' }] as McpServer[];
     expect(herkunftVon(tool({ kind: 'read' }), kaputt))
       .toEqual({ art: 'wlo', server: 'WLO', host: '' });
+  });
+});
+
+describe('Werkzeugverwaltung (Plan 2026-12-09)', () => {
+  const de = wörter('de');
+
+  it('nennt die Werkzeuge, die der Server für einen Ablauf nicht führt', () => {
+    const text = lockText({ code: 'server_lacks', tools: ['wlo_create_collection_tree'] }, de);
+    expect(text).toContain('wlo_create_collection_tree');
+  });
+
+  it('nennt die Parameter, die der Server nicht kennt', () => {
+    const text = lockText({ code: 'server_params', params: ['excludeNodeIds', 'task'] }, de);
+    expect(text).toContain('excludeNodeIds');
+    expect(text).not.toBe('server_params');
+  });
+
+  it('sagt, wenn ein Ablauf keinen KI-Auslöser hat, und verweist auf die Seite Abläufe', () => {
+    expect(lockText({ code: 'no_agent_trigger' }, de)).not.toBe('no_agent_trigger');
+    expect(lockLink({ code: 'no_agent_trigger' }, 'agent')).toBe('ablaeufe');
+  });
+
+  it('erklärt die übrigen Voraussetzungen eines Ablaufs (Review 10.12.)', () => {
+    for (const code of ['needs_sign_in', 'document_reading_off', 'unknown_precondition']) {
+      expect(lockText({ code }, de)).not.toBe(code);
+    }
+    expect(lockLink({ code: 'document_reading_off' }, 'agent')).toBe('ui-module');
+    expect(lockLink({ code: 'unknown_precondition' }, 'agent')).toBe('ablaeufe');
+  });
+
+  it('stellt Abläufe als eigene Gruppe hinter die übrigen, ohne Schalter', () => {
+    const gruppen = groupTools([werkzeug('ablauf-baum', 'workflow'), werkzeug('get_skill', 'read')]);
+    expect(gruppen.map((g) => g.kind)).toEqual(['read', 'workflow']);
+    expect(schalterFuer(werkzeug('ablauf-baum', 'workflow'), [])).toBeNull();
+    expect(herkunftVon(werkzeug('ablauf-baum', 'workflow'), []).art).toBe('ablauf');
+  });
+
+  it('filtert nach Text, Herkunft und „nur, was fehlt“', () => {
+    const tools: AgentTool[] = [
+      { ...werkzeug('search_wlo_all', 'read'), offered: true },
+      { ...werkzeug('wlo_create_collection_tree', 'curation'), offered: false },
+      { ...werkzeug('ablauf-baum', 'workflow'), description: 'Themenbaum erstellen', offered: false },
+    ];
+    const namen = (f: Partial<ToolFilter>) =>
+      filterTools(tools, { text: '', herkunft: 'alle', nurFehlend: false, ...f }, []).map((t) => t.name);
+    expect(namen({})).toHaveLength(3);
+    expect(namen({ text: 'themenbaum' })).toEqual(['ablauf-baum']);
+    expect(namen({ herkunft: 'wlo' })).toEqual(['search_wlo_all', 'wlo_create_collection_tree']);
+    expect(namen({ nurFehlend: true })).toEqual(['wlo_create_collection_tree', 'ablauf-baum']);
+  });
+
+  it('filtert nach Server (Verweis aus „Wissen → MCP-Server“)', () => {
+    const tools: AgentTool[] = [
+      werkzeug('search_wlo_all', 'read'),
+      { ...werkzeug('fremd__suche', 'external'), server_id: 'fremd', tool: 'suche' },
+      werkzeug('ablauf-baum', 'workflow'),
+    ];
+    const namen = (server: string) => filterTools(
+      tools, { text: '', herkunft: 'alle', nurFehlend: false, server }, []).map((t) => t.name);
+    expect(namen('wlo-mcp')).toEqual(['search_wlo_all']);
+    expect(namen('fremd')).toEqual(['fremd__suche']);
+    expect(namen('')).toHaveLength(3);
   });
 });

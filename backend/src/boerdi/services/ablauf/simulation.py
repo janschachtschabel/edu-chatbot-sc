@@ -388,8 +388,9 @@ async def testen(ablauf: AblaufArea, test: AblaufTest, lang: str = "de",
     abweichungen: list[str] = []
     eingaben = list(test.eingaben)
     index = {s.id: i for i, s in enumerate(ablauf.schritte)}
-    # Review R2, Befund 7: alle Voraussetzungen wie im Betrieb, mit der Anmeldung des Testfalls
-    if ausloeser.fehlt(ablauf, person=test.angemeldet) is not None:
+    # Review R2, Befund 7: alle Voraussetzungen wie im Betrieb, mit der Anmeldung des Testfalls —
+    # außer der Werkzeugliste des Live-Servers: die Werkzeuge stellt der Testfall nach
+    if ausloeser.fehlt(ablauf, person=test.angemeldet, server=False) is not None:
         lauf: dict[str, Any] = {"status": NICHT_GESTARTET, "schritt": ""}
     elif test.ab is not None and test.ab not in index:
         abweichungen.append(_t(lang, "ab", ab=test.ab))

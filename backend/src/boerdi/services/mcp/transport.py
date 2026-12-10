@@ -54,17 +54,20 @@ from mcp.client.streamable_http import create_mcp_http_client, streamablehttp_cl
 from mcp.shared.exceptions import McpError
 from mcp.types import INVALID_PARAMS, METHOD_NOT_FOUND
 
+from boerdi.domain import mcp_vertrag
 from boerdi.domain.fremdwerkzeug import flach
 from boerdi.obs import metrics
 from boerdi.obs.drossel import gedrosselt
 from boerdi.obs.log_format import ausnahme_text
 from boerdi.obs.log_inhalt import inhalt
-from boerdi.services.mcp import eigene_loeschung, schutz
+from boerdi.services.config_loader.mcp import hauptserver_adresse, hauptserver_vorgabe
+from boerdi.services.mcp import eigene_loeschung, faehigkeiten, schutz
 from boerdi.services.mcp.http_fabrik import (
     McpHttpClientFactory,
     build_http_client_factory,
     mit_verbindungsfrist,
 )
+from boerdi.services.url_safety import assert_public_url
 from boerdi.settings import Settings, get_settings
 
 logger = logging.getLogger(__name__)
@@ -96,8 +99,8 @@ def resolve_mcp_url(url: str | None = None) -> str:
     """
     if url:
         return url.rstrip("/")
-    configured = (get_settings().mcp_server_url or "").strip().rstrip("/")
-    return configured or _DEFAULT_MCP_URL
+    # Plan 2026-12-09, S10: im Studio eingetragen, sonst MCP_SERVER_URL
+    return hauptserver_adresse() or _DEFAULT_MCP_URL
 
 
 def _client_fabrik(url: str) -> McpHttpClientFactory:
@@ -108,8 +111,28 @@ def _client_fabrik(url: str) -> McpHttpClientFactory:
     den persönlichen Zugangsblock der Person (Audit 2026-09-29, A-M2/B-M2).
     """
     if url.rstrip("/") == resolve_mcp_url().rstrip("/"):
+        # Review 10.12. (3): das SDK folgt Umleitungen nur innerhalb der Herkunft
+        # (``mcp.shared._httpx_utils.stream_within_origin``) — auch bei einer Studio-Adresse
         return build_http_client_factory()
     return _ohne_umleitung
+
+
+#: Review 10.12. (3): zuletzt bestandene Prüfung je Studio-Adresse des Hauptservers (Monotonuhr).
+_GEPRUEFT: dict[str, float] = {}
+_PRUEFUNG_GILT_S = 60.0
+
+
+async def pruefe_hauptserver(url: str) -> None:
+    """Eine im Studio eingetragene Hauptserver-Adresse vor dem Aufruf erneut prüfen — seit dem
+    Speichern kann ihr Name intern auflösen (wie ``fremdwerkzeuge.rufe``). Die Vorgabe aus der
+    Umgebung darf intern zeigen. Bestanden gilt eine Minute. Wirft :class:`UnsafeUrlError`."""
+    url = url.rstrip("/")
+    if url == (hauptserver_vorgabe() or _DEFAULT_MCP_URL):
+        return
+    if time.monotonic() - _GEPRUEFT.get(url, -_PRUEFUNG_GILT_S) < _PRUEFUNG_GILT_S:
+        return
+    await asyncio.to_thread(assert_public_url, url)
+    _GEPRUEFT[url] = time.monotonic()
 
 
 def _ohne_umleitung(headers=None, timeout=None, auth=None):  # noqa: ANN001 — SDK-Fabrikform
@@ -158,6 +181,8 @@ async def _open_session(
     in Tests durch eine Fake-Session ersetzt. ``ablage`` bekommt unter ``"handschlag"`` die
     Antwort auf ``initialize`` (``serverInfo``, ``instructions``) — nur ``discover_server`` fragt.
     """
+    if url.rstrip("/") == resolve_mcp_url().rstrip("/"):
+        await pruefe_hauptserver(url)
     async with streamablehttp_client(
         url, httpx_client_factory=_client_fabrik(url)
     ) as (read_stream, write_stream, _get_session_id):
@@ -326,12 +351,55 @@ async def call_tool(
         logger.warning("MCP: %s ohne Erlaubnis eines Ablaufs — nicht gesendet", tool_name)
         return {"error": {"message": grund, "kind": "tool"}}
     target_url = resolve_mcp_url(url)
+    # Plan 2026-12-09 (generische Anbindung): nur der Hauptserver spricht eine Server-Linie; die
+    # internen Namen werden hier hinaus und im Antworttext zurück übersetzt (``mcp_vertrag``).
+    linie = (await faehigkeiten.linie_bestimmt() if target_url == resolve_mcp_url(None)
+             else mcp_vertrag.WLO_18)
+    if tool_name in mcp_vertrag.FEHLT[linie] and not faehigkeiten.kennt_werkzeug(tool_name):
+        # Plan S3: was die Linie nicht führt und der Server nicht nennt, geht nicht hinaus —
+        # spart den Rundweg; ``tool`` heißt: nichts ausgeführt.
+        return {"error": {"message": f"{tool_name}: führt dieser MCP-Server nicht; nichts "
+                                     "ausgeführt.", "kind": "tool"}}
     beginn = time.perf_counter()
-    ergebnis = await _call_tool(tool_name, arguments, target_url, nachholen=nachholen)
+    ergebnis = await _call_tool(mcp_vertrag.fuer_server(tool_name, linie),
+                                mcp_vertrag.argumente_fuer_server(tool_name, arguments, linie),
+                                target_url, nachholen=nachholen)
+    if linie != mcp_vertrag.WLO_18:
+        _texte_intern(ergebnis, linie)
     # Paket 17 (D3): je Server und Art — ``ok`` oder die ``kind`` des Fehlers.
     art = ergebnis["error"].get("kind", "transport") if "error" in ergebnis else "ok"
     metrics.mcp_aufruf(target_url, art, time.perf_counter() - beginn)
     return ergebnis
+
+
+def _texte_intern(ergebnis: dict[str, Any], linie: str) -> None:
+    """Werkzeugnamen des Servers in Text-Blöcken, strukturierter Antwort und Fehlermeldung durch
+    die internen ersetzen — der Client reicht dem Modell auch den ``structuredContent`` weiter."""
+    ergebnis_teil = ergebnis.get("result") or {}
+    for block in ergebnis_teil.get("content") or []:
+        if isinstance(block, dict) and isinstance(block.get("text"), str):
+            block["text"] = mcp_vertrag.text_intern(block["text"], linie)
+    if ergebnis_teil.get("structuredContent") is not None:
+        ergebnis_teil["structuredContent"] = _werte_intern(
+            ergebnis_teil["structuredContent"], linie)
+    fehler = ergebnis.get("error")
+    if isinstance(fehler, dict) and isinstance(fehler.get("message"), str):
+        fehler["message"] = mcp_vertrag.text_intern(fehler["message"], linie)
+    if isinstance(fehler, dict) and fehler.get("structured") is not None:
+        fehler["structured"] = _werte_intern(fehler["structured"], linie)
+
+
+def _werte_intern(wert: Any, linie: str) -> Any:
+    """Wie :func:`_texte_intern`, rekursiv für die Werte (nie die Schlüssel) einer JSON-Antwort.
+    Bewusst auch in Inhaltstexten: ein ganzer Werkzeugname wie ``search_all`` kommt in Titeln
+    oder Volltexten praktisch nicht vor; eine Liste „übersetzbarer Felder“ veraltete dagegen."""
+    if isinstance(wert, str):
+        return mcp_vertrag.text_intern(wert, linie)
+    if isinstance(wert, dict):
+        return {k: _werte_intern(v, linie) for k, v in wert.items()}
+    if isinstance(wert, list):
+        return [_werte_intern(v, linie) for v in wert]
+    return wert
 
 
 async def _call_tool(
@@ -479,8 +547,11 @@ def _server_angaben(handschlag: Any) -> dict[str, str]:
     # Review m1: Fremdtext — flach, ohne Steuer- und Formatzeichen, höchstens 80 Zeichen. Erst
     # bereinigen, dann zurückfallen: ein ``title`` nur aus Leer-/Steuerzeichen zählt nicht (NIT-3).
     name = flach(getattr(info, "title", None)) or flach(getattr(info, "name", None))
+    # Plan 2026-12-09: ``software`` = ``serverInfo.name`` (nicht ``title``) — daran erkennt
+    # ``faehigkeiten`` die Server-Linie (``domain/mcp_vertrag.aus_serverinfo``).
     return {"name": name,
-            "description": _kurzbeschreibung(getattr(handschlag, "instructions", None))}
+            "description": _kurzbeschreibung(getattr(handschlag, "instructions", None)),
+            "software": flach(getattr(info, "name", None))}
 
 
 async def discover_server(url: str) -> dict[str, Any]:

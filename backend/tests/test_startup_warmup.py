@@ -30,14 +30,14 @@ from boerdi.services import warmup as warmup_mod
 # ── Die einzelnen Warmups ───────────────────────────────────────────────────
 
 def test_vocabulary_warmup_delegates_to_the_existing_prewarm(monkeypatch):
-    """``prewarm_vocabularies`` lädt die vier WLO-Vokabulare parallel — ohne sie
-    kostet der erste Such-Zug mehrere MCP-Round-Trips."""
+    """``vokabular_einbinden`` klärt die Server-Linie und lädt die Vokabulare parallel, wenn
+    der Server eines führt — ohne sie kostet der erste Such-Zug mehrere MCP-Round-Trips."""
     called: list[bool] = []
 
     async def _fake():
         called.append(True)
 
-    monkeypatch.setattr(warmup_mod, "prewarm_vocabularies", _fake)
+    monkeypatch.setattr(warmup_mod, "vokabular_einbinden", _fake)
     asyncio.run(warmup_mod.warm_vocabularies())
     assert called == [True]
 
@@ -74,7 +74,7 @@ def test_a_failing_warmup_is_swallowed(monkeypatch):
     async def _boom():
         raise RuntimeError("MCP unreachable")
 
-    monkeypatch.setattr(warmup_mod, "prewarm_vocabularies", _boom)
+    monkeypatch.setattr(warmup_mod, "vokabular_einbinden", _boom)
     asyncio.run(warmup_mod.warm_vocabularies())
 
 

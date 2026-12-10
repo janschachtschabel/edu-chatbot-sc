@@ -5541,6 +5541,35 @@
         ]
       }
     },
+    "/api/agent-center/mcp-status": {
+      "get": {
+        "description": "Plan 2026-12-09, S12: Adresse, Linie und Stand der Werkzeugliste des Hauptservers — für\nseinen Eintrag unter „Wissen → MCP-Server“.",
+        "operationId": "agent_mcp_status_api_agent_center_mcp_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Agent Mcp Status Api Agent Center Mcp Status Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "StudioKey": []
+          }
+        ],
+        "summary": "Agent Mcp Status",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
     "/api/agent-center/prompt": {
       "get": {
         "description": "Der stabile Anfang der Kette eines Chat-Zugs im Agent-Modus (ST-8d): der Kopf\nim Wortlaut (Rolle, Anrede, Grenzen, Sprache, Wissens-Regel), der Master-Skill\nmit Zustand, danach die Blöcke je Zug als Kennungen, dazu Zahl und Umfang der\nWerkzeug-Beschreibungen.",
@@ -5707,7 +5736,7 @@
     },
     "/api/agent-center/tools": {
       "get": {
-        "description": "Die Werkzeuge eines Chat-Zugs im Agent-Modus, je mit Art, Beschreibung,\nob ein gewöhnlicher Zug es bekommt, und den Sperren, die es nehmen können\n(ST-8b).",
+        "description": "Die Werkzeuge eines Chat-Zugs im Agent-Modus, je mit Art, Beschreibung,\nob ein gewöhnlicher Zug es bekommt, und den Sperren, die es nehmen können\n(ST-8b). ``lang``: Sprache der Ablauftitel (Review 10.12.).",
         "operationId": "agent_werkzeuge_api_agent_center_tools_get",
         "responses": {
           "200": {
@@ -5729,6 +5758,35 @@
           }
         ],
         "summary": "Agent Werkzeuge",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/agent-center/tools/refresh": {
+      "post": {
+        "description": "Werkzeugverwaltung (Plan 2026-12-09): die Werkzeugliste des Hauptservers neu holen und den\nUnterschied zur vorigen melden (``added``/``removed``/``changed``, interne Namen).",
+        "operationId": "agent_werkzeuge_neu_abrufen_api_agent_center_tools_refresh_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Agent Werkzeuge Neu Abrufen Api Agent Center Tools Refresh Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "StudioKey": []
+          }
+        ],
+        "summary": "Agent Werkzeuge Neu Abrufen",
         "tags": [
           "agent"
         ]
@@ -7237,7 +7295,7 @@
         ]
       },
       "put": {
-        "description": "Replace the MCP server registry.\n\nEvery non-primary URL is SSRF-checked before anything is persisted (ALT audit\nT8, stored SSRF): the backend POSTs to each enabled server on every chat turn,\nso an internal URL accepted here would fire once per conversation.\n\nThe primary (``wlo-mcp``) is exempt: its URL comes from ``MCP_SERVER_URL`` and\nmay deliberately point inside the network, and ``save_mcp_servers`` strips it\nbefore writing regardless.",
+        "description": "Replace the MCP server registry.\n\nEvery non-primary URL is SSRF-checked before anything is persisted (ALT audit\nT8, stored SSRF): the backend POSTs to each enabled server on every chat turn,\nso an internal URL accepted here would fire once per conversation.\n\nThe primary (``wlo-mcp``): a URL entered in the studio is checked the same way (S10); only\nthe env default may point inside the network, and ``save_mcp_servers`` drops it. A changed\nprimary is fetched again right after the response (S11).",
         "operationId": "update_mcp_servers_api_config_mcp_servers_put",
         "requestBody": {
           "content": {

@@ -46,6 +46,7 @@ from boerdi.services.mcp import client, faehigkeiten, tool_args, transport
 from boerdi.services.mcp.client import call_mcp_tool_antwort as _ECHT_MCP
 from boerdi.services.mcp.tool_defs_curation import CURATION_ARG_MODELS, CURATION_TOOL_DEFINITIONS
 from tests._chip import bestaetigungs_chip, chip_teile
+from tests._mcp_katalog import serverliste
 from tests.test_ablauf_zug import _S, _Speicher
 from tests.test_mcp_client import (  # noqa: F401  (Fixture ``mcp_state``)
     _wire_tool_url,
@@ -79,9 +80,9 @@ def lage(monkeypatch):
         monkeypatch.setattr(_gl(), "has_personal_auth", lambda: stand["auth"])
     except ModuleNotFoundError:
         pass
-    assert faehigkeiten.uebernehmen([
+    assert faehigkeiten.uebernehmen(serverliste(
         {"name": "search_wlo_content", "input_schema": {"properties": {"query": {}}}},
-        {"name": W, "input_schema": {"properties": {"nodeIds": {}}}}])
+        {"name": W, "input_schema": {"properties": {"nodeIds": {}}}}))
     yield stand
     faehigkeiten.vergessen()
 

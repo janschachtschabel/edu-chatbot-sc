@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -292,3 +293,37 @@ def test_ein_unerreichbarer_server_sagt_es(monkeypatch):
 
     _mcp(monkeypatch, _weg)
     assert asyncio.run(anmelde_endpunkte.widerrufen(_BLOCK)) is None
+
+
+def test_ein_server_ohne_bearer_widerruf_bekommt_den_block_im_body(monkeypatch):
+    """Plan 2026-12-09 (Pre-Staging gemessen): ``edu-sharing-mcp`` nimmt den Block an
+    ``/auth/revoke`` nur als JSON ``{"token": …}`` und antwortet auf Bearer mit 415."""
+    antworten = [httpx.Response(415, json={"error": "JSON erwartet"}),
+                 httpx.Response(200, json={"revoked": True})]
+    gesehen = _mcp(monkeypatch, lambda _a: antworten.pop(0))
+    assert asyncio.run(anmelde_endpunkte.widerrufen(_BLOCK)) is True
+    zweite = gesehen[1]
+    assert (zweite.method, zweite.url.path) == ("POST", "/auth/revoke")
+    assert json.loads(zweite.content) == {"token": _BLOCK}
+    assert "authorization" not in zweite.headers
+
+
+def test_ohne_bearer_widerruf_bleibt_eine_ablehnung_eine_ablehnung(monkeypatch):
+    antworten = [httpx.Response(415), httpx.Response(400, json={"error": "ungültig"})]
+    gesehen = _mcp(monkeypatch, lambda _a: antworten.pop(0))
+    assert asyncio.run(anmelde_endpunkte.widerrufen(_BLOCK)) is None
+    assert len(gesehen) == 2
+
+
+def test_ein_404_fasst_nicht_nach(monkeypatch):
+    gesehen = _mcp(monkeypatch, httpx.Response(404))
+    assert asyncio.run(anmelde_endpunkte.widerrufen(_BLOCK)) is None
+    assert len(gesehen) == 1
+
+
+def test_ein_400_auf_den_bearer_fasst_nicht_nach(monkeypatch):
+    """Review 10.12., NIT 10: ein echtes 400 (etwa vom alten MCP) bleibt sichtbar — nur 415
+    („Format nicht unterstützt“) heißt: der Server will den Block im Body."""
+    gesehen = _mcp(monkeypatch, httpx.Response(400, json={"error": "ungültig"}))
+    assert asyncio.run(anmelde_endpunkte.widerrufen(_BLOCK)) is None
+    assert len(gesehen) == 1

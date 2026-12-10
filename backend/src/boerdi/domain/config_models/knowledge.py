@@ -70,6 +70,8 @@ class McpServer(AreaModel):
     description: Annotated[str, Textarea()] = ""
     enabled: bool = True
     url: str | None = None
+    # Plan 2026-12-09, S10 (nur Hauptserver): Server-Linie; leer = MCP_CONTRACT
+    vertrag: Annotated[str, Choices("auto", "wlo-1.8", "core")] = ""
     tools: list[str] = []
     # Paket 7 (S5): Werkzeuge dieses Servers, die das Modell nicht bekommt.
     # ``None`` = Vorgabe (``search_skill`` verborgen), eine Liste ersetzt sie

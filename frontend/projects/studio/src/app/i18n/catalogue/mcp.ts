@@ -22,7 +22,40 @@ export const MCP: CataloguePart = {
     /** Der Name der Umgebungsvariablen reist als Platzhalterwert und steht
      *  nicht im Satz — Muster von `login.passwordEnv`. Kostet die
      *  `<code>`-Auszeichnung und hält den Satz als Ganzes übersetzbar. */
-    'mcp.urlFromEnv': 'Kommt aus der Umgebungsvariable {env} und wird hier nicht gespeichert.',
+    'mcp.urlVorgabe':
+      'Leer gilt die Vorgabe aus der Umgebungsvariable {env}: {vorgabe}. Eine hier eingetragene '
+      + 'Adresse muss öffentlich erreichbar sein und mit https beginnen.',
+    /** 10.12.: der Eintrag `wlo-mcp` ist der Hauptserver — in der Liste markiert. */
+    'mcp.hauptserver.badge': 'Hauptserver',
+    'mcp.hauptserver.rolle':
+      'Über diesen Server sucht der Chatbot in WirLernenOnline. Weitere Server ergänzen ihn.',
+    'mcp.hauptserver.linie': 'Art des MCP-Servers',
+    'mcp.hauptserver.art.wlo-1.8': 'WLO-MCP (älterer Server, Version 1.8)',
+    'mcp.hauptserver.art.core': 'edu-sharing-mcp (neuerer Server)',
+    'mcp.hauptserver.artAutoEmpfohlen': 'Automatisch erkennen (empfohlen)',
+    'mcp.hauptserver.artAuto': 'Automatisch erkennen',
+    'mcp.hauptserver.artVorgabe': 'Vorgabe des Betriebs: {art}',
+    'mcp.hauptserver.erkannt': '{art} – automatisch erkannt',
+    'mcp.hauptserver.fest': '{art} – fest eingestellt',
+    'mcp.hauptserver.ermitteln': 'wird ermittelt …',
+    'mcp.hauptserver.unerkannt': 'noch nicht erkannt – der Server hat noch nicht geantwortet',
+    'mcp.hauptserver.artFehler': 'gerade nicht abrufbar',
+    'mcp.hauptserver.erweitert': 'Art des Servers festlegen (erweitert)',
+    'mcp.hauptserver.widerspruch': 'Die Art ist fest auf „{fest}“ eingestellt, der Server meldet sich aber als „{erkannt}“. So findet der Chatbot keine Werkzeuge. Wählen Sie unter „Art des Servers festlegen (erweitert)“ die Einstellung „Automatisch erkennen“.',
+    'mcp.hauptserver.linieHilfe':
+      'Die beiden Server-Arten nennen dieselben Werkzeuge verschieden (etwa search_wlo_all bzw. '
+      + 'search_all). Der Chatbot erkennt beim Verbinden, welche antwortet, und übersetzt. Nur '
+      + 'festlegen, wenn die Erkennung nicht klappt – etwa wenn sich der Server hinter einem '
+      + 'vorgeschalteten Dienst anders meldet.',
+    'mcp.hauptserver.rechte':
+      'Dieser Server ist der Hauptserver. Er bekommt die Anmeldung der Personen (Zugangsblock und '
+      + 'übernommene Repository-Sitzung mit der IP-Adresse der Person), das Dienst-Token, den '
+      + 'Client-Schlüssel und die Trace-Kennung des Chatbots; das Widget schickt die Anmeldung an '
+      + 'seine Adresse, und er bekommt, was Personen suchen und ablegen. Nach einem Wechsel gehen auch bestehende '
+      + 'Anmeldungen dorthin — nur einen vertrauenswürdigen Server eintragen. Die Werkzeugliste '
+      + 'holt der Chatbot nach dem Speichern selbst neu.',
+    'mcp.hauptserver.werkzeuge': 'Werkzeuge dieses Servers ansehen und schalten',
+    'mcp.hauptserver.stand': 'Stand der Werkzeugliste und neu abrufen',
     'mcp.noTools': 'Keine Werkzeuge gemeldet — der Server war beim Laden nicht erreichbar.',
     /** Paket 7 (S5): Werkzeuge je Server an- und abschalten. */
     'mcp.tool.unknown': 'kennt der Chatbot nicht — wird nicht angeboten',
@@ -43,7 +76,10 @@ export const MCP: CataloguePart = {
     /** Zugänglicher Name desselben Knopfs: mehrere Zeilen tragen denselben
      *  sichtbaren Text. Beginnt mit ihm (WCAG 2.5.3 „Label in Name"). */
     'mcp.removeFor': 'Entfernen — {name}',
-    'mcp.primaryFixed': 'Der Primär-Server lässt sich nicht entfernen.',
+    'mcp.primaryFixed':
+      'Der Hauptserver lässt sich nicht entfernen, nur austauschen: oben unter „Adresse“ einen '
+      + 'anderen eintragen und speichern. Leer gilt wieder die Vorgabe des Betriebs.',
+    'mcp.primaryFixedLink': 'Zur Adresse',
 
     // ── Speichern ───────────────────────────────────────────────────
     'mcp.add': 'Server hinzufügen',
@@ -125,7 +161,38 @@ export const MCP: CataloguePart = {
     'mcp.field.name': 'Name',
     'mcp.field.url': 'Address',
     'mcp.field.description': 'Description',
-    'mcp.urlFromEnv': 'Comes from the environment variable {env} and is not stored here.',
+    'mcp.urlVorgabe':
+      'Left empty, the default from the environment variable {env} applies: {vorgabe}. An address '
+      + 'entered here must be publicly reachable and start with https.',
+    'mcp.hauptserver.badge': 'Primary server',
+    'mcp.hauptserver.rolle':
+      'The chatbot searches WirLernenOnline through this server. Further servers add to it.',
+    'mcp.hauptserver.linie': 'Kind of MCP server',
+    'mcp.hauptserver.art.wlo-1.8': 'WLO-MCP (older server, version 1.8)',
+    'mcp.hauptserver.art.core': 'edu-sharing-mcp (newer server)',
+    'mcp.hauptserver.artAutoEmpfohlen': 'Detect automatically (recommended)',
+    'mcp.hauptserver.artAuto': 'Detect automatically',
+    'mcp.hauptserver.artVorgabe': 'Operator default: {art}',
+    'mcp.hauptserver.erkannt': '{art} – detected automatically',
+    'mcp.hauptserver.fest': '{art} – set explicitly',
+    'mcp.hauptserver.ermitteln': 'being determined …',
+    'mcp.hauptserver.unerkannt': 'not detected yet – the server has not answered yet',
+    'mcp.hauptserver.artFehler': 'not available right now',
+    'mcp.hauptserver.erweitert': 'Set the kind of server (advanced)',
+    'mcp.hauptserver.widerspruch': 'The kind is set to “{fest}”, but the server reports itself as “{erkannt}”. The chatbot then finds no tools. Choose “Detect automatically” under “Set the kind of server (advanced)”.',
+    'mcp.hauptserver.linieHilfe':
+      'The two kinds of server name the same tools differently (for instance search_wlo_all and '
+      + 'search_all). The chatbot detects on connecting which one answers and translates. Only set '
+      + 'it if detection fails – for instance when the server reports differently behind a '
+      + 'gateway.',
+    'mcp.hauptserver.rechte':
+      'This is the primary server. It receives the personal sign-in of users (access block and '
+      + 'adopted repository session with the person’s IP address), the chatbot’s service token, '
+      + 'client key and trace ID; the widget sends sign-ins to its address, and it receives what '
+      + 'people search for and store. After a change, existing sign-ins go there too — only '
+      + 'enter a server you trust. The chatbot fetches the tool list again by itself after saving.',
+    'mcp.hauptserver.werkzeuge': 'View and switch this server’s tools',
+    'mcp.hauptserver.stand': 'Tool list status and fetch again',
     'mcp.noTools': 'No tools reported — the server was unreachable while loading.',
     'mcp.tool.unknown': 'not known to the chatbot — not offered',
     'mcp.tool.serverMissing':
@@ -141,7 +208,10 @@ export const MCP: CataloguePart = {
     'mcp.tool.schalterLink': 'page “Tools”',
     'mcp.remove': 'Remove',
     'mcp.removeFor': 'Remove — {name}',
-    'mcp.primaryFixed': 'The primary server cannot be removed.',
+    'mcp.primaryFixed':
+      'The primary server cannot be removed, only replaced: enter another one under “Address” '
+      + 'above and save. Left empty, the operator default applies again.',
+    'mcp.primaryFixedLink': 'Go to address',
 
     'mcp.add': 'Add server',
     'mcp.abbrechenNeu': 'Cancel',

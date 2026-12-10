@@ -171,14 +171,32 @@ def test_get_names_the_version_in_a_header(client, monkeypatch) -> None:
     assert r.headers["X-Config-Version"] == "7"
 
 
-def test_put_skips_primary_url_validation(client, saved) -> None:
-    # The primary's URL comes from MCP_SERVER_URL and may deliberately point
-    # inside the network; save_mcp_servers drops it anyway, so an internal value
-    # must not block the write.
+def test_put_skips_primary_url_validation_for_the_env_default(client, saved, monkeypatch) -> None:
+    # The env default (MCP_SERVER_URL) may deliberately point inside the network; the
+    # studio echoes it back unchanged, and save_mcp_servers does not persist it.
+    monkeypatch.setenv("MCP_SERVER_URL", "http://127.0.0.1:8000/mcp")
+    get_settings.cache_clear()
     r = client.put("/api/config/mcp-servers", headers=_AUTH,
                    json=_body("http://127.0.0.1:8000/mcp", server_id="wlo-mcp"))
     assert r.status_code == 200
     assert len(saved) == 1
+
+
+def test_put_checks_a_primary_url_entered_in_the_studio(client, saved) -> None:
+    """Plan 2026-12-09, S10: a primary URL set in the studio is stored and then gets the
+    personal sign-in of every user — it passes the same public-URL gate as any server."""
+    r = client.put("/api/config/mcp-servers", headers=_AUTH,
+                   json=_body("http://10.0.0.5/mcp", server_id="wlo-mcp"))
+    assert r.status_code == 400
+    assert saved == []
+
+
+def test_put_rejects_an_unknown_server_line(client, saved) -> None:
+    body = _body("https://93.184.216.34/mcp", server_id="wlo-mcp")
+    body["servers"][0]["vertrag"] = "v9"
+    r = client.put("/api/config/mcp-servers", headers=_AUTH, json=body)
+    assert r.status_code == 422
+    assert saved == []
 
 
 def test_put_ignores_servers_without_a_url(client, saved) -> None:
@@ -395,11 +413,25 @@ def test_generic_area_put_accepts_public_url(client, area_written) -> None:
     assert len(area_written) == 1
 
 
-def test_generic_area_put_skips_primary_url_validation(client, area_written) -> None:
+def test_generic_area_put_rejects_the_env_default_as_primary_url(
+        client, area_written, monkeypatch) -> None:
+    """Review 10.12. (2): the area editor stores the document as is — a written-out default
+    would silently win once MCP_SERVER_URL changes. Left out, the default applies."""
+    monkeypatch.setenv("MCP_SERVER_URL", "http://127.0.0.1:8000/mcp")
+    get_settings.cache_clear()
+    r = client.put("/api/config/data/05-knowledge/mcp-servers", headers=_AUTH,
+                   json={"data": _doc("http://127.0.0.1:8000/mcp/", server_id="wlo-mcp")})
+    assert r.status_code == 400
+    assert area_written == []
+
+
+def test_generic_area_put_checks_an_entered_primary_url(client, area_written) -> None:
+    """Plan 2026-12-09, S10: the area editor writes the YAML as is — an internal primary URL
+    there would take effect, so it meets the same gate as the registry PUT."""
     r = client.put("/api/config/data/05-knowledge/mcp-servers", headers=_AUTH,
                    json={"data": _doc("http://127.0.0.1:8000/mcp", server_id="wlo-mcp")})
-    assert r.status_code == 200
-    assert len(area_written) == 1
+    assert r.status_code == 400
+    assert area_written == []
 
 
 def test_generic_area_put_leaves_other_areas_alone(client, area_written) -> None:
@@ -541,3 +573,152 @@ def test_put_lehnt_dieselbe_kennung_zweimal_ab(client, saved) -> None:
     r = client.put("/api/config/mcp-servers", headers=_AUTH, json=body)
     assert r.status_code == 422
     assert saved == []
+
+
+def test_a_changed_primary_is_fetched_again_right_away(client, saved, monkeypatch) -> None:
+    """Plan 2026-12-09, S11: after switching the primary in the studio the saving process
+    fetches the new tool list at once (the others on their next tick)."""
+    from boerdi.services.mcp import faehigkeiten, tool_descriptions
+    abrufe: list[str] = []
+
+    async def _nachfragen() -> bool:
+        abrufe.append("ja")
+        return True
+
+    monkeypatch.setattr(faehigkeiten, "nachfragen", _nachfragen)
+    from boerdi.api import config as api_config
+    gestartet: list[str] = []
+
+    def _im_hintergrund(coro):
+        gestartet.append(coro.__qualname__)
+        coro.close()
+
+    monkeypatch.setattr(api_config, "_spawn_background", _im_hintergrund)
+    _handschlag(monkeypatch, software="edu-sharing-mcp", tools=["search_all"])
+    tool_descriptions._TOOL_DESC_CACHE["x"] = (0.0, {})
+    r = client.put("/api/config/mcp-servers", headers=_AUTH,
+                   json=_body("https://93.184.216.34/mcp", server_id="wlo-mcp"))
+    assert r.status_code == 200
+    assert abrufe == ["ja"] and not tool_descriptions._TOOL_DESC_CACHE
+    # Nutzer 10.12.: beim Einbinden einmal prüfen, ob der neue Server ein Vokabular führt
+    assert gestartet == ["vokabular_einbinden"]
+
+
+def test_an_unchanged_primary_is_not_fetched_again(client, saved, monkeypatch) -> None:
+    from boerdi.services.mcp import faehigkeiten
+    abrufe: list[str] = []
+
+    async def _nachfragen() -> bool:
+        abrufe.append("ja")
+        return True
+
+    monkeypatch.setattr(faehigkeiten, "nachfragen", _nachfragen)
+    r = client.put("/api/config/mcp-servers", headers=_AUTH,
+                   json=_body("https://93.184.216.34/mcp", server_id="extra"))
+    assert r.status_code == 200 and abrufe == []
+
+
+def test_put_rejects_credentials_in_the_primary_url(client, saved) -> None:
+    """Review 10.12. (2): user info would be shown in the studio list in clear text."""
+    r = client.put("/api/config/mcp-servers", headers=_AUTH,
+                   json=_body("https://u:p@93.184.216.34/mcp", server_id="wlo-mcp"))
+    assert r.status_code == 400
+    assert saved == []
+
+
+def test_put_requires_https_for_a_primary_url_entered_in_the_studio(client, saved) -> None:
+    """Review 10.12. (3): sign-in blocks, session cookies and the service token go there."""
+    r = client.put("/api/config/mcp-servers", headers=_AUTH,
+                   json=_body("http://93.184.216.34/mcp", server_id="wlo-mcp"))
+    assert r.status_code == 400
+    assert saved == []
+
+
+def test_a_put_without_the_primary_keeps_its_studio_address(client, saved, monkeypatch) -> None:
+    """Review 10.12. (3): save_mcp_servers keeps the stored studio URL when the body lacks the
+    primary — that is no switch, so nothing is forgotten or fetched."""
+    from boerdi.api import config as api_config
+    from boerdi.services.mcp import faehigkeiten
+    abrufe: list[str] = []
+
+    async def _nachfragen() -> bool:
+        abrufe.append("ja")
+        return True
+
+    monkeypatch.setattr(faehigkeiten, "nachfragen", _nachfragen)
+    monkeypatch.setattr(api_config, "hauptserver_adresse", lambda: "https://studio.example/mcp")
+    r = client.put("/api/config/mcp-servers", headers=_AUTH,
+                   json=_body("https://93.184.216.34/mcp", server_id="extra"))
+    assert r.status_code == 200 and abrufe == []
+
+
+def _handschlag(monkeypatch, *, software: str = "", tools: list[str] | None = None,
+                fehler: Exception | None = None) -> list[str]:
+    """Der Handschlag am neuen Hauptserver (Review 10.12., Befund 3)."""
+    gefragt: list[str] = []
+
+    async def _discover(url: str) -> dict:
+        gefragt.append(url)
+        if fehler is not None:
+            raise fehler
+        return {"server": {"name": software, "description": "", "software": software},
+                "tools": [{"name": n, "description": ""} for n in tools or []]}
+
+    monkeypatch.setattr(transport, "discover_server", _discover)
+    return gefragt
+
+
+def _ohne_nachfrage(monkeypatch) -> None:
+    from boerdi.api import config as api_config
+    from boerdi.services.mcp import faehigkeiten
+
+    async def _nachfragen() -> bool:
+        return True
+
+    monkeypatch.setattr(faehigkeiten, "nachfragen", _nachfragen)
+    monkeypatch.setattr(api_config, "_spawn_background", lambda coro: coro.close())
+
+
+def test_ein_neuer_hauptserver_ohne_antwort_wird_nicht_gespeichert(client, saved, monkeypatch):
+    """Review 10.12. (Befund 3): https://example.org/mcp wurde gespeichert, und der Chat sagte
+    danach für alle „nicht erreichbar“. Jetzt: erst der Handschlag, dann das Speichern."""
+    gefragt = _handschlag(monkeypatch, fehler=ConnectionError("weg"))
+    _ohne_nachfrage(monkeypatch)
+    r = client.put("/api/config/mcp-servers", headers=_AUTH,
+                   json=_body("https://93.184.216.34/mcp", server_id="wlo-mcp"))
+    assert r.status_code == 400 and "antwortet" in r.json()["detail"]
+    assert gefragt == ["https://93.184.216.34/mcp"]
+    assert saved == []
+
+
+def test_ein_fremder_server_wird_nicht_hauptserver(client, saved, monkeypatch):
+    """Vorschlag C: Hauptserver nur aus der edu-sharing-Familie (WLO-MCP oder edu-sharing-mcp)."""
+    _handschlag(monkeypatch, software="wetter", tools=["get_weather"])
+    _ohne_nachfrage(monkeypatch)
+    r = client.put("/api/config/mcp-servers", headers=_AUTH,
+                   json=_body("https://93.184.216.34/mcp", server_id="wlo-mcp"))
+    assert r.status_code == 400 and "edu-sharing" in r.json()["detail"]
+    assert saved == []
+
+
+@pytest.mark.parametrize(("software", "tools"), [
+    ("wlo-mcp", ["search_wlo_all"]),
+    ("edu-sharing-mcp", ["search_all"]),
+    # unbekannter Name, bekannte Werkzeuge
+    ("vorschaltrechner", ["search_all", "get_node_details"]),
+])
+def test_ein_server_der_familie_wird_gespeichert(client, saved, monkeypatch, software, tools):
+    _handschlag(monkeypatch, software=software, tools=tools)
+    _ohne_nachfrage(monkeypatch)
+    r = client.put("/api/config/mcp-servers", headers=_AUTH,
+                   json=_body("https://93.184.216.34/mcp", server_id="wlo-mcp"))
+    assert r.status_code == 200 and len(saved) == 1
+
+
+def test_die_vorgabe_und_eine_unveraenderte_adresse_brauchen_keinen_handschlag(
+        client, saved, monkeypatch):
+    gefragt = _handschlag(monkeypatch, fehler=ConnectionError("weg"))
+    _ohne_nachfrage(monkeypatch)
+    r = client.put("/api/config/mcp-servers", headers=_AUTH,
+                   json={"servers": [{"id": "wlo-mcp", "name": "WLO", "url": "", "enabled": True}]})
+    assert r.status_code == 200 and gefragt == []

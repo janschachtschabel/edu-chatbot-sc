@@ -57,6 +57,7 @@ from boerdi.api.ratelimit import limiter
 from boerdi.obs.trace_id import ausgehende_koepfe
 from boerdi.services.mcp import schutz, transport
 from boerdi.services.mcp.http_fabrik import client_schluessel_kopf
+from boerdi.services.url_safety import UnsafeUrlError
 from boerdi.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -195,6 +196,12 @@ async def weiterreichen(cookies: str, herkunft: str, adresse: str) -> TauschAntw
         503, {"error": "Die WLO-Anmeldung ist gerade nicht erreichbar.",
               "code": "upstream_unreachable", "retryAfter": _WARTEZEIT_S})
     if schutz.ist_offen(url):
+        return nicht_erreichbar
+    try:
+        # Review 10.12. (3): eine Studio-Adresse kann seit dem Speichern intern auflösen
+        await transport.pruefe_hauptserver(url)
+    except UnsafeUrlError:
+        logger.warning("Sitzungstausch: Adresse des Hauptservers abgewiesen")
         return nicht_erreichbar
     grenze = gesamtgrenze()
     warte = _gesamt_warten_s(grenze)

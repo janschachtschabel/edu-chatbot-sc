@@ -38,6 +38,7 @@ import yaml
 
 from boerdi.domain.pattern_engine import PatternDef, phase3_modulate
 from boerdi.services import response_tool_selection as rts
+from tests._mcp_katalog import serverliste
 
 _PATTERN_DIR = pathlib.Path(__file__).resolve().parents[1] / "seeds" / "03-patterns"
 
@@ -247,11 +248,11 @@ class TestKurationskatalogErreichbar:
         assert CURATION_TOOLS - namen == sammlungspflege.WERKZEUGE | NUR_IM_ABLAUF, (
             f"fehlend: {sorted(CURATION_TOOLS - namen - sammlungspflege.WERKZEUGE)}"
         )
-        assert faehigkeiten.uebernehmen([
+        assert faehigkeiten.uebernehmen(serverliste(
             *({"name": n, "input_schema": {"properties": {p: {}}}}
               for n, p in sammlungspflege._MARKEN.items()),
             *({"name": n, "input_schema": {"properties": {"nodeIds": {}}}}
-              for n in NUR_IM_ABLAUF)])
+              for n in NUR_IM_ABLAUF)))
         aktiv, *_ = rts._select_active_tools(
             {}, self._m18(), None, None, False, False, pattern_label="M18",
         )

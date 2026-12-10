@@ -29,7 +29,7 @@ import re
 from typing import Any, Final
 
 from boerdi.domain.config_models.ablauf import AblaufArea
-from boerdi.services.ablauf import startdaten
+from boerdi.services.ablauf import server_luecken, startdaten
 from boerdi.services.ablauf.pruefung import KNOPF_ARTEN, VORAUSSETZUNGEN, modul_start, wendung
 from boerdi.services.arbeitsstand import teile_aus_antwort
 from boerdi.services.config_loader._store import area, cached_keys
@@ -87,15 +87,22 @@ def _pruefe(roh_liste: list[Any]) -> list[AblaufArea]:
     return eintraege
 
 
-def fehlt(ablauf: AblaufArea, *, person: bool | None = None) -> str | None:
+def fehlt(ablauf: AblaufArea, *, person: bool | None = None, server: bool = True) -> str | None:
     """Welche Voraussetzung fehlt — ``None``: alle erfüllt. ``"anmeldung"`` heißt: die Anmeldung
     würde helfen (auch bei ``dokument_lesen``, das nur Angemeldeten erlaubt ist);
     ``"dokument_lesen"``: Lesen ist im Studio aus (Paket R2-b); ``"unbekannt"``: eine Voraussetzung,
-    die das Studio nicht kennt, gilt als nicht erfüllt (Review A1, 8). ``person``: statt der
-    bestätigten Anmeldung (Studio-Testfälle, Review R2, Befund 7)."""
+    die das Studio nicht kennt, gilt als nicht erfüllt (Review A1, 8); ``"server"``: der
+    angebundene MCP-Server führt ein Werkzeug des Ablaufs nicht (Plan 2026-12-09).
+    ``person``: statt der bestätigten Anmeldung (Studio-Testfälle, Review R2, Befund 7).
+    ``server=False``: die Werkzeugliste des Live-Servers nicht prüfen — die Simulation stellt die
+    Werkzeuge nach (Review 10.12., Befund 3)."""
     if any(v not in VORAUSSETZUNGEN for v in ablauf.voraussetzungen):
         logger.warning("Ablauf: unbekannte Voraussetzung — startet nicht")
         return "unbekannt"
+    # Plan 2026-12-09 (G-5): führt der Server ein Werkzeug des Ablaufs nicht, hilft keine
+    # Anmeldung.
+    if server and server_luecken.fehlende_werkzeuge(ablauf):
+        return "server"
     if person is None:
         person = has_personal_auth()
     if "dokument_lesen" in ablauf.voraussetzungen:

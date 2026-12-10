@@ -11,9 +11,9 @@
  * Geladen erst beim Aufklappen, wie der Master-Skill.
  */
 import {
-  ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked,
+  ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import type { AgentTool, AgentToolLock } from '../core/agent-center-api.service';
 import { AgentCenterApi } from '../core/agent-center-api.service';
@@ -25,8 +25,8 @@ import { StudioApi } from '../core/studio-api.service';
 import { StudioLanguageService } from '../i18n/studio-language.service';
 import { STUDIO_VIEWS } from '../studio-views';
 import {
-  type Herkunft, type Schalter, firstSentence, groupTools, herkunftVon, lockLink, lockText,
-  schalterFuer,
+  type Herkunft, type HerkunftArt, type Schalter, type ToolFilter, filterTools, firstSentence,
+  groupTools, herkunftVon, lockLink, lockText, schalterFuer,
 } from './agent-tools';
 import type { CuratedPanelSection } from './curated-views';
 import { SaveConflictComponent } from './save-conflict.component';
@@ -37,7 +37,11 @@ const GROUP_KEYS: ReadonlyMap<string, string> = new Map([
   ['curation', 'agentTools.group.curation'],
   ['external', 'agentTools.group.external'],
   ['virtual', 'agentTools.group.virtual'],
+  ['workflow', 'agentTools.group.workflow'],
 ]);
+
+/** Plan 2026-12-09: die Herkünfte im Filter, in der Reihenfolge der Tabelle. */
+const HERKUENFTE: readonly HerkunftArt[] = ['wlo', 'fremd', 'eingebaut', 'ablauf'];
 
 @Component({
   selector: 'studio-agent-tools',
@@ -48,6 +52,7 @@ const GROUP_KEYS: ReadonlyMap<string, string> = new Map([
 })
 export class AgentToolsComponent {
   private readonly api = inject(AgentCenterApi);
+  private readonly router = inject(Router);
   private readonly lang = inject(StudioLanguageService);
   protected readonly t = this.lang.t;
 
@@ -61,7 +66,20 @@ export class AgentToolsComponent {
    *  gesperrten Knöpfen verloren ging; in einer zerstörten Ansicht gar nicht (NG0911). */
   private readonly fokusNachSpeichern = injectFocus({ nurWennVerloren: true });
   readonly dirty = this.reg.dirty;
-  readonly groups = computed(() => groupTools(this.list.value()?.tools ?? []));
+  /** Plan 2026-12-09: Filter über der Tabelle (Text, Herkunft, nur Fehlendes). */
+  // S12: `?server=<kennung>` aus „Wissen → MCP-Server“ zeigt nur dessen Werkzeuge
+  readonly filter = signal<ToolFilter>({
+    text: '', herkunft: 'alle', nurFehlend: false,
+    server: inject(ActivatedRoute).snapshot.queryParamMap.get('server') ?? '',
+  });
+  readonly herkuenfte = HERKUENFTE;
+  readonly shown = computed(() =>
+    filterTools(this.list.value()?.tools ?? [], this.filter(), this.reg.servers()));
+  readonly groups = computed(() => groupTools(this.shown()));
+  readonly filtered = computed(() => {
+    const f = this.filter();
+    return f.text.trim() !== '' || f.herkunft !== 'alle' || f.nurFehlend || !!f.server;
+  });
   readonly summary = computed(() => {
     const tools = this.list.value()?.tools ?? [];
     return this.lang.plural('agentTools.summary', tools.length, {
@@ -135,6 +153,17 @@ export class AgentToolsComponent {
     // R3-g (WCAG 2.4.3): die Knöpfe sind gesperrt — der Fokus fiele sonst auf body; nach einem
     // Fehler auf die Meldung (die Statuszeile bliebe leer, Querschnitts-Review Befund 3)
     this.fokusNachSpeichern(this.reg.saveError() ? '.at-speicherfehler' : '.cs-status');
+  }
+
+  setFilter(teil: Partial<ToolFilter>): void {
+    this.filter.update((f) => ({ ...f, ...teil }));
+  }
+
+  /** „Alle Server zeigen“: auch `?server=` weg, sonst filterte ein Neuladen wieder. */
+  alleServer(): void {
+    this.setFilter({ server: '' });
+    void this.router.navigate([], { queryParams: { server: null },
+      queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   lockText(lock: AgentToolLock): string {

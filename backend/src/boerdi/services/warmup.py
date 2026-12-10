@@ -9,8 +9,10 @@ den Aufschlag erneut, und echte Nutzer treffen kalte Replicas.
 Mehrere Warmups, alle fire-and-forget (dazu seit Paket 11 der Bezug des
 Reranker-Modells, ``rag/reranker_bezug.bereitstellen``):
 
-* ``warm_vocabularies`` — lädt die vier WLO-Vokabular-Caches. ``prewarm_vocabularies``
-  war bereits gebaut und getestet, und ``mcp/tool_cache.py`` beschrieb sie als „beim
+* ``warm_vocabularies`` — ``vokabular_einbinden``: klärt erst die Server-Linie, lädt die
+  Vokabular-Caches nur, wenn der Server ein Vokabular führt (Nutzer 10.12.).
+  ``prewarm_vocabularies`` war bereits gebaut und getestet, und ``mcp/tool_cache.py``
+  beschrieb sie als „beim
   Backend-Start vorgewärmt" — **gerufen hat sie niemand**. Ohne sie kostet der erste
   Such-Zug mehrere MCP-Round-Trips.
 * ``warm_llm_connection`` — Moderations-Ping (bei OpenAI kostenlos), wärmt
@@ -38,7 +40,7 @@ from collections.abc import Coroutine
 from typing import Any
 
 from boerdi.obs.tasks import _spawn_background
-from boerdi.services.mcp.arg_resolvers import prewarm_vocabularies
+from boerdi.services.mcp.arg_resolvers import vokabular_einbinden
 from boerdi.services.rag import reranker_bezug
 from boerdi.services.rag.rerank import run_in_rerank_pool, warm_reranker
 from boerdi.services.safety.moderation import moderate
@@ -54,7 +56,7 @@ async def warm_vocabularies() -> None:
     """WLO-Vokabular-Caches vorladen, damit schon der erste Such-Zug warm ist."""
     t0 = time.perf_counter()
     try:
-        await asyncio.wait_for(prewarm_vocabularies(), timeout=_WARMUP_TIMEOUT_SECONDS)
+        await asyncio.wait_for(vokabular_einbinden(), timeout=_WARMUP_TIMEOUT_SECONDS)
         logger.info("vocabulary warmup done in %.0fms", (time.perf_counter() - t0) * 1000)
     except Exception as err:  # noqa: BLE001 — Beschleunigung, kein Pflichtpfad
         logger.warning("vocabulary warmup skipped: %s", err)

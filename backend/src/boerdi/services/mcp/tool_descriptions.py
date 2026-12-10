@@ -20,13 +20,21 @@ import asyncio
 import logging
 import time
 
+from boerdi.domain import mcp_vertrag
 from boerdi.domain.fremdwerkzeug import angebotsfaehig, name_gueltig, verworfene
+from boerdi.domain.mcp_herkunft import anzeige_adresse
 from boerdi.domain.werkzeug_freigabe import wirksam_aus
 from boerdi.obs.drossel import gedrosselt
 from boerdi.services import config_loader
 from boerdi.services.agent_tools import AUS_DEM_KATALOG
 from boerdi.services.config_loader.mcp import _PRIMARY_ID
-from boerdi.services.mcp import angebot, eigene_loeschung, sammlungspflege, transport
+from boerdi.services.mcp import (
+    angebot,
+    eigene_loeschung,
+    faehigkeiten,
+    sammlungspflege,
+    transport,
+)
 from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
 from boerdi.services.mcp.tool_defs_curation import CURATION_TOOL_DEFINITIONS
 from boerdi.services.url_safety import UnsafeUrlError, assert_public_url
@@ -49,6 +57,11 @@ _KATALOG = frozenset(
 # MCP-server deploys); a short TTL is fine.
 _TOOL_DESC_CACHE: dict[str, tuple[float, dict[str, str]]] = {}
 _TOOL_DESC_TTL_S = 300.0
+
+
+def cache_leeren() -> None:
+    """Nach einem Neuabruf der Werkzeugliste (Werkzeugverwaltung): Beschreibungen frisch holen."""
+    _TOOL_DESC_CACHE.clear()
 
 
 async def _fetch_tool_descriptions(url: str) -> dict[str, str]:
@@ -97,7 +110,12 @@ async def _live_beschreibungen(srv: dict) -> dict[str, str]:
     MINOR-3): seit dem Speichern kann der Name auf eine interne Adresse zeigen. Abgewiesen →
     still keine Beschreibungen, kein Handschlag."""
     if srv.get("id") == _PRIMARY_ID:
-        return await _fetch_tool_descriptions(srv["url"])
+        # Plan 2026-12-09 (Review MAJOR): der Hauptserver nennt Werkzeuge in seiner Linie — das
+        # Studio vergleicht mit dem Katalog, also mit den internen Namen.
+        # Review 10.12. (6): vor dem ersten Handschlag erst die Linie klären
+        linie = await faehigkeiten.linie_bestimmt()
+        return {mcp_vertrag.intern(name, linie): text
+                for name, text in (await _fetch_tool_descriptions(srv["url"])).items()}
     try:
         await asyncio.to_thread(assert_public_url, srv["url"])
     except UnsafeUrlError:
@@ -105,6 +123,15 @@ async def _live_beschreibungen(srv: dict) -> dict[str, str]:
     # Fremdtext — bereinigt (Review 3, NIT-4: nur hier; die WLO-Tooltips bleiben roh).
     return {name: transport.fremde_beschreibung(text)
             for name, text in (await _fetch_tool_descriptions(srv["url"])).items()}
+
+
+def _fuers_studio_bereinigen(srv: dict) -> None:
+    """Review 10.12. (Befund 7): die Betriebsadresse geht nur bereinigt ins Studio. Gilt sie
+    (keine Studio-Adresse), bleibt das Feld leer — „leer = Vorgabe“ (S12) —, so speichert das
+    Studio sie auch nicht als eigene Adresse zurück."""
+    if srv.get("url_source") == "env":
+        srv["url"] = ""
+    srv["url_vorgabe"] = anzeige_adresse(srv.get("url_vorgabe"))
 
 
 async def load_mcp_servers_with_descriptions() -> list[dict]:
@@ -126,6 +153,8 @@ async def load_mcp_servers_with_descriptions() -> list[dict]:
         if srv.get("enabled") and srv.get("url") and srv.get("tools"):
             live = await _live_beschreibungen(srv)
             srv["tool_descriptions"] = live
+        if srv.get("id") == _PRIMARY_ID:
+            _fuers_studio_bereinigen(srv)
         # Paket 11 (gemessen 2026-10-15: ``search_skill`` fehlt am Server): Katalog-Werkzeuge,
         # die der Server laut Live-Abfrage nicht führt — eingeschaltet scheiterte jeder Aufruf.
         # Ohne Live-Antwort weiß das niemand, dann keine Warnung.

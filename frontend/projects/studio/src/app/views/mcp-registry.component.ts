@@ -19,11 +19,12 @@ import { RouterLink } from '@angular/router';
 import { describeApiError } from '../core/async-data';
 import { injectFocus } from '../core/inject-focus';
 import {
-  type DiscoveredTool, type McpServer, McpRegistryStore,
+  type DiscoveredTool, type McpServer, McpRegistryStore, PRIMAER_ID,
 } from '../core/mcp-registry-store';
 import { StudioApi } from '../core/studio-api.service';
 import { StudioLanguageService } from '../i18n/studio-language.service';
 import type { CuratedPanelSection } from './curated-views';
+import { McpHauptserverComponent } from './mcp-hauptserver.component';
 import { SaveConflictComponent } from './save-conflict.component';
 
 /**
@@ -56,6 +57,12 @@ function cutAddress(url: string): string {
  */
 function sameAddress(a: string, b: string): boolean {
   return cutAddress(a) !== '' && cutAddress(a) === cutAddress(b);
+}
+
+/** Plan 2026-12-09, S12: der Hauptserver — seine Adresse ist pflegbar, Kennung und Eintrag
+ *  bleiben fest, er übernimmt keine fremden Werkzeuge (`url_env_var` trägt nur er). */
+export function istPrimaer(server: McpServer): boolean {
+  return server.id === PRIMAER_ID && !!server.url_env_var;
 }
 
 /** Der Server-Teil des Modellnamens `kennung__werkzeug` — wie `domain/fremdwerkzeug.modellpraefix`.
@@ -120,7 +127,7 @@ interface DiscoverAntwort {
 @Component({
   selector: 'studio-mcp-registry',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, SaveConflictComponent],
+  imports: [RouterLink, SaveConflictComponent, McpHauptserverComponent],
   templateUrl: './mcp-registry.component.html',
   styleUrl: './mcp-registry.component.scss',
 })
@@ -189,10 +196,20 @@ export class McpRegistryComponent {
     return this.gespeicherterStand(index)?.url ?? null;
   }
 
+  readonly istPrimaer = istPrimaer;
+
+  /** 10.12.: der Hauptserver wird ausgetauscht, nicht entfernt — der Knopf am gesperrten
+   *  „Entfernen“ führt ins Adressfeld derselben Zeile. */
+  zurAdresse(si: number): void {
+    const feld = document.getElementById(`mr-url-${si}`) as HTMLInputElement | null;
+    feld?.focus();
+    feld?.select();
+  }
+
   /** Gespeichert wird nur, wenn der Katalog zur Adresse im Feld gehört (Review 4, MAJOR-1). */
   mussVerbinden(index: number): boolean {
     const server = this.servers()[index];
-    if (!server || server.url_readonly) return false;
+    if (!server || istPrimaer(server)) return false;
     const katalog = this.katalogAdresse(index);
     // Review 5, MINOR-2: gespeichert ohne Adresse und noch immer ohne — das gehört zusammen.
     if (katalog !== null && cutAddress(katalog) === '' && cutAddress(server.url) === '') {
@@ -204,9 +221,10 @@ export class McpRegistryComponent {
   /** Review 5, NIT-3: ein weiterer Eintrag mit der Adresse des WLO-Servers — die Laufzeit
    *  bietet seine Werkzeuge nie an (sonst bekäme er den Zugangsblock der Person). */
   wloAdresse(server: McpServer): boolean {
-    if (server.url_readonly) return false;
-    const wlo = this.servers().find((s) => s.url_readonly);
-    return !!wlo && sameAddress(wlo.url, server.url);
+    if (istPrimaer(server)) return false;
+    const wlo = this.servers().find((s) => istPrimaer(s));
+    // Review 10.12. (7): gilt die Vorgabe, ist das Feld leer — dann zählt ihre (bereinigte) Adresse
+    return !!wlo && sameAddress(wlo.url || wlo.url_vorgabe || '', server.url);
   }
 
   /** Was der Server beim Verbinden meldete — nur, solange die Adresse im Feld dieselbe ist. */
@@ -220,7 +238,7 @@ export class McpRegistryComponent {
   readonly kennungKollision = computed((): readonly [string, string] | null => {
     const gesehen = new Map<string, string>();
     for (const s of this.servers()) {
-      if (s.url_readonly || s.id === 'wlo-mcp' || !s.id) continue;
+      if (istPrimaer(s) || s.id === 'wlo-mcp' || !s.id) continue;
       const frueher = gesehen.get(modellPraefix(s.id));
       // Review 5, MINOR-1: auch zweimal dieselbe Kennung (wie der PUT, 422).
       if (frueher !== undefined) return [frueher, s.id];
@@ -310,7 +328,7 @@ export class McpRegistryComponent {
 
   /** Review M1: übernommen mit dem alten Studio — dort zählen nur die lesenden. */
   altstand(index: number, server: McpServer): boolean {
-    return !server.url_readonly && server.werkzeugauswahl !== true
+    return !istPrimaer(server) && server.werkzeugauswahl !== true
       && (server.tool_schemas ?? []).length > 0 && this.gefunden(index) === null;
   }
 
@@ -403,7 +421,9 @@ export class McpRegistryComponent {
 
   /** Paket 15: der Kopf einer zugeklappten Server-Zeile — „3 Werkzeuge, 1 aus“. */
   werkzeugZahl(server: McpServer): string {
-    const n = (server.tools ?? []).length;
+    // S12: der Hauptserver kann wechseln — was er live meldet, nicht die hinterlegte Liste
+    const live = istPrimaer(server) ? server.tool_descriptions : undefined;
+    const n = live ? Object.keys(live).length : (server.tools ?? []).length;
     return this.lang.plural('mcp.werkzeugZahl', n, { aus: (server.werkzeuge_aus ?? []).length });
   }
 
@@ -541,7 +561,7 @@ export class McpRegistryComponent {
   /** Ausdrücklich ohne Werkzeuge eintragen (der Server ist etwa gerade nicht erreichbar). */
   async ohneWerkzeuge(index: number): Promise<void> {
     const server = this.servers()[index];
-    if (!server?.url.trim() || server.url_readonly || this.beschaeftigt() || this.saving()
+    if (!server?.url.trim() || istPrimaer(server) || this.beschaeftigt() || this.saving()
         || this.andereMussVerbinden(index) || this.andereUnvollstaendig(index)) return;
     // Review 2, MAJOR-1: ohne Werkzeuge heißt ohne — auch wenn vorher (an einer anderen Adresse)
     // verbunden wurde, gehen dessen Werkzeuge nicht mit.
@@ -570,7 +590,7 @@ export class McpRegistryComponent {
     const url = server?.url.trim() ?? '';
     // Review 4, MINOR-6: nicht während des Speicherns — das Ergebnis träfe einen Stand, den
     // das Speichern gleich als gespeichert festschreibt.
-    if (!server || server.url_readonly || !url || this.verbindung(index).busy
+    if (!server || istPrimaer(server) || !url || this.verbindung(index).busy
         || this.saving()) return;
     this.setVerbindung(index, { busy: true, error: '' });
     this.ansage.set('');

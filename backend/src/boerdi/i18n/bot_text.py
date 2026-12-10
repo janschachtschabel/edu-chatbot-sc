@@ -147,6 +147,9 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.wahlVeraltet": (
             "Diese Wahl gilt nicht mehr — der Ablauf steht inzwischen woanders."),
         "action.ablauf.anmeldung": "Für diesen Ablauf melde dich bitte bei WLO an.",
+        "action.ablauf.server": (
+            "Diesen Ablauf kann ich gerade nicht starten: der angebundene WLO-Dienst bietet ein "
+            "Werkzeug dafür (noch) nicht an."),
         # Paket R2-b: die Voraussetzung dokument_lesen, und Lesen ist im Studio aus
         "action.ablauf.dokumentLesenAus": (
             "Dieser Ablauf liest ein Dokument – das ist hier gerade nicht eingeschaltet. Ich helfe "
@@ -1023,6 +1026,9 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.unbekannt": "This workflow does not exist here or is switched off.",
         "action.ablauf.wahlVeraltet": "This choice no longer applies — the workflow has moved on.",
         "action.ablauf.anmeldung": "Please sign in to WLO for this workflow.",
+        "action.ablauf.server": (
+            "I can't start this workflow right now: the connected WLO service doesn't offer a "
+            "tool it needs (yet)."),
         "action.ablauf.dokumentLesenAus": (
             "This workflow reads a document – that is not switched on here right now. I'm happy "
             "to help you without it."),

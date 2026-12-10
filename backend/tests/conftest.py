@@ -172,6 +172,7 @@ def _anmeldung_ohne_netz(monkeypatch):
     monkeypatch.setattr(anmeldung, "_fragen", _als_person)
     anmeldung._cache.clear()
     anmeldung._pause.clear()
+    anmeldung._server = None
 
 
 @pytest.fixture(autouse=True)
