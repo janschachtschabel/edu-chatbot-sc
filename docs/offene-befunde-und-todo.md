@@ -41,6 +41,16 @@ Die zugehörigen Pläne:
 
 ## 1 Befunde mit Wirkung im Betrieb
 
+- **orjson: drei Ausnahmen in `pip-audit` (11.12.2026, Wiedervorlage).** `orjson 3.11.9` hat
+  `PYSEC-2026-4403` (Hash-Kollision in `loads`), `-4405` (Use-after-free in `loads`) und `-4406`
+  (Heap-Überlauf in `dumps`). Es gibt keine bereinigte Version, auch 3.12.0 und 3.13.0 sind
+  betroffen (OSV). orjson lässt sich nicht entfernen: `langgraph` lädt beim Start `langgraph_sdk`,
+  das orjson fest importiert (ohne orjson startet das Backend nicht); `langsmith` kommt über
+  `langchain-core`. Unser Code und die genutzten LangGraph-Teile rufen orjson nicht auf, kein
+  Checkpointer, kein LangSmith-Tracing. Darum in beiden CIs (`.github/workflows/ci.yml`,
+  `.gitlab-ci.yml`) per `--ignore-vuln` ausgenommen. **Streichen**, sobald orjson eine bereinigte
+  Version bringt: `uv lock --upgrade-package orjson`, Ausnahmen entfernen, CI grün.
+
 - **Chat-Auswertung 10.12. (generische MCP-Anbindung): Schwächen, die schon vorher bestanden.**
   Auf beiden Hauptservern gleich, unabhängig vom Umschalten (Rohdaten der 42 Züge nicht im Repo):
   - **Muster-Modus:** Er antwortet auf eine Suche mit „schauen Sie in die Suche unten“, obwohl

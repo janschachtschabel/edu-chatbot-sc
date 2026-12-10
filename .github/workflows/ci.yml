@@ -108,10 +108,13 @@ jobs:
       # fehlte, und sechs CVEs in anyio/pyjwt/soupsieve blieben unbemerkt).
       # Geprüft wird der Lock-Export, nicht das venv: genau das, was ins Image
       # geht. Version fest, damit ein neuer pip-audit nicht still anders zählt.
+      # Ausnahmen (11.12.2026, offene-befunde §1): orjson 3.11.9 — keine bereinigte
+      # Version (auch 3.13.0 betroffen); kommt nur über langgraph-sdk/langsmith,
+      # unser Code ruft orjson nicht auf. Streichen, sobald orjson bereinigt ist.
       - name: Bekannte Schwachstellen (pip-audit)
         run: |
           uv export --locked --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/req.txt"
-          uvx pip-audit==2.10.1 --strict --disable-pip -r "$RUNNER_TEMP/req.txt"
+          uvx pip-audit==2.10.1 --strict --disable-pip -r "$RUNNER_TEMP/req.txt"             --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
 
   frontend:
     runs-on: ubuntu-latest

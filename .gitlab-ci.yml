@@ -108,7 +108,8 @@ lizenzen-backend:
     # Dokumentierte MPL-2.0-Ausnahme: siehe .github/workflows/ci.yml
     - uv run pip-licenses --partial-match --fail-on "GPL;AGPL;LGPL;SSPL;Elastic;BUSL"
     - uv export --locked --no-dev --no-emit-project --format requirements-txt > /tmp/req.txt
-    - uvx pip-audit==2.10.1 --strict --disable-pip -r /tmp/req.txt
+    # orjson-Ausnahmen wie in .github/workflows/ci.yml (offene-befunde §1, 11.12.2026)
+    - uvx pip-audit==2.10.1 --strict --disable-pip -r /tmp/req.txt --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
 
 frontend:
   stage: test
