@@ -10,9 +10,41 @@
         <p>{{ fehler }}</p>
         <button type="button" class="cs-btn" (click)="list.reload()">{{ t('async.retry') }}</button>
       </div>
-    } @else if (list.value()) {
+    } @else if (list.value(); as liste) {
+      @if (liste.server; as server) {
+        <studio-mcp-server-status [server]="server" (refreshed)="list.reload()" />
+      }
       <p class="agt-summary">{{ summary() }}</p>
       <p class="agt-diversion" role="note">{{ t('agentTools.diversion') }}</p>
+      <fieldset class="agt-filter">
+        <legend class="agt-filter-legend">{{ t('agentTools.filter.label') }}</legend>
+        <label class="agt-filter-field">
+          <span>{{ t('agentTools.filter.text') }}</span>
+          <input type="search" [value]="filter().text"
+            [attr.placeholder]="t('agentTools.filter.textHint')"
+            (input)="setFilter({ text: $any($event.target).value })" />
+        </label>
+        <label class="agt-filter-field">
+          <span>{{ t('agentTools.filter.herkunft') }}</span>
+          <select [value]="filter().herkunft"
+            (change)="setFilter({ herkunft: $any($event.target).value })">
+            <option value="alle">{{ t('agentTools.filter.alle') }}</option>
+            @for (art of herkuenfte; track art) {
+              <option [value]="art">{{ t('agentTools.herkunft.' + art) }}</option>
+            }
+          </select>
+        </label>
+        <label class="agt-filter-check">
+          <input type="checkbox" [checked]="filter().nurFehlend"
+            (change)="setFilter({ nurFehlend: $any($event.target).checked })" />
+          <span>{{ t('agentTools.filter.nurFehlend') }}</span>
+        </label>
+        <p class="agt-filter-count" aria-live="polite">
+          @if (filtered()) {
+            {{ t('agentTools.filter.shown', { shown: shown().length, count: liste.tools.length }) }}
+          }
+        </p>
+      </fieldset>
       <div class="agt-table-wrap">
         <table class="agt-table">
           <caption class="agt-caption">{{ t('agentTools.caption') }}</caption>

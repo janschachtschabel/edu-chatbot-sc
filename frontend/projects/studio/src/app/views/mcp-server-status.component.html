@@ -1,0 +1,62 @@
+@let info = server();
+<section class="mss" aria-labelledby="mss-title">
+  <h4 class="mss-title" id="mss-title">{{ t('mcpStatus.title') }}</h4>
+  <dl class="mss-facts">
+    <dt>{{ t('mcpStatus.url') }}</dt>
+    <dd><code class="mss-url">{{ info.url }}</code></dd>
+    <dt>{{ t('mcpStatus.software') }}</dt>
+    <dd>{{ info.software || t('mcpStatus.softwareUnknown') }}</dd>
+    <dt>{{ t('mcpStatus.line') }}</dt>
+    <dd>{{ lineText(info.line) }} <span class="mss-muted">({{ contractText(info.contract) }})</span></dd>
+    <dt>{{ t('mcpStatus.tools') }}</dt>
+    <dd>{{ info.known ? fetchedText(info) : t('mcpStatus.toolsUnknown') }}</dd>
+  </dl>
+
+  @if (info.known) {
+    @if (info.catalog_missing.length) {
+      <details class="mss-missing">
+        <summary>{{ missingText(info.catalog_missing.length) }}</summary>
+        <ul class="mss-list">
+          @for (name of info.catalog_missing; track name) {
+            <li><code>{{ name }}</code></li>
+          }
+        </ul>
+      </details>
+    } @else {
+      <p class="mss-ok">{{ t('mcpStatus.missingNone') }}</p>
+    }
+  }
+
+  <div class="mss-actions">
+    <button type="button" class="cs-btn" [disabled]="busy()" (click)="refresh()">
+      {{ busy() ? t('mcpStatus.refreshing') : t('mcpStatus.refresh') }}
+    </button>
+  </div>
+  <div class="mss-result" aria-live="polite">
+    @if (error(); as fehler) {
+      <p class="cs-state cs-state--error">{{ fehler }}</p>
+    }
+    @if (result(); as r) {
+      @if (!r.ok) {
+        <p class="cs-state cs-state--error">{{ t('mcpStatus.refreshFailed') }}</p>
+      } @else if (changes(r).length === 0) {
+        <p>{{ t('mcpStatus.refreshSame') }}</p>
+      } @else {
+        <ul class="mss-list">
+          @for (satz of changes(r); track $index) {
+            <li>{{ satz }}</li>
+          }
+        </ul>
+      }
+    }
+  </div>
+
+  <details class="mss-help">
+    <summary>{{ t('mcpStatus.help.title') }}</summary>
+    <ol class="mss-steps">
+      @for (n of helpSteps; track n) {
+        <li>{{ t('mcpStatus.help.' + n) }}</li>
+      }
+    </ol>
+  </details>
+</section>

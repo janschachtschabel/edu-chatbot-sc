@@ -22,6 +22,10 @@ export interface AgentToolLock {
   readonly rules?: readonly string[];
   /** `data_source` (U1-e): das MCP-Werkzeug, aus dem das UI-Modul seine Daten holt. */
   readonly tool?: string;
+  /** `server_lacks` an einem Ablauf (Plan 2026-12-09): die Werkzeuge, die der Server nicht führt. */
+  readonly tools?: readonly string[];
+  /** `server_params`: Parameter unserer Beschreibung, die der Server nicht kennt. */
+  readonly params?: readonly string[];
 }
 
 export interface AgentTool {
@@ -39,8 +43,39 @@ export interface AgentTool {
   readonly tool?: string;
 }
 
+/** Der angebundene Haupt-MCP-Server, wie der Chatbot ihn sieht (Plan 2026-12-09). */
+export interface McpServerInfo {
+  readonly url: string;
+  /** `serverInfo.name`, leer solange unbekannt. */
+  readonly software: string;
+  /** Server-Linie: `wlo-1.8` oder `core`. */
+  readonly line: string;
+  /** `MCP_CONTRACT`: `auto` oder fest gesetzt. */
+  readonly contract: string;
+  /** Hat der Server seine Werkzeugliste genannt? */
+  readonly known: boolean;
+  readonly tool_count: number;
+  /** Wann die gültige Liste übernommen wurde (UTC, ISO). */
+  readonly fetched_at: string | null;
+  /** Werkzeuge unseres Katalogs, die der Server nicht führt (interne Namen). */
+  readonly catalog_missing: readonly string[];
+}
+
 export interface AgentToolList {
   readonly tools: readonly AgentTool[];
+  readonly server?: McpServerInfo;
+}
+
+/** Ergebnis von „Liste neu abrufen“: der Unterschied zur vorigen Liste. */
+export interface ToolRefresh {
+  readonly ok: boolean;
+  readonly added: readonly string[];
+  readonly removed: readonly string[];
+  readonly changed: readonly {
+    readonly name: string;
+    readonly added_params: readonly string[];
+    readonly removed_params: readonly string[];
+  }[];
 }
 
 /** Ein freigegebener Skill (`services/agent_skill_directory.py`). Fremd
@@ -116,6 +151,10 @@ export class AgentCenterApi {
 
   tools(): Promise<AgentToolList> {
     return this.api.get<AgentToolList>('/agent-center/tools');
+  }
+
+  refreshTools(): Promise<ToolRefresh> {
+    return this.api.post<ToolRefresh>('/agent-center/tools/refresh', null);
   }
 
   skills(collection: string): Promise<SkillDirectory> {
