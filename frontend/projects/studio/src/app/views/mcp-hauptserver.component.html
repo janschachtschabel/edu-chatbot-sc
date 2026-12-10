@@ -1,0 +1,40 @@
+<div class="mh">
+  <p class="mh-rolle">{{ t('mcp.hauptserver.rolle') }}</p>
+
+  <p class="mh-erkannt" aria-live="polite">
+    <span class="mr-label">{{ t('mcp.hauptserver.linie') }}:</span> {{ erkannt() }}
+  </p>
+  @if (widerspruch(); as text) {
+    <p class="cs-state cs-state--error mh-widerspruch" role="alert">{{ text }}</p>
+  }
+
+  <details class="mh-erweitert" [open]="festgelegt()">
+    <summary>{{ t('mcp.hauptserver.erweitert') }}</summary>
+    <label class="mh-feld">
+      <span class="mr-label">{{ t('mcp.hauptserver.linie') }}</span>
+      <!-- [selected] je Option: ein [value] am select greift vor dem @for und blieb leer -->
+      <select class="mh-vertrag"
+        [attr.aria-describedby]="'mh-linie-hilfe-' + index()"
+        (change)="vertragChange.emit($any($event.target).value)">
+        @for (o of optionen(); track o.wert) {
+          <option [value]="o.wert" [selected]="o.wert === (server().vertrag ?? '')">{{ o.text }}</option>
+        }
+      </select>
+    </label>
+    <p class="mr-help" [id]="'mh-linie-hilfe-' + index()">{{ t('mcp.hauptserver.linieHilfe') }}</p>
+  </details>
+
+  <p class="cs-state mh-rechte" role="note">{{ t('mcp.hauptserver.rechte') }}</p>
+
+  <p class="mh-werkzeuge-zeile">
+    <a class="mh-werkzeuge" routerLink="/werkzeuge" [queryParams]="{ server: primaerId }">
+      {{ t('mcp.hauptserver.werkzeuge') }}</a>
+  </p>
+
+  <details class="mh-stand" (toggle)="onStandToggle($event)">
+    <summary>{{ t('mcp.hauptserver.stand') }}</summary>
+    @if (standOffen()) {
+      <studio-mcp-server-status [anlass]="fassung()" />
+    }
+  </details>
+</div>

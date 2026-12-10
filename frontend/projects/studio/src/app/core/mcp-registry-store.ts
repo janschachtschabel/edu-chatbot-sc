@@ -15,6 +15,10 @@ import { describeApiError } from './async-data';
 import { type SaveConflict, StudioApiError } from './studio-api-error';
 import type { StudioApi } from './studio-api.service';
 
+/** Kennung des Hauptservers (wie `config_loader/mcp._PRIMARY_ID`): er bekommt die Anmeldung
+ *  der Personen und das Dienst-Token; Kennung und Eintrag bleiben fest. */
+export const PRIMAER_ID = 'wlo-mcp';
+
 export interface McpServer {
   id: string;
   name: string;
@@ -26,6 +30,16 @@ export interface McpServer {
   tool_descriptions?: Record<string, string>;
   url_env_var?: string;
   url_readonly?: boolean;
+  /** Plan 2026-12-09, S10 (nur Hauptserver): `env` = Vorgabe aus der Umgebung gilt,
+   *  `studio` = hier eingetragen. */
+  url_source?: string;
+  /** Die Vorgabe aus `MCP_SERVER_URL` — leeres Feld kehrt zu ihr zurück. */
+  url_vorgabe?: string;
+  /** Server-Linie des Hauptservers: leer = Vorgabe aus `MCP_CONTRACT`, `auto` = erkennen,
+   *  `wlo-1.8`, `core`. */
+  vertrag?: string;
+  /** Der Wert von `MCP_CONTRACT` — gilt bei leerer Linie. */
+  vertrag_vorgabe?: string;
   /** Paket 7 (S5): Werkzeuge, die das Modell nicht bekommt — der GET liefert die
    *  wirksame Liste (Vorgabe: `search_skill`), gespeichert wird sie so. */
   werkzeuge_aus?: string[];
@@ -177,7 +191,10 @@ export class McpRegistryStore {
     }
   }
 
-  private adopt(servers: McpServer[]): void {
+  private adopt(geladen: McpServer[]): void {
+    // 10.12.: der Hauptserver steht immer oben, die weiteren in gespeicherter Reihenfolge
+    const servers = [...geladen.filter((s) => s.id === PRIMAER_ID),
+      ...geladen.filter((s) => s.id !== PRIMAER_ID)];
     this.servers.set(servers);
     this.saved.set(JSON.stringify(servers));
   }

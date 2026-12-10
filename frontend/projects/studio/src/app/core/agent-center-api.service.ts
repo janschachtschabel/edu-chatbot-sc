@@ -52,6 +52,8 @@ export interface McpServerInfo {
   readonly line: string;
   /** `MCP_CONTRACT`: `auto` oder fest gesetzt. */
   readonly contract: string;
+  /** Am Handschlag erkannte Linie, auch bei fest eingestellter Art; `null` ohne Liste. */
+  readonly detected_line: string | null;
   /** Hat der Server seine Werkzeugliste genannt? */
   readonly known: boolean;
   readonly tool_count: number;
@@ -151,6 +153,11 @@ export class AgentCenterApi {
 
   tools(): Promise<AgentToolList> {
     return this.api.get<AgentToolList>('/agent-center/tools');
+  }
+
+  /** Plan 2026-12-09, S12: nur die Angaben zum Hauptserver (Seite „Wissen → MCP-Server“). */
+  mcpStatus(): Promise<McpServerInfo> {
+    return this.api.get<McpServerInfo>('/agent-center/mcp-status');
   }
 
   refreshTools(): Promise<ToolRefresh> {

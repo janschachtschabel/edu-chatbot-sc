@@ -34,7 +34,8 @@ const SERVERS = [
     tool_descriptions: { search_wlo_all: "Sucht alles" },
     url_source: "env",
     url_env_var: "MCP_SERVER_URL",
-    url_readonly: true,
+    url_vorgabe: "http://intern:8080/mcp",
+    url_readonly: false,
   },
   {
     id: "extra",
@@ -45,6 +46,23 @@ const SERVERS = [
     tools: [],
   },
 ];
+
+/** `GET /agent-center/mcp-status` — der Eintrag des Hauptservers zeigt, welche Art erkannt ist. */
+const STATUS = {
+  url: "http://intern:8080/mcp", software: "edu-sharing-mcp", line: "core", contract: "auto",
+  known: true, tool_count: 45, fetched_at: null, catalog_missing: [], detected_line: "core",
+};
+
+/** Offene Abrufe des Stands beantworten (nach dem Laden und nach jedem Speichern). */
+async function flushStatus(
+  fixture: ComponentFixture<McpRegistryComponent>, http: HttpTestingController,
+  status: object = STATUS,
+): Promise<void> {
+  await fixture.whenStable();
+  for (const r of http.match("/studio/api/agent-center/mcp-status")) r.flush(status);
+  await tick();
+  await fixture.whenStable();
+}
 
 interface Harness {
   fixture: ComponentFixture<McpRegistryComponent>;
@@ -82,7 +100,7 @@ async function mount(
     version === undefined ? undefined : { headers: { "X-Config-Version": String(version) } },
   );
   await tick();
-  await fixture.whenStable();
+  await flushStatus(fixture, http);
   return { fixture, el: fixture.nativeElement as HTMLElement, http };
 }
 
@@ -111,31 +129,135 @@ describe("McpRegistryComponent", () => {
     expect(tag?.getAttribute("title")).toBe("Sucht alles");
   });
 
-  it("locks the primary server’s URL and says where it comes from", async () => {
-    const { el } = await mount();
+  it("lässt die Adresse des Hauptservers pflegen und nennt die Vorgabe (Plan 2026-12-09, S12)", async () => {
+    const { el, fixture } = await mount();
     const url = el.querySelectorAll<HTMLInputElement>(".mr-url")[0];
-    expect(url.disabled).toBe(true);
-    expect(el.textContent).toContain("MCP_SERVER_URL");
-    expect(el.querySelectorAll<HTMLButtonElement>(".mr-del")[0].disabled).toBe(
-      true,
-    );
+    expect(url.disabled).toBe(false);
+    const hilfe = el.querySelectorAll(".mr-row")[0].querySelector(".mr-help");
+    expect(hilfe?.textContent).toContain("MCP_SERVER_URL");
+    expect(hilfe?.textContent).toContain("http://intern:8080/mcp");
+    // Kennung und Entfernen bleiben gesperrt, „Verbinden“ (Übernahme fremder Werkzeuge) fehlt
+    expect(el.querySelectorAll<HTMLInputElement>(".mr-id")[0].disabled).toBe(true);
+    expect(el.querySelectorAll<HTMLButtonElement>(".mr-del")[0].disabled).toBe(true);
+    expect(el.querySelectorAll(".mr-row")[0].querySelector(".mr-connect")).toBeNull();
+
+    url.value = "https://mcp.example.org/mcp";
+    url.dispatchEvent(new Event("input"));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.servers()[0].url).toBe("https://mcp.example.org/mcp");
+    expect(fixture.componentInstance.dirty()).toBe(true);
   });
 
-  it("trägt den Namen der Umgebungsvariablen als Wert im Satz, nicht als Auszeichnung", async () => {
-    // Muster von `login.passwordEnv`: der Satz bleibt als Ganzes übersetzbar,
-    // der Wert reist als Platzhalter. Das kostet die `<code>`-Auszeichnung —
-    // wo im Satz sie steht, ist je Sprache verschieden, und Markup im Katalog
-    // hat bislang kein einziger Eintrag.
+  it("stellt die Server-Linie des Hauptservers ein und erklärt seine Rechte", async () => {
     const { el, fixture } = await mount();
-    const hilfe = el.querySelectorAll(".mr-row")[0].querySelector(".mr-help");
-    expect(hilfe?.textContent).toContain("Umgebungsvariable MCP_SERVER_URL");
-    expect(hilfe?.querySelector("code")).toBeNull();
+    const zeile = el.querySelectorAll(".mr-row")[0];
+    expect(zeile.textContent).toContain("Anmeldung");
+    const linie = zeile.querySelector<HTMLSelectElement>(".mh-vertrag")!;
+    linie.value = "core";
+    linie.dispatchEvent(new Event("change"));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.servers()[0].vertrag).toBe("core");
+  });
 
+  it("zeigt eine gespeicherte Art vorausgewählt und aufgeklappt (Review 10.12. 2)", async () => {
+    const { el } = await mount([{ ...SERVERS[0], vertrag: "core", vertrag_vorgabe: "auto" }, SERVERS[1]]);
+    const zeile = el.querySelectorAll(".mr-row")[0];
+    const linie = zeile.querySelector<HTMLSelectElement>(".mh-vertrag")!;
+    expect(linie.value).toBe("core");
+    expect(zeile.querySelector<HTMLDetailsElement>(".mh-erweitert")!.open).toBe(true);
+    // „automatisch“ und „Vorgabe“ sind hier dasselbe — eine Option, als empfohlen benannt
+    expect(Array.from(linie.options).map((o) => o.value)).toEqual(["", "wlo-1.8", "core"]);
+    expect(linie.options[0].textContent).toContain("Automatisch erkennen (empfohlen)");
+    expect(linie.options[1].textContent).toContain("älterer Server");
+    expect(linie.options[2].textContent).toContain("neuerer Server");
+  });
+
+  it("bietet „automatisch“ eigens an, wenn der Betrieb eine Art vorgibt", async () => {
+    const { el } = await mount([{ ...SERVERS[0], vertrag_vorgabe: "wlo-1.8" }, SERVERS[1]]);
+    const zeile = el.querySelectorAll(".mr-row")[0];
+    const linie = zeile.querySelector<HTMLSelectElement>(".mh-vertrag")!;
+    expect(Array.from(linie.options).map((o) => o.value)).toEqual(["", "auto", "wlo-1.8", "core"]);
+    expect(linie.options[0].textContent).toContain("Vorgabe des Betriebs");
+    expect(linie.options[0].textContent).toContain("älterer Server");
+    expect(zeile.querySelector<HTMLDetailsElement>(".mh-erweitert")!.open).toBe(false);
+  });
+
+  it("sagt ohne Aufklappen, welche Art des Servers erkannt ist", async () => {
+    const { el } = await mount();
+    const art = el.querySelectorAll(".mr-row")[0].querySelector(".mh-erkannt")!.textContent!;
+    expect(art.replace(/\s+/g, " ")).toContain("edu-sharing-mcp (neuerer Server)");
+    expect(art).toContain("automatisch erkannt");
+  });
+
+  it("sagt, wenn die Art noch nicht erkannt ist", async () => {
+    const { el, fixture, http } = await mount();
+    fixture.componentInstance.reg.version.set(99);
+    await flushStatus(fixture, http, { ...STATUS, known: false, software: "" });
+    expect(el.querySelector(".mh-erkannt")!.textContent).toContain("noch nicht erkannt");
+  });
+
+  it("warnt sichtbar, wenn die fest eingestellte Art nicht zum Server passt (Auswertung 10.12.)", async () => {
+    const { el, fixture, http } = await mount();
+    fixture.componentInstance.reg.version.set(98);
+    await flushStatus(fixture, http, { ...STATUS, line: "wlo-1.8", contract: "wlo-1.8" });
+    const warnung = el.querySelectorAll(".mr-row")[0].querySelector(".mh-widerspruch");
+    expect(warnung?.getAttribute("role")).toBe("alert");
+    expect(warnung?.textContent).toContain("edu-sharing-mcp");
+    expect(warnung?.textContent).toContain("Automatisch erkennen");
+  });
+
+  it("warnt nicht bei erkannter oder passender Art", async () => {
+    const { el, fixture, http } = await mount();
+    expect(el.querySelector(".mh-widerspruch")).toBeNull();
+    fixture.componentInstance.reg.version.set(97);
+    await flushStatus(fixture, http, { ...STATUS, contract: "core" });
+    expect(el.querySelector(".mh-widerspruch")).toBeNull();
+  });
+
+  it("markiert den Hauptserver in der Liste und stellt ihn nach oben", async () => {
+    const { el } = await mount([SERVERS[1], SERVERS[0]]);
+    const koepfe = Array.from(el.querySelectorAll(".mr-summary"));
+    expect(koepfe[0].textContent).toContain("WLO");
+    expect(koepfe[0].querySelector(".mr-badge")?.textContent).toContain("Hauptserver");
+    expect(koepfe[1].querySelector(".mr-badge")).toBeNull();
+  });
+
+  it("erklärt am gesperrten Entfernen den Austausch und springt zur Adresse", async () => {
+    const { el } = await mount();
+    const zeile = el.querySelectorAll<HTMLDetailsElement>(".mr-row")[0];
+    zeile.open = true;
+    expect(zeile.textContent).toContain("nur austauschen");
+    zeile.querySelector<HTMLButtonElement>(".mr-zur-adresse")!.click();
+    expect(document.activeElement).toBe(zeile.querySelector(".mr-url"));
+  });
+
+  it("verbindet das Adressfeld des Hauptservers mit seiner Regel (WCAG 1.3.1)", async () => {
+    const { el } = await mount();
+    const url = el.querySelectorAll<HTMLInputElement>(".mr-url")[0];
+    const id = url.getAttribute("aria-describedby");
+    expect(id).toBeTruthy();
+    expect(el.querySelector(`#${id}`)?.textContent).toContain("MCP_SERVER_URL");
+  });
+
+  it("zählt beim Hauptserver, was der Server live meldet, nicht die hinterlegte Liste", async () => {
+    const { el } = await mount([{ ...SERVERS[0], tools: ["a", "b", "c"],
+      tool_descriptions: { a: "A", b: "B" } }, SERVERS[1]]);
+    expect(el.querySelectorAll(".mr-sum-meta")[0].textContent).toContain("2 Werkzeuge");
+  });
+
+  it("verweist vom Hauptserver auf seine Werkzeuge", async () => {
+    const { el } = await mount();
+    const link = el.querySelectorAll(".mr-row")[0].querySelector<HTMLAnchorElement>(".mh-werkzeuge");
+    expect(link?.getAttribute("href")).toBe("/werkzeuge?server=wlo-mcp");
+  });
+
+  it("nennt die Vorgabe auch auf Englisch als Wert im Satz", async () => {
+    const { el, fixture } = await mount();
     TestBed.inject(StudioLanguageService).toggle();
     await fixture.whenStable();
-    expect(
-      el.querySelectorAll(".mr-row")[0].querySelector(".mr-help")?.textContent,
-    ).toContain("MCP_SERVER_URL");
+    const hilfe = el.querySelectorAll(".mr-row")[0].querySelector(".mr-help");
+    expect(hilfe?.textContent).toContain("MCP_SERVER_URL");
+    expect(hilfe?.querySelector("code")).toBeNull();
   });
 
   it("gibt dem Entfernen-Knopf einen zugänglichen Namen mit seinem Server", async () => {
@@ -366,6 +488,7 @@ describe("McpRegistryComponent — Server-Zeilen (Paket 15)", () => {
     {
       ...SERVERS[0],
       tools: ["search_wlo_all", "search_skill", "fremd_x"],
+      tool_descriptions: { search_wlo_all: "Sucht alles", search_skill: "Skills", fremd_x: "X" },
       werkzeuge_aus: ["search_skill"],
       werkzeuge_im_katalog: ["search_skill", "search_wlo_all"],
     },
@@ -393,7 +516,7 @@ describe("McpRegistryComponent — Server-Zeilen (Paket 15)", () => {
   it("schaltet Werkzeuge nicht hier, sondern verweist auf die Seite „Werkzeuge“", async () => {
     const { el } = await mount(MIT_FREIGABE);
     expect(el.querySelector('input[type="checkbox"][data-werkzeug]')).toBeNull();
-    expect(el.querySelector('a[href="/werkzeuge"]')).not.toBeNull();
+    expect(el.querySelector('a[href^="/werkzeuge?server="]')).not.toBeNull();
     // Ein Werkzeug, das der Chatbot nicht kennt, sagt das weiter.
     expect(el.textContent).toContain("kennt der Chatbot nicht");
   });
@@ -880,6 +1003,17 @@ describe("McpRegistryComponent — Server hinzufügen: Adresse → Verbinden →
     expect(zeile(h, 1).querySelector(".mr-wlo-adresse")).not.toBeNull();
     expect(zeile(h, 1).querySelector(".mr-sum-meta")!.textContent).toContain("davon 0 angeboten");
     expect(zeile(h, 0).querySelector(".mr-wlo-adresse")).toBeNull();
+  });
+
+  it("Review 10.12. (7): gilt die Vorgabe, bleibt das Feld leer, zeigt sie als Platzhalter und erkennt die WLO-Adresse weiter", async () => {
+    const h = await mount([{ ...SERVERS[0], url: "", url_source: "env", url_vorgabe: "http://intern:8080/mcp" },
+      { ...SERVERS[1], enabled: true, werkzeugauswahl: true, url: "http://intern:8080/mcp/",
+        tools: ["suche"], tool_schemas: [GEFUNDEN[0]], werkzeuge_aus: [] }]);
+    const feld = zeile(h, 0).querySelector<HTMLInputElement>(".mr-url")!;
+    expect(feld.value).toBe("");
+    expect(feld.placeholder).toBe("http://intern:8080/mcp");
+    expect(zeile(h, 0).querySelector(".mr-sum-url")!.textContent).toContain("http://intern:8080/mcp");
+    expect(zeile(h, 1).querySelector(".mr-wlo-adresse")).not.toBeNull();
   });
 
   // ── Review 4 ──────────────────────────────────────────────────────────────

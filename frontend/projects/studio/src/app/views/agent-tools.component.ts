@@ -13,7 +13,7 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import type { AgentTool, AgentToolLock } from '../core/agent-center-api.service';
 import { AgentCenterApi } from '../core/agent-center-api.service';
@@ -29,7 +29,6 @@ import {
   groupTools, herkunftVon, lockLink, lockText, schalterFuer,
 } from './agent-tools';
 import type { CuratedPanelSection } from './curated-views';
-import { McpServerStatusComponent } from './mcp-server-status.component';
 import { SaveConflictComponent } from './save-conflict.component';
 
 /** Erlaubnisliste statt zusammengesetztem Schlüssel: eine neue Art kommt roh durch. */
@@ -46,13 +45,14 @@ const HERKUENFTE: readonly HerkunftArt[] = ['wlo', 'fremd', 'eingebaut', 'ablauf
 
 @Component({
   selector: 'studio-agent-tools',
-  imports: [RouterLink, SaveConflictComponent, McpServerStatusComponent],
+  imports: [RouterLink, SaveConflictComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agent-tools.component.html',
   styleUrl: './agent-tools.component.scss',
 })
 export class AgentToolsComponent {
   private readonly api = inject(AgentCenterApi);
+  private readonly router = inject(Router);
   private readonly lang = inject(StudioLanguageService);
   protected readonly t = this.lang.t;
 
@@ -67,14 +67,18 @@ export class AgentToolsComponent {
   private readonly fokusNachSpeichern = injectFocus({ nurWennVerloren: true });
   readonly dirty = this.reg.dirty;
   /** Plan 2026-12-09: Filter über der Tabelle (Text, Herkunft, nur Fehlendes). */
-  readonly filter = signal<ToolFilter>({ text: '', herkunft: 'alle', nurFehlend: false });
+  // S12: `?server=<kennung>` aus „Wissen → MCP-Server“ zeigt nur dessen Werkzeuge
+  readonly filter = signal<ToolFilter>({
+    text: '', herkunft: 'alle', nurFehlend: false,
+    server: inject(ActivatedRoute).snapshot.queryParamMap.get('server') ?? '',
+  });
   readonly herkuenfte = HERKUENFTE;
   readonly shown = computed(() =>
     filterTools(this.list.value()?.tools ?? [], this.filter(), this.reg.servers()));
   readonly groups = computed(() => groupTools(this.shown()));
   readonly filtered = computed(() => {
     const f = this.filter();
-    return f.text.trim() !== '' || f.herkunft !== 'alle' || f.nurFehlend;
+    return f.text.trim() !== '' || f.herkunft !== 'alle' || f.nurFehlend || !!f.server;
   });
   readonly summary = computed(() => {
     const tools = this.list.value()?.tools ?? [];
@@ -153,6 +157,13 @@ export class AgentToolsComponent {
 
   setFilter(teil: Partial<ToolFilter>): void {
     this.filter.update((f) => ({ ...f, ...teil }));
+  }
+
+  /** „Alle Server zeigen“: auch `?server=` weg, sonst filterte ein Neuladen wieder. */
+  alleServer(): void {
+    this.setFilter({ server: '' });
+    void this.router.navigate([], { queryParams: { server: null },
+      queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   lockText(lock: AgentToolLock): string {

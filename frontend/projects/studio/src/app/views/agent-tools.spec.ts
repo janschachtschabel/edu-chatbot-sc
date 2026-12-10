@@ -221,6 +221,12 @@ describe('herkunftVon (Paket 16, C7)', () => {
       .toEqual({ art: 'eingebaut', server: '', host: '' });
   });
 
+  it('nennt beim Hauptserver den Host der Vorgabe, wenn das Adressfeld leer ist (Review 10.12.)', () => {
+    const mitVorgabe = [{ id: 'wlo-mcp', name: 'WLO', url: '', url_vorgabe: 'https://wlo.example/mcp',
+      description: '', enabled: true }] as McpServer[];
+    expect(herkunftVon(tool({ kind: 'read' }), mitVorgabe).host).toBe('wlo.example');
+  });
+
   it('nennt die Server-Kennung, solange die Liste fehlt, und verträgt eine kaputte URL', () => {
     expect(herkunftVon(tool({ kind: 'external', server_id: 'wikidata' }), []))
       .toEqual({ art: 'fremd', server: 'wikidata', host: '' });
@@ -276,5 +282,18 @@ describe('Werkzeugverwaltung (Plan 2026-12-09)', () => {
     expect(namen({ text: 'themenbaum' })).toEqual(['ablauf-baum']);
     expect(namen({ herkunft: 'wlo' })).toEqual(['search_wlo_all', 'wlo_create_collection_tree']);
     expect(namen({ nurFehlend: true })).toEqual(['wlo_create_collection_tree', 'ablauf-baum']);
+  });
+
+  it('filtert nach Server (Verweis aus „Wissen → MCP-Server“)', () => {
+    const tools: AgentTool[] = [
+      werkzeug('search_wlo_all', 'read'),
+      { ...werkzeug('fremd__suche', 'external'), server_id: 'fremd', tool: 'suche' },
+      werkzeug('ablauf-baum', 'workflow'),
+    ];
+    const namen = (server: string) => filterTools(
+      tools, { text: '', herkunft: 'alle', nurFehlend: false, server }, []).map((t) => t.name);
+    expect(namen('wlo-mcp')).toEqual(['search_wlo_all']);
+    expect(namen('fremd')).toEqual(['fremd__suche']);
+    expect(namen('')).toHaveLength(3);
   });
 });

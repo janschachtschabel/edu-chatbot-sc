@@ -24,11 +24,16 @@
           <details class="mr-row" [open]="si === neueZeile()">
             <summary class="mr-summary">
               <span class="mr-sum-name">{{ server.name || server.id || t('mcp.neu') }}</span>
+              @if (istPrimaer(server)) {
+                <span class="mr-badge">{{ t('mcp.hauptserver.badge') }}</span>
+              }
               <!-- 2026-12-04: ein weiterer Server sagt seinen Zustand („noch nicht verbunden“,
                    „nicht erreichbar (…)“, „N Werkzeuge, davon M angeboten“). -->
               <span class="mr-sum-meta">{{ (server.enabled ? t('mcp.status.an') : t('mcp.status.aus')) + ' · '
-                + (server.url_readonly ? werkzeugZahl(server) : zustand(si, server)) }}</span>
-              @if (server.url) { <span class="mr-sum-url">{{ server.url }}</span> }
+                + (istPrimaer(server) ? werkzeugZahl(server) : zustand(si, server)) }}</span>
+              @if (server.url || server.url_vorgabe; as adresse) {
+                <span class="mr-sum-url">{{ adresse }}</span>
+              }
             </summary>
             <div class="mr-grid">
               <!-- Adresse zuerst (2026-12-04): verbinden, dann füllt der Server den Rest vor. -->
@@ -41,16 +46,17 @@
                     inputmode="url"
                     [id]="'mr-url-' + si"
                     [value]="server.url"
-                    [disabled]="!!server.url_readonly"
+                    [attr.placeholder]="istPrimaer(server) ? server.url_vorgabe || null : null"
                     [readOnly]="verbindung(si).busy"
                     [attr.aria-invalid]="verbindung(si).error ? 'true' : null"
-                    [attr.aria-describedby]="verbindung(si).error ? 'mr-fehler-' + si
+                    [attr.aria-describedby]="istPrimaer(server) ? 'mr-url-vorgabe-' + si
+                      : verbindung(si).error ? 'mr-fehler-' + si
                       : mussVerbinden(si) && si !== neueZeile() ? 'mr-noetig-' + si
                       : (si === neueZeile() ? 'mr-url-hilfe-' + si : null)"
                     (input)="setUrl(si, $any($event.target).value)"
                     (keydown.enter)="verbinden(si)"
                   />
-                  @if (!server.url_readonly) {
+                  @if (!istPrimaer(server)) {
                     <!-- Review 4, NIT-3: aria-disabled statt disabled — der Fokus bleibt
                          beim Knopf, während er verbindet. -->
                     <button
@@ -63,11 +69,12 @@
                     >{{ verbindenText(si, server) }}</button>
                   }
                 </div>
-                @if (server.url_readonly) {
-                  <!-- Der Variablenname reist als Platzhalterwert, damit der Satz
-                       als Ganzes übersetzbar bleibt (Muster login.passwordEnv). -->
-                  <span class="mr-help">
-                    {{ t('mcp.urlFromEnv', { env: server.url_env_var || 'MCP_SERVER_URL' }) }}
+                @if (istPrimaer(server)) {
+                  <!-- S12: leer = Vorgabe aus der Umgebung. Variablenname und Vorgabe reisen als
+                       Platzhalterwerte, damit der Satz übersetzbar bleibt (Muster login.passwordEnv). -->
+                  <span class="mr-help" [id]="'mr-url-vorgabe-' + si">
+                    {{ t('mcp.urlVorgabe', { env: server.url_env_var || 'MCP_SERVER_URL',
+                      vorgabe: server.url_vorgabe || '—' }) }}
                   </span>
                 } @else if (verbindung(si).error) {
                   <p class="cs-state cs-state--error mr-fehler" [id]="'mr-fehler-' + si">
@@ -83,6 +90,11 @@
                   <p class="cs-state mr-kein-lesend mr-wlo-adresse">{{ t('mcp.wloAdresse') }}</p>
                 }
               </div>
+
+              @if (istPrimaer(server)) {
+                <studio-mcp-hauptserver [server]="server" [index]="si" [fassung]="reg.version()"
+                  (vertragChange)="edit(si, { vertrag: $event })" />
+              }
 
               <label class="mr-check">
                 <input
@@ -100,7 +112,7 @@
                   type="text"
                   class="mr-id"
                   [value]="server.id"
-                  [disabled]="!!server.url_readonly"
+                  [disabled]="istPrimaer(server)"
                   (input)="edit(si, { id: $any($event.target).value })"
                 />
               </label>
@@ -227,8 +239,9 @@
               </ul>
               <!-- Paket 15: an- und abgeschaltet wird auf der Seite „Werkzeuge“ — einmal für alle Server. -->
               <p class="mr-help">{{ t('mcp.tool.schalterDort') }}
-                <a routerLink="/werkzeuge">{{ t('mcp.tool.schalterLink') }}</a></p>
-            } @else if (server.enabled && server.url_readonly) {
+                <a routerLink="/werkzeuge" [queryParams]="server.id ? { server: server.id } : null">
+                  {{ t('mcp.tool.schalterLink') }}</a></p>
+            } @else if (server.enabled && istPrimaer(server)) {
               <p class="mr-help">{{ t('mcp.noTools') }}</p>
             }
 
@@ -251,14 +264,16 @@
               <button
                 type="button"
                 class="cs-btn mr-del"
-                [disabled]="!!server.url_readonly || beschaeftigt()"
+                [disabled]="istPrimaer(server) || beschaeftigt()"
                 [attr.aria-label]="t('mcp.removeFor', { name: server.name || server.id })"
                 (click)="remove($index)"
               >
                 {{ t('mcp.remove') }}
               </button>
-              @if (server.url_readonly) {
-                <span class="mr-help">{{ t('mcp.primaryFixed') }}</span>
+              @if (istPrimaer(server)) {
+                <span class="mr-help">{{ t('mcp.primaryFixed') }}
+                  <button type="button" class="mr-zur-adresse" (click)="zurAdresse(si)">
+                    {{ t('mcp.primaryFixedLink') }}</button></span>
               }
               }
             </p>

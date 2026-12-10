@@ -1,6 +1,11 @@
-@let info = server();
 <section class="mss" aria-labelledby="mss-title">
   <h4 class="mss-title" id="mss-title">{{ t('mcpStatus.title') }}</h4>
+  @if (status.error(); as fehler) {
+    <div class="cs-state cs-state--error" role="alert">
+      <p>{{ fehler }}</p>
+      <button type="button" class="cs-btn" (click)="reload()">{{ t('async.retry') }}</button>
+    </div>
+  } @else if (status.value(); as info) {
   <dl class="mss-facts">
     <dt>{{ t('mcpStatus.url') }}</dt>
     <dd><code class="mss-url">{{ info.url }}</code></dd>
@@ -25,6 +30,10 @@
     } @else {
       <p class="mss-ok">{{ t('mcpStatus.missingNone') }}</p>
     }
+  }
+
+  } @else {
+    <p class="cs-state" role="status">{{ t('mcpStatus.loading') }}</p>
   }
 
   <div class="mss-actions">

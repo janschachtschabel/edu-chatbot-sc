@@ -334,5 +334,11 @@ describe('AgentToolsComponent — Review-Runde 2', () => {
     await h.fixture.whenStable();
     expect(h.http.match((r) => r.url === SERVERS_URL && r.method === 'GET')).toHaveLength(1);
   });
-});
 
+  it('verweist für Adresse und Stand des Servers auf „Wissen → MCP-Server“ (Plan 2026-12-09, S12)', async () => {
+    const { el } = await loaded();
+    expect(el.querySelector('studio-mcp-server-status')).toBeNull();
+    const link = el.querySelector<HTMLAnchorElement>('.agt-server-link a');
+    expect(link?.getAttribute('href')).toBe('/wissen');
+  });
+});

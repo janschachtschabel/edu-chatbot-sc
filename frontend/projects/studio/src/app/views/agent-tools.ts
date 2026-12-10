@@ -187,7 +187,7 @@ export function herkunftVon(tool: AgentTool, servers: readonly McpServer[]): Her
   const art: HerkunftArt = tool.kind === 'external' ? 'fremd' : 'wlo';
   const id = art === 'fremd' ? tool.server_id ?? '' : WLO_SERVER_ID;
   const eintrag = servers.find((s) => s.id === id);
-  return { art, server: eintrag ? eintrag.name || eintrag.id : id, host: hostVon(eintrag?.url) };
+  return { art, server: eintrag ? eintrag.name || eintrag.id : id, host: hostVon(eintrag?.url || eintrag?.url_vorgabe) };
 }
 
 function hostVon(url: string | undefined): string {
@@ -206,6 +206,14 @@ export interface ToolFilter {
   readonly text: string;
   readonly herkunft: HerkunftArt | 'alle';
   readonly nurFehlend: boolean;
+  /** S12: nur die Werkzeuge dieses Servers (Kennung; leer = alle) — Verweis aus „Wissen“. */
+  readonly server?: string;
+}
+
+/** Die Kennung des Servers, der ein Werkzeug führt — leer bei eingebauten und Abläufen. */
+function serverKennung(tool: AgentTool): string {
+  if (tool.kind === 'external') return tool.server_id ?? '';
+  return tool.kind === 'read' || tool.kind === 'curation' ? WLO_SERVER_ID : '';
 }
 
 export function filterTools(tools: readonly AgentTool[], filter: ToolFilter,
@@ -215,5 +223,6 @@ export function filterTools(tools: readonly AgentTool[], filter: ToolFilter,
     (!suche || tool.name.toLocaleLowerCase().includes(suche)
       || tool.description.toLocaleLowerCase().includes(suche))
     && (filter.herkunft === 'alle' || herkunftVon(tool, servers).art === filter.herkunft)
+    && (!filter.server || serverKennung(tool) === filter.server)
     && (!filter.nurFehlend || !tool.offered));
 }

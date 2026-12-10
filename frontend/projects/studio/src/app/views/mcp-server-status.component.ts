@@ -3,13 +3,16 @@
  *
  * Zeigt, mit welchem Server der Chatbot spricht (Adresse, Linie, Stand der Werkzeugliste, was
  * vom Katalog fehlt), holt die Liste auf Knopfdruck neu und nennt den Unterschied. Die Schritte
- * zum Austausch stehen darunter — die Adresse selbst ist bewusst keine Studio-Einstellung
- * (Zugangsblöcke gehen an diese Adresse).
+ * zum Austausch stehen darunter. Seit S12 im Eintrag des Hauptservers unter „Wissen → MCP-Server“;
+ * holt seinen Stand selbst (`GET /agent-center/mcp-status`), sobald er angezeigt wird.
  */
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, effect, inject, input, output, signal, untracked,
+} from '@angular/core';
 
 import type { McpServerInfo, ToolRefresh } from '../core/agent-center-api.service';
 import { AgentCenterApi } from '../core/agent-center-api.service';
+import { AsyncData, describeApiError } from '../core/async-data';
 import { StudioLanguageService } from '../i18n/studio-language.service';
 
 @Component({
@@ -23,8 +26,10 @@ export class McpServerStatusComponent {
   private readonly lang = inject(StudioLanguageService);
   protected readonly t = this.lang.t;
 
-  readonly server = input.required<McpServerInfo>();
-  /** Nach einem Neuabruf: die Tabelle darüber neu laden. */
+  readonly status = new AsyncData(() => this.api.mcpStatus(), this.t);
+  /** Ändert sich der Wert (etwa die gespeicherte Fassung der Server-Liste), lädt der Stand neu. */
+  readonly anlass = input<unknown>(null);
+  /** Nach einem Neuabruf (etwa, damit eine Tabelle daneben neu lädt). */
   readonly refreshed = output<void>();
 
   readonly busy = signal(false);
@@ -32,6 +37,18 @@ export class McpServerStatusComponent {
   readonly error = signal<string | null>(null);
 
   readonly helpSteps = ['1', '2', '3', '4', '5'];
+
+  constructor() {
+    effect(() => {
+      this.anlass();
+      untracked(() => void this.status.reload());
+    });
+  }
+
+  /** „Erneut versuchen“ nach einem Fehler. */
+  reload(): void {
+    void this.status.reload();
+  }
 
   lineText(line: string): string {
     const key = `mcpStatus.line.${line}`;
@@ -82,9 +99,10 @@ export class McpServerStatusComponent {
     this.result.set(null);
     try {
       this.result.set(await this.api.refreshTools());
+      void this.status.reload();
       this.refreshed.emit();
     } catch (err) {
-      this.error.set(err instanceof Error ? err.message : String(err));
+      this.error.set(describeApiError(err, this.t));
     } finally {
       this.busy.set(false);
     }

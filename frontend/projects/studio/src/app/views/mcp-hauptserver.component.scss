@@ -1,0 +1,31 @@
+:host {
+  // das Element selbst ist das Rasterkind der Server-Zeile — es nimmt die volle Breite
+  display: block;
+  grid-column: 1 / -1;
+}
+
+.mh {
+  display: grid;
+  gap: var(--st-2);
+
+  p {
+    margin: 0;
+  }
+}
+
+.mh-feld {
+  display: grid;
+  gap: var(--st-1);
+  max-inline-size: 32rem;
+}
+
+.mh-erweitert {
+  display: grid;
+  gap: var(--st-2);
+}
+
+.mh-erweitert > summary,
+.mh-stand > summary {
+  cursor: pointer;
+  min-block-size: 24px;
+}

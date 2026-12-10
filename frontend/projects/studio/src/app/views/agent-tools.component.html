@@ -11,9 +11,9 @@
         <button type="button" class="cs-btn" (click)="list.reload()">{{ t('async.retry') }}</button>
       </div>
     } @else if (list.value(); as liste) {
-      @if (liste.server; as server) {
-        <studio-mcp-server-status [server]="server" (refreshed)="list.reload()" />
-      }
+      <!-- Plan 2026-12-09, S12: Adresse, Linie und Neuabruf stehen im Eintrag des Hauptservers -->
+      <p class="agt-server-link">{{ t('agentTools.serverLink.text') }}
+        <a routerLink="/wissen">{{ t('agentTools.serverLink.link') }}</a></p>
       <p class="agt-summary">{{ summary() }}</p>
       <p class="agt-diversion" role="note">{{ t('agentTools.diversion') }}</p>
       <fieldset class="agt-filter">
@@ -39,6 +39,13 @@
             (change)="setFilter({ nurFehlend: $any($event.target).checked })" />
           <span>{{ t('agentTools.filter.nurFehlend') }}</span>
         </label>
+        @if (filter().server; as server) {
+          <p class="agt-filter-server">
+            {{ t('agentTools.filter.server', { server }) }}
+            <button type="button" class="cs-btn" (click)="alleServer()">
+              {{ t('agentTools.filter.serverAlle') }}</button>
+          </p>
+        }
         <p class="agt-filter-count" aria-live="polite">
           @if (filtered()) {
             {{ t('agentTools.filter.shown', { shown: shown().length, count: liste.tools.length }) }}

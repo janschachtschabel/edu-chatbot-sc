@@ -109,6 +109,12 @@ export const AGENT_CENTER: CataloguePart = {
     'agentTools.filter.alle': 'alle',
     'agentTools.filter.nurFehlend': 'nur, was ein Zug nicht bekommt',
     'agentTools.filter.shown': '{shown} von {count} Werkzeugen gezeigt.',
+    'agentTools.filter.server': 'Nur Werkzeuge des Servers {server}.',
+    'agentTools.filter.serverAlle': 'Alle Server zeigen',
+    'agentTools.serverLink.text':
+      'Adresse, Server-Linie und Stand der Werkzeugliste des Hauptservers pflegen Sie unter',
+    'agentTools.serverLink.link': 'Wissen → MCP-Server',
+    'mcpStatus.loading': 'Stand wird geladen …',
     'mcpStatus.title': 'Angebundener MCP-Server',
     'mcpStatus.url': 'Adresse',
     'mcpStatus.software': 'Meldet sich als',
@@ -117,7 +123,7 @@ export const AGENT_CENTER: CataloguePart = {
     'mcpStatus.line.wlo-1.8': 'WLO-MCP 1.8 (Werkzeugnamen wie im Katalog)',
     'mcpStatus.line.core': 'edu-sharing-mcp (eigene Werkzeugnamen, der Chatbot übersetzt)',
     'mcpStatus.contract.auto': 'automatisch erkannt',
-    'mcpStatus.contract.fixed': 'fest eingestellt (MCP_CONTRACT={value})',
+    'mcpStatus.contract.fixed': 'fest eingestellt ({value})',
     'mcpStatus.tools': 'Werkzeugliste',
     'mcpStatus.toolsKnown': '{count} Werkzeuge, übernommen {time}',
     'mcpStatus.toolsUnknown':
@@ -138,14 +144,15 @@ export const AGENT_CENTER: CataloguePart = {
     'mcpStatus.paramsRemoved': 'weg {names}',
     'mcpStatus.help.title': 'Den MCP-Server austauschen — so geht es',
     'mcpStatus.help.1':
-      'Die Adresse steht in der Umgebung des Backends (MCP_SERVER_URL), nicht im Studio: dort '
-      + 'umstellen und das Backend neu starten.',
+      'Adresse und Server-Linie stehen im Eintrag des Hauptservers unter „Wissen → MCP-Server“. '
+      + 'Leer gilt die Vorgabe aus MCP_SERVER_URL. Nach dem Speichern wirkt die neue Adresse ohne '
+      + 'Neustart.',
     'mcpStatus.help.2':
       'Der Chatbot erkennt am Handschlag, welche Art von Server antwortet, und übersetzt die '
-      + 'Werkzeugnamen. Nur wenn das nicht greift (etwa hinter einem vorgeschalteten Dienst), '
-      + 'MCP_CONTRACT fest setzen: wlo-1.8 oder core.',
+      + 'Werkzeugnamen. Nur wenn das nicht greift (etwa hinter einem vorgeschalteten Dienst), die '
+      + 'Server-Linie fest einstellen: wlo-1.8 oder core.',
     'mcpStatus.help.3':
-      'Danach hier „Liste neu abrufen“. Die Tabelle zeigt, was der Server nicht führt: diese '
+      'Danach hier „Liste neu abrufen“. Die Seite „Werkzeuge“ zeigt, was der Server nicht führt: diese '
       + 'Werkzeuge, ihre fehlenden Parameter und die Abläufe, die sie brauchen, bietet der Chatbot '
       + 'nicht an. Filter „nur, was ein Zug nicht bekommt“ zeigt sie gesammelt. Der Knopf gleicht '
       + 'den Backend-Prozess ab, der ihn beantwortet; laufen mehrere, holen die übrigen die Liste '
@@ -154,7 +161,7 @@ export const AGENT_CENTER: CataloguePart = {
       'Die Anmeldung mit dem eigenen WLO-Konto richtet der Betrieb des MCP-Servers ein (dort '
       + 'AUTH_PRIVATE_KEY, für OAuth PUBLIC_BASE_URL). Ohne sie liest der Chatbot nur öffentlich.',
     'mcpStatus.help.5':
-      'Die Schalter dieser Tabelle gelten je Werkzeug und bleiben beim Austausch erhalten.',
+      'Die Schalter auf der Seite „Werkzeuge“ gelten je Werkzeug und bleiben beim Austausch erhalten.',
 
     'curated.agent.skills.label': 'Skill-Verzeichnis',
     'curated.agent.skills.hint':
@@ -301,6 +308,12 @@ export const AGENT_CENTER: CataloguePart = {
     'agentTools.filter.alle': 'all',
     'agentTools.filter.nurFehlend': 'only what a turn does not get',
     'agentTools.filter.shown': 'Showing {shown} of {count} tools.',
+    'agentTools.filter.server': 'Only tools of server {server}.',
+    'agentTools.filter.serverAlle': 'Show all servers',
+    'agentTools.serverLink.text':
+      'Address, server line and tool list status of the primary server are maintained under',
+    'agentTools.serverLink.link': 'Knowledge → MCP servers',
+    'mcpStatus.loading': 'Loading status …',
     'mcpStatus.title': 'Connected MCP server',
     'mcpStatus.url': 'Address',
     'mcpStatus.software': 'Identifies as',
@@ -309,7 +322,7 @@ export const AGENT_CENTER: CataloguePart = {
     'mcpStatus.line.wlo-1.8': 'WLO MCP 1.8 (tool names as in the catalogue)',
     'mcpStatus.line.core': 'edu-sharing-mcp (own tool names, the chatbot translates)',
     'mcpStatus.contract.auto': 'detected automatically',
-    'mcpStatus.contract.fixed': 'set explicitly (MCP_CONTRACT={value})',
+    'mcpStatus.contract.fixed': 'set explicitly ({value})',
     'mcpStatus.tools': 'Tool list',
     'mcpStatus.toolsKnown': '{count} tools, taken over {time}',
     'mcpStatus.toolsUnknown':
@@ -329,14 +342,15 @@ export const AGENT_CENTER: CataloguePart = {
     'mcpStatus.paramsRemoved': 'gone {names}',
     'mcpStatus.help.title': 'Replacing the MCP server — how it works',
     'mcpStatus.help.1':
-      'The address lives in the backend environment (MCP_SERVER_URL), not in the studio: change '
-      + 'it there and restart the backend.',
+      'Address and server line live in the primary server’s entry under “Knowledge → MCP servers”. '
+      + 'Left empty, the default from MCP_SERVER_URL applies. A new address takes effect after '
+      + 'saving, without a restart.',
     'mcpStatus.help.2':
       'The chatbot recognises from the handshake which kind of server answers and translates the '
-      + 'tool names. Only if that fails (for instance behind a gateway), set MCP_CONTRACT '
-      + 'explicitly: wlo-1.8 or core.',
+      + 'tool names. Only if that fails (for instance behind a gateway), fix the server line: '
+      + 'wlo-1.8 or core.',
     'mcpStatus.help.3':
-      'Then use “Fetch list again” here. The table shows what the server lacks: the chatbot does '
+      'Then use “Fetch list again” here. The “Tools” page shows what the server lacks: the chatbot does '
       + 'not offer these tools, their missing parameters or the workflows that need them. The '
       + 'filter “only what a turn does not get” collects them. The button updates the backend '
       + 'process that answers it; if several run, the others fetch the list on their own within a '
@@ -346,7 +360,7 @@ export const AGENT_CENTER: CataloguePart = {
       + 'AUTH_PRIVATE_KEY, for OAuth PUBLIC_BASE_URL). Without it the chatbot reads public content '
       + 'only.',
     'mcpStatus.help.5':
-      'The switches in this table apply per tool and survive a replacement.',
+      'The switches on the “Tools” page apply per tool and survive a replacement.',
 
     'curated.agent.skills.label': 'Skill directory',
     'curated.agent.skills.hint':
