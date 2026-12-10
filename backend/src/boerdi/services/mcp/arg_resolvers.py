@@ -369,6 +369,67 @@ _label_cache_loaded: dict[str, bool] = {
 }
 
 
+#: Nutzer 10.12. (generische Anbindung): Adresse und Linie des Hauptservers, dessen Vokabular
+#: in den Speichern oben liegt. Wechselt der Server (Studio, auch in einem anderen Prozess),
+#: gehören die URIs dem alten — sie werden verworfen und beim nächsten Bedarf neu geholt.
+_vokabular_quelle: tuple[str, str] | None = None
+#: Das Werkzeug, an dem ein Server sein Vokabular anbietet (interner Name).
+_VOKABULAR_WERKZEUG = "lookup_wlo_vocabulary"
+
+
+def vokabular_vergessen() -> None:
+    """Alle Vokabular-Speicher leeren (Serverwechsel, Tests)."""
+    global _vokabular_quelle
+    for vocab in _label_to_uri_cache:
+        _label_to_uri_cache[vocab].clear()
+        _uri_to_label[vocab].clear()
+        _label_cache_loaded[vocab] = False
+    _llm_vocab_cache.clear()
+    _vokabular_quelle = None
+
+
+def _vokabular_des_servers() -> bool:
+    """Speicher dem jetzigen Hauptserver zuordnen; ``False``, wenn er kein Vokabular führt.
+
+    Führt er keines, geht ein Begriff unverändert an den Server, und der löst ihn selbst auf
+    (Nutzer 10.12.: „sonst kommt live über den MCP“). Solange seine Werkzeugliste noch fehlt,
+    wird gefragt — ``call_tool`` wartet dann ohnehin auf den Handschlag.
+    """
+    global _vokabular_quelle
+    from boerdi.services.mcp import faehigkeiten
+
+    jetzt = faehigkeiten.hauptserver_jetzt()
+    if _vokabular_quelle is not None and _vokabular_quelle != jetzt:
+        logger.info("Hauptserver gewechselt — Vokabular wird neu geholt")
+        vokabular_vergessen()
+    _vokabular_quelle = jetzt
+    return not faehigkeiten.bekannt() or faehigkeiten.kennt_werkzeug(_VOKABULAR_WERKZEUG)
+
+
+def _quelle_gilt_noch(quelle: tuple[str, str] | None) -> bool:
+    """Gilt der Hauptserver, bei dem eine Abfrage begann, nach ihrem ``await`` noch? Sonst gehört
+    ihre Antwort dem alten Server und wird nicht abgelegt (Review 10.12., Befund 5)."""
+    from boerdi.services.mcp import faehigkeiten
+
+    if quelle is None or quelle == faehigkeiten.hauptserver_jetzt():
+        return True  # None: der Speicher ist noch keinem Server zugeordnet
+    logger.info("Hauptserver während der Vokabular-Abfrage gewechselt — Antwort verworfen")
+    return False
+
+
+async def vokabular_einbinden() -> None:
+    """Beim Einbinden des Hauptservers (Start, Wechsel im Studio) einmal prüfen, ob er ein
+    Vokabular führt, und es dann vorladen. Erst die Linie klären: vorher hieße das Werkzeug
+    womöglich anders als beim Server."""
+    from boerdi.services.mcp import faehigkeiten
+
+    await faehigkeiten.linie_bestimmt()
+    if not _vokabular_des_servers():
+        logger.info("Hauptserver führt kein Vokabular — Begriffe gehen unverändert an den MCP")
+        return
+    await prewarm_vocabularies()
+
+
 def _norm_label(s: str) -> str:
     """Lowercase and strip for case-insensitive lookup."""
     return (s or "").strip().lower()
@@ -376,10 +437,13 @@ def _norm_label(s: str) -> str:
 
 async def _ensure_label_cache(vocab: str) -> None:
     """Lazily populate the label→URI cache for a vocabulary."""
+    if not _vokabular_des_servers():
+        return
     if _label_cache_loaded.get(vocab):
         return
     if vocab not in _label_to_uri_cache:
         return  # unknown vocab, do nothing
+    quelle = _vokabular_quelle
     try:
         raw = await call_mcp_tool("lookup_wlo_vocabulary", {"vocabulary": vocab})
     except Exception as e:  # unerwartet — Netzfehler kommen als Text, s. u.
@@ -398,6 +462,8 @@ async def _ensure_label_cache(vocab: str) -> None:
     if is_mcp_error(raw):
         logger.warning("%s vocabulary preload failed (retry on next use): %s",
                        vocab, raw[:200])  # log-ok: Servertext, Eingabe nur Konfiguration
+        return
+    if not _quelle_gilt_noch(quelle):
         return
 
     # Output format (from real MCP response):
@@ -449,7 +515,8 @@ def bezeichnung_im_geladenen_vokabular(vocab: str, wert: str) -> str | None:
     (ohne bekannte Schreibweise der getroffene Schlüssel). Lädt nie selbst — für Prüfungen, die
     in jedem Zug laufen (Audit 2026-11-25, ``services/medientyp_pruefung``). Nicht geladen oder
     kein Treffer: ``None``."""
-    if not _label_cache_loaded.get(vocab):
+    # Zweites Review 10.12.: nach einem Wechsel gehören die Speicher dem alten Server
+    if not _vokabular_des_servers() or not _label_cache_loaded.get(vocab):
         return None
     treffer = _fuzzy_lookup(_label_to_uri_cache.get(vocab, {}), wert or "")
     if not treffer:
@@ -618,6 +685,7 @@ async def _llm_vocab_match(vocab: str, value: str) -> str | None:
         "Pick the URI of the best matching entry, or reply 'NONE'."
     )
 
+    quelle = _vokabular_quelle
     try:
         # Transport über die NEU-LLM-Fassade (Routing/Semaphore/Usage) statt
         # ALTs get_client()/get_chat_model() — LiteLLM hat kein persistentes
@@ -643,6 +711,8 @@ async def _llm_vocab_match(vocab: str, value: str) -> str | None:
         # Wert sonst für die ganze Prozesslaufzeit als „kein Treffer“.
         logger.warning("LLM vocab-match for %s=%r failed: %s", vocab, value, e)
         return None
+    if not _quelle_gilt_noch(quelle):
+        return None  # die Liste gehörte dem alten Server
 
     if not content or content.upper() == "NONE":
         _cache_vocab(cache_key, None)

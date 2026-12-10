@@ -27,18 +27,26 @@ from boerdi.api.config_guards import (
 )
 from boerdi.api.deps import Lang, require_studio_key
 from boerdi.api.schemas import ConfigFile
+from boerdi.domain import mcp_vertrag
 from boerdi.domain.anmelde_herkunft import anmeldung_erlaubt
 from boerdi.domain.config_models.schema import area_schema
 from boerdi.domain.fremdwerkzeug import NAME_UNGUELTIG, flach, verwerfgruende
 from boerdi.domain.mcp_herkunft import mcp_herkunft
 from boerdi.i18n import msg
 from boerdi.obs.log_format import ausnahme_text
+from boerdi.obs.tasks import _spawn_background
 from boerdi.obs.trace_id import fehlernummer
 from boerdi.services import config_loader as cl
 from boerdi.services import seed_io
 from boerdi.services.ablauf import ausloeser
 from boerdi.services.config_conflict import ConfigConflict
-from boerdi.services.mcp import tool_descriptions, transport
+from boerdi.services.config_loader.mcp import (
+    _PRIMARY_ID,
+    hauptserver_adresse,
+    hauptserver_vertrag,
+    hauptserver_vorgabe,
+)
+from boerdi.services.mcp import arg_resolvers, faehigkeiten, tool_descriptions, transport
 from boerdi.services.url_safety import UnsafeUrlError, assert_public_url
 from boerdi.settings import get_settings
 
@@ -155,17 +163,71 @@ async def update_mcp_servers(data: McpServerUpdate, lang: Lang) -> dict:
     T8, stored SSRF): the backend POSTs to each enabled server on every chat turn,
     so an internal URL accepted here would fire once per conversation.
 
-    The primary (``wlo-mcp``) is exempt: its URL comes from ``MCP_SERVER_URL`` and
-    may deliberately point inside the network, and ``save_mcp_servers`` strips it
-    before writing regardless.
+    The primary (``wlo-mcp``): a URL entered in the studio is checked the same way (S10); only
+    the env default may point inside the network, and ``save_mcp_servers`` drops it. A changed
+    primary is fetched again right after the response (S11).
     """
     await asyncio.to_thread(_assert_servers_public, data.servers, lang)
+    vorher = (hauptserver_adresse(), hauptserver_vertrag())
+    await _pruefe_neuen_hauptserver(_hauptserver_nachher(data.servers, vorher)[0], vorher[0], lang)
     try:
         version = await cl.save_mcp_servers(data.servers, expected_version=data.expected_version,
                                             create_only=data.create)
     except ConfigConflict as e:
         raise konflikt_antwort(e, lang, anlegen=data.create) from e
+    if _hauptserver_nachher(data.servers, vorher) != vorher:
+        # Plan 2026-12-09, S11: dieser Prozess holt die Liste des neuen Servers sofort; die übrigen
+        # verwerfen ihren Stand beim nächsten Zugriff und holen im Takt. Review 10.12. (3): vor
+        # der Antwort (höchstens kurz), damit das Studio gleich den neuen Stand zeigt
+        faehigkeiten.vergessen()
+        tool_descriptions.cache_leeren()
+        try:
+            await asyncio.wait_for(faehigkeiten.nachfragen(), _NEUABRUF_FRIST_S)
+        except TimeoutError:
+            logger.info("MCP-Hauptserver gewechselt: Werkzeugliste kommt mit dem nächsten Takt")
+        # Nutzer 10.12.: beim Einbinden einmal prüfen, ob der Server ein Vokabular führt, und es
+        # dann vorladen — im Hintergrund, das Speichern wartet nicht darauf.
+        _spawn_background(arg_resolvers.vokabular_einbinden())
     return {"status": "saved", "count": len(data.servers), "version": version}
+
+
+#: Review 10.12. (3): so lange wartet das Speichern höchstens auf die neue Werkzeugliste.
+_NEUABRUF_FRIST_S = 8.0
+#: Review 10.12. (Befund 3): so lange darf der Handschlag am neuen Hauptserver dauern.
+_HANDSCHLAG_FRIST_S = 10.0
+
+
+async def _pruefe_neuen_hauptserver(neu: str, bisher: str, lang: str) -> None:
+    """Vor dem Speichern: antwortet unter der neuen Adresse ein Server der edu-sharing-Familie?
+
+    Bis hier wurde jede https-Adresse gespeichert — auch eine ohne MCP-Server, und der Chat sagte
+    danach für alle „nicht erreichbar“. Die Vorgabe aus der Umgebung und eine unveränderte Adresse
+    brauchen keinen Handschlag. Der Zugangsblock der Anlage geht dabei nicht mit: die Adresse
+    ist noch nicht der Hauptserver (``transport.resolve_mcp_url``).
+    """
+    if neu in (bisher, hauptserver_vorgabe()):
+        return
+    try:
+        async with asyncio.timeout(_HANDSCHLAG_FRIST_S):
+            gefunden = await transport.discover_server(neu)
+    except Exception as err:  # noqa: BLE001 — jeder Transportfehler heißt: so nicht speichern
+        logger.info("Neuer MCP-Hauptserver antwortet nicht (%s)", type(err).__name__)
+        raise HTTPException(400, msg(lang, "mcp.hauptserverAntwortetNicht")) from err
+    namen = [str(t.get("name") or "") for t in gefunden.get("tools") or []]
+    if not mcp_vertrag.zur_familie((gefunden.get("server") or {}).get("software"), namen):
+        raise HTTPException(400, msg(lang, "mcp.hauptserverFremd"))
+
+
+def _hauptserver_nachher(servers: list[dict], vorher: tuple[str, str]) -> tuple[str, str]:
+    """Adresse und Linie des Hauptservers, wie der gespeicherte Stand sie ergibt. Fehlt er in
+    der Liste, behält ``save_mcp_servers`` den bisherigen Eintrag — dann bleibt alles wie vorher."""
+    eintrag = next((s for s in servers if isinstance(s, dict) and s.get("id") == _PRIMARY_ID),
+                   None)
+    if eintrag is None:
+        return vorher
+    url = str(eintrag.get("url") or "").strip().rstrip("/") or hauptserver_vorgabe()
+    vertrag = str(eintrag.get("vertrag") or "").strip() or get_settings().mcp_contract
+    return url, vertrag
 
 
 @router.post("/mcp-servers/discover")
@@ -301,7 +363,7 @@ def _mcp_auth_base() -> str:
     „diese Anlage bietet keine Anmeldung an" und bietet den Chip nicht an.
     Dieselbe Herkunft erlaubt die CSP der Studio-Seite (``domain/mcp_herkunft``).
     """
-    return mcp_herkunft(get_settings().mcp_server_url)
+    return mcp_herkunft(hauptserver_adresse())
 
 
 # ── public: widget boot bundle (trusted_domains + header_nav + welcome) ────

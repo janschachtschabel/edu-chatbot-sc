@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from boerdi.main import create_app
+from boerdi.settings import get_settings
 from tests import pg_utils
 
 pytestmark = [
@@ -70,10 +71,8 @@ def test_nur_die_herkunft_kein_pfad(monkeypatch) -> None:
     liegen an der Wurzel, und was nicht gebraucht wird, wird nicht veröffentlicht."""
     from boerdi.api import config as api_config
 
-    monkeypatch.setattr(
-        api_config, "get_settings",
-        lambda: type("S", (), {"mcp_server_url": "https://mcp.example.org:8443/mcp?x=1"})(),
-    )
+    monkeypatch.setenv("MCP_SERVER_URL", "https://mcp.example.org:8443/mcp?x=1")
+    get_settings.cache_clear()
     assert api_config._mcp_auth_base() == "https://mcp.example.org:8443"
 
 
@@ -83,10 +82,8 @@ def test_unbrauchbare_angaben_ergeben_leer(monkeypatch, kaputt) -> None:
     halbes Ziel, auf das der Browser dann ein Fenster schickt."""
     from boerdi.api import config as api_config
 
-    monkeypatch.setattr(
-        api_config, "get_settings",
-        lambda: type("S", (), {"mcp_server_url": kaputt})(),
-    )
+    # leer setzt die Umgebung nicht (dann gälte die Vorgabe) — die Lesestelle direkt
+    monkeypatch.setattr(api_config, "hauptserver_adresse", lambda: kaputt)
     assert api_config._mcp_auth_base() == ""
 
 

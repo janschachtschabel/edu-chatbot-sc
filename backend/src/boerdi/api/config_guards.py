@@ -9,6 +9,7 @@ The answers to a write that failed (400 not storable, 409 conflict) moved to
 
 import logging
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ValidationError
@@ -18,7 +19,7 @@ from boerdi.domain.config_models.patterns import ist_reservierte_kennung
 from boerdi.domain.fremdwerkzeug import modellpraefix
 from boerdi.i18n import Locale, msg
 from boerdi.services import config_loader as cl
-from boerdi.services.config_loader.mcp import _PRIMARY_ID
+from boerdi.services.config_loader.mcp import _PRIMARY_ID, _VERTRAEGE, hauptserver_vorgabe
 from boerdi.services.url_safety import UnsafeUrlError, assert_public_url
 
 logger = logging.getLogger(__name__)
@@ -35,16 +36,17 @@ _POLICY_AREA = "01-base/policy"
 _ABLAEUFE_ORDNER = "06-ablaeufe/"
 
 
-def _assert_servers_public(servers: object, lang: Locale) -> None:
+def _assert_servers_public(servers: object, lang: Locale, *, vorgabe_erlaubt: bool = True) -> None:
     """Reject a registry that would point the backend at an internal address.
 
     Stored SSRF (ALT audit T8): the backend POSTs to every enabled server on
     each chat turn, so one accepted ``http://169.254.169.254`` fires once per
     conversation.
 
-    The primary (``wlo-mcp``) is exempt: its URL comes from ``MCP_SERVER_URL``
-    and may deliberately point inside the network — ``save_mcp_servers`` strips
-    it before writing regardless.
+    The primary (``wlo-mcp``): a URL set in the studio meets the same check (S10); only the env
+    default (``MCP_SERVER_URL``) may point inside the network. The registry PUT echoes that
+    default back and ``save_mcp_servers`` drops it; the raw area paths store the document as is,
+    so there (``vorgabe_erlaubt=False``) the default must be left out (Review 10.12. (2)).
 
     Löst Namen auf (``getaddrinfo``, blockierend): async Aufrufer rufen diese Prüfung und
     alles, was sie enthält (``_assert_area_document_safe``, ``pruefe_bereiche``), per
@@ -52,7 +54,10 @@ def _assert_servers_public(servers: object, lang: Locale) -> None:
     """
     _assert_kennungen_getrennt(servers, lang)
     for srv in servers if isinstance(servers, list) else []:
-        if not isinstance(srv, dict) or srv.get("id") == _PRIMARY_ID:
+        if not isinstance(srv, dict):
+            continue
+        if srv.get("id") == _PRIMARY_ID:
+            _assert_hauptserver(srv, lang, vorgabe_erlaubt=vorgabe_erlaubt)
             continue
         srv_url = (srv.get("url") or "").strip()
         if not srv_url:
@@ -62,6 +67,39 @@ def _assert_servers_public(servers: object, lang: Locale) -> None:
         except UnsafeUrlError as e:
             raise HTTPException(400, msg(lang, "mcp.serverRejected", id=srv.get("id") or "?",
                                          error=url_einwand(e, lang))) from e
+
+
+def _assert_hauptserver(srv: dict, lang: Locale, *, vorgabe_erlaubt: bool = True) -> None:
+    """Plan 2026-12-09, S10: eine im Studio eingetragene Adresse des Hauptservers bekommt die
+    Anmeldung jeder Person und das Dienst-Token — sie muss öffentlich sein wie jeder weitere
+    Server. Nur die Vorgabe aus der Umgebung (``MCP_SERVER_URL``) darf intern zeigen; das
+    Studio schickt sie unverändert zurück. Eine unbekannte Server-Linie: 422.
+    TODO (S13): Freigabeliste erlaubter Adressen in der Umgebung."""
+    vertrag = str(srv.get("vertrag") or "").strip()
+    if vertrag and vertrag not in _VERTRAEGE:
+        raise HTTPException(422, msg(lang, "mcp.vertragUnbekannt", value=vertrag[:40]))
+    srv_url = str(srv.get("url") or "").strip().rstrip("/")
+    if not srv_url:
+        return
+    if srv_url == hauptserver_vorgabe():
+        if vorgabe_erlaubt:
+            return
+        # roh gespeichert gewänne die Vorgabe still, wenn MCP_SERVER_URL später wechselt
+        raise HTTPException(400, msg(lang, "mcp.vorgabeNichtEintragen"))
+    teile = urlsplit(srv_url)
+    if teile.scheme.lower() != "https":
+        # Review 10.12. (3): Zugangsblöcke, Sitzungen und Dienst-Token gingen im Klartext
+        raise HTTPException(400, msg(lang, "mcp.serverRejected", id=_PRIMARY_ID,
+                                     error=msg(lang, "mcp.nurHttps")))
+    if teile.username is not None or teile.password is not None:
+        # Review 10.12. (2): die Liste zeigt die Adresse im Klartext
+        raise HTTPException(400, msg(lang, "mcp.serverRejected", id=_PRIMARY_ID,
+                                     error=msg(lang, "mcp.ohneZugangsdaten")))
+    try:
+        assert_public_url(srv_url)
+    except UnsafeUrlError as e:
+        raise HTTPException(400, msg(lang, "mcp.serverRejected", id=_PRIMARY_ID,
+                                     error=url_einwand(e, lang))) from e
 
 
 def _assert_kennungen_getrennt(servers: object, lang: Locale) -> None:
@@ -111,7 +149,7 @@ def _assert_area_document_safe(key: str, data: object, lang: Locale, *,
     runtime uses (``domain/regel_regex``).
     """
     if key == _MCP_AREA and isinstance(data, dict):
-        _assert_servers_public(data.get("servers"), lang)
+        _assert_servers_public(data.get("servers"), lang, vorgabe_erlaubt=False)
     if key.startswith(_PATTERN_PREFIX) and isinstance(data, dict):
         frontmatter = data.get("frontmatter")
         kennung = frontmatter.get("id") if isinstance(frontmatter, dict) else None

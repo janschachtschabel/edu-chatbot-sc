@@ -22,6 +22,7 @@ import time
 
 from boerdi.domain import mcp_vertrag
 from boerdi.domain.fremdwerkzeug import angebotsfaehig, name_gueltig, verworfene
+from boerdi.domain.mcp_herkunft import anzeige_adresse
 from boerdi.domain.werkzeug_freigabe import wirksam_aus
 from boerdi.obs.drossel import gedrosselt
 from boerdi.services import config_loader
@@ -111,7 +112,8 @@ async def _live_beschreibungen(srv: dict) -> dict[str, str]:
     if srv.get("id") == _PRIMARY_ID:
         # Plan 2026-12-09 (Review MAJOR): der Hauptserver nennt Werkzeuge in seiner Linie — das
         # Studio vergleicht mit dem Katalog, also mit den internen Namen.
-        linie = faehigkeiten.linie()
+        # Review 10.12. (6): vor dem ersten Handschlag erst die Linie klären
+        linie = await faehigkeiten.linie_bestimmt()
         return {mcp_vertrag.intern(name, linie): text
                 for name, text in (await _fetch_tool_descriptions(srv["url"])).items()}
     try:
@@ -121,6 +123,15 @@ async def _live_beschreibungen(srv: dict) -> dict[str, str]:
     # Fremdtext — bereinigt (Review 3, NIT-4: nur hier; die WLO-Tooltips bleiben roh).
     return {name: transport.fremde_beschreibung(text)
             for name, text in (await _fetch_tool_descriptions(srv["url"])).items()}
+
+
+def _fuers_studio_bereinigen(srv: dict) -> None:
+    """Review 10.12. (Befund 7): die Betriebsadresse geht nur bereinigt ins Studio. Gilt sie
+    (keine Studio-Adresse), bleibt das Feld leer — „leer = Vorgabe“ (S12) —, so speichert das
+    Studio sie auch nicht als eigene Adresse zurück."""
+    if srv.get("url_source") == "env":
+        srv["url"] = ""
+    srv["url_vorgabe"] = anzeige_adresse(srv.get("url_vorgabe"))
 
 
 async def load_mcp_servers_with_descriptions() -> list[dict]:
@@ -142,6 +153,8 @@ async def load_mcp_servers_with_descriptions() -> list[dict]:
         if srv.get("enabled") and srv.get("url") and srv.get("tools"):
             live = await _live_beschreibungen(srv)
             srv["tool_descriptions"] = live
+        if srv.get("id") == _PRIMARY_ID:
+            _fuers_studio_bereinigen(srv)
         # Paket 11 (gemessen 2026-10-15: ``search_skill`` fehlt am Server): Katalog-Werkzeuge,
         # die der Server laut Live-Abfrage nicht führt — eingeschaltet scheiterte jeder Aufruf.
         # Ohne Live-Antwort weiß das niemand, dann keine Warnung.

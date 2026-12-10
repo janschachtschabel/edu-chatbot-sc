@@ -158,6 +158,7 @@ POST   /api/agent/stream
 GET    /api/agent-center/prompt
 GET    /api/agent-center/skills
 GET    /api/agent-center/skills/search
+GET    /api/agent-center/mcp-status
 GET    /api/agent-center/tools
 POST   /api/agent-center/tools/refresh
 POST   /api/config/documents

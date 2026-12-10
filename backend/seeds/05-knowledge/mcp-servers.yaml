@@ -1,10 +1,11 @@
 # MCP-Server-Registry
 # Registrierte MCP-Server fuer den Chatbot.
 #
-# Primary-Server (id=wlo-mcp): URL kommt aus der
-# Env-Variable ``MCP_SERVER_URL`` (Default:
-# https://wlo-mcp.87.106.195.152.nip.io/mcp). Nicht in dieser YAML eintragen —
-# sie wird vom Backend automatisch gefiltert.
+# Primary-Server (id=wlo-mcp): ohne ``url`` gilt die Env-Variable
+# ``MCP_SERVER_URL`` (Default: https://wlo-mcp.87.106.195.152.nip.io/mcp).
+# Eine abweichende, öffentliche Adresse und die Server-Linie (``vertrag``:
+# auto, wlo-1.8, core) pflegt das Studio unter „Wissen → MCP-Server“
+# (Plan 2026-12-09, S10). Hier nicht eintragen.
 #
 # Weitere Server können über das Studio (System → MCP-Server →
 # Hinzufuegen) frei verwaltet werden — sie bekommen ihre url

@@ -21,7 +21,7 @@ from boerdi.services.agent_skill_directory import (
     skill_suche,
     skill_verzeichnis,
 )
-from boerdi.services.agent_tool_overview import werkzeugliste
+from boerdi.services.agent_tool_overview import server_angaben, werkzeugliste
 from boerdi.services.mcp.werkzeug_abgleich import neu_abrufen
 
 router = APIRouter(
@@ -55,6 +55,13 @@ async def agent_werkzeuge(lang: Lang) -> dict:
     ob ein gewöhnlicher Zug es bekommt, und den Sperren, die es nehmen können
     (ST-8b). ``lang``: Sprache der Ablauftitel (Review 10.12.)."""
     return werkzeugliste(lang)
+
+
+@router.get("/mcp-status")
+async def agent_mcp_status() -> dict:
+    """Plan 2026-12-09, S12: Adresse, Linie und Stand der Werkzeugliste des Hauptservers — für
+    seinen Eintrag unter „Wissen → MCP-Server“."""
+    return server_angaben()
 
 
 @router.post("/tools/refresh")

@@ -36,11 +36,10 @@ auf der Studio-Seite „UI-Module“ abgeschaltet (U1-f) — ganz oder nur für 
 from __future__ import annotations
 
 from typing import Any
-from urllib.parse import urlparse
 
 from boerdi.domain.host_capabilities import KURATIEREND, LESEND, erlaubt
 from boerdi.domain.inline_documents import dokument_werkzeug
-from boerdi.domain.mcp_herkunft import mcp_herkunft
+from boerdi.domain.mcp_herkunft import anzeige_adresse
 from boerdi.domain.result_delivery import ergebnis_werkzeug
 from boerdi.domain.write_confirm import NUR_IM_ABLAUF
 from boerdi.services import dokument_lesen, material_vorlage
@@ -49,12 +48,12 @@ from boerdi.services.ablauf.vorschlag import PRAEFIX as ABLAUF_PRAEFIX
 from boerdi.services.agent_knowledge import WISSEN_SUCHEN, wissen_werkzeug
 from boerdi.services.agent_tools import build_agent_tools, verborgene_werkzeuge
 from boerdi.services.config_loader import load_policy_config, load_rag_config
+from boerdi.services.config_loader.mcp import hauptserver_vertrag
 from boerdi.services.mcp import angebot, faehigkeiten, fremdwerkzeuge, transport
 from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
 from boerdi.services.mcp.tool_defs_curation import CURATION_TOOL_DEFINITIONS
 from boerdi.services.safety.regex_gate import SPERRE_PERSOENLICH
 from boerdi.services.schreibrecht import schreiben_erlaubt
-from boerdi.settings import get_settings
 from boerdi.ui_module import datenquelle, schalter
 from boerdi.ui_module import katalog as modul_katalog
 from boerdi.ui_module.werkzeuge import modul_werkzeug_titel, werkzeug_aus_manifest
@@ -130,21 +129,21 @@ def _parameter_luecke(definition: dict[str, Any]) -> list[dict[str, Any]]:
     return [{"code": "server_params", "params": fehlt}] if fehlt else []
 
 
-def _anzeige_adresse(url: str | None) -> str:
-    """Herkunft und Pfad — ohne Zugangsdaten, Abfrage und Anker: ``MCP_SERVER_URL`` kann
-    ``nutzer:geheim@`` oder einen Token tragen (Review 10.12., MAJOR)."""
-    herkunft = mcp_herkunft(url)
-    return herkunft + urlparse(url or "").path if herkunft else ""
+def server_angaben() -> dict[str, Any]:
+    """Der angebundene Hauptserver mit den Katalog-Werkzeugen, die er nicht führt (S12)."""
+    return _server([d["function"]["name"]
+                    for d in (*TOOL_DEFINITIONS, *CURATION_TOOL_DEFINITIONS)])
 
 
 def _server(katalog: list[str]) -> dict[str, Any]:
     """Der angebundene Hauptserver, wie der Chatbot ihn sieht (Werkzeugverwaltung)."""
     bekannt = faehigkeiten.bekannt()
     return {
-        "url": _anzeige_adresse(transport.resolve_mcp_url(None)),
+        "url": anzeige_adresse(transport.resolve_mcp_url(None)),
         "software": faehigkeiten.software(),
         "line": faehigkeiten.linie(),
-        "contract": get_settings().mcp_contract,
+        "contract": hauptserver_vertrag(),
+        "detected_line": faehigkeiten.erkannte_linie() if bekannt else None,
         "known": bekannt,
         "tool_count": len(faehigkeiten.stand()),
         "fetched_at": faehigkeiten.abgerufen_um(),
@@ -264,5 +263,4 @@ def werkzeugliste(lang: str = "de") -> dict[str, Any]:
         *(_modul_zeile(manifeste[name], angeboten) for name in module),
         *_ablauf_zeilen(lang),
     ]
-    katalog = [d["function"]["name"] for d in (*TOOL_DEFINITIONS, *CURATION_TOOL_DEFINITIONS)]
-    return {"tools": zeilen, "server": _server(katalog)}
+    return {"tools": zeilen, "server": server_angaben()}

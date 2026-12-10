@@ -27,6 +27,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +38,7 @@ from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
 from boerdi.domain.mcp_herkunft import mcp_herkunft
+from boerdi.services.config_loader.mcp import hauptserver_adresse
 from boerdi.settings import get_settings
 
 log = logging.getLogger("startup")
@@ -65,6 +67,11 @@ _CSP_KOPF = {
 #: An origin as it may stand in a directive — a typo in ``MCP_SERVER_URL`` (a space,
 #: a semicolon) would otherwise start a directive of its own.
 _QUELLE = re.compile(r"https?://[A-Za-z0-9.-]+(?::\d{1,5})?")
+
+
+def studio_csp_jetzt() -> str:
+    """Die Regel für den gerade eingetragenen Hauptserver (Studio, sonst ``MCP_SERVER_URL``)."""
+    return studio_csp(mcp_herkunft(hauptserver_adresse()))
 
 
 def studio_csp(mcp: str) -> str:
@@ -101,7 +108,8 @@ def studio_csp(mcp: str) -> str:
 class SpaFiles(StaticFiles):
     """StaticFiles that serves ``index.html`` for unknown paths (SPA routing)."""
 
-    def __init__(self, *, csp_kopf: str = "", csp_regel: str = "", **kwargs: Any) -> None:
+    def __init__(self, *, csp_kopf: str = "",
+                 csp_regel: str | Callable[[], str] = "", **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self._csp_kopf = csp_kopf
         self._csp_regel = csp_regel
@@ -116,7 +124,10 @@ class SpaFiles(StaticFiles):
         if name == _INDEX:
             response.headers["Cache-Control"] = _NO_CACHE
             if self._csp_kopf:
-                response.headers[self._csp_kopf] = self._csp_regel
+                # Plan 2026-12-09, S10: die Herkunft des Hauptservers ist im Studio änderbar —
+                # die Regel je Antwort bilden
+                regel = self._csp_regel
+                response.headers[self._csp_kopf] = regel() if callable(regel) else regel
         elif _GEHASHT.match(name):
             response.headers["Cache-Control"] = _IMMUTABLE
         return response
@@ -160,6 +171,6 @@ def mount_studio_spa(app: FastAPI) -> None:
     spa = SpaFiles(
         directory=str(directory), html=True,
         csp_kopf=_CSP_KOPF.get(settings.studio_csp, ""),
-        csp_regel=studio_csp(mcp_herkunft(settings.mcp_server_url)),
+        csp_regel=studio_csp_jetzt,
     )
     app.mount("/studio", spa, name="studio")

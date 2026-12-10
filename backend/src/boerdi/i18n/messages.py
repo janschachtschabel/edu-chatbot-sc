@@ -78,6 +78,16 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
             "Vorgang wurde verworfen, geschrieben wurde nichts."
         ),
         "mcp.serverRejected": "MCP-Server '{id}': {error}",
+        "mcp.vertragUnbekannt": "Unbekannte Server-Linie „{value}“ — erlaubt: auto, wlo-1.8, core.",
+        "mcp.vorgabeNichtEintragen": "Die Adresse des Hauptservers gleicht der Vorgabe aus "
+                                     "MCP_SERVER_URL — bitte weglassen, dann gilt die Vorgabe.",
+        "mcp.ohneZugangsdaten": "Die Adresse darf keine Zugangsdaten enthalten.",
+        "mcp.nurHttps": "Der Hauptserver braucht eine https-Adresse.",
+        "mcp.hauptserverAntwortetNicht": "Unter dieser Adresse antwortet kein MCP-Server — "
+                                         "gespeichert wurde nichts. Adresse prüfen.",
+        "mcp.hauptserverFremd": "Dieser Server gehört nicht zur edu-sharing-Familie (WLO-MCP oder "
+                                "edu-sharing-mcp) und kann nicht Hauptserver sein. Als weiteren "
+                                "Server hinzufügen.",
         "mcp.connectFailed": "Verbindung fehlgeschlagen: {error} (Fehlernummer: {nummer})",
         "mcp.urlRequired": "Bitte eine Server-URL angeben.",
         "mcp.kennungKollision": "Die Kennungen „{a}“ und „{b}“ ergeben denselben "
@@ -254,6 +264,16 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
             "nothing was written."
         ),
         "mcp.serverRejected": "MCP server '{id}': {error}",
+        "mcp.vertragUnbekannt": "Unknown server line “{value}” — allowed: auto, wlo-1.8, core.",
+        "mcp.vorgabeNichtEintragen": "The primary server's address equals the MCP_SERVER_URL "
+                                     "default — leave it out and the default applies.",
+        "mcp.ohneZugangsdaten": "The address must not contain credentials.",
+        "mcp.nurHttps": "The primary server needs an https address.",
+        "mcp.hauptserverAntwortetNicht": "No MCP server answers at this address — nothing was "
+                                         "saved. Please check the address.",
+        "mcp.hauptserverFremd": "This server is not part of the edu-sharing family (WLO-MCP or "
+                                "edu-sharing-mcp) and cannot be the primary server. Add it as a "
+                                "further server.",
         "mcp.connectFailed": "Connection failed: {error} (error number: {nummer})",
         "mcp.urlRequired": "Please provide a server URL.",
         "mcp.kennungKollision": "The identifiers “{a}” and “{b}” result in the same tool "

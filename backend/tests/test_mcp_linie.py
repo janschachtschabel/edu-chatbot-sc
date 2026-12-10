@@ -259,3 +259,23 @@ def test_argumente_fuer_server_nimmt_auch_keine_argumente():
     """Review 10.12., Befund 5: ``call_tool`` erlaubt ``arguments=None``."""
     from boerdi.domain import mcp_vertrag
     assert mcp_vertrag.argumente_fuer_server("search_wlo_all", None, mcp_vertrag.CORE) == {}
+
+
+def test_das_studio_wartet_vor_dem_ersten_handschlag_auf_die_linie(monkeypatch):
+    """Review 10.12. (Befund 6): vor dem ersten Handschlag wurde mit „wlo-1.8“ übersetzt, und
+    jedes umbenannte Werkzeug des edu-sharing-mcp galt im Studio als „fehlt am Server“."""
+    from boerdi.services.mcp import tool_descriptions
+
+    async def _liste(url):
+        return [{"name": "search_all", "description": "Suche"}]
+
+    async def _abfragen() -> bool:
+        return faehigkeiten.uebernehmen(_liste_von("search_all"), software="edu-sharing-mcp")
+
+    tool_descriptions._TOOL_DESC_CACHE.clear()
+    monkeypatch.setattr(transport, "discover_server_tools", _liste)
+    monkeypatch.setattr(faehigkeiten, "_abfragen", _abfragen)
+    live = asyncio.run(tool_descriptions._live_beschreibungen(
+        {"id": "wlo-mcp", "url": "https://haupt.example/mcp"}))
+    assert live == {"search_wlo_all": "Suche"}
+    tool_descriptions._TOOL_DESC_CACHE.clear()

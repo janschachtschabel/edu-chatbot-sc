@@ -99,3 +99,17 @@ def test_die_linie_wird_auch_an_der_werkzeugliste_erkannt():
     core = [t["name"] for t in _CORE["tools"]]
     assert v.erkennen("vorschaltrechner", core) == v.CORE
     assert v.erkennen("vorschaltrechner", [t["name"] for t in _WLO18["tools"]]) == v.WLO_18
+
+
+def test_text_intern_laesst_adressen_stehen():
+    """Review 10.12. (NIT 7): ein Name als Teil einer Adresse ist kein Werkzeugname — in Prosa
+    wird er dagegen übersetzt, auch neben ``/``, ``=`` und ``-`` (zweites Review)."""
+    text = ("Nutze search_all. Mehr: https://x.example/api/search_all?werkzeug=search_all&x=1 "
+            "und <https://y.example/search_all>; sonst search_all/search_content, "
+            "der search_all-Weg, tool=search_all.")
+    aus = v.text_intern(text, v.CORE)
+    assert "https://x.example/api/search_all?werkzeug=search_all&x=1" in aus
+    assert "https://y.example/search_all>" in aus
+    assert aus.startswith("Nutze search_wlo_all.")
+    assert "search_wlo_all/search_wlo_content" in aus
+    assert "der search_wlo_all-Weg" in aus and "tool=search_wlo_all." in aus

@@ -62,6 +62,8 @@ def _endpunkt(monkeypatch, *, origin, offen, liste="https://wirlernenonline.de")
         mcp_server_url="https://mcp.example.org/mcp", mcp_session_url="", cors_allow_all=offen,
         cors_origin_list=[t.strip() for t in liste.split(",")], cors_origin_regex=None)
     monkeypatch.setattr(api_config, "get_settings", lambda: einstellungen)
+    # Plan 2026-12-09, S10: die Adresse kommt aus dem Eintrag des Hauptservers (sonst der Umgebung)
+    monkeypatch.setattr(api_config, "hauptserver_adresse", lambda: einstellungen.mcp_server_url)
     monkeypatch.setattr(api_config.cl, "load_guide_mode_config", lambda: {})
     monkeypatch.setattr(api_config.cl, "load_header_nav_config", lambda: {})
     monkeypatch.setattr(api_config.cl, "load_welcome_config", lambda: {})

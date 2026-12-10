@@ -181,3 +181,38 @@ def test_die_simulation_prueft_den_ablauf_auch_wenn_der_server_ein_werkzeug_nich
     ergebnis = asyncio.run(simulation.testen(
         ablauf, AblaufTest.model_validate({"name": "t", "werkzeuge": {"s": {"ok": True}}})))
     assert ergebnis.status != simulation.NICHT_GESTARTET, ergebnis
+
+
+def test_die_server_angaben_gibt_es_einzeln_fuer_die_seite_mcp_server(monkeypatch):
+    """Plan 2026-12-09, S12: der Eintrag des Hauptservers unter „Wissen“ zeigt den Stand, ohne
+    die ganze Werkzeugliste zu laden."""
+    monkeypatch.setenv("STUDIO_API_KEY", "k-studio-testkey")
+    get_settings.cache_clear()
+    _neu(("search_all", ("query",)))
+    from boerdi.main import create_app
+    client = TestClient(create_app())
+    assert client.get("/api/agent-center/mcp-status").status_code == 401
+    antwort = client.get("/api/agent-center/mcp-status",
+                         headers={"X-Studio-Key": "k-studio-testkey"}).json()
+    assert antwort["line"] == "core" and antwort["tool_count"] == 1
+    assert "wlo_create_collection_tree" in antwort["catalog_missing"]
+    get_settings.cache_clear()
+
+
+def test_festgelegte_art_widerspricht_dem_server(monkeypatch):
+    """Auswertung 10.12.: edu-sharing-mcp, aber fest „wlo-1.8“ — das Modell bekam kein Werkzeug und
+    antwortete „Ich suche …“ ohne Suche. Die Seite muss den Widerspruch zeigen können."""
+    from boerdi.services.mcp import faehigkeiten as f
+
+    monkeypatch.setattr(f, "hauptserver_vertrag", lambda: "wlo-1.8")
+    monkeypatch.setattr(ov, "hauptserver_vertrag", lambda: "wlo-1.8")
+    _neu(("search_all", ("query",)))
+    server = ov.server_angaben()
+    assert server["contract"] == "wlo-1.8"
+    assert server["detected_line"] == "core"
+
+
+def test_ohne_widerspruch_steht_die_erkannte_linie_gleich():
+    _neu(("search_all", ("query",)))
+    server = ov.server_angaben()
+    assert server["contract"] == "auto" and server["detected_line"] == "core"

@@ -134,6 +134,19 @@ def erkennen(software: str | None, werkzeuge: Iterable[str]) -> str:
     return WLO_18
 
 
+#: Werkzeugnamen, an denen ein Server der edu-sharing-Familie erkennbar ist — intern wie beim
+#: Server.
+_FAMILIE: Final[frozenset[str]] = frozenset(
+    name for tabelle in UMBENANNT.values() for paar in tabelle.items() for name in paar)
+
+
+def zur_familie(software: str | None, werkzeuge: Iterable[str]) -> bool:
+    """Kann der Server Hauptserver sein (Vorschlag C, Review 10.12.)? Ja, wenn er sich als eine
+    bekannte Linie meldet oder Werkzeuge einer Linie führt (etwa ein Vorschaltrechner mit eigenem
+    Namen). Ein beliebiger anderer MCP-Server gehört unter die weiteren Server."""
+    return (software or "").strip() in _AUS_SERVERINFO or not _FAMILIE.isdisjoint(werkzeuge)
+
+
 def fuer_server(intern: str, linie: str) -> str:
     """Der Name, unter dem der Server der Linie das Werkzeug führt."""
     return UMBENANNT[_pruefe(linie)].get(intern, intern)
@@ -144,10 +157,22 @@ def intern(server_name: str, linie: str) -> str:
     return _ZURUECK[_pruefe(linie)].get(server_name, server_name)
 
 
+#: Eine Adresse im Text (Schema, ``://``, bis Leerraum oder spitze Klammer) — darin bleibt ein
+#: Werkzeugname stehen (Review 10.12.); sonst zeigte ein Link danach auf einen anderen Pfad.
+_ADRESSE: Final = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^\s<>]*")
+
+
 def text_intern(text: str, linie: str) -> str:
-    """Werkzeugnamen des Servers in einem Text durch die internen ersetzen."""
+    """Werkzeugnamen des Servers in einem Text durch die internen ersetzen — außer in Adressen."""
     muster = _WORT[_pruefe(linie)]
     if muster is None or not text:
         return text
     zurueck = _ZURUECK[linie]
-    return muster.sub(lambda m: zurueck[m.group(1)], text)
+    teile: list[str] = []
+    anfang = 0
+    for adresse in _ADRESSE.finditer(text):
+        teile.append(muster.sub(lambda m: zurueck[m.group(1)], text[anfang:adresse.start()]))
+        teile.append(adresse.group(0))
+        anfang = adresse.end()
+    teile.append(muster.sub(lambda m: zurueck[m.group(1)], text[anfang:]))
+    return "".join(teile)

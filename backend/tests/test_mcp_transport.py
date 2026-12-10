@@ -60,8 +60,10 @@ def _patch_session(monkeypatch, fake: _FakeSession) -> None:
 
 
 def _patch_settings(monkeypatch, url: str) -> None:
+    # Plan 2026-12-09, S10: die Vorgabe liest der Registry-Lader (ohne Studio-Eintrag gilt sie)
+    from boerdi.services.config_loader import mcp as registry_mod
     monkeypatch.setattr(
-        transport_mod, "get_settings", lambda: SimpleNamespace(mcp_server_url=url)
+        registry_mod, "get_settings", lambda: SimpleNamespace(mcp_server_url=url)
     )
 
 
