@@ -23,6 +23,7 @@ import asyncio
 import logging
 import time
 from collections.abc import Iterable, Mapping
+from datetime import UTC, datetime
 from typing import Any, Final
 
 from boerdi.domain import mcp_vertrag
@@ -50,6 +51,10 @@ _jetzt = time.monotonic
 
 #: Plan 2026-12-09: die am Handschlag erkannte Server-Linie (``None``: noch keine Auskunft).
 _erkannt: str | None = None
+#: Werkzeugverwaltung (Plan 2026-12-09): ``serverInfo.name`` und Zeitpunkt (UTC, ISO) der
+#: zuletzt übernommenen Liste — nur für die Anzeige im Studio.
+_software: str = ""
+_abgerufen_um: str | None = None
 
 
 def linie() -> str:
@@ -99,7 +104,7 @@ def uebernehmen(werkzeuge: Iterable[Mapping[str, Any]], *, software: str | None 
     ``software`` ist ``serverInfo.name`` aus dem Handschlag (Plan 2026-12-09): daran hängt die
     Server-Linie, und die Namen des Servers werden in die internen übersetzt.
     """
-    global _parameter, _fehlversuche, _erkannt
+    global _parameter, _fehlversuche, _erkannt, _software, _abgerufen_um
     werkzeuge = [w for w in werkzeuge if isinstance(w, Mapping)]
     # Review: die Linie erst mit brauchbarer Liste übernehmen (unten), aber mit ihr übersetzen.
     kandidat = (mcp_vertrag.erkennen(software, (str(w.get("name") or "") for w in werkzeuge))
@@ -124,6 +129,9 @@ def uebernehmen(werkzeuge: Iterable[Mapping[str, Any]], *, software: str | None 
         _erkannt = kandidat
     _parameter = neu
     _fehlversuche = 0
+    if software is not None:
+        _software = software
+    _abgerufen_um = datetime.now(UTC).isoformat(timespec="seconds")
     jetzt = _jetzt()
     _gesehen.update(dict.fromkeys(neu, jetzt))
     return True
@@ -138,22 +146,39 @@ def _aufzaehlung(schema: Any) -> frozenset[str]:
 
 def vergessen() -> None:
     """Den Stand leeren (Tests)."""
-    global _parameter, _fehlversuche, _erkannt
+    global _parameter, _fehlversuche, _erkannt, _software, _abgerufen_um
     _parameter = {}
     _fehlversuche = 0
     _erkannt = None
     _gesehen.clear()
+    _software, _abgerufen_um = "", None
+
+
+def stand() -> dict[str, frozenset[str]]:
+    """Werkzeugverwaltung: je Werkzeug (interner Name) die Parameter, die der Server nennt."""
+    return {name: frozenset(parameter) for name, parameter in _parameter.items()}
+
+
+def software() -> str:
+    """``serverInfo.name`` der zuletzt übernommenen Liste (leer: unbekannt)."""
+    return _software
+
+
+def abgerufen_um() -> str | None:
+    """Wann die gültige Liste übernommen wurde (UTC, ISO) — ``None``: keine."""
+    return _abgerufen_um if _parameter else None
 
 
 def _gescheitert(grund: str) -> None:
     """Eine Abfrage ohne brauchbare Antwort: zählen, gedrosselt warnen, nach der dritten in Folge
     den Stand verwerfen."""
-    global _parameter, _fehlversuche
+    global _parameter, _fehlversuche, _software
     _fehlversuche += 1
     gedrosselt(logger, logging.WARNING, "mcp-faehigkeiten", _WARN_ABSTAND_S,
                "MCP-Fähigkeiten: Abfrage gescheitert (%s)", grund)
     if _fehlversuche >= FEHLVERSUCHE_BIS_UNBEKANNT and _parameter:
         _parameter = {}
+        _software = ""
         logger.warning("MCP-Fähigkeiten: %d Abfragen in Folge gescheitert, Stand verworfen",
                        _fehlversuche)
 

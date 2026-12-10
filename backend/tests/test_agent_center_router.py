@@ -28,7 +28,7 @@ def client(monkeypatch):
 
 
 def test_werkzeuge_nur_mit_studio_schluessel(client, monkeypatch):
-    monkeypatch.setattr(api, "werkzeugliste", lambda: {"tools": []})
+    monkeypatch.setattr(api, "werkzeugliste", lambda _lang="de": {"tools": []})
     assert client.get("/api/agent-center/tools").status_code == 401
     r = client.get("/api/agent-center/tools", headers=_AUTH)
     assert r.status_code == 200

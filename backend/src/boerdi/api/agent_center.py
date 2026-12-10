@@ -22,6 +22,7 @@ from boerdi.services.agent_skill_directory import (
     skill_verzeichnis,
 )
 from boerdi.services.agent_tool_overview import werkzeugliste
+from boerdi.services.mcp.werkzeug_abgleich import neu_abrufen
 
 router = APIRouter(
     prefix="/api/agent-center", tags=["agent"],
@@ -49,11 +50,18 @@ def _grund(detail: str) -> str:
 
 
 @router.get("/tools")
-async def agent_werkzeuge() -> dict:
+async def agent_werkzeuge(lang: Lang) -> dict:
     """Die Werkzeuge eines Chat-Zugs im Agent-Modus, je mit Art, Beschreibung,
     ob ein gewöhnlicher Zug es bekommt, und den Sperren, die es nehmen können
-    (ST-8b)."""
-    return werkzeugliste()
+    (ST-8b). ``lang``: Sprache der Ablauftitel (Review 10.12.)."""
+    return werkzeugliste(lang)
+
+
+@router.post("/tools/refresh")
+async def agent_werkzeuge_neu_abrufen() -> dict:
+    """Werkzeugverwaltung (Plan 2026-12-09): die Werkzeugliste des Hauptservers neu holen und den
+    Unterschied zur vorigen melden (``added``/``removed``/``changed``, interne Namen)."""
+    return await neu_abrufen()
 
 
 @router.get("/skills")

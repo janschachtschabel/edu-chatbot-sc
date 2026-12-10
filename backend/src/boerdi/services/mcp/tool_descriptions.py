@@ -58,6 +58,11 @@ _TOOL_DESC_CACHE: dict[str, tuple[float, dict[str, str]]] = {}
 _TOOL_DESC_TTL_S = 300.0
 
 
+def cache_leeren() -> None:
+    """Nach einem Neuabruf der Werkzeugliste (Werkzeugverwaltung): Beschreibungen frisch holen."""
+    _TOOL_DESC_CACHE.clear()
+
+
 async def _fetch_tool_descriptions(url: str) -> dict[str, str]:
     """Get {tool_name: description} for an MCP server, cached.
 

@@ -36,20 +36,25 @@ auf der Studio-Seite „UI-Module“ abgeschaltet (U1-f) — ganz oder nur für 
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlparse
 
 from boerdi.domain.host_capabilities import KURATIEREND, LESEND, erlaubt
 from boerdi.domain.inline_documents import dokument_werkzeug
+from boerdi.domain.mcp_herkunft import mcp_herkunft
 from boerdi.domain.result_delivery import ergebnis_werkzeug
 from boerdi.domain.write_confirm import NUR_IM_ABLAUF
 from boerdi.services import dokument_lesen, material_vorlage
+from boerdi.services.ablauf import ausloeser, server_luecken
+from boerdi.services.ablauf.vorschlag import PRAEFIX as ABLAUF_PRAEFIX
 from boerdi.services.agent_knowledge import WISSEN_SUCHEN, wissen_werkzeug
 from boerdi.services.agent_tools import build_agent_tools, verborgene_werkzeuge
 from boerdi.services.config_loader import load_policy_config, load_rag_config
-from boerdi.services.mcp import angebot, fremdwerkzeuge
+from boerdi.services.mcp import angebot, faehigkeiten, fremdwerkzeuge, transport
 from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
 from boerdi.services.mcp.tool_defs_curation import CURATION_TOOL_DEFINITIONS
 from boerdi.services.safety.regex_gate import SPERRE_PERSOENLICH
 from boerdi.services.schreibrecht import schreiben_erlaubt
+from boerdi.settings import get_settings
 from boerdi.ui_module import datenquelle, schalter
 from boerdi.ui_module import katalog as modul_katalog
 from boerdi.ui_module.werkzeuge import modul_werkzeug_titel, werkzeug_aus_manifest
@@ -115,8 +120,74 @@ def _modul_zeile(manifest: dict[str, Any], angeboten: set[str]) -> dict[str, Any
     return zeile
 
 
-def werkzeugliste() -> dict[str, Any]:
-    """Alle Werkzeuge eines Chat-Zugs im Agent-Modus, je mit Art und Sperren."""
+def _parameter_luecke(definition: dict[str, Any]) -> list[dict[str, Any]]:
+    """Plan 2026-12-09: Parameter unserer Definition, die der Server an diesem Werkzeug nicht nennt
+    — sie bietet der Chatbot dem Modell nicht an (``angebot.zugeschnitten``)."""
+    def _namen(d: dict[str, Any]) -> set[str]:
+        return set((d["function"].get("parameters") or {}).get("properties") or {})
+
+    fehlt = sorted(_namen(definition) - _namen(angebot.zugeschnitten(definition)))
+    return [{"code": "server_params", "params": fehlt}] if fehlt else []
+
+
+def _anzeige_adresse(url: str | None) -> str:
+    """Herkunft und Pfad — ohne Zugangsdaten, Abfrage und Anker: ``MCP_SERVER_URL`` kann
+    ``nutzer:geheim@`` oder einen Token tragen (Review 10.12., MAJOR)."""
+    herkunft = mcp_herkunft(url)
+    return herkunft + urlparse(url or "").path if herkunft else ""
+
+
+def _server(katalog: list[str]) -> dict[str, Any]:
+    """Der angebundene Hauptserver, wie der Chatbot ihn sieht (Werkzeugverwaltung)."""
+    bekannt = faehigkeiten.bekannt()
+    return {
+        "url": _anzeige_adresse(transport.resolve_mcp_url(None)),
+        "software": faehigkeiten.software(),
+        "line": faehigkeiten.linie(),
+        "contract": get_settings().mcp_contract,
+        "known": bekannt,
+        "tool_count": len(faehigkeiten.stand()),
+        "fetched_at": faehigkeiten.abgerufen_um(),
+        "catalog_missing": sorted(n for n in katalog if not faehigkeiten.kennt_werkzeug(n))
+        if bekannt else [],
+    }
+
+
+#: ``ausloeser.fehlt`` → Sperre der Zeile.
+_VORAUSSETZUNG: dict[str, str] = {
+    "anmeldung": "needs_sign_in",
+    "dokument_lesen": "document_reading_off",
+    "unbekannt": "unknown_precondition",
+}
+
+
+def _ablauf_zeilen(lang: str) -> list[dict[str, Any]]:
+    """Plan 2026-12-09: aktive Abläufe als Werkzeuge (``ablauf-<id>``) — angeboten nur mit Auslöser
+    ``agent`` und erfüllten Voraussetzungen; ``server_lacks`` nennt die fehlenden Werkzeuge."""
+    vorgeschlagen = {a.id for a in ausloeser.vorschlaege()}
+    zeilen = []
+    for ablauf in ausloeser.katalog():
+        if not ablauf.aktiv:
+            continue
+        sperren: list[dict[str, Any]] = []
+        if not any(a.art == "agent" for a in ablauf.ausloeser):
+            sperren.append({"code": "no_agent_trigger"})
+        if fehlt := server_luecken.fehlende_werkzeuge(ablauf):
+            sperren.append({"code": "server_lacks", "tools": fehlt})
+        # Review 10.12., Befund 6: die übrigen Voraussetzungen — so, wie sie für eine Person ohne
+        # Anmeldung stehen (das Studio trägt keine)
+        if code := _VORAUSSETZUNG.get(ausloeser.fehlt(ablauf, person=False, server=False) or ""):
+            sperren.append({"code": code})
+        zeilen.append({
+            "name": ABLAUF_PRAEFIX + ablauf.id, "kind": "workflow",
+            "description": ablauf.titel.get(lang) or next(iter(ablauf.titel.values()), ablauf.id),
+            "offered": ablauf.id in vorgeschlagen, "locks": sperren})
+    return zeilen
+
+
+def werkzeugliste(lang: str = "de") -> dict[str, Any]:
+    """Alle Werkzeuge eines Chat-Zugs im Agent-Modus, je mit Art und Sperren. ``lang``: Sprache
+    der Ablauftitel."""
     wissen = wissen_werkzeug(load_rag_config())
     # Wie im Chat-Zug (Paket 7, S4): schreibend nur mit Schreibrecht. Eine
     # Studio-Anfrage trägt keine persönliche Anmeldung — die Liste zeigt also,
@@ -145,7 +216,8 @@ def werkzeugliste() -> dict[str, Any]:
                 "offered": name in angeboten,
                 # SW-3: ein Katalog-Werkzeug, das der bereitgestellte Server nicht führt.
                 "locks": [*_sperren(name, art, policy, verborgen),
-                          *([] if angebot.gefuehrt(name) else [{"code": "server_lacks"}])],
+                          *([] if angebot.gefuehrt(name) else [{"code": "server_lacks"}]),
+                          *_parameter_luecke(definition)],
             })
     # N4 (Review, m1), SW-1: Lesewerkzeuge, die in keinem der beiden Kataloge stehen — angeboten
     # werden sie nur, wenn der bereitgestellte Server sie führt (``server_lacks``); sonst eine
@@ -190,5 +262,7 @@ def werkzeugliste() -> dict[str, Any]:
         _virtuell(ergebnis, ergebnis["function"]["name"], angeboten, "host_schema"),
         # U1-d2: nur, wenn das Widget das Modul meldet (Modulkopf).
         *(_modul_zeile(manifeste[name], angeboten) for name in module),
+        *_ablauf_zeilen(lang),
     ]
-    return {"tools": zeilen}
+    katalog = [d["function"]["name"] for d in (*TOOL_DEFINITIONS, *CURATION_TOOL_DEFINITIONS)]
+    return {"tools": zeilen, "server": _server(katalog)}

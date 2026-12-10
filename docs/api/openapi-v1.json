@@ -5707,7 +5707,7 @@
     },
     "/api/agent-center/tools": {
       "get": {
-        "description": "Die Werkzeuge eines Chat-Zugs im Agent-Modus, je mit Art, Beschreibung,\nob ein gewöhnlicher Zug es bekommt, und den Sperren, die es nehmen können\n(ST-8b).",
+        "description": "Die Werkzeuge eines Chat-Zugs im Agent-Modus, je mit Art, Beschreibung,\nob ein gewöhnlicher Zug es bekommt, und den Sperren, die es nehmen können\n(ST-8b). ``lang``: Sprache der Ablauftitel (Review 10.12.).",
         "operationId": "agent_werkzeuge_api_agent_center_tools_get",
         "responses": {
           "200": {
@@ -5729,6 +5729,35 @@
           }
         ],
         "summary": "Agent Werkzeuge",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/agent-center/tools/refresh": {
+      "post": {
+        "description": "Werkzeugverwaltung (Plan 2026-12-09): die Werkzeugliste des Hauptservers neu holen und den\nUnterschied zur vorigen melden (``added``/``removed``/``changed``, interne Namen).",
+        "operationId": "agent_werkzeuge_neu_abrufen_api_agent_center_tools_refresh_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Agent Werkzeuge Neu Abrufen Api Agent Center Tools Refresh Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "StudioKey": []
+          }
+        ],
+        "summary": "Agent Werkzeuge Neu Abrufen",
         "tags": [
           "agent"
         ]
