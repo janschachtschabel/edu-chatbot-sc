@@ -411,6 +411,11 @@ Einzelheiten zu Betriebsarten, Rückfall-Regeln, Admin-Liste und Fehlerzuordnung
   - `MCP_CONTRACT` (Vorgabe `auto`): Server-Linie des Hauptservers, erkannt an `serverInfo.name`
     (`wlo-mcp` → `wlo-1.8`, `edu-sharing-mcp` → `core`). Wechsel zwischen altem und neuem MCP = nur
     `MCP_SERVER_URL` umstellen (Plan 2026-12-09, `docs/plans/2026-12-09-generische-mcp-anbindung.md`).
+    - Nach dem Neustart im Studio unter „Werkzeuge“ den Kasten „Angebundener MCP-Server“ prüfen und
+      „Liste neu abrufen“ drücken; die Tabelle zeigt (Filter „nur, was ein Zug nicht bekommt“), welche
+      Werkzeuge, Parameter und Abläufe der neue Server nicht trägt.
+    - Anmeldung mit WLO-Konto braucht am MCP-Server `AUTH_PRIVATE_KEY` (und für OAuth
+      `PUBLIC_BASE_URL`); ohne sie liest der Chatbot nur öffentlich.
   - `MCP_CONNECT_TIMEOUT_S` 5 s für den Verbindungsaufbau (die Gesamtfrist bleibt `MCP_CALL_TIMEOUT_S`).
   - `AUTH_GRACE_S` 1800: So lange gilt die letzte Bestätigung einer Person weiter, wenn der MCP-Server die
     Anmeldung gerade nicht prüfen kann.

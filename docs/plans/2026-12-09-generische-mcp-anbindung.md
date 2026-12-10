@@ -54,3 +54,7 @@ Linie (G-7), Muster und Abläufe melden ihre Werkzeuge (G-5 vollständig), Anmel
 | S4 | Angebot an Agent und Muster nur, was der Server führt | Unit-Tests |
 | S4b | Parameter, die der Server an einem Werkzeug nicht nennt, nicht anbieten (Profile, ältere Stände) | Unit-Tests; Wächter: beim alten Server fällt nichts weg |
 | S5 | Probe gegen den lokalen `edu-sharing-mcp` (nur lesend, Gast): Suche, Karten, Sammlung, Skill, Anmeldestatus | Protokoll in der Änderungsnotiz |
+| S6 | Abmelden: bei 400/415 auf `/auth/revoke` einmal mit JSON-Body `{"token": …}` nachfassen | Unit-Tests |
+| S7 | Aufzählungswerte je Linie übersetzen (`mcp_vertrag.WERTE`); Sicherheitsnetz in `tool_loop` setzt nur Parameter, die der Server kennt | Unit-Tests |
+| S8 | Abläufe mit Werkzeug-Schritten, die der Server nicht führt: nicht vorschlagen, Start mit Hinweis ablehnen (`ablauf/server_luecken.py`, `ausloeser.fehlt()` = `server`) | Unit-Tests |
+| S9 | Studio-Werkzeugverwaltung: Server-Kasten (Adresse, Linie, Stand, fehlende Katalog-Werkzeuge), „Liste neu abrufen“ mit Unterschied (`POST /api/agent-center/tools/refresh`), Sperre `server_params`, Abläufe als Zeilen, Filter, Anleitung zum Austausch | Backend- und Studio-Tests |

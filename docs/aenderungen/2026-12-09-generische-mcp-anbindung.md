@@ -43,25 +43,53 @@ Plan: `docs/plans/2026-12-09-generische-mcp-anbindung.md`. Branch `generische-mc
 - Größe des Werkzeugangebots an den Agenten: neuer Server 28 Werkzeuge / ~41 000 Zeichen, heutiger
   Staging-Server 30 / ~52 000. Übersetzen einer 160-kB-Antwort: ~4 ms; beim alten Server entfällt es.
 
+## Nachtrag 10.12.: Werkzeugverwaltung im Studio und Lücken geschlossen
+
+- **Abmelden widerruft auch beim neuen MCP:** antwortet `/auth/revoke` mit 400/415 auf den Bearer,
+  fasst das Backend einmal mit JSON-Body `{"token": …}` nach.
+- **Aufzählungswerte je Server:** `get_collection_overview` `include=compendium` heißt beim neuen
+  Server `collectionText`; die Naht übersetzt hinaus (`mcp_vertrag.WERTE`).
+- **Sicherheitsnetz der Filter:** setzt Fach, Stufe, Materialart nur, wenn der Server den Parameter
+  an diesem Werkzeug führt; was das Modell selbst schickt, bleibt.
+- **Abläufe:** Ein Ablauf, dessen Werkzeug-Schritte der Server nicht führt, wird nicht vorgeschlagen;
+  ein Start (Knopf, Text) endet mit einem Hinweis statt mitten im Ablauf. Ohne bekannte Werkzeugliste
+  gilt nichts als fehlend. Hinweis: Die Ablauf-Simulation im Studio zeigt dann die Voraussetzung
+  `server` als nicht erfüllt — auch bei der Führung.
+- **Studio, Seite „Werkzeuge“:**
+  - Kasten „Angebundener MCP-Server“: Adresse, Kennung, Linie (erkannt oder fest), Zahl und Zeit der
+    Werkzeugliste, Werkzeuge des Katalogs, die der Server nicht führt.
+  - Knopf „Liste neu abrufen“ holt die Liste sofort und nennt den Unterschied (neu, weggefallen,
+    Parameter); danach lädt die Tabelle neu.
+  - Aufklapptext „Den MCP-Server austauschen — so geht es“ (Adresse in der Umgebung, Neustart,
+    `MCP_CONTRACT` nur im Ausnahmefall, Anmeldung braucht `AUTH_PRIVATE_KEY`/`PUBLIC_BASE_URL` am MCP).
+  - Neue Sperre „Server kennt die Parameter … nicht“; aktive Abläufe als eigene Gruppe mit ihren Lücken
+    und „ohne KI-Auslöser“; Filter nach Text, Herkunft und „nur, was ein Zug nicht bekommt“.
+
+### Review 10.12. (unabhängig, 1 MAJOR, 7 MINOR, 5 NIT — alle behoben)
+
+- MAJOR: Das Studio bekam die rohe `MCP_SERVER_URL`; jetzt nur Herkunft und Pfad, ohne
+  Zugangsdaten, Abfrage und Anker.
+- Die Ablauf-Simulation im Studio prüft die Werkzeugliste des Live-Servers nicht mehr (sie stellt
+  die Werkzeuge nach); die Lücke zeigt die Seite „Werkzeuge“.
+- Ablauf-Zeilen nennen auch „nur mit Anmeldung“, „Lesen im Chat aus“ und unbekannte
+  Voraussetzungen; Titel in der Sprache des Studios.
+- Der Rückfall beim Abmelden greift nur bei 415, ein 400 bleibt eine Ablehnung.
+- Sicherheitsnetz: Schnappschuss der Modell-Argumente vor dem Nachsetzen von `maxResults`;
+  `argumente_fuer_server` nimmt `None`.
+- „Liste neu abrufen“ gleicht den antwortenden Backend-Prozess ab; weitere Prozesse holen die
+  Liste im Takt (Hilfetext sagt es). Kennung des Servers fällt mit dem verworfenen Stand.
+- Barrierefreiheit: Live-Region des Filters immer vorhanden, keine doppelte Ansage im Server-Kasten.
+
 ## Noch offen (nächste Schnitte)
 
-- Muster und Abläufe, die ein fehlendes Werkzeug fest nennen (Themenbaum anlegen, Umhängen, Ordnen,
-  Vorschläge an Sammlungen), blenden sich noch nicht selbst aus (G-5 vollständig).
-- **Abmelden beim neuen MCP widerruft nicht:** `/auth/revoke` nimmt dort nur einen JSON-Body
-  `{"token": …}`, unser Backend schickt den Block als Bearer (Form des alten MCP seit R2). Der neue
-  antwortet 415, der Block bleibt bis zum Ablauf gültig. Vorschlag: bei 400/415 einmal mit JSON-Body
-  nachfassen; zusätzlich Wunsch an den MCP-Entwickler. Gemessen an der Pre-Staging-Instanz.
+- Muster, die ein fehlendes Werkzeug fest nennen, blenden sich noch nicht selbst aus (Abläufe seit
+  10.12. schon).
 - Anmeldestand beim neuen MCP ohne `/auth/status`: Rückfall auf das Werkzeug `auth_status`
   (langsamer, ohne Ablaufdatum).
-- Sicherheitsnetz der Filter in `tool_loop` (Fach, Stufe, Materialart nachsetzen) prüft noch nicht, ob
-  der Server den Filter führt (Review NIT).
-- Studio: Linie und erkannte/fehlende Werkzeuge des Hauptservers anzeigen (G-7).
 - Werkzeugbeschreibungen: Vorschläge an den MCP-Entwickler statt eigener Zusatztexte (T-1).
 - Anmeldung am neuen Server (Phase O).
 - Vor dem Schreiben über den neuen Server (erst mit Phase O möglich): Dort ersetzen
   `update_content` und `decide_suggestion` Fach, Stufe, Zielgruppe und Inhaltstyp; nur Schlagwörter
   werden ergänzt. Unser Text zu `wlo_decide_suggestion` („ergänzt“) passt dann nicht.
-- Aufzählungswerte je Server: Der Zuschnitt prüft Parameternamen, keine Werte (Beispiel:
-  `get_collection_overview` `include=compendium` heißt dort `collectionText`).
 - Vergleich der Werkzeugbeschreibungen mit Vorschlägen an den MCP-Entwickler: im Staging-Baum
   `docs/mcp-werkzeugbeschreibungen-vorschlaege-2026-12-09.md`.
