@@ -409,11 +409,34 @@ Einzelheiten zu Betriebsarten, Rückfall-Regeln, Admin-Liste und Fehlerzuordnung
     - Danach fragt der Chatbot `GET /ready` des MCP-Servers.
     - Metrik `boerdi_mcp_breaker_open`; dazu der Ausgang `busy` in `boerdi_mcp_calls_total`.
   - `MCP_CONTRACT` (Vorgabe `auto`): Server-Linie des Hauptservers, erkannt an `serverInfo.name`
-    (`wlo-mcp` → `wlo-1.8`, `edu-sharing-mcp` → `core`). Wechsel zwischen altem und neuem MCP = nur
-    `MCP_SERVER_URL` umstellen (Plan 2026-12-09, `docs/plans/2026-12-09-generische-mcp-anbindung.md`).
-    - Nach dem Neustart im Studio unter „Werkzeuge“ den Kasten „Angebundener MCP-Server“ prüfen und
-      „Liste neu abrufen“ drücken; die Tabelle zeigt (Filter „nur, was ein Zug nicht bekommt“), welche
-      Werkzeuge, Parameter und Abläufe der neue Server nicht trägt.
+    (`wlo-mcp` → `wlo-1.8`, `edu-sharing-mcp` → `core`). Plan 2026-12-09,
+    `docs/plans/2026-12-09-generische-mcp-anbindung.md`.
+  - Hauptserver wechseln: im Studio unter „Wissen → MCP-Server“, Eintrag `wlo-mcp`, Adresse und
+    Server-Linie eintragen und speichern. Kein Neustart nötig.
+    - `MCP_SERVER_URL`/`MCP_CONTRACT` sind nur noch die Vorgabe, wenn das Feld leer ist.
+    - Eine im Studio eingetragene Adresse muss öffentlich sein und mit `https` beginnen. Sie wird
+      beim Speichern geprüft, öffentlich auch vor jeder MCP-Sitzung und vor dem Sitzungstausch
+      (höchstens einmal je Minute). Eine gespeicherte Adresse ohne `https` oder mit Zugangsdaten
+      gilt nicht; dann wirkt `MCP_SERVER_URL`, mit Warnung im Log. Interne Adressen gehen nur über
+      `MCP_SERVER_URL`.
+    - Was der Hauptserver bekommt:
+      - die Anmeldung der Personen: Zugangsblock und übernommene Repository-Sitzung, mit der
+        IP-Adresse der Person;
+      - Dienst-Token, Client-Schlüssel und Trace-Kennung;
+      - die Anmeldeadresse des Widgets;
+      - was Personen suchen und ablegen, auch hochgeladene Dateien.
+
+      Nach einem Wechsel gehen auch bestehende Anmeldungen an die neue Adresse.
+    - Vor dem ersten Deploy dieser Fassung in der DB prüfen, ob am Eintrag `wlo-mcp` schon eine
+      `url` steht. Früher wurde sie ignoriert, jetzt gewinnt sie gegen `MCP_SERVER_URL`.
+      Abfrage: Bereich `05-knowledge/mcp-servers`, Eintrag `servers[id=wlo-mcp].url`.
+    - Bereichs-Editor, Textdatei, Wiederherstellen und Import weisen eine Hauptserver-Adresse ab,
+      die der Vorgabe gleicht. Dann den Eintrag ohne `url` übernehmen.
+    - Offen (TODO S13): Freigabeliste erlaubter Hauptserver-Adressen in der Umgebung. Bis dahin kann
+      jede Person mit Studio-Zugang den Hauptserver umstellen.
+    - Danach im Eintrag „Stand der Werkzeugliste“ aufklappen und „Liste neu abrufen“ drücken. Die
+      Seite „Werkzeuge“ (Filter „nur, was ein Zug nicht bekommt“) zeigt, welche Werkzeuge,
+      Parameter und Abläufe der neue Server nicht trägt.
     - Anmeldung mit WLO-Konto braucht am MCP-Server `AUTH_PRIVATE_KEY` (und für OAuth
       `PUBLIC_BASE_URL`); ohne sie liest der Chatbot nur öffentlich.
   - `MCP_CONNECT_TIMEOUT_S` 5 s für den Verbindungsaufbau (die Gesamtfrist bleibt `MCP_CALL_TIMEOUT_S`).
