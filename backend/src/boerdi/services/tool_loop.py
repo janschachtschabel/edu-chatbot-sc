@@ -102,7 +102,7 @@ from boerdi.services.llm_ereignisse import ist_voruebergehend, melde_voruebergeh
 from boerdi.services.llm_parallel import LlmAusgelastet
 from boerdi.services.llm_streaming import _stream_completion
 from boerdi.services.master_skill import keine_anleitung
-from boerdi.services.mcp import fremdwerkzeuge
+from boerdi.services.mcp import angebot, fremdwerkzeuge
 from boerdi.services.mcp.auth import aufrufer_kennung
 from boerdi.services.mcp.client import is_mcp_error, nimm_bestaetigung
 from boerdi.services.mcp.parsers import skill_registry_note, skill_titel
@@ -820,6 +820,9 @@ async def _run_tool_loop(
                     })
                     continue
 
+                # Plan 2026-12-09: was das Modell schickte — nur Nachgesetztes fällt unten weg,
+                # wenn der Server es an diesem Werkzeug nicht kennt
+                _vom_modell = set(tool_args)
                 # Enforce maxResults limit on search/collection tools.
                 # (maxItems is a legacy alias accepted by our Pydantic validator.)
                 MAX_RESULTS = 5
@@ -877,6 +880,10 @@ async def _run_tool_loop(
                     _stufe = _classif_entities.get("stufe")
                     if _stufe and "educationalContext" not in tool_args:
                         tool_args["educationalContext"] = _stufe
+                # Plan 2026-12-09: nachgesetzt wird nur, was der Server an diesem Werkzeug kennt
+                for _k in set(tool_args) - set(
+                        angebot.ohne_unbekannte(tool_name, tool_args, _vom_modell)):
+                    del tool_args[_k]
 
                 # ── E1 (2026-08-10): Bestätigungs-Wall ────────────────
                 # Die kuratierenden Werkzeuge sind zweistufig: ohne

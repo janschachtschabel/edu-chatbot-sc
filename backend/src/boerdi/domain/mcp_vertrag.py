@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
-from typing import Final
+from typing import Any, Final
 
 #: Der heutige WLO-MCP (``serverInfo.name`` ``wlo-mcp``, Stand 1.6–1.8).
 WLO_18: Final = "wlo-1.8"
@@ -96,6 +96,29 @@ def _pruefe(linie: str) -> str:
 def aus_serverinfo(name: str | None) -> str:
     """Die Linie zu ``serverInfo.name`` aus dem Handschlag; unbekannt → :data:`WLO_18`."""
     return _AUS_SERVERINFO.get((name or "").strip(), WLO_18)
+
+
+#: Auswahlwerte, die eine Linie anders schreibt: Linie → (internes Werkzeug, Parameter) → intern →
+#: Server. Gemessen am Code von ``edu-sharing-mcp`` (``collection-overview.ts``).
+WERTE: Final[Mapping[str, Mapping[tuple[str, str], Mapping[str, str]]]] = {
+    WLO_18: {},
+    CORE: {("get_collection_overview", "include"): {"compendium": "collectionText"}},
+}
+
+
+def argumente_fuer_server(intern: str, argumente: Mapping[str, Any] | None,
+                          linie: str) -> dict[str, Any]:
+    """``argumente`` mit den Auswahlwerten der Linie (Einzelwert oder Liste); sonst unverändert."""
+    _pruefe(linie)
+    neu = dict(argumente or {})
+    for (werkzeug, parameter), tabelle in WERTE[linie].items():
+        if werkzeug != intern or parameter not in neu:
+            continue
+        wert = neu[parameter]
+        neu[parameter] = ([tabelle.get(w, w) if isinstance(w, str) else w for w in wert]
+                          if isinstance(wert, list) else tabelle.get(wert, wert)
+                          if isinstance(wert, str) else wert)
+    return neu
 
 
 def erkennen(software: str | None, werkzeuge: Iterable[str]) -> str:

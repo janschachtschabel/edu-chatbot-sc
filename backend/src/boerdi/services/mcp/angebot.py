@@ -23,6 +23,7 @@ führt (:mod:`faehigkeiten`):
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 
 from boerdi.services.mcp import (
@@ -115,3 +116,15 @@ def hinweis_zum_senden(werkzeug: str, eingang: dict[str, Any],
                        gesendet: dict[str, Any]) -> str | None:
     """Ein Satz für KI und Person, wenn :func:`fuer_den_server` etwas herausgenommen hat."""
     return baum_metadaten.hinweis(werkzeug, eingang, gesendet)
+
+
+def ohne_unbekannte(werkzeug: str, argumente: dict[str, Any],
+                    vorher: Collection[str]) -> dict[str, Any]:
+    """Plan 2026-12-09: Parameter, die der Chatbot selbst nachgesetzt hat (alles außer ``vorher``),
+    nur behalten, wenn der Server sie an ``werkzeug`` nennt — ein Profil ohne die Dimension soll
+    keinen Filter bekommen, den :func:`zugeschnitten` dem Modell gerade nicht angeboten hat.
+    Unbekannte Liste oder nicht gelistetes Werkzeug: unverändert."""
+    if not faehigkeiten.bekannt() or not faehigkeiten.kennt_werkzeug(werkzeug):
+        return argumente
+    return {k: v for k, v in argumente.items()
+            if k in vorher or faehigkeiten.kennt(werkzeug, k)}

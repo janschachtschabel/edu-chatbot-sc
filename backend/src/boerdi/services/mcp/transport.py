@@ -336,8 +336,9 @@ async def call_tool(
         return {"error": {"message": f"{tool_name}: führt dieser MCP-Server nicht; nichts "
                                      "ausgeführt.", "kind": "tool"}}
     beginn = time.perf_counter()
-    ergebnis = await _call_tool(mcp_vertrag.fuer_server(tool_name, linie), arguments, target_url,
-                                nachholen=nachholen)
+    ergebnis = await _call_tool(mcp_vertrag.fuer_server(tool_name, linie),
+                                mcp_vertrag.argumente_fuer_server(tool_name, arguments, linie),
+                                target_url, nachholen=nachholen)
     if linie != mcp_vertrag.WLO_18:
         _texte_intern(ergebnis, linie)
     # Paket 17 (D3): je Server und Art — ``ok`` oder die ``kind`` des Fehlers.

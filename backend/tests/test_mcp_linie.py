@@ -222,3 +222,40 @@ def test_der_strukturierte_fehler_nennt_interne_namen(monkeypatch):
     faehigkeiten.uebernehmen(_liste("search_all"), software="edu-sharing-mcp")
     ergebnis = asyncio.run(transport.call_tool("search_wlo_content", {}))
     assert ergebnis["error"]["structured"] == {"hinweis": "nimm search_wlo_all"}
+
+
+def test_auswahlwerte_gehen_in_der_form_der_linie_hinaus(monkeypatch):
+    gesendet: list[tuple[str, dict]] = []
+
+    async def _rufen(name, arguments, target_url, *, nachholen=False):
+        gesendet.append((name, arguments))
+        return {"result": {"content": [{"type": "text", "text": "ok"}]}}
+
+    monkeypatch.setattr(transport, "_call_tool", _rufen)
+    faehigkeiten.uebernehmen(_liste("get_collection_overview"), software="edu-sharing-mcp")
+    asyncio.run(transport.call_tool("get_collection_overview",
+                                    {"collectionId": "x", "include": ["compendium", "stats"]}))
+    assert gesendet[0][1]["include"] == ["collectionText", "stats"]
+    faehigkeiten.uebernehmen(_liste("get_collection_overview"), software="wlo-mcp")
+    asyncio.run(transport.call_tool("get_collection_overview",
+                                    {"collectionId": "x", "include": "compendium"}))
+    assert gesendet[1][1]["include"] == "compendium"
+
+
+def test_nachgesetzte_filter_nur_wenn_der_server_sie_kennt():
+    from boerdi.services.mcp import angebot
+
+    faehigkeiten.uebernehmen([{"name": "search_content", "input_schema": {"properties": {
+        "query": {}, "discipline": {}}}}], software="edu-sharing-mcp")
+    args = {"query": "Brüche", "discipline": "Mathematik", "educationalContext": "Sek I",
+            "maxResults": 5}
+    assert angebot.ohne_unbekannte("search_wlo_content", args, vorher={"query", "maxResults"}) \
+        == {"query": "Brüche", "discipline": "Mathematik", "maxResults": 5}
+    faehigkeiten.vergessen()
+    assert angebot.ohne_unbekannte("search_wlo_content", args, vorher=set()) == args
+
+
+def test_argumente_fuer_server_nimmt_auch_keine_argumente():
+    """Review 10.12., Befund 5: ``call_tool`` erlaubt ``arguments=None``."""
+    from boerdi.domain import mcp_vertrag
+    assert mcp_vertrag.argumente_fuer_server("search_wlo_all", None, mcp_vertrag.CORE) == {}
