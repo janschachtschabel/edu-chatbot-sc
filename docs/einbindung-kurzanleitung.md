@@ -185,13 +185,12 @@ selbst.
 
 ### Zentral im Studio statt je Einbau
 
-Reiter **Begrüßung** → `01-base/welcome-config.yaml`, je Sprache ein Satz Felder:
+Reiter **Begrüßung** → `01-base/welcome-config.yaml`:
 
 | Feld | Bedeutung |
 |---|---|
-| `greeting` · `greeting_en` | Begrüßungstext |
-| `quick_replies` · `quick_replies_en` | die Start-Chips |
-| `tour_reply` · `tour_reply_en` | welcher Chip die Web-Tour startet |
+| `greeting` · `greeting_en` | Begrüßungstext je Sprache |
+| `start_chips` | die Start-Chips: je Chip `label`, `label_en`, Art `text` (sendet die Beschriftung) oder `ablauf` (startet den Ablauf im Feld `ablauf`, etwa die Führung über die Webseite) |
 
 Welche Sprache gilt, entscheidet `language` (sonst der Browser). Änderungen wirken
 ohne Neustart und ohne Deployment.
