@@ -315,11 +315,12 @@
   transform: translateY(0);
 }
 /* Einmaliger Auto-Hinweis beim ersten Öffnen (is-hinting): Kopf wackelt +
-   Sprechblase sichtbar; nach 3s entfernt JS die Klasse → Bubble blendet aus. */
+   Sprechblase sichtbar; nach 3s entfernt JS die Klasse → Bubble blendet aus. Gesperrt (Chip-Sperre,
+   `aria-disabled`) bleibt beides aus — sonst lüde die Blase zu einem Klick ein, der verfällt. */
 .boerdi-owl-fuehrung.is-hinting:not([aria-disabled='true']) .boerdi-owl-mini:not(.is-thinking):not(.is-speaking) {
   animation: boerdi-wiggle 0.6s ease-in-out 2;
 }
-.boerdi-owl-fuehrung.is-hinting .boerdi-owl-bubble {
+.boerdi-owl-fuehrung.is-hinting:not([aria-disabled='true']) .boerdi-owl-bubble {
   opacity: 1;
   transform: translateY(0);
 }
