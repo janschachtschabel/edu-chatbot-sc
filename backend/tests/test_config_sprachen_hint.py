@@ -39,7 +39,6 @@ KEINE_SPRACHE = {
     ("InlineDocumentsRules", "intro_text"): "Muster-ID",
     ("ContextActionsBlock", "greetings"): "Seitenart",
     ("ContextActionsBlock", "greetings_en"): "Seitenart",
-    ("WebsiteTourBlock", "entry"): "Einstieg der Tour",
     ("CanvasTypeAliasesArea", "aliases"): "Alias",
     ("CanvasTypeAliasesArea", "lrt_to_type"): "Ressourcentyp",
     ("EntitiesArea", "accumulation_rules"): "Entität",

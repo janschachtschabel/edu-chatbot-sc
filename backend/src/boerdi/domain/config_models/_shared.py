@@ -162,18 +162,3 @@ def Vorgabe() -> Any:  # noqa: N802 — s.o.
     Der Wächter ``tests/test_config_vorgabe_hint.py`` führt die Liste.
     """
     return Field(json_schema_extra={"x-vorgabe": True})
-
-
-def Marker(target: str) -> Any:  # noqa: N802 — s.o.
-    """Eine Liste, die EINEN ihrer Einträge hervorhebt; der Wert steht im
-    Nachbarfeld ``target`` (ST-2i, Plan 2026-09-26 §9.3).
-
-    ``tour_reply`` muss wörtlich einem Start-Chip gleichen — als Freitext eine
-    Stolperfalle, die beim Speichern niemand prüft. Das Studio zeigt deshalb je
-    Eintrag ein Radio und schreibt den gewählten Text ins Nachbarfeld. Die
-    Auszeichnung gehört an die LISTE (anders als ``Catalog``); der Wächter
-    ``tests/test_config_markers.py`` hält fest, dass das Nachbarfeld existiert::
-
-        quick_replies: Annotated[list[str], Marker("tour_reply")] = []
-    """
-    return Field(json_schema_extra={"x-marker": target})

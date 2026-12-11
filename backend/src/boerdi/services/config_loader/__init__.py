@@ -92,7 +92,6 @@ from boerdi.services.config_loader.widget import (
     load_guide_rules_config,
     load_header_nav_config,
     load_placeholder_topics_config,
-    load_website_tour_config,
     load_welcome_config,
     load_widget_modes_config,
 )
@@ -121,7 +120,7 @@ __all__ = [
     "load_quality_log_config", "load_rag_config", "load_safety_config",
     "load_turn_limits",
     "load_signal_modulations", "load_states", "load_tie_breaker_config",
-    "load_tone_modifiers_config", "load_ui_modul_schalter", "load_website_tour_config",
+    "load_tone_modifiers_config", "load_ui_modul_schalter",
     "load_welcome_config",
     "load_widget_modes_config", "read_config_file", "rewrite_repo_host",
     "rewrite_repo_host_v2", "save_mcp_servers",

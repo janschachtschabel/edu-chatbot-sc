@@ -33,7 +33,7 @@ def _seed(datei: str) -> dict:
 
     Gemessen beim Bau von P7: ohne Datenbankeintrag liefert der Loader die
     **Code-Vorgabe** (``config_loader.widget``), nicht die Seed-Datei —
-    ``load_website_tour_config()`` gibt dort ``enabled: False`` und *keine*
+    der frühere Tour-Lader gab dort ``enabled: False`` und *keine*
     Trigger-Phrasen zurück. Ein Test gegen den Loader prüfte also je nach
     Umgebung etwas anderes. Der Seed ist, was die Redaktion pflegt und was der
     Import in die Datenbank schreibt; er ist hier die Quelle.
@@ -77,30 +77,41 @@ def test_die_stundenplanung_steht_trotzdem_auf_der_sammlung():
     assert any("stunde planen" in text.lower() for text in _labels("collection", "text"))
 
 
-# ── Befund 2: die Webseiten-Tour hat einen HARTEN Auslöser ───────────────
-# ``graph/nodes/tour.py`` prüft die Nachricht gegen ``website-tour.yaml
-# trigger_phrases`` (Teilzeichenkette, klein geschrieben). Anders als bei den
-# Mustern entscheidet hier kein Klassifikator: trifft die Beschriftung keine
-# Phrase, passiert schlicht nichts.
+# ── Plan 2026-12-11 (E2): der Führungs-Knopf startet den Ablauf ──────────
+# Früher ein ``text``-Chip, dessen Beschriftung eine Phrase der eingebauten Tour treffen musste.
+# Seit dem Rückbau der Tour startet er den Ablauf ``fuehrung`` direkt — wie ein Startchip der
+# Begrüßung (``domain/startchips``).
 
 
-def _tour_phrasen() -> list[str]:
-    return [str(t).strip().lower()
-            for t in (_seed("website-tour.yaml").get("trigger_phrases") or [])
-            if str(t).strip()]
+def test_der_fuehrungs_knopf_startet_den_ablauf():
+    fuehrung = [p for p in _pills("home") if p.get("kind") == "ablauf"]
+    assert len(fuehrung) == 1, "genau ein Führungs-Knopf erwartet"
+    assert fuehrung[0]["ablauf"] == "fuehrung" and fuehrung[0]["label_en"]
 
 
-def test_der_tour_knopf_trifft_eine_konfigurierte_phrase():
-    phrasen = _tour_phrasen()
-    assert phrasen, "keine Trigger gepflegt — Test prüft nichts"
-    tour = [p for p in _pills("home") if "tour" in str(p.get("label") or "").lower()]
-    assert len(tour) == 1, "genau ein Tour-Knopf erwartet"
-    for schluessel in ("label", "label_en"):
-        text = str(tour[0].get(schluessel) or "").lower()
-        assert any(ph in text for ph in phrasen), (
-            f"{schluessel}={text!r} loest die Tour nicht aus — "
-            f"keine der Phrasen {phrasen[:6]} steckt darin"
-        )
+def test_ablauf_knopf_nur_wenn_startbar(monkeypatch):
+    from boerdi.graph.nodes import context_greeting as g
+    from boerdi.services.ablauf import startchip
+
+    cfg = {"pills": {"home": [{"label": "Führung", "label_en": "Tour", "kind": "ablauf",
+                               "ablauf": "fuehrung"}]}}
+    monkeypatch.setattr(startchip, "startbar", lambda i: i == "fuehrung")
+    chip = g._build_quick_replies(cfg, "home", {"page_kind": "home"}, {}, "")
+    assert len(chip) == 1 and chip[0].startswith("__action__|Führung|ablauf_starten|")
+    assert json.loads(chip[0].split("|", 3)[3]) == {"ablauf": "fuehrung", "chip": True}
+    en = g._build_quick_replies(cfg, "home", {"page_kind": "home"}, {}, "", lang="en")
+    assert en[0].startswith("__action__|Tour|")
+    monkeypatch.setattr(startchip, "startbar", lambda _i: False)
+    assert g._build_quick_replies(cfg, "home", {"page_kind": "home"}, {}, "") == []
+
+
+def test_lader_behaelt_den_ablauf_knopf_und_verwirft_ihn_ohne_kennung():
+    from boerdi.services.config_loader.widget import _normalize_context_pills
+
+    roh = [{"label": "A", "kind": "ablauf", "ablauf": "fuehrung"},
+           {"label": "B", "kind": "ablauf"}]
+    assert _normalize_context_pills(roh, []) == [
+        {"label": "A", "label_en": "", "kind": "ablauf", "ablauf": "fuehrung"}]
 
 
 # ── Befund 3: eine Aktion braucht die ID, die ihr Handler liest ──────────

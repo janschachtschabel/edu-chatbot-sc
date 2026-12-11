@@ -136,32 +136,41 @@ def test_file_write_with_a_value_json_cannot_hold_is_400_naming_the_area(cfg) ->
 # ── welcome ────────────────────────────────────────────────────────
 def test_welcome_get_default_and_put_roundtrip(cfg) -> None:
     client, seed = cfg
+    # Plan 2026-12-11 (E1): ein altes Dokument kommt als Startchips zurück, der Tour-Chip als
+    # Ablauf-Chip auf die Führung
     seed("01-base/welcome-config",
          {"welcome": {"greeting": "Moin", "quick_replies": ["a", "b"], "tour_reply": "a"}})
     g = client.get("/api/config/welcome", headers=_AUTH).json()
-    # Die `*_en`-Felder gehören seit C1-g2b zur Antwort. Bewusst weiter ein
-    # exakter Vergleich: er fängt ein ungewolltes Feld, ein Teilvergleich nicht.
+    # Bewusst ein exakter Vergleich: er fängt ein ungewolltes Feld, ein Teilvergleich nicht.
     assert g == {
-        "greeting": "Moin", "quick_replies": ["a", "b"], "tour_reply": "a",
-        "greeting_en": "", "quick_replies_en": [], "tour_reply_en": "",
+        "greeting": "Moin", "greeting_en": "",
+        "start_chips": [
+            {"label": "a", "label_en": "", "kind": "ablauf", "ablauf": "fuehrung"},
+            {"label": "b", "label_en": "", "kind": "text", "ablauf": None},
+        ],
     }
 
     put = client.put("/api/config/welcome", headers=_AUTH, json={
-        "greeting": "Servus", "quick_replies": ["x", "y"], "tour_reply": "y"})
+        "greeting": "Servus", "start_chips": [{"label": "x"}, {"label": "y", "label_en": "Y"}]})
     assert put.status_code == 200
     assert put.json()["greeting"] == "Servus"
     # persisted -> GET reflects
-    assert client.get("/api/config/welcome", headers=_AUTH).json()["tour_reply"] == "y"
+    chips = client.get("/api/config/welcome", headers=_AUTH).json()["start_chips"]
+    assert [c["label"] for c in chips] == ["x", "y"] and chips[1]["label_en"] == "Y"
 
 
-def test_welcome_put_rejects_empty_and_bad_tour_reply(cfg) -> None:
+def test_welcome_put_rejects_empty_and_unknown_flow(cfg) -> None:
     client, _ = cfg
     assert client.put("/api/config/welcome", headers=_AUTH, json={
-        "greeting": "  ", "quick_replies": ["a"]}).status_code == 400
+        "greeting": "  ", "start_chips": [{"label": "a"}]}).status_code == 400
     assert client.put("/api/config/welcome", headers=_AUTH, json={
-        "greeting": "hi", "quick_replies": []}).status_code == 400
+        "greeting": "hi", "start_chips": []}).status_code == 400
     assert client.put("/api/config/welcome", headers=_AUTH, json={
-        "greeting": "hi", "quick_replies": ["a"], "tour_reply": "not-in-list"}).status_code == 400
+        "greeting": "hi", "start_chips": [{"label": "  "}]}).status_code == 400
+    r = client.put("/api/config/welcome", headers=_AUTH, json={
+        "greeting": "hi",
+        "start_chips": [{"label": "a", "kind": "ablauf", "ablauf": "gibt_es_nicht"}]})
+    assert r.status_code == 400 and "gibt_es_nicht" in r.json()["detail"]
 
 
 def test_welcome_put_meldet_in_der_sprache_der_anfrage(cfg) -> None:
@@ -171,7 +180,7 @@ def test_welcome_put_meldet_in_der_sprache_der_anfrage(cfg) -> None:
     nur weil es jetzt zwei Sprachen gibt.
     """
     client, _ = cfg
-    leer = {"greeting": "  ", "quick_replies": ["a"]}
+    leer = {"greeting": "  ", "start_chips": [{"label": "a"}]}
 
     de = client.put("/api/config/welcome", headers=_AUTH, json=leer)
     assert de.json()["detail"] == "greeting darf nicht leer sein"
@@ -248,14 +257,12 @@ def test_welcome_put_traegt_die_englische_fassung(cfg) -> None:
     client, _ = cfg
     r = client.put("/api/config/welcome", headers=_AUTH, json={
         "greeting": "Servus", "greeting_en": "Hello there",
-        "quick_replies": ["a"], "quick_replies_en": ["A"],
-        "tour_reply": "a", "tour_reply_en": "A",
+        "start_chips": [{"label": "a", "label_en": "A"}],
     })
     assert r.status_code == 200
     g = client.get("/api/config/welcome", headers=_AUTH).json()
     assert g["greeting_en"] == "Hello there"
-    assert g["quick_replies_en"] == ["A"]
-    assert g["tour_reply_en"] == "A"
+    assert g["start_chips"][0]["label_en"] == "A"
 
 
 def test_welcome_put_ohne_englisch_bleibt_gueltig(cfg) -> None:
@@ -264,7 +271,7 @@ def test_welcome_put_ohne_englisch_bleibt_gueltig(cfg) -> None:
     # deutschen Feldern auch: was der PUT nicht sendet, steht danach nicht da.
     client, _ = cfg
     r = client.put("/api/config/welcome", headers=_AUTH, json={
-        "greeting": "Servus", "quick_replies": ["a"], "tour_reply": "a"})
+        "greeting": "Servus", "start_chips": [{"label": "a"}]})
     assert r.status_code == 200
     assert r.json()["greeting_en"] == ""
 

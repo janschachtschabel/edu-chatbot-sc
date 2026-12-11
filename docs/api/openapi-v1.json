@@ -107,17 +107,6 @@
             "type": "object",
             "x-sprachen": true
           },
-          "tour_chip": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tour Chip"
-          },
           "voraussetzungen": {
             "default": [],
             "items": {
@@ -572,22 +561,20 @@
             "title": "Start Module",
             "type": "array"
           },
+          "startchip_in": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Startchip In",
+            "type": "array"
+          },
           "titel": {
             "additionalProperties": {
               "type": "string"
             },
             "title": "Titel",
             "type": "object"
-          },
-          "tour_chip": {
-            "default": false,
-            "title": "Tour Chip",
-            "type": "boolean"
-          },
-          "tour_stand": {
-            "default": "",
-            "title": "Tour Stand",
-            "type": "string"
           },
           "ui_module": {
             "default": [],
@@ -4125,6 +4112,43 @@
         "title": "StandAntwort",
         "type": "object"
       },
+      "StartChipIn": {
+        "description": "Plan 2026-12-11 (E1): ein Startchip (``domain/startchips``).",
+        "properties": {
+          "ablauf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ablauf"
+          },
+          "kind": {
+            "default": "text",
+            "enum": [
+              "text",
+              "ablauf"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "label_en": {
+            "default": "",
+            "title": "Label En",
+            "type": "string"
+          }
+        },
+        "title": "StartChipIn",
+        "type": "object"
+      },
       "StartFeld": {
         "additionalProperties": true,
         "description": "AS-4a (Plan 2026-11-09 §5f, E2 A): ein Feld der Startdaten. Die Daten prüft\n``services/ablauf/startdaten`` — sie sind Eingaben, nie Rechte.",
@@ -5174,35 +5198,17 @@
             "title": "Greeting En",
             "type": "string"
           },
-          "quick_replies": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Quick Replies",
-            "type": "array"
-          },
-          "quick_replies_en": {
+          "start_chips": {
             "default": [],
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/StartChipIn"
             },
-            "title": "Quick Replies En",
+            "title": "Start Chips",
             "type": "array"
-          },
-          "tour_reply": {
-            "default": "",
-            "title": "Tour Reply",
-            "type": "string"
-          },
-          "tour_reply_en": {
-            "default": "",
-            "title": "Tour Reply En",
-            "type": "string"
           }
         },
         "required": [
-          "greeting",
-          "quick_replies"
+          "greeting"
         ],
         "title": "WelcomeConfig",
         "type": "object"

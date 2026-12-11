@@ -31,8 +31,8 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
     "de": {
         # ── Bereichs-Editor: Begrüßung ─────────────────────────────────
         "field.empty": "{field} darf nicht leer sein",
-        "welcome.noReplies": "mindestens eine Quick-Reply nötig",
-        "welcome.tourReplyUnknown": "tour_reply muss exakt einer der quick_replies sein",
+        "welcome.noReplies": "mindestens ein Startchip mit Beschriftung nötig",
+        "welcome.ablaufUnknown": "Startchip: den Ablauf {ablauf} gibt es nicht",
         # ── Bereichs-Editor: Kontext-Aktionen ──────────────────────────
         "pills.labelEmpty": "{field}: label darf nicht leer sein",
         "pills.badKind": "{field}: kind muss action|text|report sein",
@@ -227,8 +227,8 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
     },
     "en": {
         "field.empty": "{field} must not be empty",
-        "welcome.noReplies": "at least one quick reply is required",
-        "welcome.tourReplyUnknown": "tour_reply must be exactly one of the quick_replies",
+        "welcome.noReplies": "at least one start chip with a label is required",
+        "welcome.ablaufUnknown": "start chip: there is no workflow {ablauf}",
         "pills.labelEmpty": "{field}: label must not be empty",
         "pills.badKind": "{field}: kind must be action|text|report",
         "pills.actionMissing": "{field}: an action pill needs an action",

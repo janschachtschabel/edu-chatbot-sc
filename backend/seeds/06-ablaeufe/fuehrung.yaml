@@ -1,42 +1,31 @@
-# Ablauf „Führung durch WLO“ — Nachbau der eingebauten Web-Tour mit denselben Texten und
-# Verzweigungen. ERZEUGT von backend/scripts/fuehrung_aus_tour.py aus 01-base/website-tour.yaml
-# (die Texte kommen aus domain/tour.render) — nicht von Hand ändern, sondern das Skript neu laufen
-# lassen. tests/test_fuehrung_wie_tour.py vergleicht beide.
+# Ablauf „Führung durch WLO“ — die Besucherführung über die Webseite. Bis Plan 2026-12-11 aus der
+# eingebauten Web-Tour erzeugt (dieselben Texte und Verzweigungen); seit deren Rückbau ist diese
+# Datei die Quelle. tests/test_fuehrung_durchspiel.py prüft sie Zug für Zug gegen die Mitschrift der
+# Tour (tests/fixtures/fuehrung-mitschrift.json) — wer sie gewollt ändert, zieht die Mitschrift nach.
 #
-# Das Skript liest den Seed website-tour.yaml, nicht eine im Studio geänderte Tour: Ändert die
-# Redaktion die Tour im Studio, bleibt die Führung, bis jemand den Seed nachzieht und das Skript
-# neu laufen lässt.
+# Volle Adressen (FS-1, Entscheid 20.11. abends): jeder seite-Schritt trägt die volle Adresse, ebenso
+# die Links in den Texten — im Studio je Schritt frei änderbar (auch auf eine andere Domain, etwa das
+# Repositorium). ankunft und die Umschau-Muster bleiben Pfade: die Seite meldet das Widget ohne
+# Host. Ab Werk die Testseite; für die Produktion stellt scripts/fuehrung_host.py --base-host https://…
+# alle Adressen auf einen anderen Host um (oder die Redaktion ändert sie im Studio).
 #
-# Adressen wie die Tour (FS-1, Entscheid 20.11. abends): jeder seite-Schritt trägt die volle Adresse
-# (base_host der Tour + Pfad), ebenso die Links in den Texten — im Studio je Schritt frei änderbar
-# (auch auf eine andere Domain, etwa das Repositorium). ankunft und die Umschau-Muster bleiben
-# Pfade: die Seite meldet das Widget ohne Host. Ein relativer Pfad (/home/) bleibt erlaubt; er
-# öffnet die Seite auf dem Host, auf dem das Widget läuft.
-#
-# Was eine Führung als Ablauf anders macht als die eingebaute Tour:
-# - Die Ablauf-Leiste („Schritt n von m“, „Ablauf abbrechen“) steht über dem Chat.
-# - Die Antworten tragen nicht das Etikett „KI-generierte Antwort“ (fester Text der Redaktion).
-# Sonst Zug für Zug wie die Tour (tests/test_fuehrung_durchspiel.py): „Bin mir nicht sicher“ zählt
-# wie getippt (text_antworten), ein Seitenwechsel in der Gruppenwahl zeigt die Frage erneut, der
-# Tour-Chip (tour_chip) beginnt neu an der aktuellen Seite, eine Wendung zeigt den wartenden
-# Schritt neu gerendert wie die Tour (text_erneut) — Plan 2026-11-20, G2a–G2d und Review G2.
-#
-# Aus, bis die Redaktion sie einschaltet (aktiv). Eingeschaltet ersetzt sie die eingebaute Tour
-# (Paket A, FS-3): Tour-Chip der Begrüßung und getippte Bitten starten dann diesen Ablauf, auch wenn
-# die Tour unter „Tour & Lotse“ noch an ist; ausgeschaltet gilt wieder die eingebaute Tour.
+# Gestartet wird sie vom Startchip der Begrüßung (Studio „Begrüßung“, Art Ablauf), vom Knopf auf
+# Seiten-Pills und von getippten Bitten (Text-Auslöser unten). Ein erneuter Druck auf den Chip
+# beginnt neu an der aktuellen Seite; wartet ein anderer Ablauf, fragt der Chat erst nach.
+# „Bin mir nicht sicher“ zählt wie getippt (text_antworten), ein Seitenwechsel in der Gruppenwahl
+# zeigt die Frage erneut, eine Wendung zeigt den wartenden Schritt neu (text_erneut) — Plan
+# 2026-11-20, G2a–G2d und Review G2.
 id: fuehrung
 titel:
   de: Führung durch WLO
   en: Tour of WLO
-beschreibung: 'Nachbau der eingebauten Web-Tour mit denselben Texten und Verzweigungen: Selbstzuordnung,
-  die Seite der eigenen Gruppe, die Bildungsinhalte, passende Angebote und am Ende die Mitmach-Seite.
-  Steigt wie die Tour mitten ein, wenn die Person schon auf einer Zielgruppen-, Angebots- oder Mitmach-Seite
-  ist.'
+beschreibung: 'Besucherführung über die Webseite: Selbstzuordnung, die Seite der eigenen Gruppe, die
+  Bildungsinhalte, passende Angebote und am Ende die Mitmach-Seite. Steigt mitten ein, wenn die Person
+  schon auf einer Zielgruppen-, Angebots- oder Mitmach-Seite ist.'
 wann:
 - Die Person möchte WLO kennenlernen, eine Führung über die Webseite oder sucht den Weg zum Mitmachen
-aktiv: false
+aktiv: true
 endet_bei_text: true
-tour_chip: true
 ausloeser:
 - art: knopf
 - art: text

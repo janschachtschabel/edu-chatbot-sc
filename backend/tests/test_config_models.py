@@ -78,6 +78,11 @@ GESTRICHENE_BEREICHE = {
         "(``looks_like_edit_intent``, ``has_explicit_new_create_override``) hatten "
         "keinen Aufrufer im Produktionscode."
     ),
+    "01-base/website-tour": (
+        "Plan 2026-12-11 (Tour-Rückbau, Nutzer-Entscheid): die eingebaute Web-Tour ist "
+        "ausgebaut; die Führung läuft als Ablauf ``06-ablaeufe/fuehrung``, gestartet vom "
+        "Startchip der Begrüßung."
+    ),
 }
 
 

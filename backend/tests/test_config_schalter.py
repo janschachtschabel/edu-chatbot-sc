@@ -198,7 +198,7 @@ def test_null_heisst_aus_mit_einer_warnung(caplog):
 
 
 def test_harmlose_schalter_behalten_die_vorgabe_bei_null():
-    assert als_schalter(None, True, name="website_tour.enabled") is True
+    assert als_schalter(None, True, name="page_context.enabled") is True
 
 
 def test_ein_abgeschalteter_fremdserver_bleibt_bei_null_aus():

@@ -82,8 +82,8 @@ def aktueller_knopf_von(schritt: Schritt, lang: str) -> list[str]:
 def wiederholt(session_id: str, session_state: dict[str, Any], text: str | None) -> bool:
     """Review 16.11. (Führung wie Tour, M1): Tippt die Person an einem wartenden ``seite``-Schritt
     eine Wendung DESSELBEN Ablaufs („starte die Tour“), meint sie die Führung — der Schritt wird
-    erneut gezeigt, statt dass ``endet_bei_text`` den Lauf beendet. So macht es die Tour seit
-    2026-08-19 (``graph/nodes/tour``, ``wiederholen``). Nur aus dem Verweis, ohne Datenbank."""
+    erneut gezeigt, statt dass ``endet_bei_text`` den Lauf beendet. So machte es die eingebaute
+    Web-Tour seit 2026-08-19 (``wiederholen``). Nur aus dem Verweis, ohne Datenbank."""
     treffer = wartend(session_id, session_state)
     return treffer is not None and trifft_text(treffer[1], text)
 

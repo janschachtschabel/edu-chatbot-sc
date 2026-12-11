@@ -1,54 +1,59 @@
-"""Plan 2026-11-20, G2: die Führung als Ablauf Zug für Zug gegen die eingebaute Tour.
+"""Plan 2026-11-20, G2: die Führung als Ablauf Zug für Zug — seit dem Tour-Rückbau (Plan
+2026-12-11) gegen die Mitschrift der eingebauten Tour (``tests/fixtures/fuehrung-mitschrift.json``).
 
-Beide Maschinen laufen echt und bekommen dieselben Eingaben, wie das Widget sie schickt: den
-Tour-Chip der Begrüßung (``Web-Tour starten`` mit ``tour_action: start``), einen Klick auf einen
-Chip, getippten Text und einen Seitenaufruf. Die Tour bekommt ihn als Tick, solange sie läuft;
-der Ablauf als Seiten-Ping, solange sein Stand es verlangt (``wartet_seite``, an der Frage einer
-Führung auch ``wartet_wahl``). Verglichen wird je Zug, was erscheint: Text, Chips (Beschriftung,
-Reihenfolge, Ziel) — oder dass der Zug an die KI geht. Die Tour läuft mit ihrem ``base_host``
-(wie der Erzeuger ``scripts/fuehrung_aus_tour.py``, FS-1, Entscheid 20.11. abends): Chips und Links
-tragen in beiden Maschinen dieselben vollen Adressen.
+Die Mitschrift entstand am 11.12., als die Tour noch lief: dieselben Eingaben, wie das Widget sie
+schickte, je Zug, was erschien — Text, Chips (Beschriftung, Reihenfolge, Ziel) oder dass der Zug an
+die KI ging; dazu dasselbe an der HTTP-Grenze (Durchtest-Befund B-1, 21.11.: nach dem Nachlauf fürs
+Widget, ``services/widget_postprocess``, und ``antwort_fuer``; dort verlor der feste Text des
+Ablaufs seine Links). Bis dahin liefen beide Maschinen echt nebeneinander, und die Führung zeigte in
+jedem Zug dasselbe — die Mitschrift hält diesen Stand fest.
 
-Ändert jemand eine Seite (Tour-Seed, Erzeuger, Führungs-Seed oder Baukasten), fällt es hier auf.
-
-Durchtest-Befund B-1 (21.11.): derselbe Vergleich noch einmal an der HTTP-Grenze — nach dem Nachlauf
-fürs Widget (``services/widget_postprocess``) und ``antwort_fuer``. Dort verlor der feste Text des
-Ablaufs seine Links; die Vergleiche davor sahen es nicht.
+Der Ablauf bekommt die Eingaben, wie das Widget sie schickt: den Startchip der Begrüßung (die
+Direktaktion ``ablauf_starten`` mit ``chip: true``), einen Klick auf einen Chip, getippten Text und
+einen Seitenaufruf als Seiten-Ping, solange sein Stand es verlangt (``wartet_seite``, an der Frage
+einer Führung auch ``wartet_wahl``). Ändert jemand den Führungs-Seed oder den Baukasten, fällt es
+hier auf; ist die Änderung gewollt, gehört sie in die Mitschrift.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import pathlib
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
+import yaml
 
 from boerdi.api.publikum import antwort_fuer
 from boerdi.api.schemas import ChatRequest, ChatResponse, Environment, SafetyDecision
 from boerdi.graph import state as state_mod
 from boerdi.graph.nodes import preflight as preflight_mod
-from boerdi.graph.nodes import tour as tour_mod
 from boerdi.services import arbeitsstand
 from boerdi.services import widget_postprocess as nachlauf_mod
 from boerdi.services.ablauf import fortschritt, seite_zug
 from boerdi.services.rate_limits import RateVerdict
 from boerdi.services.safety.regex_gate import regex_gate
 from tests.test_ablauf_zug import _S, umgebung  # noqa: F401 — Fixture
-from tests.test_fuehrung_wie_tour import CFG, ROH
 
 _SID = "sitzung-0123456789"
-#: Was der Tour-Chip schickt (``frontend/…/tour.controller.ts``).
-_TOUR_START = "Web-Tour starten"
+#: Die Beschriftung des Startchips der Begrüßung (``seeds/01-base/welcome-config.yaml``).
+_START = "Führe mich systematisch durch die Webseite."
+#: Die Mitschrift der eingebauten Tour (aufgenommen am 11.12., vor dem Rückbau).
+#: Der Seed der Führung, wie das Werk ihn bringt.
+ROH = yaml.safe_load((pathlib.Path(__file__).parents[1] / "seeds" / "06-ablaeufe" / "fuehrung.yaml")
+                     .read_text(encoding="utf-8"))
+MITSCHRIFT = json.loads((pathlib.Path(__file__).parent / "fixtures" / "fuehrung-mitschrift.json")
+                        .read_text(encoding="utf-8"))
 KI = "→ KI"
 #: Kein Zug: das Widget schickt nichts (keine laufende Tour, kein Stand, der pingt).
 _NICHTS = ChatResponse(session_id=_SID, content="")
 
 # Ein Weg: Startseite und Sprache, dann Eingaben — („seite“, Pfad), („chip“, Beschriftung),
 # („alter_chip“, Beschriftung eines Chips aus einer früheren Antwort), („text“, getippt),
-# („start“, Pfad: der Tour-Chip erneut).
+# („start“, Pfad: der Startchip erneut).
 WEGE: dict[str, tuple[str, str, list[tuple[str, str]]]] = {
     "voll_lehrkraft": ("de", "/impressum/", [
         ("seite", "/home/"), ("chip", "Lehrkraft"), ("seite", "/home/oer-community/"),
@@ -141,50 +146,6 @@ def _sichtbar(antwort: ChatResponse | None) -> tuple[str, list[tuple[str, str]]]
 
 
 @dataclass
-class _Tour:
-    sprache: str
-    zustand: dict[str, Any] = field(default_factory=dict)
-    letzte: ChatResponse | None = None
-    frueher: list[str] = field(default_factory=list)
-    anfrage: ChatRequest | None = None      # die Anfrage des letzten Zuges (für die HTTP-Grenze)
-
-    def zug(self, message: str, seite: str, aktion: str | None = None):
-        ctx = state_mod.TurnContext(req=ChatRequest(
-            session_id=_SID, message=message, environment=Environment(
-                tour_action=aktion, page=seite, locale="en-US" if self.sprache == "en" else "de")))
-        self.anfrage = ctx.req
-        ctx.session_state = {"tour_state": dict(self.zustand)}
-        gespeichert: list[dict[str, Any]] = []
-
-        async def speichern(_session, _sid, *, tour_state, **_k):
-            gespeichert.append(dict(tour_state))
-
-        with pytest.MonkeyPatch.context() as mp:
-            mp.setattr(tour_mod, "update_session", speichern)
-            # Paket A (FS-3): im Betrieb ersetzt die aktive Führung die Tour. Hier läuft die Tour
-            # als Vergleichsmaschine — so, wie sie ohne den Ablauf liefe.
-            mp.setattr(tour_mod.ausloeser, "ersetzt_tour", lambda: None)
-            antwort = asyncio.run(tour_mod.tour(ctx, object())).early_response
-        if gespeichert:          # der Zustand, wie die Tour ihn festschreibt (mit ``misses``)
-            self.zustand = gespeichert[-1]
-        if antwort is not None:
-            self.letzte = antwort
-            self.frueher += antwort.quick_replies or []
-        return antwort
-
-    def eingabe(self, art: str, wert: str, seite: str):
-        if art == "alter_chip":
-            assert wert in self.frueher, wert
-            return self.zug(wert, seite)
-        if art == "seite":
-            # das Widget tickt nur, solange die letzte Antwort die Tour als aktiv meldete
-            return self.zug("[tour-tick]", wert, "tick") if self.zustand.get("active") else _NICHTS
-        if art == "start":
-            return self.zug(_TOUR_START, wert, "start")
-        return self.zug(wert, seite)     # Chip (Text) oder getippt
-
-
-@dataclass
 class _Ablauf:
     sprache: str
     zustand: dict[str, Any] = field(default_factory=lambda: {"entities": {}})
@@ -229,7 +190,8 @@ class _Ablauf:
                 self.frueher += antwort.quick_replies or []
             return antwort
         if art == "start":
-            return self._preflight(self._req(_TOUR_START, wert, env={"tour_action": "start"}))
+            return self._preflight(self._req(_START, wert, action="ablauf_starten",
+                                             action_params={"ablauf": "fuehrung", "chip": True}))
         if art in ("chip", "alter_chip"):
             chips = (self.letzte.quick_replies if self.letzte else []) if art == "chip" \
                 else self.frueher
@@ -254,8 +216,6 @@ def maschinen(umgebung, monkeypatch):  # noqa: F811 — Fixture
         hart = regex_gate(text, signals or []).enforced_pattern
         return SafetyDecision(risk_level="high" if hart else "low")
 
-    monkeypatch.setattr(tour_mod, "load_website_tour_config", lambda: dict(CFG))
-    monkeypatch.setattr(tour_mod, "save_message", nichts)
     monkeypatch.setattr(preflight_mod, "check_rate_limit", frei)
     monkeypatch.setattr(preflight_mod, "assess_safety", regex)
     monkeypatch.setattr(preflight_mod, "log_safety_event", nichts)
@@ -264,31 +224,32 @@ def maschinen(umgebung, monkeypatch):  # noqa: F811 — Fixture
     return umgebung
 
 
-def _chip_der_tour(t: _Tour, wert: str) -> None:
-    """Der Chip muss in der Tour dastehen — sonst prüfte der Weg etwas, das niemand klicken kann."""
-    assert wert in (t.letzte.quick_replies if t.letzte else []), wert
+def _json(wert: Any) -> Any:
+    """Wie die Mitschrift ihn speichert (Tupel als Listen)."""
+    return json.loads(json.dumps(wert, ensure_ascii=False))
 
 
-def _durchspielen(name: str, sicht: Callable[[Any, ChatResponse | None], Any]) -> None:
-    """Einen Weg in beiden Maschinen fahren; ``sicht(maschine, antwort)`` ist, was verglichen
-    wird."""
+def _durchspielen(name: str, sicht: Callable[[Any, ChatResponse | None], Any],
+                  feld: str) -> None:
+    """Einen Weg im Ablauf fahren und je Zug ``sicht(maschine, antwort)`` mit dem Feld ``feld``
+    der Mitschrift vergleichen. Ein Chip muss in der Tour dagestanden haben — sonst prüfte der Weg
+    etwas, das niemand klicken konnte (die Mitschrift nahm es mit auf)."""
     sprache, start, eingaben = WEGE[name]
-    t, a = _Tour(sprache), _Ablauf(sprache)
+    a = _Ablauf(sprache)
+    tour = MITSCHRIFT["wege"][name]
     zuege = [("start", start), *eingaben]
+    assert len(tour) == len(zuege), f"{name}: die Mitschrift kennt einen anderen Weg"
     seite = start
     for nr, (art, wert) in enumerate(zuege):
-        if art == "chip":
-            _chip_der_tour(t, wert)
-        tour = sicht(t, t.eingabe(art, wert, seite))
-        ablauf = sicht(a, a.eingabe(art, wert, seite))
-        assert ablauf == tour, f"{name}, Zug {nr} ({art} {wert!r})"
+        assert _json(sicht(a, a.eingabe(art, wert, seite))) == tour[nr][feld], \
+            f"{name}, Zug {nr} ({art} {wert!r})"
         if art in ("seite", "start"):
             seite = wert
 
 
 @pytest.mark.parametrize("name", sorted(WEGE))
 def test_jeder_zug_zeigt_dasselbe_wie_die_tour(maschinen, name):
-    _durchspielen(name, lambda _maschine, antwort: _sichtbar(antwort))
+    _durchspielen(name, lambda _maschine, antwort: _sichtbar(antwort), "sichtbar")
 
 
 # ── Durchtest-Befund B-1: dasselbe an der HTTP-Grenze ────────────────────────────────────────────
@@ -341,10 +302,9 @@ def test_b1_jeder_zug_zeigt_auch_an_der_http_grenze_dasselbe_wie_die_tour(maschi
             return KI
         if antwort is _NICHTS:                  # kein Zug: nichts geht über die Grenze
             return grenz_sicht(antwort)
-        return grenz_sicht(an_der_grenze(maschine.anfrage, antwort,
-                                         durchlaufen=isinstance(maschine, _Ablauf)))
+        return grenz_sicht(an_der_grenze(maschine.anfrage, antwort, durchlaufen=True))
 
-    _durchspielen(name, sicht)
+    _durchspielen(name, sicht, "grenze")
     assert grenze == [], f"{name}: Rückfall-Suche unter einem festen Text ({grenze})"
 
 
@@ -368,7 +328,7 @@ def _anderer_startet(maschinen, a: _Ablauf) -> None:  # noqa: F811
     assert (a._stand() or {}).get("id") == "anderer"
 
 
-def test_der_tour_chip_fragt_erst_wenn_ein_anderer_ablauf_wartet(maschinen):  # noqa: F811
+def test_der_startchip_fragt_erst_wenn_ein_anderer_ablauf_wartet(maschinen):  # noqa: F811
     from boerdi.i18n import bot_text
 
     a = _Ablauf("de")
@@ -390,3 +350,13 @@ def test_ein_alter_chip_der_fuehrung_beantwortet_keinen_anderen_ablauf(maschinen
     assert [q.split("|")[1] for q in antwort.quick_replies] == ["A"]
     assert (a._stand() or {}).get("status") == "wartet_wahl"
     assert not [t for t in (a._stand() or {}).get("teile") or [] if t["name"] == "zweck"]
+
+
+def test_ein_altes_widget_buendel_startet_die_fuehrung_mit_tour_action(maschinen):  # noqa: F811
+    """Plan 2026-12-11: ein noch gecachtes Bündel drückt den Tour-Chip als ``tour_action: start``
+    — das zählt als der erste Ablauf-Chip der Begrüßung (``zug.startchip``)."""
+    a = _Ablauf("de")
+    antwort = a._preflight(a._req(_START, "/home/", env={"tour_action": "start"}))
+    erwartet = MITSCHRIFT["wege"]["neu_laden_in_gruppenwahl"][0]["sichtbar"]
+    assert _json(_sichtbar(antwort)) == erwartet
+    assert (a._stand() or {}).get("id") == "fuehrung"

@@ -6,9 +6,9 @@ Zwei gibt es (``frontend/projects/ui/src/controllers``):
   ``context_open_initial`` — beim ersten Laden, bei jeder Änderung der Gastseite
   und bei ``replaceContext`` der Browser-Erweiterung. Beantwortet wird er von
   ``graph/nodes/context_greeting``.
-* den **Tour-Tick** ``[tour-tick]`` mit ``tour_action: tick`` — bei jedem
-  Seitenaufruf mit gesetztem Tour-Flag oder über einen ``?bsid=``-Link.
-  Beantwortet wird er von ``graph/nodes/tour``.
+* den **Tour-Tick** ``[tour-tick]`` mit ``tour_action: tick`` — nur noch aus einem
+  Widget-Bündel aus der Zeit der eingebauten Web-Tour (seit Plan 2026-12-11 läuft die
+  Führung als Ablauf). Beantwortet wird er leer von ``graph/nodes/ablauf_seite``.
 
 Das Widget zeigt ihre Antwort nur, wenn sie Inhalt hat, und schluckt ihre Fehler
 still. Für die Person sind sie deshalb kein Zug, solange sie nichts zeigen. Wer
@@ -63,11 +63,11 @@ def ist_automatisches_abholen(action: str | None, params: dict | None) -> bool:
 def ist_hintergrund_anfrage(umgebung: _Umgebung) -> bool:
     """Hat das Widget diesen Zug von sich aus geschickt?
 
-    Eine Tour-Aktion geht vor: der Tour-Knoten läuft vor der Begrüßung, und jede
-    andere Aktion als der Tick (``start`` usw.) ist ein Klick der Person.
+    Eine Tour-Aktion (ältere Widget-Bündel) geht vor: jede andere Aktion als der Tick
+    (``start``) ist ein Klick der Person.
     """
     if ist_seiten_ping(umgebung.page_event):
-        # Zweites Review AS-7a, Befund 3: wie im Graphen (``tour`` lässt ihn durch) — vor der Tour
+        # Zweites Review AS-7a, Befund 3: der Seiten-Ping geht jeder Tour-Aktion vor
         return True
     if _wort(umgebung.tour_action):
         return ist_tour_tick(umgebung.tour_action)

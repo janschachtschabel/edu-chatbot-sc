@@ -111,18 +111,33 @@ def test_review_2_bei_wartet_seite_gilt_der_lauf_als_wartend(umgebung):  # noqa:
     assert zug.lauf_wartet(_SID, zustand)
 
 
-def test_review_3_die_tour_laesst_den_seiten_ping_durch():
-    """Befund 3: während einer Tour beendete der Ping sie (weicher Ausstieg) bzw. galt in
-    ``setup`` nicht als Hintergrund-Zug."""
+def test_review_3_der_seiten_ping_ist_ein_hintergrund_zug():
+    """Befund 3: der Ping galt während einer Tour in ``setup`` nicht als Hintergrund-Zug. Seit dem
+    Tour-Rückbau (Plan 2026-12-11) gibt es keine laufende Tour mehr, die ihn umdeutet."""
     from boerdi.graph.nodes.setup import _hintergrund_zug
-    from boerdi.graph.nodes.tour import tour
-    from boerdi.graph.state import TurnContext
 
     req = _req("/x", message="[ablauf-seite]", env={"page_event": seite_zug.PING})
-    zustand = {"tour_state": {"active": True, "step": "content", "group": "lehrkraefte"}}
-    ctx = asyncio.run(tour(TurnContext(req=req, session_state=zustand), session=None))
-    assert ctx.early_response is None and zustand["tour_state"]["active"] is True
-    assert _hintergrund_zug(req, zustand)
+    assert _hintergrund_zug(req, {"entities": {}})
+
+
+def test_der_tick_eines_alten_widget_buendels_endet_leer():
+    """Plan 2026-12-11: ein Bündel aus der Zeit der eingebauten Tour tickt bei gesetztem Merker
+    weiter. Der Tick bekommt die leere Antwort mit ``tour.active=false`` (das Bündel löscht damit
+    seinen Merker), wird nicht gespeichert und erreicht kein Modell — ein Hintergrund-Zug."""
+    from boerdi.graph.nodes.ablauf_seite import ablauf_seite
+    from boerdi.graph.nodes.setup import _hintergrund_zug
+    from boerdi.graph.state import TurnContext
+
+    req = _req("/home/", message="[tour-tick]", env={"tour_action": "tick"})
+    ctx = asyncio.run(ablauf_seite(TurnContext(req=req, session_state={"entities": {}}),
+                                   session=None))
+    assert ctx.early_response is not None and ctx.early_response.content == ""
+    assert ctx.early_response.tour == {"active": False}
+    assert _hintergrund_zug(req, {"entities": {}})
+    # ein gewöhnlicher Zug geht weiter
+    weiter = asyncio.run(ablauf_seite(TurnContext(req=_req("/home/", message="Hallo"),
+                                                  session_state={"entities": {}}), session=None))
+    assert weiter.early_response is None
 
 
 def test_review_8_die_kennzeile_nennt_den_wartenden_lauf(umgebung):  # noqa: F811 — Fixture

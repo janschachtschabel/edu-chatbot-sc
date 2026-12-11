@@ -138,29 +138,38 @@ def _mit_wendung(kennung: str, wendung: str, **mehr) -> AblaufArea:
         "schritte": [{"id": "ende", "typ": "ende", "text": {"de": "Fertig."}}], **mehr})
 
 
+def _startchip_fuer(monkeypatch, *kennungen: str) -> None:
+    """Die Begrüßung bietet diese Abläufe als Startchip an (Plan 2026-12-11)."""
+    monkeypatch.setattr(zug, "load_welcome_config", lambda: {"start_chips": [
+        {"label": k, "label_en": "", "kind": "ablauf", "ablauf": k} for k in kennungen]})
+
+
 def test_die_getippte_bitte_um_die_fuehrung_startet_sie_trotz_ausstieg(monkeypatch):
-    """Für die Wendung des Ablaufs, der die eingebaute Tour ersetzt, tritt die Tour zurück
-    (``graph/nodes/tour``) — ließe der Vorlauf ihn nach einem Ausstieg aus, startete drei Züge lang
-    weder Tour noch Ablauf. Die getippte Bitte ist ausdrücklich wie der Druck auf den Tour-Chip."""
-    fuehrung = _mit_wendung("fuehrung", "starte die tour", tour_chip=True)
+    """Zweites F0/A-Review, Befund 2, seit Plan 2026-12-11 am Startchip: ein Ablauf, den die
+    Begrüßung als Startchip anbietet, startet auf seine getippte Wendung auch nach einem Ausstieg —
+    die Bitte ist ausdrücklich wie der Druck auf den Chip."""
+    _startchip_fuer(monkeypatch, "fuehrung")
+    fuehrung = _mit_wendung("fuehrung", "starte die tour")
     tb = _mit_wendung("tb", "einen themenbaum erstellen")
     monkeypatch.setattr(ausloeser, "katalog", lambda: [fuehrung, tb])
     monkeypatch.setattr(ausloeser, "erfuellt", lambda _a: True)
     assert zug.text_ausloeser("Bitte starte die Tour", ohne="fuehrung").id == "fuehrung"
-    # jeder andere Ablauf behält die Regel — auch wenn es einen Tour-Ersatz gibt
+    # jeder andere Ablauf behält die Regel — auch wenn es einen Startchip gibt
     assert zug.text_ausloeser("Ich möchte einen Themenbaum erstellen", ohne="tb") is None
 
 
-def test_ohne_tour_chip_gilt_der_ausstieg_auch_fuer_dieselbe_wendung(monkeypatch):
-    """Die Ausnahme hängt am Merkmal (``ausloeser.ersetzt_tour``), nicht an der Wendung: ersetzt der
-    Ablauf die Tour nicht (kein ``tour_chip``, oder nicht startbar), nimmt die eingebaute Tour die
-    Phrase — und der Ausstieg sperrt ihn wie jeden anderen."""
+def test_ohne_startchip_gilt_der_ausstieg_auch_fuer_dieselbe_wendung(monkeypatch):
+    """Die Ausnahme hängt am Startchip, nicht an der Wendung: bietet die Begrüßung den Ablauf nicht
+    an (oder kann sein Chip nicht erscheinen, weil der Knopf-Auslöser fehlt), sperrt der Ausstieg
+    ihn wie jeden anderen."""
+    _startchip_fuer(monkeypatch)
     ohne_chip = _mit_wendung("fuehrung", "starte die tour")
     monkeypatch.setattr(ausloeser, "katalog", lambda: [ohne_chip])
     monkeypatch.setattr(ausloeser, "erfuellt", lambda _a: True)
     assert zug.text_ausloeser("Bitte starte die Tour", ohne="fuehrung") is None
+    _startchip_fuer(monkeypatch, "fuehrung")
     nur_text = AblaufArea.model_validate({
-        **ohne_chip.model_dump(mode="json", exclude_none=True), "tour_chip": True,
+        **ohne_chip.model_dump(mode="json", exclude_none=True),
         "ausloeser": [{"art": "text", "wendungen": ["starte die tour"]}]})   # ohne Knopf: nein
     monkeypatch.setattr(ausloeser, "katalog", lambda: [nur_text])
     assert zug.text_ausloeser("Bitte starte die Tour", ohne="fuehrung") is None

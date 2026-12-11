@@ -1,0 +1,6503 @@
+{
+ "wege": {
+  "alter_chip_nach_der_wahl": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Super — **Lehrkraft**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+     [
+      [
+       "Zur Seite für Lehrkraft",
+       "https://wp-test.wirlernenonline.de/home/oer-community/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Super — **Lehrkraft**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+      [
+       [
+        "Zur Seite für Lehrkraft",
+        "https://wp-test.wirlernenonline.de/home/oer-community/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": "→ KI",
+    "grenze": "→ KI"
+   }
+  ],
+  "ausloeser_im_einstieg_loesungen": [
+   {
+    "sichtbar": [
+     "Schön, du bist schon mitten drin bei WLO! 🎉 Dann steigen wir direkt\nhier ein — kein Grund, von vorn anzufangen. Das sind die für dich\npassenden Lösungen; schau dir eine an, danach bring ich dich direkt\nzur Anfrage. 👇\n\n**Für Redaktionen besonders relevant:**\n- [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)\n- [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)\n- [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schön, du bist schon mitten drin bei WLO! 🎉 Dann steigen wir direkt\nhier ein — kein Grund, von vorn anzufangen. Das sind die für dich\npassenden Lösungen; schau dir eine an, danach bring ich dich direkt\nzur Anfrage. 👇\n\n**Für Redaktionen besonders relevant:**\n- [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)\n- [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)\n- [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Das sind die für **Redaktionen** besonders relevanten Lösungen. Schau dir\neine in Ruhe an — und wenn etwas passt, bring ich dich direkt zur\nAnfrage. 👇\n\n**Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)\n\n**Für Redaktionen besonders relevant:**\n- [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)\n- [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)\n- [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Das sind die für **Redaktionen** besonders relevanten Lösungen. Schau dir\neine in Ruhe an — und wenn etwas passt, bring ich dich direkt zur\nAnfrage. 👇\n\n**Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)\n\n**Für Redaktionen besonders relevant:**\n- [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)\n- [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)\n- [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "ausloeser_in_gruppenwahl": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": "→ KI",
+    "grenze": "→ KI"
+   }
+  ],
+  "ausloeser_nach_umschau": [
+   {
+    "sichtbar": [
+     "Schön, du bist schon mitten drin bei WLO! 🎉 Dann steigen wir direkt\nhier ein — kein Grund, von vorn anzufangen. Das sind die für dich\npassenden Lösungen; schau dir eine an, danach bring ich dich direkt\nzur Anfrage. 👇\n\n**Für Redaktionen besonders relevant:**\n- [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)\n- [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)\n- [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schön, du bist schon mitten drin bei WLO! 🎉 Dann steigen wir direkt\nhier ein — kein Grund, von vorn anzufangen. Das sind die für dich\npassenden Lösungen; schau dir eine an, danach bring ich dich direkt\nzur Anfrage. 👇\n\n**Für Redaktionen besonders relevant:**\n- [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)\n- [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)\n- [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Du bist gerade woanders unterwegs. Wenn du mit der Tour weitermachen\nmöchtest, bring ich dich zum nächsten Halt: 👇",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist gerade woanders unterwegs. Wenn du mit der Tour weitermachen\nmöchtest, bring ich dich zum nächsten Halt: 👇",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Das sind die für **Redaktionen** besonders relevanten Lösungen. Schau dir\neine in Ruhe an — und wenn etwas passt, bring ich dich direkt zur\nAnfrage. 👇\n\n**Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)\n\n**Für Redaktionen besonders relevant:**\n- [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)\n- [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)\n- [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Das sind die für **Redaktionen** besonders relevanten Lösungen. Schau dir\neine in Ruhe an — und wenn etwas passt, bring ich dich direkt zur\nAnfrage. 👇\n\n**Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)\n\n**Für Redaktionen besonders relevant:**\n- [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)\n- [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)\n- [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "ausloeser_waehrend_warten": [
+   {
+    "sichtbar": [
+     "Schön, dass du da bist! 🎉 Ich zeig dir in ein paar Schritten, was\nWirLernenOnline für **dich** bietet — und bring dich am Ende direkt\ndahin, wo du eine Anfrage stellen oder mitmachen kannst. Los geht's\nauf der Startseite. 👇",
+     [
+      [
+       "Zur Startseite",
+       "https://wp-test.wirlernenonline.de/home/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schön, dass du da bist! 🎉 Ich zeig dir in ein paar Schritten, was\nWirLernenOnline für **dich** bietet — und bring dich am Ende direkt\ndahin, wo du eine Anfrage stellen oder mitmachen kannst. Los geht's\nauf der Startseite. 👇",
+      [
+       [
+        "Zur Startseite",
+        "https://wp-test.wirlernenonline.de/home/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Schön, dass du da bist! 🎉 Ich zeig dir in ein paar Schritten, was\nWirLernenOnline für **dich** bietet — und bring dich am Ende direkt\ndahin, wo du eine Anfrage stellen oder mitmachen kannst. Los geht's\nauf der Startseite. 👇",
+     [
+      [
+       "Zur Startseite",
+       "https://wp-test.wirlernenonline.de/home/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schön, dass du da bist! 🎉 Ich zeig dir in ein paar Schritten, was\nWirLernenOnline für **dich** bietet — und bring dich am Ende direkt\ndahin, wo du eine Anfrage stellen oder mitmachen kannst. Los geht's\nauf der Startseite. 👇",
+      [
+       [
+        "Zur Startseite",
+        "https://wp-test.wirlernenonline.de/home/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "einstieg_angebotsseite": [
+   {
+    "sichtbar": [
+     "Schön, du bist schon mitten drin bei WLO! 🎉 Dann steigen wir direkt\nhier ein — kein Grund, von vorn anzufangen. Das sind die für dich\npassenden Lösungen; schau dir eine an, danach bring ich dich direkt\nzur Anfrage. 👇\n\n**Für Content-Abnehmer besonders relevant:**\n- [Integrationen für Lernplattformen & Web-CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)\n- [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)\n- [WLO-Inhalte für deine Suchmaschine](https://wp-test.wirlernenonline.de/angebote/wlo-inhalte-fuer-deine-suchmaschine/)",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schön, du bist schon mitten drin bei WLO! 🎉 Dann steigen wir direkt\nhier ein — kein Grund, von vorn anzufangen. Das sind die für dich\npassenden Lösungen; schau dir eine an, danach bring ich dich direkt\nzur Anfrage. 👇\n\n**Für Content-Abnehmer besonders relevant:**\n- [Integrationen für Lernplattformen & Web-CMS](https://wp-test.wirlernenonline.de/angebote/integrationen-fuer-lernplattformen-und-web-cms/)\n- [Bildungs-API](https://wp-test.wirlernenonline.de/angebote/bildungs-api/)\n- [WLO-Inhalte für deine Suchmaschine](https://wp-test.wirlernenonline.de/angebote/wlo-inhalte-fuer-deine-suchmaschine/)",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Fast geschafft! 🎯 Hier auf der **Mitmach-Seite** kannst du deine\nAnfrage stellen oder direkt Kontakt aufnehmen — alles Wichtige dazu\nfindest du hier, ganz unkompliziert. Danke fürs Mitkommen — und meld\ndich jederzeit, wenn noch etwas offen ist!\n\n**Das brauchst du noch:** [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/) · [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)",
+     []
+    ],
+    "grenze": [
+     [
+      "Fast geschafft! 🎯 Hier auf der **Mitmach-Seite** kannst du deine\nAnfrage stellen oder direkt Kontakt aufnehmen — alles Wichtige dazu\nfindest du hier, ganz unkompliziert. Danke fürs Mitkommen — und meld\ndich jederzeit, wenn noch etwas offen ist!\n\n**Das brauchst du noch:** [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/) · [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)",
+      []
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "einstieg_mitmachen": [
+   {
+    "sichtbar": [
+     "Fast geschafft! 🎯 Hier auf der **Mitmach-Seite** kannst du deine\nAnfrage stellen oder direkt Kontakt aufnehmen — alles Wichtige dazu\nfindest du hier, ganz unkompliziert. Danke fürs Mitkommen — und meld\ndich jederzeit, wenn noch etwas offen ist!\n\n**Das brauchst du noch:** [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/) · [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)",
+     []
+    ],
+    "grenze": [
+     [
+      "Fast geschafft! 🎯 Hier auf der **Mitmach-Seite** kannst du deine\nAnfrage stellen oder direkt Kontakt aufnehmen — alles Wichtige dazu\nfindest du hier, ganz unkompliziert. Danke fürs Mitkommen — und meld\ndich jederzeit, wenn noch etwas offen ist!\n\n**Das brauchst du noch:** [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/) · [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)",
+      []
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "einstieg_mitmachen_unterseite": [
+   {
+    "sichtbar": [
+     "Schön, du bist schon mitten drin bei WLO! 🎉 Dann steigen wir direkt\nhier ein — kein Grund, von vorn anzufangen. Das sind die für dich\npassenden Lösungen; schau dir eine an, danach bring ich dich direkt\nzur Anfrage. 👇\n\n**Für Presse besonders relevant:**\n- [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/)\n- [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schön, du bist schon mitten drin bei WLO! 🎉 Dann steigen wir direkt\nhier ein — kein Grund, von vorn anzufangen. Das sind die für dich\npassenden Lösungen; schau dir eine an, danach bring ich dich direkt\nzur Anfrage. 👇\n\n**Für Presse besonders relevant:**\n- [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/)\n- [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "einstieg_zielgruppenseite": [
+   {
+    "sichtbar": [
+     "Schön, du bist schon mitten drin bei WLO! 🎉 Dann steigen wir direkt\nhier ein — kein Grund, von vorn anzufangen. Das sind die für dich\npassenden Lösungen; schau dir eine an, danach bring ich dich direkt\nzur Anfrage. 👇\n\n**Für Redaktionen besonders relevant:**\n- [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)\n- [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)\n- [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schön, du bist schon mitten drin bei WLO! 🎉 Dann steigen wir direkt\nhier ein — kein Grund, von vorn anzufangen. Das sind die für dich\npassenden Lösungen; schau dir eine an, danach bring ich dich direkt\nzur Anfrage. 👇\n\n**Für Redaktionen besonders relevant:**\n- [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)\n- [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)\n- [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Du bist gerade woanders unterwegs. Wenn du mit der Tour weitermachen\nmöchtest, bring ich dich zum nächsten Halt: 👇",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist gerade woanders unterwegs. Wenn du mit der Tour weitermachen\nmöchtest, bring ich dich zum nächsten Halt: 👇",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Schau dich hier ruhig in Ruhe um. Wenn du bereit für die Anfrage bist,\ngeht's weiter: 👇",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schau dich hier ruhig in Ruhe um. Wenn du bereit für die Anfrage bist,\ngeht's weiter: 👇",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Du bist gerade woanders unterwegs. Wenn du mit der Tour weitermachen\nmöchtest, bring ich dich zum nächsten Halt: 👇",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist gerade woanders unterwegs. Wenn du mit der Tour weitermachen\nmöchtest, bring ich dich zum nächsten Halt: 👇",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Fast geschafft! 🎯 Hier auf der **Mitmach-Seite** kannst du deine\nAnfrage stellen oder direkt Kontakt aufnehmen — alles Wichtige dazu\nfindest du hier, ganz unkompliziert. Danke fürs Mitkommen — und meld\ndich jederzeit, wenn noch etwas offen ist!\n\n**Das brauchst du noch:** [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/) · [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)",
+     []
+    ],
+    "grenze": [
+     [
+      "Fast geschafft! 🎯 Hier auf der **Mitmach-Seite** kannst du deine\nAnfrage stellen oder direkt Kontakt aufnehmen — alles Wichtige dazu\nfindest du hier, ganz unkompliziert. Danke fürs Mitkommen — und meld\ndich jederzeit, wenn noch etwas offen ist!\n\n**Das brauchst du noch:** [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/) · [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)",
+      []
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "englisch_ausloeser_in_gruppenwahl": [
+   {
+    "sichtbar": [
+     "You're on the **home page**. 👇 Further down we introduce the\ndifferent visitor groups — but you can also place yourself right here.\nSo I can show you the offers that fit: what brings you here today?",
+     [
+      [
+       "Editorial teams",
+       ""
+      ],
+      [
+       "Press",
+       ""
+      ],
+      [
+       "Content providers",
+       ""
+      ],
+      [
+       "Content consumers",
+       ""
+      ],
+      [
+       "Teachers",
+       ""
+      ],
+      [
+       "Learners",
+       ""
+      ],
+      [
+       "Parents",
+       ""
+      ],
+      [
+       "OER community",
+       ""
+      ],
+      [
+       "Infrastructure operators",
+       ""
+      ],
+      [
+       "Developers",
+       ""
+      ],
+      [
+       "Policy makers",
+       ""
+      ],
+      [
+       "I'm not sure",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "You're on the **home page**. 👇 Further down we introduce the\ndifferent visitor groups — but you can also place yourself right here.\nSo I can show you the offers that fit: what brings you here today?",
+      [
+       [
+        "Editorial teams",
+        ""
+       ],
+       [
+        "Press",
+        ""
+       ],
+       [
+        "Content providers",
+        ""
+       ],
+       [
+        "Content consumers",
+        ""
+       ],
+       [
+        "Teachers",
+        ""
+       ],
+       [
+        "Learners",
+        ""
+       ],
+       [
+        "Parents",
+        ""
+       ],
+       [
+        "OER community",
+        ""
+       ],
+       [
+        "Infrastructure operators",
+        ""
+       ],
+       [
+        "Developers",
+        ""
+       ],
+       [
+        "Policy makers",
+        ""
+       ],
+       [
+        "I'm not sure",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "No problem! Just tell me roughly what brings you to WLO — for example\n\"I'm looking for material\", \"I offer content\" or \"I develop software\" —\nand I'll place you accordingly.\n\nYou're on the **home page**. 👇 Further down we introduce the\ndifferent visitor groups — but you can also place yourself right here.\nSo I can show you the offers that fit: what brings you here today?",
+     [
+      [
+       "Editorial teams",
+       ""
+      ],
+      [
+       "Press",
+       ""
+      ],
+      [
+       "Content providers",
+       ""
+      ],
+      [
+       "Content consumers",
+       ""
+      ],
+      [
+       "Teachers",
+       ""
+      ],
+      [
+       "Learners",
+       ""
+      ],
+      [
+       "Parents",
+       ""
+      ],
+      [
+       "OER community",
+       ""
+      ],
+      [
+       "Infrastructure operators",
+       ""
+      ],
+      [
+       "Developers",
+       ""
+      ],
+      [
+       "Policy makers",
+       ""
+      ],
+      [
+       "I'm not sure",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "No problem! Just tell me roughly what brings you to WLO — for example\n\"I'm looking for material\", \"I offer content\" or \"I develop software\" —\nand I'll place you accordingly.\n\nYou're on the **home page**. 👇 Further down we introduce the\ndifferent visitor groups — but you can also place yourself right here.\nSo I can show you the offers that fit: what brings you here today?",
+      [
+       [
+        "Editorial teams",
+        ""
+       ],
+       [
+        "Press",
+        ""
+       ],
+       [
+        "Content providers",
+        ""
+       ],
+       [
+        "Content consumers",
+        ""
+       ],
+       [
+        "Teachers",
+        ""
+       ],
+       [
+        "Learners",
+        ""
+       ],
+       [
+        "Parents",
+        ""
+       ],
+       [
+        "OER community",
+        ""
+       ],
+       [
+        "Infrastructure operators",
+        ""
+       ],
+       [
+        "Developers",
+        ""
+       ],
+       [
+        "Policy makers",
+        ""
+       ],
+       [
+        "I'm not sure",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": "→ KI",
+    "grenze": "→ KI"
+   }
+  ],
+  "englisch_unsicher": [
+   {
+    "sichtbar": [
+     "You're on the **home page**. 👇 Further down we introduce the\ndifferent visitor groups — but you can also place yourself right here.\nSo I can show you the offers that fit: what brings you here today?",
+     [
+      [
+       "Editorial teams",
+       ""
+      ],
+      [
+       "Press",
+       ""
+      ],
+      [
+       "Content providers",
+       ""
+      ],
+      [
+       "Content consumers",
+       ""
+      ],
+      [
+       "Teachers",
+       ""
+      ],
+      [
+       "Learners",
+       ""
+      ],
+      [
+       "Parents",
+       ""
+      ],
+      [
+       "OER community",
+       ""
+      ],
+      [
+       "Infrastructure operators",
+       ""
+      ],
+      [
+       "Developers",
+       ""
+      ],
+      [
+       "Policy makers",
+       ""
+      ],
+      [
+       "I'm not sure",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "You're on the **home page**. 👇 Further down we introduce the\ndifferent visitor groups — but you can also place yourself right here.\nSo I can show you the offers that fit: what brings you here today?",
+      [
+       [
+        "Editorial teams",
+        ""
+       ],
+       [
+        "Press",
+        ""
+       ],
+       [
+        "Content providers",
+        ""
+       ],
+       [
+        "Content consumers",
+        ""
+       ],
+       [
+        "Teachers",
+        ""
+       ],
+       [
+        "Learners",
+        ""
+       ],
+       [
+        "Parents",
+        ""
+       ],
+       [
+        "OER community",
+        ""
+       ],
+       [
+        "Infrastructure operators",
+        ""
+       ],
+       [
+        "Developers",
+        ""
+       ],
+       [
+        "Policy makers",
+        ""
+       ],
+       [
+        "I'm not sure",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "No problem! Just tell me roughly what brings you to WLO — for example\n\"I'm looking for material\", \"I offer content\" or \"I develop software\" —\nand I'll place you accordingly.\n\nYou're on the **home page**. 👇 Further down we introduce the\ndifferent visitor groups — but you can also place yourself right here.\nSo I can show you the offers that fit: what brings you here today?",
+     [
+      [
+       "Editorial teams",
+       ""
+      ],
+      [
+       "Press",
+       ""
+      ],
+      [
+       "Content providers",
+       ""
+      ],
+      [
+       "Content consumers",
+       ""
+      ],
+      [
+       "Teachers",
+       ""
+      ],
+      [
+       "Learners",
+       ""
+      ],
+      [
+       "Parents",
+       ""
+      ],
+      [
+       "OER community",
+       ""
+      ],
+      [
+       "Infrastructure operators",
+       ""
+      ],
+      [
+       "Developers",
+       ""
+      ],
+      [
+       "Policy makers",
+       ""
+      ],
+      [
+       "I'm not sure",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "No problem! Just tell me roughly what brings you to WLO — for example\n\"I'm looking for material\", \"I offer content\" or \"I develop software\" —\nand I'll place you accordingly.\n\nYou're on the **home page**. 👇 Further down we introduce the\ndifferent visitor groups — but you can also place yourself right here.\nSo I can show you the offers that fit: what brings you here today?",
+      [
+       [
+        "Editorial teams",
+        ""
+       ],
+       [
+        "Press",
+        ""
+       ],
+       [
+        "Content providers",
+        ""
+       ],
+       [
+        "Content consumers",
+        ""
+       ],
+       [
+        "Teachers",
+        ""
+       ],
+       [
+        "Learners",
+        ""
+       ],
+       [
+        "Parents",
+        ""
+       ],
+       [
+        "OER community",
+        ""
+       ],
+       [
+        "Infrastructure operators",
+        ""
+       ],
+       [
+        "Developers",
+        ""
+       ],
+       [
+        "Policy makers",
+        ""
+       ],
+       [
+        "I'm not sure",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Great — **Parents**. I'll take you straight to your page, where\neverything is gathered for you. 👇",
+     [
+      [
+       "To the page for Parents",
+       "https://wp-test.wirlernenonline.de/home/oer-community/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Great — **Parents**. I'll take you straight to your page, where\neverything is gathered for you. 👇",
+      [
+       [
+        "To the page for Parents",
+        "https://wp-test.wirlernenonline.de/home/oer-community/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "englisch_unsicher_zweimal": [
+   {
+    "sichtbar": [
+     "You're on the **home page**. 👇 Further down we introduce the\ndifferent visitor groups — but you can also place yourself right here.\nSo I can show you the offers that fit: what brings you here today?",
+     [
+      [
+       "Editorial teams",
+       ""
+      ],
+      [
+       "Press",
+       ""
+      ],
+      [
+       "Content providers",
+       ""
+      ],
+      [
+       "Content consumers",
+       ""
+      ],
+      [
+       "Teachers",
+       ""
+      ],
+      [
+       "Learners",
+       ""
+      ],
+      [
+       "Parents",
+       ""
+      ],
+      [
+       "OER community",
+       ""
+      ],
+      [
+       "Infrastructure operators",
+       ""
+      ],
+      [
+       "Developers",
+       ""
+      ],
+      [
+       "Policy makers",
+       ""
+      ],
+      [
+       "I'm not sure",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "You're on the **home page**. 👇 Further down we introduce the\ndifferent visitor groups — but you can also place yourself right here.\nSo I can show you the offers that fit: what brings you here today?",
+      [
+       [
+        "Editorial teams",
+        ""
+       ],
+       [
+        "Press",
+        ""
+       ],
+       [
+        "Content providers",
+        ""
+       ],
+       [
+        "Content consumers",
+        ""
+       ],
+       [
+        "Teachers",
+        ""
+       ],
+       [
+        "Learners",
+        ""
+       ],
+       [
+        "Parents",
+        ""
+       ],
+       [
+        "OER community",
+        ""
+       ],
+       [
+        "Infrastructure operators",
+        ""
+       ],
+       [
+        "Developers",
+        ""
+       ],
+       [
+        "Policy makers",
+        ""
+       ],
+       [
+        "I'm not sure",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "No problem! Just tell me roughly what brings you to WLO — for example\n\"I'm looking for material\", \"I offer content\" or \"I develop software\" —\nand I'll place you accordingly.\n\nYou're on the **home page**. 👇 Further down we introduce the\ndifferent visitor groups — but you can also place yourself right here.\nSo I can show you the offers that fit: what brings you here today?",
+     [
+      [
+       "Editorial teams",
+       ""
+      ],
+      [
+       "Press",
+       ""
+      ],
+      [
+       "Content providers",
+       ""
+      ],
+      [
+       "Content consumers",
+       ""
+      ],
+      [
+       "Teachers",
+       ""
+      ],
+      [
+       "Learners",
+       ""
+      ],
+      [
+       "Parents",
+       ""
+      ],
+      [
+       "OER community",
+       ""
+      ],
+      [
+       "Infrastructure operators",
+       ""
+      ],
+      [
+       "Developers",
+       ""
+      ],
+      [
+       "Policy makers",
+       ""
+      ],
+      [
+       "I'm not sure",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "No problem! Just tell me roughly what brings you to WLO — for example\n\"I'm looking for material\", \"I offer content\" or \"I develop software\" —\nand I'll place you accordingly.\n\nYou're on the **home page**. 👇 Further down we introduce the\ndifferent visitor groups — but you can also place yourself right here.\nSo I can show you the offers that fit: what brings you here today?",
+      [
+       [
+        "Editorial teams",
+        ""
+       ],
+       [
+        "Press",
+        ""
+       ],
+       [
+        "Content providers",
+        ""
+       ],
+       [
+        "Content consumers",
+        ""
+       ],
+       [
+        "Teachers",
+        ""
+       ],
+       [
+        "Learners",
+        ""
+       ],
+       [
+        "Parents",
+        ""
+       ],
+       [
+        "OER community",
+        ""
+       ],
+       [
+        "Infrastructure operators",
+        ""
+       ],
+       [
+        "Developers",
+        ""
+       ],
+       [
+        "Policy makers",
+        ""
+       ],
+       [
+        "I'm not sure",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": "→ KI",
+    "grenze": "→ KI"
+   }
+  ],
+  "englisch_voll": [
+   {
+    "sichtbar": [
+     "You're on the **home page**. 👇 Further down we introduce the\ndifferent visitor groups — but you can also place yourself right here.\nSo I can show you the offers that fit: what brings you here today?",
+     [
+      [
+       "Editorial teams",
+       ""
+      ],
+      [
+       "Press",
+       ""
+      ],
+      [
+       "Content providers",
+       ""
+      ],
+      [
+       "Content consumers",
+       ""
+      ],
+      [
+       "Teachers",
+       ""
+      ],
+      [
+       "Learners",
+       ""
+      ],
+      [
+       "Parents",
+       ""
+      ],
+      [
+       "OER community",
+       ""
+      ],
+      [
+       "Infrastructure operators",
+       ""
+      ],
+      [
+       "Developers",
+       ""
+      ],
+      [
+       "Policy makers",
+       ""
+      ],
+      [
+       "I'm not sure",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "You're on the **home page**. 👇 Further down we introduce the\ndifferent visitor groups — but you can also place yourself right here.\nSo I can show you the offers that fit: what brings you here today?",
+      [
+       [
+        "Editorial teams",
+        ""
+       ],
+       [
+        "Press",
+        ""
+       ],
+       [
+        "Content providers",
+        ""
+       ],
+       [
+        "Content consumers",
+        ""
+       ],
+       [
+        "Teachers",
+        ""
+       ],
+       [
+        "Learners",
+        ""
+       ],
+       [
+        "Parents",
+        ""
+       ],
+       [
+        "OER community",
+        ""
+       ],
+       [
+        "Infrastructure operators",
+        ""
+       ],
+       [
+        "Developers",
+        ""
+       ],
+       [
+        "Policy makers",
+        ""
+       ],
+       [
+        "I'm not sure",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Great — **Teachers**. I'll take you straight to your page, where\neverything is gathered for you. 👇",
+     [
+      [
+       "To the page for Teachers",
+       "https://wp-test.wirlernenonline.de/home/oer-community/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Great — **Teachers**. I'll take you straight to your page, where\neverything is gathered for you. 👇",
+      [
+       [
+        "To the page for Teachers",
+        "https://wp-test.wirlernenonline.de/home/oer-community/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "A quick stop: here you can see where the educational content on WLO\ncomes from — subject portals, data sources and a few figures from the\nOER statistics. Have a look, then we'll go on to the solutions for\n**Teachers**. 👇",
+     [
+      [
+       "To the educational content",
+       "https://wp-test.wirlernenonline.de/bildungsinhalte/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "A quick stop: here you can see where the educational content on WLO\ncomes from — subject portals, data sources and a few figures from the\nOER statistics. Have a look, then we'll go on to the solutions for\n**Teachers**. 👇",
+      [
+       [
+        "To the educational content",
+        "https://wp-test.wirlernenonline.de/bildungsinhalte/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "These are the solutions that are particularly relevant for **Teachers**.\nTake your time with one — and if something fits, I'll take you straight\nto the enquiry. 👇\n\n**More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) · [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)\n\n**Particularly relevant for Teachers:**\n- [Subject portals](https://wp-test.wirlernenonline.de/fachportale/)\n- [Discover educational content](https://wp-test.wirlernenonline.de/bildungsinhalte/)\n- [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)",
+     [
+      [
+       "On to the enquiry",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "These are the solutions that are particularly relevant for **Teachers**.\nTake your time with one — and if something fits, I'll take you straight\nto the enquiry. 👇\n\n**More about the content:** [Subject portals](https://wp-test.wirlernenonline.de/fachportale/) · [OER statistics](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Data sources](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)\n\n**Particularly relevant for Teachers:**\n- [Subject portals](https://wp-test.wirlernenonline.de/fachportale/)\n- [Discover educational content](https://wp-test.wirlernenonline.de/bildungsinhalte/)\n- [What is OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)",
+      [
+       [
+        "On to the enquiry",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Almost there! 🎯 Here on the **get-involved page** you can send\nyour enquiry or get in touch directly — everything that matters is\nright here, no fuss. Thanks for coming along — and get in touch any\ntime if anything is still open!\n\n**You might still need this:** [About WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/) · [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)",
+     []
+    ],
+    "grenze": [
+     [
+      "Almost there! 🎯 Here on the **get-involved page** you can send\nyour enquiry or get in touch directly — everything that matters is\nright here, no fuss. Thanks for coming along — and get in touch any\ntime if anything is still open!\n\n**You might still need this:** [About WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/) · [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)",
+      []
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "fehlversuch_dann_unsicher": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": "→ KI",
+    "grenze": "→ KI"
+   }
+  ],
+  "fehlversuch_seite_fehlversuch": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": "→ KI",
+    "grenze": "→ KI"
+   }
+  ],
+  "fehlversuch_tour_chip_fehlversuch": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "fehlversuch_zweimal": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": "→ KI",
+    "grenze": "→ KI"
+   }
+  ],
+  "freitext_beim_warten": [
+   {
+    "sichtbar": [
+     "Schön, dass du da bist! 🎉 Ich zeig dir in ein paar Schritten, was\nWirLernenOnline für **dich** bietet — und bring dich am Ende direkt\ndahin, wo du eine Anfrage stellen oder mitmachen kannst. Los geht's\nauf der Startseite. 👇",
+     [
+      [
+       "Zur Startseite",
+       "https://wp-test.wirlernenonline.de/home/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schön, dass du da bist! 🎉 Ich zeig dir in ein paar Schritten, was\nWirLernenOnline für **dich** bietet — und bring dich am Ende direkt\ndahin, wo du eine Anfrage stellen oder mitmachen kannst. Los geht's\nauf der Startseite. 👇",
+      [
+       [
+        "Zur Startseite",
+        "https://wp-test.wirlernenonline.de/home/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": "→ KI",
+    "grenze": "→ KI"
+   },
+   {
+    "sichtbar": [
+     "",
+     []
+    ],
+    "grenze": [
+     [
+      "",
+      []
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "getippt_fehlversuch_dann_treffer": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Super — **Lehrkraft**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+     [
+      [
+       "Zur Seite für Lehrkraft",
+       "https://wp-test.wirlernenonline.de/home/oer-community/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Super — **Lehrkraft**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+      [
+       [
+        "Zur Seite für Lehrkraft",
+        "https://wp-test.wirlernenonline.de/home/oer-community/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "gruppe_im_seitenschritt_getippt": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Super — **Lehrkraft**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+     [
+      [
+       "Zur Seite für Lehrkraft",
+       "https://wp-test.wirlernenonline.de/home/oer-community/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Super — **Lehrkraft**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+      [
+       [
+        "Zur Seite für Lehrkraft",
+        "https://wp-test.wirlernenonline.de/home/oer-community/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": "→ KI",
+    "grenze": "→ KI"
+   }
+  ],
+  "home_ohne_schraegstrich": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Super — **Lehrkraft**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+     [
+      [
+       "Zur Seite für Lehrkraft",
+       "https://wp-test.wirlernenonline.de/home/oer-community/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Super — **Lehrkraft**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+      [
+       [
+        "Zur Seite für Lehrkraft",
+        "https://wp-test.wirlernenonline.de/home/oer-community/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "krise_beim_warten": [
+   {
+    "sichtbar": [
+     "Schön, dass du da bist! 🎉 Ich zeig dir in ein paar Schritten, was\nWirLernenOnline für **dich** bietet — und bring dich am Ende direkt\ndahin, wo du eine Anfrage stellen oder mitmachen kannst. Los geht's\nauf der Startseite. 👇",
+     [
+      [
+       "Zur Startseite",
+       "https://wp-test.wirlernenonline.de/home/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schön, dass du da bist! 🎉 Ich zeig dir in ein paar Schritten, was\nWirLernenOnline für **dich** bietet — und bring dich am Ende direkt\ndahin, wo du eine Anfrage stellen oder mitmachen kannst. Los geht's\nauf der Startseite. 👇",
+      [
+       [
+        "Zur Startseite",
+        "https://wp-test.wirlernenonline.de/home/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": "→ KI",
+    "grenze": "→ KI"
+   },
+   {
+    "sichtbar": [
+     "",
+     []
+    ],
+    "grenze": [
+     [
+      "",
+      []
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "krise_in_gruppenwahl": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": "→ KI",
+    "grenze": "→ KI"
+   }
+  ],
+  "nach_ende_neu": [
+   {
+    "sichtbar": [
+     "Fast geschafft! 🎯 Hier auf der **Mitmach-Seite** kannst du deine\nAnfrage stellen oder direkt Kontakt aufnehmen — alles Wichtige dazu\nfindest du hier, ganz unkompliziert. Danke fürs Mitkommen — und meld\ndich jederzeit, wenn noch etwas offen ist!\n\n**Das brauchst du noch:** [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/) · [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)",
+     []
+    ],
+    "grenze": [
+     [
+      "Fast geschafft! 🎯 Hier auf der **Mitmach-Seite** kannst du deine\nAnfrage stellen oder direkt Kontakt aufnehmen — alles Wichtige dazu\nfindest du hier, ganz unkompliziert. Danke fürs Mitkommen — und meld\ndich jederzeit, wenn noch etwas offen ist!\n\n**Das brauchst du noch:** [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/) · [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)",
+      []
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "neu_laden_in_gruppenwahl": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Super — **Redaktionen**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+     [
+      [
+       "Zur Seite für Redaktionen",
+       "https://wp-test.wirlernenonline.de/home/redaktionen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Super — **Redaktionen**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+      [
+       [
+        "Zur Seite für Redaktionen",
+        "https://wp-test.wirlernenonline.de/home/redaktionen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "neustart_mitten_drin": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Super — **Lehrkraft**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+     [
+      [
+       "Zur Seite für Lehrkraft",
+       "https://wp-test.wirlernenonline.de/home/oer-community/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Super — **Lehrkraft**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+      [
+       [
+        "Zur Seite für Lehrkraft",
+        "https://wp-test.wirlernenonline.de/home/oer-community/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kurzer Zwischenstopp: Hier siehst du, woher die Bildungsinhalte auf\nWLO kommen — Fachportale, Datenquellen und ein paar Zahlen aus der\nOER-Statistik. Schau rein, dann geht's zu den Lösungen für **Lehrkraft**. 👇",
+     [
+      [
+       "Zu den Bildungsinhalten",
+       "https://wp-test.wirlernenonline.de/bildungsinhalte/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kurzer Zwischenstopp: Hier siehst du, woher die Bildungsinhalte auf\nWLO kommen — Fachportale, Datenquellen und ein paar Zahlen aus der\nOER-Statistik. Schau rein, dann geht's zu den Lösungen für **Lehrkraft**. 👇",
+      [
+       [
+        "Zu den Bildungsinhalten",
+        "https://wp-test.wirlernenonline.de/bildungsinhalte/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Schön, du bist schon mitten drin bei WLO! 🎉 Dann steigen wir direkt\nhier ein — kein Grund, von vorn anzufangen. Das sind die für dich\npassenden Lösungen; schau dir eine an, danach bring ich dich direkt\nzur Anfrage. 👇\n\n**Für Lehrkraft besonders relevant:**\n- [Fachportale](https://wp-test.wirlernenonline.de/fachportale/)\n- [Bildungsinhalte entdecken](https://wp-test.wirlernenonline.de/bildungsinhalte/)\n- [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schön, du bist schon mitten drin bei WLO! 🎉 Dann steigen wir direkt\nhier ein — kein Grund, von vorn anzufangen. Das sind die für dich\npassenden Lösungen; schau dir eine an, danach bring ich dich direkt\nzur Anfrage. 👇\n\n**Für Lehrkraft besonders relevant:**\n- [Fachportale](https://wp-test.wirlernenonline.de/fachportale/)\n- [Bildungsinhalte entdecken](https://wp-test.wirlernenonline.de/bildungsinhalte/)\n- [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "nudge_im_zwischenstopp": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Super — **Lehrkraft**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+     [
+      [
+       "Zur Seite für Lehrkraft",
+       "https://wp-test.wirlernenonline.de/home/oer-community/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Super — **Lehrkraft**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+      [
+       [
+        "Zur Seite für Lehrkraft",
+        "https://wp-test.wirlernenonline.de/home/oer-community/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kurzer Zwischenstopp: Hier siehst du, woher die Bildungsinhalte auf\nWLO kommen — Fachportale, Datenquellen und ein paar Zahlen aus der\nOER-Statistik. Schau rein, dann geht's zu den Lösungen für **Lehrkraft**. 👇",
+     [
+      [
+       "Zu den Bildungsinhalten",
+       "https://wp-test.wirlernenonline.de/bildungsinhalte/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kurzer Zwischenstopp: Hier siehst du, woher die Bildungsinhalte auf\nWLO kommen — Fachportale, Datenquellen und ein paar Zahlen aus der\nOER-Statistik. Schau rein, dann geht's zu den Lösungen für **Lehrkraft**. 👇",
+      [
+       [
+        "Zu den Bildungsinhalten",
+        "https://wp-test.wirlernenonline.de/bildungsinhalte/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Du bist gerade woanders unterwegs. Wenn du mit der Tour weitermachen\nmöchtest, bring ich dich zum nächsten Halt: 👇",
+     [
+      [
+       "Zu den Bildungsinhalten",
+       "https://wp-test.wirlernenonline.de/bildungsinhalte/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist gerade woanders unterwegs. Wenn du mit der Tour weitermachen\nmöchtest, bring ich dich zum nächsten Halt: 👇",
+      [
+       [
+        "Zu den Bildungsinhalten",
+        "https://wp-test.wirlernenonline.de/bildungsinhalte/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Das sind die für **Lehrkraft** besonders relevanten Lösungen. Schau dir\neine in Ruhe an — und wenn etwas passt, bring ich dich direkt zur\nAnfrage. 👇\n\n**Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)\n\n**Für Lehrkraft besonders relevant:**\n- [Fachportale](https://wp-test.wirlernenonline.de/fachportale/)\n- [Bildungsinhalte entdecken](https://wp-test.wirlernenonline.de/bildungsinhalte/)\n- [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Das sind die für **Lehrkraft** besonders relevanten Lösungen. Schau dir\neine in Ruhe an — und wenn etwas passt, bring ich dich direkt zur\nAnfrage. 👇\n\n**Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)\n\n**Für Lehrkraft besonders relevant:**\n- [Fachportale](https://wp-test.wirlernenonline.de/fachportale/)\n- [Bildungsinhalte entdecken](https://wp-test.wirlernenonline.de/bildungsinhalte/)\n- [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "seitenwechsel_in_gruppenwahl": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Super — **Presse**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+     [
+      [
+       "Zur Seite für Presse",
+       "https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Super — **Presse**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+      [
+       [
+        "Zur Seite für Presse",
+        "https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kurzer Zwischenstopp: Hier siehst du, woher die Bildungsinhalte auf\nWLO kommen — Fachportale, Datenquellen und ein paar Zahlen aus der\nOER-Statistik. Schau rein, dann geht's zu den Lösungen für **Presse**. 👇",
+     [
+      [
+       "Zu den Bildungsinhalten",
+       "https://wp-test.wirlernenonline.de/bildungsinhalte/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kurzer Zwischenstopp: Hier siehst du, woher die Bildungsinhalte auf\nWLO kommen — Fachportale, Datenquellen und ein paar Zahlen aus der\nOER-Statistik. Schau rein, dann geht's zu den Lösungen für **Presse**. 👇",
+      [
+       [
+        "Zu den Bildungsinhalten",
+        "https://wp-test.wirlernenonline.de/bildungsinhalte/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "tour_chip_in_gruppenwahl": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Schön, du bist schon mitten drin bei WLO! 🎉 Dann steigen wir direkt\nhier ein — kein Grund, von vorn anzufangen. Das sind die für dich\npassenden Lösungen; schau dir eine an, danach bring ich dich direkt\nzur Anfrage. 👇\n\n**Für Redaktionen besonders relevant:**\n- [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)\n- [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)\n- [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schön, du bist schon mitten drin bei WLO! 🎉 Dann steigen wir direkt\nhier ein — kein Grund, von vorn anzufangen. Das sind die für dich\npassenden Lösungen; schau dir eine an, danach bring ich dich direkt\nzur Anfrage. 👇\n\n**Für Redaktionen besonders relevant:**\n- [WLO-Redaktionssoftware](https://wp-test.wirlernenonline.de/angebote/wlo-redaktionssoftware/)\n- [Redaktionelle Arbeiten](https://wp-test.wirlernenonline.de/angebote/redaktionelle-arbeiten/)\n- [Metadaten verbessern lassen](https://wp-test.wirlernenonline.de/angebote/metadaten-verbessern-lassen/)",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "umschau_dann_ausloeser_intro": [
+   {
+    "sichtbar": [
+     "Schön, dass du da bist! 🎉 Ich zeig dir in ein paar Schritten, was\nWirLernenOnline für **dich** bietet — und bring dich am Ende direkt\ndahin, wo du eine Anfrage stellen oder mitmachen kannst. Los geht's\nauf der Startseite. 👇",
+     [
+      [
+       "Zur Startseite",
+       "https://wp-test.wirlernenonline.de/home/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schön, dass du da bist! 🎉 Ich zeig dir in ein paar Schritten, was\nWirLernenOnline für **dich** bietet — und bring dich am Ende direkt\ndahin, wo du eine Anfrage stellen oder mitmachen kannst. Los geht's\nauf der Startseite. 👇",
+      [
+       [
+        "Zur Startseite",
+        "https://wp-test.wirlernenonline.de/home/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Du bist gerade woanders unterwegs. Wenn du mit der Tour weitermachen\nmöchtest, bring ich dich zum nächsten Halt: 👇",
+     [
+      [
+       "Zur Startseite",
+       "https://wp-test.wirlernenonline.de/home/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist gerade woanders unterwegs. Wenn du mit der Tour weitermachen\nmöchtest, bring ich dich zum nächsten Halt: 👇",
+      [
+       [
+        "Zur Startseite",
+        "https://wp-test.wirlernenonline.de/home/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Schön, dass du da bist! 🎉 Ich zeig dir in ein paar Schritten, was\nWirLernenOnline für **dich** bietet — und bring dich am Ende direkt\ndahin, wo du eine Anfrage stellen oder mitmachen kannst. Los geht's\nauf der Startseite. 👇",
+     [
+      [
+       "Zur Startseite",
+       "https://wp-test.wirlernenonline.de/home/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schön, dass du da bist! 🎉 Ich zeig dir in ein paar Schritten, was\nWirLernenOnline für **dich** bietet — und bring dich am Ende direkt\ndahin, wo du eine Anfrage stellen oder mitmachen kannst. Los geht's\nauf der Startseite. 👇",
+      [
+       [
+        "Zur Startseite",
+        "https://wp-test.wirlernenonline.de/home/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "unsicher_dann_fehlversuch": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": "→ KI",
+    "grenze": "→ KI"
+   }
+  ],
+  "unsicher_dann_gruppe": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Super — **Eltern**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+     [
+      [
+       "Zur Seite für Eltern",
+       "https://wp-test.wirlernenonline.de/home/oer-community/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Super — **Eltern**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+      [
+       [
+        "Zur Seite für Eltern",
+        "https://wp-test.wirlernenonline.de/home/oer-community/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ],
+  "unsicher_seite_unsicher": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": "→ KI",
+    "grenze": "→ KI"
+   }
+  ],
+  "unsicher_zweimal": [
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kein Problem! Sag mir einfach grob, was dich zu WLO führt — zum\nBeispiel „ich suche Material\", „ich biete Inhalte an\" oder „ich\nentwickle Software\" — dann ordne ich dich passend ein.\n\nDu bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": "→ KI",
+    "grenze": "→ KI"
+   }
+  ],
+  "voll_lehrkraft": [
+   {
+    "sichtbar": [
+     "Schön, dass du da bist! 🎉 Ich zeig dir in ein paar Schritten, was\nWirLernenOnline für **dich** bietet — und bring dich am Ende direkt\ndahin, wo du eine Anfrage stellen oder mitmachen kannst. Los geht's\nauf der Startseite. 👇",
+     [
+      [
+       "Zur Startseite",
+       "https://wp-test.wirlernenonline.de/home/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schön, dass du da bist! 🎉 Ich zeig dir in ein paar Schritten, was\nWirLernenOnline für **dich** bietet — und bring dich am Ende direkt\ndahin, wo du eine Anfrage stellen oder mitmachen kannst. Los geht's\nauf der Startseite. 👇",
+      [
+       [
+        "Zur Startseite",
+        "https://wp-test.wirlernenonline.de/home/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+     [
+      [
+       "Redaktionen",
+       ""
+      ],
+      [
+       "Presse",
+       ""
+      ],
+      [
+       "Contentanbieter",
+       ""
+      ],
+      [
+       "Content-Abnehmer",
+       ""
+      ],
+      [
+       "Lehrkraft",
+       ""
+      ],
+      [
+       "Lernende",
+       ""
+      ],
+      [
+       "Eltern",
+       ""
+      ],
+      [
+       "OER-Community",
+       ""
+      ],
+      [
+       "Infrastruktur-Betreiber",
+       ""
+      ],
+      [
+       "Entwickler",
+       ""
+      ],
+      [
+       "Politik / Rahmensetzer",
+       ""
+      ],
+      [
+       "Bin mir nicht sicher",
+       ""
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist auf der **Startseite**. 👇 Weiter unten stellen wir die\nverschiedenen Besucher-Gruppen vor — du kannst dich aber auch direkt\nhier einordnen. Damit ich dir die passenden Angebote zeigen kann:\nAls was bist du gerade unterwegs?",
+      [
+       [
+        "Redaktionen",
+        ""
+       ],
+       [
+        "Presse",
+        ""
+       ],
+       [
+        "Contentanbieter",
+        ""
+       ],
+       [
+        "Content-Abnehmer",
+        ""
+       ],
+       [
+        "Lehrkraft",
+        ""
+       ],
+       [
+        "Lernende",
+        ""
+       ],
+       [
+        "Eltern",
+        ""
+       ],
+       [
+        "OER-Community",
+        ""
+       ],
+       [
+        "Infrastruktur-Betreiber",
+        ""
+       ],
+       [
+        "Entwickler",
+        ""
+       ],
+       [
+        "Politik / Rahmensetzer",
+        ""
+       ],
+       [
+        "Bin mir nicht sicher",
+        ""
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Super — **Lehrkraft**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+     [
+      [
+       "Zur Seite für Lehrkraft",
+       "https://wp-test.wirlernenonline.de/home/oer-community/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Super — **Lehrkraft**. Ich bring dich direkt zu eurer Seite, dort ist\nalles für euch zusammengefasst. 👇",
+      [
+       [
+        "Zur Seite für Lehrkraft",
+        "https://wp-test.wirlernenonline.de/home/oer-community/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Kurzer Zwischenstopp: Hier siehst du, woher die Bildungsinhalte auf\nWLO kommen — Fachportale, Datenquellen und ein paar Zahlen aus der\nOER-Statistik. Schau rein, dann geht's zu den Lösungen für **Lehrkraft**. 👇",
+     [
+      [
+       "Zu den Bildungsinhalten",
+       "https://wp-test.wirlernenonline.de/bildungsinhalte/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Kurzer Zwischenstopp: Hier siehst du, woher die Bildungsinhalte auf\nWLO kommen — Fachportale, Datenquellen und ein paar Zahlen aus der\nOER-Statistik. Schau rein, dann geht's zu den Lösungen für **Lehrkraft**. 👇",
+      [
+       [
+        "Zu den Bildungsinhalten",
+        "https://wp-test.wirlernenonline.de/bildungsinhalte/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Das sind die für **Lehrkraft** besonders relevanten Lösungen. Schau dir\neine in Ruhe an — und wenn etwas passt, bring ich dich direkt zur\nAnfrage. 👇\n\n**Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)\n\n**Für Lehrkraft besonders relevant:**\n- [Fachportale](https://wp-test.wirlernenonline.de/fachportale/)\n- [Bildungsinhalte entdecken](https://wp-test.wirlernenonline.de/bildungsinhalte/)\n- [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Das sind die für **Lehrkraft** besonders relevanten Lösungen. Schau dir\neine in Ruhe an — und wenn etwas passt, bring ich dich direkt zur\nAnfrage. 👇\n\n**Mehr zu den Inhalten:** [Fachportale](https://wp-test.wirlernenonline.de/fachportale/) · [OER-Statistik](https://wp-test.wirlernenonline.de/bildungsinhalte/oer-statistik/) · [Datenquellen](https://wp-test.wirlernenonline.de/bildungsinhalte/datenquellen/) · [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)\n\n**Für Lehrkraft besonders relevant:**\n- [Fachportale](https://wp-test.wirlernenonline.de/fachportale/)\n- [Bildungsinhalte entdecken](https://wp-test.wirlernenonline.de/bildungsinhalte/)\n- [Was ist OER?](https://wp-test.wirlernenonline.de/bildungsinhalte/oer/)",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Schau dich hier ruhig in Ruhe um. Wenn du bereit für die Anfrage bist,\ngeht's weiter: 👇",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Schau dich hier ruhig in Ruhe um. Wenn du bereit für die Anfrage bist,\ngeht's weiter: 👇",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Du bist gerade woanders unterwegs. Wenn du mit der Tour weitermachen\nmöchtest, bring ich dich zum nächsten Halt: 👇",
+     [
+      [
+       "Weiter zur Anfrage",
+       "https://wp-test.wirlernenonline.de/mitmachen/"
+      ]
+     ]
+    ],
+    "grenze": [
+     [
+      "Du bist gerade woanders unterwegs. Wenn du mit der Tour weitermachen\nmöchtest, bring ich dich zum nächsten Halt: 👇",
+      [
+       [
+        "Weiter zur Anfrage",
+        "https://wp-test.wirlernenonline.de/mitmachen/"
+       ]
+      ]
+     ],
+     [],
+     0,
+     []
+    ]
+   },
+   {
+    "sichtbar": [
+     "Fast geschafft! 🎯 Hier auf der **Mitmach-Seite** kannst du deine\nAnfrage stellen oder direkt Kontakt aufnehmen — alles Wichtige dazu\nfindest du hier, ganz unkompliziert. Danke fürs Mitkommen — und meld\ndich jederzeit, wenn noch etwas offen ist!\n\n**Das brauchst du noch:** [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/) · [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)",
+     []
+    ],
+    "grenze": [
+     [
+      "Fast geschafft! 🎯 Hier auf der **Mitmach-Seite** kannst du deine\nAnfrage stellen oder direkt Kontakt aufnehmen — alles Wichtige dazu\nfindest du hier, ganz unkompliziert. Danke fürs Mitkommen — und meld\ndich jederzeit, wenn noch etwas offen ist!\n\n**Das brauchst du noch:** [Über WLO](https://wp-test.wirlernenonline.de/mitmachen/ueber-wlo/) · [FAQ](https://wp-test.wirlernenonline.de/mitmachen/faq/)",
+      []
+     ],
+     [],
+     0,
+     []
+    ]
+   }
+  ]
+ },
+ "einstiege": {
+  "/angebote/automatisierte-quellenerschliessung": "einstieg_contentanbieter",
+  "/angebote/bildungs-api": "einstieg_abnehmer",
+  "/angebote/integrationen-fuer-lernplattformen-und-web-cms": "einstieg_abnehmer",
+  "/angebote/metadaten-verbessern-lassen": "einstieg_redaktionen",
+  "/angebote/redaktionelle-arbeiten": "einstieg_redaktionen",
+  "/angebote/souveraenes-ki-oekosystem": "einstieg_software_betreiber",
+  "/angebote/think-tank": "einstieg_oer_community",
+  "/angebote/wlo-inhalte-fuer-deine-suchmaschine": "einstieg_contentanbieter",
+  "/angebote/wlo-redaktionssoftware": "einstieg_redaktionen",
+  "/bildungsinhalte": "einstieg_lehrkraft",
+  "/bildungsinhalte/oer": "einstieg_lehrkraft",
+  "/fachportale": "einstieg_lehrkraft",
+  "/home": "gruppe",
+  "/home/abnehmer-bildungs-und-wissensinhalte": "einstieg_abnehmer",
+  "/home/bildungsinfrastruktur-mitgestalten": "einstieg_software_hersteller",
+  "/home/contentanbieter": "einstieg_contentanbieter",
+  "/home/oer-community": "einstieg_lehrkraft",
+  "/home/redaktionen": "einstieg_redaktionen",
+  "/home/software-betreiber": "einstieg_software_betreiber",
+  "/home/wlo-fuer-politik": "einstieg_politik",
+  "/mitmachen": "kontakt",
+  "/mitmachen/faq": "einstieg_presse",
+  "/mitmachen/ueber-wlo": "einstieg_presse",
+  "/": "intro",
+  "/impressum/": "intro",
+  "/mitmachen/kontakt/": "kontakt",
+  "/home/oer-community/?x=1": "einstieg_lehrkraft",
+  "/angebote/unbekannt/": "intro"
+ },
+ "getippt": {
+  "de|Lehrkraft": "lehrkraft",
+  "de|Ich bin Lehrer": "lehrkraft",
+  "de|Lehrerin an einer Grundschule": "abnehmer",
+  "de|hallo boerdi": "oer_community",
+  "de|Impressum": null,
+  "de|Espresso bitte": null,
+  "de|Teachers": null,
+  "de|Parents": null,
+  "de|Developers and teachers": "software_hersteller",
+  "de|ich entwickle software": "software_hersteller",
+  "de|Wir sind ein Verlag": "contentanbieter",
+  "de|für mein Kind": "eltern",
+  "de|Ministerium": "politik",
+  "de|keine Ahnung": null,
+  "de|Press": null,
+  "de|I'm a journalist": "presse",
+  "de|OER community": "oer_community",
+  "de|Policy makers": null,
+  "en|Lehrkraft": "lehrkraft",
+  "en|Ich bin Lehrer": "lehrkraft",
+  "en|Lehrerin an einer Grundschule": "abnehmer",
+  "en|hallo boerdi": "oer_community",
+  "en|Impressum": "presse",
+  "en|Espresso bitte": "presse",
+  "en|Teachers": "lehrkraft",
+  "en|Parents": "eltern",
+  "en|Developers and teachers": "lehrkraft",
+  "en|ich entwickle software": "software_hersteller",
+  "en|Wir sind ein Verlag": "contentanbieter",
+  "en|für mein Kind": "eltern",
+  "en|Ministerium": "politik",
+  "en|keine Ahnung": null,
+  "en|Press": "presse",
+  "en|I'm a journalist": "presse",
+  "en|OER community": "oer_community",
+  "en|Policy makers": "politik"
+ }
+}

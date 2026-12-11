@@ -18,7 +18,7 @@ Ablauf mit dem Auslöser ``extern`` von der Gastseite annimmt (``services/ablauf
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BeforeValidator, ConfigDict, Field
+from pydantic import BeforeValidator, ConfigDict, Field, model_validator
 
 from boerdi.domain.config_models._shared import (
     AreaModel,
@@ -451,6 +451,16 @@ class AblaufArea(AreaModel):
     #: die Daten bleiben.
     model_config = ConfigDict(extra="allow", json_schema_extra={"x-widget": "ablauf"})
 
+    @model_validator(mode="before")
+    @classmethod
+    def _ohne_tour_chip(cls, daten: Any) -> Any:
+        """Plan 2026-12-11 (Tour-Rückbau, E1): ``tour_chip`` gibt es nicht mehr — den Ablauf startet
+        ein Startchip der Begrüßung (``domain/startchips``). Gespeicherte Fassungen tragen das Feld
+        noch; es fällt beim Lesen still weg, statt als Zusatzfeld (``extra``) mitzureisen."""
+        if isinstance(daten, dict) and "tour_chip" in daten:
+            return {k: v for k, v in daten.items() if k != "tour_chip"}
+        return daten
+
     id: str = Field(pattern=_ID)
     titel: Annotated[dict[str, _Titel], Sprachen()]
     #: AS-7c: Fließtext (bis 600 Zeichen) — eine Textfläche im Studio (Wächter ST-2f).
@@ -464,12 +474,6 @@ class AblaufArea(AreaModel):
     #: eingebaute Web-Tour: eine Führung soll nicht unter jeder Antwort kleben bleiben. Am Ablauf,
     #: nicht an den Schritten: die Fassung wartender Läufe bleibt.
     endet_bei_text: bool | None = None
-    #: Review G2 (Plan 2026-11-20, MINOR 7): diesen Ablauf startet der Tour-Chip der Begrüßung
-    #: (``tour_action: start``) wie sein Knopf (``zug.tour_chip``). Seit Paket A (FS-3) auch, wenn
-    #: die eingebaute Tour eingeschaltet ist: aktiv und startbar ersetzt er sie
-    #: (``ausloeser.ersetzt_tour``). Höchstens ein aktiver Ablauf (Warnung der Prüfung). Abgewählt
-    #: ist nicht gesetzt.
-    tour_chip: Annotated[bool | None, BeforeValidator(lambda w: None if w is False else w)] = None
     ausloeser: list[Ausloeser] = []
     voraussetzungen: list[Annotated[str, Choices("anmeldung", "dokument_lesen")]] = []
     #: AS-4a: die Startdaten (höchstens 10 Felder) — Vorgabe ``None``; eine geleerte Liste zählt

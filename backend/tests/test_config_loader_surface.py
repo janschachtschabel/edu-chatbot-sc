@@ -62,7 +62,6 @@ ZERO_ARG_CONTRACT: dict[str, type] = {
     "load_tie_breaker_config": dict,
     "load_tone_modifiers_config": dict,
     "load_turn_limits": dict,
-    "load_website_tour_config": dict,
     "load_welcome_config": dict,
     "load_widget_modes_config": dict,
 }
@@ -189,7 +188,7 @@ def test_write_then_read_roundtrip(seeded_store):
     ))
     cfg = cl.load_welcome_config()
     assert cfg["greeting"] == "Servus"
-    assert cfg["quick_replies"] == ["x"]
+    assert [c["label"] for c in cfg["start_chips"]] == ["x"]
     text = cl.read_config_file("01-base/welcome-config.yaml")
     assert "Servus" in text
 
@@ -213,10 +212,9 @@ def test_welcome_liefert_beide_sprachen(seeded_store):
     cfg = cl.load_welcome_config()
     assert cfg["greeting"] == "Servus"
     assert cfg["greeting_en"] == "Hello there"
-    assert cfg["quick_replies"] == ["a", "b"]
-    assert cfg["quick_replies_en"] == ["A", "B"]
-    assert cfg["tour_reply"] == "Zeig mir alles"
-    assert cfg["tour_reply_en"] == "Show me around"
+    # Plan 2026-12-11 (E1): alte Felder → Startchips je Position, ohne Tour-Chip-Treffer Text
+    assert [(c["label"], c["label_en"], c["kind"]) for c in cfg["start_chips"]] == [
+        ("a", "A", "text"), ("b", "B", "text")]
 
 
 def test_welcome_ohne_englisch_liefert_leere_felder_statt_deutsch(seeded_store):
@@ -233,8 +231,7 @@ def test_welcome_ohne_englisch_liefert_leere_felder_statt_deutsch(seeded_store):
     cfg = cl.load_welcome_config()
     assert cfg["greeting"] == "Servus"
     assert cfg["greeting_en"] == ""
-    assert cfg["quick_replies_en"] == []
-    assert cfg["tour_reply_en"] == ""
+    assert cfg["start_chips"][0]["label_en"] == ""
 
 
 def test_header_nav_buttons_tragen_label_en(seeded_store):

@@ -5,8 +5,8 @@
   Tour ein Fehlversuch, keine Wahl.
 - G2b: in einem Ablauf mit ``endet_bei_text`` ist eine Wendung desselben Ablaufs an einer Frage
   ohne Freitext getippter Text (wie die Tour im Gruppen-Schritt).
-- G2c: der Tour-Chip der Begrüßung (``tour_action: start``) startet den Ablauf wie sein Knopf —
-  ein wartender Lauf beginnt neu an der aktuellen Seite.
+- G2c: der Startchip der Begrüßung (bis Plan 2026-12-11 der Tour-Chip) startet den Ablauf wie
+  sein Knopf — ein wartender Lauf beginnt neu an der aktuellen Seite.
 - G2d: wartet eine Führung an einer Frage, zeigt der Seiten-Ping die Frage erneut (ungespeichert)
   — wie der Tour-Tick im Gruppen-Schritt; der Stand sagt dem Widget ``fuehrung``.
 """
@@ -24,7 +24,6 @@ from boerdi.graph.state import TurnContext
 from boerdi.i18n import bot_text
 from boerdi.services import arbeitsstand
 from boerdi.services.ablauf import (
-    ausloeser,
     fortschritt,
     pruefung,
     seite_zug,
@@ -210,20 +209,52 @@ def test_review_g2_zweite_runde_2_ohne_lauf_ist_der_chip_gewoehnlicher_text(umge
     assert (ctx.req.action, ctx.req.message, antwort) == (None, "Bin mir nicht sicher", None)
 
 
-def test_review_g2_zweite_runde_3_tour_chip_braucht_einen_knopf_und_keine_pflichtfelder(umgebung):  # noqa: F811
-    """MINOR 3 (zweite Runde): ohne Knopf-Auslöser meldet die Prüfung ``tour_chip``; ein Ablauf mit
-    Pflichtfeld in den Startdaten startet nicht über den Chip (er bringt keine Daten)."""
-    nur_text = _roh(_frage(), _ENDE, tour_chip=True)
+def test_review_g2_zweite_runde_3_der_startchip_braucht_einen_knopf_und_keine_pflichtfelder(
+        umgebung):  # noqa: F811
+    """MINOR 3 (zweite Runde), seit Plan 2026-12-11 am Startchip: ohne Knopf-Auslöser oder mit
+    Pflichtfeld in den Startdaten startet der Chip den Ablauf nicht (er bringt keine Daten) — der
+    Zug geht den gewöhnlichen Weg."""
+    nur_text = _roh(_frage(), _ENDE)
     nur_text["ausloeser"] = [{"art": "text", "wendungen": ["tour starten"]}]
-    assert any("tour_chip" in b for b in pruefe(AblaufArea.model_validate(nur_text)))
-    assert not any("tour_chip" in b for b in pruefe(AblaufArea.model_validate(
-        _roh(_frage(), _ENDE, tour_chip=True))))
-    mit_pflicht = _roh(_frage(), _ENDE, tour_chip=True, start=[
-        {"name": "sammlung", "typ": "text", "pflicht": True}])
-    umgebung.katalog["wert"] = {"ablaeufe": [mit_pflicht]}
-    assert ausloeser.per_tour_chip() is None
-    umgebung.katalog["wert"] = {"ablaeufe": [_roh(_frage(), _ENDE, tour_chip=True)]}
-    assert ausloeser.per_tour_chip().id == "fuehrung"
+    mit_pflicht = _roh(_frage(), _ENDE, start=[{"name": "sammlung", "typ": "text",
+                                                "pflicht": True}])
+    for roh in (nur_text, mit_pflicht):
+        umgebung.katalog["wert"] = {"ablaeufe": [roh]}
+        assert zug.startchip(_chip_req("/home/")) is None
+    umgebung.katalog["wert"] = {"ablaeufe": [_roh(_frage(), _ENDE)]}
+    assert zug.startchip(_chip_req("/home/")).id == "fuehrung"
+    # ohne ``chip: true`` ist es der gewöhnliche Knopf (``zug.starten``), kein Startchip
+    gewoehnlich = _chip_req("/home/")
+    gewoehnlich.action_params = {"ablauf": "fuehrung"}
+    assert zug.startchip(gewoehnlich) is None
+
+
+def test_die_pruefung_sagt_wenn_ein_startchip_nicht_erscheint():
+    """Plan 2026-12-11: als Startchip angeboten, aber aus, ohne Knopf oder mit Pflichtfeld — ein
+    Hinweis (keine Sperre), wo der Chip steht und warum er nicht erscheint."""
+    an = AblaufArea.model_validate(_roh(_frage(), _ENDE))
+    assert pruefung.startchip_warnungen(an, ["begruessung"]) == []
+    assert pruefung.startchip_warnungen(an, []) == []
+    aus = AblaufArea.model_validate({**_roh(_frage(), _ENDE), "aktiv": False})
+    [hinweis] = pruefung.startchip_warnungen(aus, ["begruessung", "home"])
+    assert "Begrüßung, Seiten-Pill home" in hinweis and "aus" in hinweis
+    [en] = pruefung.startchip_warnungen(aus, ["begruessung"], "en")
+    assert "welcome" in en and "switched off" in en
+    nur_text = _roh(_frage(), _ENDE)
+    nur_text["ausloeser"] = [{"art": "text", "wendungen": ["tour starten"]}]
+    [ohne_knopf] = pruefung.startchip_warnungen(AblaufArea.model_validate(nur_text), ["home"])
+    assert "knopf" in ohne_knopf
+    pflicht = AblaufArea.model_validate(_roh(_frage(), _ENDE, start=[
+        {"name": "sammlung", "typ": "text", "pflicht": True}]))
+    [mit_pflicht] = pruefung.startchip_warnungen(pflicht, ["begruessung"])
+    assert "Pflichtfeld" in mit_pflicht
+
+
+def test_ein_gespeichertes_tour_chip_feld_faellt_still_weg():
+    """Plan 2026-12-11 (E1): Fassungen von vor dem Rückbau tragen ``tour_chip`` — das Modell nimmt
+    sie an und verwirft das Feld (statt es als Zusatzfeld mitzuschleppen)."""
+    ablauf = AblaufArea.model_validate({**_roh(_frage(), _ENDE), "tour_chip": True})
+    assert "tour_chip" not in ablauf.model_dump()
 
 
 # ── G2b: Wendung an der Frage einer Führung ──────────────────────────────────────────────────
@@ -248,9 +279,14 @@ _INTRO = {"id": "intro", "typ": "seite", "text": {"de": "Los geht's auf der Star
           "url": "/home/", "label": {"de": "Zur Startseite"}, "ankunft": ["/home"], "weiter": "w"}
 
 
-def _tour_chip(state, seite):
-    ctx = TurnContext(req=_req(seite, message="Web-Tour starten",
-                               env={"tour_action": "start"}), session_state=state)
+def _chip_req(seite):
+    """Der Startchip der Begrüßung, wie das Widget ihn schickt: die Direktaktion mit ``chip``."""
+    return _req(seite, message="Führe mich durch die Webseite", action=zug.AKTION,
+                action_params={"ablauf": "fuehrung", "chip": True})
+
+
+def _startchip(state, seite):
+    ctx = TurnContext(req=_chip_req(seite), session_state=state)
 
     async def lauf():
         a = await preflight_ablauf.bestimmen(ctx, _S())
@@ -258,146 +294,37 @@ def _tour_chip(state, seite):
     return asyncio.run(lauf())
 
 
-def test_g2c_der_tour_chip_beginnt_die_fuehrung_neu_an_der_aktuellen_seite(umgebung):  # noqa: F811
-    state, antwort = _starten(umgebung, _roh(_WO, _INTRO, _frage(), _ENDE, endet_bei_text=True,
-                                             tour_chip=True), "/impressum/")
+def test_g2c_der_startchip_beginnt_die_fuehrung_neu_an_der_aktuellen_seite(umgebung):  # noqa: F811
+    state, antwort = _starten(umgebung, _roh(_WO, _INTRO, _frage(), _ENDE, endet_bei_text=True),
+                              "/impressum/")
     assert antwort.content == "Los geht's auf der Startseite."
-    neu = _tour_chip(state, "/home/").antwort
+    neu = _startchip(state, "/home/").antwort
     assert neu.content == "Wer bist du?"
     assert _lauf(state)["status"] == treiber.WARTET_WAHL
 
 
-def test_g2c_ohne_lauf_startet_der_tour_chip_wie_bisher(umgebung):  # noqa: F811
-    umgebung.katalog["wert"] = {"ablaeufe": [_roh(_WO, _INTRO, _frage(), _ENDE, tour_chip=True)]}
+def test_g2c_ohne_lauf_startet_der_startchip_wie_der_knopf(umgebung):  # noqa: F811
+    umgebung.katalog["wert"] = {"ablaeufe": [_roh(_WO, _INTRO, _frage(), _ENDE)]}
     state: dict = {"entities": {}}
-    assert _tour_chip(state, "/impressum/").antwort.content == "Los geht's auf der Startseite."
+    assert _startchip(state, "/impressum/").antwort.content == "Los geht's auf der Startseite."
 
 
-def test_review_g2_7_der_tour_chip_folgt_dem_merkmal_nicht_einer_wendung(umgebung):  # noqa: F811
-    """MINOR 7: das Ziel hing an der Wendung „tour starten“ im Text „Web-Tour starten“. Jetzt
-    startet der Ablauf mit ``tour_chip`` — auch ohne passende Wendung."""
-    roh = _roh(_WO, _INTRO, _frage(), _ENDE, tour_chip=True)
+def test_review_g2_7_der_startchip_nennt_den_ablauf_nicht_eine_wendung(umgebung):  # noqa: F811
+    """MINOR 7: das Ziel hing an der Wendung „tour starten“ im Text „Web-Tour starten“. Der
+    Startchip nennt den Ablauf selbst — er startet auch ohne passende Wendung."""
+    roh = _roh(_WO, _INTRO, _frage(), _ENDE)
     roh["ausloeser"] = [{"art": "knopf"}]
     umgebung.katalog["wert"] = {"ablaeufe": [roh]}
     state: dict = {"entities": {}}
-    assert _tour_chip(state, "/impressum/").antwort.content == "Los geht's auf der Startseite."
+    assert _startchip(state, "/impressum/").antwort.content == "Los geht's auf der Startseite."
 
 
-def test_review_g2_7_zwei_aktive_mit_tour_chip_warnen():
-    a = AblaufArea.model_validate(_roh(_frage(), _ENDE, tour_chip=True))
-    b = AblaufArea.model_validate({**_roh(_frage(), _ENDE, tour_chip=True), "id": "zweite"})
-    doppelt = pruefung.tour_chip_warnungen(a, [a, b])
-    assert any("zweite" in w for w in doppelt)
-    aus = AblaufArea.model_validate({**_roh(_frage(), _ENDE, tour_chip=True), "id": "zweite",
-                                     "aktiv": False})
-    assert not any("zweite" in w for w in pruefung.tour_chip_warnungen(a, [a]))
-    assert not any("zweite" in w for w in pruefung.tour_chip_warnungen(a, [a, aus]))
-
-
-def _tour(monkeypatch, an: bool) -> None:
-    """Die eingebaute Web-Tour (Tour & Lotse) ein- oder ausgeschaltet."""
-    monkeypatch.setattr(pruefung, "load_website_tour_config", lambda: {"enabled": an})
-
-
-def test_paket_a_die_pruefung_sagt_welche_fuehrung_gilt(monkeypatch):
-    """Paket A (FS-3, Plan 2026-11-20): Hinweis statt stiller Regel — ein aktiver Ablauf mit
-    ``tour_chip`` ersetzt die eingebaute Tour; ist er aus, gilt sie. Ohne Text-Auslöser starten
-    getippte Bitten ihn nicht — sie bleiben bei der Tour (F0/A-Review, Befund 5)."""
-    _tour(monkeypatch, True)
-    an = AblaufArea.model_validate(_roh(_frage(), _ENDE, tour_chip=True))
-    [ersetzt] = pruefung.tour_chip_warnungen(an, [an])
-    assert "ersetzt die eingebaute Web-Tour" in ersetzt
-    assert "replaces the built-in" in pruefung.tour_chip_warnungen(an, [an], "en")[0]
-
-    aus = AblaufArea.model_validate({**_roh(_frage(), _ENDE, tour_chip=True), "aktiv": False})
-    [inaktiv] = pruefung.tour_chip_warnungen(aus, [aus])
-    assert "nicht aktiv" in inaktiv and "eingebaute Web-Tour" in inaktiv
-
-    nur_knopf = _roh(_frage(), _ENDE, tour_chip=True)
-    nur_knopf["ausloeser"] = [{"art": "knopf"}]
-    hinweise = pruefung.tour_chip_warnungen(AblaufArea.model_validate(nur_knopf), [])
-    assert len(hinweise) == 2 and "Text-Auslöser" in hinweise[1]
-
-    # nicht startbar über den Chip (Befund ``tour_chip_knopf`` bzw. Pflichtfeld): kein „ersetzt“
-    nur_text = _roh(_frage(), _ENDE, tour_chip=True)
-    nur_text["ausloeser"] = [{"art": "text", "wendungen": ["tour starten"]}]
-    assert pruefung.tour_chip_warnungen(AblaufArea.model_validate(nur_text), []) == []
-    pflicht = AblaufArea.model_validate(_roh(_frage(), _ENDE, tour_chip=True, start=[
-        {"name": "sammlung", "typ": "text", "pflicht": True}]))
-    assert not any("ersetzt" in w for w in pruefung.tour_chip_warnungen(pflicht, []))
-
-    ohne = AblaufArea.model_validate(_roh(_frage(), _ENDE))
-    assert pruefung.tour_chip_warnungen(ohne, [ohne]) == []
-
-
-def test_f0a_review_12_inaktiv_nennt_die_tour_nur_wenn_sie_an_ist(monkeypatch):
-    """F0/A-Review, NIT 12: „es gilt die eingebaute Web-Tour“ stimmte nicht, wenn auch sie aus
-    ist — dann ist keine Führung aktiv, und das steht da."""
-    aus = AblaufArea.model_validate({**_roh(_frage(), _ENDE, tour_chip=True), "aktiv": False})
-
-    _tour(monkeypatch, True)
-    [mit_tour] = pruefung.tour_chip_warnungen(aus, [aus])
-    assert "es gilt die eingebaute Web-Tour" in mit_tour and "keine Führung" not in mit_tour
-
-    _tour(monkeypatch, False)
-    [ohne_tour] = pruefung.tour_chip_warnungen(aus, [aus])
-    assert "keine Führung aktiv" in ohne_tour and "es gilt die eingebaute" not in ohne_tour
-    assert "ausgeschaltet" in ohne_tour
-    [en] = pruefung.tour_chip_warnungen(aus, [aus], "en")
-    assert "no tour is active" in en
-
-
-def test_f0a_review_12_ersetzt_gilt_dem_chip_getipptes_nur_mit_eigenen_wendungen(monkeypatch):
-    """NIT 12: „Tour-Chip und getippte Bitten starten ihn“ versprach zu viel — getippt startet der
-    Ablauf nur über seine eigenen Wendungen (Befund 5: sonst bleibt die Phrase bei der Tour)."""
-    _tour(monkeypatch, True)
-    an = AblaufArea.model_validate(_roh(_frage(), _ENDE, tour_chip=True))
-    [de] = pruefung.tour_chip_warnungen(an, [an])
-    assert "und getippte Bitten starten ihn" not in de
-    assert "der Chip startet ihn" in de and "nur über seine eigenen Wendungen" in de
-    [en] = pruefung.tour_chip_warnungen(an, [an], "en")
-    assert "the chip starts it" in en and "only through its own phrases" in en
-
-    nur_knopf = _roh(_frage(), _ENDE, tour_chip=True)
-    nur_knopf["ausloeser"] = [{"art": "knopf"}]
-    [_, ohne_wendung] = pruefung.tour_chip_warnungen(AblaufArea.model_validate(nur_knopf), [])
-    assert "obwohl die eingebaute Tour zurücktritt" not in ohne_wendung
-    assert "an die eingebaute Tour" in ohne_wendung
-
-
-def test_f0a_review_12_nur_der_erste_ablauf_mit_tour_chip_ersetzt_die_tour(monkeypatch):
-    """NIT 12: zwei aktive Abläufe mit ``tour_chip`` — der Chip startet den mit der kleinsten
-    Kennung (``ausloeser.per_tour_chip``). Der zweite ersetzt nichts; er bekommt die Warnung
-    „tragen auch“, nicht den Satz „ersetzt die eingebaute Web-Tour“."""
-    _tour(monkeypatch, True)
-    erster = AblaufArea.model_validate(_roh(_frage(), _ENDE, tour_chip=True))        # „fuehrung“
-    zweiter = AblaufArea.model_validate({**_roh(_frage(), _ENDE, tour_chip=True), "id": "zweite"})
-    beide = [erster, zweiter]
-
-    am_ersten = pruefung.tour_chip_warnungen(erster, beide)
-    assert any("ersetzt die eingebaute Web-Tour" in w for w in am_ersten)
-    assert any("zweite" in w for w in am_ersten)
-
-    am_zweiten = pruefung.tour_chip_warnungen(zweiter, beide)
-    assert not any("ersetzt die eingebaute Web-Tour" in w for w in am_zweiten)
-    assert [w for w in am_zweiten if "fuehrung" in w and "kleinsten Kennung" in w]
-
-    # ein früherer Ablauf mit Pflichtfeld oder ausgeschaltet geht nicht vor: der Chip brächte ihm
-    # keine Daten (``per_tour_chip`` überspringt ihn)
-    pflicht = AblaufArea.model_validate({**_roh(_frage(), _ENDE, tour_chip=True), "id": "a_frueher",
-                                         "start": [{"name": "sammlung", "typ": "text",
-                                                    "pflicht": True}]})
-    aus = AblaufArea.model_validate({**_roh(_frage(), _ENDE, tour_chip=True), "id": "b_frueher",
-                                     "aktiv": False})
-    assert any("ersetzt die eingebaute Web-Tour" in w
-               for w in pruefung.tour_chip_warnungen(zweiter, [pflicht, aus, zweiter]))
-
-
-def test_review_g2_2_der_tour_chip_fragt_vor_dem_ersetzen_eines_anderen_ablaufs(umgebung):  # noqa: F811
-    """MAJOR 2: der Tour-Chip ersetzte den wartenden anderen Lauf ohne Rückfrage. Jetzt die
+def test_review_g2_2_der_startchip_fragt_vor_dem_ersetzen_eines_anderen_ablaufs(umgebung):  # noqa: F811
+    """MAJOR 2: der Tour-Chip (heute der Startchip) ersetzte den wartenden anderen Lauf ohne
+    Rückfrage. Jetzt die
     Ersetzen-Rückfrage mit „Hier weitermachen“ — der andere Lauf wartet weiter."""
-    state = _anderer_wartet(umgebung, _roh(_WO, _INTRO, _frage(), _ENDE, tour_chip=True))
-    antwort = _tour_chip(state, "/home/").antwort
+    state = _anderer_wartet(umgebung, _roh(_WO, _INTRO, _frage(), _ENDE))
+    antwort = _startchip(state, "/home/").antwort
     labels = [q.split("|")[1] for q in antwort.quick_replies]
     assert labels == [bot_text("de", "action.ablauf.neuStarten"),
                       bot_text("de", "action.ablauf.hierWeiter")]
@@ -425,9 +352,9 @@ def test_review_g2_2_auch_wenn_der_andere_nicht_an_einer_frage_wartet(umgebung):
              "label": {"de": "Hin"}, "ankunft": ["/x"]}
     andere = {**_ANDERER, "schritte": [seite, _ENDE]}
     state, _ = _starten(umgebung, AblaufArea.model_validate(andere).model_dump(exclude_none=True))
-    umgebung.katalog["wert"] = {"ablaeufe": [_roh(_WO, _INTRO, _frage(), _ENDE, tour_chip=True),
+    umgebung.katalog["wert"] = {"ablaeufe": [_roh(_WO, _INTRO, _frage(), _ENDE),
                                              andere]}
-    antwort = _tour_chip(state, "/home/").antwort
+    antwort = _startchip(state, "/home/").antwort
     assert [q.split("|")[1] for q in antwort.quick_replies] == [
         bot_text("de", "action.ablauf.neuStarten")]
     assert (_lauf(state)["ablauf"], _lauf(state)["status"]) == ("anderer", treiber.WARTET_SEITE)

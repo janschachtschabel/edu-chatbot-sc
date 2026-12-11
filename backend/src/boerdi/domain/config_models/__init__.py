@@ -24,7 +24,6 @@ from boerdi.domain.config_models.base_widget import (
     DisplayRulesArea,
     HeaderNavArea,
     PlaceholderTopicsArea,
-    WebsiteTourArea,
     WelcomeArea,
     WidgetModesArea,
 )
@@ -83,7 +82,6 @@ AREA_MODELS: dict[str, type[BaseModel]] = {
     "01-base/tone-modifiers": ToneModifiersArea,
     # Kein ALT-Gegenstück: ALT kannte kein Hochladen in den Chat (Paket U3-2a).
     "01-base/upload-config": UploadConfigArea,
-    "01-base/website-tour": WebsiteTourArea,
     "01-base/welcome-config": WelcomeArea,
     "01-base/widget-modes": WidgetModesArea,
     # 02-domain (3)
