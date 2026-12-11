@@ -200,9 +200,6 @@ export const AREA_EDITOR: CataloguePart = {
     'schemaField.add': '+ Eintrag',
     'schemaField.addTo': 'Eintrag zu {group} hinzufügen',
     'schemaField.key': 'Schlüssel',
-    'schemaField.markerVerwaist':
-      'Als {label} ist „{wert}“ gespeichert — das passt zu keinem Eintrag. Einen Eintrag '
-      + 'wählen oder „ohne“.',
     'schemaField.wert': 'Wert',
     'schemaField.aktion': 'Aktion',
     'schemaField.keyOf': 'Schlüssel von {key}',
@@ -231,9 +228,6 @@ export const AREA_EDITOR: CataloguePart = {
     'schemaField.rangeMax': 'Erlaubt: bis {max}',
     // ST-2i: EIN Eintrag einer Liste ist hervorgehoben (Tour-Chip). „Ohne"
     // statt „Kein/Keine": der Name des Nachbarfelds hat ein Geschlecht.
-    'schemaField.markAs': 'Als {label}',
-    'schemaField.markItemAs': '„{value}“ als {label}',
-    'schemaField.markNone': 'Ohne {label}',
     // ST-2h: ein Regler ohne Wert (`| None`) — die Vorgabe greift.
     'schemaField.sliderUnset': 'nicht gesetzt — es gilt die Vorgabe',
     'schemaField.sliderClear': 'Leeren',
@@ -456,8 +450,6 @@ export const AREA_EDITOR: CataloguePart = {
     'schemaField.add': '+ Entry',
     'schemaField.addTo': 'Add an entry to {group}',
     'schemaField.key': 'Key',
-    'schemaField.markerVerwaist':
-      '“{wert}” is stored as {label} — it matches no entry. Pick an entry or “none”.',
     'schemaField.wert': 'Value',
     'schemaField.aktion': 'Action',
     'schemaField.keyOf': 'Key of {key}',
@@ -475,9 +467,6 @@ export const AREA_EDITOR: CataloguePart = {
     'schemaField.range': 'Allowed: {min} to {max}',
     'schemaField.rangeMin': 'Allowed: {min} or more',
     'schemaField.rangeMax': 'Allowed: up to {max}',
-    'schemaField.markAs': 'As {label}',
-    'schemaField.markItemAs': '"{value}" as {label}',
-    'schemaField.markNone': 'No {label}',
     'schemaField.sliderUnset': 'not set — the default applies',
     'schemaField.sliderClear': 'Clear',
     'schemaField.removeChip': 'Remove "{value}" from {group}',

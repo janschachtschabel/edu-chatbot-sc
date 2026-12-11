@@ -24,10 +24,6 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.AblaufArea.endet_bei_text.hint':
       'An: Tippt die Person an einer Frage oder auf dem Weg zu einer Seite etwas, das der Ablauf nicht nimmt, endet er still, und der Chat antwortet. An einer Frage ohne Freitext zählt dann auch eine Wendung dieses Ablaufs als getippter Text (erst der Hinweis ohne Treffer). Für Führungen, die nicht unter jeder Antwort stehen bleiben sollen.',
     'feld.AblaufArea.aktiv.hint': 'Aus = startet nicht. Neue Abläufe sind aus.',
-    // Review G2 (Plan 2026-11-20)
-    'feld.AblaufArea.tour_chip.label': 'Startet über den Tour-Chip',
-    // Paket A (FS-3): der Vorrang steht hier, nicht nur in einer stillen Regel
-    'feld.AblaufArea.tour_chip.hint': 'An und Ablauf eingeschaltet: Dieser Ablauf ersetzt die eingebaute Web-Tour (Tour & Lotse) – der Tour-Chip der Begrüßung startet ihn wie sein Knopf (Auslöser „Knopf“, „Vorschlag der KI“ oder „Seite“ nötig), getippte Bitten starten ihn über seine eigenen Wendungen (Auslöser „Wendung“; eine Phrase, die nur die Tour kennt, bleibt bei der Tour), auch wenn die Tour dort eingeschaltet ist. Eine schon laufende Tour läuft zu Ende; ein zweiter Druck beginnt neu an der aktuellen Seite. Aus oder Ablauf ausgeschaltet: die eingebaute Tour gilt. Nur ein aktiver Ablauf sollte es tragen.',
     'feld.Schritt.text_erneut.label': 'Text beim erneuten Zeigen',
     'feld.Schritt.text_erneut.hint': 'Je Sprache: erscheint statt des Texts, wenn der wartende Schritt auf eine Wendung hin noch einmal gezeigt wird. Leer: der Text.',
     'feld.AblaufArea.ausloeser.label': 'Auslöser',
@@ -361,8 +357,6 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.AblaufArea.endet_bei_text.hint':
       'On: if the person types something at a question or on the way to a page that the workflow does not take, it ends quietly and the chat answers. At a question without free text, a phrase of this workflow then also counts as typed text (first the hint without a hit). For tours that should not linger under every answer.',
     'feld.AblaufArea.aktiv.hint': 'Off = does not start. New workflows are off.',
-    'feld.AblaufArea.tour_chip.label': 'Started by the tour chip',
-    'feld.AblaufArea.tour_chip.hint': 'On and workflow switched on: this workflow replaces the built-in web tour (Tour & guide) – the welcome tour chip starts it like its button (needs the “button”, “AI suggestion” or “page” trigger), typed requests start it through its own phrases (“phrase” trigger; a phrase only the tour knows stays with the tour), even while the tour is switched on there. A tour already running finishes; a second press starts over at the current page. Off, or workflow switched off: the built-in tour applies. Only one active workflow should carry it.',
     'feld.Schritt.text_erneut.label': 'Text when shown again',
     'feld.Schritt.text_erneut.hint': 'Per language: shown instead of the text when the waiting step appears again after a phrase. Empty: the text.',
     'feld.AblaufArea.ausloeser.label': 'Triggers',

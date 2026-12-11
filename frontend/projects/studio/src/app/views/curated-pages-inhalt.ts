@@ -1,5 +1,5 @@
 /**
- * Die kuratierten Seiten für Inhalte (9-4b): Begrüßung, Kontext-Aktionen, Tour & Lotse
+ * Die kuratierten Seiten für Inhalte (9-4b): Begrüßung, Kontext-Aktionen, Lotse
  * (gemeinsam) sowie Identität, Domänenwissen, Materialformate, Muster, Dimensionen
  * (Muster-Arbeitsbereich, Paket 14).
  *
@@ -98,37 +98,16 @@ export const INHALT_SEITEN: readonly CuratedView[] = [
     ],
   },
   {
-    // Paket 14: Tour und Lotse wirken in beiden Maschinen — vorher auf „Domänenwissen“, das
-    // nur noch im Muster-Arbeitsbereich steht.
+    // Paket 14: der Lotse wirkt in beiden Maschinen — vorher auf „Domänenwissen“, das nur noch
+    // im Muster-Arbeitsbereich steht. Die Web-Tour (bis Plan 2026-12-11 ein eigener Reiter hier)
+    // ist ausgebaut; die Führung über die Webseite ist der Ablauf `fuehrung` (Seite „Abläufe“).
     slug: 'fuehrung',
     introKey: 'curated.fuehrung.intro',
-    // Paket 15: drei Dinge, drei Reiter — die Tour, der Lotse und seine Regeln.
     reiter: [
-      { id: 'tour', labelKey: 'curated.fuehrung.reiter.tour' },
       { id: 'lotse', labelKey: 'curated.fuehrung.reiter.lotse' },
       { id: 'regeln', labelKey: 'curated.fuehrung.reiter.regeln' },
     ],
     sections: [
-      {
-        area: '01-base/website-tour',
-        zugeklappt: true,
-        reiter: 'tour',
-        labelKey: 'curated.domainWissen.tour.label',
-        hintKey: 'curated.domainWissen.tour.hint',
-        // Rundgang 3: in der Reihenfolge, in der die Tour läuft — Start und Texte zuerst, dann
-        // die Website, die Besuchergruppen und ihre Wege.
-        gruppen: [
-          { id: 'start', labelKey: 'curated.fuehrung.gruppe.start', felder: ['website_tour.enabled', 'website_tour.trigger_phrases', 'website_tour.start_label'] },
-          { id: 'texte', labelKey: 'curated.fuehrung.gruppe.texte', felder: ['website_tour.intro', 'website_tour.intro_en', 'website_tour.entry', 'website_tour.nudge', 'website_tour.nudge_en', 'website_tour.explore', 'website_tour.explore_en'] },
-          { id: 'website', labelKey: 'curated.fuehrung.gruppe.website', felder: ['website_tour.base_host', 'website_tour.home_path', 'website_tour.content_hub', 'website_tour.contact_hub'] },
-          { id: 'gruppen', labelKey: 'curated.fuehrung.gruppe.gruppen', felder: ['website_tour.groups'] },
-          { id: 'links', labelKey: 'curated.fuehrung.gruppe.links', felder: ['website_tour.content_sublinks', 'website_tour.contact_links'] },
-          { id: 'schritte', labelKey: 'curated.fuehrung.gruppe.schritte', felder: ['website_tour.steps'] },
-          { id: 'doku', labelKey: 'curated.fuehrung.gruppe.doku', felder: ['website_tour.flows'] },
-        ],
-      },
-      // ST-9: der Lotse zeigt wie die Web-Tour Wege auf die Plattform — bis
-      // dahin nur als Dateiname unter „Alle Bereiche“ zu finden.
       {
         area: '01-base/guide-mode',
         zugeklappt: true,

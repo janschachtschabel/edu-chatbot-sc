@@ -90,13 +90,13 @@ describe('SchemaFormComponent — Feldgruppen (Rundgang 3)', () => {
     fixture.componentRef.setInput('schema', HUELLE);
     fixture.componentRef.setInput('value', { tour: { enabled: true, intro: 'Hallo' } });
     fixture.componentRef.setInput('gruppen', [
-      { id: 'texte', labelKey: 'curated.fuehrung.gruppe.texte', felder: ['tour.intro', 'tour.intro_en'] },
+      { id: 'texte', labelKey: 'curated.kontextAktionen.gruppe.technik', felder: ['tour.intro', 'tour.intro_en'] },
     ]);
     fixture.componentInstance.valueChange.subscribe((v) => emitted.push(v));
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     const koepfe = Array.from(el.querySelectorAll('.sf-section-head')).map((h) => h.textContent?.trim());
-    expect(koepfe).toEqual(['Texte', 'Weitere Einstellungen']);
+    expect(koepfe).toEqual(['Technik', 'Weitere Einstellungen']);
     const intro = el.querySelector<HTMLInputElement>('[id="sf-tour.intro"]')!;
     intro.value = 'Moin';
     intro.dispatchEvent(new Event('input'));
@@ -112,7 +112,7 @@ describe('Feldgruppen der kuratierten Seiten (Rundgang 3)', () => {
     const mitGruppen = CURATED_VIEWS.flatMap((v) => v.sections.filter(isAreaSection)
       .filter((s) => s.gruppen?.length).map((s) => ({ seite: v.slug, s })));
     expect(mitGruppen.map((x) => `${x.seite}:${x.s.area}`)).toEqual(expect.arrayContaining([
-      'fuehrung:01-base/website-tour', 'kontext-aktionen:01-base/context-actions',
+      'kontext-aktionen:01-base/context-actions',
       'agent-rolle:01-base/engine']));
     for (const { seite, s } of mitGruppen) {
       const felder = s.gruppen!.flatMap((g) => g.felder);

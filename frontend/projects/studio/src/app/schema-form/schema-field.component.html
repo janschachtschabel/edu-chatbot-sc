@@ -59,7 +59,7 @@
       @for (child of field().children; track child.key) {
         <!-- Paket K2c-2: ein Feld, das beim Wert seines Nachbarfelds (`typ`) nicht wirkt, ist
              ausgeblendet — außer es trägt noch einen Wert: dann steht es da, mit Hinweis. -->
-        @if (!child.markerZiel && gilt(child) !== 'aus') {
+        @if (gilt(child) !== 'aus') {
         <div [class.sf-nur-bei-feld]="gilt(child) === 'rest'">
           @if (gilt(child) === 'rest') {
             <p class="sf-desc sf-nur-bei">
@@ -75,7 +75,6 @@
             [value]="childValue(child.key)"
             [idPrefix]="idPrefix()"
             [problems]="problems()"
-            [markerValue]="child.marker ? childValue(child.marker) : undefined"
             [geerbt]="nichtGespeichert()"
             [zusatzId]="gilt(child) === 'rest' ? nurBeiId(child) : null"
             (edit)="weiter($event)"
@@ -112,9 +111,6 @@
       }
       @if (problem(); as meldung) {
         <p class="sf-error" [id]="errId()">{{ meldung }}</p>
-      }
-      @if (markerProblem(); as meldung) {
-        <p class="sf-error" [id]="fieldId() + '-marker-err'">{{ list.markerLabel() }}: {{ meldung }}</p>
       }
       @if (field().vorgabe) {
         <!-- Paket 4c, B2: „nicht gesetzt“ (Vorgabe) und „leer“ (keine) sahen gleich aus. -->
@@ -167,21 +163,8 @@
                   [idPrefix]="idPrefix()"
                   [problems]="problems()"
                   [labelOverride]="groupLabel() + ' ' + ($index + 1)"
-                  (edit)="list.onItemEdit($index, $event)"
+                  (edit)="weiter($event)"
                 />
-                @if (field().marker) {
-                  <label class="sf-marker">
-                    <input
-                      type="radio"
-                      [name]="fieldId() + '-marker'"
-                      [checked]="list.isMarked($index)"
-                      [attr.aria-describedby]="markerProblem() ? fieldId() + '-marker-err' : null"
-                      [attr.aria-label]="t('schemaField.markItemAs', { value: '' + item, label: list.markerLabel() })"
-                      (change)="list.mark(item)"
-                    />
-                    {{ t('schemaField.markAs', { label: list.markerLabel() }) }}
-                  </label>
-                }
                 <button
                   type="button"
                   class="sf-remove"
@@ -200,24 +183,6 @@
           [attr.aria-label]="t('schemaField.addTo', { group: groupLabel() })"
           (click)="list.addItem()"
         >{{ t('schemaField.add') }}</button>
-        @if (list.markerVerwaist(); as wert) {
-          <!-- Paket 15: das Feld selbst ist ausgeblendet — ein Wert ohne passenden Chip wäre
-               sonst unsichtbar. -->
-          <p class="sf-desc sf-marker-warnung" role="note">
-            {{ t('schemaField.markerVerwaist', { wert: wert, label: list.markerLabel() }) }}
-          </p>
-        }
-        @if (field().marker) {
-          <label class="sf-marker">
-            <input
-              type="radio"
-              [name]="fieldId() + '-marker'"
-              [checked]="!markerValue()"
-              (change)="list.mark('')"
-            />
-            {{ t('schemaField.markNone', { label: list.markerLabel() }) }}
-          </label>
-        }
       }
     </fieldset>
   }

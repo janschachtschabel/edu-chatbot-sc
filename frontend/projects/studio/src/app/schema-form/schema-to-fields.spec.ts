@@ -294,8 +294,9 @@ describe('rootField — against the real area schemas', () => {
   // 33 seit Paket 7 (P4): `01-base/rag-retrieval` bekam sein Modell; 34 seit U3-2a
   // (`01-base/upload-config`); 35 seit A1 (`06-ablaeufe/katalog`, seit AS-0 die Gruppe `06-ablaeufe`).
   // Paket KF: + 01-base/kestra-flows (Freigabe der Kestra-Flows)
-  it('covers all 36 distinct area models', () => {
-    expect(areas).toHaveLength(36);
+  it('covers all 35 distinct area models', () => {
+    // 35 seit dem Tour-Rückbau (Plan 2026-12-11): `01-base/website-tour` ist entfallen
+    expect(areas).toHaveLength(35);
   });
 
   it.each(areas)('maps %s without throwing', (area) => {
@@ -308,16 +309,17 @@ describe('rootField — against the real area schemas', () => {
     // C1-g1a: die englische Fassung steht als `*_en` NEBEN dem deutschen Feld
     // (Nutzer-Entscheid 2026-08-04). Das generische Formular braucht dafür
     // keine Sonderbehandlung — genau das belegt diese Zeile.
+    // Plan 2026-12-11: die Start-Chips sind EINE Liste von Objekten (Beschriftung je Sprache,
+    // Art, Ablauf) statt zweier Textlisten und des Tour-Chips.
     expect((welcome.children ?? []).map((c) => c.key)).toEqual([
       'greeting',
-      'quick_replies',
-      'tour_reply',
       'greeting_en',
-      'quick_replies_en',
-      'tour_reply_en',
+      'start_chips',
     ]);
-    expect(child(welcome, 'quick_replies').kind).toBe('list');
-    expect(child(welcome, 'quick_replies_en').kind).toBe('list');
+    const chips = child(welcome, 'start_chips');
+    expect(chips.kind).toBe('list');
+    expect((chips.item?.children ?? []).map((c) => c.key)).toEqual(
+      ['label', 'label_en', 'kind', 'ablauf']);
   });
 
   it('renders 05-knowledge/rag-config as a map (its model is a RootModel dict)', () => {
@@ -411,17 +413,9 @@ describe('rootField — against the real area schemas', () => {
 
   it('gibt jedem Feld eine Textfläche, dessen Seed-Wert Zeilenumbrüche trägt', () => {
     // Umbrüche gehen nicht nur in langen Texten verloren: die Rate-Limit-Meldung
-    // und zwei Tour-Texte sind kurz, im Seed aber als `|`-Block mehrzeilig.
+    // ist kurz, im Seed aber als `|`-Block mehrzeilig.
     expect(multilinePaths('01-base/safety-config')).toEqual(
       expect.arrayContaining(['rate_limits.blocked_message', 'rate_limits.blocked_message_en']),
-    );
-    expect(multilinePaths('01-base/website-tour')).toEqual(
-      expect.arrayContaining([
-        'website_tour.nudge',
-        'website_tour.nudge_en',
-        'website_tour.explore',
-        'website_tour.explore_en',
-      ]),
     );
   });
 });

@@ -477,7 +477,9 @@ describe("AreaEditorComponent — a field that cannot be parsed blocks the save"
     expect(h.el.querySelector('[role="alert"]')?.textContent).toContain(
       "welcome.irgendwas",
     );
-    h.http.verify(); // and no request went out
+    // Der Katalog der Abläufe (Start-Chips, Plan 2026-12-11) lädt mit dem Formular — kein Speichern.
+    h.http.match("/studio/api/config/choices").forEach((r) => r.flush({}));
+    h.http.verify(); // and no save request went out
   });
 });
 

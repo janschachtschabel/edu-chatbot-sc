@@ -22,8 +22,6 @@ export interface ListHost {
   readonly field: () => SchemaField;
   readonly path: () => ValuePath;
   readonly value: () => unknown;
-  /** Der Wert des Nachbarfelds, das eine Zeile hervorhebt (ST-2i). */
-  readonly markerValue: () => unknown;
   readonly groupLabel: () => string;
   readonly edit: { emit(edit: FormEdit): void };
   /** Paket C: die Einträge eines Katalogs (`ChoicesApi.geladen`) — für geschlossene Chip-Listen;
@@ -40,8 +38,7 @@ export class ListItems {
   /** Werkzeuge, Wissensbereiche … — je Wert ein Chip statt je Eintrag ein Feld. */
   readonly chipList = computed(() => {
     const field = this.host.field();
-    return field.kind === 'list' && field.item?.kind === 'text' && !!field.item.catalog
-      && !field.marker;
+    return field.kind === 'list' && field.item?.kind === 'text' && !!field.item.catalog;
   });
   /** Ein doppelter Wert, beim Eingabefeld gemeldet statt still verworfen. */
   readonly chipError = signal('');
@@ -80,14 +77,6 @@ export class ListItems {
     return istFremd(this.chipFest(), this.eintraege(), item);
   }
 
-  /** Der Name des hervorhebenden Nachbarfelds („Tour-Chip") für die Radios. */
-  readonly markerLabel = computed(() => {
-    const key = this.host.field().markerTextKey;
-    return key && this.lang.has(`${key}.label`)
-      ? this.lang.t(`${key}.label`)
-      : (this.host.field().marker ?? '');
-  });
-
   constructor(
     private readonly host: ListHost,
     private readonly lang: Pick<StudioLanguageService, 't' | 'has' | 'i18n'>,
@@ -99,9 +88,7 @@ export class ListItems {
 
   removeItem(index: number): void {
     const remove: DocumentEdit = { kind: 'remove', path: [...this.host.path(), index] };
-    const unmark = this.isMarked(index) ? this.markEdit('') : null;
-    // sonst zeigte der Tour-Chip auf eine Zeile, die es nicht mehr gibt
-    this.host.edit.emit(unmark ? { kind: 'batch', edits: [remove, unmark] } : remove);
+    this.host.edit.emit(remove);
   }
 
   addChip(input: HTMLInputElement | HTMLSelectElement): void {
@@ -122,47 +109,6 @@ export class ListItems {
     this.chipError.set('');
     this.setValue([...this.items(), value]);
     input.value = '';
-  }
-
-  // ── ST-2i: EIN Eintrag der Liste ist hervorgehoben (`x-marker`) ──────
-
-  /** Paket 15: ein gespeicherter Marker-Wert, der zu keiner Zeile passt (sonst `''`). */
-  readonly markerVerwaist = computed(() => {
-    const wert = this.host.markerValue();
-    if (!this.host.field().marker || typeof wert !== 'string' || !wert) return '';
-    return this.items().includes(wert) ? '' : wert;
-  });
-
-  /** Die Zeile trägt den Wert, den das Nachbarfeld hervorhebt. */
-  isMarked(index: number): boolean {
-    return !!this.host.field().marker && this.items()[index] === this.host.markerValue();
-  }
-
-  /** Schreibt den hervorgehobenen Wert ins Nachbarfeld — `''` hebt keinen hervor. */
-  mark(value: unknown): void {
-    const edit = this.markEdit(value);
-    if (edit) this.host.edit.emit(edit);
-  }
-
-  /**
-   * Eine Zeile wurde bearbeitet. War sie die hervorgehobene, wandert der Marker
-   * mit — sonst verlöre eine Umbenennung des Tour-Chips still die Web-Tour.
-   * `items()` trägt hier noch den ALTEN Wert: das Dokument ist noch nicht neu.
-   */
-  onItemEdit(index: number, edit: FormEdit): void {
-    const follow = this.isMarked(index) && edit.kind === 'set'
-      && edit.path.length === this.host.path().length + 1
-      ? this.markEdit(edit.value)
-      : null;
-    this.host.edit.emit(
-      follow && edit.kind === 'set' ? { kind: 'batch', edits: [edit, follow] } : edit,
-    );
-  }
-
-  private markEdit(value: unknown): DocumentEdit | null {
-    const marker = this.host.field().marker;
-    const path = this.host.path();
-    return marker ? { kind: 'set', path: [...path.slice(0, -1), marker], value } : null;
   }
 
   private setValue(value: unknown): void {

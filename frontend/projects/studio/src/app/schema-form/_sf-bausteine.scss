@@ -1,19 +1,5 @@
-// Die Bausteine aus ST-2: Radio je Zeile, Chips, Schieberegler, Grenzen,
+// Die Bausteine aus ST-2: Chips, Schieberegler, Grenzen,
 // Schalter, festgesetzte Werte (aus schema-form.scss herausgelöst, Paket 6).
-
-// Radio „Als Tour-Chip" je Listenzeile (ST-2i). Ziel ≥ 24px hoch (SC 2.5.8):
-// die ganze Beschriftung ist klickbar, nicht nur der Kreis.
-.sf-marker {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--st-1);
-  min-block-size: 1.5rem;
-  font-size: 0.8125rem;
-  color: var(--st-text);
-  cursor: pointer;
-
-  input { accent-color: var(--st-accent); margin: 0; }
-}
 
 // Katalog-Namen als Chips (ST-2g). Technische Namen → Schreibmaschinenschrift;
 // das ✕ ist ein eigener Knopf mit ≥ 24px Zielfläche (SC 2.5.8).

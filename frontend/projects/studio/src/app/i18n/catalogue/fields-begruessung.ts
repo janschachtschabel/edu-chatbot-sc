@@ -24,28 +24,36 @@ export const FIELDS_BEGRUESSUNG: CataloguePart = {
     'feld.WelcomeBlock.greeting.hint':
       'Text der Begrüßungsblase. Der Satz, dass hier eine KI antwortet, muss bleiben (EU AI Act); '
       + 'leer gilt ein eingebauter Text ohne diesen Satz.',
-    'feld.WelcomeBlock.quick_replies.label': 'Start-Chips',
-    'feld.WelcomeBlock.quick_replies.hint':
-      'Chips unter der Begrüßung. Ein Klick sendet den Text als Nachricht, der Tour-Chip startet '
-      + 'stattdessen die Web-Tour. Leer: vier eingebaute Chips.',
-    'feld.WelcomeBlock.tour_reply.label': 'Tour-Chip',
-    'feld.WelcomeBlock.tour_reply.hint':
-      'Der Start-Chip, der die Web-Tour startet, statt seinen Text zu senden. Muss wörtlich einem '
-      + 'der Start-Chips gleichen; leer gilt nur ein Chip mit genau „Web-Tour starten“ als '
-      + 'Tour-Chip. Ist ein Ablauf mit „Startet über den Tour-Chip“ eingeschaltet (Abläufe), '
-      + 'startet der Chip diesen Ablauf statt der eingebauten Tour.',
+    'feld.WelcomeBlock.start_chips.label': 'Start-Chips',
+    'feld.WelcomeBlock.start_chips.hint':
+      'Chips unter der Begrüßung, in dieser Reihenfolge. Art Text sendet die Beschriftung als '
+      + 'Nachricht, Art Ablauf startet den gewählten Ablauf (etwa die Führung über die Webseite). '
+      + 'Leer: vier eingebaute Chips.',
     'feld.WelcomeBlock.greeting_en.label': 'Englischer Begrüßungstext',
     'feld.WelcomeBlock.greeting_en.hint':
       'Begrüßungstext für die englische Oberfläche; auch hier gehört der KI-Hinweis hinein. Leer: '
       + 'dort erscheint der deutsche Text.',
-    'feld.WelcomeBlock.quick_replies_en.label': 'Englische Start-Chips',
-    'feld.WelcomeBlock.quick_replies_en.hint':
-      'Start-Chips für die englische Oberfläche. Leer: dort erscheinen die deutschen; schon ein '
-      + 'Eintrag ersetzt die ganze deutsche Liste.',
-    'feld.WelcomeBlock.tour_reply_en.label': 'Englischer Tour-Chip',
-    'feld.WelcomeBlock.tour_reply_en.hint':
-      'Tour-Chip der englischen Oberfläche; muss wörtlich einem der englischen Start-Chips '
-      + 'gleichen. Leer: Als Tour-Chip zählt nur der deutsche.',
+
+    // ── Start-Chips (StartChip) ──────────────────────────────────────
+    'feld.StartChip.label.label': 'Beschriftung',
+    'feld.StartChip.label.hint':
+      'Text auf dem Chip. Bei Art Text ist er zugleich die Nachricht, die der Klick sendet — als '
+      + 'Bitte formulieren, die Boerdi versteht.',
+    'feld.StartChip.label_en.label': 'Englische Beschriftung',
+    'feld.StartChip.label_en.hint':
+      'Chip-Text der englischen Oberfläche; bei Art Text zugleich die gesendete Nachricht. Leer: '
+      + 'deutscher Text.',
+    'feld.StartChip.kind.label': 'Art',
+    'feld.StartChip.kind.hint':
+      'Text sendet die Beschriftung als Nachricht, Ablauf startet den gewählten Ablauf direkt — '
+      + 'auch wenn die Beschriftung keiner seiner Wendungen gleicht.',
+    'feld.StartChip.kind.wahl.text': 'Text senden',
+    'feld.StartChip.kind.wahl.ablauf': 'Ablauf starten',
+    'feld.StartChip.ablauf.label': 'Ablauf',
+    'feld.StartChip.ablauf.hint':
+      'Nur bei Art Ablauf. Der Chip erscheint nur, wenn der Ablauf eingeschaltet ist, einen '
+      + 'Knopf-Auslöser hat und keine Pflichtfelder beim Start verlangt; die Seite „Abläufe“ '
+      + 'zeigt an jedem Ablauf, wo er als Startchip steht.',
 
     // ── Kontext-Aktionen (01-base/context-actions) ───────────────────
     'feld.ContextActionsArea.context_actions.label': 'Kontext-Aktionen',
@@ -109,10 +117,14 @@ export const FIELDS_BEGRUESSUNG: CataloguePart = {
     'feld.ContextPill.label_en.hint':
       'Pill-Text für die englische Oberfläche; bei Art text zugleich die gesendete Nachricht. '
       + 'Leer: deutscher Text.',
+    'feld.ContextPill.kind.wahl.text': 'Text senden',
+    'feld.ContextPill.kind.wahl.action': 'Aktion ausführen',
+    'feld.ContextPill.kind.wahl.report': 'Melden',
+    'feld.ContextPill.kind.wahl.ablauf': 'Ablauf starten',
     'feld.ContextPill.kind.label': 'Art',
     'feld.ContextPill.kind.hint':
       'Art der Pill: text sendet die Beschriftung als Nachricht, action startet die gewählte '
-      + 'Aktion direkt, report öffnet die Melde-Adresse. Andere Werte lassen die Pill wegfallen.',
+      + 'Aktion direkt, report öffnet die Melde-Adresse, ablauf startet den gewählten Ablauf.',
     'feld.ContextPill.action.label': 'Aktion',
     'feld.ContextPill.action.hint':
       'Nur für Art action; ohne Aktion fällt die Pill weg. browse_collection zeigt die '
@@ -121,6 +133,10 @@ export const FIELDS_BEGRUESSUNG: CataloguePart = {
     'feld.ContextPill.url.label': 'Adresse',
     'feld.ContextPill.url.hint':
       'Wird derzeit nicht ausgewertet: report-Pills führen immer zur Melde-Adresse.',
+    'feld.ContextPill.ablauf.label': 'Ablauf',
+    'feld.ContextPill.ablauf.hint':
+      'Nur für Art ablauf: der Ablauf, den die Pill startet — derselbe Chip wie ein Ablauf-Chip '
+      + 'der Begrüßung. Ohne Knopf-Auslöser oder ausgeschaltet fällt die Pill weg.',
   },
   en: {
     'feld.WelcomeArea.welcome.label': 'Greeting',
@@ -132,28 +148,34 @@ export const FIELDS_BEGRUESSUNG: CataloguePart = {
     'feld.WelcomeBlock.greeting.hint':
       'Text of the greeting bubble. The sentence saying that an AI is answering must stay (EU AI '
       + 'Act); if empty, a built-in text without that sentence applies.',
-    'feld.WelcomeBlock.quick_replies.label': 'Starting chips',
-    'feld.WelcomeBlock.quick_replies.hint':
-      'Chips below the greeting. A click sends the text as a message; the tour chip starts the '
-      + 'site tour instead. Empty: four built-in chips.',
-    'feld.WelcomeBlock.tour_reply.label': 'Tour chip',
-    'feld.WelcomeBlock.tour_reply.hint':
-      'The starting chip that starts the site tour instead of sending its text. Must match one of '
-      + 'the starting chips word for word; if empty, only a chip reading exactly “Web-Tour '
-      + 'starten” counts as the tour chip. If a workflow with “Started by the tour chip” is '
-      + 'switched on (Workflows), the chip starts that workflow instead of the built-in tour.',
+    'feld.WelcomeBlock.start_chips.label': 'Starting chips',
+    'feld.WelcomeBlock.start_chips.hint':
+      'Chips below the greeting, in this order. Kind text sends the label as a message, kind '
+      + 'workflow starts the chosen workflow (such as the guided tour of the website). Empty: four '
+      + 'built-in chips.',
     'feld.WelcomeBlock.greeting_en.label': 'English greeting text',
     'feld.WelcomeBlock.greeting_en.hint':
       'Greeting text for the English interface; the AI notice belongs here too. Empty: the German '
       + 'text appears there.',
-    'feld.WelcomeBlock.quick_replies_en.label': 'English starting chips',
-    'feld.WelcomeBlock.quick_replies_en.hint':
-      'Starting chips for the English interface. Empty: the German ones appear there; a single '
-      + 'entry already replaces the whole German list.',
-    'feld.WelcomeBlock.tour_reply_en.label': 'English tour chip',
-    'feld.WelcomeBlock.tour_reply_en.hint':
-      'Tour chip of the English interface; must match one of the English starting chips word for '
-      + 'word. Empty: only the German tour chip counts.',
+    'feld.StartChip.label.label': 'Label',
+    'feld.StartChip.label.hint':
+      'Text on the chip. For kind text it is also the message the click sends — phrase it as a '
+      + 'request Boerdi understands.',
+    'feld.StartChip.label_en.label': 'English label',
+    'feld.StartChip.label_en.hint':
+      'Chip text for the English interface; for kind text also the message that is sent. Empty: '
+      + 'German text.',
+    'feld.StartChip.kind.label': 'Kind',
+    'feld.StartChip.kind.hint':
+      'Text sends the label as a message, workflow starts the chosen workflow directly — even if '
+      + 'the label matches none of its phrases.',
+    'feld.StartChip.kind.wahl.text': 'Send text',
+    'feld.StartChip.kind.wahl.ablauf': 'Start workflow',
+    'feld.StartChip.ablauf.label': 'Workflow',
+    'feld.StartChip.ablauf.hint':
+      'Only for kind workflow. The chip appears only if the workflow is switched on, has a button '
+      + 'trigger and asks for no required fields at the start; the Workflows page shows for each '
+      + 'workflow where it is offered as a starting chip.',
     'feld.ContextActionsArea.context_actions.label': 'Context actions',
     'feld.ContextActionsArea.context_actions.hint':
       'Greeting and pills with which Boerdi speaks up on a recognised page of its own accord, '
@@ -213,10 +235,14 @@ export const FIELDS_BEGRUESSUNG: CataloguePart = {
     'feld.ContextPill.label_en.hint':
       'Pill text for the English interface; for kind text also the message that is sent. Empty: '
       + 'German text.',
+    'feld.ContextPill.kind.wahl.text': 'Send text',
+    'feld.ContextPill.kind.wahl.action': 'Run action',
+    'feld.ContextPill.kind.wahl.report': 'Report',
+    'feld.ContextPill.kind.wahl.ablauf': 'Start workflow',
     'feld.ContextPill.kind.label': 'Kind',
     'feld.ContextPill.kind.hint':
       'Kind of pill: text sends the label as a message, action runs the chosen action directly, '
-      + 'report opens the report address. Any other value drops the pill.',
+      + 'report opens the report address, ablauf starts the chosen workflow.',
     'feld.ContextPill.action.label': 'Action',
     'feld.ContextPill.action.hint':
       'Only for kind action; without it the pill is dropped. browse_collection lists the '
@@ -225,5 +251,9 @@ export const FIELDS_BEGRUESSUNG: CataloguePart = {
     'feld.ContextPill.url.label': 'Address',
     'feld.ContextPill.url.hint':
       'Currently not evaluated: report pills always lead to the report address.',
+    'feld.ContextPill.ablauf.label': 'Workflow',
+    'feld.ContextPill.ablauf.hint':
+      'Only for kind ablauf: the workflow the pill starts — the same chip as a workflow chip of '
+      + 'the greeting. Without a button trigger, or switched off, the pill is dropped.',
   },
 };

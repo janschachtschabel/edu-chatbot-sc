@@ -53,7 +53,6 @@ import { FIELDS_PERSONAS } from './fields-personas';
 import { FIELDS_REGELWERK } from './fields-regelwerk';
 import { FIELDS_SICHERHEIT } from './fields-sicherheit';
 import { FIELDS_TONE } from './fields-tone';
-import { FIELDS_TOUR } from './fields-tour';
 import { ABLAEUFE_SEITE } from './ablaeufe-seite';
 import { ABLAUF_AUSTAUSCH } from './ablauf-austausch';
 import { ABLAUF_PROZESS } from './ablauf-prozess';
@@ -98,7 +97,7 @@ export const STUDIO_PARTS: readonly CataloguePart[] = [
   REFERENCE, REFERENCE_ROWS, REFERENCE_KNOWLEDGE, REFERENCE_WIDGET, REFERENCE_FLOW,
   REFERENCE_CATALOGS, REFERENCE_MACHINES,
   // ST-1: Beschriftung und Hilfetext je Formularfeld, nach Modell geschlüsselt
-  FIELDS_LAYER_DOC, FIELDS_BEGRUESSUNG, FIELDS_TOUR,
+  FIELDS_LAYER_DOC, FIELDS_BEGRUESSUNG,
   FIELDS_INTENTS_STATES, FIELDS_ENTITIES_SIGNALS, FIELDS_TONE, FIELDS_MATERIAL,
   FIELDS_ANZEIGE_REGELN, FIELDS_ANZEIGE_KOPF_GERAETE, FIELDS_PATTERNS, FIELDS_PERSONAS,
   FIELDS_SICHERHEIT, FIELDS_DROSSELUNG_PROTOKOLL, FIELDS_REGELWERK, FIELDS_DATENSCHUTZ,

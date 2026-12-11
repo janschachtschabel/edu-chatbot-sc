@@ -75,8 +75,6 @@ export function formSections(root: SchemaField): readonly FormSection[] {
   const content: string[] = [];
   const blocks: string[] = [];
   for (const child of scope.children ?? []) {
-    // Paket 15: ein Marker-Ziel zeigt sich nicht selbst — es darf keinen leeren Abschnitt füllen.
-    if (child.markerZiel) continue;
     if (child.primary) content.push(child.key);
     else (COMPACT.has(child.kind) ? basics : blocks).push(child.key);
   }
@@ -173,7 +171,6 @@ export function gruppenSections(
  */
 function restPfade(feld: SchemaField, pfad: readonly string[], genannt: readonly string[]): string[] {
   return (feld.children ?? []).flatMap((child) => {
-    if (child.markerZiel) return [];
     const weg = [...pfad, child.key];
     const p = weg.join('.');
     if (genannt.some((f) => p === f || p.startsWith(`${f}.`))) return [];

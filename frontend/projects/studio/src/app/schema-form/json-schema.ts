@@ -66,9 +66,6 @@ export interface JsonSchema {
    *  Auswahl statt eines Textfelds mit Vorschlägen. Keine Speichersperre: ein Bestandswert außerhalb
    *  bleibt sichtbar und markiert, was nicht geht, sagt die Prüfung des Servers. */
   readonly 'x-catalog-fest'?: boolean;
-  /** An einer Liste (ST-2i): das Nachbarfeld, das EINEN ihrer Einträge
-   *  hervorhebt (`tour_reply`) -> ein Radio je Zeile. */
-  readonly 'x-marker'?: string;
   /** An einem begrenzten Zahlfeld (ST-2h): `slider` -> Schieberegler. */
   readonly 'x-widget'?: string;
   /** Schrittweite des Reglers. */

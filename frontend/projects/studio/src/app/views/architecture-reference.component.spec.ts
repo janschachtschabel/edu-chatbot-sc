@@ -335,12 +335,12 @@ describe("ArchitectureReferenceComponent — zwei Maschinen", () => {
     const el = mount();
     const schritte = Array.from(el.querySelectorAll(".rm-flow > li"));
     expect(schritte.map((li) => li.querySelector("code")?.textContent)).toEqual([
-      "setup", "tour", "page_context_enrich", "context_greeting", "persist_user", "preflight",
+      "setup", "ablauf_seite", "page_context_enrich", "context_greeting", "persist_user", "preflight",
       "assess", "safety_log", "merge", "route", "respond", "assemble", "persist",
     ]);
     const frueh = schritte.filter((li) => li.textContent!.includes("Kann den Zug hier beenden."));
     expect(frueh.map((li) => li.querySelector("code")?.textContent))
-      .toEqual(["tour", "context_greeting", "preflight"]);
+      .toEqual(["ablauf_seite", "context_greeting", "preflight"]);
     expect(el.querySelector("studio-reference-machines")?.textContent)
       .toContain("der Seitenkontext läuft immer weiter");
   });

@@ -152,13 +152,7 @@ describe('formSections — der Schnitt', () => {
 
       const alle = sections.flatMap((s) => s.paths);
       expect(new Set(alle).size, `${area}: ein Pfad in zwei Abschnitten`).toBe(alle.length);
-      // Paket 15, die eine benannte Ausnahme: ein Marker-Ziel (`tour_reply`) steht in keinem
-      // Abschnitt — es wird über die Radios seiner Liste bedient, nicht verschluckt.
-      const huelle = root.children?.length === 1 && root.children[0].kind === 'group'
-        ? root.children[0] : root;
-      const ziele = (huelle.children ?? []).filter((c) => c.markerZiel)
-        .map((c) => (huelle === root ? c.key : `${huelle.key}.${c.key}`));
-      expect(pickFields(root, new Set([...alle, ...ziele])), `${area}: Feld fehlt`).toEqual(root);
+      expect(pickFields(root, new Set(alle)), `${area}: Feld fehlt`).toEqual(root);
     }
   });
 });
@@ -189,11 +183,11 @@ describe('formSections — an den echten Bereichen', () => {
 
 describe('formSections — Inhalt vor Technik (ST-4)', () => {
   it('stellt Begrüßungstext und Start-Chips vor die Grundwerte', () => {
-    // Bis ST-4 stand „Grundwerte" (tour_reply) vorn und offen, der Text dahinter.
+    // Bis ST-4 stand „Grundwerte" (damals der Tour-Chip) vorn und offen, der Text dahinter.
+    // Paket 15: die englischen Texte sind ebenfalls Inhalt. Plan 2026-12-11: eine Liste
+    // Start-Chips (je Chip beide Sprachen) statt zweier.
     expect(labels(AREA_SCHEMAS['01-base/welcome-config'])).toEqual([
-      // Paket 15: die englischen Texte sind ebenfalls Inhalt; „Grundwerte“ (nur die beiden
-      // Tour-Chips, die die Radios an den Startchips schreiben) entfällt.
-      'greeting', 'quick_replies', 'greeting_en', 'quick_replies_en',
+      'greeting', 'greeting_en', 'start_chips',
     ]);
   });
 

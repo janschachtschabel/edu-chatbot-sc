@@ -140,7 +140,6 @@ export const LAYER_CARDS: readonly LayerCard[] = [
     tags: [
       flat('overview.layer.domain.tag.rules'),
       flat('overview.layer.domain.tag.wlo'),
-      flat('overview.layer.domain.tag.tour'),
     ],
   },
   {
