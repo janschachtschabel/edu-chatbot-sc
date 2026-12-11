@@ -205,6 +205,8 @@ def test_log_quality_event_promotes_ids_and_folds_metrics(test_db) -> None:
     assert d["eliminated_count"] == 1 and d["candidate_count"] == 2
     assert d["response_length"] == 120 and d["cards_count"] == 4
     assert d["tools_called"] == ["search_wlo"]
+    # Plan 2026-12-11 (W4): flach für die Werkzeug-Statistik
+    assert d["tools_used"] == ["search_wlo"]
     assert d["tool_outcomes"] == [{"tool": "search_wlo", "status": "ok"}]
     assert d["length_setting"] == "kurz" and d["degradation"] is True
     assert d["missing_slots"] == ["fach"]

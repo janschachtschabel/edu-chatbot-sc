@@ -36,6 +36,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from boerdi.db.models import QualityLog, SafetyLog
+from boerdi.domain.werkzeug_nutzung import werkzeuge_des_zugs
 from boerdi.obs import trace_id
 
 
@@ -174,6 +175,9 @@ async def log_quality_event(
                 "response_length": response_length,
                 "cards_count": cards_count,
                 "tools_called": debug_info.get("tools_called", []),
+                # Plan 2026-12-11 (W4): flach für die Werkzeug-Statistik — im Agent-Weg jeder
+                # Aufruf samt der virtuellen; der Debug wird nach der Frist geleert.
+                "tools_used": werkzeuge_des_zugs(debug_info),
                 "tool_outcomes": outcome_dicts,
                 "length_setting": p3.get("length", ""),
                 "degradation": bool(p3.get("degradation")),
