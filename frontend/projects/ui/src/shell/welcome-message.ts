@@ -8,15 +8,21 @@
 import { WloCard } from '../cards/card-types';
 import { ChatMessage } from '../grouping/message-types';
 import type { TranslateFn } from '../i18n/i18n';
+import { fuehrungsStartChip } from './fuehrung-start';
 
 /** Katalog-Schlüssel der vier Einstiegs-Quick-Replies (ALT 337-342) — greifen
- *  nur, wenn `startReplies` leer ist. Die Reihenfolge ist die von ALT. */
+ *  nur, wenn `startReplies` leer ist (etwa wenn `/guide-mode` scheitert). Die Reihenfolge ist die
+ *  von ALT. */
 const DEFAULT_REPLY_KEYS = [
   'greeting.reply.aiAge',
   'greeting.reply.search',
   'greeting.reply.tour',
   'greeting.reply.about',
 ];
+/** Review Tour-Rückbau: der Führungs-Chip geht als Direktaktion hinaus wie der Eulen-Kopf — als
+ *  Text träfe er (englisch etwa) keine Wendung der Führung. Die übrigen bleiben Text. */
+const vorgabeChip = (key: string, t: TranslateFn): string =>
+  key === 'greeting.reply.tour' ? fuehrungsStartChip(t(key)) : t(key);
 
 /** Was die Startnachricht von der Shell braucht — eine Teilmenge des
  *  `LifecycleContext`, der Lebenszyklus reicht seinen Kontext durch. */
@@ -53,7 +59,7 @@ export class WelcomeMessage {
     const text = this.ctx.greeting() || this.ctx.t('greeting.default');
     const replies = (this.ctx.startReplies() && this.ctx.startReplies().length)
       ? this.ctx.startReplies()
-      : DEFAULT_REPLY_KEYS.map(k => this.ctx.t(k));
+      : DEFAULT_REPLY_KEYS.map(k => vorgabeChip(k, this.ctx.t));
     this._id = this.ctx.addBotMessage(text, false, undefined,
       [...(this.ctx.fuehrungsChips?.() ?? []), ...replies]);
   }

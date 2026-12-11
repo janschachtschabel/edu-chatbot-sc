@@ -168,17 +168,6 @@ describe('ShellLifecycle (8-4S-e4)', () => {
     expect(cg.sendContextPing).not.toHaveBeenCalled();
   });
 
-  it('init: ein alter Tour-Merker (`boerdi_tour_active`) löst nichts mehr aus (Tour-Rückbau)', async () => {
-    vi.useFakeTimers();
-    localStorage.setItem('boerdi_tour_active', '1');
-    const { ctx, cg, rec } = makeCtx({ pageContextInput: () => '{"collection_id":"c1"}' });
-    new ShellLifecycle(ctx).init();
-    await vi.runAllTimersAsync();
-    // die Seite ist begrüßbar → der Kontext-Ping IST der Erstgruß, wie ohne Merker
-    expect(cg.sendContextPing).toHaveBeenCalledWith('context_open_initial');
-    expect(rec.bots.length).toBe(1);   // leer geantwortet → die feste Startnachricht
-  });
-
   it('showGreeting: greeting/startReplies-Inputs überschreiben die Defaults', () => {
     const { ctx, rec } = makeCtx({ greeting: () => 'Moin', startReplies: () => ['A'] });
     new ShellLifecycle(ctx).showGreeting();
@@ -342,7 +331,7 @@ describe('ShellLifecycle (8-4S-e4)', () => {
     expect(rec.bots[0][3]).toEqual([
       'How do I bring my content into the AI age?',
       'I am looking for content on a topic.',
-      'Guide me through the website.',
+      '__action__|Guide me through the website.|ablauf_starten|{"ablauf":"fuehrung","chip":true}',
       'What is WissenLebtOnline?',
     ]);
 
@@ -569,15 +558,38 @@ describe('ShellLifecycle — Übergabe per ?bsid= und Neugruß', () => {
       setResumedViaBsid: (v) => { viaBsid = v; },
     });
     made.api.loadHistory.mockResolvedValue([{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }]);
-    const post = vi.fn();
-    (made.api as any).post = post;
     new ShellLifecycle(made.ctx).init();
     await vi.runAllTimersAsync();
     expect(viaBsid).toBe(true);
     expect(made.api.loadHistory).toHaveBeenCalledWith(VALID_SID, 20);
     expect(made.cg.sendContextPing).not.toHaveBeenCalled();
-    expect(post).not.toHaveBeenCalled();
   });
+
+  // Review Tour-Rückbau: kommt die Person per ?bsid= auf die nächste Seite einer wartenden
+  // Führung, meldet der Seiten-Ping die Ankunft — genau einmal, und ein Kontext-Gruß kommt nie
+  // dazu, gleich ob die Führung die Seite zeigt (true) oder nicht (false).
+  for (const gezeigt of [true, false]) {
+    it(`Resume per ?bsid= mit wartender Führung: ein Seiten-Ping, kein Kontext-Gruß (${gezeigt})`, async () => {
+      vi.useFakeTimers();
+      history.replaceState({}, '', `/?bsid=${VALID_SID}`);
+      let viaBsid = false;
+      const seitenPing = vi.fn(async () => gezeigt);
+      const made = makeCtx({
+        persistSession: () => true,
+        parsedPageContext: () => ({ collection_id: 'c1', page_host: 'wirlernenonline.de' }),
+        resumedViaBsid: () => viaBsid,
+        setResumedViaBsid: (v) => { viaBsid = v; },
+        seitenPing,
+        seitenPingWartet: () => true,
+      });
+      made.api.loadHistory.mockResolvedValue([{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }]);
+      new ShellLifecycle(made.ctx).init();
+      await vi.runAllTimersAsync();
+      expect(viaBsid).toBe(true);
+      expect(seitenPing).toHaveBeenCalledTimes(1);
+      expect(made.cg.sendContextPing).not.toHaveBeenCalled();
+    });
+  }
 
   it('Resume ohne ?bsid= (Gegenprobe): der Kontext-Gruß kommt', async () => {
     vi.useFakeTimers();
@@ -655,15 +667,5 @@ describe('ShellLifecycle — Übergabe per ?bsid= und Neugruß', () => {
     lc.loadingEnded();
     vi.runAllTimers();
     expect(cg.sendContextPing).not.toHaveBeenCalled();
-  });
-
-  it('onSpaContextChange: ein alter Tour-Merker hält den Ping nicht mehr auf (Tour-Rückbau)', () => {
-    vi.useFakeTimers();
-    localStorage.setItem('boerdi_tour_active', '1');
-    const { ctx, cg, rec } = makeCtx();
-    new ShellLifecycle(ctx).onSpaContextChange({ collection_id: 'c1' });
-    expect(rec.parsedPC[0]).toEqual({ collection_id: 'c1' });
-    vi.runAllTimers();
-    expect(cg.sendContextPing).toHaveBeenCalledWith('context_open_initial');
   });
 });

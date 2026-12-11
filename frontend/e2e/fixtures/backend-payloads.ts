@@ -13,6 +13,8 @@
 
 /** Start-Chip der Führung über die Webseite (Ablauf `fuehrung`), wie ihn das Backend liefert. */
 export const FUEHRUNG_CHIP = '__action__|Zeig mir die Seite|ablauf_starten|{"ablauf":"fuehrung","chip":true}';
+/** Start-Chip eines anderen Ablaufs — der Eulen-Kopf darf ihn nie für die Führung nehmen. */
+export const THEMENBAUM_CHIP = '__action__|Themenbaum bauen|ablauf_starten|{"ablauf":"themenbaum","chip":true}';
 
 /** `GET /api/config/guide-mode` — Studio-maintained welcome + trusted hosts. */
 export function guideModeConfig(overrides: Record<string, unknown> = {}) {

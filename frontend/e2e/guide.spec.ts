@@ -7,7 +7,7 @@
  */
 import { expect, test } from '@playwright/test';
 
-import { chatResponse, guideModeConfig } from './fixtures/backend-payloads';
+import { FUEHRUNG_CHIP, THEMENBAUM_CHIP, chatResponse, guideModeConfig } from './fixtures/backend-payloads';
 import { HOST, mount } from './fixtures/harness';
 
 /** Content-Seite: `/components/render/<uuid>` → node_id + page_kind=content. */
@@ -29,8 +29,12 @@ test('der Führungs-Chip startet den Ablauf `fuehrung` als Direktaktion (Tour-R�
   await expect(page.locator('.msg-bubble').last()).toContainText('Wir starten oben auf der Seite.');
 });
 
-test('der Eulen-Kopf startet dieselbe Führung wie der Chip', async ({ page }) => {
-  const w = await mount(page);
+test('der Eulen-Kopf startet die Führung über ihren Chip — auch wenn ein anderer Ablauf-Chip vorn steht', async ({ page }) => {
+  const w = await mount(page, {
+    config: guideModeConfig({
+      welcome: { greeting: 'Hallo!', quick_replies: [THEMENBAUM_CHIP, FUEHRUNG_CHIP], tour_reply: '' },
+    }),
+  });
   w.enqueue(chatResponse({ content: 'Wir starten oben auf der Seite.' }));
   await w.open();
   await expect(page.locator('.qr-btn', { hasText: 'Zeig mir die Seite' })).toBeVisible();
@@ -38,8 +42,31 @@ test('der Eulen-Kopf startet dieselbe Führung wie der Chip', async ({ page }) =
   await page.locator('.boerdi-owl-fuehrung').click();
 
   await w.waitForTurns(1);
-  expect(w.turnRequests()[0].action).toBe('ablauf_starten');
-  expect(w.turnRequests()[0].action_params).toEqual({ ablauf: 'fuehrung', chip: true });
+  const req = w.turnRequests()[0];
+  expect(req.action).toBe('ablauf_starten');
+  expect(req.action_params).toEqual({ ablauf: 'fuehrung', chip: true });
+  expect(req.message).toBe('Zeig mir die Seite');       // die Beschriftung der Redaktion
+});
+
+test('ohne Führungs-Chip startet der Eulen-Kopf die Führung trotzdem als Direktaktion', async ({ page }) => {
+  // Kein Rückfall auf reinen Text (Review Tour-Rückbau): der Server nimmt den Chip-Start für jeden
+  // per Knopf startbaren Ablauf an; die Beschriftung kommt aus `greeting.reply.tour`.
+  const w = await mount(page, {
+    config: guideModeConfig({
+      welcome: { greeting: 'Hallo!', quick_replies: ['Was kannst du?', THEMENBAUM_CHIP], tour_reply: '' },
+    }),
+  });
+  w.enqueue(chatResponse({ content: 'Wir starten oben auf der Seite.' }));
+  await w.open();
+  await expect(page.locator('.qr-btn', { hasText: 'Was kannst du?' })).toBeVisible();
+
+  await page.locator('.boerdi-owl-fuehrung').click();
+
+  await w.waitForTurns(1);
+  const req = w.turnRequests()[0];
+  expect(req.action).toBe('ablauf_starten');
+  expect(req.action_params).toEqual({ ablauf: 'fuehrung', chip: true });
+  expect(req.message).toBe('Führe mich systematisch durch die Webseite.');
 });
 
 /** Wiederkehrer: fortgeführte Session im localStorage. */

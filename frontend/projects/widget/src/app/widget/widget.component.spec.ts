@@ -689,6 +689,46 @@ describe('WidgetComponent', () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
+  it('Review Tour-Rückbau: der Eulen-Kopf zeigt die Chip-Sperre der Shell an (`aria-disabled`)', () => {
+    const f = mount();
+    f.componentInstance.openChatbot();
+    f.detectChanges();
+    // die Regeln der Sperre pinnt die Shell (chat-shell-turn.spec) — hier zählt nur die Anzeige;
+    // gesperrt per Schonfrist (Regel C), die gilt unabhängig vom Gruß, der beim Öffnen lädt
+    const shell = f.componentInstance.shell()! as any;
+    const kopf = rootOf(f).querySelector('.boerdi-owl-fuehrung') as HTMLButtonElement;
+    expect(shell.chipsGesperrt()).toBe(false);
+    expect(kopf.getAttribute('aria-disabled')).toBeNull();
+    shell._schonfrist.set(1);
+    f.detectChanges();
+    expect(shell.chipsGesperrt()).toBe(true);
+    expect(kopf.getAttribute('aria-disabled')).toBe('true');
+    shell._schonfrist.set(undefined);
+    f.detectChanges();
+    expect(kopf.getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('Review Tour-Rückbau: der gesperrte Eulen-Kopf beschreibt die Sperre wie die Chips (`aria-describedby`)',
+    () => {
+      const f = mount();
+      f.componentInstance.openChatbot();
+      f.detectChanges();
+      const shell = f.componentInstance.shell()! as any;
+      const kopf = rootOf(f).querySelector('.boerdi-owl-fuehrung') as HTMLButtonElement;
+      expect(kopf.getAttribute('aria-describedby')).toBeNull();
+      shell._schonfrist.set(1);
+      f.detectChanges();
+      const id = kopf.getAttribute('aria-describedby');
+      expect(id).toBeTruthy();
+      const text = rootOf(f).querySelector(`#${id}`) as HTMLElement | null;
+      // derselbe Text wie an den gesperrten Chips, visuell versteckt (wie dort per `hidden`)
+      expect(text?.textContent?.trim()).toBe('Erst wieder wählbar, wenn die Antwort da ist');
+      expect(text?.hidden).toBe(true);
+      shell._schonfrist.set(undefined);
+      f.detectChanges();
+      expect(kopf.getAttribute('aria-describedby')).toBeNull();
+    });
+
   it('AS-8b: das Attribut probe erreicht die Shell — und nur ein wahrer Wert schaltet sie ein', () => {
     const f = mount();
     f.componentInstance.openChatbot();

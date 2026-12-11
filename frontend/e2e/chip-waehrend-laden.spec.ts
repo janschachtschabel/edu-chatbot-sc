@@ -92,6 +92,33 @@ test('der Führungs-Chip, gedrückt während der Kontext-Ping lädt, startet die
   await expect(ansage(page)).toHaveText('Vorgemerkte Antwort gesendet');
 });
 
+test('der Eulen-Kopf, zweimal gedrückt während der Kontext-Ping lädt, startet die Führung genau einmal', async ({ page }) => {
+  // Review Tour-Rückbau: die Eule zeigt keine Vormerkung (kein `aria-pressed`) — ein zweiter Klick
+  // bestätigt nur und hebt sie nicht still auf wie beim sichtbaren Chip.
+  const w = await mount(page, { url: SEITE, session: SITZUNG, history: [] });
+  const ping = await pingAufhalten(page);
+  w.enqueue(chatResponse({ content: 'Wir starten oben auf der Seite.' }));
+  await w.open();
+  const chip = page.locator('.qr-btn', { hasText: 'Zeig mir die Seite' });
+  const eule = page.locator('.boerdi-owl-fuehrung');
+  await expect(chip).toBeVisible();
+  await expect.poll(ping.unterwegs).toBe(1);
+
+  await expect(eule).not.toHaveAttribute('aria-disabled', 'true');   // hinter dem Gruß wählbar
+  await eule.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');        // derselbe Chip ist vorgemerkt
+  await page.waitForTimeout(800);                      // kein Doppelklick mehr (Frist 600 ms)
+  await eule.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');        // bleibt vorgemerkt
+  ping.freigeben();
+
+  await w.waitForTurns(1);
+  expect(w.turnRequests()[0].action).toBe('ablauf_starten');
+  expect(w.turnRequests()[0].action_params).toEqual({ ablauf: 'fuehrung', chip: true });
+  await expect(page.locator('.msg-bubble').last()).toContainText('Wir starten oben auf der Seite.');
+  expect(w.turnRequests()).toHaveLength(1);
+});
+
 test('ein gewöhnlicher Chip, gedrückt während der Kontext-Ping lädt, wird danach gesendet', async ({ page }) => {
   const w = await mount(page, { url: SEITE, session: SITZUNG, history: [] });
   const ping = await pingAufhalten(page);
@@ -161,6 +188,8 @@ test('ein alter Chip, gedrückt während der eigene Zug lädt, wird NICHT gesend
 
   // sichtbar und vorlesbar gesperrt — aber weiter in der Tab-Folge
   await expect(chip).toHaveAttribute('aria-disabled', 'true');
+  // der Eulen-Kopf folgt denselben Regeln und zeigt es ebenso (Review Tour-Rückbau)
+  await expect(page.locator('.boerdi-owl-fuehrung')).toHaveAttribute('aria-disabled', 'true');
   await expect(chip).toHaveAccessibleDescription('Erst wieder wählbar, wenn die Antwort da ist');
   await chip.focus();
   await expect(chip).toBeFocused();
@@ -172,6 +201,7 @@ test('ein alter Chip, gedrückt während der eigene Zug lädt, wird NICHT gesend
   await expect(page.locator('.msg-bubble').last()).toContainText('Vorschau B');
   await expect(page.locator('.chat-input')).toBeEnabled();
   await expect(chip).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('.boerdi-owl-fuehrung')).not.toHaveAttribute('aria-disabled', 'true');
   // ein vorgemerkter Chip wäre jetzt abgegangen — der nächste Zug ist aber der getippte
   await page.locator('.chat-input').fill('Danke');
   await page.locator('.chat-input').press('Enter');

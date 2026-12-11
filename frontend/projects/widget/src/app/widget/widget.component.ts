@@ -832,7 +832,7 @@ export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** Führung über die Webseite starten (Klick auf den Eulen-Kopf) — Delegate auf die Shell,
-   *  die den Ablauf-Chip der Begrüßung wie einen Chip-Klick schickt. */
+   *  die den Führungs-Chip der Begrüßung (oder dieselbe Direktaktion) wie einen Chip-Klick schickt. */
   startFuehrung(): void {
     this.shell()?.startFuehrung();
   }

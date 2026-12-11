@@ -261,8 +261,20 @@
   outline: 2px solid var(--mat-sys-primary);
   outline-offset: 2px;
 }
-.boerdi-owl-fuehrung:hover .boerdi-owl-mini:not(.is-thinking):not(.is-speaking) {
+.boerdi-owl-fuehrung:not([aria-disabled='true']):hover .boerdi-owl-mini:not(.is-thinking):not(.is-speaking) {
   animation: boerdi-wiggle 0.6s ease-in-out;
+}
+/* Review Tour-Rückbau: gesperrt wie die Chips (`quick-replies`, `aria-disabled`) — gedämpft, mit
+   Zeiger „nicht erlaubt“ (sagt es auch ohne Farbe), ohne Wackeln und ohne Sprechblase beim Hover.
+   Der Grund steht per `aria-describedby` dran. Bewegung entfällt ohnehin unter
+   `prefers-reduced-motion` (`widget.component.scss`); der Übergang der Deckkraft ebenso. */
+.boerdi-owl-fuehrung[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
+  transition: opacity .15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .boerdi-owl-fuehrung[aria-disabled='true'] { transition: none; }
 }
 @keyframes boerdi-wiggle {
   0%, 100% { transform: rotate(0deg); }
@@ -297,14 +309,14 @@
   border: 6px solid transparent;
   border-bottom-color: var(--mat-sys-surface-container-high);
 }
-.boerdi-owl-fuehrung:hover .boerdi-owl-bubble,
-.boerdi-owl-fuehrung:focus-visible .boerdi-owl-bubble {
+.boerdi-owl-fuehrung:not([aria-disabled='true']):hover .boerdi-owl-bubble,
+.boerdi-owl-fuehrung:not([aria-disabled='true']):focus-visible .boerdi-owl-bubble {
   opacity: 1;
   transform: translateY(0);
 }
 /* Einmaliger Auto-Hinweis beim ersten Öffnen (is-hinting): Kopf wackelt +
    Sprechblase sichtbar; nach 3s entfernt JS die Klasse → Bubble blendet aus. */
-.boerdi-owl-fuehrung.is-hinting .boerdi-owl-mini:not(.is-thinking):not(.is-speaking) {
+.boerdi-owl-fuehrung.is-hinting:not([aria-disabled='true']) .boerdi-owl-mini:not(.is-thinking):not(.is-speaking) {
   animation: boerdi-wiggle 0.6s ease-in-out 2;
 }
 .boerdi-owl-fuehrung.is-hinting .boerdi-owl-bubble {

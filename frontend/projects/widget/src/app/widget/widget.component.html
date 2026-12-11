@@ -32,11 +32,16 @@
           <!-- Boerdi-Kopf = klickbarer Starter der Führung über die Webseite.
                Hover/Focus: Kopf wackelt + Sprechblase. aria-label + Button
                (Tastatur) als a11y-Fallback. startFuehrung() folgt den
-               Chip-Regeln der Shell (gesperrt bzw. vorgemerkt, solange sie lädt). -->
+               Chip-Regeln der Shell (gesperrt bzw. vorgemerkt, solange sie lädt);
+               die Sperre steht wie bei den Chips als aria-disabled dran — der Knopf
+               bleibt in der Tab-Folge, der Klick ist dann wirkungslos; aria-describedby
+               nennt den Grund mit dem Text der Chips (`chips.gesperrt`). -->
           <button
             type="button"
             class="boerdi-owl-fuehrung"
             [class.is-hinting]="hintActive()"
+            [attr.aria-disabled]="shell()?.chipsGesperrt() ? 'true' : null"
+            [attr.aria-describedby]="shell()?.chipsGesperrt() ? 'boerdi-owl-gesperrt' : null"
             (click)="startFuehrung()"
             [attr.aria-label]="t('widget.fuehrungStart')"
           >
@@ -49,6 +54,9 @@
             />
             <span class="boerdi-owl-bubble" aria-hidden="true">{{ t('widget.fuehrungHint') }}</span>
           </button>
+          <!-- Beschreibung der Sperre — versteckt wie die der Chips (`quick-replies`); feste Kennung
+               genügt, das Shadow DOM trennt zwei Widgets auf einer Seite. -->
+          <span hidden id="boerdi-owl-gesperrt">{{ t('chips.gesperrt') }}</span>
           <!-- role="status" (8-6): „denkt nach …"/„spricht …" steht außerhalb
                des `role="log"`-Verlaufs und wäre sonst für Screenreader stumm —
                es ist aber die einzige Rückmeldung, dass der Bot arbeitet. -->

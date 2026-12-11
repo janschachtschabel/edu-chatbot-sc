@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { ChatMessage } from '../grouping/message-types';
+import { parseActionQuickReply } from '../chips/action-qr';
 import { DE } from '../i18n/de';
 import { createTranslator } from '../i18n/dictionary';
+import { EN } from '../i18n/en';
 import { WelcomeContext, WelcomeMessage } from './welcome-message';
 
 /**
@@ -98,4 +100,25 @@ describe('WelcomeMessage — Führungs-Chips (AS-7b, Review Befund 3)', () => {
     expect(chips[0]).toBe(F);
     expect(chips.length).toBe(5);   // dazu die vier Vorgaben
   });
+});
+
+describe('WelcomeMessage — eingebauter Führungs-Chip (Review Tour-Rückbau)', () => {
+  // Scheitert `/guide-mode`, greifen die Vorgabe-Chips. Der Führungs-Chip darunter startete als
+  // Text nichts Verlässliches (englisch traf er keine Wendung der Führung) — er ist dieselbe
+  // Direktaktion wie der Eulen-Kopf (`startFuehrung`).
+  for (const [sprache, katalog] of [['de', DE], ['en', EN]] as const) {
+    it(`startet den Ablauf „fuehrung“ per Direktaktion (${sprache})`, () => {
+      const { wm, msgs, zustand } = make({ t: createTranslator(katalog, DE) });
+      zustand.chips = [];
+      wm.show();
+      const chips = msgs()[0].quickReplies ?? [];
+      expect(chips.length).toBe(4);
+      expect(parseActionQuickReply(chips[2])).toEqual({
+        label: katalog['greeting.reply.tour'], action: 'ablauf_starten',
+        params: { ablauf: 'fuehrung', chip: true },
+      });
+      // die übrigen Vorgaben bleiben Text
+      expect(chips.filter((c) => parseActionQuickReply(c))).toHaveLength(1);
+    });
+  }
 });

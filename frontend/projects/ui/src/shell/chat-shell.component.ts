@@ -143,6 +143,8 @@ import { KontoKnopfComponent } from './konto-knopf.component';
 import { MessageStore } from './message-store';
 import { ScrollFollowController } from './scroll-follow';
 import { ShellRender } from './shell-render';
+// Tour-Rückbau: Kennung und Start-Chip der Führung, mit der Startnachricht geteilt
+import { FUEHRUNG_ABLAUF, fuehrungsStartChip } from './fuehrung-start';
 
 /**
  * Chat-Shell-Komponente — der Integrator des Widget-Chats. RE-ARCHITEKTUR (kein
@@ -1787,11 +1789,11 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
    *  ein Zug der Person beginnt. Der Anmelde-Chip geht immer sofort: er sendet nichts, und das
    *  Anmeldefenster braucht den Klick selbst (sonst blockt es der Browser). Lotsen-Chips
    *  (`__guide__`, `__fuehrung__`) kommen hier nicht an — sie navigieren (`onGuideQuickReply`). */
-  onQuickReply(reply: string): void {
+  onQuickReply(reply: string, umschalten = true): void {
     if (!isAuthQuickReply(reply)) {
       if (this.chipsGesperrt()) return;
       if (this.isLoading()) {
-        this._chipVormerken(reply);
+        this._chipVormerken(reply, umschalten);
         return;
       }
     }
@@ -1800,11 +1802,13 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
 
   /** FS-2: den Chip merken — nach einem gelungenen Kontext-Gruß geht er ab (`_laden`). Ein Zug je
    *  Wartezeit: der letzte Klick gilt. Derselbe Chip noch einmal hebt die Vormerkung auf
-   *  (Umschalter, passend zu `aria-pressed`); ein Doppelklick nicht. */
-  private _chipVormerken(reply: string): void {
+   *  (Umschalter, passend zu `aria-pressed`); ein Doppelklick nicht. `umschalten = false` für
+   *  Knöpfe, die die Vormerkung nicht zeigen (Eulen-Kopf, `startFuehrung`): dort bestätigt ein
+   *  zweiter Klick nur, statt still aufzuheben. */
+  private _chipVormerken(reply: string, umschalten = true): void {
     const um = Date.now();
     if (this.vorgemerkterChip() === reply) {
-      if (um - this._chipUm >= CHIP_FRIST_MS) this._chipFaellt();
+      if (umschalten && um - this._chipUm >= CHIP_FRIST_MS) this._chipFaellt();
       return;
     }
     this._chipUm = um;
@@ -2006,13 +2010,19 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   }
 
   /** Startet die Führung über die Webseite (Eulen-Kopf der Widget-Hülle). Seit dem Tour-Rückbau
-   *  (Plan 2026-12-11) ein Ablauf: gesendet wird der erste Start-Chip der Begrüßung, der einen
-   *  Ablauf startet (`ablauf_starten`) — als wäre er geklickt, also mit denselben Sperr- und
-   *  Vormerkregeln (`onQuickReply`). Gibt es keinen, geht die Bitte als Text hinaus; die Führung
-   *  hat Text-Wendungen. */
+   *  (Plan 2026-12-11) der Ablauf `FUEHRUNG_ABLAUF`: gesendet wird der Start-Chip der Begrüßung,
+   *  der genau ihn startet (Beschriftung der Redaktion) — als wäre er geklickt, also mit denselben
+   *  Sperr- und Vormerkregeln (`onQuickReply`); nur hebt ein zweiter Klick die Vormerkung nicht
+   *  auf, die Eule zeigt sie nicht. Trägt die Begrüßung keinen, geht dieselbe Direktaktion mit
+   *  `chip: true` und der Beschriftung `greeting.reply.tour` hinaus: der Server startet per Chip
+   *  jeden per Knopf startbaren Ablauf, sonst antwortet sein gewöhnlicher Start ehrlich (etwa
+   *  „Anmeldung fehlt“). Kein Rückfall auf reinen Text. */
   startFuehrung(): void {
-    const chip = this.startReplies().find((qr) => parseActionQuickReply(qr)?.action === 'ablauf_starten');
-    this.onQuickReply(chip ?? this.t('greeting.reply.tour'));
+    const chip = this.startReplies().find((qr) => {
+      const p = parseActionQuickReply(qr);
+      return p?.action === 'ablauf_starten' && p.params['ablauf'] === FUEHRUNG_ABLAUF;
+    });
+    this.onQuickReply(chip ?? fuehrungsStartChip(this.t('greeting.reply.tour')), false);
   }
 
   /** Effektive Trust-Liste: Kern-WLO-Domains (immer trusted) + `[trustedHosts]`. */

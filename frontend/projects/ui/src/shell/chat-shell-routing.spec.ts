@@ -57,13 +57,13 @@ describe('ChatShellComponent — Input-Routing (8-4S-d2b)', () => {
     expect(sendMessage).toHaveBeenCalledWith('Web-Tour starten');
   });
 
-  it('startFuehrung: schickt den ersten `ablauf_starten`-Chip der Begrüßung als Direktaktion', () => {
+  it('startFuehrung: schickt den Start-Chip der Führung — auch wenn ein anderer Ablauf-Chip vorn steht', () => {
     const { c, fixture } = make();
     fixture.componentRef.setInput('startReplies', [
       'Was ist WLO?',
       '__action__|Sammlung öffnen|browse_collection|{"collection_id":"c1"}',
+      '__action__|Themenbaum bauen|ablauf_starten|{"ablauf":"themenbaum","chip":true}',
       '__action__|Führ mich herum|ablauf_starten|{"ablauf":"fuehrung","chip":true}',
-      '__action__|Anderer Ablauf|ablauf_starten|{"ablauf":"andere"}',
     ]);
     const sendMessage = vi.spyOn(c, 'sendMessage').mockResolvedValue();
     c.startFuehrung();
@@ -72,13 +72,20 @@ describe('ChatShellComponent — Input-Routing (8-4S-d2b)', () => {
       'Führ mich herum', 'ablauf_starten', { ablauf: 'fuehrung', chip: true });
   });
 
-  it('startFuehrung: ohne Ablauf-Chip geht die Bitte `greeting.reply.tour` als Text', () => {
+  it('startFuehrung: ohne Führungs-Chip eine eigene Direktaktion mit `greeting.reply.tour` als Beschriftung', () => {
+    // nie mehr reiner Text: der Chip-Start (`chip: true`) gilt für jeden per Knopf startbaren
+    // Ablauf; fehlt etwas (Anmeldung), antwortet der gewöhnliche Start des Servers ehrlich
     const { c, fixture } = make();
     fixture.componentRef.setInput('translate', createTranslator(DE, DE));
-    fixture.componentRef.setInput('startReplies', ['Was ist WLO?']);
+    fixture.componentRef.setInput('startReplies', [
+      'Was ist WLO?',
+      '__action__|Themenbaum bauen|ablauf_starten|{"ablauf":"themenbaum","chip":true}',
+    ]);
     const sendMessage = vi.spyOn(c, 'sendMessage').mockResolvedValue();
     c.startFuehrung();
-    expect(sendMessage).toHaveBeenCalledWith(DE['greeting.reply.tour']);
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith(
+      DE['greeting.reply.tour'], 'ablauf_starten', { ablauf: 'fuehrung', chip: true });
   });
 
   it('startFuehrung: folgt den Chip-Regeln — während eines Zugs der Person wirkungslos', () => {

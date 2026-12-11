@@ -305,6 +305,25 @@ describe('ChatShellComponent — Turn-Maschinerie (8-4S-d2a)', () => {
     expect(aufruf[5]).toEqual({ ablauf: 'fuehrung', chip: true });
   });
 
+  it('Review Tour-Rückbau: ein zweiter Eulen-Klick während der Vormerkung hebt sie nicht auf', async () => {
+    // Der Umschalter (derselbe Chip noch einmal = aufheben) gilt nur dem sichtbaren Chip mit
+    // `aria-pressed`. Die Eule zeigt keine Vormerkung — ihr zweiter Klick bestätigt nur.
+    const { c, api } = mitChips();
+    const fertig = pingLaeuft(c, api);
+    c.startFuehrung();
+    expect(c.vorgemerkterChip()).toBe(FUEHRUNG_CHIP);
+    (c as any)._chipUm -= CHIP_FRIST_MS;                  // kein Doppelklick mehr
+    c.startFuehrung();
+    expect(c.vorgemerkterChip()).toBe(FUEHRUNG_CHIP);
+    expect(c.chipMeldung()).not.toBe(DE['chips.verworfen']);
+
+    // der sichtbare Chip schaltet weiterhin um
+    c.onQuickReply(FUEHRUNG_CHIP);
+    expect(c.vorgemerkterChip()).toBeNull();
+    fertig();
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+  });
+
   const antwort = (felder: Partial<ChatResponse>) =>
     ({ content: '', session_id: 's1', cards: [], quick_replies: [], ...felder }) as unknown as ChatResponse;
   const VORSCHAU = antwort({ content: 'Vorschau B: Sammlung „Optik 7“ anlegen?', quick_replies: ['Ja, so ausführen'] });
