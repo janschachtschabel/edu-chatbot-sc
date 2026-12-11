@@ -2897,6 +2897,18 @@
         "title": "MasterSkillStatus",
         "type": "object"
       },
+      "McpDiscoverBody": {
+        "description": "MCP-Review 2026-12-11 (Befund 5): die Adresse im Rumpf — in der Abfrage stand sie in\nZugriffslogs.",
+        "properties": {
+          "url": {
+            "default": "",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "title": "McpDiscoverBody",
+        "type": "object"
+      },
       "McpServerUpdate": {
         "properties": {
           "create": {
@@ -7380,6 +7392,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/McpDiscoverBody"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

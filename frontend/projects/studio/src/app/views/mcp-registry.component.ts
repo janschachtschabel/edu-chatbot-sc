@@ -595,8 +595,10 @@ export class McpRegistryComponent {
     this.setVerbindung(index, { busy: true, error: '' });
     this.ansage.set('');
     try {
+      // MCP-Review 2026-12-11 (Befund 5): die Adresse im Rumpf — in der Abfrage stünde sie in
+      // Zugriffslogs.
       const antwort = await this.api.post<DiscoverAntwort>(
-        '/config/mcp-servers/discover', null, { url },
+        '/config/mcp-servers/discover', { url },
       );
       // Review M3: nach dem Warten den Eintrag neu lesen — wurde inzwischen die Adresse
       // geändert, gehört das Ergebnis zu einer anderen Adresse und wird verworfen.

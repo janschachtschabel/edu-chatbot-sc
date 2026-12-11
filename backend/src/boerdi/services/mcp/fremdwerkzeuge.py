@@ -18,6 +18,7 @@ import logging
 from typing import Any
 
 from boerdi.domain.fremdwerkzeug import FremdWerkzeug, angebotene
+from boerdi.domain.mcp_herkunft import anzeige_adresse
 from boerdi.obs.log_inhalt import inhalt
 from boerdi.services.mcp import transport
 from boerdi.services.url_safety import UnsafeUrlError, assert_public_url
@@ -83,7 +84,8 @@ async def rufen(modellname: str, arguments: dict[str, Any]) -> tuple[str, str]:
         if len(meldung) > HOECHSTENS_ZEICHEN:
             meldung = f"{meldung[:HOECHSTENS_ZEICHEN]}\n[… gekürzt: {len(meldung)} Zeichen]"
         # Paket 18C/D: die Meldung kann die Eingabe wiederholen — sie steht in der Zugakte.
-        logger.warning("Fremdwerkzeug %s @ %s: %s", modellname, werkzeug.url, inhalt(meldung))
+        logger.warning("Fremdwerkzeug %s @ %s: %s", modellname, anzeige_adresse(werkzeug.url),
+                       inhalt(meldung))
         return meldung, art if art in ("tool", "timeout") else "transport"
     teile = (ergebnis.get("result") or {}).get("content") or []
     text = "\n".join(t.get("text", "") for t in teile

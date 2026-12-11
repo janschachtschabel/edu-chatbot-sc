@@ -28,8 +28,6 @@ logger = logging.getLogger(__name__)
 #: ``stand``: Antwort des Servers · ``abgelehnt``: 401 · ``unklar``: keine verwertbare Antwort ·
 #: ``kein_endpunkt``: 404 (ein Server vor dem 07.11.) — dann fragt der Aufrufer das Werkzeug.
 StatusArt = Literal["stand", "abgelehnt", "unklar", "kein_endpunkt"]
-#: Längste Wartezeit, die übernommen wird (der Anmelde-Schutz des Servers zählt 10 min).
-_WARTEZEIT_DECKEL_S = 600
 #: Eine 429 ohne lesbare ``Retry-After``: so lange nicht neu fragen.
 _WARTEZEIT_VORGABE_S = 60
 
@@ -73,8 +71,9 @@ async def status_abfragen(block: str, frist_s: float) -> tuple[StatusArt, dict[s
     if antwort.status_code == 429:
         # Budget oder Anmelde-Schutz (bis 600 s). Die genannte Wartezeit einhalten: wer früher
         # fragt, bekommt wieder 429 und verbraucht dabei sein Budget (Antwort des MCP-Teams).
-        roh = (antwort.headers.get("retry-after") or "").strip()
-        warte = min(int(roh), _WARTEZEIT_DECKEL_S) if roh.isdigit() else _WARTEZEIT_VORGABE_S
+        # MCP-Review 2026-12-11 (Befund 2): dieselbe Lesart wie der Werkzeugaufruf
+        genannt = transport._wartezeit(antwort)
+        warte = _WARTEZEIT_VORGABE_S if genannt is None else genannt
         logger.info("Anmeldestand nicht abfragbar (HTTP 429, %s s warten)", warte)
         # ``rate_limited`` = das Budget des Chatbots (gilt für alle Personen), ``too_many_logins``
         # = der Anmelde-Schutz dieses einen Blocks.

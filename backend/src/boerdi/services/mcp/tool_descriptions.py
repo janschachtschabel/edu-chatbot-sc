@@ -82,7 +82,8 @@ async def _fetch_tool_descriptions(url: str) -> dict[str, str]:
     except Exception as e:  # noqa: BLE001 — Kachel ohne Beschreibungen statt Fehler
         # Paket 18E: das Studio zeigte die Werkzeuge ohne Beschreibung, der Grund stand nirgends.
         gedrosselt(logger, logging.WARNING, f"tool_descriptions:{url}", 60.0,
-                   "Werkzeugbeschreibungen von %s nicht abrufbar (%s)", url, type(e).__name__)
+                   "Werkzeugbeschreibungen von %s nicht abrufbar (%s)", anzeige_adresse(url),
+                   type(e).__name__)
         return {}
     descs = {
         t["name"]: (t.get("description") or "").strip()

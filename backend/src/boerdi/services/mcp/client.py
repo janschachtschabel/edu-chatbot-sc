@@ -42,6 +42,7 @@ from dataclasses import dataclass
 from typing import Any, Final
 
 from boerdi.domain.fremdwerkzeug import ist_fremd
+from boerdi.domain.mcp_herkunft import anzeige_adresse
 from boerdi.domain.mcp_unvollstaendig import ist_unvollstaendig
 from boerdi.domain.prepared_write import PreparedWrite, read_prepared_write
 from boerdi.domain.werkzeug_freigabe import uebernommen
@@ -287,6 +288,12 @@ def get_prepared_writes() -> list[PreparedWrite]:
 # gleiche Semantik (konfigurierte oder Default-MCP-URL, Trailing-Slash-frei),
 # aber pro Aufruf ausgewertet → kein modul-globaler URL-State.
 _PRIMAER = "wlo-mcp"
+
+
+def _ist_hauptserver(url: str) -> bool:
+    """Ist ``url`` der Hauptserver — der einzige, der den Block der Person bekommt?"""
+    # ``resolve_mcp_url(url)``: ein leerer Eintrag des Hauptservers heißt die Vorgabe
+    return transport.resolve_mcp_url(url) == transport.resolve_mcp_url()
 
 
 def _get_server_url_for_tool(tool_name: str) -> str:
@@ -635,17 +642,18 @@ async def _einzelaufruf(
         # Grund hat ``transport`` eben ohne Fremdtexte gemeldet — hier nicht noch einmal roh
         # (Review 2026-10-30: der Text eines ``-32603`` stand so bis zu viermal im Log).
         # Paket 19 (N-15): DEBUG — die Zeile des Transports steht schon da.
-        logger.debug("MCP tool %s error @ %s (%s)", tool_name, target_url,
+        logger.debug("MCP tool %s error @ %s (%s)", tool_name, anzeige_adresse(target_url),
                      result["error"].get("kind") or "transport")
         logger.debug("Retrying MCP tool %s with fresh session @ %s...",
-                     tool_name, target_url)
+                     tool_name, anzeige_adresse(target_url))
         result = await transport.call_tool(tool_name, arguments, url=target_url)
         if "error" in result:
             # Paket 19 (N-15): eine Zeile je Server und Minute, dass auch die Wiederholung
             # scheiterte — den Grund meldet der Transport, den Alarm ``mcp_aufruf``.
             gedrosselt(logger, logging.WARNING, f"mcp:{target_url}:wiederholung",
                        _WIEDERHOLUNG_ABSTAND_S, "MCP tool %s retry failed @ %s (%s)",
-                       tool_name, target_url, result["error"].get("kind") or "transport")
+                       tool_name, anzeige_adresse(target_url),
+                       result["error"].get("kind") or "transport")
     result = await wiederholung.nach_kurzer_wartezeit(result, rufe)
 
     if "error" in result:
@@ -686,6 +694,11 @@ async def _einzelaufruf(
             # mehreren Schritten kann ein Teil geschrieben sein. Seit der zweiten Antwort des
             # MCP-Teams sagt ``outcomeOpen: false``, dass nichts geschrieben wurde: dann ``tool``.
             _art = "timeout"
+        if _art == "auth" and not _ist_hauptserver(target_url):
+            # MCP-Review 2026-12-11 (Befund 3): ein weiterer Server der Liste bekommt den Block
+            # der Person nie (``transport._client_fabrik``) — sein 401/403 gilt seinem eigenen
+            # Zugang. Die Anmeldung der Person bleibt; das Werkzeug ist gescheitert.
+            _art = "tool"
         if _art == "auth":
             # Der Rest des Zuges läuft ohne den Block, das Widget erfährt es.
             anmeldung.markiere_abgelehnt()

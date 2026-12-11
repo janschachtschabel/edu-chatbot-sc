@@ -541,6 +541,9 @@ describe("McpRegistryComponent — Server hinzufügen: Adresse → Verbinden →
       .querySelector<HTMLButtonElement>(".mr-connect")!.click();
     await h.fixture.whenStable();
     const req = h.http.expectOne((r) => r.url === DISCOVER);
+    // MCP-Review 2026-12-11 (Befund 5): die Adresse im Rumpf, nie in der Abfrage (Zugriffslog)
+    expect(req.request.params.has("url")).toBe(false);
+    expect(typeof req.request.body?.url).toBe("string");
     if (status === 200) req.flush(antwort);
     else req.flush(antwort, { status, statusText: "Bad Gateway" });
     await tick();

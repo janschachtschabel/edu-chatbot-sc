@@ -327,3 +327,21 @@ def test_ein_400_auf_den_bearer_fasst_nicht_nach(monkeypatch):
     gesehen = _mcp(monkeypatch, httpx.Response(400, json={"error": "ungültig"}))
     assert asyncio.run(anmelde_endpunkte.widerrufen(_BLOCK)) is None
     assert len(gesehen) == 1
+
+
+# MCP-Review 2026-12-11, Befund 2: ``"²".isdigit()`` ist wahr, ``int("²")`` wirft. httpx liest
+# Kopfwerte latin-1 — das Byte 0xB2 kommt als ``"²"`` an.
+_HOCH_ZWEI = [(b"retry-after", b"\xb2")]
+
+
+def test_ein_unlesbares_retry_after_kippt_die_statusabfrage_nicht(monkeypatch):
+    _mcp(monkeypatch, httpx.Response(429, headers=_HOCH_ZWEI,
+                                     json={"error": "x", "code": "rate_limited"}))
+    assert _zug()["unklar"]
+
+
+def test_ein_unlesbares_retry_after_kippt_den_werkzeugaufruf_nicht():
+    from boerdi.services.mcp import transport
+    assert transport._wartezeit(httpx.Response(429, headers=_HOCH_ZWEI)) is None
+    assert transport._wartezeit(httpx.Response(429, headers={"Retry-After": "40"})) == 40
+    assert transport._wartezeit(httpx.Response(429, headers={"Retry-After": "9999"})) == 600

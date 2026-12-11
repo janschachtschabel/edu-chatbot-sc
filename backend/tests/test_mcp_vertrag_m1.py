@@ -19,6 +19,7 @@ from boerdi.services.mcp import arg_resolvers as ar
 from boerdi.services.mcp import client
 from boerdi.services.mcp.tool_args import validate_tool_args
 from tests.test_mcp_client import (  # noqa: F401 — Fixture
+    FAKE_URL,
     _result,
     _text_part,
     _wire_tool_url,
@@ -62,8 +63,11 @@ def test_status_bleibt_wie_bisher(mcp_state, monkeypatch):  # noqa: F811
 # ── 2. Anmeldung ──────────────────────────────────────────────────────────────────────────
 
 def test_login_required_und_rejected_gelten_wie_ein_abgewiesener_zugang(mcp_state, monkeypatch):  # noqa: F811
-    from boerdi.services.mcp import anmeldung, auth
+    from boerdi.services.mcp import anmeldung, auth, transport
 
+    # MCP-Review 2026-12-11 (Befund 3): nur die Ablehnung des Hauptservers verwirft die Anmeldung
+    monkeypatch.setattr(transport, "resolve_mcp_url",
+                        lambda url=None: (url or FAKE_URL).rstrip("/"))
     for code in ("login_required", "login_rejected"):
         _wire_tool_url(monkeypatch)
         calls = _wire_transport(monkeypatch, [_fehler(code, "Bitte anmelden"), _result([])])

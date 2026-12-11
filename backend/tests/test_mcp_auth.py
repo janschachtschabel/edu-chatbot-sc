@@ -25,6 +25,17 @@ from boerdi.services.mcp.http_fabrik import build_http_client_factory
 _BLOCK = "wlo2.geheim-nur-im-test"
 
 
+@pytest.fixture(autouse=True)
+def _adressen_ohne_dns(monkeypatch):
+    """MCP-Review 2026-12-11 (Befund 4): ``_open_session`` prüft jede Adresse vor dem Aufruf —
+    ``*.test`` löst nie auf. Hier geht es um die Verdrahtung, nicht um die Prüfung
+    (die hat ``test_hauptserver.py``)."""
+    from boerdi.services.mcp import transport
+
+    monkeypatch.setattr(transport, "assert_public_url", lambda _url: None)
+    transport._GEPRUEFT.clear()
+
+
 @pytest.fixture
 def mit_block(monkeypatch):
     """Einstellungen mit hinterlegtem Zugangsblock."""

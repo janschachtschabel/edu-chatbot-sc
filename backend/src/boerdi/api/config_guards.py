@@ -62,11 +62,22 @@ def _assert_servers_public(servers: object, lang: Locale, *, vorgabe_erlaubt: bo
         srv_url = (srv.get("url") or "").strip()
         if not srv_url:
             continue
+        pruefe_ohne_zugangsdaten(srv_url, srv.get("id") or "?", lang)
         try:
             assert_public_url(srv_url)
         except UnsafeUrlError as e:
             raise HTTPException(400, msg(lang, "mcp.serverRejected", id=srv.get("id") or "?",
                                          error=url_einwand(e, lang))) from e
+
+
+def pruefe_ohne_zugangsdaten(url: str, server_id: str, lang: Locale) -> None:
+    """Keine ``nutzer:geheim@`` in einer Server-Adresse (Review 10.12. (2): die Liste zeigt sie im
+    Klartext). Seit dem MCP-Review 2026-12-11 (Befund 5) für JEDEN Server und die Werkzeugsuche,
+    nicht nur den Hauptserver. 400 ohne die Adresse im Text."""
+    teile = urlsplit(url)
+    if teile.username is not None or teile.password is not None:
+        raise HTTPException(400, msg(lang, "mcp.serverRejected", id=server_id,
+                                     error=msg(lang, "mcp.ohneZugangsdaten")))
 
 
 def _assert_hauptserver(srv: dict, lang: Locale, *, vorgabe_erlaubt: bool = True) -> None:
@@ -91,10 +102,7 @@ def _assert_hauptserver(srv: dict, lang: Locale, *, vorgabe_erlaubt: bool = True
         # Review 10.12. (3): Zugangsblöcke, Sitzungen und Dienst-Token gingen im Klartext
         raise HTTPException(400, msg(lang, "mcp.serverRejected", id=_PRIMARY_ID,
                                      error=msg(lang, "mcp.nurHttps")))
-    if teile.username is not None or teile.password is not None:
-        # Review 10.12. (2): die Liste zeigt die Adresse im Klartext
-        raise HTTPException(400, msg(lang, "mcp.serverRejected", id=_PRIMARY_ID,
-                                     error=msg(lang, "mcp.ohneZugangsdaten")))
+    pruefe_ohne_zugangsdaten(srv_url, _PRIMARY_ID, lang)
     try:
         assert_public_url(srv_url)
     except UnsafeUrlError as e:

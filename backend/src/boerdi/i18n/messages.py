@@ -86,6 +86,10 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
         "mcp.vorgabeNichtEintragen": "Die Adresse des Hauptservers gleicht der Vorgabe aus "
                                      "MCP_SERVER_URL — bitte weglassen, dann gilt die Vorgabe.",
         "mcp.ohneZugangsdaten": "Die Adresse darf keine Zugangsdaten enthalten.",
+        "mcp.hauptserverFehlt": (
+            "Der Eintrag „{id}“ (Hauptserver) darf nicht fehlen — ohne ihn erreicht der Chat "
+            "keinen Server."
+        ),
         "mcp.nurHttps": "Der Hauptserver braucht eine https-Adresse.",
         "mcp.hauptserverAntwortetNicht": "Unter dieser Adresse antwortet kein MCP-Server — "
                                          "gespeichert wurde nichts. Adresse prüfen.",
@@ -276,6 +280,10 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
         "mcp.vorgabeNichtEintragen": "The primary server's address equals the MCP_SERVER_URL "
                                      "default — leave it out and the default applies.",
         "mcp.ohneZugangsdaten": "The address must not contain credentials.",
+        "mcp.hauptserverFehlt": (
+            "The entry '{id}' (primary server) must not be missing — without it the chat "
+            "reaches no server."
+        ),
         "mcp.nurHttps": "The primary server needs an https address.",
         "mcp.hauptserverAntwortetNicht": "No MCP server answers at this address — nothing was "
                                          "saved. Please check the address.",
