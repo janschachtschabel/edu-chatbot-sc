@@ -169,6 +169,9 @@
 }
 
 <!-- Plan 2026-12-11 (W4): welche Werkzeuge die Züge nutzten -->
+@if (werkzeuge.error(); as fehler) {
+  <p class="cs-state cs-state--error nz-wz-fehler" role="alert">{{ t('nutzung.wz.title') }}: {{ fehler }}</p>
+}
 @if (werkzeuge.value(); as w) {
   @if (w.zuege > 0) {
     <section class="nz-teil" aria-labelledby="nz-wz-titel">
@@ -187,7 +190,7 @@
                 <th scope="col">{{ t('nutzung.zuege') }}</th>
                 <th scope="col">{{ t('nutzung.wz.col.ergebnisse') }}</th>
                 <th scope="col">{{ t('nutzung.wz.col.dauer') }}</th>
-                <td></td>
+                <td aria-hidden="true"></td>
               </tr>
             </thead>
             <tbody>

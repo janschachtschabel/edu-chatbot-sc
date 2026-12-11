@@ -402,6 +402,27 @@ describe('eingebaute Schalter und Wortlaut (Plan 2026-12-11, W1/W2)', () => {
     expect(text(h.el.querySelector('.cs-status'))).toContain('Gespeichert');
   });
 
+  it('409: meldet den Konflikt und setzt den Haken auf den gespeicherten Stand zurück', async () => {
+    // Review W1, MINOR 2
+    const h = await geladen();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const feld = zeile(h.el, 'ui_inhaltsrahmen').querySelector<HTMLInputElement>('.agt-schalter input')!;
+    feld.checked = false;
+    feld.dispatchEvent(new Event('change'));
+    await tick();
+    h.http.expectOne((r) => r.method === 'GET' && r.url === ENGINE_URL)
+      .flush({ area: '01-base/engine', type: 'yaml', version: 7, data: { mode: 'agent' } });
+    await tick();
+    h.http.expectOne((r) => r.method === 'PUT' && r.url === ENGINE_URL)
+      .flush({ detail: 'version conflict' }, { status: 409, statusText: 'Conflict' });
+    await tick();
+    h.http.expectOne(URL).flush(MIT_SCHALTER);
+    await tick();
+    await h.fixture.whenStable();
+    expect(feld.checked).toBe(true);
+    expect(text(h.el)).toContain('inzwischen anderswo geändert');
+  });
+
   it('zeigt eingeklappt den vollen Wortlaut und das Eingabeschema', async () => {
     const { el } = await geladen();
     const details = zeile(el, 'ui_inhaltsrahmen').querySelector('.agt-details')!;

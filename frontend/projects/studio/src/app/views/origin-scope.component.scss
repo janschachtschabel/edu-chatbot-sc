@@ -98,4 +98,9 @@
   font-size: 0.75rem;
   line-height: 1.4;
   color: var(--st-text-muted);
+
+  // Schmal bricht der längste Hinweis (Studio-Vorschau, englisch) in drei Zeilen
+  @media (width < 40rem) {
+    min-block-size: calc(3 * 1.4em);
+  }
 }

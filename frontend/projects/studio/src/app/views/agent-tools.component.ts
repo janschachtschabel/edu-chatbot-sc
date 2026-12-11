@@ -170,8 +170,9 @@ export class AgentToolsComponent {
       feld.checked = true;
       return;
     }
-    await this.eingebaut.setze(tool.name, an);
-    // Neu laden auch nach einem Fehler: die Tabelle zeigt danach wieder den gespeicherten Stand
+    // Review W1, MINOR 2: nach einem Fehler zeigt der Haken wieder den gespeicherten Stand —
+    // `[checked]` allein schriebe ihn nicht zurück, die Zeile bleibt dieselbe (gleicher Wert)
+    if (!(await this.eingebaut.setze(tool.name, an))) feld.checked = !an;
     await this.list.reload();
   }
 

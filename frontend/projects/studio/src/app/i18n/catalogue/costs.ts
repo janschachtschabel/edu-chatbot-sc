@@ -106,8 +106,9 @@ export const COSTS: CataloguePart = {
     'nutzung.wz.title': 'Werkzeuge',
     'nutzung.wz.summe': '{mit} von {alle} Zügen nutzten mindestens ein Werkzeug.',
     'nutzung.wz.hint':
-      'Im Agent-Modus zählt jeder Aufruf des Modells, auch Box, Ergebnis und Abläufe; Ergebnisse '
-      + 'und Dauer melden nur Werkzeuge der Server.',
+      'Im Agent-Modus zählt jeder angebotene Aufruf des Modells, auch Box, Ergebnis und Abläufe; '
+      + 'die Antwort selbst (respond_to_user) steht in der Liste, macht aber keinen Zug mit '
+      + 'Werkzeug. Ergebnisse und Dauer melden nur Werkzeuge der Server.',
     'nutzung.wz.keine': 'Kein Zug im Zeitraum hat ein Werkzeug genutzt.',
     'nutzung.wz.col.werkzeug': 'Werkzeug',
     'nutzung.wz.col.aufrufe': 'Aufrufe',
@@ -231,8 +232,9 @@ export const COSTS: CataloguePart = {
     'nutzung.wz.title': 'Tools',
     'nutzung.wz.summe': '{mit} of {alle} turns used at least one tool.',
     'nutzung.wz.hint':
-      'In agent mode every call of the model counts, including box, result and workflows; '
-      + 'results and duration are reported by server tools only.',
+      'In agent mode every offered call of the model counts, including box, result and '
+      + 'workflows; the answer itself (respond_to_user) is listed but does not make a turn with a '
+      + 'tool. Results and duration are reported by server tools only.',
     'nutzung.wz.keine': 'No turn in this period used a tool.',
     'nutzung.wz.col.werkzeug': 'Tool',
     'nutzung.wz.col.aufrufe': 'Calls',
