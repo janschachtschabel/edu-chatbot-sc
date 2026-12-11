@@ -90,8 +90,7 @@ function _aktuellerPfad(): string {
   try { return window.location.pathname; } catch { return '/'; }
 }
 import { FUEHRUNG_QR_PREFIX } from '../chips/guide-qr';
-import { actionQuickReplyLabel } from '../chips/action-qr';
-import { TourController } from '../controllers/tour.controller';
+import { actionQuickReplyLabel, parseActionQuickReply } from '../chips/action-qr';
 import { SpeechService } from '../speech/speech.service';
 import { CORE_TRUSTED_DOMAINS } from '../session/trusted-host';
 import { runSignIn } from '../session/sign-in-flow';
@@ -148,7 +147,7 @@ import { ShellRender } from './shell-render';
 /**
  * Chat-Shell-Komponente — der Integrator des Widget-Chats. RE-ARCHITEKTUR (kein
  * Verbatim): ALT `ChatComponent` ist ein 1480-Z.-Monolith; dessen Logik liegt
- * längst in Modulen (tour/context-greeting/collection-actions/speech/stream/
+ * längst in Modulen (context-greeting/collection-actions/speech/stream/
  * host-events/input-routing/lifecycle/scroll-follow/message-store/shell-render).
  * Hier bleiben nur: die Turn-Maschinerie (8-4S-d2a: `_host`-Seam [8-4S-d1] → 3
  * Controller, `SendMessageContext` [8-4S-c], `_onResult`), dünne Input-Routing-
@@ -244,12 +243,12 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   sessionId = '';
   /** Rohtext des Eingabefelds. ALT: plain field; hier Signal (zoneless). */
   readonly userInput = signal('');
-  /** Seiten-Kontext (JSON-Attribut/SPA-Watcher) — Envs für Tour/Ping/Turn. */
+  /** Seiten-Kontext (JSON-Attribut/SPA-Watcher) — Envs für Ping/Turn. */
   private parsedPageContext: Record<string, any> = {};
   /** Backend-Sprach-Capability (STT/TTS). Optimistisch true; `ngOnInit` (8-4S-e)
    *  fragt `/speech/status` ab und korrigiert. Signal → zoneless-CD ohne markForCheck. */
   readonly speechBackendEnabled = signal(true);
-  /** Session per Cross-Origin-`?bsid=`-Handoff übernommen (steuert den Tour-Tick). */
+  /** Session per Cross-Origin-`?bsid=`-Handoff übernommen (dann kein Kontext-Gruß, `lifecycle.ts`). */
   private _resumedViaBsid = false;
   /** Sichtbarkeit des Debug-Panels. ALT: plain field. */
   readonly showDebug = signal(false);
@@ -279,12 +278,6 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
    *  `guideSuggestion`/`routingDebug`: das Schema IST hier schon die Ansage. */
   readonly agentResult = output<{ result: Record<string, any> | null; stop_reason: string }>();
 
-  /** Exakter Start-Chip-Text, der die Web-Tour startet (statt zu senden).
-   *  Studio-pflegbar (welcome-config.tour_reply); leer → kein Chip startet. */
-  readonly tourReply = input('');
-  /** C1-g1b: die englische Fassung desselben Chips. Die Weiche vergleicht
-   *  gegen BEIDE, weil ein Sprachwechsel den Verlauf nicht nachuebersetzt. */
-  readonly tourReplyEn = input('');
   /** C5-c2: Herkunft des MCP-Servers für die WLO-Anmeldung, aus dem
    *  öffentlichen Config-Bündel durchgereicht. Leer = keine Anmeldung möglich;
    *  der Chip sagt das dann, statt ein leeres Fenster zu öffnen. */
@@ -568,12 +561,6 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     ungefragt: () => this._ungefragt(),
     messages: () => this.messages(),
     updateMessages: (u) => this._store.update(u),
-    // Nur der Tour-Start legt hierüber eine Blase an — ein Zug der Person wie im Eingabefeld:
-    // offene Fragen schließen (Review U1). Tour-Tick und Kontext-Ping legen keine an.
-    addUserMessage: (content) => {
-      this._store.update(offeneFragenSchliessen);
-      this._store.addUserMessage(content);
-    },
     addBotMessage: (...args) => this._store.addBotMessage(...args),
     removeMessage: (id) => this._store.removeMessage(id),
     setScrollTarget: (id) => { this._scroll.setScrollTarget(id); },
@@ -592,7 +579,6 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   };
 
   private readonly _contexts: ControllerContexts = buildControllerContexts(this._host);
-  private readonly _tour = new TourController(this._contexts.tour);
   private readonly _contextGreeting = new ContextGreetingController(this._contexts.contextGreeting);
   /** AS-7b: der Seiten-Ping einer wartenden Führung — der Kontext des Kontext-Pings, aber mit
    *  eigenem `setLoading` (S1-Review 8): die Angabe „Chip“ kommt hier auch zur Laufzeit nicht durch,
@@ -642,7 +628,6 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     setLoading: (v) => this._laden(v),
     setVerlaufBereit: (v) => this._verlaufBereit.set(v),
     gastAuftragWartet: () => this._wartendeAuftraege.length > 0,
-    tour: this._tour,
     contextGreeting: this._contextGreeting,
     seitenPing: (neueSeite) => {
       if (neueSeite) this._seitenPing.zuruecksetzen();
@@ -782,13 +767,10 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
 
   /** Input-Routing-Seam (8-4S-d2b). */
   private readonly _routingCtx: InputRoutingContext = {
-    tourReply: () => this.tourReply(),
-    tourReplyEn: () => this.tourReplyEn(),
     guideModeActive: this.guideModeActive,
     trustedDomains: () => this._effectiveTrustedDomains(),
     // Nur für die `?bsid=`-Übergabe der Lotsen-Navigation — ohne persist leer (H-4).
     sessionId: () => this.uebergabeKennung(),
-    startTour: () => { this.startTour(); },
     // Der Klick IST die Nutzergeste, ohne die der Browser das Anmeldefenster
     // blockt — deshalb wird hier synchron gestartet und nicht erst nach einem
     // Rundlauf zum Backend. `void`, weil der Vorgang sein Ergebnis selbst in
@@ -947,8 +929,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   }
 
   /** Erfolgs-Seiteneffekte eines Turns — ALT `sendMessage`-Tail (522-560):
-   *  Tour-Flag pflegen (getippte Trigger-Phrase startet die Tour über diesen
-   *  Pfad), Debug-Panel füttern, query-meta broadcasten, page_action
+   *  Debug-Panel füttern, query-meta broadcasten, page_action
    *  weiterreichen, Host-Events (Lotsen-Navigate/Suggestion/Routing) feuern und
    *  bei aktivem autoSpeak die Antwort vorlesen. */
   /** Debug-Panel füttern — Debug-Block und `ui` der jüngsten Antwort zusammen. */
@@ -958,7 +939,6 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   }
 
   private _onResult(resp: ChatResponse, userMessage: string): void {
-    this._tour.applyTourState(resp);
     this._setzeLetzte(resp.debug, resp.ui);
     // Paket 19 (Audit 2026-10-31 N-33): erst, was der Zug selbst verlangt —
     // Schreibvorgang, abgewiesene Anmeldung, Vorlesen —, dann die Rückrufe und
@@ -1763,7 +1743,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     }
   }
 
-  /** Regel C: eine Antwort erscheint, um die niemand bat (Kontext-Gruß, Seiten-Ping, Tour-Tick,
+  /** Regel C: eine Antwort erscheint, um die niemand bat (Kontext-Gruß, Seiten-Ping,
    *  automatisches Abholen; seit dem S1-Review auch Auftrag und Ablauf-Start der Gastseite, „Stand
    *  prüfen“ und der Direktstart: `_ungebeten`). Das Laden endet im selben Augenblick — ein Klick,
    *  der schon unterwegs war, träfe einen Chip, bevor jemand die Antwort lesen konnte (auch einen
@@ -1785,7 +1765,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     });
   }
 
-  /** Klick der Person auf einen Standard-Quick-Reply (Tour-Start | Action-Pill | Text).
+  /** Klick der Person auf einen Standard-Quick-Reply (Action-Pill | Text).
    *
    *  Die Regel (Plan 2026-11-20, „Drittes Review: Warteschlange vereinfacht“) — ein Chip
    *  beantwortet nie etwas, das die Person nicht gesehen hat:
@@ -1795,8 +1775,8 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
    *      führt keinen Ablauf weiter. Gesendet wird der vorgemerkte Chip nur, wenn der Gruß
    *      gelungen ist; bei Fehler, Frist oder unbekanntem Ausgang verfällt er — angesagt
    *      („Vormerkung aufgehoben“).
-   *   B  Jedes andere Laden gilt als Zug der Person — auch Seiten-Ping und Tour-Tick, die einen
-   *      Ablauf bzw. die Tour weiterführen: die Chips sind gesperrt (`chipsGesperrt`,
+   *   B  Jedes andere Laden gilt als Zug der Person — auch der Seiten-Ping, der einen Ablauf
+   *      weiterführt: die Chips sind gesperrt (`chipsGesperrt`,
    *      `aria-disabled`), der Klick bleibt wirkungslos und wird nicht nachgeholt.
    *   C  Nach einer ungefragten Antwort bleiben sie noch `CHIP_FRIST_MS` gesperrt (`_ungefragt`),
    *      gezählt ab dem nächsten Bild.
@@ -2025,9 +2005,14 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     return this.startTask((opts.message || '').trim() || rahmen);
   }
 
-  /** Startet die geführte Web-Tour. Delegate — Logik in `tour.controller.ts`. */
-  startTour(): Promise<void> {
-    return this._tour.startTour();
+  /** Startet die Führung über die Webseite (Eulen-Kopf der Widget-Hülle). Seit dem Tour-Rückbau
+   *  (Plan 2026-12-11) ein Ablauf: gesendet wird der erste Start-Chip der Begrüßung, der einen
+   *  Ablauf startet (`ablauf_starten`) — als wäre er geklickt, also mit denselben Sperr- und
+   *  Vormerkregeln (`onQuickReply`). Gibt es keinen, geht die Bitte als Text hinaus; die Führung
+   *  hat Text-Wendungen. */
+  startFuehrung(): void {
+    const chip = this.startReplies().find((qr) => parseActionQuickReply(qr)?.action === 'ablauf_starten');
+    this.onQuickReply(chip ?? this.t('greeting.reply.tour'));
   }
 
   /** Effektive Trust-Liste: Kern-WLO-Domains (immer trusted) + `[trustedHosts]`. */

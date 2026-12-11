@@ -55,13 +55,13 @@ describe('WelcomeMessage.relocalize (Paket 1, T2)', () => {
     expect(msgs().map((m) => m.content)).toEqual(['Hallo']);
   });
 
-  it('steht schon mehr als die Startnachricht da (etwa ein Tour-Schritt), bleibt alles', () => {
+  it('steht schon mehr als die Startnachricht da (etwa ein Ablauf-Schritt), bleibt alles', () => {
     const { wm, zustand, msgs, setMsgs } = make();
     wm.show();
-    setMsgs([...msgs(), { id: 'tour', sender: 'bot', content: 'Tour', timestamp: ZEIT }]);
+    setMsgs([...msgs(), { id: 'schritt', sender: 'bot', content: 'Schritt', timestamp: ZEIT }]);
     zustand.gruss = 'Hello';
     wm.relocalize();
-    expect(msgs().map((m) => m.content)).toEqual(['Hallo', 'Tour']);
+    expect(msgs().map((m) => m.content)).toEqual(['Hallo', 'Schritt']);
   });
 
   it('der Kontext-Gruß des Backends bleibt stehen — ihn speichert der Server', () => {

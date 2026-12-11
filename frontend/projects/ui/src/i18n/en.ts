@@ -25,8 +25,8 @@ export const EN: Catalogue = {
   'widget.size.larger': 'Enlarge chat',
   'widget.size.smaller': 'Shrink chat',
 
-  'widget.tourStart': 'Start web tour',
-  'widget.tourHint': 'Click me — I will show you around',
+  'widget.fuehrungStart': 'Start the guided tour of the website',
+  'widget.fuehrungHint': 'Click me — I will show you around',
 
   'widget.status.thinking': 'thinking …',
   'widget.status.speaking': 'speaking …',
@@ -205,7 +205,6 @@ export const EN: Catalogue = {
   'error.auftragAbholen': 'I could not fetch the result of the job just now. Tap “Check status” again in a moment.',
   'error.auftragAbbrechen': 'I could not cancel the job just now. Please try again in a moment.',
   'error.auftragFreigabe': 'Your decision did not get through just now. Please try again in a moment.',
-  'error.tourStart': 'Sorry, the tour could not be started just now. Please try again.',
   'error.transcription': 'Voice input could not be processed. Please type your message.',
   'error.micDenied': 'I cannot reach your microphone. Allow access in your browser '
     + 'or simply type your question.',

@@ -1,6 +1,6 @@
 /**
  * Kontext-Begrüßungs-Ping (Seitenkontext-Feature) — Verbatim-Port aus ALT
- * `chat/context-greeting.controller.ts`. Gegenstück zu `TourController` für die
+ * `chat/context-greeting.controller.ts`. Zuständig für die
  * proaktive, backend-getriebene Begrüßung, wenn der Nutzer eine Session auf
  * einer erkannten WLO-Seite (Sammlung/Inhalt/Themenseite) fortsetzt. NEU:
  * Imports umgehängt (`WloCard` → `../cards`, Response-Modell →
@@ -75,7 +75,7 @@ export class ContextGreetingController {
    *  ein Spinner wäre falsche UX, und ein Loading-Bubble würde bei bereits
    *  begrüßten Seiten (Backend liefert leer) kurz aufflackern. Die Begrüßung
    *  erscheint still nur dann, wenn die Antwort tatsächlich Inhalt hat.
-   *  `isLoading` bleibt gesetzt (Turn-Serialisierung wie beim Tour-Tick).
+   *  `isLoading` bleibt gesetzt (Turn-Serialisierung wie beim Seiten-Ping).
    *
    *  Der einzige Zug, hinter dem ein Chip-Klick wartet (Regel A): der Server beantwortet ihn ohne
    *  LLM, er öffnet weder Freigabe noch Frage und führt keinen Ablauf weiter. Gesendet wird der

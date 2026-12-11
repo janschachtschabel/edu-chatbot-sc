@@ -44,7 +44,7 @@ describe('PanelState Öffnen/Schließen', () => {
     expect(p.everExpanded()).toBe(true);
   });
 
-  it('initExpanded: ohne bsid/Tour bleibt es zu (Lazy-Mount-Gate zu)', () => {
+  it('initExpanded: ohne bsid/wartenden Ablauf bleibt es zu (Lazy-Mount-Gate zu)', () => {
     const p = new PanelState(mkCtx().ctx);
     p.initExpanded('collapsed');
     expect(p.expanded()).toBe(false);

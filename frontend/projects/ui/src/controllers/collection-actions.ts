@@ -6,7 +6,7 @@
  * Plain functions — die Aktionen halten keinen eigenen State; alles lebt
  * in der Message-Liste der Komponente. Live-Zustand kommt als
  * :class:`CollectionActionsContext` mit deferred Arrows herein (Muster
- * ``TourContext``): ``api``/``sessionId``/``isLoading``/``messages``
+ * ``ContextGreetingContext``): ``api``/``sessionId``/``isLoading``/``messages``
  * werden pro Aufruf frisch gelesen — die Bestands-Spec ersetzt
  * ``comp.api`` NACH Konstruktion durch einen Instanz-Fake, deshalb darf
  * hier nichts eager gebunden werden. Bodies verbatim übernommen —
@@ -34,7 +34,7 @@ import { drosselHinweis, fristHinweis } from '../stream/http-fehler';
 import { sitzungsWache } from '../session/session-id';
 
 /** Live-Zustand/Seiteneffekte der ChatComponent, die die Aktionen
- *  brauchen — als deferred Arrows (Muster: ``TourContext``). */
+ *  brauchen — als deferred Arrows (Muster: ``ContextGreetingContext``). */
 export interface CollectionActionsContext {
   /** ``ApiService.sendMessage`` mit LIVE-``sessionId`` der Komponente.
    *  Arg-Reihenfolge wie ``ApiService.sendMessage`` ab Position 2

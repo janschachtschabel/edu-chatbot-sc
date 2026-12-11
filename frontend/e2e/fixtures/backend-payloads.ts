@@ -11,6 +11,9 @@
  *   - SSE frames:  `parseSseBlock` (ui/stream/stream-client.ts)
  */
 
+/** Start-Chip der Führung über die Webseite (Ablauf `fuehrung`), wie ihn das Backend liefert. */
+export const FUEHRUNG_CHIP = '__action__|Zeig mir die Seite|ablauf_starten|{"ablauf":"fuehrung","chip":true}';
+
 /** `GET /api/config/guide-mode` — Studio-maintained welcome + trusted hosts. */
 export function guideModeConfig(overrides: Record<string, unknown> = {}) {
   return {
@@ -18,8 +21,10 @@ export function guideModeConfig(overrides: Record<string, unknown> = {}) {
     header_nav: [{ id: 'nav1', label: 'Fachportale', url: 'https://host.test/fachportale', new_tab: false }],
     welcome: {
       greeting: 'Moin! Ich bin BOERDi.',
-      quick_replies: ['Was kannst du?', 'Zeig mir die Seite'],
-      tour_reply: 'Zeig mir die Seite',
+      // Seit dem Tour-Rückbau (Plan 2026-12-11) ist die Führung ein Ablauf: ihr Start-Chip ist ein
+      // Aktions-Chip; `tour_reply` liefert das Backend nur noch leer (Altlast für alte Bündel).
+      quick_replies: ['Was kannst du?', FUEHRUNG_CHIP],
+      tour_reply: '',
     },
     ...overrides,
   };

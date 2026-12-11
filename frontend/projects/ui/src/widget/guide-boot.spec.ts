@@ -48,21 +48,22 @@ describe('GuideBoot load()', () => {
 
   it('mappt welcome: blank greeting lässt den Fallback aktiv, quick_replies getrimmt', async () => {
     vi.stubGlobal('fetch', okFetch({
-      welcome: { greeting: '   ', quick_replies: [' a ', '', 42], tour_reply: 'Zeig mir die Seite' },
+      welcome: { greeting: '   ', quick_replies: [' a ', '', 42], tour_reply: '' },
     }));
     const { boot } = mk();
     await boot.load();
     expect(boot.configGreeting()).toBe('');
     expect(boot.startReplies()).toEqual(['a', '42']);   // C13: getrimmt + leer-gefiltert
-    expect(boot.tourReply()).toBe('Zeig mir die Seite');
+    // Tour-Rückbau (Plan 2026-12-11): `tour_reply` (Altlast, leer) wird ignoriert
+    expect('tourReply' in boot).toBe(false);
   });
 
   it('legt die englische Fassung in eigene Signale (C1-g1b)', async () => {
     vi.stubGlobal('fetch', okFetch({
       welcome: {
         greeting: 'Moin', greeting_en: 'Hello',
-        quick_replies: ['Tour'], quick_replies_en: ['Tour EN'],
-        tour_reply: 'Tour', tour_reply_en: 'Tour EN',
+        quick_replies: ['Chip'], quick_replies_en: ['Chip EN'],
+        tour_reply: '', tour_reply_en: '',
       },
       header_nav: [{ id: 'h', label: 'Start', label_en: 'Home', url: 'https://x' }],
     }));
@@ -72,8 +73,7 @@ describe('GuideBoot load()', () => {
     // weil die Sprache zur Laufzeit umschaltbar ist.
     expect(boot.configGreeting()).toBe('Moin');
     expect(boot.configGreetingEn()).toBe('Hello');
-    expect(boot.startRepliesEn()).toEqual(['Tour EN']);
-    expect(boot.tourReplyEn()).toBe('Tour EN');
+    expect(boot.startRepliesEn()).toEqual(['Chip EN']);
     expect(boot.headerNavButtons()[0].label_en).toBe('Home');
   });
 

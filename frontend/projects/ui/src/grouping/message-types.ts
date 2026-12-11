@@ -125,7 +125,7 @@ export interface AblaufStand {
    *  ihn als Knopf, auch nach dem Neuladen (die Chips der alten Blase sind dann weg). */
   weg?: { label: string; url: string };
   /** Plan 2026-11-20, G2d: der Ablauf führt über Seiten — auch an seiner Frage (`wartet_wahl`) pingt
-   *  das Widget nach einem Seitenwechsel und öffnet sich (wie bei der Tour, `controllers/ablauf-seite-merker.wartendeFuehrung`). */
+   *  das Widget nach einem Seitenwechsel und öffnet sich (`controllers/ablauf-seite-merker.wartendeFuehrung`). */
   fuehrung?: boolean;
   /** Zweites Review, Z-8: der Lauf einer angemeldeten Person — abgemeldet zeigt das Widget ihn nicht. */
   persoenlich?: boolean;
@@ -267,7 +267,6 @@ export interface ChatResponse {
   web_links?: WebLink[];
   topic_page?: TopicPageView | null;
   display_rules?: Record<string, any>;
-  tour?: { active: boolean; step: string; group: string } | null;
   /** Eingebetteter Betrieb (E3/E4): die eine Änderung, die dieser Zug ausliefern
    *  darf. Höchstens eine je Zug — das Backend gibt bei zweien keine heraus. */
   prepared_write?: PreparedWriteOut | null;
@@ -301,7 +300,7 @@ export interface ChatMessage {
   cards?: WloCard[];
   quickReplies?: string[];
   /** ALT: `debug?: DebugInfo`. Seit Paket 18C/D `ui` — das Grouping liest
-   *  daraus Muster (Tour), Typ-Fokus und Web-Links; die Debug-Anzeige läuft
+   *  daraus Muster (Altlast-Tour, `isTourMessage`), Typ-Fokus und Web-Links; die Debug-Anzeige läuft
    *  über das separate `latestDebug`-Signal, nicht über die Nachricht. */
   ui?: UiInfo;
   isLoading?: boolean;

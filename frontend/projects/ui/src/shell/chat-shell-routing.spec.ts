@@ -12,7 +12,7 @@ import { createTranslator } from '../i18n/dictionary';
  * Guide-Strings, Enter und den Debug-Toggle auf Aktionen abbildet — ALT
  * `onQuickReply`/`onGuideQuickReply`/`onGuideNavigate`/`onKeydown`/`toggleDebug`.
  * Die Parser/Guards selbst sind bereits gepinnt (action-qr/guide-qr/link-handoff);
- * hier zählt die WEICHE (Tour-Start vs. Action-Pill vs. Text; Same-Tab-Nav
+ * hier zählt die WEICHE (Action-Pill vs. Text; Same-Tab-Nav
  * fail-closed).
  */
 
@@ -49,35 +49,45 @@ describe('ChatShellComponent — Input-Routing (8-4S-d2b)', () => {
     expect(url).not.toContain('bsid=');
   });
 
-  it('onQuickReply: Web-Tour-Startbutton → startTour, kein sendMessage', () => {
+  it('onQuickReply: alter Chip „Web-Tour starten“ (wiederhergestellter Verlauf) geht als Text', () => {
+    // Tour-Rückbau (Plan 2026-12-11): keine Tour-Weiche mehr — die Führung hat Text-Wendungen.
     const { c } = make();
-    const startTour = vi.spyOn(c, 'startTour').mockResolvedValue();
     const sendMessage = vi.spyOn(c, 'sendMessage').mockResolvedValue();
     c.onQuickReply('Web-Tour starten');
-    expect(startTour).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith('Web-Tour starten');
+  });
+
+  it('startFuehrung: schickt den ersten `ablauf_starten`-Chip der Begrüßung als Direktaktion', () => {
+    const { c, fixture } = make();
+    fixture.componentRef.setInput('startReplies', [
+      'Was ist WLO?',
+      '__action__|Sammlung öffnen|browse_collection|{"collection_id":"c1"}',
+      '__action__|Führ mich herum|ablauf_starten|{"ablauf":"fuehrung","chip":true}',
+      '__action__|Anderer Ablauf|ablauf_starten|{"ablauf":"andere"}',
+    ]);
+    const sendMessage = vi.spyOn(c, 'sendMessage').mockResolvedValue();
+    c.startFuehrung();
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith(
+      'Führ mich herum', 'ablauf_starten', { ablauf: 'fuehrung', chip: true });
+  });
+
+  it('startFuehrung: ohne Ablauf-Chip geht die Bitte `greeting.reply.tour` als Text', () => {
+    const { c, fixture } = make();
+    fixture.componentRef.setInput('translate', createTranslator(DE, DE));
+    fixture.componentRef.setInput('startReplies', ['Was ist WLO?']);
+    const sendMessage = vi.spyOn(c, 'sendMessage').mockResolvedValue();
+    c.startFuehrung();
+    expect(sendMessage).toHaveBeenCalledWith(DE['greeting.reply.tour']);
+  });
+
+  it('startFuehrung: folgt den Chip-Regeln — während eines Zugs der Person wirkungslos', () => {
+    const { c, fixture } = make();
+    fixture.componentRef.setInput('translate', createTranslator(DE, DE));
+    const sendMessage = vi.spyOn(c, 'sendMessage').mockResolvedValue();
+    c.isLoading.set(true);
+    c.startFuehrung();
     expect(sendMessage).not.toHaveBeenCalled();
-  });
-
-  it('onQuickReply: Studio-Tour-Chip (tourReply-Match) → startTour', () => {
-    const { c, fixture } = make();
-    fixture.componentRef.setInput('tourReply', 'Los, zeig mir alles');
-    const startTour = vi.spyOn(c, 'startTour').mockResolvedValue();
-    c.onQuickReply('Los, zeig mir alles');
-    expect(startTour).toHaveBeenCalledTimes(1);
-  });
-
-  it('onQuickReply: der Tour-Chip startet die Tour in BEIDEN Sprachen (C1-g1b)', () => {
-    // Der Chip wird per TEXT verglichen, und ein Sprachwechsel uebersetzt den
-    // Verlauf NICHT nach (C1-c). Nach dem Umschalten steht der deutsche Chip
-    // also weiter in der Blase — er muss die Tour trotzdem starten. Deshalb
-    // vergleicht die Weiche gegen beide Fassungen, nicht gegen die aktuelle.
-    const { c, fixture } = make();
-    fixture.componentRef.setInput('tourReply', 'Los, zeig mir alles');
-    fixture.componentRef.setInput('tourReplyEn', 'Show me around');
-    const startTour = vi.spyOn(c, 'startTour').mockResolvedValue();
-    c.onQuickReply('Show me around');
-    c.onQuickReply('Los, zeig mir alles');
-    expect(startTour).toHaveBeenCalledTimes(2);
   });
 
   it('onQuickReply: gültiges Action-Pill → sendMessage(label, action, params)', () => {

@@ -389,8 +389,8 @@ export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Hat der `initial-state`-Effect seinen ersten Lauf gesehen? Entspricht ALTs
    *  `!changes['initialState'].firstChange`: der Boot-Wert wird von
-   *  `ngOnInit`/`initExpanded` entschieden (das wertet auch ?bsid= und eine
-   *  laufende Tour aus), erst spätere Attribut-Änderungen schalten um. */
+   *  `ngOnInit`/`initExpanded` entschieden (das wertet auch ?bsid= und einen
+   *  wartenden Ablauf aus), erst spätere Attribut-Änderungen schalten um. */
   private _initialStateSeen = false;
 
   constructor() {
@@ -537,10 +537,6 @@ export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
    *  gesetztes `start-replies` des Gastgebers gewinnt: dann keine. */
   readonly fuehrungsAngebote = computed(() =>
     _attrJsonStringArray(this.startReplies()) !== null ? [] : this.guide.ablaufSeiten());
-  /** Beide Fassungen gehen an die Shell — sie vergleicht den geklickten Chip
-   *  gegen BEIDE, weil ein Sprachwechsel den Verlauf nicht nachuebersetzt. */
-  readonly tourReply = this.guide.tourReply;
-  readonly tourReplyEn = this.guide.tourReplyEn;
   /** C5-c2: Herkunft des MCP-Servers für die WLO-Anmeldung (aus demselben
    *  Boot-Abruf). Leer = diese Anlage bietet keine Anmeldung an. */
   readonly mcpAuthBase = this.guide.mcpAuthBase;
@@ -573,7 +569,7 @@ export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
       this.ticketOnce.set(ticket);
       this.hostEl.nativeElement.removeAttribute('ticket');
     }
-    // Auto-Open-Entscheidung (initial-state / ?bsid= / laufende Tour).
+    // Auto-Open-Entscheidung (initial-state / ?bsid= / wartender Ablauf).
     this.panel.initExpanded(this.initialState());
     // U2a: `size` ist die ANFANGS-Stufe. Bewusst hier und nicht in einem
     // Effect wie `language`/`initial-state` — die Stufe ist danach vom
@@ -592,7 +588,7 @@ export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    // Panel beim Boot schon offen (initial-state / ?bsid= / laufende Tour)?
+    // Panel beim Boot schon offen (initial-state / ?bsid= / wartender Ablauf)?
     // → einmaligen Owl-Hinweis anstoßen. `initExpanded` umgeht `setExpanded`
     //   bewusst, also muss der Hinweis hier ausgelöst werden (ALT 310).
     if (this.everExpanded()) this.panel.showOwlHintIfDue();
@@ -835,9 +831,10 @@ export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
     if (opts?.trigger === 'now') this.startTask((opts.message || '').trim() || text);
   }
 
-  /** Web-Tour starten (Klick auf den Eulen-Kopf). No-op solange die Shell lädt. */
-  startTour(): void {
-    void this.shell()?.startTour();
+  /** Führung über die Webseite starten (Klick auf den Eulen-Kopf) — Delegate auf die Shell,
+   *  die den Ablauf-Chip der Begrüßung wie einen Chip-Klick schickt. */
+  startFuehrung(): void {
+    this.shell()?.startFuehrung();
   }
 
   /** Sprach-Umschalter in der Kopfzeile. Die Wahl wird gemerkt und schlägt
@@ -880,7 +877,7 @@ export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Ziel-URL eines Nav-Buttons inkl. bsid (Delegate). Bewusst AUCH
    *  same-origin, anders als der Klick-Rewrite: das Auto-Open des Widgets und
-   *  die Tour keyen auf `?bsid=`. */
+   *  die Sitzungsübernahme keyen auf `?bsid=`. */
   headerNavHref(b: HeaderNavButton): string {
     // Paket 19 (Review zu H-4): ohne persist-session kein `?bsid=`.
     return headerNavHrefWithBsid(b, this.shell()?.uebergabeKennung() || '', this.guide.trustedDomains());

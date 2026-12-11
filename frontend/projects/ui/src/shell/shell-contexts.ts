@@ -1,7 +1,8 @@
 /**
- * Controller-Context-Factory (8-4S-d1) — baut die fünf `*Context`-Objekte, mit
- * denen die Chat-Shell ihre Cluster verdrahtet (tour/context-greeting/speech/
- * collection-actions/host-events).
+ * Controller-Context-Factory (8-4S-d1) — baut die vier `*Context`-Objekte, mit
+ * denen die Chat-Shell ihre Cluster verdrahtet (context-greeting/speech/
+ * collection-actions/host-events; der Tour-Kontext fiel mit dem Tour-Rückbau,
+ * Plan 2026-12-11).
  *
  * RE-ARCHITEKTUR ggü. ALT: In ALT `ChatComponent` sind diese Contexts
  * Feld-Initializer, deren deferred Arrows direkt `this.api`/`this.sessionId`/…
@@ -22,7 +23,6 @@ import {
 import type { TranslateFn } from '../i18n/i18n';
 import { ChatApiClient } from '../stream/chat-api';
 import { offeneFragenSchliessen } from '../ui-bloecke/fragen-status';
-import { TourContext } from '../controllers/tour.controller';
 import { ContextGreetingContext } from '../controllers/context-greeting.controller';
 import { CollectionActionsContext } from '../controllers/collection-actions';
 import { SpeechContext } from '../speech/speech.service';
@@ -31,7 +31,7 @@ import {
 } from '../host-events/host-events';
 
 /**
- * Live-Accessor-Seam der Chat-Shell — die minimale Fläche, aus der alle fünf
+ * Live-Accessor-Seam der Chat-Shell — die minimale Fläche, aus der alle vier
  * Controller-Contexts gebaut werden. Die Shell (8-4S-d2) stellt sie als
  * Objekt-Literal deferred Arrows bereit (Muster ALT `_collectionActionsCtx`),
  * sodass jeder Zugriff LIVE gegen den aktuellen Shell-Zustand geht.
@@ -41,7 +41,7 @@ export interface ShellHost {
   api: () => ChatApiClient;
   /** Aktuelle Session-ID (in `post` gebunden — der Turn liest sie frisch). */
   sessionId: () => string;
-  /** `parsedPageContext` — Seiten-Kontext für Tour-/Ping-Envs. */
+  /** `parsedPageContext` — Seiten-Kontext für Ping-Envs. */
   pageContext: () => Record<string, any>;
   isLoading: () => boolean;
   /** `chip` (Regel A der Chip-Warteschlange, Plan 2026-11-20 „Drittes Review“): nur der
@@ -52,7 +52,6 @@ export interface ShellHost {
   ungefragt: () => void;
   messages: () => ChatMessage[];
   updateMessages: (updater: (msgs: ChatMessage[]) => ChatMessage[]) => void;
-  addUserMessage: (content: string) => void;
   addBotMessage: (
     content: string, isLoading?: boolean, cards?: WloCard[],
     quickReplies?: string[], ui?: UiInfo,
@@ -82,9 +81,8 @@ export interface ShellHost {
   t: TranslateFn;
 }
 
-/** Die fünf Controller-Contexts, die die Shell aus einem `ShellHost` baut. */
+/** Die vier Controller-Contexts, die die Shell aus einem `ShellHost` baut. */
 export interface ControllerContexts {
-  tour: TourContext;
   /** Auch der Kontext des Seiten-Pings — dem der Typ `SeitenPingContext` die Angabe „Chip“ nimmt. */
   contextGreeting: ContextGreetingContext;
   speech: SpeechContext;
@@ -92,32 +90,17 @@ export interface ControllerContexts {
   hostEvents: HostEventsContext;
 }
 
-/** Baut die fünf Controller-Contexts über die `ShellHost`-Arrows. */
+/** Baut die vier Controller-Contexts über die `ShellHost`-Arrows. */
 export function buildControllerContexts(host: ShellHost): ControllerContexts {
   // Geteilte POST-Turns: bündeln ALTs mehrfaches `api.sendMessage(sessionId,…)`.
   // `sessionId`/`api` werden pro Aufruf frisch gelesen (deferred). Die Arität
-  // spiegelt ALT: Tour/Context-Ping ohne action (2 Args), Collection-Aktionen
+  // spiegelt ALT: Context-Ping ohne action (2 Args), Collection-Aktionen
   // mit action/actionParams (4 Args).
   const send = (message: string, env: any) =>
     host.api().post(host.sessionId(), message, env);
   const post = (message: string, env: any, action?: string, actionParams?: Record<string, any>) =>
     host.api().post(host.sessionId(), message, env, action, actionParams);
   const ungefragt = () => host.ungefragt();
-
-  const tour: TourContext = {
-    sendMessage: send,
-    pageContext: () => host.pageContext(),
-    sessionId: () => host.sessionId(),
-    isLoading: () => host.isLoading(),
-    setLoading: (v) => host.setLoading(v),
-    ungefragt,
-    addUserMessage: (content) => host.addUserMessage(content),
-    addBotMessage: (...args) => host.addBotMessage(...args),
-    removeMessage: (id) => host.removeMessage(id),
-    setScrollTarget: (id) => host.setScrollTarget(id),
-    setLatestDebug: (debug, ui) => host.setLatestDebug(debug, ui),
-    t: (key, params) => host.t(key, params),
-  };
 
   const contextGreeting: ContextGreetingContext = {
     sendMessage: send,
@@ -179,5 +162,5 @@ export function buildControllerContexts(host: ShellHost): ControllerContexts {
     emitRoutingDebugOutput: (payload) => host.emitRoutingDebugOutput(payload),
   };
 
-  return { tour, contextGreeting, speech, collectionActions, hostEvents };
+  return { contextGreeting, speech, collectionActions, hostEvents };
 }

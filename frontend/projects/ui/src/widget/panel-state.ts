@@ -75,7 +75,7 @@ export class PanelState {
   }
 
   /** Boot-Entscheidung (ALT ngOnInit 260-266): initial-state / ?bsid= /
-   *  laufende Tour. Bewusst NICHT über `setExpanded` — beim Boot gibt es noch
+   *  wartender Ablauf. Bewusst NICHT über `setExpanded` — beim Boot gibt es noch
    *  nichts zu scrollen und keinen Fokus zu setzen. */
   initExpanded(initialState: 'collapsed' | 'expanded'): void {
     const open = computeInitialExpanded(initialState);
@@ -141,7 +141,7 @@ export class PanelState {
   }
 
   /** Owl-Hinweis anstoßen, falls fällig. Öffentlich, weil die Hülle ihn auf den
-   *  Auto-Open-Pfaden (`?bsid=`, laufende Tour) selbst auslösen muss: dort setzt
+   *  Auto-Open-Pfaden (`?bsid=`, wartender Ablauf) selbst auslösen muss: dort setzt
    *  `initExpanded` die Signals direkt und `setExpanded` läuft nie (ALT 310). */
   showOwlHintIfDue(): void {
     this._maybeShowOwlHint();

@@ -530,7 +530,7 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
   });
 
   // Review U1 gesamt, Befund 1: das Backend schließt die offene Frage mit JEDEM Zug im Vordergrund
-  // (`services/ui_antwort`) — nur Kontext-Ping und Tour-Tick sind Hintergrund (`domain/hintergrund_zug`).
+  // (`services/ui_antwort`) — nur Kontext- und Seiten-Ping sind Hintergrund (`domain/hintergrund_zug`).
   describe('Vordergrund-Züge ohne Eingabefeld schließen offene Fragen', () => {
     const SEITEN = {
       total_count: 12, skip_count: 0, page_size: 5, has_more: true, collection_id: 'c1', collection_title: 'Mathe',
@@ -573,20 +573,21 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
       await zug;
     });
 
-    it('Web-Tour starten → veraltet', async () => {
+    it('Führung starten (Eulen-Kopf) → veraltet', async () => {
       const { c } = mitFrage('b0000034');
-      const zug = c.startTour();
+      api(c).stream = vi.fn(() => Promise.resolve(LEER));
+      c.startFuehrung();
       expect(status(c)).toEqual([['b0000034', 'veraltet']]);
-      await zug;
+      await vi.waitFor(() => expect(c.isLoading()).toBe(false));
     });
 
-    it('Tour-Tick und Kontext-Ping (Hintergrund) → bleibt offen', async () => {
+    it('Seiten-Ping und Kontext-Ping (Hintergrund) → bleibt offen', async () => {
       const { c } = mitFrage('b0000035');
       const intern = c as unknown as {
-        _tour: { sendTourTick: () => Promise<void> };
+        _seitenPing: { senden: () => Promise<boolean> };
         _contextGreeting: { sendContextPing: () => Promise<boolean> };
       };
-      await intern._tour.sendTourTick();
+      await intern._seitenPing.senden();
       await intern._contextGreeting.sendContextPing();
       expect(api(c).post).toHaveBeenCalledTimes(2);
       expect(status(c)).toEqual([['b0000035', 'offen']]);

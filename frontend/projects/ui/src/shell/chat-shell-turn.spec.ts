@@ -18,6 +18,9 @@ import { CHIP_FRIST_MS, ChatShellComponent } from './chat-shell.component';
  * und die Context-Delegation (8-4S-d1-Spec).
  */
 
+/** Start-Chip der Führung, wie ihn das Backend in `welcome.quick_replies` liefert (Tour-Rückbau). */
+const FUEHRUNG_CHIP = '__action__|Zeig mir die Seite|ablauf_starten|{"ablauf":"fuehrung","chip":true}';
+
 const RESP = {
   content: 'Antwort', session_id: 's1', debug: { pattern: 'M06' }, ui: { pattern: 'M06', intent: 'I03' },
   query_metas: [{ query: 'mathe', total_count: 3 }], page_action: { action: 'canvas', payload: { n: 1 } },
@@ -147,12 +150,12 @@ describe('ChatShellComponent — Turn-Maschinerie (8-4S-d2a)', () => {
 
   // ── FS-2 (Plan 2026-11-20, F0): ein Chip, gedrückt während ein Zug lädt ──────────
   // Beim Wiederkehrer ohne Verlauf steht die Begrüßung samt Chips, während der Kontext-Ping noch
-  // unsichtbar lädt. `startTour()` und `runSendMessage()` kehrten am `isLoading`-Tor still um — der
-  // Klick war weg („der Tour-Chip klappt teilweise gar nicht“).
+  // unsichtbar lädt. Der damalige Tour-Start und `runSendMessage()` kehrten am `isLoading`-Tor still
+  // um — der Klick war weg („der Tour-Chip klappt teilweise gar nicht“).
   //
   // Drittes Review („Warteschlange vereinfacht“) — die Regel in einem Satz je Buchstabe:
   //   A  vorgemerkt wird NUR, während der Kontext-Gruß lädt; gesendet nur, wenn er gelungen ist.
-  //   B  Seiten-Ping und Tour-Tick laden wie ein Zug der Person: Chips gesperrt, Klick wirkungslos.
+  //   B  der Seiten-Ping lädt wie ein Zug der Person: Chips gesperrt, Klick wirkungslos.
   //   C  nach jeder ungefragten Antwort bleiben die Standard-Chips eine Schonfrist lang gesperrt.
   // Vorher (erstes und zweites Review): vorgemerkt in jedem „Hintergrund-Zug“, gesendet nach einem
   // stillen Ping oder Tick, verworfen kurz vor einer gezeigten Antwort — drei Runden fanden je
@@ -165,7 +168,7 @@ describe('ChatShellComponent — Turn-Maschinerie (8-4S-d2a)', () => {
     });
     const f = TestBed.createComponent(ChatShellComponent);
     f.componentRef.setInput('translate', createTranslator(DE, DE));
-    f.componentRef.setInput('tourReply', 'Zeig mir die Seite');
+    f.componentRef.setInput('startReplies', [FUEHRUNG_CHIP]);
     const c = f.componentInstance;
     const api = fakeApi();
     (c as any)._api = api;
@@ -228,7 +231,7 @@ describe('ChatShellComponent — Turn-Maschinerie (8-4S-d2a)', () => {
     expect(c.chipsGesperrt()).toBe(false);
   });
 
-  it('F0-Review 1: auch nicht während eines Auftrags der Gastseite oder des Tour-Starts', async () => {
+  it('F0-Review 1: auch nicht während eines Auftrags der Gastseite oder des Führungs-Starts', async () => {
     const { c, api } = mitChips();
     let fertig: () => void = () => undefined;
     api.stream.mockImplementationOnce(() => new Promise<ChatResponse>((f) => { fertig = () => f(RESP); }));
@@ -241,8 +244,8 @@ describe('ChatShellComponent — Turn-Maschinerie (8-4S-d2a)', () => {
     expect(c.chipsGesperrt()).toBe(true);
     await vi.waitFor(() => expect(c.chipsGesperrt()).toBe(false), { timeout: 3000 });
 
-    api.post.mockImplementationOnce(() => new Promise<ChatResponse>((f) => { fertig = () => f(LEER); }));
-    c.onQuickReply('Zeig mir die Seite');                  // der Tour-Start: ein Zug der Person
+    api.stream.mockImplementationOnce(() => new Promise<ChatResponse>((f) => { fertig = () => f(RESP); }));
+    c.startFuehrung();                                     // der Führungs-Start: ein Zug der Person
     expect(c.isLoading()).toBe(true);
     c.onQuickReply('Was kannst du?');
     expect(c.vorgemerkterChip()).toBeNull();
@@ -251,7 +254,8 @@ describe('ChatShellComponent — Turn-Maschinerie (8-4S-d2a)', () => {
     await vi.waitFor(() => expect(c.isLoading()).toBe(false));
     await new Promise((f) => setTimeout(f, 30));
 
-    expect(api.stream.mock.calls.map((a) => a[1])).toEqual(['Leg mit dieser Sammlung los.']);
+    expect(api.stream.mock.calls.map((a) => a[1])).toEqual(['Leg mit dieser Sammlung los.', 'Zeig mir die Seite']);
+    expect((api.stream.mock.calls[1] as unknown[])[4]).toBe('ablauf_starten');
   });
 
   it('F0-Review 1: startet vor dem vorgemerkten Chip ein anderer Zug, verfällt der Chip', async () => {
@@ -284,38 +288,37 @@ describe('ChatShellComponent — Turn-Maschinerie (8-4S-d2a)', () => {
     expect(c.chipsGesperrt()).toBe(true);
   });
 
-  it('der Tour-Chip während des Kontext-Pings startet die Tour danach (FS-2)', async () => {
+  it('der Führungs-Start während des Kontext-Pings startet die Führung danach (FS-2)', async () => {
     const { c, api } = mitChips();
     const fertig = pingLaeuft(c, api);
 
-    c.onQuickReply('Zeig mir die Seite');
-    expect(api.post).toHaveBeenCalledTimes(1);             // nur der Ping
+    c.startFuehrung();                                     // wie ein Chip-Klick: vorgemerkt
+    expect(c.vorgemerkterChip()).toBe(FUEHRUNG_CHIP);
+    expect(api.stream).not.toHaveBeenCalled();
 
     fertig();
-    await vi.waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(api.stream).toHaveBeenCalledTimes(1));
 
-    const [, nachricht, env] = api.post.mock.calls[1] as unknown as [string, string, any];
-    expect(nachricht).toBe('Web-Tour starten');
-    expect(env.tour_action).toBe('start');
+    const aufruf = api.stream.mock.calls[0] as unknown as [string, string, unknown, unknown, string, any];
+    expect(aufruf[1]).toBe('Zeig mir die Seite');
+    expect(aufruf[4]).toBe('ablauf_starten');
+    expect(aufruf[5]).toEqual({ ablauf: 'fuehrung', chip: true });
   });
 
   const antwort = (felder: Partial<ChatResponse>) =>
     ({ content: '', session_id: 's1', cards: [], quick_replies: [], ...felder }) as unknown as ChatResponse;
   const VORSCHAU = antwort({ content: 'Vorschau B: Sammlung „Optik 7“ anlegen?', quick_replies: ['Ja, so ausführen'] });
   const seitenPing = (c: ChatShellComponent) => (c as any)._seitenPing.senden() as Promise<unknown>;
-  const tourTick = (c: ChatShellComponent) => (c as any)._tour.sendTourTick() as Promise<unknown>;
   const kontextGruss = (c: ChatShellComponent) => (c as any)._contextGreeting.sendContextPing() as Promise<unknown>;
 
-  it('Regel B: während Seiten-Ping oder Tour-Tick sind die Chips gesperrt — ein Klick wird nie gesendet', async () => {
-    // Die Umkehr gegenüber dem ersten und zweiten Review IST der Fix: beide Züge führen einen
-    // Ablauf bzw. die Tour weiter (Schreib-Vorschau mit offener Freigabe, neue Frage). Ein Chip,
+  it('Regel B: während des Seiten-Pings sind die Chips gesperrt — ein Klick wird nie gesendet', async () => {
+    // Die Umkehr gegenüber dem ersten und zweiten Review IST der Fix: der Zug führt einen
+    // Ablauf weiter (Schreib-Vorschau mit offener Freigabe, neue Frage). Ein Chip,
     // der währenddessen gedrückt wird, gilt nie einer Antwort, die die Person nicht sah — weil er
     // gar nicht erst wartet. Egal wie der Zug ausgeht: still, mit Antwort, mit Fehler.
     const still = antwort({});
     for (const [starte, ausgang] of [
       [seitenPing, still], [seitenPing, VORSCHAU], [seitenPing, new Error('HTTP 500')],
-      [tourTick, still], [tourTick, antwort({ content: 'Station 2: die Suche.', quick_replies: ['Weiter'] })],
-      [tourTick, antwort({ quick_replies: ['Weiter'] })], [tourTick, new Error('HTTP 500')],
     ] as const) {
       TestBed.resetTestingModule();
       const { c, api } = mitChips();
@@ -336,7 +339,7 @@ describe('ChatShellComponent — Turn-Maschinerie (8-4S-d2a)', () => {
       await new Promise((f) => setTimeout(f, 30));             // ein vorgemerkter Zug ginge jetzt ab
 
       expect(api.stream).not.toHaveBeenCalled();
-      expect(api.post).toHaveBeenCalledTimes(1);               // nur der Ping bzw. Tick selbst
+      expect(api.post).toHaveBeenCalledTimes(1);               // nur der Ping selbst
       if (!(ausgang instanceof Error) && (ausgang.content || ausgang.quick_replies?.length)) {
         const gezeigt = c.messages().find((m) => m.content === ausgang.content && !m.isLoading);
         expect(gezeigt?.quickReplies).toEqual(ausgang.quick_replies);
@@ -401,7 +404,7 @@ describe('ChatShellComponent — Turn-Maschinerie (8-4S-d2a)', () => {
     // ausführen“). Er gälte einer Vorschau, die niemand lesen konnte.
     const abholen = (c: ChatShellComponent) =>
       (c as any).modulTreffer.auftrag({ schritt: 'abholen', ablauf: 'lesen' }) as Promise<unknown>;
-    for (const starte of [seitenPing, tourTick, kontextGruss, abholen]) {
+    for (const starte of [seitenPing, kontextGruss, abholen]) {
       TestBed.resetTestingModule();
       vi.useFakeTimers();
       try {
@@ -443,7 +446,8 @@ describe('ChatShellComponent — Turn-Maschinerie (8-4S-d2a)', () => {
       expect(c.chipsGesperrt()).toBe(false);                   // nichts gezeigt, nichts zu schonen
 
       api.post.mockResolvedValueOnce(VORSCHAU);
-      await tourTick(c);
+      (c as any)._seitenPing.zuruecksetzen();
+      await seitenPing(c);
       expect(c.chipsGesperrt()).toBe(true);
       // In der Schonfrist wird auch hinter einem Kontext-Gruß nichts vorgemerkt …
       let fertig: () => void = () => undefined;

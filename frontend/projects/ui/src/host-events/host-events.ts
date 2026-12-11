@@ -9,7 +9,7 @@
  *
  * Plain functions statt Klasse — die Dispatcher halten keinen eigenen State.
  * Live-Zustand der ChatComponent kommt als :class:`HostEventsContext` mit
- * deferred Arrows herein (Muster ``TourContext``): die Gates
+ * deferred Arrows herein (Muster ``ContextGreetingContext``): die Gates
  * ``emitGuideSuggestion``/``emitRoutingDebug`` werden pro Aufruf frisch
  * gelesen (die Bestands-Spec setzt die Inputs NACH Konstruktion), und die
  * Ausgabe läuft über die Komponenten-Pfade (``dispatchPageAction`` liest
@@ -112,7 +112,7 @@ export interface RoutingDebugPayload {
 }
 
 /** Live-Zustand/Seiteneffekte der ChatComponent, die die Dispatcher
- *  brauchen — als deferred Arrows (Muster: ``TourContext``). */
+ *  brauchen — als deferred Arrows (Muster: ``ContextGreetingContext``). */
 export interface HostEventsContext {
   /** ``@Input() emitGuideSuggestion`` — LIVE gelesen (Web-Component-
    *  Attribute coercen zu String; Bool-Koersion via ``_attrIsTrue``). */

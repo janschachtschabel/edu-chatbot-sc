@@ -122,7 +122,7 @@ export function _attrJsonObject(v: string | undefined): Record<string, unknown> 
  *
  * Einträge werden getrimmt und leer-gefiltert — dieselbe Regel wie im
  * Config-Weg (`parseGuideModeConfig`, C13): ungetrimmte Beschriftungen ließen
- * den Tour-Chip-Vergleich in der Shell fehlschlagen. Nicht-Zeichenketten fallen
+ * Chip-Vergleiche in der Shell fehlschlagen. Nicht-Zeichenketten fallen
  * mit Meldung heraus, statt über `String()` als „[object Object]" auf einer
  * Schaltfläche zu landen.
  */

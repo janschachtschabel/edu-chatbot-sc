@@ -30,11 +30,10 @@ export const DE: Catalogue = {
   'widget.size.larger': 'Chat vergrößern',
   'widget.size.smaller': 'Chat verkleinern',
 
-  /** aria-label des Eulen-Knopfs. NICHT dasselbe wie `TOUR_START_LABEL` —
-   *  das ist ein Protokollwert gegen die deutschen Schnellantworten aus der
-   *  Backend-Config und bleibt unübersetzt (siehe Entwurf, „Fund"). */
-  'widget.tourStart': 'Web-Tour starten',
-  'widget.tourHint': 'Klick mich — ich zeig dir die Seite',
+  /** aria-label des Eulen-Knopfs: er startet die Führung über die Webseite
+   *  (Ablauf `fuehrung`, Tour-Rückbau Plan 2026-12-11). */
+  'widget.fuehrungStart': 'Führung über die Webseite starten',
+  'widget.fuehrungHint': 'Klick mich — ich zeig dir die Seite',
 
   'widget.status.thinking': 'denkt nach …',
   'widget.status.speaking': 'spricht …',
@@ -257,7 +256,7 @@ export const DE: Catalogue = {
   /** F0-Review: Ansagen (Live-Region), wenn der vorgemerkte Chip abgeht bzw. verfällt. */
   'chips.gesendet': 'Vorgemerkte Antwort gesendet',
   'chips.verworfen': 'Vormerkung aufgehoben',
-  /** Beschreibung der Chips, solange eine Antwort aussteht (auch Seiten-Ping und Tour-Tick) und
+  /** Beschreibung der Chips, solange eine Antwort aussteht (auch beim Seiten-Ping) und
    *  einen Augenblick nach einer ungefragten Antwort (Schonfrist). */
   'chips.gesperrt': 'Erst wieder wählbar, wenn die Antwort da ist',
 
@@ -273,7 +272,6 @@ export const DE: Catalogue = {
   'error.auftragAbholen': 'Das Ergebnis des Auftrags konnte ich gerade nicht abholen. Tippe gleich noch einmal auf „Stand prüfen“.',
   'error.auftragAbbrechen': 'Den Auftrag konnte ich gerade nicht abbrechen. Versuch es gleich noch einmal.',
   'error.auftragFreigabe': 'Deine Entscheidung kam gerade nicht an. Versuch es gleich noch einmal.',
-  'error.tourStart': 'Entschuldigung, die Tour konnte gerade nicht gestartet werden. Bitte versuch es nochmal.',
   'error.transcription': 'Spracheingabe konnte nicht verarbeitet werden. Bitte tippe deine Nachricht.',
   /** Paket 19 (N-38): Mikrofon verweigert oder nicht vorhanden — vorher endete
    *  das stumm. Ein Satz für beide Fälle: die Abhilfe ist dieselbe. */

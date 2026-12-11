@@ -1,17 +1,16 @@
 /**
  * Shell-Lifecycle (8-4S-e4) — die Lebenszyklus-Orchestrierung der Chat-Shell aus
  * ALT `ngOnInit`/`showGreeting`/`restart`/`resetSession`/`updateContext`/
- * `onSpaContextChange` (+ Resume-/Tour-Tick-/Kontext-Ping-Sequenzierung), hinter
+ * `onSpaContextChange` (+ Resume-/Kontext-Ping-Sequenzierung), hinter
  * einem `LifecycleContext` gebündelt, damit die Komponente nur dünne Angular-Hooks
  * + Public-API-Delegates hält. Nutzt die bereits gepinnten Bausteine
- * session-boot/history-restore + die Controller (tour/context-greeting). Bodies
+ * session-boot/history-restore + den Controller context-greeting. Bodies
  * verbatim aus ALT chat.component.ts (258-315, 322-344, 402-415, 717-766,
  * 1262-1270). KEINE Logik-Änderung.
  */
 import { setzeAblaufSeiteMerker } from '../controllers/ablauf-seite-merker';
 import { WloCard } from '../cards/card-types';
 import { ContextGreetingController } from '../controllers/context-greeting.controller';
-import { TourController } from '../controllers/tour.controller';
 import { ChatMessage, DebugInfo, PaginationInfo, QueryMetaEntry, UiInfo, WebLink } from '../grouping/message-types';
 import type { TranslateFn } from '../i18n/i18n';
 import {
@@ -121,7 +120,6 @@ export interface LifecycleContext {
   /** Wartet ein Auftrag der Gastseite? Dann entfällt nach dem Verlauf der Kontext-Gruß. */
   gastAuftragWartet?: () => boolean;
   // ── Controller + Scroll ──
-  tour: TourController;
   contextGreeting: ContextGreetingController;
   /** AS-7b (Plan 2026-11-09 §5m, F-4): wartet eine Führung auf die Ankunft, ihr Seiten-Ping —
    *  `true`, wenn eine Antwort erschien (dann ist sie der Gruß). Ohne Führung `false`. */
@@ -148,8 +146,8 @@ export class ShellLifecycle {
   }
 
   /** `ngOnInit`: Base-URL, Speech-Probe, pageContext-Parse, 3-Stufen-Session-
-   *  Kaskade, dann Resume (History + afterResume) oder frische Begrüßung + Tour-
-   *  Tick. Verbatim aus ALT 258-315. */
+   *  Kaskade, dann Resume (History + afterResume) oder frische Begrüßung.
+   *  Verbatim aus ALT 258-315 (ohne den Tour-Tick, Tour-Rückbau Plan 2026-12-11). */
   init(): void {
     const apiUrl = this.ctx.apiUrl();
     if (apiUrl) this.ctx.api().setBaseUrl(apiUrl);
@@ -177,9 +175,9 @@ export class ShellLifecycle {
     if (boot.viaBsid) this.ctx.setResumedViaBsid(true);
 
     if (boot.resumed) {
-      // Fortgeführte Session: History laden, dann Tour prüfen/fortsetzen.
+      // Fortgeführte Session: History laden, dann Seiten-Ping bzw. Kontext-Gruß.
       // Paket 19 (M-14): die Wache VOR dem Laden — kam der Verlauf erst nach
-      // einem Neustart an, gehören weder er noch Tour-Tick und Kontext-Ping
+      // einem Neustart an, gehören weder er noch Seiten- und Kontext-Ping
       // in das frische Gespräch.
       const veraltet = sitzungsWache(() => this.ctx.sessionId());
       // Paket RB-3: Aufträge der Gastseite warten auf den Verlauf — nie für immer: nach der Frist,
@@ -208,7 +206,6 @@ export class ShellLifecycle {
       // öffnete sich das Widget bei persist-session=false auf jeder Seite)
       setzeAblaufSeiteMerker(false);
       void this._greetOnFirstLoad();
-      this._maybeStartTourTick();
     }
   }
 
@@ -225,14 +222,13 @@ export class ShellLifecycle {
   /** Sprachwechsel (Paket 7, T2): den Seitengruß in der neuen Sprache neu
    *  anfragen. Das Backend merkt sich je Seite die zuletzt begrüßte Sprache —
    *  in der neuen ist die Seite für es neu. Dieselben Tore wie nach einer
-   *  SPA-Navigation: Ping-Gate zurück, keine Tour, adressierbare Seite. */
+   *  SPA-Navigation: Ping-Gate zurück, adressierbare Seite. */
   regreetForLocale(): void {
     // Review C-5: während eines Zuges fiele der Ping am `isLoading`-Tor still
     // weg — er wird zurückgestellt und nach dem Laden nachgeholt.
     this._neugrussOffen = this.ctx.isLoading();
     if (this._neugrussOffen) return;
     this.ctx.contextGreeting.resetForNewPage();
-    if (this.ctx.tour.isTourFlagSet()) return;
     this._maybeSendContextPing();
   }
 
@@ -342,9 +338,6 @@ export class ShellLifecycle {
       void this._seitenPing(true);
       return;
     }
-    // Während einer laufenden Tour gehört jede Station der Tour: der Kontext
-    // bleibt aktuell (Ankunftserkennung), nur die Begrüßung schweigt (X1).
-    if (this.ctx.tour.isTourFlagSet()) return;
     this._maybeSendContextPing();
   }
 
@@ -362,34 +355,22 @@ export class ShellLifecycle {
     });
   }
 
-  /** Resumed-Pfad: erst Tour prüfen/fortsetzen (Flag ODER ?bsid=-Handoff),
-   *  DANACH — nur wenn keine Tour aktiv — die Kontext-Begrüßung. Sequenziert
-   *  (await), damit die Pings nicht über `isLoading` kollidieren. Verbatim 733-739. */
+  /** Resumed-Pfad: erst der Seiten-Ping einer wartenden Führung, DANACH —
+   *  falls nichts dagegen spricht — die Kontext-Begrüßung. Sequenziert (await),
+   *  damit die Pings nicht über `isLoading` kollidieren. Verbatim 733-739. */
   private async _afterResume(ohneGruss = false): Promise<void> {
     // AS-7b: zuerst die Führung — ihre Antwort auf die Ankunft ist der Gruß dieser Seite
     const gefuehrt = await this._seitenPing();
-    // Besitz VOR dem Tick entscheiden: der Abschluss-Tick löscht das Tour-Flag,
-    // und eine Kontext-Begrüßung direkt hinter „Fast geschafft" wäre der
-    // falsche Abgang (X1, live auf wp-test 2026-08-20).
-    const tourOwnsThisLoad = this.ctx.tour.isTourFlagSet() || this.ctx.resumedViaBsid();
-    // Paket 19 (M-14): Tick und Ping prüfen ihre Sitzung selbst
-    // (`sitzungsWache` in den Controllern); der Aufrufer ruft hier nur noch für
-    // die Sitzung, deren Verlauf gerade eingespielt wurde.
-    if (tourOwnsThisLoad) {
-      try { await this.ctx.tour.sendTourTick(); } catch { /* Tick-Fehler still */ }
-      return;
-    }
+    // Übergabe per ?bsid=: kein Kontext-Gruß. Die Person kommt mitten aus dem Gespräch
+    // (Cross-TLD-Sprung) — ein Gruß der neuen Seite wäre Rauschen. Früher übernahm der
+    // Tour-Tick diese Ladung (Tour-Rückbau, Plan 2026-12-11).
+    if (this.ctx.resumedViaBsid()) return;
+    // Paket 19 (M-14): der Ping prüft seine Sitzung selbst (`sitzungsWache` im
+    // Controller); der Aufrufer ruft hier nur noch für die Sitzung, deren
+    // Verlauf gerade eingespielt wurde.
     // Browser-Abnahme AS-7, L-3: wartet die Führung noch auf ihre Seite, gehört die Seite
     // ihr — ein Kontext-Gruß daneben würde die Person vom Weg wegführen.
     if (!ohneGruss && !gefuehrt && !this.ctx.seitenPingWartet?.()) this._maybeSendContextPing();
-  }
-
-  /** Nach (Re)Start: läuft eine Tour (Flag) ODER kam die Session per ?bsid=,
-   *  EINEN Tick feuern, sobald der initiale Render durch ist. Verbatim 717-726. */
-  private _maybeStartTourTick(): void {
-    if (this.ctx.tour.isTourFlagSet() || this.ctx.resumedViaBsid()) {
-      setTimeout(() => this.ctx.tour.sendTourTick(), 0);
-    }
   }
 
   /** Session-gated Kontext-Ping, wenn die Seite einen wert ist. Kein Auto-Open.
@@ -415,11 +396,9 @@ export class ShellLifecycle {
    *  derweil auf `chat.input.thinking` und ist gesperrt (`isLoading`), die
    *  Wartezeit ist also sichtbar und nicht als Fehler lesbar. */
   private async _greetOnFirstLoad(): Promise<void> {
-    // Läuft eine Tour, gehört ihr die erste Nachricht; der Kontext-Ping würde
-    // über `isLoading` mit dem Tour-Tick kollidieren (dieselbe Sequenzierung
-    // wie im Resume-Pfad).
-    const tourOwnsTheOpener = this.ctx.tour.isTourFlagSet() || this.ctx.resumedViaBsid();
-    if (tourOwnsTheOpener || !shouldSendContextPing(this.ctx.parsedPageContext() || {})) {
+    // Übergabe per ?bsid=: kein Kontext-Gruß (wie im Resume-Pfad) — die feste
+    // Startnachricht kommt direkt.
+    if (this.ctx.resumedViaBsid() || !shouldSendContextPing(this.ctx.parsedPageContext() || {})) {
       this.showGreeting();
       return;
     }

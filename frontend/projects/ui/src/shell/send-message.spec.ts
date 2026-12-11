@@ -9,7 +9,7 @@ import { SendMessageContext, VerlaufNachfrage, runSendMessage } from './send-mes
 /**
  * Charakterisierung des sendMessage-Orchestrators (8-4S-c) — Port des
  * ALT-`sendMessage`-Turn-LIFECYCLE (chat.component.ts:448-569). RE-ARCHITEKTUR:
- * die Erfolgs-Seiteneffekte (Tour/latestDebug/query-meta/page-action/Guides/
+ * die Erfolgs-Seiteneffekte (latestDebug/query-meta/page-action/Guides/
  * autoSpeak) sind zu EINEM `onResult(resp, msg)`-Hook zusammengefasst, den die
  * Shell in 8-4S-d/e/g verdrahtet (ALT-Sequenz + Gates dort). Hier gepinnt: die
  * Bubble-Lifecycle (User → Loading → Ergebnis/Fehler), Guards, Stale-Sonderweg

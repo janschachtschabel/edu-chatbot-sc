@@ -3,7 +3,7 @@
 //
 // Enthält: Panel-Rahmen samt Slide-in und dem `--hidden`-Zustand (das Panel
 // bleibt nach dem ersten Öffnen im DOM, damit die Chat-Shell ihren Zustand
-// behält), die Kopfzeile mit Titelblock/Eulen-Tour-Starter/Statuszeile, die
+// behält), die Kopfzeile mit Titelblock/Eulen-Führungs-Starter/Statuszeile, die
 // Aktions-Buttons (solid = an, outlined = aus) und das Navigations-Banner.
 //
 // B2 (2026-07-31): Panel-Fläche und Eulen-Sprechblase kommen aus den
@@ -239,12 +239,13 @@
   50% { transform: translateY(-2px); }
 }
 
-/* ── Owl als Web-Tour-Starter ──────────────────────────────
-   Der Kopf oben links ist ein Button → startet die Web-Tour.
+/* ── Owl als Führungs-Starter ──────────────────────────────
+   Der Kopf oben links ist ein Button → startet die Führung über die Webseite
+   (Ablauf `fuehrung`, seit dem Tour-Rückbau Plan 2026-12-11).
    Hover/Focus: Kopf wackelt (nur wenn er nicht gerade denkt/spricht)
    + eine Sprechblase erscheint darunter. Tooltip + Tastatur kommen
    vom nativen <button>. */
-.boerdi-owl-tour {
+.boerdi-owl-fuehrung {
   background: transparent;
   border: 0;
   padding: 0;
@@ -256,11 +257,11 @@
   flex-shrink: 0;
   border-radius: 50%;
 }
-.boerdi-owl-tour:focus-visible {
+.boerdi-owl-fuehrung:focus-visible {
   outline: 2px solid var(--mat-sys-primary);
   outline-offset: 2px;
 }
-.boerdi-owl-tour:hover .boerdi-owl-mini:not(.is-thinking):not(.is-speaking) {
+.boerdi-owl-fuehrung:hover .boerdi-owl-mini:not(.is-thinking):not(.is-speaking) {
   animation: boerdi-wiggle 0.6s ease-in-out;
 }
 @keyframes boerdi-wiggle {
@@ -296,17 +297,17 @@
   border: 6px solid transparent;
   border-bottom-color: var(--mat-sys-surface-container-high);
 }
-.boerdi-owl-tour:hover .boerdi-owl-bubble,
-.boerdi-owl-tour:focus-visible .boerdi-owl-bubble {
+.boerdi-owl-fuehrung:hover .boerdi-owl-bubble,
+.boerdi-owl-fuehrung:focus-visible .boerdi-owl-bubble {
   opacity: 1;
   transform: translateY(0);
 }
 /* Einmaliger Auto-Hinweis beim ersten Öffnen (is-hinting): Kopf wackelt +
    Sprechblase sichtbar; nach 3s entfernt JS die Klasse → Bubble blendet aus. */
-.boerdi-owl-tour.is-hinting .boerdi-owl-mini:not(.is-thinking):not(.is-speaking) {
+.boerdi-owl-fuehrung.is-hinting .boerdi-owl-mini:not(.is-thinking):not(.is-speaking) {
   animation: boerdi-wiggle 0.6s ease-in-out 2;
 }
-.boerdi-owl-tour.is-hinting .boerdi-owl-bubble {
+.boerdi-owl-fuehrung.is-hinting .boerdi-owl-bubble {
   opacity: 1;
   transform: translateY(0);
 }

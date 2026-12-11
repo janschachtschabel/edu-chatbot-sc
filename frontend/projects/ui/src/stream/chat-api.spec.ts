@@ -132,12 +132,14 @@ describe('ChatApiClient', () => {
 
     await client.post('s', 'm', {
       page: '/x', page_context: { custom: 1 }, device: 'mobile', locale: 'fr-FR',
-      referrer: 'ref', guide_mode: false, host: 'h.de', tour_action: 'start', page_event: 'context_open',
+      referrer: 'ref', guide_mode: false, host: 'h.de', page_event: 'context_open',
     });
     expect(calls[0].body.environment).toMatchObject({
       page: '/x', page_context: { custom: 1 }, device: 'mobile', locale: 'fr-FR',
-      referrer: 'ref', guide_mode: false, host: 'h.de', tour_action: 'start', page_event: 'context_open',
+      referrer: 'ref', guide_mode: false, host: 'h.de', page_event: 'context_open',
     });
+    // Tour-Rückbau (Plan 2026-12-11): das Widget sendet kein `tour_action` mehr
+    expect('tour_action' in calls[0].body.environment).toBe(false);
   });
 
   // S1-Review (Plan 2026-11-20, Befund 5): ein Zug, den ein Klick auf eine Schnellantwort sendet,

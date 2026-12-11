@@ -19,8 +19,8 @@ const TRUSTED = ['trusted.example'];
 describe('parseGuideModeConfig', () => {
   it('fehlende Felder bleiben null (Signal wird nicht angetastet)', () => {
     expect(parseGuideModeConfig({})).toEqual({
-      trustedDomains: null, headerNav: null, greeting: null, startReplies: null, tourReply: null,
-      greetingEn: null, startRepliesEn: null, tourReplyEn: null, mcpAuthBase: null, mcpSessionUrl: null,
+      trustedDomains: null, headerNav: null, greeting: null, startReplies: null,
+      greetingEn: null, startRepliesEn: null, mcpAuthBase: null, mcpSessionUrl: null,
       ablaufSeiten: null,   // AS-7b
     });
     expect(parseGuideModeConfig(null).trustedDomains).toBeNull();
@@ -63,11 +63,12 @@ describe('parseGuideModeConfig', () => {
 
   it('mappt welcome: greeting nur non-blank, quick_replies getrimmt + leer-gefiltert', () => {
     const cfg = parseGuideModeConfig({
-      welcome: { greeting: '  Moin  ', quick_replies: [' Tour ', '', 'Suche'], tour_reply: '' },
+      welcome: { greeting: '  Moin  ', quick_replies: [' Führung ', '', 'Suche'], tour_reply: '' },
     });
     expect(cfg.greeting).toBe('  Moin  ');       // NOTE: pinnt IST — ungetrimmt übernommen
-    expect(cfg.startReplies).toEqual(['Tour', 'Suche']);   // C13: getrimmt
-    expect(cfg.tourReply).toBe('');              // jeder String zählt, auch ''
+    expect(cfg.startReplies).toEqual(['Führung', 'Suche']);   // C13: getrimmt
+    // Tour-Rückbau (Plan 2026-12-11): `tour_reply*` (Altlast für alte Bündel) wird ignoriert
+    expect(Object.keys(cfg).some((k) => k.startsWith('tour'))).toBe(false);
     expect(parseGuideModeConfig({ welcome: { greeting: '   ' } }).greeting).toBeNull();
   });
 
@@ -79,13 +80,11 @@ describe('parseGuideModeConfig', () => {
     const cfg = parseGuideModeConfig({
       welcome: {
         greeting: 'Moin', greeting_en: 'Hello',
-        quick_replies: ['Tour'], quick_replies_en: [' Tour EN ', ''],
-        tour_reply: 'Tour', tour_reply_en: 'Tour EN',
+        quick_replies: ['Chip'], quick_replies_en: [' Chip EN ', ''],
       },
     });
     expect(cfg.greetingEn).toBe('Hello');
-    expect(cfg.startRepliesEn).toEqual(['Tour EN']);
-    expect(cfg.tourReplyEn).toBe('Tour EN');
+    expect(cfg.startRepliesEn).toEqual(['Chip EN']);
   });
 
   it('mappt header_nav: label_en getrimmt, fehlend zu ""', () => {
@@ -149,7 +148,7 @@ describe('headerNavHrefWithBsid', () => {
   });
 
   it('bsid wird bewusst AUCH same-origin angehängt (anders als Click-Rewrite)', () => {
-    // NOTE: pinnt IST-Verhalten — Widget-Auto-Open & Tour keyen auf ?bsid=.
+    // NOTE: pinnt IST-Verhalten — Widget-Auto-Open & Sitzungsübernahme keyen auf ?bsid=.
     const href = headerNavHrefWithBsid(
       btn(window.location.origin + '/start'), VALID_SID, [window.location.hostname],
     );

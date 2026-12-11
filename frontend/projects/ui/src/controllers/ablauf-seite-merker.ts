@@ -3,8 +3,9 @@
  *
  * Ein Schritt `seite` führt per Chip auf eine andere Seite. Die lädt neu, und das Widget startet
  * dort zugeklappt — die Chat-Oberfläche hängt sich erst beim Öffnen ein, und erst dann meldet der
- * Seiten-Ping die Ankunft. Die eingebaute Web-Tour löst das mit `boerdi_tour_active`; ein Ablauf
- * bekommt denselben Weg: der Merker im `localStorage` überlebt den Seitenwechsel, und
+ * Seiten-Ping die Ankunft. Die frühere eingebaute Web-Tour löste das mit `boerdi_tour_active`
+ * (Tour-Rückbau, Plan 2026-12-11); ein Ablauf geht denselben Weg: der Merker im `localStorage`
+ * überlebt den Seitenwechsel, und
  * `computeInitialExpanded` öffnet das Widget, solange er steht.
  */
 import type { AblaufStand } from '../grouping/message-types';
@@ -13,7 +14,7 @@ import type { AblaufStand } from '../grouping/message-types';
 export const ABLAUF_SEITE_MERKER = 'boerdi_ablauf_seite';
 
 /** Wartet eine Führung auf die Person — auf eine Seite oder (Plan 2026-11-20, G2d) an ihrer Frage?
- *  Dann gehört ihr ein Seitenaufruf wie der Tour: Ping, und das Widget öffnet sich
+ *  Dann gehört ihr ein Seitenaufruf: Ping, und das Widget öffnet sich
  *  (der Merker hier). Der Ping an der Frage zeigt sie samt Chips erneut — nach dem Neuladen
  *  sind die Chips der alten Blase weg. */
 export function wartendeFuehrung(stand: AblaufStand | null): boolean {

@@ -38,15 +38,14 @@ export interface ParsedGuideModeConfig {
   /** ``welcome.greeting`` — nur non-blank Strings. */
   greeting: string | null;
   /** ``welcome.quick_replies`` — stringifiziert, getrimmt + leer-gefiltert
-   *  (C13: getrimmt, damit der Tour-Chip-String-Match greift). */
+   *  (C13: getrimmt, damit Chip-Vergleiche greifen). ``welcome.tour_reply*``
+   *  wird seit dem Tour-Rückbau (Plan 2026-12-11) ignoriert — das Backend liefert
+   *  es nur noch leer für gecachte alte Bündel. */
   startReplies: string[] | null;
-  /** ``welcome.tour_reply`` — jeder String zählt, auch ``''``. */
-  tourReply: string | null;
-  /** Die englischen Fassungen derselben drei Felder (C1-g1a liefert sie
+  /** Die englischen Fassungen derselben beiden Felder (C1-g1a liefert sie
    *  NEBEN den deutschen, weil der Server die Sprache nicht auflöst). */
   greetingEn: string | null;
   startRepliesEn: string[] | null;
-  tourReplyEn: string | null;
   /** C5-c2: Herkunft des MCP-Servers (``scheme://host``) für die WLO-Anmeldung.
    *  Ein leerer Wert ist eine AUSSAGE („diese Anlage bietet sie nicht an") und
    *  wird deshalb übernommen; `null` heisst nur „stand nicht in der Antwort". */
@@ -80,10 +79,8 @@ export function parseGuideModeConfig(data: any): ParsedGuideModeConfig {
     headerNav: null,
     greeting: null,
     startReplies: null,
-    tourReply: null,
     greetingEn: null,
     startRepliesEn: null,
-    tourReplyEn: null,
     mcpAuthBase: null,
     mcpSessionUrl: null,
     ablaufSeiten: null,
@@ -123,16 +120,12 @@ export function parseGuideModeConfig(data: any): ParsedGuideModeConfig {
     }
     if (Array.isArray(w.quick_replies)) {
       // C13 (Audit 2026-07-09): trimmen UND leer-filtern — ungetrimmte
-      // Einträge (" Tour ") ließen den Tour-Chip-String-Match in der
-      // Chat-Shell fehlschlagen.
+      // Einträge ließen Chip-Vergleiche in der Chat-Shell fehlschlagen.
       out.startReplies = w.quick_replies
         .map((r: unknown) => String(r || '').trim())
         .filter(Boolean);
     }
-    if (typeof w.tour_reply === 'string') {
-      out.tourReply = w.tour_reply;
-    }
-    // Dieselben drei Regeln fuer die englische Fassung.
+    // Dieselben Regeln fuer die englische Fassung.
     if (typeof w.greeting_en === 'string' && w.greeting_en.trim()) {
       out.greetingEn = w.greeting_en;
     }
@@ -140,9 +133,6 @@ export function parseGuideModeConfig(data: any): ParsedGuideModeConfig {
       out.startRepliesEn = w.quick_replies_en
         .map((r: unknown) => String(r || '').trim())
         .filter(Boolean);
-    }
-    if (typeof w.tour_reply_en === 'string') {
-      out.tourReplyEn = w.tour_reply_en;
     }
   }
   return out;

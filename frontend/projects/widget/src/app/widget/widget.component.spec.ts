@@ -677,6 +677,18 @@ describe('WidgetComponent', () => {
       expect(spy.mock.calls.at(-1)?.[0]).toBe(false);
     });
 
+  it('Tour-Rückbau: der Eulen-Kopf startet die Führung über die Shell (`startFuehrung`)', () => {
+    const f = mount();
+    f.componentInstance.openChatbot();
+    f.detectChanges();
+    const shell = f.componentInstance.shell()! as any;
+    const spy = vi.spyOn(shell, 'startFuehrung').mockImplementation(() => undefined);
+    const kopf = rootOf(f).querySelector('.boerdi-owl-fuehrung') as HTMLButtonElement;
+    expect(kopf.getAttribute('aria-label')).toBe('Führung über die Webseite starten');
+    kopf.click();
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
   it('AS-8b: das Attribut probe erreicht die Shell — und nur ein wahrer Wert schaltet sie ein', () => {
     const f = mount();
     f.componentInstance.openChatbot();
@@ -1193,8 +1205,8 @@ describe('WidgetComponent Config-Sprache (C1-g1b)', () => {
     const c = f.componentInstance as any;
     c.guide.configGreeting.set('Moin');
     c.guide.configGreetingEn.set('Hello');
-    c.guide.startReplies.set(['Tour']);
-    c.guide.startRepliesEn.set(['Tour EN']);
+    c.guide.startReplies.set(['Chip']);
+    c.guide.startRepliesEn.set(['Chip EN']);
     c.guide.headerNavButtons.set([
       { id: 'h', label: 'Startseite', label_en: 'Home', icon: 'home',
         url: 'https://x.example', new_tab: false },
@@ -1208,7 +1220,7 @@ describe('WidgetComponent Config-Sprache (C1-g1b)', () => {
     withConfig(f);
     const c = f.componentInstance as any;
     expect(c.configGreeting()).toBe('Moin');
-    expect(c.resolvedStartReplies()).toEqual(['Tour']);
+    expect(c.resolvedStartReplies()).toEqual(['Chip']);
     expect(c.headerNavLabel(c.headerNavButtons()[0])).toBe('Startseite');
   });
 
@@ -1218,7 +1230,7 @@ describe('WidgetComponent Config-Sprache (C1-g1b)', () => {
     const c = f.componentInstance as any;
     c.lang.i18n.setLocale('en');
     expect(c.configGreeting()).toBe('Hello');
-    expect(c.resolvedStartReplies()).toEqual(['Tour EN']);
+    expect(c.resolvedStartReplies()).toEqual(['Chip EN']);
     expect(c.headerNavLabel(c.headerNavButtons()[0])).toBe('Home');
   });
 

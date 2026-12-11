@@ -236,7 +236,7 @@ export async function mount(page: Page, opts: MountOptions = {}): Promise<Harnes
       requests.push(payload);
       return route.fulfill({ contentType: 'text/event-stream', body: sseBody(antwortAuf(payload)) });
     }
-    // Hintergrund-Turns (Tour-Start/-Tick, Kontext-Ping) laufen wie in ALT
+    // Hintergrund-Turns (Kontext- und Seiten-Ping) laufen wie in ALT
     // non-streaming über POST /api/chat — beide Wege werden erfasst, damit
     // `chatRequests()` die echte Reihenfolge zeigt.
     if (path === '/api/chat') {
