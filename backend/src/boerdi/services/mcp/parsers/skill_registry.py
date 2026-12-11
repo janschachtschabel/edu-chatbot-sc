@@ -57,7 +57,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from boerdi.services.mcp.parsers.json_scan import load_envelope
+from boerdi.domain.fremdwerkzeug import ist_fremd
+from boerdi.domain.untrusted_text import FREE_TEXT_TOOLS, WEB_TEXT_TOOLS
+from boerdi.services.mcp.parsers.json_scan import load_envelope, load_leading
 
 #: Deckel gegen Prompt-Flutung. Eine Registry sind ~28 Eintraege ≈ 2 KB;
 #: ``contentFilter=folders`` auf einer grossen Sammlung kann viele
@@ -70,6 +72,13 @@ _MAX_TITLE = 80
 #: Schutz vor entarteten Strukturen (Selbstbezug im JSON gibt es nicht, tiefe
 #: Verschachtelung schon: ``browse_collection_tree`` reicht mehrere Ebenen).
 _MAX_DEPTH = 12
+#: MCP-Review 2026-12-11 (Befund 1): Kennungen stehen im Katalog AUSSERHALB des Fremdtext-
+#: Rahmens. Diese Form (edu-sharing nutzt UUIDs) traegt weder Leerraum noch Klammern — eine
+#: Kennung, die Zeilen oder Anweisungen mitbraechte, faellt weg.
+_KENNUNG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+#: Werkzeuge, deren Ergebnis keinen Katalog liefern darf: Fremdtext (Anleitung, Volltext,
+#: Kompendium, offenes Netz). ``get_skill_registry`` IST der Katalog und bleibt.
+_OHNE_KATALOG = (FREE_TEXT_TOOLS | WEB_TEXT_TOOLS) - {"get_skill_registry"}
 
 _MARKER = (
     "[SKILL-REGISTRY — freigegebene Skills der Redaktion, "
@@ -190,7 +199,12 @@ def _gueltige_eintraege(roh: object) -> list[dict]:
     eintraege = roh.get("entries")
     if not isinstance(eintraege, list):
         return []
-    return [e for e in eintraege if isinstance(e, dict) and e.get("nodeId")]
+    return [e for e in eintraege if isinstance(e, dict) and _kennung(e.get("nodeId"))]
+
+
+def _kennung(wert: object) -> str:
+    """``wert`` als Kennung, oder "" — siehe :data:`_KENNUNG`."""
+    return wert if isinstance(wert, str) and _KENNUNG.fullmatch(wert) else ""
 
 
 def skill_count_of(node: object) -> int:
@@ -213,16 +227,16 @@ def skill_count_of(node: object) -> int:
 
 def _als_registry(besitzer: dict, roh: dict) -> SkillRegistry | None:
     eintraege = tuple(
-        SkillEntry(node_id=str(e.get("nodeId") or ""), title=_einzeilig(e.get("title"), _MAX_TITLE))
+        SkillEntry(node_id=_kennung(e.get("nodeId")), title=_einzeilig(e.get("title"), _MAX_TITLE))
         for e in _gueltige_eintraege(roh)
     )
     if not eintraege:
         return None
-    collection_id = str(besitzer.get("nodeId") or "")
+    collection_id = _kennung(besitzer.get("nodeId"))
     return SkillRegistry(
         collection_id=collection_id,
         collection_title=_einzeilig(besitzer.get("title"), _MAX_TITLE),
-        registry_id=str(roh.get("nodeId") or collection_id),
+        registry_id=_kennung(roh.get("nodeId")) or collection_id,
         entries=eintraege,
     )
 
@@ -255,7 +269,10 @@ def parse_skill_registries(raw_text: str) -> list[SkillRegistry]:
 
     Unlesbarer Text gibt ``[]`` und wirft nicht — siehe :func:`_lade`.
     """
-    daten = load_envelope(raw_text)
+    # Befund 1: nur das JSON am ANFANG — ein Katalog mitten in Prosa (Titel, Beispiel einer
+    # Anleitung) ist Fremdtext. Der Prosa-Block, den der Server HINTER die Nutzlast haengt, stoert
+    # ``load_leading`` nicht.
+    daten = load_leading(raw_text)
     if daten is None:
         return []
 
@@ -469,6 +486,9 @@ def skill_registry_note(
     Unter-Sammlungen und kein Wort ueber die eigene liest sich, als fuehre
     gerade sie keine.
     """
+    if ist_fremd(tool_name) or tool_name in _OHNE_KATALOG:
+        # Befund 1: ein fremder Server oder Fremdtext spricht nie als „Freigabe der Redaktion“.
+        return ""
     registries = parse_skill_registries(raw_text)
     if not registries:
         # Die beiden Anstoesse schliessen einander aus, nicht der Reihenfolge
