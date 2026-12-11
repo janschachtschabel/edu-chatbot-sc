@@ -760,9 +760,9 @@ Kurz erklärt — je Punkt, worum es geht und welche Antwort gebraucht wird — 
   Tour-Chip gestartete Führung übernimmt freie Arbeit (Vorgang ohne Lauf); ein späterer Start
   eines anderen Ablaufs schließt diesen Vorgang und trägt nur die bereitgestellten Teile weiter.
   Frage: soll eine Führung (schreibt nichts) einen eigenen Vorgang bekommen? Vorher schon so über
-  die Wendung; G2 macht daraus einen Klick ab der Begrüßung. Ebenfalls alt: `tour.controller.
-  startTour` wendet `_onResult` nicht an (`auth_*`, `eingabe_gesperrt`, `page_action` am ersten
-  Zug der Führung) — für den ersten Schritt folgenlos.
+  die Wendung; G2 macht daraus einen Klick ab der Begrüßung. ~~Ebenfalls alt: `tour.controller.
+  startTour` wendet `_onResult` nicht an~~ — erledigt mit dem Tour-Rückbau (Plan 2026-12-11): die
+  Eule startet die Führung als Chip über `sendMessage`, also mit `_onResult`.
 - **Anmeldung aus der WLO-Sitzung (2026-11-15):** Das Widget übernimmt auf Seiten des
   Repositorys die angemeldete Sitzung, ohne Ticket und ohne Anmeldung im Widget. Plan
   `plans/2026-11-15-anmeldung-aus-der-sitzung.md` (SA-1 bis SA-15), Notiz

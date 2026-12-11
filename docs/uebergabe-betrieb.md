@@ -641,8 +641,11 @@ T4 – Jan Schachtschabel (technischer Owner).
   - Keine Migration, keine neue Umgebungsvariable. Die Spalte `sessions.tour_state` bleibt
     vorerst (sie fällt später mit einer eigenen Migration, `docs/offene-befunde-und-todo.md`).
   - Image neu bauen (Backend mit Seeds, Studio, **Widget-Bündel**), danach Hard-Reload. Ein noch
-    gecachtes altes Widget-Bündel läuft weiter: sein Tour-Chip (`tour_action: start`) startet den
-    ersten Ablauf-Chip der Begrüßung, sein Tick bekommt eine leere Antwort.
+    gecachtes altes Widget-Bündel läuft weiter: sein Tour-Chip (`tour_action: start`) startet die
+    Führung, sein Tick bekommt eine leere Antwort. Umgekehrt nicht: Ein **selbst gehostetes oder
+    kopiertes** Widget-Bündel erst ersetzen, wenn das neue Backend läuft — das neue Bündel kennt
+    keine eingebaute Tour mehr, ein altes Backend startete sie per Wendung, und sie hinge nach dem
+    ersten Seitenwechsel.
   - **Werksabgleich** (`import-config --werksabgleich`): Der Bereich `01-base/website-tour`
     fällt weg. Eine unangetastete Werkszeile wird entfernt; eine im Studio angepasste bleibt als
     „verwaist“ stehen und wirkt nicht mehr (unter Sicherung → „Werk und eigene Fassung“ löschbar).

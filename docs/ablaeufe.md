@@ -683,13 +683,23 @@ auf der die Person ankommt (Eingabe `seite`). „Tests ausführen“ spielt den 
   Begrüßung (Studio „Begrüßung“, Start-Chip der Art „Ablauf“) oder eine Seiten-Pill der
   Kontext-Aktionen (Art `ablauf`) anbietet. Der Chip ist die Direktaktion `ablauf_starten` mit
   `chip: true`; seine Beschriftung muss keiner Wendung gleichen. Er erscheint nur, wenn der Ablauf
-  eingeschaltet ist, einen Knopf-Auslöser hat (`knopf`, `agent` oder `seite`) und keine
-  Pflichtfelder in den Startdaten verlangt; sonst fehlt er still, und „Prüfen“ sagt es am Ablauf
-  (Hinweis „Start-Chip … erscheint nicht“). Ein zweiter Druck beginnt neu an der aktuellen Seite.
+  eingeschaltet ist, einen Knopf-Auslöser hat (`knopf`, `agent` oder `seite`), keine
+  Pflichtfelder in den Startdaten verlangt und außer der Anmeldung keine Voraussetzung offen hat
+  (Lesen im Studio aus, Werkzeug fehlt dem Server); sonst fehlt er, und „Prüfen“ sagt es am
+  Ablauf („Als Startchip angeboten …, der Chip erscheint nicht“). Fehlt nur die Anmeldung, steht
+  der Chip da, und der Start sagt es. Im Studio ist „Ablauf“ eine feste Auswahl (ausgeschaltete
+  mit „ausgeschaltet“), nur bei Art „Ablauf starten“ sichtbar; ohne Ablauf oder ohne Beschriftung
+  speichert das Studio nicht. Ein zweiter Druck beginnt neu an der aktuellen Seite.
   Wartet gerade ein anderer Ablauf, fragt der Chat erst („Neu starten“, an einer Frage auch „Hier
   weitermachen“). Wo ein Ablauf als Start-Chip steht, zeigt die Liste der Abläufe („Start-Chip
-  (Begrüßung, Seiten-Pill home)“). Ein Widget-Bündel aus der Zeit der eingebauten Tour schickt
-  statt des Chips noch `tour_action: start` — das zählt als der erste Ablauf-Chip der Begrüßung.
+  (Begrüßung, Seiten-Pill home)“, mit „– erscheint nicht“, wenn er nicht startbar ist).
+  Die Eule im Kopf des Widgets startet die Führung (`fuehrung`): über ihren
+  Start-Chip der Begrüßung, sonst direkt als `ablauf_starten` mit `chip: true` — das Backend prüft
+  die Startbarkeit selbst. `chip: true` muss nicht angeboten sein: es gibt keine Rechte über den
+  Knopf hinaus (keine Startdaten, Voraussetzungen und Freigaben gelten). Ein Widget-Bündel aus der
+  Zeit der eingebauten Tour schickt noch `tour_action: start` — das startet ebenfalls die Führung.
+  Ist irgendeine englische Beschriftung gepflegt, zeigt die englische Fassung einen Text-Chip ohne
+  eigene englische Beschriftung mit der deutschen (wie `pick_localized`).
 - **Die Liste der Abläufe sagt, wo ein Ablauf wirkt** (Paket F, Plan 2026-11-20): je Ablauf das
   Etikett „an“ bzw. „aus“ und zwei Zeilen.
   - „Startet durch: Knopf · Start-Chip (Begrüßung, …) · getippt (n Wendungen, z. B. „…“) · KI schlägt vor
@@ -1063,8 +1073,8 @@ Freigabe-Box eines Auftrags war schon gebunden (`ablauf_auftrag_freigeben` mit `
   - **Text der Gastseite** (`from_host`: `startTask`, `setHostInstruction` mit sofortigem
     Auslöser). Eine Seite kann eine Schreib-Vorschau nicht anstelle der Person bestätigen; ihr
     Auftrag verwirft die offene Vorschau wie jeder andere Zug.
-  - **Ein Zug mit Tour-Signal oder Seiten-Ereignis** (der Tour-Chip „Web-Tour starten“, Tick,
-    Ping).
+  - **Ein Zug mit Tour-Signal oder Seiten-Ereignis** (Seiten-Ping; von einem alten Widget-Bündel
+    auch `tour_action` — der frühere Tour-Chip und sein Tick, Plan 2026-12-11).
   - **Der Text einer Schnellantwort ohne das Merkmal** (Widget-Bündel von vor dem S1-Review, auch
     ein im Browser zwischengespeichertes; fremder Client): der Server merkt sich Abdrücke der
     Text-Chips seiner letzten drei sichtbaren Antworten (`_schnellantworten` in der Sitzung,
