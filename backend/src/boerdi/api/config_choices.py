@@ -250,13 +250,19 @@ def _ablauf_module() -> list[Choice]:
 
 def _ablaeufe() -> list[Choice]:
     """Plan 2026-12-11 (Tour-Rückbau, E1/E2): die Abläufe, die ein Startchip der Begrüßung oder eine
-    Seiten-Pill starten kann — mit Knopf-Auslöser, auch ausgeschaltete (das Studio sagt am Eintrag,
-    dass der Chip dann fehlt; verschwände die Kennung aus der Auswahl, sähe man es nicht)."""
+    Seiten-Pill starten kann — mit Knopf-Auslöser, auch ausgeschaltete (verschwände die Kennung aus
+    der Auswahl, sähe man es nicht). Review R5b-2: ein ausgeschalteter trägt den Zusatz
+    „ausgeschaltet“ in der Beschriftung — der Chip fehlt dann im Widget."""
     from boerdi.services.ablauf import ausloeser, pruefung
 
-    return _sorted([_entry(a.id, f"{a.titel.get('de') or a.id} ({a.id})", "",
-                           titel={k: v for k, v in a.titel.items() if v})
-                    for a in ausloeser.katalog()
+    def eintrag(a: Any) -> Choice | None:
+        zusatz = ({"de": "", "en": ""} if a.aktiv
+                  else {"de": " – ausgeschaltet", "en": " – switched off"})
+        titel = {k: v + zusatz.get(k, "") for k, v in a.titel.items() if v}
+        return _entry(a.id, f"{a.titel.get('de') or a.id} ({a.id}){zusatz['de']}", "",
+                      titel=titel)
+
+    return _sorted([eintrag(a) for a in ausloeser.katalog()
                     if any(x.art in pruefung.KNOPF_ARTEN for x in a.ausloeser)])
 
 

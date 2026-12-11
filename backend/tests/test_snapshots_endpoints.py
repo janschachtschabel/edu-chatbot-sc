@@ -82,7 +82,7 @@ def test_snapshot_create_list_restore_delete(cfg) -> None:
 
     # mutate config, then restore the snapshot -> original comes back
     client.put("/api/config/welcome", headers=_AUTH,
-               json={"greeting": "Changed", "quick_replies": ["b"]})
+               json={"greeting": "Changed", "start_chips": [{"label": "b"}]})
     assert client.get("/api/config/welcome", headers=_AUTH).json()["greeting"] == "Changed"
     r = client.post(f"/api/config/snapshots/{snap_id}/restore", headers=_AUTH)
     assert r.status_code == 200
@@ -111,7 +111,7 @@ def test_factory_save_and_restore(cfg) -> None:
     assert info["exists"] is True
 
     client.put("/api/config/welcome", headers=_AUTH,
-               json={"greeting": "Weg", "quick_replies": ["b"]})
+               json={"greeting": "Weg", "start_chips": [{"label": "b"}]})
     assert client.post("/api/config/factory/restore", headers=_AUTH).status_code == 200
     assert client.get("/api/config/welcome", headers=_AUTH).json()["greeting"] == "Fabrik"
 
@@ -126,7 +126,7 @@ def test_backup_download_and_restore_upload(cfg) -> None:
     # Ändern und löschen, dann aus dem ZIP zurück. Bis Review Paket 6 „löschte“
     # der Test den festen Bereich — seit S1 abgewiesen, ungeprüft: nichts fehlte.
     r = client.put("/api/config/welcome", headers=_AUTH,
-                   json={"greeting": "Weg", "quick_replies": ["b"]})
+                   json={"greeting": "Weg", "start_chips": [{"label": "b"}]})
     assert r.status_code == 200
     r = client.request("DELETE", "/api/config/file",
                        params={"path": "01-base/notizen.yaml"}, headers=_AUTH)
@@ -219,13 +219,13 @@ def test_restore_prueft_gegen_das_modell_und_schreibt_nichts(cfg) -> None:
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr("config/01-base/rag-retrieval.yaml", "top_k: 7\n")  # ohne Modell
         z.writestr("config/01-base/welcome-config.yaml",
-                   "welcome:\n  quick_replies: not-a-list\n")
+                   "welcome:\n  start_chips: not-a-list\n")
     up = client.post("/api/config/restore", headers=_AUTH,
                      files={"file": ("teil.zip", buf.getvalue(), "application/zip")})
     assert up.status_code == 422
     fehler = up.json()["detail"]
     assert [f["area"] for f in fehler] == ["01-base/welcome-config"]
-    assert fehler[0]["loc"] == ["welcome", "quick_replies"]
+    assert fehler[0]["loc"] == ["welcome", "start_chips"]
     assert asyncio.run(config_loader.current_config()) == {}
 
 

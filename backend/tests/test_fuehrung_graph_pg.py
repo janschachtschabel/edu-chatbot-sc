@@ -145,8 +145,8 @@ def test_fs2_nach_dem_kontext_gruss_startet_der_startchip_die_fuehrung(db_url, f
 
 def test_ein_altes_buendel_und_die_getippte_bitte_starten_die_fuehrung(db_url, fuehrung_an):
     """Plan 2026-12-11: ein noch gecachtes Widget-Bündel drückt den Tour-Chip als
-    ``tour_action: start`` — das zählt als der erste Ablauf-Chip der Begrüßung (ab Werk die
-    Führung). Getippt startet sie über ihre Wendungen. Beides ohne Tour-Zustand: das Widget tickt
+    ``tour_action: start`` — das startet die Führung (``startchips.FUEHRUNG``). Getippt
+    startet sie über ihre Wendungen. Beides ohne Tour-Zustand: das Widget tickt
     nicht."""
     [chip] = _zuege(db_url, [_req("Web-Tour starten", "/impressum/", "bb-a1chip0123456789ab",
                                   env={"tour_action": "start"})])

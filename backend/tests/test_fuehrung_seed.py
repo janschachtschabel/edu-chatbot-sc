@@ -86,7 +86,7 @@ def test_die_begruessung_bietet_die_fuehrung_als_startchip():
     welcome = yaml.safe_load((_BACKEND / "seeds" / "01-base" / "welcome-config.yaml")
                              .read_text(encoding="utf-8"))["welcome"]
     assert "start_chips" in welcome and not startchips.ALTE_FELDER & welcome.keys()
-    assert startchips.erster_ablauf(startchips.chips(welcome)) == ABLAUF.id
+    assert ABLAUF.id in startchips.ablaeufe(startchips.chips(welcome))
     assert ABLAUF.aktiv and ausloeser.per_knopf(ABLAUF)
 
 

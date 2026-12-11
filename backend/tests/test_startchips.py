@@ -167,4 +167,6 @@ def test_katalog_ablaeufe_nennt_nur_abläufe_mit_knopf(monkeypatch):
     eintraege = config_choices._SOURCES["ablaeufe"]()
     assert [e["value"] for e in eintraege] == ["aus_mit_knopf", "fuehrung"]
     aus = eintraege[0]
-    assert aus["titel"] == {"de": "Aus", "en": "Off"} and "aus_mit_knopf" in aus["label"]
+    # Review R5b-2: der ausgeschaltete trägt den Zusatz in Beschriftung und Titel
+    assert aus["titel"] == {"de": "Aus – ausgeschaltet", "en": "Off – switched off"}
+    assert "aus_mit_knopf" in aus["label"]

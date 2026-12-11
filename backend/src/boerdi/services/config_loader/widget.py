@@ -79,7 +79,7 @@ _WELCOME_DEFAULT_GREETING = (
 )
 #: Plan 2026-12-11 (E1): die Startchips, wenn keine gepflegt sind — der dritte startet die Führung
 #: (fehlt im Widget, solange sie nicht startbar ist: ``services/ablauf/startchip``).
-_WELCOME_DEFAULT_CHIPS: list[dict[str, Any]] = [
+WELCOME_DEFAULT_CHIPS: list[dict[str, Any]] = [
     {"label": "Wie bringe ich meine Inhalte ins KI-Zeitalter?", "label_en": "", "kind": "text",
      "ablauf": None},
     {"label": "Ich suche Inhalte zu einem Thema.", "label_en": "", "kind": "text", "ablauf": None},
@@ -103,7 +103,13 @@ def load_welcome_config() -> dict[str, Any]:
         greeting = _WELCOME_DEFAULT_GREETING
     greeting_en = cfg.get("greeting_en")
     greeting_en = greeting_en.strip() if isinstance(greeting_en, str) else ""
-    chips = startchips.chips(cfg) or [dict(c) for c in _WELCOME_DEFAULT_CHIPS]
+    # Ganz ohne Chips gelten die eingebauten. Fehlt nur jede deutsche Beschriftung (R5a-6),
+    # setzt erst die deutsche Sicht des Widgets die eingebauten ein
+    # (``startchip.begruessung_fuers_widget``) — hier ersetzt, ginge die gepflegte englische
+    # Fassung verloren (zweites Review, Befund 2).
+    chips = startchips.chips(cfg)
+    if not chips:
+        chips = [dict(c) for c in WELCOME_DEFAULT_CHIPS]
     return {"greeting": greeting.strip(), "greeting_en": greeting_en, "start_chips": chips}
 
 

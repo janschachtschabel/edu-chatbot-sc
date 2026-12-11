@@ -468,7 +468,11 @@ def modell_fehler(key: str, data: object) -> list[dict[str, Any]]:
         model.model_validate(data)
     except ValidationError as e:
         return [
-            {"loc": list(err["loc"]), "msg": err["msg"], "type": err["type"],
+            # ein eigener ``ValueError`` des Modells ist für die Redaktion geschrieben —
+            # ohne pydantics Vorsatz „Value error, “
+            {"loc": list(err["loc"]), "type": err["type"],
+             "msg": (err["msg"].removeprefix("Value error, ")
+                     if err["type"] == "value_error" else err["msg"]),
              **_plain_ctx(err)}
             for err in e.errors()
         ]

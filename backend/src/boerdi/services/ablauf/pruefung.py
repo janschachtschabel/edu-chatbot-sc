@@ -1242,6 +1242,14 @@ def startchip_warnungen(ablauf: AblaufArea, orte: list[str], lang: str = "de") -
         return [_t(lang, "startchip_ohne_knopf", wo=wo)]
     if startdaten.pflichtfelder(ablauf):
         return [_t(lang, "startchip_pflicht", wo=wo)]
+    # Review R5a-4: dieselbe Bedingung wie ``startchip.startbar`` — auch eine Voraussetzung, die
+    # keine Anmeldung behebt (Lesen im Studio aus, ein Werkzeug fehlt dem Server, unbekannt),
+    # blendet den Chip aus.
+    from boerdi.services.ablauf import ausloeser  # zyklisch: ``ausloeser`` liest dieses Modul
+
+    if (grund := ausloeser.fehlt(ablauf, person=True)) is not None:
+        return [_t(lang, "startchip_voraussetzung", wo=wo,
+                   grund=_t(lang, f"startchip_grund_{grund}"))]
     return []
 
 

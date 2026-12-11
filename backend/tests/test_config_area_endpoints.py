@@ -171,6 +171,12 @@ def test_welcome_put_rejects_empty_and_unknown_flow(cfg) -> None:
         "greeting": "hi",
         "start_chips": [{"label": "a", "kind": "ablauf", "ablauf": "gibt_es_nicht"}]})
     assert r.status_code == 400 and "gibt_es_nicht" in r.json()["detail"]
+    # Review R5a-2: Plan R1 verlangt 400 — ein Ablauf-Chip ohne Ablauf würde sonst still ein
+    # Text-Chip, ein Eintrag ohne Beschriftung fiele still weg.
+    assert client.put("/api/config/welcome", headers=_AUTH, json={
+        "greeting": "hi", "start_chips": [{"label": "a", "kind": "ablauf"}]}).status_code == 400
+    assert client.put("/api/config/welcome", headers=_AUTH, json={
+        "greeting": "hi", "start_chips": [{"label": "a"}, {"label": " "}]}).status_code == 400
 
 
 def test_welcome_put_meldet_in_der_sprache_der_anfrage(cfg) -> None:
@@ -340,6 +346,29 @@ def test_context_actions_put_validation(cfg) -> None:
     bad2 = _valid_context_payload()
     bad2["pills"]["content"] = [{"label": "X", "kind": "action"}]  # action pill without action
     assert client.put("/api/config/context-actions", headers=_AUTH, json=bad2).status_code == 400
+
+
+_FUEHRUNG = {"id": "fuehrung", "titel": {"de": "Führung"}, "aktiv": True,
+             "ausloeser": [{"art": "knopf"}],
+             "schritte": [{"id": "ende", "typ": "ende", "text": {"de": "Fertig."}}]}
+
+
+def test_context_actions_kennt_die_ablauf_pill(cfg) -> None:
+    """Review R5a-3 (E2): auch die getippte Route nimmt Seiten-Pills der Art ``ablauf`` — sonst
+    endete ein unveränderter GET→PUT-Durchlauf mit 400, sobald eine solche Pill existiert."""
+    client, seed = cfg
+    seed("06-ablaeufe/fuehrung", _FUEHRUNG)
+    payload = _valid_context_payload()
+    payload["pills"]["topic"] = [{"label": "Führung", "kind": "ablauf", "ablauf": "fuehrung"}]
+    r = client.put("/api/config/context-actions", headers=_AUTH, json=payload)
+    assert r.status_code == 200, r.text
+    pill = client.get("/api/config/context-actions", headers=_AUTH).json()["pills"]["topic"][0]
+    assert pill["kind"] == "ablauf" and pill["ablauf"] == "fuehrung"
+    for falsch in ({"label": "X", "kind": "ablauf"},
+                   {"label": "X", "kind": "ablauf", "ablauf": "gibt_es_nicht"}):
+        payload["pills"]["topic"] = [falsch]
+        assert client.put("/api/config/context-actions", headers=_AUTH,
+                          json=payload).status_code == 400, falsch
 
 
 # ── canvas material-types ──────────────────────────────────────────

@@ -115,6 +115,9 @@ GESTRICHENE_BEREICHE: frozenset[str] = frozenset({
     "05-canvas/create-triggers", "05-canvas/edit-triggers",
     # AS-0: der Katalog aller Abläufe — Migration 0021 teilt ihn in ein Dokument je Ablauf.
     "06-ablaeufe/katalog",
+    # Plan 2026-12-11 (Tour-Rückbau): die eingebaute Web-Tour — die Führung ist der Ablauf
+    # ``fuehrung``. Keine Migration: eine vorhandene Zeile bleibt liegen und wird nicht gelesen.
+    "01-base/website-tour",
 })
 
 

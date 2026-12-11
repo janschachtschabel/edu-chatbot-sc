@@ -147,6 +147,12 @@ async def update_welcome_config(cfg: WelcomeConfig, lang: Lang) -> WelcomeConfig
     greeting = (cfg.greeting or "").strip()
     if not greeting:
         raise HTTPException(400, msg(lang, "field.empty", field="greeting"))
+    # Review R5a-2: was das Lesen still verwürfe oder umdeutete, weist das Schreiben ab
+    for nr, roh in enumerate(cfg.start_chips, start=1):
+        if not (roh.label.strip() or roh.label_en.strip()):
+            raise HTTPException(400, msg(lang, "welcome.labelEmpty", nr=nr))
+        if roh.kind == "ablauf" and not (roh.ablauf or "").strip():
+            raise HTTPException(400, msg(lang, "welcome.ablaufMissing", nr=nr))
     chips = startchips.chips({"start_chips": [c.model_dump() for c in cfg.start_chips]})
     if not chips:
         raise HTTPException(400, msg(lang, "welcome.noReplies"))
@@ -168,8 +174,10 @@ async def update_welcome_config(cfg: WelcomeConfig, lang: Lang) -> WelcomeConfig
 class ContextPill(BaseModel):
     label: str
     label_en: str = ""
-    kind: str  # action | text | report
+    kind: str  # action | text | report | ablauf
     action: str = ""
+    #: Review R5a-3 (E2): nur bei ``kind: ablauf`` — der Ablauf, den die Pill startet.
+    ablauf: str | None = None
 
 
 class ContextGreetings(BaseModel):
@@ -202,7 +210,7 @@ class ContextActionsConfig(BaseModel):
     curate_prompt: str
 
 
-_PILL_KINDS = {"action", "text", "report"}
+_PILL_KINDS = {"action", "text", "report", "ablauf"}
 
 
 def _clean_pills(
@@ -227,6 +235,15 @@ def _clean_pills(
                     400, msg(lang, "pills.actionMissing", field=f"pills.{kind_name}"),
                 )
             entry["action"] = action
+        if kind == "ablauf":
+            ablauf = (p.ablauf or "").strip()
+            if not ablauf:
+                raise HTTPException(
+                    400, msg(lang, "pills.ablaufMissing", field=f"pills.{kind_name}"))
+            if ausloeser.laden(ablauf) is None:
+                raise HTTPException(400, msg(lang, "pills.ablaufUnknown",
+                                             field=f"pills.{kind_name}", ablauf=ablauf))
+            entry["ablauf"] = ablauf
         out.append(entry)
     if not out:
         raise HTTPException(400, msg(lang, "pills.none", field=f"pills.{kind_name}"))

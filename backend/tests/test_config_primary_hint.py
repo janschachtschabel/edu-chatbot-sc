@@ -15,10 +15,10 @@ from boerdi.domain.config_models import AREA_MODELS
 #: Modell → Felder, die der Inhalt sind (Plan 2026-09-26 §9.3, ST-4a).
 ERWARTET = {
     ("WelcomeBlock", "greeting"),
-    ("WelcomeBlock", "quick_replies"),
     # Paket 15: die englischen Texte sind ebenso Inhalt (sonst zwischen den Grundwerten).
     ("WelcomeBlock", "greeting_en"),
-    ("WelcomeBlock", "quick_replies_en"),
+    # Plan 2026-12-11 (E1): eine Liste ``start_chips`` statt ``quick_replies``(``_en``)
+    ("WelcomeBlock", "start_chips"),
     ("LayerDocArea", "body"),
     ("PersonaArea", "body"),
 }
@@ -48,9 +48,10 @@ def test_genau_die_inhaltsfelder_sind_markiert() -> None:
 
 def test_der_hinweis_vertraegt_sich_mit_den_uebrigen() -> None:
     # Annotated mit zwei Field()-Hinweisen: pydantic muss beide Zusätze behalten,
-    # sonst verlöre der Begrüßungstext seine Textfläche oder die Liste ihr Radio.
+    # sonst verlöre der Begrüßungstext seine Textfläche oder die Chipliste ihr Listenschema.
     markiert = _markiert()
     assert markiert[("WelcomeBlock", "greeting")].get("x-widget") == "textarea"
-    assert markiert[("WelcomeBlock", "quick_replies")].get("x-marker") == "tour_reply"
+    assert markiert[("WelcomeBlock", "start_chips")].get("type") == "array"
+    assert "x-marker" not in markiert[("WelcomeBlock", "start_chips")]  # Tour-Marker entfiel
     assert markiert[("LayerDocArea", "body")].get("x-widget") == "textarea"
     assert markiert[("PersonaArea", "body")].get("x-widget") == "textarea"

@@ -62,15 +62,37 @@ def _aus_altfeldern(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     def liste(wert: Any) -> list[str]:
         return [_text(x) for x in wert] if isinstance(wert, list) else []
 
+    def ohne(werte: list[str], tour: str) -> tuple[list[str], int | None]:
+        """Die Liste ohne den Tour-Eintrag und seine Stelle (``None``: nicht darin)."""
+        if tour and tour in werte:
+            i = werte.index(tour)
+            return werte[:i] + werte[i + 1:], i
+        return werte, None
+
+    # Review R5a-1: der alte Seed verglich den Tour-Chip per TEXT, nicht per Stelle — die beiden
+    # Sprachlisten durften ihn an verschiedenen Stellen tragen. Er wird deshalb je Sprache für sich
+    # herausgenommen, der Rest nach Stelle gepaart, und der Ablauf-Chip steht an der Stelle des
+    # deutschen (sonst des englischen) Tour-Eintrags. Paarte man vorher, startete ein Text-Chip der
+    # anderen Sprache still die Führung.
     tour, tour_en = _text(cfg.get("tour_reply")), _text(cfg.get("tour_reply_en"))
-    out: list[dict[str, Any]] = []
-    for de, en in zip_longest(liste(cfg.get("quick_replies")), liste(cfg.get("quick_replies_en")),
-                              fillvalue=""):
-        ist_tour = bool((tour and de == tour) or (tour_en and en == tour_en))
-        chip = _chip({"label": de, "label_en": en, "kind": "ablauf" if ist_tour else "text",
-                      "ablauf": FUEHRUNG if ist_tour else None})
-        if chip is not None:
-            out.append(chip)
+    de_liste, i_de = ohne(liste(cfg.get("quick_replies")), tour)
+    en_roh = liste(cfg.get("quick_replies_en"))
+    en_liste, i_en = ohne(en_roh, tour_en)
+    # Zweites Review, Befund 3: ohne ``tour_reply_en`` gehört bei gleich langen Listen der englische
+    # Eintrag an der Stelle der deutschen Tour dazu — er bliebe sonst ein Text-Chip und verschöbe
+    # alle folgenden Paare.
+    if i_en is None and i_de is not None and not tour_en and len(en_roh) == len(de_liste) + 1:
+        tour_en, i_en = en_roh[i_de], i_de
+        en_liste = en_roh[:i_de] + en_roh[i_de + 1:]
+    out: list[dict[str, Any]] = [
+        c for de, en in zip_longest(de_liste, en_liste, fillvalue="")
+        if (c := _chip({"label": de, "label_en": en, "kind": "text"})) is not None]
+    stelle = i_de if i_de is not None else i_en
+    if stelle is not None:
+        out.insert(min(stelle, len(out)), {
+            "label": tour if i_de is not None else "",
+            "label_en": tour_en if i_en is not None else "",
+            "kind": "ablauf", "ablauf": FUEHRUNG})
     return out
 
 
@@ -131,9 +153,3 @@ def hat_englisch(liste: Iterable[dict[str, Any]]) -> bool:
 def ablaeufe(liste: Iterable[dict[str, Any]]) -> set[str]:
     """Die Kennungen aller Ablauf-Chips."""
     return {c["ablauf"] for c in liste if c["kind"] == "ablauf"}
-
-
-def erster_ablauf(liste: Iterable[dict[str, Any]]) -> str | None:
-    """Die Kennung des ersten Ablauf-Chips — Ziel eines alten ``tour_action: start`` (ein Bundle
-    aus der Zeit der eingebauten Tour drückt so den Tour-Chip)."""
-    return next((c["ablauf"] for c in liste if c["kind"] == "ablauf"), None)

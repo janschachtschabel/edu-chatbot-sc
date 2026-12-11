@@ -63,7 +63,8 @@ def bisherige_herkunft(roh: dict) -> str:
     herkuenfte = {f"{t.scheme}://{t.netloc}" for s in roh["schritte"] if s.get("typ") == "seite"
                   for t in [urlsplit(s.get("url") or "")] if t.netloc}
     if len(herkuenfte) != 1:
-        raise ValueError(f"Die Seitenschritte zeigen nicht auf genau einen Host: {sorted(herkuenfte)}")
+        raise ValueError(
+            f"Die Seitenschritte zeigen nicht auf genau einen Host: {sorted(herkuenfte)}")
     return herkuenfte.pop()
 
 

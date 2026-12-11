@@ -144,6 +144,9 @@ class AblaufZeile(BaseModel):
     #: Plan 2026-12-11 (Tour-Rückbau): wo der Ablauf als Startchip steht — ``begruessung`` und die
     #: Seitenarten, deren Knopf ihn startet (``startchip.angeboten_in``).
     startchip_in: list[str] = []
+    #: Review R5b-3: ob dieser Startchip im Widget erscheint (``startchip.startbar``) — sonst sagt
+    #: die Liste „erscheint nicht“ statt eines Start-Wegs, den es nicht gibt.
+    startchip_startbar: bool = False
     # ── Paket F (Plan 2026-11-20): „Startet durch“ und „Verwendet“ (``uebersicht.Uebersicht``) ──
     #: Die Wendungen der Text-Auslöser (ohne Doppelte) und die erste als Beispiel, gekürzt.
     wendungen: int = 0
@@ -200,4 +203,6 @@ def _zeile(key: str, data: Any, lang: str, orte: dict[str, list[str]],
         module=list(dict.fromkeys([*sicht.ui_module, *sicht.start_module])),
         befunde=len(pruefung.pruefe_gegliedert(ablauf, lang)), lesbar=True,
         direkt=any(a.art == "agent" and a.modus == "direkt" for a in ablauf.ausloeser),
-        startchip_in=orte.get(ablauf.id, []), **vars(sicht))
+        startchip_in=orte.get(ablauf.id, []),
+        startchip_startbar=bool(orte.get(ablauf.id)) and startchip.startbar(ablauf.id),
+        **vars(sicht))

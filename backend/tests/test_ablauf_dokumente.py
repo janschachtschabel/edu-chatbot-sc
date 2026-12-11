@@ -199,6 +199,7 @@ def test_die_liste_fasst_jeden_ablauf_zusammen(cfg) -> None:
                       "titel": {"de": "Zeigen", "en": "Show"}, "aktiv": True,
                       "ausloeser": ["knopf", "text"], "module": ["ui_entscheidung"],
                       "befunde": 0, "lesbar": True, "direkt": False, "startchip_in": [],
+                      "startchip_startbar": False,
                       # Paket F (Plan 2026-11-20): wodurch er startet und was er verwendet
                       "wendungen": 1, "wendung_beispiel": "zeig", "seiten_muster": 0,
                       "start_module": [], "werkzeuge": [],
@@ -256,6 +257,9 @@ def test_die_liste_nennt_wo_ein_ablauf_als_startchip_steht(cfg) -> None:
     r = client.get("/api/config/ablaeufe", headers=_AUTH)
     orte = {a["id"]: a["startchip_in"] for a in r.json()["ablaeufe"]}
     assert orte == {"fuehrung": ["begruessung", "home"], "andere": ["home"], "ohne": []}
+    # Review R5b-3: „andere“ ist aus — ihr Chip erscheint nicht, die Liste sagt es
+    startbar = {a["id"]: a["startchip_startbar"] for a in r.json()["ablaeufe"]}
+    assert startbar == {"fuehrung": True, "andere": False, "ohne": False}
     pruefung = client.post("/api/config/ablauf-pruefen", headers=_AUTH,
                            json=_lesen(client, "06-ablaeufe/andere")["data"])
     assert pruefung.status_code == 200, pruefung.text

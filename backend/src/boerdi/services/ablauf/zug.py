@@ -245,7 +245,7 @@ def startchip(req: ChatRequest) -> AblaufArea | None:
     """Plan 2026-12-11 (Tour-Rückbau, E1/E2): ein gedrückter Startchip — aus der Begrüßung oder als
     Seiten-Pill (``domain/startchips``: Direktaktion :data:`AKTION` mit ``chip: true``). Ein
     Widget-Bundle aus der Zeit der eingebauten Tour drückt den Tour-Chip noch als
-    ``tour_action: start``; das zählt als der erste Ablauf-Chip der Begrüßung.
+    ``tour_action: start``; das zählt als Druck auf die Führung (``startchips.FUEHRUNG``).
 
     Nur ein startbarer Ablauf (Knopf, keine Pflichtfelder, Voraussetzungen erfüllt) — sonst
     ``None``: die Direktaktion geht dann den gewöhnlichen Weg (:func:`starten` sagt etwa, dass die
@@ -255,7 +255,9 @@ def startchip(req: ChatRequest) -> AblaufArea | None:
     if req.action == AKTION and params.get("chip") is True:
         kennung = params.get("ablauf")
     elif not req.action and (req.environment.tour_action or "").strip().lower() == "start":
-        kennung = startchips.erster_ablauf(load_welcome_config()["start_chips"])
+        # Review R5c-1: immer die Führung, wie die Eule des neuen Widgets — nicht der erste
+        # Ablauf-Chip (stand ein anderer Ablauf vorn, startete der alte Tour-Chip ihn)
+        kennung = startchips.FUEHRUNG
     else:
         return None
     ablauf = laden(kennung)

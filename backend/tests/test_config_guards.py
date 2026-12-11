@@ -40,9 +40,9 @@ def test_ungueltige_schluessel_werden_abgewiesen(key):
 
 def test_ein_wert_gegen_das_modell_wird_mit_ort_gemeldet():
     fehler = modell_fehler("01-base/welcome-config",
-                           {"welcome": {"quick_replies": "not-a-list"}})
+                           {"welcome": {"start_chips": "not-a-list"}})
     assert fehler
-    assert fehler[0]["loc"] == ["welcome", "quick_replies"]
+    assert fehler[0]["loc"] == ["welcome", "start_chips"]
     assert "input" not in fehler[0]  # der eingereichte Inhalt geht nicht zurück
 
 
@@ -128,3 +128,11 @@ def test_ein_wert_ohne_json_steht_mit_der_fehlerart_im_log(caplog):
         asyncio.run(nicht_speicherbar_antwort(anfrage, fehler))
     assert [r.getMessage() for r in caplog.records] == [
         "config area '01-base/x' not storable (TypeError)"]
+
+
+def test_eigene_meldungen_der_modelle_kommen_ohne_pydantic_vorsatz():
+    """Zweites Review Tour-Rückbau: ein ``ValueError`` im Modell kam im Studio als „Value error,
+    Bitte …“ an — der Vorsatz ist Technik, die Meldung ist für die Redaktion geschrieben."""
+    fehler = modell_fehler("01-base/welcome-config",
+                           {"welcome": {"start_chips": [{"label": "a", "kind": "ablauf"}]}})
+    assert fehler[0]["msg"] == "Bitte einen Ablauf wählen (Art „Ablauf starten“)"

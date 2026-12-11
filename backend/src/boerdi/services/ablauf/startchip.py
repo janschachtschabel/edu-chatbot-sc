@@ -18,6 +18,7 @@ from typing import Any
 from boerdi.domain import startchips
 from boerdi.services.ablauf import ausloeser, startdaten
 from boerdi.services.config_loader import load_context_actions, load_welcome_config
+from boerdi.services.config_loader.widget import WELCOME_DEFAULT_CHIPS
 
 #: Der Ort „Begrüßung“; die übrigen Orte sind Seitenarten (``home``, ``collection`` …).
 BEGRUESSUNG = "begruessung"
@@ -35,10 +36,13 @@ def begruessung_fuers_widget(cfg: dict[str, Any]) -> dict[str, Any]:
     leer im Vertrag: ein Bundle aus der Zeit der eingebauten Tour vergleicht dagegen — leer startet
     kein Text mehr die Tour, der Ablauf-Chip läuft über die Direktaktion."""
     chips = startchips.chips(cfg)
+    # Review R5a-6 / zweites Review, Befund 2: ohne deutsche Beschriftung bekäme die deutsche
+    # Oberfläche keinen Chip — dann die eingebauten, nur hier (die englische bleibt die gepflegte).
+    deutsch = chips if any(c["label"] for c in chips) else WELCOME_DEFAULT_CHIPS
     return {
         "greeting": cfg.get("greeting", ""),
         "greeting_en": cfg.get("greeting_en", ""),
-        "quick_replies": startchips.als_quick_replies(chips, "de", startbar),
+        "quick_replies": startchips.als_quick_replies(deutsch, "de", startbar),
         "quick_replies_en": (startchips.als_quick_replies(chips, "en", startbar)
                              if startchips.hat_englisch(chips) else []),
         "tour_reply": "",

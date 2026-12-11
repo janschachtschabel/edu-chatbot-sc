@@ -121,7 +121,7 @@ def test_der_graph_gibt_die_verbindung_zwischen_den_knoten_frei(db_url, monkeypa
         return _knoten
 
     pool_ref: list = [None]
-    for name in ("setup", "tour", "page_context_enrich", "context_greeting", "preflight",
+    for name in ("setup", "ablauf_seite", "page_context_enrich", "context_greeting", "preflight",
                  "assess", "pruefung_fehlt", "merge", "route", "respond", "assemble",
                  "persist"):
         monkeypatch.setattr(build_mod, name, _spion(name, pool_ref))

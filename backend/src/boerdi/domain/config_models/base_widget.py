@@ -14,17 +14,32 @@ Stelle gepflegt wird.
 
 from typing import Annotated, Any
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, ValidationInfo, field_validator, model_validator
 
 from boerdi.domain.config_models._shared import (
     AreaModel,
     Catalog,
     Choices,
+    NurBei,
     Primary,
     Textarea,
 )
 from boerdi.domain.startchips import ALTE_FELDER, ARTEN
 from boerdi.domain.startchips import chips as startchips
+
+#: Review R5b-1: der Ablauf eines Startchips oder einer Seiten-Pill — eine feste Auswahl (das Studio
+#: weist eine unbekannte Kennung als fremd aus) und nur bei ``kind: ablauf`` sichtbar. Ein Wert an
+#: einem Text-Chip bleibt erhalten und wirkt nicht (``startchips._chip``).
+AblaufWahl = Annotated[Annotated[str, Catalog("ablaeufe", fest=True)] | None,
+                       NurBei("kind", "ablauf"), Field(validate_default=True)]
+
+
+def _ablauf_fuer_art(wert: str | None, info: ValidationInfo) -> str | None:
+    """Review R5b-1: ``kind: ablauf`` ohne Ablauf wäre still ein Text-Chip (Begrüßung) bzw. fiele
+    still weg (Seiten-Pill) — beim Speichern ein Fehler am Feld. Gelesen wird weiter tolerant."""
+    if info.data.get("kind") == "ablauf" and not (wert or "").strip():
+        raise ValueError("Bitte einen Ablauf wählen (Art „Ablauf starten“)")
+    return wert
 
 
 class StartChip(AreaModel):
@@ -37,7 +52,16 @@ class StartChip(AreaModel):
     kind: Annotated[str, Choices(*ARTEN)] = "text"
     #: Nur bei ``kind: ablauf`` — der Ablauf braucht einen Knopf-Auslöser und muss aktiv sein,
     #: sonst fehlt der Chip im Widget (``startchips.als_quick_replies``).
-    ablauf: Annotated[str, Catalog("ablaeufe")] | None = None
+    ablauf: AblaufWahl = None
+
+    _ablauf_pflicht = field_validator("ablauf")(_ablauf_fuer_art)
+
+    @model_validator(mode="after")
+    def _beschriftung(self) -> "StartChip":
+        # Review R5b-4: ohne Beschriftung verwürfe das Lesen den Chip still (``startchips._chip``)
+        if not (self.label.strip() or self.label_en.strip()):
+            raise ValueError("Bitte eine Beschriftung eintragen (Deutsch oder Englisch)")
+        return self
 
 
 class WelcomeBlock(AreaModel):
@@ -54,8 +78,13 @@ class WelcomeBlock(AreaModel):
     @classmethod
     def _alte_form(cls, data: Any) -> Any:
         if isinstance(data, dict) and any(k in data for k in ALTE_FELDER):
-            data = {k: v for k, v in data.items() if k not in ALTE_FELDER} | {
-                "start_chips": startchips(data)}
+            neu = {k: v for k, v in data.items() if k not in ALTE_FELDER}
+            # Zweites Review, Befund 1: steht ``start_chips`` schon da, gilt es (wie beim
+            # Lesen, ``domain/startchips.chips``) und wird geprüft — nicht durch die
+            # bereinigte Liste ersetzt
+            if "start_chips" not in data:
+                neu["start_chips"] = startchips(data)
+            data = neu
         return data
 
 
@@ -201,7 +230,9 @@ class ContextPill(AreaModel):
     )] | None = None
     url: str | None = None
     #: Nur bei ``kind: ablauf``.
-    ablauf: Annotated[str, Catalog("ablaeufe")] | None = None
+    ablauf: AblaufWahl = None
+
+    _ablauf_pflicht = field_validator("ablauf")(_ablauf_fuer_art)
     # Paket 15 (D3): ``params`` entfernt — gelesen hat es niemand (die Parameter einer Aktion
     # baut ``graph/nodes/context_greeting``), im Studio stand dafür je Liste ein JSON-Kasten.
     # Alte Dokumente mit ``params`` bleiben gültig (``extra="allow"``).

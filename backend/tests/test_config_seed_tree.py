@@ -362,11 +362,9 @@ def test_seed_begruessung_ist_zweisprachig():
         (_SEEDS / "01-base" / "welcome-config.yaml").read_text(encoding="utf-8")
     )["welcome"]
     assert cfg["greeting_en"].strip()
-    assert len(cfg["quick_replies_en"]) == len(cfg["quick_replies"])
-    # Der Tour-Chip wird per TEXT verglichen, nicht per Position — die
-    # englische Fassung muss deshalb woertlich in der englischen Liste stehen.
-    assert cfg["tour_reply_en"] in cfg["quick_replies_en"]
-    assert cfg["tour_reply"] in cfg["quick_replies"]
+    # Plan 2026-12-11 (E1): jeder Startchip traegt beide Sprachen an einem Eintrag
+    assert cfg["start_chips"]
+    assert all(c["label"].strip() and c["label_en"].strip() for c in cfg["start_chips"])
 
 
 def test_seed_kopfzeilen_knoepfe_sind_zweisprachig():

@@ -337,6 +337,18 @@ _T: Final[dict[str, dict[str, str]]] = {
                                 "Startdaten — ein Chip bringt keine Daten, er erscheint nicht.",
                           "en": "Offered as a start chip ({wo}), but with required start fields — "
                                 "a chip brings no data, so it does not appear."},
+    "startchip_voraussetzung": {"de": "Als Startchip angeboten ({wo}), aber {grund} — der Chip "
+                                      "erscheint nicht.",
+                                "en": "Offered as a start chip ({wo}), but {grund} — the chip "
+                                      "does not appear."},
+    # Gründe aus ``ausloeser.fehlt`` außer der Anmeldung (die zeigt den Chip; der Start sagt es)
+    "startchip_grund_dokument_lesen": {"de": "das Lesen von Dokumenten ist im Studio aus",
+                                       "en": "reading documents is switched off in the Studio"},
+    "startchip_grund_server": {"de": "der angebundene MCP-Server führt ein Werkzeug des Ablaufs "
+                                     "nicht",
+                               "en": "the connected MCP server lacks a tool of the workflow"},
+    "startchip_grund_unbekannt": {"de": "eine Voraussetzung ist unbekannt",
+                                  "en": "a precondition is unknown"},
     "startchip_ort_begruessung": {"de": "Begrüßung", "en": "welcome"},
     "startchip_ort_seite": {"de": "Seiten-Pill {art}", "en": "page pill {art}"},
     "wendung_doppelt": {"de": "Die Wendung „{w}“ überschneidet sich mit: {andere} — es gilt die "
@@ -520,10 +532,12 @@ def t(lang: str, schluessel: str, **werte: Any) -> str:
 HINWEISE: Final = frozenset({
     "agent_zu_viele", "auftrag_frei_ersatz", "ende_stumm", "metadaten_teil", "seite_host_fremd",
     "seiten_hosts", "start_auftrag", "startchip_aus", "startchip_ohne_knopf", "startchip_pflicht",
+    "startchip_voraussetzung",
     "wendung_doppelt", "verweis_gespraech", "verweis_spaeter",
 })
 #: Textbausteine anderer Texte (Typen, Grenzen, Gründe, Orte) — keine eigene Regel.
 BAUSTEINE: Final = frozenset(
     k for k in _T
-    if k.startswith(("typ_", "erwartet_", "muster_", "seiten_host_", "startchip_ort_"))
+    if k.startswith(("typ_", "erwartet_", "muster_", "seiten_host_", "startchip_ort_",
+                         "startchip_grund_"))
     or k.endswith("_wo"))

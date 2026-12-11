@@ -4,7 +4,7 @@ Port of ALT ``chat_context_greeting.py::maybe_context_greeting`` (Seitenkontext-
 Feature, 2026-07-10). When the widget opens/continues on a recognised WLO page it
 sends a turn with ``environment.page_event == 'context_open'``. This node builds a
 short greeting + action pills from ``01-base/context-actions`` — LLM-free — and
-sets ``ctx.early_response`` so the graph short-circuits (like tour/preflight).
+sets ``ctx.early_response`` so the graph short-circuits (like ablauf_seite/preflight).
 
 Contract:
   * an unknown ``page_event`` → ``early_response`` stays None (normal flow).
@@ -30,7 +30,7 @@ Erweiterung (2026-08-11):
 Why it runs BEFORE ``persist_user`` in the graph: a ``context_open`` ping is not a
 user message. Short-circuiting here means the ping is never persisted or classified.
 Because the terminal persist node does not run on an early exit, the greeting
-persists its own assistant message + dedup marker inline (like the tour node).
+persists its own assistant message + dedup marker inline (like the ``ablauf_seite`` node).
 
 DI (Regel 3): ``session`` is injected by the graph-build (P4-6). NEU deviations over
 ALT, both from the SQLite→Postgres move: ``update_session``/``save_message`` take the

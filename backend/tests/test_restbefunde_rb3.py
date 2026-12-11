@@ -66,15 +66,4 @@ def test_der_oeffentliche_verlauf_traegt_den_merker():
     assert all("debug" not in n for n in verlauf)
 
 
-def test_auch_der_weg_der_tour_merkt_sich_die_gastseite(monkeypatch):
-    """Review RB-3, Befund 3: der zweite Ort, der Nutzernachrichten speichert — ein echter Start
-    der Tour mit und ohne ``from_host``."""
-    from tests.test_tour_node import _ctx, _patch, _run
-
-    for from_host, erwartet in ((True, {VOM_GASTGEBER_KEY: True}), (False, None)):
-        _upd, save = _patch(monkeypatch)
-        ctx = _ctx("start", message="Los geht's", page="/home/")
-        ctx.req = ctx.req.model_copy(update={"from_host": from_host})
-        _run(ctx)
-        [nutzer] = [c for c in save.calls if c["args"][2] == "user"]
-        assert nutzer["kwargs"].get("debug") == erwartet
+# Review RB-3, Befund 3 (Tour-Weg der Gastseite) entfiel mit dem Tour-Knoten (Plan 2026-12-11).

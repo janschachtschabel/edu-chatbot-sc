@@ -109,10 +109,8 @@ async def _postprocess_response_for_widget_modes(
     durchgereicht hat (typisches Symptom: bot sagt „ich habe gefunden"
     aber keine Inline-Links erscheinen).
     """
-    # Webseiten-Tour-Antworten sind deterministisch vorgebaut (Texte +
-    # __guide__-Nav-QRs + Gruppen-QRs). Sie dürfen NICHT durch den
-    # Widget-Modes-Postprocess (Card-Filter, QR-Trim auf max_count) laufen,
-    # sonst würden z.B. die 7 Gruppen-Quick-Replies auf 4 gekürzt.
+    # Seit dem Tour-Rückbau (Plan 2026-12-11) trägt nur noch die leere Antwort auf den Tick eines
+    # alten Widget-Bündels ein ``tour``-Feld — sie hat nichts zu filtern. Fällt mit dem Feld.
     if getattr(resp, "tour", None):
         return resp
     try:

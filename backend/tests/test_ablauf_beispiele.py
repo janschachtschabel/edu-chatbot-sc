@@ -33,7 +33,8 @@ def test_g1_die_abgeloesten_themenbaum_ablaeufe_sind_nicht_mehr_im_werk():
 
 # Plan 2026-11-16, TG-6 (G-E2): „Themenbaum erstellen“ ist ab Werk an (mit dem WLO-Weg,
 # Rückmeldung 16.11.)
-_AN = {"themenbaum"}
+# Plan 2026-12-11 (Tour-Rückbau): die Führung ersetzt die eingebaute Tour und ist ab Werk an
+_AN = {"themenbaum", "fuehrung"}
 
 
 @pytest.mark.parametrize("datei", _BEISPIELE, ids=lambda p: p.stem)

@@ -296,10 +296,9 @@ class Environment(BaseModel):
     # Modell fuellt die restlichen Plaetze auf (Klammer 1-6 serverseitig,
     # abgelehnt wird nichts). None = kein Mix, es gilt das harte Ueberschreiben.
     quick_replies_max: int | None = None
-    # Webseiten-Tour (geführte Besucherführung). Explizites UI-Signal:
-    #   "start" → Tour beginnen (Button "Web-Tour starten")
-    #   "tick"  → unsichtbarer Page-Load-Ping (Ankunfts-Erkennung)
-    # None / "" → kein Tour-Signal (normale Nachricht). Siehe domain/tour.py.
+    # Altlast der eingebauten Web-Tour (ausgebaut mit Plan 2026-12-11): nur noch gecachte alte
+    # Widget-Bündel senden es. "start" startet die Führung (``zug.startchip``), "tick" bekommt
+    # eine leere Antwort (``graph/nodes/ablauf_seite``). Fällt mit ``sessions.tour_state``.
     tour_action: str | None = None
     # Seitenkontext-Ereignis (2026-07-10). Explizites Signal des Widgets, dass
     # es beim Öffnen/Fortsetzen auf einer erkannten WLO-Seite (Sammlung/Inhalt/
@@ -427,10 +426,9 @@ class ChatResponse(BaseModel):
     # Frontend stylet Boxen anhand dieses Echo-Blocks ohne Hard-Coding —
     # Änderung im Studio greift damit ohne Frontend-Deploy.
     display_rules: dict[str, Any] = Field(default_factory=dict)
-    # Webseiten-Tour-Status. Gesetzt nur bei Tour-Antworten:
-    #   {"active": bool, "step": str, "group": str}
-    # Das Frontend pflegt damit sein localStorage-Flag (active=false →
-    # Flag löschen, keine weiteren Tour-Ticks). None bei Normal-Antworten.
+    # Altlast der eingebauten Web-Tour (Plan 2026-12-11): nur noch ``{"active": false}`` auf den
+    # Tick eines alten Widget-Bündels — es löscht damit sein Merkzeichen und tickt nicht weiter.
+    # None bei allen anderen Antworten. Fällt mit ``Environment.tour_action``.
     tour: dict[str, Any] | None = None
     # E3 — im eingebetteten Betrieb: die bestätigte Änderung als *beschriebene*
     # Anfrage, die das Widget mit der Anmeldung der Seite absetzt. None im

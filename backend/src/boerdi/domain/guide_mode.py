@@ -7,7 +7,7 @@ per-domain allow-list (``guide-mode.yaml.allowed_hosts``) so the bot never
 navigates users to a third-party site where they'd be cut off from the widget.
 
 Pure logic + config read-fassade (``load_guide_mode_config``), so it lives in
-``domain/`` (like tour/policy/context). Consumed by the Web-Tour and by the 5-4c
+``domain/`` (like policy/context). Consumed by the widget (``/guide-mode``) and by the 5-4c
 card link builders (``host_matches_pattern`` / ``host_is_allowed``).
 
 Deviations from ALT (both AST-neutral): import root (``app.`` → ``boerdi.``) and

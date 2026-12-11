@@ -354,7 +354,7 @@ def test_ein_alter_chip_der_fuehrung_beantwortet_keinen_anderen_ablauf(maschinen
 
 def test_ein_altes_widget_buendel_startet_die_fuehrung_mit_tour_action(maschinen):  # noqa: F811
     """Plan 2026-12-11: ein noch gecachtes Bündel drückt den Tour-Chip als ``tour_action: start``
-    — das zählt als der erste Ablauf-Chip der Begrüßung (``zug.startchip``)."""
+    — das startet die Führung (``zug.startchip``, ``startchips.FUEHRUNG``)."""
     a = _Ablauf("de")
     antwort = a._preflight(a._req(_START, "/home/", env={"tour_action": "start"}))
     erwartet = MITSCHRIFT["wege"]["neu_laden_in_gruppenwahl"][0]["sichtbar"]
