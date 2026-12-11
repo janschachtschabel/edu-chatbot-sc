@@ -58,7 +58,7 @@ async def prompt_vorschau(sprache: Locale) -> dict[str, Any]:
     aus = betriebsschalter.eingebaute_aus()
     box = "ui_inhaltsrahmen" not in aus
     wissen = None if "wissen_suchen" in aus else wissen_werkzeug(load_rag_config())
-    vorlage = material_vorlage.definition()
+    vorlage = material_vorlage.definition(box=box)
     kopf_text = (kopf(einstellung.agent_rolle, sprache) + ("" if box else BOX_AUS_REGEL)
                  + (WISSENS_REGEL if wissen else "")
                  + (material_vorlage.REGEL if vorlage else ""))

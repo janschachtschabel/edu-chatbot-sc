@@ -101,6 +101,7 @@ def _patch(monkeypatch, seen, *, lauf=None, limits=None, personal=False,
             "on_offene_abnahme": on_offene_abnahme, "on_token": on_token,
             "start": start, "modul_vorlage": modul_vorlage,
             "modul_vorbelegung": modul_vorbelegung, "modul_feste": modul_feste,
+            "material_vorlage": material_vorlage,
         }
         if on_token is not None:
             on_token("Hallo [Li")  # wie ein Antwort-Aufruf mit offenem Link am Ende
@@ -1795,3 +1796,27 @@ async def test_wissen_aus_nimmt_werkzeug_und_regel(monkeypatch):
     await respond_agent(_ctx())
     assert "wissen_suchen" not in _namen(seen["run_agent_loop"]["tools"])
     assert not any(WISSENS_REGEL.strip()[:40] in s for s in _systeme(seen))
+
+
+@pytest.mark.anyio
+async def test_box_aus_kein_text_nennt_die_box_auch_nicht_die_materialvorlage(monkeypatch):
+    """Review W1, MAJOR 1: Beschreibung und Ergebnis der Materialvorlage verwiesen auf die Box —
+    ein Aufruf des nicht angebotenen Werkzeugs endete zweimal abgewiesen als Stillstand."""
+    import json as _json
+
+    from boerdi.services import material_vorlage
+    seen: dict = {}
+    _patch(monkeypatch, seen)
+    monkeypatch.setattr(material_vorlage, "material_vorlage_aktiv", lambda: True)
+    monkeypatch.setattr(material_vorlage, "get_material_types",
+                        lambda: {"auto": {"label": "Material", "structure": "H1"}})
+    monkeypatch.setattr(material_vorlage, "get_global_rules", lambda: "")
+    _aus(monkeypatch, "ui_inhaltsrahmen")
+    await respond_agent(_ctx())
+    tools = seen["run_agent_loop"]["tools"]
+    assert "material_vorlage" in _namen(tools)
+    vorlage = next(t for t in tools if t["function"]["name"] == "material_vorlage")
+    assert "ui_inhaltsrahmen" not in _json.dumps(vorlage)
+    ergebnis = seen["run_agent_loop"]["material_vorlage"]({"typ": "auto"})
+    assert "ui_inhaltsrahmen" not in ergebnis
+    assert "Antwort" in ergebnis

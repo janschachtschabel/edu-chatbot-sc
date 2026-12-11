@@ -51,6 +51,7 @@ Randkonvention wie bei den Nachbarknoten: Nachbarn sind AN DIESEM Modul patchbar
 
 from __future__ import annotations
 
+import functools
 import logging
 import time
 from typing import Any
@@ -355,7 +356,7 @@ async def respond_agent(
         messages[0]["content"] += WISSENS_REGEL
     # Materialvorlagen 2026-12-07: die Vorlage je Materialtyp — nur, wenn das Studio sie dem
     # Agenten lässt, und nicht im agent-Schritt eines Laufs (er nennt seine Werkzeuge selbst).
-    _vorlage_tool = None if _ki else material_vorlage.definition()
+    _vorlage_tool = None if _ki else material_vorlage.definition(box=_box)
     if _vorlage_tool:
         messages[0]["content"] += material_vorlage.REGEL
 
@@ -460,7 +461,8 @@ async def respond_agent(
         wissen=_wissen if _wissen_tool else None,
         dokument_leser=(dokument_lesen.leser(session, ctx.req.session_id)
                         if _lese_tool else None),
-        material_vorlage=material_vorlage.antwort if _vorlage_tool else None,
+        material_vorlage=(functools.partial(material_vorlage.antwort, box=_box)
+                          if _vorlage_tool else None),
         # Paket 2: eine nicht eingelöste Schreib-Vorschau nimmt die Person im
         # nächsten Zug an — Box und Merkposten wie im Muster-Weg. Nur mit
         # Schreibrecht (Nutzer-Entscheid 2026-08-12, Paket 7 S4): sonst liefe das
