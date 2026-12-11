@@ -83,6 +83,9 @@ export function lockText(lock: AgentToolLock, w: LockWords): string {
       return w.t('agentTools.lock.dataSource', { tool: lock.tool ?? '' });
     case 'studio_off':
       return w.t('agentTools.lock.studioOff');
+    // Plan 2026-12-11 (W1): der Schalter steht in derselben Zeile
+    case 'switched_off':
+      return w.t('agentTools.lock.switchedOff');
     // N4: der bereitgestellte MCP-Server führt das Werkzeug (noch) nicht. Plan 2026-12-09: bei
     // einem Ablauf mit den Werkzeugen, die ihm fehlen.
     case 'server_lacks':
@@ -225,4 +228,11 @@ export function filterTools(tools: readonly AgentTool[], filter: ToolFilter,
     && (filter.herkunft === 'alle' || herkunftVon(tool, servers).art === filter.herkunft)
     && (!filter.server || serverKennung(tool) === filter.server)
     && (!filter.nurFehlend || !tool.offered));
+}
+
+/** Plan 2026-12-11 (W1): `werkzeuge_aus` nach dem Umlegen eines Schalters — ohne Doppelte; andere
+ *  Einträge bleiben, wie sie sind. */
+export function werkzeugeAusNach(aus: readonly string[], name: string, an: boolean): string[] {
+  const ohne = aus.filter((n) => n !== name);
+  return an ? ohne : [...ohne, name];
 }

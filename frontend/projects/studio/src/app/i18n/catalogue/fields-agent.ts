@@ -76,6 +76,14 @@ export const FIELDS_AGENT: CataloguePart = {
       'Gibt Werkzeug-Mustern der Muster-Engine get_skill_registry und get_skill dazu, wenn '
       + 'freigegebene Skills im Spiel sind. Nicht bei Mustern ohne Werkzeuge (Krise, '
       + 'Drohung). Vorgabe aus.',
+    'feld.EngineArea.werkzeuge_aus.label': 'Abgeschaltete eingebaute Werkzeuge',
+    'feld.EngineArea.werkzeuge_aus.hint':
+      'Eingebaute Werkzeuge, die kein Zug angeboten bekommt. Bequemer zu schalten auf der Seite '
+      + '„Werkzeuge“. Box aus: Ergebnisse kommen als Text.',
+    'feld.EngineArea.werkzeuge_aus.wahl.wissen_suchen': 'Wissenssuche (wissen_suchen)',
+    'feld.EngineArea.werkzeuge_aus.wahl.dokument_lesen': 'Hochgeladenes Dokument lesen (dokument_lesen)',
+    'feld.EngineArea.werkzeuge_aus.wahl.ui_inhaltsrahmen': 'Ergebnis-Box (ui_inhaltsrahmen)',
+    'feld.EngineArea.werkzeuge_aus.wahl.liefere_ergebnis': 'Ergebnislieferung (liefere_ergebnis)',
     // ── Betrieb (Paket 7, S1–S4) ──────────────────────────────────────
     'feld.EngineArea.betrieb.label': 'Betrieb',
     'feld.EngineArea.betrieb.hint':
@@ -166,6 +174,14 @@ export const FIELDS_AGENT: CataloguePart = {
       'Adds get_skill_registry and get_skill to tool patterns of the pattern engine when '
       + 'released skills are in play. Not for patterns without tools (crisis, threat). '
       + 'Default off.',
+    'feld.EngineArea.werkzeuge_aus.label': 'Switched-off built-in tools',
+    'feld.EngineArea.werkzeuge_aus.hint':
+      'Built-in tools no turn is offered. Easier to switch on the “Tools” page. Box off: results '
+      + 'arrive as text.',
+    'feld.EngineArea.werkzeuge_aus.wahl.wissen_suchen': 'Knowledge search (wissen_suchen)',
+    'feld.EngineArea.werkzeuge_aus.wahl.dokument_lesen': 'Read uploaded document (dokument_lesen)',
+    'feld.EngineArea.werkzeuge_aus.wahl.ui_inhaltsrahmen': 'Result box (ui_inhaltsrahmen)',
+    'feld.EngineArea.werkzeuge_aus.wahl.liefere_ergebnis': 'Result delivery (liefere_ergebnis)',
     'feld.EngineArea.betrieb.label': 'Operation',
     'feld.EngineArea.betrieb.hint':
       'Switches of the running operation, effective without a restart. If a switch names a '

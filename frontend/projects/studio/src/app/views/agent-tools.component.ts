@@ -18,6 +18,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { AgentTool, AgentToolLock } from '../core/agent-center-api.service';
 import { AgentCenterApi } from '../core/agent-center-api.service';
 import { AsyncData } from '../core/async-data';
+import { ConfigApi } from '../core/config-api.service';
 import { injectFocus } from '../core/inject-focus';
 import { McpRegistryStore } from '../core/mcp-registry-store';
 import { StudioAnsicht } from '../core/studio-ansicht.service';
@@ -29,6 +30,7 @@ import {
   groupTools, herkunftVon, lockLink, lockText, schalterFuer,
 } from './agent-tools';
 import type { CuratedPanelSection } from './curated-views';
+import { EingebauteSchalter } from './eingebaute-schalter';
 import { SaveConflictComponent } from './save-conflict.component';
 
 /** Erlaubnisliste statt zusammengesetztem Schlüssel: eine neue Art kommt roh durch. */
@@ -66,6 +68,8 @@ export class AgentToolsComponent {
    *  gesperrten Knöpfen verloren ging; in einer zerstörten Ansicht gar nicht (NG0911). */
   private readonly fokusNachSpeichern = injectFocus({ nurWennVerloren: true });
   readonly dirty = this.reg.dirty;
+  /** Plan 2026-12-11 (W1): Schalter der eingebauten Werkzeuge — schreiben sofort. */
+  readonly eingebaut = new EingebauteSchalter(inject(ConfigApi), this.t);
   /** Plan 2026-12-09: Filter über der Tabelle (Text, Herkunft, nur Fehlendes). */
   // S12: `?server=<kennung>` aus „Wissen → MCP-Server“ zeigt nur dessen Werkzeuge
   readonly filter = signal<ToolFilter>({
@@ -144,6 +148,22 @@ export class AgentToolsComponent {
 
   setze(schalter: Schalter, an: boolean): void {
     this.reg.setOffered(schalter.index, schalter.name, an);
+  }
+
+  /** W1: Box und Ergebnis fragen vor dem Abschalten nach; abgelehnt springt der Haken zurück. */
+  async eingebautSetzen(tool: AgentTool, an: boolean, feld: HTMLInputElement): Promise<void> {
+    if (!an && tool.switch_warn && !window.confirm(this.t(`agentTools.warn.${tool.name}`))) {
+      feld.checked = true;
+      return;
+    }
+    await this.eingebaut.setze(tool.name, an);
+    // Neu laden auch nach einem Fehler: die Tabelle zeigt danach wieder den gespeicherten Stand
+    await this.list.reload();
+  }
+
+  /** W2: das Eingabeschema lesbar eingerückt. */
+  schema(tool: AgentTool): string {
+    return tool.parameters ? JSON.stringify(tool.parameters, null, 2) : '';
   }
 
   /** Speichern, danach die Tabelle neu: was ein Zug bekommt, hat sich womöglich geändert. */

@@ -36,7 +36,8 @@ from typing import Annotated, Literal
 
 from pydantic import Field, field_validator
 
-from boerdi.domain.config_models._shared import AreaModel, Catalog, Textarea
+from boerdi.domain.config_models._shared import AreaModel, Catalog, Choices, Textarea
+from boerdi.domain.eingebaute_werkzeuge import SCHALTBAR, bereinigen
 
 logger = logging.getLogger(__name__)
 
@@ -208,12 +209,11 @@ class EngineArea(AreaModel):
     # Plan 2026-12-11 (W1): eingebaute Werkzeuge, die kein Zug angeboten bekommt — geschaltet
     # auf der Seite „Werkzeuge“ (``domain/eingebaute_werkzeuge``). Unbekannte Namen fallen still
     # weg, damit ein Tippfehler nie die ganze Anlage auf die Vorgabe wirft.
-    werkzeuge_aus: list[str] = Field(default_factory=list)
+    werkzeuge_aus: list[Annotated[str, Choices(*SCHALTBAR)]] = Field(default_factory=list)
 
     @field_validator("werkzeuge_aus", mode="before")
     @classmethod
     def _nur_bekannte_werkzeuge(cls, wert: object) -> list[str]:
-        from boerdi.domain.eingebaute_werkzeuge import bereinigen
         return bereinigen(wert)
 
     @field_validator("mode", mode="before")

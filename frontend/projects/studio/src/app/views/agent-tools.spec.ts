@@ -7,7 +7,7 @@ import { STUDIO_EN } from '../i18n/en';
 import type { McpServer } from '../core/mcp-registry-store';
 import {
   type LockWords, type ToolFilter, filterTools, firstSentence, groupTools, herkunftVon, lockLink,
-  lockText, schalterFuer,
+  lockText, schalterFuer, werkzeugeAusNach,
 } from './agent-tools';
 
 function wörter(locale: 'de' | 'en'): LockWords {
@@ -295,5 +295,27 @@ describe('Werkzeugverwaltung (Plan 2026-12-09)', () => {
     expect(namen('wlo-mcp')).toEqual(['search_wlo_all']);
     expect(namen('fremd')).toEqual(['fremd__suche']);
     expect(namen('')).toHaveLength(3);
+  });
+});
+
+
+describe('eingebaute Schalter (Plan 2026-12-11, W1)', () => {
+  it('schaltet ab und wieder an, ohne Doppelte und ohne fremde Einträge zu verlieren', () => {
+    expect(werkzeugeAusNach([], 'ui_inhaltsrahmen', false)).toEqual(['ui_inhaltsrahmen']);
+    expect(werkzeugeAusNach(['ui_inhaltsrahmen'], 'ui_inhaltsrahmen', false)).toEqual(['ui_inhaltsrahmen']);
+    expect(werkzeugeAusNach(['wissen_suchen', 'ui_inhaltsrahmen'], 'ui_inhaltsrahmen', true))
+      .toEqual(['wissen_suchen']);
+  });
+
+  it('nennt die eigene Sperre ohne Verweis auf eine andere Seite', () => {
+    const lock = { code: 'switched_off' };
+    expect(lockText(lock, wörter('de'))).toBe('Hier abgeschaltet.');
+    expect(lockText(lock, wörter('en'))).toBe('Switched off here.');
+    expect(lockLink(lock, 'agent')).toBeNull();
+  });
+
+  it('ein eingebautes mit Schalter trägt keinen Server-Schalter', () => {
+    const tool: AgentTool = { ...werkzeug('ui_inhaltsrahmen', 'virtual'), switch: 'engine', switch_on: true };
+    expect(schalterFuer(tool, [])).toBeNull();
   });
 });

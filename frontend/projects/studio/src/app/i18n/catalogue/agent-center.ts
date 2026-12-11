@@ -77,6 +77,24 @@ export const AGENT_CENTER: CataloguePart = {
       + 'fehlt das Modul mit.',
     // U1-f: Schalter der Seite „UI-Module“.
     'agentTools.lock.studioOff': 'Auf der Seite „UI-Module“ abgeschaltet.',
+    'agentTools.lock.switchedOff': 'Hier abgeschaltet.',
+    // Plan 2026-12-11 (W1/W2)
+    'agentTools.warn.ui_inhaltsrahmen':
+      'Ohne die Box kommen Arbeitsergebnisse (Verlaufsplan, Arbeitsblatt usw.) als Text in die '
+      + 'Antwort, ohne Drucken und Download. Abläufe, die die Box als Schritt zeigen, bleiben '
+      + 'davon unberührt. Trotzdem abschalten?',
+    'agentTools.warn.liefere_ergebnis':
+      'Ohne die Ergebnislieferung bekommt eine Gastanwendung, die ein Ergebnisschema mitschickt, '
+      + 'kein maschinenlesbares Ergebnis mehr (result bleibt leer); der Chat antwortet weiter als '
+      + 'Text. Trotzdem abschalten?',
+    'agentTools.engineSaved': 'Gespeichert — gilt ab dem nächsten Zug.',
+    'agentTools.engineConflict':
+      'Die Einstellung wurde inzwischen anderswo geändert. Die Liste ist neu geladen — bitte noch '
+      + 'einmal schalten.',
+    'agentTools.details': 'Was das Modell sieht',
+    'agentTools.details.description': 'Beschreibung',
+    'agentTools.details.parameters': 'Eingabeschema (Parameter)',
+    'agentTools.details.noParameters': 'Keine Parameter.',
     'agentTools.lock.serverLacks':
       'Der bereitgestellte MCP-Server führt dieses Werkzeug nicht. Es wird angeboten, sobald er '
       + 'es kann.',
@@ -276,6 +294,23 @@ export const AGENT_CENTER: CataloguePart = {
       'Only when its tool {tool} is offered — if that is missing (switch, block, tool-mode), the '
       + 'module is missing too.',
     'agentTools.lock.studioOff': 'Switched off on the “UI modules” page.',
+    'agentTools.lock.switchedOff': 'Switched off here.',
+    'agentTools.warn.ui_inhaltsrahmen':
+      'Without the box, work results (lesson plan, worksheet and so on) arrive as text in the '
+      + 'answer, without printing and download. Workflows that show the box as a step are not '
+      + 'affected. Switch off anyway?',
+    'agentTools.warn.liefere_ergebnis':
+      'Without result delivery, a host application that sends a result schema no longer gets a '
+      + 'machine-readable result (result stays empty); the chat still answers as text. Switch '
+      + 'off anyway?',
+    'agentTools.engineSaved': 'Saved — applies from the next turn.',
+    'agentTools.engineConflict':
+      'The setting was changed elsewhere in the meantime. The list has been reloaded — please '
+      + 'switch again.',
+    'agentTools.details': 'What the model sees',
+    'agentTools.details.description': 'Description',
+    'agentTools.details.parameters': 'Input schema (parameters)',
+    'agentTools.details.noParameters': 'No parameters.',
     'agentTools.lock.serverLacks':
       'The deployed MCP server does not provide this tool. It is offered as soon as the server '
       + 'does.',

@@ -118,7 +118,7 @@ def _schalter(zeile: dict[str, Any], aus: frozenset[str]) -> dict[str, Any]:
     an = name not in aus
     if not an:
         zeile = {**zeile, "offered": False,
-                 "locks": [*zeile["locks"], {"code": "studio_off"}]}
+                 "locks": [*zeile["locks"], {"code": "switched_off"}]}
     return {**zeile, "switch": "engine", "switch_on": an, "switch_warn": name in MIT_WARNUNG}
 
 

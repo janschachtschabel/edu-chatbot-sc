@@ -225,7 +225,7 @@ def test_abgeschaltete_box_ist_nicht_angeboten_und_sagt_warum(monkeypatch):
     zeile = _zeile(ov.werkzeugliste(), "ui_inhaltsrahmen")
     assert zeile["offered"] is False
     assert zeile["switch_on"] is False
-    assert _sperre(zeile, "studio_off")
+    assert _sperre(zeile, "switched_off")
 
 
 def test_jede_zeile_zeigt_das_schema_das_das_modell_sieht():
