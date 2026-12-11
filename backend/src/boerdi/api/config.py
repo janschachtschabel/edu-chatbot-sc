@@ -23,6 +23,7 @@ from boerdi.api.config_guards import (
     _resolve_area,
     is_restorable_area_key,
     modell_fehler,
+    pruefe_ohne_zugangsdaten,
     url_einwand,
 )
 from boerdi.api.deps import Lang, require_studio_key
@@ -31,7 +32,7 @@ from boerdi.domain import mcp_vertrag, startchips
 from boerdi.domain.anmelde_herkunft import anmeldung_erlaubt
 from boerdi.domain.config_models.schema import area_schema
 from boerdi.domain.fremdwerkzeug import NAME_UNGUELTIG, flach, verwerfgruende
-from boerdi.domain.mcp_herkunft import mcp_herkunft
+from boerdi.domain.mcp_herkunft import anzeige_adresse, mcp_herkunft
 from boerdi.i18n import msg
 from boerdi.obs.log_format import ausnahme_text
 from boerdi.obs.tasks import _spawn_background
@@ -114,6 +115,7 @@ async def update_config_file(file: ConfigFile, lang: Lang) -> dict:
     if fehler:
         raise HTTPException(status_code=422, detail=fehler)
     await pruefe_kennung(key, data, lang)  # Paket 6, S1: eine Kennung je Ordner
+    mcp_vorher = await _mcp_vor_dem_speichern(key, data, lang)
     # Parses the same text the same way again — the request body cannot change
     # in between, so the stored document is the one just checked.
     try:
@@ -122,6 +124,8 @@ async def update_config_file(file: ConfigFile, lang: Lang) -> dict:
             expected_version=file.expected_version, create_only=file.create)
     except ConfigConflict as e:
         raise konflikt_antwort(e, lang, anlegen=file.create) from e
+    if mcp_vorher is not None and isinstance(data, dict):
+        await _nach_dem_speichern(data.get("servers"), mcp_vorher)
     return {"status": "saved", "path": file.path, "version": version}
 
 
@@ -167,6 +171,11 @@ async def update_mcp_servers(data: McpServerUpdate, lang: Lang) -> dict:
     the env default may point inside the network, and ``save_mcp_servers`` drops it. A changed
     primary is fetched again right after the response (S11).
     """
+    # MCP-Review 2026-12-11 (Befund 6): dasselbe Modell-Tor wie Formular, Rohtext und Restore —
+    # ein ``tools`` als Text machte die Zuordnung sonst still zum Teilwort-Vergleich.
+    fehler = modell_fehler(_MCP_AREA, {"servers": data.servers})
+    if fehler:
+        raise HTTPException(status_code=422, detail=fehler)
     await asyncio.to_thread(_assert_servers_public, data.servers, lang)
     vorher = (hauptserver_adresse(), hauptserver_vertrag())
     await _pruefe_neuen_hauptserver(_hauptserver_nachher(data.servers, vorher)[0], vorher[0], lang)
@@ -175,7 +184,31 @@ async def update_mcp_servers(data: McpServerUpdate, lang: Lang) -> dict:
                                             create_only=data.create)
     except ConfigConflict as e:
         raise konflikt_antwort(e, lang, anlegen=data.create) from e
-    if _hauptserver_nachher(data.servers, vorher) != vorher:
+    await _nach_dem_speichern(data.servers, vorher)
+    return {"status": "saved", "count": len(data.servers), "version": version}
+
+
+async def _mcp_vor_dem_speichern(key: str, data: object, lang: str) -> tuple[str, str] | None:
+    """MCP-Review 2026-12-11 (Befund 7): Formular und Rohtext speichern das Dokument wie es ist —
+    ohne ``save_mcp_servers``. Für den MCP-Bereich deshalb dieselben Schritte wie die Liste:
+    der Hauptserver-Eintrag muss da sein, ein neuer Hauptserver braucht den Handschlag. Gibt den
+    Stand vorher zurück (für :func:`_nach_dem_speichern`), sonst ``None``."""
+    if key != _MCP_AREA:
+        return None
+    servers = data.get("servers") if isinstance(data, dict) else None
+    servers = servers if isinstance(servers, list) else []
+    if not any(isinstance(s, dict) and s.get("id") == _PRIMARY_ID for s in servers):
+        raise HTTPException(400, msg(lang, "mcp.hauptserverFehlt", id=_PRIMARY_ID))
+    vorher = (hauptserver_adresse(), hauptserver_vertrag())
+    await _pruefe_neuen_hauptserver(_hauptserver_nachher(servers, vorher)[0], vorher[0], lang)
+    return vorher
+
+
+async def _nach_dem_speichern(servers: object, vorher: tuple[str, str] | None) -> None:
+    """Ist der Hauptserver gewechselt, die Stände dazu neu holen (S11)."""
+    if vorher is None or not isinstance(servers, list):
+        return
+    if _hauptserver_nachher(servers, vorher) != vorher:
         # Plan 2026-12-09, S11: dieser Prozess holt die Liste des neuen Servers sofort; die übrigen
         # verwerfen ihren Stand beim nächsten Zugriff und holen im Takt. Review 10.12. (3): vor
         # der Antwort (höchstens kurz), damit das Studio gleich den neuen Stand zeigt
@@ -188,7 +221,6 @@ async def update_mcp_servers(data: McpServerUpdate, lang: Lang) -> dict:
         # Nutzer 10.12.: beim Einbinden einmal prüfen, ob der Server ein Vokabular führt, und es
         # dann vorladen — im Hintergrund, das Speichern wartet nicht darauf.
         _spawn_background(arg_resolvers.vokabular_einbinden())
-    return {"status": "saved", "count": len(data.servers), "version": version}
 
 
 #: Review 10.12. (3): so lange wartet das Speichern höchstens auf die neue Werkzeugliste.
@@ -230,8 +262,17 @@ def _hauptserver_nachher(servers: list[dict], vorher: tuple[str, str]) -> tuple[
     return url, vertrag
 
 
+class McpDiscoverBody(BaseModel):
+    """MCP-Review 2026-12-11 (Befund 5): die Adresse im Rumpf — in der Abfrage stand sie in
+    Zugriffslogs."""
+
+    url: str = ""
+
+
 @router.post("/mcp-servers/discover")
-async def discover_mcp_tools(lang: Lang, url: str = "") -> dict:
+async def discover_mcp_tools(
+    lang: Lang, url: str = "", body: McpDiscoverBody | None = None,
+) -> dict:
     """Handshake an MCP server once and list its tools, without registering it.
 
     The SSRF guard sits in *front* of the egress, not behind a stored value like
@@ -240,8 +281,10 @@ async def discover_mcp_tools(lang: Lang, url: str = "") -> dict:
     write (ALT audit T8/T9). A transport failure is a 502 — the server is
     reachable-or-not from here, it is not the caller's bad request.
     """
+    url = ((body.url if body else "") or url).strip()
     if not url:
         raise HTTPException(status_code=400, detail=msg(lang, "mcp.urlRequired"))
+    pruefe_ohne_zugangsdaten(url, "?", lang)
     try:
         # Im Thread (Paket 4, C5): ``getaddrinfo`` blockierte sonst den
         # Event-Loop samt allen Chat-Zügen dieses Workers.
@@ -264,7 +307,8 @@ async def discover_mcp_tools(lang: Lang, url: str = "") -> dict:
     except Exception as e:
         # Paket 18E: der Grund stand nur im Studio-Text. Der Traceback nur auf DEBUG —
         # ein gescheiterter Handschlag ist meist das Netz, kein Bug.
-        logger.warning("MCP-Discovery %s fehlgeschlagen (%s)", url, type(e).__name__,
+        logger.warning("MCP-Discovery %s fehlgeschlagen (%s)", anzeige_adresse(url),
+                       type(e).__name__,
                        exc_info=logger.isEnabledFor(logging.DEBUG))
         # Paket 19 (N-12): ``error=e`` brachte den Text des Servers ins Studio (ein ``McpError``
         # wiederholt mitunter die Eingabe) — jetzt ohne Fremdtext, mit Fehlernummer.
@@ -344,12 +388,15 @@ async def update_area_data(area: str, payload: AreaData, lang: Lang) -> dict:
     if fehler:
         raise HTTPException(status_code=422, detail=fehler)
     await pruefe_kennung(key, payload.data, lang)  # Paket 6, S1: eine Kennung je Ordner
+    mcp_vorher = await _mcp_vor_dem_speichern(key, payload.data, lang)
     try:
         version = await cl.write_area(
             key, payload.data, updated_by="studio-form",
             expected_version=payload.expected_version, create_only=payload.create)
     except ConfigConflict as e:
         raise konflikt_antwort(e, lang, anlegen=payload.create) from e
+    if mcp_vorher is not None and isinstance(payload.data, dict):
+        await _nach_dem_speichern(payload.data.get("servers"), mcp_vorher)
     # ``type`` as in GET (Paket 4b, A2): without it the area editor fetched a
     # Markdown area's raw text as ``.yaml`` after a form save.
     return {"status": "saved", "area": key, "data": payload.data, "version": version,

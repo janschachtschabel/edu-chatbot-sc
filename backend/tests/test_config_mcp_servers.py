@@ -395,7 +395,11 @@ def file_written(monkeypatch) -> list[tuple]:
 
 
 def _doc(url: str, server_id: str = "extra") -> dict:
-    return {"servers": [{"id": server_id, "name": "X", "url": url, "enabled": True}]}
+    servers = [{"id": server_id, "name": "X", "url": url, "enabled": True}]
+    if server_id != "wlo-mcp":
+        # MCP-Review 2026-12-11 (Befund 7): ohne den Hauptserver lehnt der Bereich ab
+        servers.insert(0, {"id": "wlo-mcp", "name": "WLO", "enabled": True})
+    return {"servers": servers}
 
 
 def test_generic_area_put_rejects_internal_url(client, area_written) -> None:
@@ -455,7 +459,9 @@ def test_raw_file_put_rejects_internal_url(client, file_written) -> None:
 def test_raw_file_put_accepts_public_url(client, file_written) -> None:
     r = client.put("/api/config/file", headers=_AUTH, json={
         "path": "05-knowledge/mcp-servers.yaml",
-        "content": "servers:\n  - id: extra\n    url: http://8.8.8.8/mcp\n",
+        # MCP-Review 2026-12-11 (Befund 7): der Hauptserver-Eintrag gehört dazu
+        "content": ("servers:\n  - id: wlo-mcp\n"
+                    "  - id: extra\n    url: http://8.8.8.8/mcp\n"),
     })
     assert r.status_code == 200
     assert len(file_written) == 1
@@ -722,3 +728,97 @@ def test_die_vorgabe_und_eine_unveraenderte_adresse_brauchen_keinen_handschlag(
     r = client.put("/api/config/mcp-servers", headers=_AUTH,
                    json={"servers": [{"id": "wlo-mcp", "name": "WLO", "url": "", "enabled": True}]})
     assert r.status_code == 200 and gefragt == []
+
+
+# ── MCP-Review 2026-12-11, Befund 5: Zugangsdaten in der Adresse eines weiteren Servers ──
+# Die Liste zeigt die Adresse im Klartext, die Werkzeugsuche trug sie in der Abfrage (Zugriffslog).
+
+def test_put_rejects_credentials_in_a_further_server_url(client, saved) -> None:
+    r = client.put("/api/config/mcp-servers", headers=_AUTH,
+                   json=_body("http://nutzer:geheim@8.8.8.8/mcp", server_id="mit-login"))
+    assert r.status_code == 400
+    assert "mit-login" in r.json()["detail"] and "geheim" not in r.json()["detail"]
+    assert saved == []
+
+
+def test_discover_rejects_credentials_in_the_url(client, discovered) -> None:
+    r = client.post("/api/config/mcp-servers/discover", headers=_AUTH,
+                    json={"url": "http://nutzer:geheim@8.8.8.8/mcp"})
+    assert r.status_code == 400
+    assert "Zugangsdaten" in r.json()["detail"] and "geheim" not in r.json()["detail"]
+    assert discovered == []
+
+
+def test_discover_rejects_credentials_in_the_query_too(client, discovered) -> None:
+    r = client.post("/api/config/mcp-servers/discover", headers=_AUTH,
+                    params={"url": "http://nutzer:geheim@8.8.8.8/mcp"})
+    assert r.status_code == 400
+    assert "Zugangsdaten" in r.json()["detail"]
+    assert discovered == []
+
+
+def test_discover_takes_the_url_from_the_body(client, discovered) -> None:
+    """Im Rumpf statt in der Abfrage: Adressen landen sonst in Zugriffslogs."""
+    r = client.post("/api/config/mcp-servers/discover", headers=_AUTH,
+                    json={"url": "http://8.8.8.8/mcp"})
+    assert r.status_code == 200
+    assert discovered == ["http://8.8.8.8/mcp"]
+
+
+# ── MCP-Review 2026-12-11, Befund 6: dasselbe Modell-Tor wie die übrigen Speicherwege ──
+
+def test_put_checks_the_document_against_the_area_model(client, saved) -> None:
+    """``tools`` als Text statt Liste machte die Zuordnung zum Teilwort-Vergleich
+    (``tool_name in server_tools``)."""
+    body = _body("http://8.8.8.8/mcp")
+    body["servers"][0]["tools"] = "search_wlo_all"
+    r = client.put("/api/config/mcp-servers", headers=_AUTH, json=body)
+    assert r.status_code == 422
+    assert r.json()["detail"][0]["loc"] == ["servers", 0, "tools"]
+    assert saved == []
+
+
+def test_put_lets_the_studios_display_fields_through(client, saved) -> None:
+    """Die Anzeigefelder des Studios (``_UI_META_KEYS``) entfernt erst der Lader."""
+    body = _body("http://8.8.8.8/mcp")
+    body["servers"][0]["tool_descriptions"] = {"t1": "d"}
+    r = client.put("/api/config/mcp-servers", headers=_AUTH, json=body)
+    assert r.status_code == 200
+
+
+
+# ── MCP-Review 2026-12-11, Befund 7: Formular und Rohtext schützen den Hauptserver wie die Liste ──
+
+def test_generic_area_put_rejects_a_document_without_the_primary(client, area_written) -> None:
+    """Ohne ``wlo-mcp`` fände der Chat keinen Hauptserver — „nicht erreichbar“ für alle."""
+    r = client.put("/api/config/data/05-knowledge/mcp-servers", headers=_AUTH,
+                   json={"data": {"servers": [{"id": "extra", "url": "http://8.8.8.8/mcp"}]}})
+    assert r.status_code == 400
+    assert "wlo-mcp" in r.json()["detail"]
+    assert area_written == []
+
+
+def test_raw_text_put_rejects_a_document_without_the_primary(client, file_written) -> None:
+    r = client.put("/api/config/file", headers=_AUTH, json={
+        "path": "05-knowledge/mcp-servers.yaml",
+        "content": "servers:\n  - id: extra\n    url: http://8.8.8.8/mcp\n"})
+    assert r.status_code == 400
+    assert file_written == []
+
+
+def test_generic_area_put_needs_the_handshake_for_a_new_primary(
+        client, area_written, monkeypatch) -> None:
+    """Dieselbe Prüfung wie ``PUT /mcp-servers``: antwortet unter der neuen Adresse kein Server
+    der edu-sharing-Familie, wird nicht gespeichert."""
+    gefragt: list[str] = []
+
+    async def _kein_server(url: str) -> dict:
+        gefragt.append(url)
+        raise ConnectionError("niemand da")
+
+    monkeypatch.setattr(transport, "discover_server", _kein_server)
+    r = client.put("/api/config/data/05-knowledge/mcp-servers", headers=_AUTH,
+                   json={"data": _doc("https://8.8.8.8/mcp", server_id="wlo-mcp")})
+    assert r.status_code == 400
+    assert gefragt == ["https://8.8.8.8/mcp"]
+    assert area_written == []
