@@ -69,7 +69,7 @@ export const MCP: CataloguePart = {
     'mcp.werkzeugZahl.other': '{count} Werkzeuge, {aus} aus',
     'mcp.tool.aus': 'dem Modell nicht angeboten',
     'mcp.tool.schalterDort':
-      'Welche Werkzeuge der Chatbot dem Modell anbietet, schaltest du für alle Server an einer '
+      'Welche Werkzeuge der Chatbot dem Modell anbietet, schalten Sie für alle Server an einer '
       + 'Stelle:',
     'mcp.tool.schalterLink': 'Seite „Werkzeuge“',
     'mcp.remove': 'Entfernen',
@@ -141,8 +141,8 @@ export const MCP: CataloguePart = {
       + 'nicht an.',
     'mcp.tools.weggefallen': 'Nicht mehr vom Server angeboten – fällt beim Speichern weg:',
     'mcp.tools.keinLesend':
-      'Kein Werkzeug ist vom Server als lesend gekennzeichnet. Prüfe vor dem Speichern, welche '
-      + 'du anbietest – der Chatbot ruft sie ohne eigene Rückfrage auf.',
+      'Kein Werkzeug ist vom Server als lesend gekennzeichnet. Prüfen Sie vor dem Speichern, '
+      + 'welche Sie anbieten – der Chatbot ruft sie ohne eigene Rückfrage auf.',
     'mcp.tools.keine': 'Der Server ist erreichbar, meldet aber kein Werkzeug.',
     // Zustand eines weiteren Servers (statt „beim Laden nicht erreichbar“).
     'mcp.zustand.nichtVerbunden': 'noch nicht verbunden',
