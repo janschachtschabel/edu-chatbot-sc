@@ -103,3 +103,16 @@ def test_herkunft_und_maschine_filtern(db):
     agent = _lauf(db, engine="agent")
     assert agent["zuege"] == 2
     assert _zeile(agent, "search_wlo_content")["aufrufe"] == 2
+
+
+def test_respond_to_user_allein_macht_keinen_zug_mit_werkzeug(db):
+    """Review W1–W5, MINOR 5: fast jeder Agent-Zug antwortet über ``respond_to_user`` — er steht in
+    der Liste, zählt aber nicht als „Zug mit Werkzeug“."""
+    _ZEILEN.append(("bb-d", {"engine": "agent", "tools_used": ["respond_to_user"]}))
+    try:
+        antwort = _lauf(db)
+    finally:
+        _ZEILEN.pop()
+    assert antwort["zuege"] == 5
+    assert antwort["zuege_mit_werkzeug"] == 3
+    assert _zeile(antwort, "respond_to_user")["aufrufe"] == 2

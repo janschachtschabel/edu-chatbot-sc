@@ -56,6 +56,12 @@ class Rundenbuch:
         if self._offen is not None:
             self._offen["werkzeuge"].append({"name": name, "argumente": sorted(args)})
 
+    def abgewiesen(self) -> None:
+        """Der letzte Aufruf war nicht angeboten (Plan 2026-12-11, W4: die Statistik zählt ihn
+        nicht als genutzt)."""
+        if self._offen is not None and self._offen["werkzeuge"]:
+            self._offen["werkzeuge"][-1]["abgewiesen"] = True
+
     def schliessen(self, jetzt: float) -> None:
         """Die offene Runde abschließen; ohne offene Runde ohne Wirkung."""
         if self._offen is None:

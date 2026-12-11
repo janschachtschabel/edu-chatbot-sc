@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
 from boerdi.db.models import QualityLog
-from boerdi.domain.werkzeug_nutzung import NAMENS_MUSTER, PSEUDO_NAMEN
+from boerdi.domain.werkzeug_nutzung import ANTWORT_WERKZEUG, NAMENS_MUSTER, PSEUDO_NAMEN
 from boerdi.services.nutzung import MASCHINE
 from boerdi.services.session_origin import scope_clause
 
@@ -61,7 +61,8 @@ async def werkzeugnutzung(
         .group_by(name).order_by(func.count().desc(), name))).all()
     mit_werkzeug = (await session.execute(
         select(func.count(QualityLog.id.distinct()))
-        .select_from(QualityLog).join(aufruf, true()).where(*gueltig))).scalar_one()
+        .select_from(QualityLog).join(aufruf, true())
+        .where(*gueltig, name != ANTWORT_WERKZEUG))).scalar_one()
 
     ergebnis = (func.jsonb_array_elements(func.coalesce(_liste("tool_outcomes"), _LEER))
                 .table_valued(column("value", JSONB)).lateral("ergebnis"))

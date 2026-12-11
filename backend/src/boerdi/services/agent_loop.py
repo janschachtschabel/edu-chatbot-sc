@@ -532,6 +532,7 @@ async def run_agent_loop(
                     return schluss("no_progress")
                 last_call = key
                 logger.warning("Agent-Schleife: nicht angebotenes Werkzeug %s verworfen", name)
+                buch.abgewiesen()
                 messages.append(_tool_turn(tc.id, NICHT_ANGEBOTEN))
                 continue
 

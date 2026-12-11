@@ -2,7 +2,7 @@
 
 **Agent-Weg:** die Spur der Schleife (``agent_trace.spur``, je Runde ``agent_round``) nennt jeden
 Aufruf des Modells, auch die virtuellen (Box, Ergebnis, Abläufe, UI-Module, ``respond_to_user``)
-und auch einen abgewiesenen. ``tools_called`` nennt dort nur die echten Werkzeuge.
+— ohne die abgewiesenen (nicht angeboten). ``tools_called`` nennt dort nur die echten Werkzeuge.
 
 **Muster-Weg:** ``tools_called`` — ohne die Zusätze in Klammern („ (prefetch)“, „ (Titel)“) und
 ohne Pseudo-Namen, die keine Werkzeuge sind (Fehler, Begrüßung, Führung, Kuratierung …).
@@ -19,6 +19,10 @@ PSEUDO_NAMEN: Final = frozenset({
     "error", "context_greeting", "website_tour", "llm_curation", "generate_learning_path",
     "canvas_service.generate_canvas_content",
 })
+
+#: Die Antwort samt Schnellantworten: zählt in der Liste, macht aber keinen „Zug mit Werkzeug“ —
+#: sonst wäre das im Agent-Modus fast jeder Zug.
+ANTWORT_WERKZEUG: Final = "respond_to_user"
 
 #: Zusatz in Klammern am Ende eines Namens (Postgres-Regex wie Python).
 NAMENS_MUSTER: Final = r" \(.*\)$"
@@ -46,5 +50,5 @@ def werkzeuge_des_zugs(debug: dict[str, Any]) -> list[str]:
         if runden:
             return _bereinigt([w.get("name") for r in runden
                                for w in ((r.get("data") or {}).get("werkzeuge") or [])
-                               if isinstance(w, dict)])
+                               if isinstance(w, dict) and not w.get("abgewiesen")])
     return _bereinigt(debug.get("tools_called"))
