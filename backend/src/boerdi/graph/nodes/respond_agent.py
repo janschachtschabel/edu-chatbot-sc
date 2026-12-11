@@ -58,6 +58,7 @@ from typing import Any
 from boerdi.domain import host_capabilities, host_instruction
 from boerdi.domain.answer_notes import append_answer_notes
 from boerdi.domain.antwort_werkzeug import antwort_werkzeug, inline_anzahl
+from boerdi.domain.eingebaute_werkzeuge import BOX_AUS_REGEL
 from boerdi.domain.history_window import verlaufs_fenster
 from boerdi.domain.skill_ansagen import mit_master_ansage
 from boerdi.domain.skill_precedence import (
@@ -317,7 +318,10 @@ async def respond_agent(
     # nur dann steht der Satz darüber im Systemprompt — eine Anweisung auf ein
     # Werkzeug, das nicht im Katalog ist, wäre der Widerspruch, den der
     # Modulkopf beschreibt.
-    _schema = ctx.req.environment.result_schema or None
+    # Plan 2026-12-11 (W1): was das Studio abgeschaltet hat, kommt weder in den Katalog noch
+    # in den Prompt — Ergebnis aus heißt: kein ``liefere_ergebnis`` trotz Schema (``result`` null).
+    _aus = betriebsschalter.eingebaute_aus()
+    _schema = None if "liefere_ergebnis" in _aus else (ctx.req.environment.result_schema or None)
     if _schema:
         messages[0]["content"] += (
             "\n\nDer Gastgeber erwartet ein maschinenlesbares Ergebnis. Rufe "
@@ -334,11 +338,15 @@ async def respond_agent(
     # Ohne Vorabruf und mit allen Bereichen zugleich: siehe Modulkopf von
     # ``services/agent_knowledge``.
     # Im agent-Schritt eines Laufs nicht: er nennt seine Werkzeuge selbst (Review A2b, Befund 5).
-    _wissen_tool = None if _ki else wissen_werkzeug(ctx.rag_config or {})
+    _wissen_tool = None if _ki or "wissen_suchen" in _aus else wissen_werkzeug(ctx.rag_config or {})
     # Plan 2026-11-16, Durchtest TG-7 (M2): ein gelesenes Dokument der Sitzung liest die KI selbst
     # (``dokument_lesen``) — im freien Chat und am KI-Schritt; angeboten nur, wenn eins da ist.
-    _lese_tool = dokument_lesen.definition(
+    _lese_tool = None if "dokument_lesen" in _aus else dokument_lesen.definition(
         await dokument_lesen.dokumente(session, ctx.req.session_id))
+    # Box aus: das Ergebnis als Text — die Regel sticht Rolle und Vorlagen, die die Box nennen
+    _box = "ui_inhaltsrahmen" not in _aus
+    if not _box:
+        messages[0]["content"] += BOX_AUS_REGEL
 
     # Werkzeug im Katalog ⇔ Regel im Prompt — dieselbe Kopplung wie beim
     # ``result_schema`` oben. ``wissen_suchen`` ist virtuell und damit nicht
@@ -382,7 +390,7 @@ async def respond_agent(
             # ``submit_result`` gehört seit J1 dem Agent-Endpunkt: es beendet
             # den Lauf, und im Chat kostete genau das die Prosa-Antwort.
             include_submit=False, include_ergebnis=bool(_schema),
-            result_schema=_schema, include_dokument=True,
+            result_schema=_schema, include_dokument=_box,
             # Nur die Module, die das Widget meldet (Review U1-d1, Befund 8).
             ui_module=ctx.req.environment.ui_module,
             # O-A: die Erlaubnis der Einbettung. Dasselbe Wort, das ueber

@@ -198,3 +198,41 @@ def test_die_modul_werkzeuge_stehen_mit_der_bedingung_des_widgets_da():
     namen = {t["name"] for t in liste["tools"]}
     assert not namen & {"ui_linkbox", "ui_trefferliste"}       # abgeleitet: kein Werkzeug
     assert [t["name"] for t in liste["tools"]].count("ui_inhaltsrahmen") == 1
+
+
+# ── Plan 2026-12-11 (W1/W2): Schalter und Nachvollziehbarkeit ──────────────
+
+
+def _aus(monkeypatch, *namen: str) -> None:
+    from boerdi.services import betriebsschalter
+    monkeypatch.setattr(betriebsschalter, "eingebaute_aus", lambda: frozenset(namen))
+
+
+def test_eingebaute_werkzeuge_tragen_ihren_schalter_und_die_warnung():
+    liste = ov.werkzeugliste()
+    for name in ("wissen_suchen", "dokument_lesen", "ui_inhaltsrahmen", "liefere_ergebnis"):
+        zeile = _zeile(liste, name)
+        assert zeile["switch"] == "engine", name
+        assert zeile["switch_on"] is True, name
+    assert _zeile(liste, "ui_inhaltsrahmen")["switch_warn"] is True
+    assert _zeile(liste, "wissen_suchen")["switch_warn"] is False
+    # Wer seinen Schalter anderswo hat, behält ihn dort (eine Wahrheit)
+    assert _zeile(liste, "material_vorlage")["switch"] is None
+
+
+def test_abgeschaltete_box_ist_nicht_angeboten_und_sagt_warum(monkeypatch):
+    _aus(monkeypatch, "ui_inhaltsrahmen")
+    zeile = _zeile(ov.werkzeugliste(), "ui_inhaltsrahmen")
+    assert zeile["offered"] is False
+    assert zeile["switch_on"] is False
+    assert _sperre(zeile, "studio_off")
+
+
+def test_jede_zeile_zeigt_das_schema_das_das_modell_sieht():
+    liste = ov.werkzeugliste()
+    box = _zeile(liste, "ui_inhaltsrahmen")
+    assert box["parameters"]["type"] == "object" and "markdown" in box["parameters"]["properties"]
+    suche = _zeile(liste, TOOL_DEFINITIONS[0]["function"]["name"])
+    assert suche["parameters"] == TOOL_DEFINITIONS[0]["function"].get("parameters")
+    # Die volle Beschreibung, nicht nur der erste Satz
+    assert suche["description"] == TOOL_DEFINITIONS[0]["function"]["description"]

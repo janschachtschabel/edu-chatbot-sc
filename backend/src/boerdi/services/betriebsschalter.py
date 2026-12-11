@@ -50,3 +50,8 @@ def service_tier() -> str:
     if umgebung:
         return umgebung
     return FAST_TARIF if load_engine().betrieb.fast_modus else ""
+
+
+def eingebaute_aus() -> frozenset[str]:
+    """Eingebaute Werkzeuge, die das Studio abgeschaltet hat (Plan 2026-12-11, W1)."""
+    return frozenset(load_engine().werkzeuge_aus)

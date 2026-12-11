@@ -205,6 +205,16 @@ class EngineArea(AreaModel):
     # zwanzig Mustern. Vorgabe aus: ohne Pflege ändert sich nichts. Mechanik und
     # Grenzen in ``domain/skill_bruecke``.
     muster_skills: bool = False
+    # Plan 2026-12-11 (W1): eingebaute Werkzeuge, die kein Zug angeboten bekommt — geschaltet
+    # auf der Seite „Werkzeuge“ (``domain/eingebaute_werkzeuge``). Unbekannte Namen fallen still
+    # weg, damit ein Tippfehler nie die ganze Anlage auf die Vorgabe wirft.
+    werkzeuge_aus: list[str] = Field(default_factory=list)
+
+    @field_validator("werkzeuge_aus", mode="before")
+    @classmethod
+    def _nur_bekannte_werkzeuge(cls, wert: object) -> list[str]:
+        from boerdi.domain.eingebaute_werkzeuge import bereinigen
+        return bereinigen(wert)
 
     @field_validator("mode", mode="before")
     @classmethod

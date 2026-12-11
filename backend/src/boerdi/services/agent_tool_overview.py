@@ -37,12 +37,13 @@ from __future__ import annotations
 
 from typing import Any
 
+from boerdi.domain.eingebaute_werkzeuge import MIT_WARNUNG, SCHALTBAR
 from boerdi.domain.host_capabilities import KURATIEREND, LESEND, erlaubt
 from boerdi.domain.inline_documents import dokument_werkzeug
 from boerdi.domain.mcp_herkunft import anzeige_adresse
 from boerdi.domain.result_delivery import ergebnis_werkzeug
 from boerdi.domain.write_confirm import NUR_IM_ABLAUF
-from boerdi.services import dokument_lesen, material_vorlage
+from boerdi.services import betriebsschalter, dokument_lesen, material_vorlage
 from boerdi.services.ablauf import ausloeser, server_luecken
 from boerdi.services.ablauf.vorschlag import PRAEFIX as ABLAUF_PRAEFIX
 from boerdi.services.agent_knowledge import WISSEN_SUCHEN, wissen_werkzeug
@@ -101,9 +102,24 @@ def _virtuell(werkzeug: dict[str, Any] | None, name: str, angeboten: set[str],
     return {
         "name": name, "kind": "virtual",
         "description": werkzeug["function"]["description"] if werkzeug else "",
+        "parameters": werkzeug["function"].get("parameters") if werkzeug else None,
         "offered": name in angeboten,
         "locks": [{"code": bedingung}] if bedingung else [],
     }
+
+
+def _schalter(zeile: dict[str, Any], aus: frozenset[str]) -> dict[str, Any]:
+    """Plan 2026-12-11 (W1): ``switch`` sagt dem Studio, wo der Schalter der Zeile steht —
+    ``engine`` für die eingebauten aus :data:`SCHALTBAR`; sonst ``None`` (Schalter anderswo bzw.
+    der der MCP-Server)."""
+    name = zeile["name"]
+    if name not in SCHALTBAR:
+        return {**zeile, "switch": None, "switch_on": None, "switch_warn": False}
+    an = name not in aus
+    if not an:
+        zeile = {**zeile, "offered": False,
+                 "locks": [*zeile["locks"], {"code": "studio_off"}]}
+    return {**zeile, "switch": "engine", "switch_on": an, "switch_warn": name in MIT_WARNUNG}
 
 
 def _modul_zeile(manifest: dict[str, Any], angeboten: set[str]) -> dict[str, Any]:
@@ -187,6 +203,7 @@ def _ablauf_zeilen(lang: str) -> list[dict[str, Any]]:
 def werkzeugliste(lang: str = "de") -> dict[str, Any]:
     """Alle Werkzeuge eines Chat-Zugs im Agent-Modus, je mit Art und Sperren. ``lang``: Sprache
     der Ablauftitel."""
+    aus = betriebsschalter.eingebaute_aus()
     wissen = wissen_werkzeug(load_rag_config())
     # Wie im Chat-Zug (Paket 7, S4): schreibend nur mit Schreibrecht. Eine
     # Studio-Anfrage trägt keine persönliche Anmeldung — die Liste zeigt also,
@@ -195,7 +212,8 @@ def werkzeugliste(lang: str = "de") -> dict[str, Any]:
     manifeste = modul_katalog.katalog()
     vorlage = material_vorlage.definition()
     angeboten = {t["function"]["name"] for t in build_agent_tools(
-        include_submit=False, include_dokument=True, wissen_tool=wissen,
+        include_submit=False, include_dokument="ui_inhaltsrahmen" not in aus,
+        wissen_tool=None if "wissen_suchen" in aus else wissen,
         allow_curation=schreiben_erlaubt(), ui_module=module, vorlage_tool=vorlage)}
     policy = _policy_sperren(load_policy_config())
     fremd = fremdwerkzeuge.fuer_die_uebersicht()
@@ -212,6 +230,8 @@ def werkzeugliste(lang: str = "de") -> dict[str, Any]:
             zeilen.append({
                 "name": name, "kind": art,
                 "description": definition["function"]["description"],
+                # W2: die Parameter, wie das Modell sie sieht (auf den Server zugeschnitten)
+                "parameters": angebot.nach_faehigkeit(definition)["function"].get("parameters"),
                 "offered": name in angeboten,
                 # SW-3: ein Katalog-Werkzeug, das der bereitgestellte Server nicht führt.
                 "locks": [*_sperren(name, art, policy, verborgen),
@@ -225,6 +245,7 @@ def werkzeugliste(lang: str = "de") -> dict[str, Any]:
         bedingt = modul.DEFINITION["function"]
         zeilen.append({
             "name": bedingt["name"], "kind": "read", "description": bedingt["description"],
+            "parameters": bedingt.get("parameters"),
             "offered": bedingt["name"] in angeboten,
             "locks": [*_sperren(bedingt["name"], "read", policy, verborgen),
                       *([] if modul.angeboten() else [{"code": "server_lacks"}])],
@@ -237,6 +258,7 @@ def werkzeugliste(lang: str = "de") -> dict[str, Any]:
         zeilen.append({
             "name": w.modellname, "kind": "external",
             "description": w.definition["function"]["description"],
+            "parameters": w.definition["function"].get("parameters"),
             "offered": w.modellname in angeboten,
             # Nutzer-Entscheid 2026-12-04: allen angeboten, auch ohne Anmeldung — kein
             # ``needs_access``; nur der Modus ``read-only`` sperrt nicht lesende.
@@ -263,4 +285,5 @@ def werkzeugliste(lang: str = "de") -> dict[str, Any]:
         *(_modul_zeile(manifeste[name], angeboten) for name in module),
         *_ablauf_zeilen(lang),
     ]
-    return {"tools": zeilen, "server": server_angaben()}
+    zeilen = [z if "parameters" in z else {**z, "parameters": None} for z in zeilen]
+    return {"tools": [_schalter(z, aus) for z in zeilen], "server": server_angaben()}
