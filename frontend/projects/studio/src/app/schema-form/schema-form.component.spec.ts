@@ -4,8 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { ChoicesApi } from '../core/choices-api.service';
-import type { FieldProblem } from '../core/field-problems';
+import { type ChoiceEntry, ChoicesApi } from '../core/choices-api.service';
+import { type FieldProblem, parseProblems } from '../core/field-problems';
 import { STUDIO_LOCALE_STORAGE_KEY, StudioLanguageService } from '../i18n/studio-language.service';
 import { AREA_SCHEMAS } from './area-schemas.fixture';
 import type { JsonSchema } from './json-schema';
@@ -631,7 +631,7 @@ describe('SchemaFormComponent — aufklappbare Abschnitte (S5)', () => {
   });
 
   it('startet auf Wunsch mit allen Abschnitten zugeklappt (Studio-Rundgang 2026-10-18)', async () => {
-    // Kontext-Aktionen, Tour & Lotse: der offene erste Abschnitt war so groß, dass man ihn erst
+    // Kontext-Aktionen, Lotse: der offene erste Abschnitt war so groß, dass man ihn erst
     // zuklappen musste, um die übrigen zu sehen.
     const h = await mount(LANG, { stufe: 'standard', block_a: {}, block_b: {} });
     h.fixture.componentRef.setInput('alleZu', true);
@@ -960,16 +960,23 @@ describe('SchemaFormComponent — Start-Chips der Begrüßung (Plan 2026-12-11)'
     expect(h.el.querySelector('[id$="start_chips.0.ablauf"]')).not.toBeNull();
   });
 
-  it('ein neuer Chip sendet Text, bis eine andere Art gewählt ist', async () => {
+  it('„Neu“ fragt zuerst nach der Art — der neue Chip trägt sie von Anfang an', async () => {
+    // R5b-1: `ablauf` hängt per `x-nur-bei` an `kind` — damit ist `kind` das Art-Feld der Liste,
+    // und „Neu“ fragt zuerst nach ihr (Paket D, `entry-art.ts`) statt still „Text“ anzulegen.
     const h = await mount(WELCOME, { welcome: { start_chips: [] } });
     const lang = TestBed.inject(StudioLanguageService);
     // eine Liste von Objekten: Liste│Editor (`object-list`), ihr Knopf heißt „Neu in …“
     buttonWithLabel(h.el, lang.t('objectList.newIn', {
       group: lang.t('feld.WelcomeBlock.start_chips.label') })).click();
     await h.fixture.whenStable();
+    const arten = [...h.el.querySelectorAll<HTMLButtonElement>('button.ol-art')];
+    expect(arten.map((a) => a.querySelector('.ol-art-name')?.textContent?.trim()))
+      .toEqual(['Text senden', 'Ablauf starten']);
+    arten[1].click();
+    await h.fixture.whenStable();
     const [neu] = (h.emitted.at(-1)?.['welcome'] as { start_chips: Record<string, unknown>[] })
       .start_chips;
-    expect(neu['kind']).toBe('text');
+    expect(neu['kind']).toBe('ablauf');
   });
 
   it('hat keine Felder der alten Form mehr (Tour-Chip, Listen je Sprache)', async () => {
@@ -977,6 +984,126 @@ describe('SchemaFormComponent — Start-Chips der Begrüßung (Plan 2026-12-11)'
     for (const alt of ['quick_replies', 'quick_replies_en', 'tour_reply', 'tour_reply_en']) {
       expect(h.el.querySelector(`[id$="welcome.${alt}"]`)).toBeNull();
     }
+  });
+});
+
+describe('SchemaFormComponent — Ablauf eines Start-Chips und einer Seiten-Pill (R5b-6)', () => {
+  // Der Katalog `ablaeufe`, wie ihn der Server liefert: ausgeschaltete tragen „ – ausgeschaltet“.
+  const ABLAEUFE: readonly ChoiceEntry[] = [
+    { value: 'fuehrung', label: 'fuehrung: Führung über die Webseite', area: '' },
+    { value: 'alt', label: 'alt: Alte Führung – ausgeschaltet', area: '' },
+  ];
+  const attrappe: Pick<ChoicesApi, 'catalogs' | 'prime' | 'entries' | 'geladen' | 'areaFor'> = {
+    catalogs: signal({ ablaeufe: ABLAEUFE }).asReadonly(),
+    prime: () => Promise.resolve(),
+    entries: (name) => (name === 'ablaeufe' ? ABLAEUFE : []),
+    geladen: (name) => (name === 'ablaeufe' ? ABLAEUFE : null),
+    areaFor: () => '',
+  };
+  const KONTEXT = AREA_SCHEMAS['01-base/context-actions'];
+
+  async function mitKatalog(schema: JsonSchema, value: Record<string, unknown>,
+    problems: readonly FieldProblem[] = []): Promise<Harness> {
+    TestBed.resetTestingModule();
+    sessionStorage.setItem(STUDIO_LOCALE_STORAGE_KEY, 'de');
+    TestBed.configureTestingModule({ providers: [
+      provideZonelessChangeDetection(),
+      provideRouter([{ path: '**', children: [] }]),
+      { provide: ChoicesApi, useValue: attrappe },
+    ] });
+    const fixture = TestBed.createComponent(SchemaFormComponent);
+    const emitted: Record<string, unknown>[] = [];
+    fixture.componentRef.setInput('schema', schema);
+    fixture.componentRef.setInput('value', value);
+    fixture.componentRef.setInput('problems', problems);
+    fixture.componentInstance.valueChange.subscribe((next) => emitted.push(next));
+    await fixture.whenStable();
+    return { fixture, el: fixture.nativeElement as HTMLElement, emitted };
+  }
+
+  const chip = (mehr: Record<string, unknown>) => ({ welcome: { start_chips: [
+    { label: 'Führe mich', label_en: '', ...mehr }] } });
+  const ablaufFeld = (el: HTMLElement) =>
+    el.querySelector<HTMLSelectElement>('[id$="start_chips.0.ablauf"]');
+  const texte = (s: HTMLSelectElement) => Array.from(s.options).map((o) => o.textContent?.trim());
+
+  it('ist eine echte Auswahl aus dem Katalog „ablaeufe“ und schreibt die Wahl', async () => {
+    const h = await mitKatalog(WELCOME, chip({ kind: 'ablauf', ablauf: 'fuehrung' }));
+    const feld = ablaufFeld(h.el)!;
+    expect(feld.tagName).toBe('SELECT');
+    expect(feld.value).toBe('fuehrung');
+    expect(texte(feld)).toEqual([
+      '— nicht gesetzt —', 'fuehrung: Führung über die Webseite', 'alt: Alte Führung – ausgeschaltet',
+    ]);
+    feld.value = 'alt';
+    feld.dispatchEvent(new Event('change'));
+    await h.fixture.whenStable();
+    const [neu] = (h.emitted.at(-1)?.['welcome'] as { start_chips: Record<string, unknown>[] })
+      .start_chips;
+    expect(neu).toEqual({ label: 'Führe mich', label_en: '', kind: 'ablauf', ablauf: 'alt' });
+  });
+
+  it('steht nur bei „Ablauf starten“ da — bei „Text senden“ ist es ausgeblendet', async () => {
+    expect(ablaufFeld((await mitKatalog(WELCOME, chip({ kind: 'text' }))).el)).toBeNull();
+    expect(ablaufFeld((await mitKatalog(WELCOME, chip({ kind: 'ablauf' }))).el)).not.toBeNull();
+  });
+
+  it('weist eine unbekannte gespeicherte Kennung als fremd aus, statt sie zu verwerfen', async () => {
+    const h = await mitKatalog(WELCOME, chip({ kind: 'ablauf', ablauf: 'geloescht' }));
+    const feld = ablaufFeld(h.el)!;
+    expect(feld.value).toBe('geloescht');
+    expect(texte(feld)).toContain('geloescht — nicht (mehr) in der Auswahl');
+    expect(h.el.textContent).toContain('„geloescht“ steht nicht (mehr) in der Auswahl');
+    expect(h.emitted).toEqual([]);
+  });
+
+  it('eine Seiten-Pill der Art „Ablauf starten“ zeigt das Feld „Ablauf“', async () => {
+    const pill = (kind: string) => ({ context_actions: { pills: { home: [
+      { label: 'Führung', label_en: '', kind, action: '', ablauf: kind === 'ablauf' ? 'fuehrung' : null },
+    ] } } });
+    const mit = await mitKatalog(KONTEXT, pill('ablauf'));
+    const feld = mit.el.querySelector<HTMLSelectElement>('[id$="pills.home.0.ablauf"]');
+    expect(feld?.tagName).toBe('SELECT');
+    expect(feld?.value).toBe('fuehrung');
+    expect(mit.el.querySelector(`label[for="${feld!.id}"]`)?.textContent).toContain('Ablauf');
+    const ohne = await mitKatalog(KONTEXT, pill('text'));
+    expect(ohne.el.querySelector('[id$="pills.home.0.ablauf"]')).toBeNull();
+  });
+
+  it('hängt den 422 des Servers („Bitte einen Ablauf wählen“) an das Feld „Ablauf“', async () => {
+    // So antwortet `PUT /api/config/data/01-base/welcome-config` (Review R5b-1).
+    const problems = parseProblems([{
+      loc: ['body', 'data', 'welcome', 'start_chips', 0, 'ablauf'],
+      msg: 'Bitte einen Ablauf wählen (Art „Ablauf starten“)', type: 'value_error',
+    }]);
+    const h = await mitKatalog(WELCOME, chip({ kind: 'ablauf', ablauf: null }), problems);
+    const feld = ablaufFeld(h.el)!;
+    expect(feld.getAttribute('aria-invalid')).toBe('true');
+    const beschreibung = (feld.getAttribute('aria-describedby') ?? '').split(' ')
+      .map((id) => byId(h.el, id)?.textContent ?? '');
+    expect(beschreibung.some((t) => t.includes('Bitte einen Ablauf wählen'))).toBe(true);
+  });
+
+  it('hängt den 422 der fehlenden Beschriftung (ohne Feldnamen) an den Eintrag, nicht an ein Feld', async () => {
+    // `StartChip._beschriftung` ist ein `model_validator`: `loc` endet beim Eintrag (Review
+    // Tour-Rückbau). Gepinnt ist, wo die Meldung heute erscheint — unter „Eintrag 1“.
+    const problems = parseProblems([{
+      loc: ['body', 'data', 'welcome', 'start_chips', 0],
+      msg: 'Bitte eine Beschriftung eintragen (Deutsch oder Englisch)', type: 'value_error',
+    }]);
+    const h = await mitKatalog(WELCOME, chip({ kind: 'text', label: '' }), problems);
+    const eintrag = Array.from(h.el.querySelectorAll('fieldset.sf-group')).find(
+      (f) => f.querySelector(':scope > legend')?.textContent?.trim() === 'Eintrag 1',
+    )!;
+    const meldung = eintrag.querySelector(':scope > p.sf-error');
+    expect(meldung?.textContent).toContain('Bitte eine Beschriftung eintragen');
+    expect((eintrag.getAttribute('aria-describedby') ?? '').split(' ')).toContain(meldung!.id);
+    // kein Feld des Eintrags trägt sie oder gilt als ungültig
+    expect(eintrag.querySelectorAll('[aria-invalid="true"]')).toHaveLength(0);
+    // und sie steht genau einmal da (nicht zusätzlich über dem Formular)
+    const alle = Array.from(h.el.querySelectorAll('*')).filter((e) => Array.from(e.childNodes)
+      .some((n) => n.nodeType === 3 && (n.textContent ?? '').includes('Beschriftung eintragen')));
+    expect(alle).toEqual([meldung]);
   });
 });
 

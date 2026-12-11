@@ -12,7 +12,7 @@ import { EntryListComponent, filterEntries, type ListEntry } from './entry-list.
  * höchstens zweizeilig mit dem ganzen Text im Tooltip; das Warnzeichen steht neben dem Etikett.
  * Einträge ohne Fließzeilen (Muster, Schritte) bleiben, wie sie waren.
  */
-const START = 'Startet durch: Knopf · Tour-Chip (ersetzt die eingebaute Tour) · getippt (12 Wendungen, z. B. „zeig mir die Seite“)';
+const START = 'Startet durch: Knopf · Start-Chip (Begrüßung) · getippt (12 Wendungen, z. B. „zeig mir die Seite“)';
 const VERWENDET = 'Verwendet: 1 Kestra-Flow (schreibt ins Repository) · 3 Werkzeuge';
 
 function mount(entries: readonly ListEntry[], current: string | number | null = null): HTMLElement {

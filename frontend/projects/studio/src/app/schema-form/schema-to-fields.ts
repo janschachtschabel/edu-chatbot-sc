@@ -10,7 +10,7 @@
  * Anything the measured schema subset (see json-schema.ts) does not cover maps
  * to `raw` rather than to a guess. That is not a dead end: 13 real fields land
  * there because their model declares `dict[str, Any]` / `Any` (policy rules,
- * classify overrides, tour steps …), so `raw` is rendered as a JSON text area.
+ * classify overrides …), so `raw` is rendered as a JSON text area.
  * Free-form config stays editable; it just gets no typed controls.
  */
 import {

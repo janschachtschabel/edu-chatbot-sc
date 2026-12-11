@@ -58,7 +58,7 @@ const OHNE_ALT_VORBILD: Readonly<Record<string, string>> = {
     'Paket 14: Prompt-Kette, Master-Skill-Wortlaut und die beiden Probeläufe (Chat-Weg und '
     + 'POST /api/agent)',
   fuehrung:
-    'Paket 14: Website-Tour und Lotse wirken in beiden Maschinen — vorher auf „Domänenwissen“, '
+    'Paket 14: der Lotse wirkt in beiden Maschinen — vorher auf „Domänenwissen“, '
     + 'das im Agent-Arbeitsbereich fehlt',
   betrieb:
     'Paket 14: Vorgabe-Maschine und Betriebsschalter (Streaming …) — vorher auf der Seite '

@@ -41,7 +41,7 @@ export interface FeldGruppe {
   readonly felder: readonly string[];
 }
 
-/** Feldarten ohne eigenen Abschnitt. Seit Paket 15 auch Textflächen: auf „Tour & Lotse“
+/** Feldarten ohne eigenen Abschnitt. Seit Paket 15 auch Textflächen: auf der Seite „Lotse“
  *  stand jeder Text in einem eigenen Aufklapper (Nutzer-Rundgang 2026-10-17). */
 const COMPACT: ReadonlySet<FieldKind> = new Set<FieldKind>([
   'text', 'select', 'number', 'integer', 'boolean', 'multiline',
@@ -135,8 +135,8 @@ function sectionRoot(scope: SchemaField, keys: ReadonlySet<string>): SchemaField
 
 /**
  * Rundgang 3: Abschnitte nach benannten Feldgruppen statt nach der Form des Dokuments —
- * für Seiten, auf denen die Form nicht zur Arbeit passt (Tour in Laufzeit-Reihenfolge,
- * Kontext-Aktionen nach Sprache). EIN Editor, ein Speichern; nur die Ansicht ist gegliedert.
+ * für Seiten, auf denen die Form nicht zur Arbeit passt (etwa Kontext-Aktionen nach
+ * Sprache). EIN Editor, ein Speichern; nur die Ansicht ist gegliedert.
  *
  * Jede Gruppe zeigt den auf ihre Pfade gekürzten Baum; eine einzelne Hülle wird aufgelöst wie
  * beim Block-Abschnitt (keine zweite Legende). Was keine Gruppe nennt, steht in „Weitere

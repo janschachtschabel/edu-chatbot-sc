@@ -1,8 +1,8 @@
 /**
  * Was eine Liste (`kind: 'list'`) an Bearbeitung kann — Einträge hinzufügen und
- * entfernen, Katalog-Namen als Chips (ST-2g), der hervorgehobene Eintrag
- * (ST-2i). Aus `SchemaFieldComponent` gelöst (Paket 6): die Komponente rendert
- * und rekursiert, die Regeln einer Liste stehen hier.
+ * entfernen, Katalog-Namen als Chips (ST-2g). Aus `SchemaFieldComponent`
+ * gelöst (Paket 6): die Komponente rendert und rekursiert, die Regeln einer
+ * Liste stehen hier.
  *
  * Wie das Feld besitzt auch sie den Wert nicht: jede Änderung geht als
  * `FormEdit` über das Feld hinaus.

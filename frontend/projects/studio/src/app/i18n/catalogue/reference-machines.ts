@@ -28,9 +28,10 @@ export const REFERENCE_MACHINES: CataloguePart = {
 
     'rm.sharedTitle': 'Was beide teilen',
     'rm.shared.before':
-      '*Vorlauf:* Tour, Seitenkontext, Kontext-Gruß und Direkt-Aktionen, darunter die '
-      + 'Abnahme eines Schreibvorgangs. Tour, Kontext-Gruß und Direkt-Aktionen können den '
-      + 'Zug beenden, bevor eine Maschine antwortet; der Seitenkontext läuft immer weiter.',
+      '*Vorlauf:* Seitenwechsel eines Ablaufs, Seitenkontext, Kontext-Gruß und Direkt-Aktionen, '
+      + 'darunter die Abnahme eines Schreibvorgangs. Seitenwechsel eines Ablaufs, Kontext-Gruß '
+      + 'und Direkt-Aktionen können den Zug beenden, bevor eine Maschine antwortet; der '
+      + 'Seitenkontext läuft immer weiter.',
     'rm.shared.safety':
       '*Sicherheit:* Krisen-Regeln und Moderation für jede Nachricht, das '
       + 'Sicherheitsprotokoll und Policy-Regeln, die einzelne Werkzeuge sperren.',
@@ -119,9 +120,9 @@ export const REFERENCE_MACHINES: CataloguePart = {
 
     'rm.sharedTitle': 'What both share',
     'rm.shared.before':
-      '*Before:* tour, page context, context greeting and direct actions, among them '
-      + 'approving a write. Tour, context greeting and direct actions can end the turn '
-      + 'before an engine answers; the page context always carries on.',
+      '*Before:* a flow’s page change, page context, context greeting and direct actions, '
+      + 'among them approving a write. A flow’s page change, the context greeting and direct '
+      + 'actions can end the turn before an engine answers; the page context always carries on.',
     'rm.shared.safety':
       '*Safety:* crisis rules and moderation for every message, the safety log and '
       + 'policy rules that block single tools.',

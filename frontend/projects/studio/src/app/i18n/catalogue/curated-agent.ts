@@ -1,6 +1,6 @@
 /**
- * Paket 14: Texte der Seiten im Agent-Arbeitsbereich, der neuen gemeinsamen Seite „Tour &
- * Lotse“, der Seite „Betrieb“ und der Skill-Brücke auf „Patterns“.
+ * Paket 14: Texte der Seiten im Agent-Arbeitsbereich, der gemeinsamen Seite „Lotse“ (bis
+ * Plan 2026-12-11 „Tour & Lotse“), der Seite „Betrieb“ und der Skill-Brücke auf „Patterns“.
  */
 import type { CataloguePart } from './catalogue-part';
 

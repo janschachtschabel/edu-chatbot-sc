@@ -69,14 +69,20 @@ function ausloeserText(art: string, zeile: AblaufZeile, t: T, plural: Plural): s
 
 /**
  * Plan 2026-12-11 (Tour-Rückbau): wo der Ablauf als Startchip steht (`startchip_in` des Servers,
- * `startchip.angeboten_in`) — „Start-Chip (Begrüßung, Seiten-Pill home)“. Ob der Chip auch
- * erscheint (an, Knopf-Auslöser, keine Pflichtfelder), sagt „Prüfen“; hier steht nur der Ort.
+ * `startchip.angeboten_in`) — „Start-Chip (Begrüßung, Seiten-Pill home)“. Meldet der Server, dass
+ * der Chip im Widget nicht erscheint (`startchip_startbar: false` — aus, kein Knopf-Auslöser,
+ * Pflichtfelder, offene Voraussetzung), steht „– erscheint nicht“ dahinter (R5b-3); das Warum
+ * sagt „Prüfen“.
  */
 function startchipText(zeile: AblaufZeile, t: T): string {
   const orte = (zeile.startchip_in ?? []).map((ort) => ort === 'begruessung'
     ? t('ablaeufe.start.chip.begruessung')
     : t('ablaeufe.start.chip.seite', { art: ort }));
-  return orte.length ? t('ablaeufe.start.chip', { orte: orte.join(', ') }) : '';
+  if (!orte.length) return '';
+  const text = t('ablaeufe.start.chip', { orte: orte.join(', ') });
+  return zeile.startchip_startbar === false
+    ? t('ablaeufe.start.chipVerborgen', { chip: text })
+    : text;
 }
 
 /**

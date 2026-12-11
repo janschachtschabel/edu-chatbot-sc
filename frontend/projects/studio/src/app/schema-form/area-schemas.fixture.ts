@@ -2137,14 +2137,21 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
             "anyOf": [
               {
                 "type": "string",
-                "x-catalog": "ablaeufe"
+                "x-catalog": "ablaeufe",
+                "x-catalog-fest": true
               },
               {
                 "type": "null"
               }
             ],
             "default": null,
-            "title": "Ablauf"
+            "title": "Ablauf",
+            "x-nur-bei": {
+              "feld": "kind",
+              "werte": [
+                "ablauf"
+              ]
+            }
           }
         },
         "required": [
@@ -5222,14 +5229,21 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
             "anyOf": [
               {
                 "type": "string",
-                "x-catalog": "ablaeufe"
+                "x-catalog": "ablaeufe",
+                "x-catalog-fest": true
               },
               {
                 "type": "null"
               }
             ],
             "default": null,
-            "title": "Ablauf"
+            "title": "Ablauf",
+            "x-nur-bei": {
+              "feld": "kind",
+              "werte": [
+                "ablauf"
+              ]
+            }
           }
         },
         "title": "StartChip",

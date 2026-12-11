@@ -581,7 +581,7 @@ describe("CuratedViewComponent", () => {
     expect(neu).toHaveBeenCalledTimes(1);
   });
 
-  it("klappt auf Kontext-Aktionen und Tour & Lotse alle Formularabschnitte zu (Rundgang)", () => {
+  it("klappt auf Kontext-Aktionen und Lotse alle Formularabschnitte zu (Rundgang)", () => {
     for (const slug of ["kontext-aktionen", "fuehrung"]) {
       const bereiche = curatedView(slug)!.sections.filter(isAreaSection);
       expect(bereiche.length).toBeGreaterThan(0);

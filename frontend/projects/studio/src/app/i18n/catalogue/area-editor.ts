@@ -226,8 +226,6 @@ export const AREA_EDITOR: CataloguePart = {
     'schemaField.range': 'Erlaubt: {min} bis {max}',
     'schemaField.rangeMin': 'Erlaubt: ab {min}',
     'schemaField.rangeMax': 'Erlaubt: bis {max}',
-    // ST-2i: EIN Eintrag einer Liste ist hervorgehoben (Tour-Chip). „Ohne"
-    // statt „Kein/Keine": der Name des Nachbarfelds hat ein Geschlecht.
     // ST-2h: ein Regler ohne Wert (`| None`) — die Vorgabe greift.
     'schemaField.sliderUnset': 'nicht gesetzt — es gilt die Vorgabe',
     'schemaField.sliderClear': 'Leeren',
@@ -252,6 +250,8 @@ export const AREA_EDITOR: CataloguePart = {
     // Befund 3: ein geschlossener Katalog ist geladen, aber leer — je Katalog ein Satz, wo es etwas
     // zu wählen gäbe; sonst der allgemeine.
     'katalog.leer': 'Hier gibt es zurzeit nichts zu wählen.',
+    'katalog.leer.ablaeufe':
+      'Kein Ablauf mit Knopf-Auslöser (Knopf, KI schlägt vor oder Seite) — unter Abläufe anlegen oder einstellen.',
     'katalog.leer.ablauf_flows': 'Kein Flow freigegeben — unter Abläufe › Kestra-Flows freigeben.',
     'katalog.leer.ablauf_module': 'Kein UI-Modul verfügbar.',
     'katalog.leer.ablauf_werkzeuge': 'Kein Werkzeug verfügbar.',
@@ -484,6 +484,8 @@ export const AREA_EDITOR: CataloguePart = {
     'katalog.gruppe.flow': 'Kestra flows',
     'katalog.schreibt': 'writes to the repository',
     'katalog.leer': 'There is nothing to choose here at the moment.',
+    'katalog.leer.ablaeufe':
+      'No workflow with a button trigger (Button, AI suggests or Page) — create or set one up under Workflows.',
     'katalog.leer.ablauf_flows': 'No flow released — release one under Workflows › Enable Kestra flows.',
     'katalog.leer.ablauf_module': 'No UI module available.',
     'katalog.leer.ablauf_werkzeuge': 'No tool available.',

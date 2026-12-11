@@ -80,9 +80,26 @@ describe("ablaufZusatz — „Startet durch“ (Paket F)", () => {
     expect(mit({ aktiv: false, startchip_in: ["begruessung"] }))
       .toBe("Startet nicht (aus) – eingerichtet: Knopf · Start-Chip (Begrüßung)");
     // ohne Knopf steht der Chip vorn
-    expect(zusatz(zeile("f", { ausloeser: ["text"], wendungen: 1, wendung_beispiel: "tour",
-                               startchip_in: ["begruessung"] })).zeilen?.[0])
-      .toBe("Startet durch: Start-Chip (Begrüßung) · getippt („tour“)");
+    expect(zusatz(zeile("f", { ausloeser: ["agent"], startchip_in: ["begruessung"] })).zeilen?.[0])
+      .toBe("Startet durch: Start-Chip (Begrüßung) · KI schlägt vor");
+  });
+
+  it("ein Start-Chip, den das Widget nicht zeigt, sagt das (R5b-3)", () => {
+    // nur getippt: kein Knopf-Auslöser — der Server meldet `startchip_startbar: false`
+    const ohneKnopf = { ausloeser: ["text"], wendungen: 1, wendung_beispiel: "führung",
+                        startchip_in: ["begruessung", "home"], startchip_startbar: false };
+    expect(zusatz(zeile("f", ohneKnopf)).zeilen?.[0]).toBe(
+      "Startet durch: Start-Chip (Begrüßung, Seiten-Pill home) – erscheint nicht · getippt („führung“)");
+    expect(zusatz(zeile("f", ohneKnopf), "en").zeilen?.[0]).toBe(
+      "Started by: starting chip (greeting, page pill home) – does not appear · typed (“führung”)");
+    // startbar: der Ort allein
+    expect(zusatz(zeile("f", { ausloeser: ["knopf"], startchip_in: ["begruessung"],
+                               startchip_startbar: true })).zeilen?.[0])
+      .toBe("Startet durch: Knopf · Start-Chip (Begrüßung)");
+    // nirgends eingetragen: nichts zu sagen, auch wenn `startchip_startbar` false ist
+    expect(zusatz(zeile("f", { ausloeser: ["knopf"], startchip_in: [],
+                               startchip_startbar: false })).zeilen?.[0])
+      .toBe("Startet durch: Knopf");
   });
 
   it("Befunde stehen vor dem Satz — sie lesen sich sonst wie ein Auslöser", () => {

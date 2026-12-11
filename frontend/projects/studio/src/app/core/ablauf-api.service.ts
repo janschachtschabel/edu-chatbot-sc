@@ -67,6 +67,9 @@ export interface AblaufZeile {
   /** Plan 2026-12-11 (Tour-Rückbau): wo der Ablauf als Startchip angeboten wird — `begruessung`
    *  und/oder die Seitenarten der Kontext-Aktionen (`home`, `collection`, …). Leer: nirgends. */
   readonly startchip_in?: readonly string[];
+  /** R5b-3: ob der Startchip im Widget erscheint (an, Knopf-Auslöser, keine Pflichtfelder, keine
+   *  offene Voraussetzung außer der Anmeldung). `false` auch, wenn er nirgends steht. */
+  readonly startchip_startbar?: boolean;
   // ── Paket F (Plan 2026-11-20): „Startet durch“ und „Verwendet“, am Server gerechnet ──
   /** Die Wendungen der Text-Auslöser (ohne Doppelte) und die erste als Beispiel, gekürzt. */
   readonly wendungen?: number;
