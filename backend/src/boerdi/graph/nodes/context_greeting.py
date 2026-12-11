@@ -4,7 +4,7 @@ Port of ALT ``chat_context_greeting.py::maybe_context_greeting`` (Seitenkontext-
 Feature, 2026-07-10). When the widget opens/continues on a recognised WLO page it
 sends a turn with ``environment.page_event == 'context_open'``. This node builds a
 short greeting + action pills from ``01-base/context-actions`` — LLM-free — and
-sets ``ctx.early_response`` so the graph short-circuits (like tour/preflight).
+sets ``ctx.early_response`` so the graph short-circuits (like ablauf_seite/preflight).
 
 Contract:
   * an unknown ``page_event`` → ``early_response`` stays None (normal flow).
@@ -30,12 +30,12 @@ Erweiterung (2026-08-11):
 Why it runs BEFORE ``persist_user`` in the graph: a ``context_open`` ping is not a
 user message. Short-circuiting here means the ping is never persisted or classified.
 Because the terminal persist node does not run on an early exit, the greeting
-persists its own assistant message + dedup marker inline (like the tour node).
+persists its own assistant message + dedup marker inline (like the ``ablauf_seite`` node).
 
 DI (Regel 3): ``session`` is injected by the graph-build (P4-6). NEU deviations over
 ALT, both from the SQLite→Postgres move: ``update_session``/``save_message`` take the
 session first, and ``entities`` is written as a native jsonb dict (ALT wrapped it in
-``json.dumps``) — identical to the tour node's ``tour_state`` handling. Tests patch
+``json.dumps``) — as the former tour node did with ``tour_state``. Tests patch
 the two DB writes on THIS module; ``page_context`` + ``load_context_actions`` run for
 real.
 """
@@ -50,7 +50,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from boerdi.api.schemas import ChatRequest, ChatResponse, DebugInfo
-from boerdi.domain import gruss_vermerk
+from boerdi.domain import gruss_vermerk, startchips
 from boerdi.domain.hintergrund_zug import (
     KONTEXT_PING_ERSTLADEN,
     KONTEXT_PING_FORTSETZUNG,
@@ -61,6 +61,7 @@ from boerdi.graph.state import TurnContext
 from boerdi.i18n import DEFAULT, Locale, pick_localized, resolve_locale
 from boerdi.i18n.bot_text import bot_text
 from boerdi.services import page_context
+from boerdi.services.ablauf import startchip
 from boerdi.services.config_loader import get_repo_base_url, load_context_actions
 from boerdi.services.db_sessions import save_message, update_session
 from boerdi.services.page_duplicate import DublettenpruefungUnklar, find_existing_by_url
@@ -227,6 +228,8 @@ def _build_quick_replies(
       * text   → the plain label (sent as a normal message on click)
       * action → ``__action__|<label>|<action>|<params-json>`` (Direct-Action)
       * report → ``__guide__|<label>|<url>`` (existing guide-link encoding)
+      * ablauf → der Startchip des Ablaufs (``domain/startchips``, Plan 2026-12-11 E2) — nur,
+        wenn er startbar ist (``services/ablauf/startchip``)
     IDs are injected at runtime: collection/topic actions carry the collection_id;
     the report link carries the node_id (content) resp. collection_id (else).
 
@@ -271,6 +274,10 @@ def _build_quick_replies(
         elif kind == "report":
             if report_url:
                 out.append(f"__guide__|{label}|{report_url}")
+        elif kind == "ablauf":
+            ablauf = str(pill.get("ablauf") or "").strip()
+            if ablauf and startchip.startbar(ablauf):
+                out.append(startchips.chip_zeichenkette(label, ablauf))
     return out
 
 

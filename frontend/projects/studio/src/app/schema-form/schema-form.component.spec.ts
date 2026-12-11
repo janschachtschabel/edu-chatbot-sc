@@ -4,8 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { ChoicesApi } from '../core/choices-api.service';
-import type { FieldProblem } from '../core/field-problems';
+import { type ChoiceEntry, ChoicesApi } from '../core/choices-api.service';
+import { type FieldProblem, parseProblems } from '../core/field-problems';
 import { STUDIO_LOCALE_STORAGE_KEY, StudioLanguageService } from '../i18n/studio-language.service';
 import { AREA_SCHEMAS } from './area-schemas.fixture';
 import type { JsonSchema } from './json-schema';
@@ -220,12 +220,21 @@ describe('SchemaFormComponent — the preservation guarantee', () => {
 
 describe('SchemaFormComponent — lists', () => {
   let h: Harness;
-  /** Der Name der Liste — seit ST-1 aus dem Katalog („Start-Chips"), nicht mehr
-   *  der Rohschlüssel. Einträge und Knöpfe heißen danach. */
-  let liste: string;
+  /** Eine Liste aus Text — seit dem Tour-Rückbau (Plan 2026-12-11) sind die Start-Chips der
+   *  Begrüßung Objekte. Ohne Katalogtext heißt die Liste wie ihr Schlüssel; Einträge und Knöpfe
+   *  heißen danach. */
+  const LISTE: JsonSchema = {
+    type: 'object',
+    properties: {
+      welcome: {
+        type: 'object',
+        properties: { chips: { type: 'array', items: { type: 'string' }, default: [] } },
+      },
+    },
+  };
+  const liste = 'chips';
   beforeEach(async () => {
-    h = await mount(WELCOME, { welcome: { quick_replies: ['a', 'b'] } });
-    liste = TestBed.inject(StudioLanguageService).t('feld.WelcomeBlock.quick_replies.label');
+    h = await mount(LISTE, { welcome: { chips: ['a', 'b'] } });
   });
 
   it('renders one control per entry', () => {
@@ -236,17 +245,17 @@ describe('SchemaFormComponent — lists', () => {
   it('appends the blank value of the item type', async () => {
     buttonWithLabel(h.el, `Eintrag zu ${liste} hinzufügen`).click();
     await h.fixture.whenStable();
-    expect(h.emitted.at(-1)).toEqual({ welcome: { quick_replies: ['a', 'b', ''] } });
+    expect(h.emitted.at(-1)).toEqual({ welcome: { chips: ['a', 'b', ''] } });
   });
 
   it('removes an entry and shifts the rest down', async () => {
     buttonWithLabel(h.el, `Eintrag 1 aus ${liste} entfernen`).click();
     await h.fixture.whenStable();
-    expect(h.emitted.at(-1)).toEqual({ welcome: { quick_replies: ['b'] } });
+    expect(h.emitted.at(-1)).toEqual({ welcome: { chips: ['b'] } });
   });
 
   it('offers an empty state instead of a bare heading', async () => {
-    const empty = await mount(WELCOME, { welcome: { quick_replies: [] } });
+    const empty = await mount(LISTE, { welcome: { chips: [] } });
     // Paket E (Plan 2026-11-20): die leere Liste sagt, dass sie freiwillig ist
     expect(empty.el.textContent).toContain('optional – nichts eingetragen');
   });
@@ -622,7 +631,7 @@ describe('SchemaFormComponent — aufklappbare Abschnitte (S5)', () => {
   });
 
   it('startet auf Wunsch mit allen Abschnitten zugeklappt (Studio-Rundgang 2026-10-18)', async () => {
-    // Kontext-Aktionen, Tour & Lotse: der offene erste Abschnitt war so groß, dass man ihn erst
+    // Kontext-Aktionen, Lotse: der offene erste Abschnitt war so groß, dass man ihn erst
     // zuklappen musste, um die übrigen zu sehen.
     const h = await mount(LANG, { stufe: 'standard', block_a: {}, block_b: {} });
     h.fixture.componentRef.setInput('alleZu', true);
@@ -937,84 +946,164 @@ describe('SchemaFormComponent — Schieberegler mit Bedeutung (ST-2h)', () => {
   });
 });
 
-describe('SchemaFormComponent — Tour-Chip als Radio je Zeile (ST-2i)', () => {
-  const chips = ['Hallo', 'Web-Tour starten', 'Suche'];
-
-  async function welcome(tour: string): Promise<Harness> {
-    return mount(WELCOME, { welcome: { quick_replies: [...chips], tour_reply: tour } });
-  }
-
-  function radios(el: HTMLElement): HTMLInputElement[] {
-    return Array.from(el.querySelectorAll<HTMLInputElement>('input[type="radio"]'))
-      .filter((r) => r.name.includes('quick_replies') && !r.name.includes('_en'));
-  }
-
-  it('setzt je Chip ein Radio und eins für „ohne" — das zum Tour-Chip ist gewählt', async () => {
-    const h = await welcome('Web-Tour starten');
-    const r = radios(h.el);
-    expect(r).toHaveLength(chips.length + 1);
-    expect(r.map((x) => x.checked)).toEqual([false, true, false, false]);
-    // der Text der Zeile gehört in den zugänglichen Namen, sonst hieße jedes
-    // Radio gleich
-    expect(r[0].getAttribute('aria-label')).toContain('Hallo');
+describe('SchemaFormComponent — Start-Chips der Begrüßung (Plan 2026-12-11)', () => {
+  it('zeigt je Chip Beschriftung, Art und Ablauf — die Art als Auswahl', async () => {
+    const h = await mount(WELCOME, { welcome: { start_chips: [
+      { label: 'Führe mich durch die Webseite', label_en: '', kind: 'ablauf', ablauf: 'fuehrung' },
+    ] } });
+    expect(h.el.querySelector<HTMLInputElement>('[id$="start_chips.0.label"]')?.value)
+      .toBe('Führe mich durch die Webseite');
+    const art = h.el.querySelector<HTMLSelectElement>('select[id$="start_chips.0.kind"]');
+    expect(art?.value).toBe('ablauf');
+    expect(Array.from(art!.options).map((o) => o.textContent?.trim()))
+      .toEqual(['— nicht gesetzt —', 'Text senden (text)', 'Ablauf starten (ablauf)']);
+    expect(h.el.querySelector('[id$="start_chips.0.ablauf"]')).not.toBeNull();
   });
 
-  it('schreibt den gewählten Chip in den Tour-Chip', async () => {
-    const h = await welcome('');
-    radios(h.el)[2].click();
+  it('„Neu“ fragt zuerst nach der Art — der neue Chip trägt sie von Anfang an', async () => {
+    // R5b-1: `ablauf` hängt per `x-nur-bei` an `kind` — damit ist `kind` das Art-Feld der Liste,
+    // und „Neu“ fragt zuerst nach ihr (Paket D, `entry-art.ts`) statt still „Text“ anzulegen.
+    const h = await mount(WELCOME, { welcome: { start_chips: [] } });
+    const lang = TestBed.inject(StudioLanguageService);
+    // eine Liste von Objekten: Liste│Editor (`object-list`), ihr Knopf heißt „Neu in …“
+    buttonWithLabel(h.el, lang.t('objectList.newIn', {
+      group: lang.t('feld.WelcomeBlock.start_chips.label') })).click();
     await h.fixture.whenStable();
-    expect((h.emitted.at(-1)?.['welcome'] as Record<string, unknown>)['tour_reply']).toBe('Suche');
+    const arten = [...h.el.querySelectorAll<HTMLButtonElement>('button.ol-art')];
+    expect(arten.map((a) => a.querySelector('.ol-art-name')?.textContent?.trim()))
+      .toEqual(['Text senden', 'Ablauf starten']);
+    arten[1].click();
+    await h.fixture.whenStable();
+    const [neu] = (h.emitted.at(-1)?.['welcome'] as { start_chips: Record<string, unknown>[] })
+      .start_chips;
+    expect(neu['kind']).toBe('ablauf');
   });
 
-  it('„ohne" leert den Tour-Chip', async () => {
-    const h = await welcome('Suche');
-    radios(h.el).at(-1)!.click();
-    await h.fixture.whenStable();
-    expect((h.emitted.at(-1)?.['welcome'] as Record<string, unknown>)['tour_reply']).toBe('');
-  });
-
-  it('nimmt den Tour-Chip mit, wenn sein Text geändert wird', async () => {
-    const h = await welcome('Suche');
-    const liste = TestBed.inject(StudioLanguageService).t('feld.WelcomeBlock.quick_replies.label');
-    type(inputFor(h.el, `${liste} 3`), 'Suchen');
-    await h.fixture.whenStable();
-    const doc = h.emitted.at(-1)?.['welcome'] as Record<string, unknown>;
-    expect(doc['quick_replies']).toEqual(['Hallo', 'Web-Tour starten', 'Suchen']);
-    expect(doc['tour_reply']).toBe('Suchen');
-  });
-
-  it('räumt den Tour-Chip, wenn seine Zeile gelöscht wird', async () => {
-    const h = await welcome('Suche');
-    const liste = TestBed.inject(StudioLanguageService).t('feld.WelcomeBlock.quick_replies.label');
-    buttonWithLabel(h.el, `Eintrag 3 aus ${liste} entfernen`).click();
-    await h.fixture.whenStable();
-    const doc = h.emitted.at(-1)?.['welcome'] as Record<string, unknown>;
-    expect(doc['quick_replies']).toEqual(['Hallo', 'Web-Tour starten']);
-    expect(doc['tour_reply']).toBe('');
+  it('hat keine Felder der alten Form mehr (Tour-Chip, Listen je Sprache)', async () => {
+    const h = await mount(WELCOME, { welcome: {} });
+    for (const alt of ['quick_replies', 'quick_replies_en', 'tour_reply', 'tour_reply_en']) {
+      expect(h.el.querySelector(`[id$="welcome.${alt}"]`)).toBeNull();
+    }
   });
 });
 
-describe('SchemaFormComponent — Tour-Chip nur noch an den Startchips (Paket 15)', () => {
-  // Nutzer-Rundgang 2026-10-17: das Feld „Tour-Chip“ unter Grundwerte zeigte denselben Wert
-  // wie die Radios an den Startchips — zwei Stellen für eine Einstellung.
-  it('zeigt das Ziel des Radios nicht noch einmal als eigenes Feld', async () => {
-    const h = await mount(WELCOME, { welcome: { quick_replies: ['Hallo'], tour_reply: 'Hallo' } });
-    expect(h.el.querySelector('[id$="welcome.tour_reply"]')).toBeNull();
-    expect(h.el.querySelector('[id$="welcome.tour_reply_en"]')).toBeNull();
+describe('SchemaFormComponent — Ablauf eines Start-Chips und einer Seiten-Pill (R5b-6)', () => {
+  // Der Katalog `ablaeufe`, wie ihn der Server liefert: ausgeschaltete tragen „ – ausgeschaltet“.
+  const ABLAEUFE: readonly ChoiceEntry[] = [
+    { value: 'fuehrung', label: 'fuehrung: Führung über die Webseite', area: '' },
+    { value: 'alt', label: 'alt: Alte Führung – ausgeschaltet', area: '' },
+  ];
+  const attrappe: Pick<ChoicesApi, 'catalogs' | 'prime' | 'entries' | 'geladen' | 'areaFor'> = {
+    catalogs: signal({ ablaeufe: ABLAEUFE }).asReadonly(),
+    prime: () => Promise.resolve(),
+    entries: (name) => (name === 'ablaeufe' ? ABLAEUFE : []),
+    geladen: (name) => (name === 'ablaeufe' ? ABLAEUFE : null),
+    areaFor: () => '',
+  };
+  const KONTEXT = AREA_SCHEMAS['01-base/context-actions'];
+
+  async function mitKatalog(schema: JsonSchema, value: Record<string, unknown>,
+    problems: readonly FieldProblem[] = []): Promise<Harness> {
+    TestBed.resetTestingModule();
+    sessionStorage.setItem(STUDIO_LOCALE_STORAGE_KEY, 'de');
+    TestBed.configureTestingModule({ providers: [
+      provideZonelessChangeDetection(),
+      provideRouter([{ path: '**', children: [] }]),
+      { provide: ChoicesApi, useValue: attrappe },
+    ] });
+    const fixture = TestBed.createComponent(SchemaFormComponent);
+    const emitted: Record<string, unknown>[] = [];
+    fixture.componentRef.setInput('schema', schema);
+    fixture.componentRef.setInput('value', value);
+    fixture.componentRef.setInput('problems', problems);
+    fixture.componentInstance.valueChange.subscribe((next) => emitted.push(next));
+    await fixture.whenStable();
+    return { fixture, el: fixture.nativeElement as HTMLElement, emitted };
+  }
+
+  const chip = (mehr: Record<string, unknown>) => ({ welcome: { start_chips: [
+    { label: 'Führe mich', label_en: '', ...mehr }] } });
+  const ablaufFeld = (el: HTMLElement) =>
+    el.querySelector<HTMLSelectElement>('[id$="start_chips.0.ablauf"]');
+  const texte = (s: HTMLSelectElement) => Array.from(s.options).map((o) => o.textContent?.trim());
+
+  it('ist eine echte Auswahl aus dem Katalog „ablaeufe“ und schreibt die Wahl', async () => {
+    const h = await mitKatalog(WELCOME, chip({ kind: 'ablauf', ablauf: 'fuehrung' }));
+    const feld = ablaufFeld(h.el)!;
+    expect(feld.tagName).toBe('SELECT');
+    expect(feld.value).toBe('fuehrung');
+    expect(texte(feld)).toEqual([
+      '— nicht gesetzt —', 'fuehrung: Führung über die Webseite', 'alt: Alte Führung – ausgeschaltet',
+    ]);
+    feld.value = 'alt';
+    feld.dispatchEvent(new Event('change'));
+    await h.fixture.whenStable();
+    const [neu] = (h.emitted.at(-1)?.['welcome'] as { start_chips: Record<string, unknown>[] })
+      .start_chips;
+    expect(neu).toEqual({ label: 'Führe mich', label_en: '', kind: 'ablauf', ablauf: 'alt' });
   });
 
-  it('warnt, wenn der gespeicherte Tour-Chip zu keinem Startchip passt', async () => {
-    const h = await mount(WELCOME, { welcome: { quick_replies: ['Hallo'], tour_reply: 'Tour!' } });
-    const warnung = h.el.querySelector('.sf-marker-warnung');
-    expect(warnung?.getAttribute('role')).toBe('note');
-    expect(warnung?.textContent).toContain('Tour!');
+  it('steht nur bei „Ablauf starten“ da — bei „Text senden“ ist es ausgeblendet', async () => {
+    expect(ablaufFeld((await mitKatalog(WELCOME, chip({ kind: 'text' }))).el)).toBeNull();
+    expect(ablaufFeld((await mitKatalog(WELCOME, chip({ kind: 'ablauf' }))).el)).not.toBeNull();
   });
 
-  it('schweigt, wenn er passt oder leer ist', async () => {
-    for (const tour of ['Hallo', '']) {
-      const h = await mount(WELCOME, { welcome: { quick_replies: ['Hallo'], tour_reply: tour } });
-      expect(h.el.querySelector('.sf-marker-warnung')).toBeNull();
-    }
+  it('weist eine unbekannte gespeicherte Kennung als fremd aus, statt sie zu verwerfen', async () => {
+    const h = await mitKatalog(WELCOME, chip({ kind: 'ablauf', ablauf: 'geloescht' }));
+    const feld = ablaufFeld(h.el)!;
+    expect(feld.value).toBe('geloescht');
+    expect(texte(feld)).toContain('geloescht — nicht (mehr) in der Auswahl');
+    expect(h.el.textContent).toContain('„geloescht“ steht nicht (mehr) in der Auswahl');
+    expect(h.emitted).toEqual([]);
+  });
+
+  it('eine Seiten-Pill der Art „Ablauf starten“ zeigt das Feld „Ablauf“', async () => {
+    const pill = (kind: string) => ({ context_actions: { pills: { home: [
+      { label: 'Führung', label_en: '', kind, action: '', ablauf: kind === 'ablauf' ? 'fuehrung' : null },
+    ] } } });
+    const mit = await mitKatalog(KONTEXT, pill('ablauf'));
+    const feld = mit.el.querySelector<HTMLSelectElement>('[id$="pills.home.0.ablauf"]');
+    expect(feld?.tagName).toBe('SELECT');
+    expect(feld?.value).toBe('fuehrung');
+    expect(mit.el.querySelector(`label[for="${feld!.id}"]`)?.textContent).toContain('Ablauf');
+    const ohne = await mitKatalog(KONTEXT, pill('text'));
+    expect(ohne.el.querySelector('[id$="pills.home.0.ablauf"]')).toBeNull();
+  });
+
+  it('hängt den 422 des Servers („Bitte einen Ablauf wählen“) an das Feld „Ablauf“', async () => {
+    // So antwortet `PUT /api/config/data/01-base/welcome-config` (Review R5b-1).
+    const problems = parseProblems([{
+      loc: ['body', 'data', 'welcome', 'start_chips', 0, 'ablauf'],
+      msg: 'Bitte einen Ablauf wählen (Art „Ablauf starten“)', type: 'value_error',
+    }]);
+    const h = await mitKatalog(WELCOME, chip({ kind: 'ablauf', ablauf: null }), problems);
+    const feld = ablaufFeld(h.el)!;
+    expect(feld.getAttribute('aria-invalid')).toBe('true');
+    const beschreibung = (feld.getAttribute('aria-describedby') ?? '').split(' ')
+      .map((id) => byId(h.el, id)?.textContent ?? '');
+    expect(beschreibung.some((t) => t.includes('Bitte einen Ablauf wählen'))).toBe(true);
+  });
+
+  it('hängt den 422 der fehlenden Beschriftung (ohne Feldnamen) an den Eintrag, nicht an ein Feld', async () => {
+    // `StartChip._beschriftung` ist ein `model_validator`: `loc` endet beim Eintrag (Review
+    // Tour-Rückbau). Gepinnt ist, wo die Meldung heute erscheint — unter „Eintrag 1“.
+    const problems = parseProblems([{
+      loc: ['body', 'data', 'welcome', 'start_chips', 0],
+      msg: 'Bitte eine Beschriftung eintragen (Deutsch oder Englisch)', type: 'value_error',
+    }]);
+    const h = await mitKatalog(WELCOME, chip({ kind: 'text', label: '' }), problems);
+    const eintrag = Array.from(h.el.querySelectorAll('fieldset.sf-group')).find(
+      (f) => f.querySelector(':scope > legend')?.textContent?.trim() === 'Eintrag 1',
+    )!;
+    const meldung = eintrag.querySelector(':scope > p.sf-error');
+    expect(meldung?.textContent).toContain('Bitte eine Beschriftung eintragen');
+    expect((eintrag.getAttribute('aria-describedby') ?? '').split(' ')).toContain(meldung!.id);
+    // kein Feld des Eintrags trägt sie oder gilt als ungültig
+    expect(eintrag.querySelectorAll('[aria-invalid="true"]')).toHaveLength(0);
+    // und sie steht genau einmal da (nicht zusätzlich über dem Formular)
+    const alle = Array.from(h.el.querySelectorAll('*')).filter((e) => Array.from(e.childNodes)
+      .some((n) => n.nodeType === 3 && (n.textContent ?? '').includes('Beschriftung eintragen')));
+    expect(alle).toEqual([meldung]);
   });
 });
 
@@ -1268,7 +1357,7 @@ describe('SchemaFormComponent — Vorgabe oder leer (Paket 4c, B2)', () => {
   });
 });
 
-describe('SchemaFormComponent — Prüffehler in Map-Tabelle und Marker-Ziel (Review-Runde 2)', () => {
+describe('SchemaFormComponent — Prüffehler in Map-Tabelle (Review-Runde 2)', () => {
   it('hängt die Meldung an den Wert einer Map-Tabelle', async () => {
     const schema: JsonSchema = {
       type: 'object',
@@ -1283,20 +1372,5 @@ describe('SchemaFormComponent — Prüffehler in Map-Tabelle und Marker-Ziel (Re
     expect(feld.getAttribute('aria-invalid')).toBe('true');
     const ids = (feld.getAttribute('aria-describedby') ?? '').split(' ');
     expect(ids.map((id) => byId(h.el, id)?.textContent ?? '').join(' ')).toContain('Mindestens 70.');
-  });
-
-  it('zeigt eine Meldung zum ausgeblendeten Marker-Ziel an der Liste', async () => {
-    const h = await mount(WELCOME, { welcome: { quick_replies: ['Hallo'], tour_reply: 'Hallo' } });
-    h.fixture.componentRef.setInput('problems', [
-      { path: ['welcome', 'tour_reply'], type: 'string_too_long', msg: 'm', ctx: { max_length: 3 } },
-    ]);
-    await h.fixture.whenStable();
-    const liste = Array.from(h.el.querySelectorAll('fieldset.sf-group')).find(
-      (f) => f.querySelector(':scope > legend')?.textContent?.includes('quick_replies'))!;
-    expect(liste.querySelector('.sf-error')?.textContent).toContain('Tour-Chip:');
-    // Review PR #18: die Radios des Markers verweisen auf die Meldung.
-    const radio = liste.querySelector<HTMLInputElement>('.sf-marker input')!;
-    const ids = (radio.getAttribute('aria-describedby') ?? '').split(' ');
-    expect(ids.map((id) => byId(h.el, id)?.textContent ?? '').join(' ')).toContain('Tour-Chip:');
   });
 });

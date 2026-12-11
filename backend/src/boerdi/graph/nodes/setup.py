@@ -11,17 +11,18 @@ later nodes (Audit 2026-09-29).
 What ALT's ``_setup_turn`` also did but this node deliberately does NOT, because
 each is its own graph node or a later slice:
 
-* the website-tour early-exit → ``graph/nodes/tour`` (R2c, built),
+* the website-tour early-exit — removed with the tour (Plan 2026-12-11; the tour runs as
+  the flow ``fuehrung``, a stale tick of an older bundle ends in ``graph/nodes/ablauf_seite``),
 * page-context inject + MCP resolve → R6 (``page_context_service`` deferred),
 * the context-greeting early-exit → R6,
-* the user-message persist → runs between tour and preflight in the graph, so it
-  belongs to the graph-wiring slice (persisting it here would wrongly persist on
-  a tour/greeting early-exit turn),
+* the user-message persist → runs between the page ping and preflight in the graph, so
+  it belongs to the graph-wiring slice (persisting it here would wrongly persist on
+  a ping/greeting early-exit turn),
 * the preflight direct-action dispatch → ``graph/nodes/preflight`` (R2a, built).
 
 What it does beyond ALT: it drops a pending write approval this turn cannot
 confirm (``services/write_approval.discard_stale_approval``) — here, because the
-tour and the context greeting end the turn before the preflight. For the same
+page ping and the context greeting end the turn before the preflight. For the same
 reason it closes an open UI-module question and checks a ``ui_antwort``
 (``services/ui_antwort``, Paket U1-d1).
 
@@ -31,12 +32,10 @@ binds the request ``AsyncSession`` and the real peer IP, mirroring ALT
 
 NEU deviations over ALT, both forced by the SQLite→Postgres move:
 
-* ``get_or_create_session`` returns ``entities``/``signal_history``/``tour_state``
-  already parsed as native jsonb (dict/list), so ALT's ``json.loads`` wrappers are
-  dropped — the row values are used directly.
-* ``tour_state`` is carried inside ``session_state`` (ALT kept it out and passed
-  the raw session row to the tour handler): the NEU tour node reads
-  ``ctx.session_state['tour_state']``, so setup seeds it here.
+* ``get_or_create_session`` returns ``entities``/``signal_history`` already parsed
+  as native jsonb (dict/list), so ALT's ``json.loads`` wrappers are dropped — the row
+  values are used directly. ``tour_state`` (the column stays until a later migration,
+  Plan 2026-12-11, E3) is no longer read into the turn.
 
 Tests patch the two DB boundaries on THIS module.
 """
@@ -53,7 +52,6 @@ from boerdi.db.verbindung import verbindung_freigeben
 from boerdi.domain.hintergrund_zug import (
     ist_automatisches_abholen,
     ist_hintergrund_anfrage,
-    ist_seiten_ping,
 )
 from boerdi.graph.state import TurnContext
 from boerdi.services import plan_fortsetzen, probe
@@ -72,30 +70,17 @@ logger = logging.getLogger(__name__)
 def _hintergrund_zug(req: ChatRequest, session_state: dict) -> bool:
     """Schickt das Widget diesen Zug von sich aus, sichtbar nur mit Inhalt?
 
-    Kontext-Ping oder Tour-Tick (``domain/hintergrund_zug``). Endet so ein Zug
-    stumm, hat die Person zwischen Vorschau und Antwort nichts gesehen
-    (Befund 2026-10-08).
-
-    Während einer Tour gilt keiner von beiden als Hintergrund: der Tick wird
-    zum Tour-Schritt, der Ping je nach Schritt zur Gruppenantwort oder zum Ende
-    der Tour. Ob dann etwas erscheint, entscheidet die Tour, und sie schreibt
-    nur ``tour_state`` zurück, nie ``entities``. Also verfällt der Vorgang wie
-    bisher sofort — die vorsichtige Richtung.
+    Kontext-Ping, Seiten-Ping oder der Tour-Tick eines älteren Widget-Bündels
+    (``domain/hintergrund_zug``). Endet so ein Zug stumm, hat die Person zwischen
+    Vorschau und Antwort nichts gesehen (Befund 2026-10-08).
     """
-    # Review AS-7a, Befund 3: der Seiten-Ping eines Ablaufs bleibt auch während einer Tour ein
-    # Hintergrund-Zug — die Tour lässt ihn durch (``tour``), er wird nie ihr Schritt
-    if ist_seiten_ping(req.environment.page_event):
-        return True
-    tour = session_state.get("tour_state")
-    if isinstance(tour, dict) and tour.get("active"):
-        return False
     return ist_hintergrund_anfrage(req.environment)
 
 
 async def setup(ctx: TurnContext, session: AsyncSession, peer_ip: str = "") -> TurnContext:
     """Establish the turn's base state on ``ctx``; never sets ``early_response``.
 
-    Fills ``session_state`` (jsonb-native, incl. ``tour_state``), ``history`` (last
+    Fills ``session_state`` (jsonb-native), ``history`` (last
     20), ``env`` (the environment model dump) and ``client_ip`` (real peer IP,
     falling back to the client-supplied ``page_context.ip`` only when the server
     saw none). Returns the same mutated ``ctx``.
@@ -111,7 +96,6 @@ async def setup(ctx: TurnContext, session: AsyncSession, peer_ip: str = "") -> T
         "entities": row.get("entities") or {},
         "signal_history": row.get("signal_history") or [],
         "turn_count": row.get("turn_count") or 0,
-        "tour_state": row.get("tour_state") or {},
     }
     # Paket AS-8a: eine Probe der Studio-Vorschau klebt an der Sitzung — gleich festgeschrieben,
     # damit auch die Ablage-Endpunkte (außerhalb des Graphen) sie sehen.

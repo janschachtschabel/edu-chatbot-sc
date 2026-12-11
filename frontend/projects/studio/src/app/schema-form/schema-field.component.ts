@@ -102,8 +102,6 @@ export class SchemaFieldComponent {
   readonly labelOverride = input<string | null>(null);
   /** The server's messages by absolute path (ST-2e); each field takes its own. */
   readonly problems = input<ReadonlyMap<string, string>>(NO_PROBLEMS);
-  /** `list` with a marker (ST-2i): the value of the sibling that marks a row. */
-  readonly markerValue = input<unknown>(undefined);
   /** Paket 15 (Review-Runde 2): ein Vorfahr fehlt im Dokument — dieser Wert stammt aus seiner
    *  Vorgabe, gespeichert ist er nicht. */
   readonly geerbt = input(false);
@@ -145,7 +143,7 @@ export class SchemaFieldComponent {
 
   /** Was Liste und Map lesen und schreiben — der angezeigte Wert, Änderungen über `weiter`. */
   private readonly host = {
-    field: this.field, path: this.path, value: this.wert, markerValue: this.markerValue,
+    field: this.field, path: this.path, value: this.wert,
     groupLabel: () => this.groupLabel(), edit: { emit: (e: FormEdit) => this.weiter(e) },
     katalog: (name: string | undefined) => this.choices.geladen(name),
   };
@@ -193,15 +191,6 @@ export class SchemaFieldComponent {
   /** Die Prüfmeldung des Servers zu GENAU diesem Feld (ST-2e), sonst `null`. */
   readonly problem = computed(() => this.problems().get(pathKey(this.path())) ?? null);
   readonly errId = computed(() => (this.problem() ? `${this.fieldId()}-err` : null));
-  /** Paket 15 (Review-Runde 2): die Meldung zum ausgeblendeten Ziel des Markers — sie steht
-   *  an der Liste, die es bedient, sonst an keinem Feld. */
-  readonly markerProblem = computed(() => {
-    const marker = this.field().marker;
-    return marker
-      ? this.problems().get(pathKey([...this.path().slice(0, -1), marker])) ?? null
-      : null;
-  });
-
   // ── Bedienbarkeit U3: der Auftragsschritt und sein Vermerk „schreibt ins Repository“ ──
   private readonly dokument = inject(FORM_DOKUMENT, { optional: true });
   /** Der Schritt startet einen Flow, den die Freigabe als schreibend kennzeichnet — und der Vermerk

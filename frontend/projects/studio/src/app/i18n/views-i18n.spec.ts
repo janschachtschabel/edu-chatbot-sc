@@ -84,7 +84,7 @@ describe('Ansichts-Registry im Katalog', () => {
       'Übersicht', 'Rolle & Schutz', 'Prompt & Probelauf',
       'Übersicht', 'Identität & Schutz', 'Domänenwissen', 'Patterns', 'Dimensionen',
       'Materialformate',
-      'Begrüßung', 'Kontext-Aktionen', 'Tour & Lotse', 'Zielgruppen', 'Wissen', 'Werkzeuge',
+      'Begrüßung', 'Kontext-Aktionen', 'Lotse', 'Zielgruppen', 'Wissen', 'Werkzeuge',
       'Skills', 'UI-Module', 'Abläufe', 'Anzeige', 'Datenschutz',
       'Nutzung', 'Sessions', 'Analyse', 'Evaluation', 'Lasttest', 'Safety-Logs', 'Kosten',
       'Betrieb', 'Alle Bereiche', 'Sicherung', 'Vorschau',

@@ -115,9 +115,7 @@ def test_die_werks_fuehrung_nennt_ihren_host(vertraut):
 
     roh = yaml.safe_load((Path(__file__).resolve().parents[1] / "seeds" / "06-ablaeufe"
                           / "fuehrung.yaml").read_text(encoding="utf-8"))
-    basis = yaml.safe_load((Path(__file__).resolve().parents[1] / "seeds" / "01-base"
-                            / "website-tour.yaml").read_text(encoding="utf-8"))
-    host = basis["website_tour"]["base_host"].removeprefix("https://")
+    host = "wp-test.wirlernenonline.de"       # die Testseite (``scripts/fuehrung_host.py``)
     [hinweis] = seiten_hosts.warnungen(AblaufArea.model_validate(roh), "de")
     assert hinweis.startswith(f"Seiten führen zu: {host} (") and "Schritte)" in hinweis
 

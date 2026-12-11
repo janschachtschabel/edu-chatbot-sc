@@ -1,7 +1,7 @@
 """graph.build — the LangGraph turn-graph assembly (R4e).
 
 These pins verify WIRING only (each node has its own suite): the node order, the
-three ``early_response`` short-circuits (tour, context_greeting, preflight), the
+``early_response`` short-circuits (ablauf_seite, context_greeting, preflight, pruefung_fehlt), the
 ``functools.partial`` seam binding (session / peer_ip / on_token / memory_fetch), and
 the two inline glue steps — the user-message persist (between context_greeting and
 preflight) and the config-gated main safety-log (between assess and merge).
@@ -28,7 +28,7 @@ from boerdi.graph.state import TurnContext
 from boerdi.obs.progress import TurnProgress
 
 _NODE_NAMES = [
-    "setup", "tour", "page_context_enrich", "context_greeting", "preflight", "assess",
+    "setup", "ablauf_seite", "page_context_enrich", "context_greeting", "preflight", "assess",
     "pruefung_fehlt", "merge", "route", "respond", "assemble", "persist",
 ]
 
@@ -55,10 +55,10 @@ def _spy(name, calls, *, sets=None):
     return _node
 
 
-def _patch(monkeypatch, calls, *, tour_early=None, context_greeting_early=None,
+def _patch(monkeypatch, calls, *, seite_early=None, context_greeting_early=None,
            preflight_early=None, pruefung_early=None, safety_cfg=None):
     sets_by = {
-        "tour": {"early_response": tour_early} if tour_early is not None else None,
+        "ablauf_seite": {"early_response": seite_early} if seite_early is not None else None,
         "context_greeting": (
             {"early_response": context_greeting_early}
             if context_greeting_early is not None else None
@@ -143,7 +143,7 @@ def test_die_engine_naht_erreicht_ihre_knoten(monkeypatch, knoten):
 def test_normal_path_runs_every_node_in_order(monkeypatch):
     result, calls, _, _ = _run(monkeypatch)
     assert _order(calls) == [
-        "setup", "tour", "page_context_enrich", "context_greeting", "persist_user",
+        "setup", "ablauf_seite", "page_context_enrich", "context_greeting", "persist_user",
         "preflight", "assess", "safety_log", "pruefung_fehlt", "merge", "route", "respond",
         "assemble", "persist",
     ]
@@ -158,27 +158,27 @@ def test_jeder_knoten_bucht_seine_dauer_in_den_zug(monkeypatch):
     result, _calls, _, _ = _run(monkeypatch)
     zeiten = result["usage"]["zeiten_ms"]
     assert list(zeiten) == [
-        # AS-7a: ``ablauf_seite`` (Seiten-Ping) nach der Tour
-        "setup", "tour", "ablauf_seite", "page_context_enrich", "context_greeting", "persist_user",
+        # AS-7a: ``ablauf_seite`` (Seiten-Ping) direkt nach ``setup`` (Plan 2026-12-11: ohne Tour)
+        "setup", "ablauf_seite", "page_context_enrich", "context_greeting", "persist_user",
         "preflight", "assess", "safety_log", "pruefung_fehlt", "merge", "route", "respond",
         "assemble", "persist",
     ]
     assert all(isinstance(ms, int) and ms >= 0 for ms in zeiten.values())
 
 
-def test_tour_early_exit_skips_rest_and_does_not_persist_user(monkeypatch):
-    tour_resp = ChatResponse(session_id="bb-1", content="TOUR")
-    result, calls, _, _ = _run(monkeypatch, tour_early=tour_resp)
-    assert _order(calls) == ["setup", "tour"]
-    assert "persist_user" not in _order(calls)  # tour persists its own user turn
-    assert result["early_response"].content == "TOUR"
+def test_seiten_ping_early_exit_skips_rest_and_does_not_persist_user(monkeypatch):
+    seite_resp = ChatResponse(session_id="bb-1", content="SEITE")
+    result, calls, _, _ = _run(monkeypatch, seite_early=seite_resp)
+    assert _order(calls) == ["setup", "ablauf_seite"]
+    assert "persist_user" not in _order(calls)  # a background ping is never persisted here
+    assert result["early_response"].content == "SEITE"
     assert "response" not in result  # persist never ran
 
 
 def test_context_greeting_early_exit_stops_before_persist_user(monkeypatch):
     ctx_resp = ChatResponse(session_id="bb-1", content="CTX")
     result, calls, _, _ = _run(monkeypatch, context_greeting_early=ctx_resp)
-    assert _order(calls) == ["setup", "tour", "page_context_enrich", "context_greeting"]
+    assert _order(calls) == ["setup", "ablauf_seite", "page_context_enrich", "context_greeting"]
     assert "persist_user" not in _order(calls)  # a context_open ping is never persisted
     assert result["early_response"].content == "CTX"
     assert "response" not in result
@@ -188,7 +188,8 @@ def test_preflight_early_exit_stops_before_assess(monkeypatch):
     pre_resp = ChatResponse(session_id="bb-1", content="DIRECT")
     result, calls, _, _ = _run(monkeypatch, preflight_early=pre_resp)
     assert _order(calls) == [
-        "setup", "tour", "page_context_enrich", "context_greeting", "persist_user", "preflight",
+        "setup", "ablauf_seite", "page_context_enrich", "context_greeting", "persist_user",
+        "preflight",
     ]
     assert result["early_response"].content == "DIRECT"
     assert "response" not in result
@@ -238,7 +239,7 @@ def test_assess_memory_fetch_delegates_to_get_memory_with_session(monkeypatch):
 
 # ── Glue: user-message persist ──────────────────────────────────────────────
 
-def test_user_message_persisted_between_tour_and_preflight(monkeypatch):
+def test_user_message_persisted_between_page_ping_and_preflight(monkeypatch):
     _, calls, session, _ = _run(monkeypatch)
     persisted = dict(calls)["persist_user"]
     assert persisted["session"] is session
@@ -292,7 +293,7 @@ def test_real_graph_compiles_with_all_expected_nodes():
     graph = build_turn_graph(session=object())
     nodes = set(graph.get_graph().nodes)
     assert {
-        "setup", "tour", "page_context_enrich", "context_greeting", "persist_user",
+        "setup", "ablauf_seite", "page_context_enrich", "context_greeting", "persist_user",
         "preflight", "assess", "safety_log", "pruefung_fehlt", "merge", "route", "respond",
         "assemble", "persist",
     } <= nodes

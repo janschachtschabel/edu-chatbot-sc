@@ -27,7 +27,7 @@ from boerdi.api.config_guards import (
 )
 from boerdi.api.deps import Lang, require_studio_key
 from boerdi.api.schemas import ConfigFile
-from boerdi.domain import mcp_vertrag
+from boerdi.domain import mcp_vertrag, startchips
 from boerdi.domain.anmelde_herkunft import anmeldung_erlaubt
 from boerdi.domain.config_models.schema import area_schema
 from boerdi.domain.fremdwerkzeug import NAME_UNGUELTIG, flach, verwerfgruende
@@ -38,7 +38,7 @@ from boerdi.obs.tasks import _spawn_background
 from boerdi.obs.trace_id import fehlernummer
 from boerdi.services import config_loader as cl
 from boerdi.services import seed_io
-from boerdi.services.ablauf import ausloeser
+from boerdi.services.ablauf import ausloeser, startchip
 from boerdi.services.config_conflict import ConfigConflict
 from boerdi.services.config_loader.mcp import (
     _PRIMARY_ID,
@@ -306,6 +306,11 @@ async def get_area_data(area: str) -> dict:
     key, _ = _resolve_area(area, file_key=True)
     row = await cl.read_area(key)
     data, version = row if row is not None else ({}, None)
+    if key == startchips.BEREICH:
+        # Plan 2026-12-11 (E1): ein altes Dokument (``quick_replies`` + ``tour_reply``) bekommt der
+        # Editor in der neuen Form — sonst stünde im Formular eine leere Chipliste, und das
+        # nächste Speichern verlöre die Chips. Gespeichert wird erst, was das Studio schickt.
+        data = startchips.umschreiben(data)
     return {"area": key, "data": data, "version": version,
             "type": "md" if seed_io.is_md_area(data) else "yaml"}
 
@@ -373,7 +378,9 @@ async def get_guide_mode(request: Request) -> dict:
     guide-mode config + header_nav buttons + welcome, one round-trip."""
     cfg = cl.load_guide_mode_config()
     cfg["header_nav"] = cl.load_header_nav_config().get("buttons", [])
-    cfg["welcome"] = cl.load_welcome_config()
+    # Plan 2026-12-11 (E1): die Startchips als Zeichenketten wie bisher — Ablauf-Chips als
+    # Direktaktion, nur startbare (jedes Widget-Bundle zeigt sie ohne Änderung)
+    cfg["welcome"] = startchip.begruessung_fuers_widget(cl.load_welcome_config())
     # C5-c2: neues Feld, KEIN Vertragsbruch — die Rückgabe ist ``dict``, im
     # Dokument also ein offenes Objekt. Eine eigene Route wäre einer gewesen.
     # Nutzer-Entscheid 2026-10-15 (A-2): eine geschlossene Anlage nennt die Anmeldung nur

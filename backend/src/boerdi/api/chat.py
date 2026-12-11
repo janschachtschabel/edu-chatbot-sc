@@ -91,7 +91,7 @@ async def _record_usage(session: AsyncSession, session_id: str, state: dict) -> 
     Direkt-Aktion und der Sicherheits-Block beenden den Zug schon im preflight,
     und beide geben nachweislich Token aus (Kuration, Lernpfad, Quick-Replies,
     Rechtsprüfung). Gemessen am 2026-08-11: **nur** diese beiden Ausstiege
-    kosten etwas; Tour und Kontext-Begrüßung rufen kein LLM. Statt drei Stellen
+    kosten etwas; Seiten-Ping und Kontext-Begrüßung rufen kein LLM. Statt drei Stellen
     aufzuzählen — und die vierte zu vergessen, sobald jemand einen neuen
     Früh-Ausstieg baut — schreibt der Trichter einmal für alle.
 
@@ -150,7 +150,7 @@ async def chat(
     ``sitzung_sperren``) so two turns of one session never read/write
     ``session_state`` in parallel; a second one waits briefly, then gets 409.
     Different sessions still run fully in parallel. The compiled graph yields a
-    state dict — ``early_response`` (tour/preflight/fast-path early exit) wins over
+    state dict — ``early_response`` (page ping/greeting/preflight early exit) wins over
     ``response`` (normal path). Any unhandled error becomes a graceful bubble
     instead of an HTTP 500 so the widget shows something actionable.
     """

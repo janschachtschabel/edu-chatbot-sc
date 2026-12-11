@@ -2,18 +2,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ContextGreetingController } from '../controllers/context-greeting.controller';
-import { TourController } from '../controllers/tour.controller';
 import { DE } from '../i18n/de';
 import { createTranslator } from '../i18n/dictionary';
 import { LifecycleContext, ShellLifecycle, shouldSendContextPing } from './lifecycle';
 
 /**
  * Shell-Lifecycle (8-4S-e4): die Orchestrierung aus ALT `ngOnInit`/`showGreeting`/
- * `restart`/`resetSession`/`updateContext`/`onSpaContextChange` (+ Resume-/Tour-
- * Tick-/Kontext-Ping-Sequenzierung) hinter einem `LifecycleContext`. Die Bausteine
+ * `restart`/`resetSession`/`updateContext`/`onSpaContextChange` (+ Resume-/
+ * Kontext-Ping-Sequenzierung) hinter einem `LifecycleContext`. Die Bausteine
  * (session-boot/scroll-follow/history-restore/Controller) sind einzeln gepinnt;
  * hier zählt die Verdrahtung: Boot-Verzweigung (Resume vs. Begrüßung), Input-
- * Overrides, Storage-Seiteneffekte, Ping-/Tick-Gates.
+ * Overrides, Storage-Seiteneffekte, Ping-Gates.
  */
 
 const VALID_SID = 'bb-12345678-1234-4123-8123-123456789abc';
@@ -26,7 +25,7 @@ interface Rec {
 }
 
 function makeCtx(overrides: Partial<LifecycleContext> = {}): {
-  ctx: LifecycleContext; rec: Rec; tour: any; cg: any; api: any;
+  ctx: LifecycleContext; rec: Rec; cg: any; api: any;
 } {
   const rec: Rec = {
     speech: [], parsedPC: [], sessionIds: [], viaBsid: [], messages: [], latestDebug: [], bots: [], scroll: 0,
@@ -34,7 +33,6 @@ function makeCtx(overrides: Partial<LifecycleContext> = {}): {
   };
   let pc: Record<string, any> = {};
   let sid = '';
-  const tour = { isTourFlagSet: vi.fn(() => false), sendTourTick: vi.fn(async () => {}) };
   const cg = { resetForNewPage: vi.fn(), sendContextPing: vi.fn(async () => {}) };
   const api = { setBaseUrl: vi.fn(), getSpeechEnabled: vi.fn(async () => true), loadHistory: vi.fn(async () => []) };
   const ctx: LifecycleContext = {
@@ -54,13 +52,12 @@ function makeCtx(overrides: Partial<LifecycleContext> = {}): {
     setLatestDebug: (d) => { rec.latestDebug.push(d); },
     isLoading: () => false,
     setLoading: (...a: boolean[]) => { rec.loading.push(a[0]); if (a[1]) rec.hintergrund++; },
-    tour: tour as unknown as TourController,
     contextGreeting: cg as unknown as ContextGreetingController,
     scrollToLatest: () => { rec.scroll++; },
     t: createTranslator(DE, DE),
     ...overrides,
   };
-  return { ctx, rec, tour, cg, api };
+  return { ctx, rec, cg, api };
 }
 
 describe('ShellLifecycle (8-4S-e4)', () => {
@@ -169,15 +166,6 @@ describe('ShellLifecycle (8-4S-e4)', () => {
     await vi.waitFor(() => expect(seitenPing).toHaveBeenCalledTimes(1));
     await new Promise((r) => setTimeout(r, 0));
     expect(cg.sendContextPing).not.toHaveBeenCalled();
-  });
-
-  it('init: laufende Tour (Flag) → Tour-Tick beim Boot', () => {
-    vi.useFakeTimers();
-    const { ctx, tour } = makeCtx();
-    tour.isTourFlagSet.mockReturnValue(true);
-    new ShellLifecycle(ctx).init();
-    vi.runAllTimers();
-    expect(tour.sendTourTick).toHaveBeenCalled();
   });
 
   it('showGreeting: greeting/startReplies-Inputs überschreiben die Defaults', () => {
@@ -343,7 +331,7 @@ describe('ShellLifecycle (8-4S-e4)', () => {
     expect(rec.bots[0][3]).toEqual([
       'How do I bring my content into the AI age?',
       'I am looking for content on a topic.',
-      'Guide me through the website.',
+      '__action__|Guide me through the website.|ablauf_starten|{"ablauf":"fuehrung","chip":true}',
       'What is WissenLebtOnline?',
     ]);
 
@@ -490,9 +478,8 @@ describe('ShellLifecycle: Begrüßung beim ersten Laden', () => {
     expect(rec.bots.length).toBe(1);
   });
 
-  it('laufende Tour ⇒ normale Begrüßung, kein Kontext-Ping (kollidierte über isLoading)', async () => {
-    const made = makeCtx({ pageContextInput: () => '{"page_kind":"collection"}' });
-    made.tour.isTourFlagSet.mockReturnValue(true);
+  it('Übergabe per ?bsid= ⇒ normale Begrüßung, kein Kontext-Gruß', async () => {
+    const made = makeCtx({ pageContextInput: () => '{"page_kind":"collection"}', resumedViaBsid: () => true });
     new ShellLifecycle(made.ctx).init();
     for (let i = 0; i < 5; i++) await Promise.resolve();
     expect(made.cg.sendContextPing).not.toHaveBeenCalled();
@@ -500,10 +487,6 @@ describe('ShellLifecycle: Begrüßung beim ersten Laden', () => {
   });
 });
 
-// ── X1 (2026-08-20, wp-test live): die Tour besitzt ihren ganzen Load ───────
-// Der Abschluss-Tick löscht das Tour-Flag; wurde der Besitz erst NACH dem Tick
-// geprüft, feuerte der Kontext-Ping im selben Load — und direkt hinter „Fast
-// geschafft" stand „diese Seite gehört nicht zu WLO".
 // ── Paket 19, Audit 2026-10-31 M-14 + N-32: Neustart während des Ladens ────
 // Ein Vorgang gehört der Sitzung, in der er begann (`sitzungsWache`). Der
 // Wiederherstellungs- und der Erstgruß-Weg hatten keine: ein langsamer Verlauf
@@ -518,7 +501,7 @@ describe('ShellLifecycle — Neustart während Wiederherstellung und Erstgruß',
     return { p, loesen };
   }
 
-  it('Verlauf kommt nach dem Neustart an → nicht eingefügt, kein Tour-Tick, kein Ping (M-14)', async () => {
+  it('Verlauf kommt nach dem Neustart an → nicht eingefügt, kein Ping (M-14)', async () => {
     localStorage.setItem(KEY, VALID_SID);
     const verlauf = aufgeschoben<unknown[]>();
     const users: string[] = [];
@@ -528,7 +511,6 @@ describe('ShellLifecycle — Neustart während Wiederherstellung und Erstgruß',
       addUserMessage: (c) => { users.push(c); },
     });
     made.api.loadHistory.mockImplementation(() => verlauf.p);
-    made.tour.isTourFlagSet.mockReturnValue(false);
     const lc = new ShellLifecycle(made.ctx);
     lc.init();
     lc.restart();                                  // neue Sitzung, eigene Begrüßung
@@ -540,7 +522,6 @@ describe('ShellLifecycle — Neustart während Wiederherstellung und Erstgruß',
     expect(users).toEqual([]);
     expect(made.rec.bots.length).toBe(botsNachNeustart);
     expect(made.cg.sendContextPing).not.toHaveBeenCalled();
-    expect(made.tour.sendTourTick).not.toHaveBeenCalled();
   });
 
   it('Kontext-Ping antwortet nach dem Neustart leer → keine zweite Begrüßung (N-32)', async () => {
@@ -559,23 +540,68 @@ describe('ShellLifecycle — Neustart während Wiederherstellung und Erstgruß',
   });
 });
 
-describe('ShellLifecycle — Tour besitzt den Load (X1)', () => {
-  afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
+// ── Übergabe per ?bsid=: kein Kontext-Gruß ─────────────────────────────────
+// Bis zum Tour-Rückbau (Plan 2026-12-11) übernahm der Tour-Tick einen per `?bsid=`
+// übernommenen Aufruf; der Kontext-Gruß blieb deshalb aus. Die Regel bleibt ohne Tick:
+// die Person kommt mitten aus dem Gespräch, ein Gruß der neuen Seite wäre Rauschen.
+describe('ShellLifecycle — Übergabe per ?bsid= und Neugruß', () => {
+  afterEach(() => { vi.useRealTimers(); localStorage.clear(); history.replaceState({}, '', '/'); });
 
-  it('Resume: der Abschluss-Tick löscht das Flag — trotzdem kein Kontext-Ping in diesem Load', async () => {
+  it('Resume per ?bsid=: Verlauf geladen, weder Tick noch Kontext-Ping', async () => {
+    vi.useFakeTimers();
+    history.replaceState({}, '', `/?bsid=${VALID_SID}`);
+    let viaBsid = false;
+    const made = makeCtx({
+      persistSession: () => true,
+      parsedPageContext: () => ({ collection_id: 'c1', page_host: 'wirlernenonline.de' }),
+      resumedViaBsid: () => viaBsid,
+      setResumedViaBsid: (v) => { viaBsid = v; },
+    });
+    made.api.loadHistory.mockResolvedValue([{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }]);
+    new ShellLifecycle(made.ctx).init();
+    await vi.runAllTimersAsync();
+    expect(viaBsid).toBe(true);
+    expect(made.api.loadHistory).toHaveBeenCalledWith(VALID_SID, 20);
+    expect(made.cg.sendContextPing).not.toHaveBeenCalled();
+  });
+
+  // Review Tour-Rückbau: kommt die Person per ?bsid= auf die nächste Seite einer wartenden
+  // Führung, meldet der Seiten-Ping die Ankunft — genau einmal, und ein Kontext-Gruß kommt nie
+  // dazu, gleich ob die Führung die Seite zeigt (true) oder nicht (false).
+  for (const gezeigt of [true, false]) {
+    it(`Resume per ?bsid= mit wartender Führung: ein Seiten-Ping, kein Kontext-Gruß (${gezeigt})`, async () => {
+      vi.useFakeTimers();
+      history.replaceState({}, '', `/?bsid=${VALID_SID}`);
+      let viaBsid = false;
+      const seitenPing = vi.fn(async () => gezeigt);
+      const made = makeCtx({
+        persistSession: () => true,
+        parsedPageContext: () => ({ collection_id: 'c1', page_host: 'wirlernenonline.de' }),
+        resumedViaBsid: () => viaBsid,
+        setResumedViaBsid: (v) => { viaBsid = v; },
+        seitenPing,
+        seitenPingWartet: () => true,
+      });
+      made.api.loadHistory.mockResolvedValue([{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }]);
+      new ShellLifecycle(made.ctx).init();
+      await vi.runAllTimersAsync();
+      expect(viaBsid).toBe(true);
+      expect(seitenPing).toHaveBeenCalledTimes(1);
+      expect(made.cg.sendContextPing).not.toHaveBeenCalled();
+    });
+  }
+
+  it('Resume ohne ?bsid= (Gegenprobe): der Kontext-Gruß kommt', async () => {
     vi.useFakeTimers();
     localStorage.setItem(KEY, VALID_SID);
     const made = makeCtx({
       persistSession: () => true,
-      parsedPageContext: () => ({ page_host: 'wp-test.wirlernenonline.de' }),
+      parsedPageContext: () => ({ collection_id: 'c1' }),
     });
-    let flag = true;
-    made.tour.isTourFlagSet.mockImplementation(() => flag);
-    made.tour.sendTourTick.mockImplementation(async () => { flag = false; });
+    made.api.loadHistory.mockResolvedValue([{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }]);
     new ShellLifecycle(made.ctx).init();
     await vi.runAllTimersAsync();
-    expect(made.tour.sendTourTick).toHaveBeenCalled();
-    expect(made.cg.sendContextPing).not.toHaveBeenCalled();
+    expect(made.cg.sendContextPing).toHaveBeenCalled();
   });
 
   // Paket 7, T2 (Nutzer-Entscheid 2026-10-09: „bei Sprachwechsel passenden
@@ -600,15 +626,11 @@ describe('ShellLifecycle — Tour besitzt den Load (X1)', () => {
     expect(cg.sendContextPing).toHaveBeenCalledWith('context_open');
   });
 
-  it('regreetForLocale: laufende Tour oder nicht adressierbare Seite → kein Ping', () => {
+  it('regreetForLocale: nicht adressierbare Seite → kein Ping', () => {
     vi.useFakeTimers();
-    const mitTour = makeCtx({ parsedPageContext: () => ({ collection_id: 'c1' }) });
-    mitTour.tour.isTourFlagSet.mockReturnValue(true);
-    new ShellLifecycle(mitTour.ctx).regreetForLocale();
     const fachportal = makeCtx({ parsedPageContext: () => ({ page_kind: 'subject' }) });
     new ShellLifecycle(fachportal.ctx).regreetForLocale();
     vi.runAllTimers();
-    expect(mitTour.cg.sendContextPing).not.toHaveBeenCalled();
     expect(fachportal.cg.sendContextPing).not.toHaveBeenCalled();
   });
 
@@ -643,16 +665,6 @@ describe('ShellLifecycle — Tour besitzt den Load (X1)', () => {
     lc.restart();                          // gibt das Laden frei und begrüßt selbst
     laedt = false;
     lc.loadingEnded();
-    vi.runAllTimers();
-    expect(cg.sendContextPing).not.toHaveBeenCalled();
-  });
-
-  it('onSpaContextChange: laufende Tour → Kontext ersetzt, aber kein Ping', () => {
-    vi.useFakeTimers();
-    const { ctx, cg, rec, tour } = makeCtx();
-    tour.isTourFlagSet.mockReturnValue(true);
-    new ShellLifecycle(ctx).onSpaContextChange({ collection_id: 'c1' });
-    expect(rec.parsedPC[0]).toEqual({ collection_id: 'c1' });
     vi.runAllTimers();
     expect(cg.sendContextPing).not.toHaveBeenCalled();
   });

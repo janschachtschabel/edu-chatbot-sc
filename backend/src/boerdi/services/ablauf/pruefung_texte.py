@@ -323,50 +323,34 @@ _T: Final[dict[str, dict[str, str]]] = {
               "en": "Step {s}: branch without sonst as the last rule"},
     "ziel": {"de": "Schritt {s}: Ziel {z!r} gibt es nicht",
              "en": "Step {s}: target {z!r} does not exist"},
-    "tour_chip_doppelt": {"de": "tour_chip tragen auch: {andere} — der Tour-Chip der Begrüßung "
-                                 "startet nur den Ablauf mit der kleinsten Kennung",
-                           "en": "tour_chip is also set on: {andere} — the welcome tour chip only "
-                                 "starts the workflow with the smallest id"},
-    # F0/A-Review (NIT 12): „ersetzt“ gilt dem Chip — getippt nur über eigene Wendungen (Befund 5)
-    "tour_chip_ersetzt": {"de": "Dieser Ablauf ersetzt die eingebaute Web-Tour am Tour-Chip der "
-                                 "Begrüßung: der Chip startet ihn, auch wenn die Tour unter „Tour "
-                                 "& Lotse“ eingeschaltet ist. Getippte Bitten starten ihn nur über "
-                                 "seine eigenen Wendungen (Auslöser text). Eine schon laufende "
-                                 "Tour läuft zu Ende; wo seine Voraussetzungen fehlen (etwa die "
-                                 "Anmeldung), gilt weiter die eingebaute Tour, sofern sie "
-                                 "eingeschaltet ist.",
-                           "en": "This workflow replaces the built-in site tour at the welcome "
-                                 "tour chip: the chip starts it, even while the tour is switched "
-                                 "on under “Tour & guide”. Typed requests start it only through "
-                                 "its own phrases (text trigger). A tour already running "
-                                 "finishes; where its prerequisites are not met (e.g. sign-in), "
-                                 "the built-in tour still applies, provided it is switched on."},
-    "tour_chip_inaktiv": {"de": "tour_chip ist gesetzt, der Ablauf aber nicht aktiv: es gilt die "
-                                 "eingebaute Web-Tour (Tour & Lotse), bis er eingeschaltet wird.",
-                           "en": "tour_chip is set, but the workflow is not active: the built-in "
-                                 "site tour (Tour & guide) applies until it is switched on."},
-    "tour_chip_inaktiv_ohne_tour": {
-        "de": "tour_chip ist gesetzt, der Ablauf aber nicht aktiv, und die eingebaute Web-Tour "
-              "(Tour & Lotse) ist ausgeschaltet: keine Führung aktiv — Tour-Chip und getippte "
-              "Bitten beantwortet der normale Chat, bis der Ablauf oder die Tour eingeschaltet "
-              "wird.",
-        "en": "tour_chip is set, but the workflow is not active and the built-in site tour (Tour "
-              "& guide) is switched off: no tour is active — the normal chat answers the tour "
-              "chip and typed requests until the workflow or the tour is switched on."},
-    "tour_chip_ohne_wendung": {"de": "tour_chip ohne Text-Auslöser: getippte Bitten („starte die "
-                                      "Tour“) starten diesen Ablauf nicht — sie gehen weiter an "
-                                      "die eingebaute Tour, solange sie eingeschaltet ist, sonst "
-                                      "an den normalen Chat. Für getippte Bitten einen Auslöser "
-                                      "text mit Wendungen ergänzen.",
-                                "en": "tour_chip without a text trigger: typed requests (“start "
-                                      "the tour”) do not start this workflow — they still go to "
-                                      "the built-in tour while it is switched on, otherwise to "
-                                      "the normal chat. Add a text trigger with phrases for typed "
-                                      "requests."},
-    "tour_chip_knopf": {"de": "tour_chip braucht einen Auslöser knopf, agent oder seite (der "
-                               "Tour-Chip startet wie ein Knopf)",
-                        "en": "tour_chip needs a knopf, agent or seite trigger (the tour chip "
-                              "starts like a button)"},
+    # Plan 2026-12-11 (Tour-Rückbau): Startchips der Begrüßung und Seiten-Knöpfe
+    "startchip_aus": {"de": "Als Startchip angeboten ({wo}), der Ablauf ist aber aus — der Chip "
+                            "erscheint erst, wenn er eingeschaltet ist.",
+                      "en": "Offered as a start chip ({wo}), but the workflow is switched off — "
+                            "the chip only appears once it is switched on."},
+    "startchip_ohne_knopf": {"de": "Als Startchip angeboten ({wo}), aber ohne Auslöser knopf, "
+                                   "agent oder seite — der Chip startet ihn nicht und erscheint "
+                                   "nicht.",
+                             "en": "Offered as a start chip ({wo}), but without a knopf, agent or "
+                                   "seite trigger — the chip cannot start it and does not appear."},
+    "startchip_pflicht": {"de": "Als Startchip angeboten ({wo}), aber mit Pflichtfeldern in den "
+                                "Startdaten — ein Chip bringt keine Daten, er erscheint nicht.",
+                          "en": "Offered as a start chip ({wo}), but with required start fields — "
+                                "a chip brings no data, so it does not appear."},
+    "startchip_voraussetzung": {"de": "Als Startchip angeboten ({wo}), aber {grund} — der Chip "
+                                      "erscheint nicht.",
+                                "en": "Offered as a start chip ({wo}), but {grund} — the chip "
+                                      "does not appear."},
+    # Gründe aus ``ausloeser.fehlt`` außer der Anmeldung (die zeigt den Chip; der Start sagt es)
+    "startchip_grund_dokument_lesen": {"de": "das Lesen von Dokumenten ist im Studio aus",
+                                       "en": "reading documents is switched off in the Studio"},
+    "startchip_grund_server": {"de": "der angebundene MCP-Server führt ein Werkzeug des Ablaufs "
+                                     "nicht",
+                               "en": "the connected MCP server lacks a tool of the workflow"},
+    "startchip_grund_unbekannt": {"de": "eine Voraussetzung ist unbekannt",
+                                  "en": "a precondition is unknown"},
+    "startchip_ort_begruessung": {"de": "Begrüßung", "en": "welcome"},
+    "startchip_ort_seite": {"de": "Seiten-Pill {art}", "en": "page pill {art}"},
     "wendung_doppelt": {"de": "Die Wendung „{w}“ überschneidet sich mit: {andere} — es gilt die "
                                "längere Wendung, bei gleicher Länge der Ablauf mit der kleinsten "
                                "Kennung",
@@ -547,11 +531,13 @@ def t(lang: str, schluessel: str, **werte: Any) -> str:
 #: hält die Menge an den Aufrufern fest.
 HINWEISE: Final = frozenset({
     "agent_zu_viele", "auftrag_frei_ersatz", "ende_stumm", "metadaten_teil", "seite_host_fremd",
-    "seiten_hosts", "start_auftrag", "tour_chip_doppelt", "tour_chip_ersetzt",
-    "tour_chip_inaktiv", "tour_chip_inaktiv_ohne_tour", "tour_chip_ohne_wendung",
+    "seiten_hosts", "start_auftrag", "startchip_aus", "startchip_ohne_knopf", "startchip_pflicht",
+    "startchip_voraussetzung",
     "wendung_doppelt", "verweis_gespraech", "verweis_spaeter",
 })
 #: Textbausteine anderer Texte (Typen, Grenzen, Gründe, Orte) — keine eigene Regel.
 BAUSTEINE: Final = frozenset(
     k for k in _T
-    if k.startswith(("typ_", "erwartet_", "muster_", "seiten_host_")) or k.endswith("_wo"))
+    if k.startswith(("typ_", "erwartet_", "muster_", "seiten_host_", "startchip_ort_",
+                         "startchip_grund_"))
+    or k.endswith("_wo"))

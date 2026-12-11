@@ -91,7 +91,7 @@ describe('ChatShellComponent — Ablauf direkt starten (TB-E3)', () => {
     });
   it('drittes Review, Regel C: die Schonfrist gilt Klicks der Person — den Direktstart drückt das Widget selbst',
     async () => {
-      // Eine ungefragte Antwort (Tour-Tick) sperrt die Chips eine Frist lang. Kommt in dieser Frist
+      // Eine ungefragte Antwort (Seiten-Ping) sperrt die Chips eine Frist lang. Kommt in dieser Frist
       // die Antwort eines Zugs mit `ui.direkt_start`, startet der Ablauf trotzdem.
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });   // die Frist läuft nicht ab
       try {
@@ -101,7 +101,7 @@ describe('ChatShellComponent — Ablauf direkt starten (TB-E3)', () => {
         (c as any)._api = api;
         api.post.mockResolvedValueOnce(
           { content: 'Station 2.', session_id: 's1', cards: [], quick_replies: ['Weiter'] } as unknown as ChatResponse);
-        await (c as any)._tour.sendTourTick();
+        await (c as any)._seitenPing.senden();
         expect(c.chipsGesperrt()).toBe(true);
 
         await c.sendMessage('Bau mir einen Themenbaum');

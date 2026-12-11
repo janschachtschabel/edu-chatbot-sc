@@ -1,6 +1,6 @@
 /**
- * Paket 14: Texte der Seiten im Agent-Arbeitsbereich, der neuen gemeinsamen Seite „Tour &
- * Lotse“, der Seite „Betrieb“ und der Skill-Brücke auf „Patterns“.
+ * Paket 14: Texte der Seiten im Agent-Arbeitsbereich, der gemeinsamen Seite „Lotse“ (bis
+ * Plan 2026-12-11 „Tour & Lotse“), der Seite „Betrieb“ und der Skill-Brücke auf „Patterns“.
  */
 import type { CataloguePart } from './catalogue-part';
 
@@ -40,8 +40,9 @@ export const CURATED_AGENT: CataloguePart = {
       'Die Kette, wie das Modell sie liest, und zwei Probeläufe: im Chat und als Auftrag für '
       + 'Gastanwendungen. Den Wortlaut des Master-Skills zeigt die Seite „Skills“.',
     'curated.fuehrung.intro':
-      'Wege auf der Plattform: die Website-Tour und der Lotsen-Modus. Beide wirken in jedem '
-      + 'Betriebsmodus.',
+      'Wege auf der Plattform: der Lotsen-Modus und seine festen Sprungziele. Er wirkt in jedem '
+      + 'Betriebsmodus. Die Führung über die Webseite ist ein Ablauf (Seite „Abläufe“) und '
+      + 'startet über einen Start-Chip der Begrüßung.',
     'curated.patterns.skillBruecke.label': 'Skill-Brücke',
     'curated.patterns.skillBruecke.hint':
       'Wirkt nur im Muster-Modus, und nur wenn eingeschaltet: gibt jedem Muster-Zug die '
@@ -157,8 +158,9 @@ export const CURATED_AGENT: CataloguePart = {
       'The chain as the model reads it and two test runs: in the chat and as a task for host '
       + 'applications. The page “Skills” shows the master skill’s text.',
     'curated.fuehrung.intro':
-      'Ways around the platform: the website tour and guide mode. Both take effect in every '
-      + 'operating mode.',
+      'Ways around the platform: guide mode and its fixed jump targets. It takes effect in every '
+      + 'operating mode. The guided tour of the website is a workflow (Workflows page) and starts '
+      + 'from a starting chip of the greeting.',
     'curated.patterns.skillBruecke.label': 'Skill bridge',
     'curated.patterns.skillBruecke.hint':
       'Only in pattern mode, and only when switched on: gives every pattern turn the approved '

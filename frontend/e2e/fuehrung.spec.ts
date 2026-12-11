@@ -76,8 +76,8 @@ test('der Weg-Knopf führt auf die Zielseite; dort kommt die Ankunft, und die Le
 
 /**
  * FS-1 (Plan 2026-11-20, F0; Entscheid 20.11. abends): die `seite`-Schritte der Führung tragen volle
- * Adressen wie die eingebaute Tour. Liegt das Ziel auf einer anderen Herkunft, geht der Führungs-Chip
- * genau wie der Lotsen-Chip der Tour: im selben Tab, mit Übergabe der Sitzung (`bsid`) — nicht auf
+ * Adressen (wie früher die eingebaute Tour). Liegt das Ziel auf einer anderen Herkunft, geht der
+ * Führungs-Chip genau wie ein Lotsen-Chip: im selben Tab, mit Übergabe der Sitzung (`bsid`) — nicht auf
  * den Host, auf dem das Widget läuft.
  */
 for (const praefix of ['__fuehrung__', '__guide__']) {

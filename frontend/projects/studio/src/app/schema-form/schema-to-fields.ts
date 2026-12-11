@@ -10,7 +10,7 @@
  * Anything the measured schema subset (see json-schema.ts) does not cover maps
  * to `raw` rather than to a guess. That is not a dead end: 13 real fields land
  * there because their model declares `dict[str, Any]` / `Any` (policy rules,
- * classify overrides, tour steps …), so `raw` is rendered as a JSON text area.
+ * classify overrides …), so `raw` is rendered as a JSON text area.
  * Free-form config stays editable; it just gets no typed controls.
  */
 import {
@@ -70,13 +70,6 @@ export interface SchemaField {
    * Liste (`sources`) der der Liste, denn das Element hat keinen eigenen.
    */
   readonly choiceKey?: string;
-  /**
-   * `list` only (ST-2i): the sibling field that marks ONE of this list's
-   * entries (`tour_reply` for the start chips) — rendered as a radio per row.
-   * `markerTextKey` names that sibling in the catalogue, for the radio's label.
-   */
-  readonly marker?: string;
-  readonly markerTextKey?: string;
   /** `boolean` only (ST-6): the code fixes the value (the safety log is always
    *  written) — shown locked as "fest aktiv", never editable. */
   readonly fixed?: boolean;
@@ -101,8 +94,6 @@ export interface SchemaField {
   /** Paket 15 (A3): the schema's explicit default — what the runtime applies when the key is
    *  missing. The form shows it (marked „Vorgabe“) instead of an empty or switched-off field. */
   readonly defaultValue?: unknown;
-  /** Paket 15: a sibling list's marker writes this field — it is not rendered on its own. */
-  readonly markerZiel?: boolean;
   /** Paket K2c-2 (`x-nur-bei`): the field applies only while the sibling `feld` holds one of
    *  `werte` (a workflow step shows the fields of its type). Hidden only while empty. */
   readonly nurBei?: { readonly feld: string; readonly werte: readonly string[] };
@@ -186,7 +177,6 @@ function fieldFor(
         ...base,
         kind: 'list',
         item: fieldFor('', node.items, root, false),
-        ...(node['x-marker'] ? { marker: node['x-marker'] } : {}),
         blank: blank([]),
       };
     }
@@ -213,14 +203,10 @@ function objectField(
     // `node.title` ist der Modellname (pydantic setzt ihn an jedes Modell).
     // Das `title` einer EIGENSCHAFT („Core Rule") ist nur ihre Überschrift und
     // kommt hier nicht an: `node` ist bereits das aufgelöste Objekt.
-    const roh = Object.entries(node.properties).map(([childKey, childSchema]) => {
+    const children = Object.entries(node.properties).map(([childKey, childSchema]) => {
       const child = fieldFor(childKey, childSchema, root, required.has(childKey));
       return node.title ? withTextKey(child, `feld.${node.title}.${childKey}`) : child;
     });
-    // Paket 15: das Ziel eines Markers (`tour_reply`) bedienen die Radios der Liste —
-    // als eigenes Feld stand derselbe Wert ein zweites Mal da.
-    const ziele = new Set(roh.map((c) => c.marker).filter(Boolean));
-    const children = roh.map((c) => (ziele.has(c.key) ? { ...c, markerZiel: true } : c));
     const fromChildren = Object.fromEntries(children.map((c) => [c.key, c.blank]));
     const kinderVorgaben = Object.fromEntries(
       children.filter((c) => c.defaultValue !== undefined).map((c) => [c.key, c.defaultValue]));

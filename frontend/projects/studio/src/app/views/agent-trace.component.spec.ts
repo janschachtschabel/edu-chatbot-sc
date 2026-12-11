@@ -118,7 +118,7 @@ describe('AgentTraceComponent (ST-8a)', () => {
     expect(el.querySelector('.atr-rounds')).toBeNull();
   });
 
-  // Tour, Kontext-Begrüßung und Direktaktionen antworten vor jeder Maschine
+  // Seitenwechsel eines Ablaufs, Kontext-Begrüßung und Direktaktionen antworten vor jeder Maschine
   // (`engine` leer, AG-1) — „Maschine unbekannt" wäre dort falsch.
   it('bleibt leer bei einem Zug vor jeder Maschine', async () => {
     expect((await mount({ engine: '', trace: [] })).querySelector('.atr')).toBeNull();

@@ -3,14 +3,14 @@
  * nicht still verfallen.
  *
  * Die Lage vom Staging: ein Wiederkehrer ohne Verlauf (Sitzung im Speicher, noch nichts gefragt)
- * sieht die Begrüßung samt Tour-Chip sofort — dahinter läuft unsichtbar der Kontext-Ping
- * (`context_open_initial`, ohne Lade-Blase). Wer in dieser Zeit den Tour-Chip drückt, bekam nichts:
- * `startTour()` und `runSendMessage()` kehrten am `isLoading`-Tor still um. Was jsdom nicht kann:
+ * sieht die Begrüßung samt Führungs-Chip (damals: Tour-Chip) sofort — dahinter läuft unsichtbar der
+ * Kontext-Ping (`context_open_initial`, ohne Lade-Blase). Wer in dieser Zeit den Chip drückt, bekam
+ * nichts: der Tour-Start und `runSendMessage()` kehrten am `isLoading`-Tor still um. Was jsdom nicht kann:
  * die echte Reihenfolge Begrüßung → Ping unterwegs → Klick → Antwort des Pings.
  *
  * Drittes Review („Warteschlange vereinfacht“) — die Regel:
  *   A  vorgemerkt wird NUR, während der Kontext-Gruß lädt; gesendet nur, wenn er gelungen ist.
- *   B  Seiten-Ping und Tour-Tick laden wie ein Zug der Person: Chips gesperrt, Klick wirkungslos.
+ *   B  der Seiten-Ping lädt wie ein Zug der Person: Chips gesperrt, Klick wirkungslos.
  *   C  nach einer ungefragten Antwort bleiben die Standard-Chips eine Schonfrist lang gesperrt.
  */
 import { expect, type Page, test } from '@playwright/test';
@@ -62,12 +62,10 @@ async function zugAufhalten(page: Page): Promise<{ unterwegs: () => number; frei
 /** Die Live-Region der Shell, die ansagt, was mit dem vorgemerkten Chip geschah. */
 const ansage = (page: Page) => page.locator('.chip-ansage');
 
-test('der Tour-Chip, gedrückt während der Kontext-Ping lädt, startet die Tour danach', async ({ page }) => {
+test('der Führungs-Chip, gedrückt während der Kontext-Ping lädt, startet die Führung danach', async ({ page }) => {
   const w = await mount(page, { url: SEITE, session: SITZUNG, history: [] });
   const ping = await pingAufhalten(page);
-  w.enqueue(chatResponse({
-    content: 'Wir starten oben auf der Seite.', tour: { active: true, step: 'intro', group: '' },
-  }));
+  w.enqueue(chatResponse({ content: 'Wir starten oben auf der Seite.' }));
   await w.open();
   const chip = page.locator('.qr-btn', { hasText: 'Zeig mir die Seite' });
   await expect(chip).toBeVisible();
@@ -85,12 +83,40 @@ test('der Tour-Chip, gedrückt während der Kontext-Ping lädt, startet die Tour
   ping.freigeben();
 
   await w.waitForTurns(1);
-  expect(w.turnRequests()[0].environment['tour_action']).toBe('start');
+  expect(w.turnRequests()[0].action).toBe('ablauf_starten');
+  expect(w.turnRequests()[0].action_params).toEqual({ ablauf: 'fuehrung', chip: true });
   await expect(page.getByText(GRUSS)).toBeVisible();   // erst die Antwort des Pings …
   await expect(page.locator('.msg-bubble').last()).toContainText('Wir starten oben auf der Seite.');
   expect(w.turnRequests()).toHaveLength(1);            // … dann genau ein Start
   await expect(chip).not.toHaveAttribute('aria-pressed', 'true');
   await expect(ansage(page)).toHaveText('Vorgemerkte Antwort gesendet');
+});
+
+test('der Eulen-Kopf, zweimal gedrückt während der Kontext-Ping lädt, startet die Führung genau einmal', async ({ page }) => {
+  // Review Tour-Rückbau: die Eule zeigt keine Vormerkung (kein `aria-pressed`) — ein zweiter Klick
+  // bestätigt nur und hebt sie nicht still auf wie beim sichtbaren Chip.
+  const w = await mount(page, { url: SEITE, session: SITZUNG, history: [] });
+  const ping = await pingAufhalten(page);
+  w.enqueue(chatResponse({ content: 'Wir starten oben auf der Seite.' }));
+  await w.open();
+  const chip = page.locator('.qr-btn', { hasText: 'Zeig mir die Seite' });
+  const eule = page.locator('.boerdi-owl-fuehrung');
+  await expect(chip).toBeVisible();
+  await expect.poll(ping.unterwegs).toBe(1);
+
+  await expect(eule).not.toHaveAttribute('aria-disabled', 'true');   // hinter dem Gruß wählbar
+  await eule.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');        // derselbe Chip ist vorgemerkt
+  await page.waitForTimeout(800);                      // kein Doppelklick mehr (Frist 600 ms)
+  await eule.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');        // bleibt vorgemerkt
+  ping.freigeben();
+
+  await w.waitForTurns(1);
+  expect(w.turnRequests()[0].action).toBe('ablauf_starten');
+  expect(w.turnRequests()[0].action_params).toEqual({ ablauf: 'fuehrung', chip: true });
+  await expect(page.locator('.msg-bubble').last()).toContainText('Wir starten oben auf der Seite.');
+  expect(w.turnRequests()).toHaveLength(1);
 });
 
 test('ein gewöhnlicher Chip, gedrückt während der Kontext-Ping lädt, wird danach gesendet', async ({ page }) => {
@@ -162,6 +188,8 @@ test('ein alter Chip, gedrückt während der eigene Zug lädt, wird NICHT gesend
 
   // sichtbar und vorlesbar gesperrt — aber weiter in der Tab-Folge
   await expect(chip).toHaveAttribute('aria-disabled', 'true');
+  // der Eulen-Kopf folgt denselben Regeln und zeigt es ebenso (Review Tour-Rückbau)
+  await expect(page.locator('.boerdi-owl-fuehrung')).toHaveAttribute('aria-disabled', 'true');
   await expect(chip).toHaveAccessibleDescription('Erst wieder wählbar, wenn die Antwort da ist');
   await chip.focus();
   await expect(chip).toBeFocused();
@@ -173,6 +201,7 @@ test('ein alter Chip, gedrückt während der eigene Zug lädt, wird NICHT gesend
   await expect(page.locator('.msg-bubble').last()).toContainText('Vorschau B');
   await expect(page.locator('.chat-input')).toBeEnabled();
   await expect(chip).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('.boerdi-owl-fuehrung')).not.toHaveAttribute('aria-disabled', 'true');
   // ein vorgemerkter Chip wäre jetzt abgegangen — der nächste Zug ist aber der getippte
   await page.locator('.chat-input').fill('Danke');
   await page.locator('.chat-input').press('Enter');
@@ -205,7 +234,7 @@ test('ein zweiter Klick auf den vorgemerkten Chip hebt die Vormerkung auf (F0-Re
   expect(w.turnRequests().map((r) => r.message)).toEqual(['Hallo']);   // der Chip ging nie ab
 });
 
-// ── Drittes Review, Regel B: Seiten-Ping und Tour-Tick sind Züge wie die der Person ──────────────
+// ── Drittes Review, Regel B: der Seiten-Ping ist ein Zug wie die der Person ─────────────────────
 // Die Umkehr gegenüber dem ersten und zweiten Review IST der Fix: vorher wurde ein Chip während
 // des Pings vorgemerkt und nach einem stillen Ping gesendet bzw. kurz vor einer gezeigten Antwort
 // verworfen. Jetzt wartet er gar nicht erst — egal, wie der Ping ausgeht.
@@ -302,44 +331,6 @@ for (const [fall, pingAntwort] of [
     }
     await expect(chip).not.toHaveAttribute('aria-disabled', 'true');   // danach wieder wählbar
     await naechsterZugIstGetippt(page, w, ['Los']);
-  });
-}
-
-/** Wiederkehrer mit laufender Tour: nach dem Neuladen öffnet sich das Widget selbst und schickt den
- *  Tour-Tick. Erst ohne Tour laden (das Harness stellt seine Routen), dann das Tour-Flag setzen, den
- *  Tick aufhalten und neu laden — so geht die Route des Tests vor. */
-async function tourTickUnterwegs(page: Page, tickAntwort: Record<string, unknown> | null) {
-  const w = await mount(page, { url: `${HOST}/start`, session: SITZUNG, history: [] });
-  const tick = await zugImHintergrundAufhalten(
-    page, (anfrage) => anfrage.environment?.['tour_action'] === 'tick', tickAntwort);
-  await page.evaluate(() => localStorage.setItem('boerdi_tour_active', '1'));
-  await page.reload();
-  await expect(page.locator('.chat-input')).toBeVisible();   // offen ohne Klick: die Tour läuft
-  // Ein Chip der Begrüßung — welcher, ist gleich (so früh steht noch die eingebaute Begrüßung da,
-  // die Studio-Fassung kommt mit der Konfiguration nach).
-  const chip = page.locator('.qr-btn').first();
-  await expect(chip).toBeVisible();
-  await expect.poll(tick.unterwegs).toBe(1);
-  return { w, chip, tick };
-}
-
-for (const [fall, tickAntwort] of [
-  ['zeigt er die nächste Station', chatResponse({
-    content: 'Station 2: die Suche.', quick_replies: ['Weiter'], tour: { active: true, step: 's2', group: '' },
-  })],
-  ['bleibt er still', chatResponse({ content: '', quick_replies: [], tour: { active: true, step: 's1', group: '' } })],
-  ['scheitert er (HTTP 500)', null],
-] as const) {
-  test(`ein Chip während des Tour-Ticks ist gesperrt und wird nie gesendet — ${fall} (Regel B)`, async ({ page }) => {
-    const { w, chip, tick } = await tourTickUnterwegs(page, tickAntwort);
-    await gesperrtUndWirkungslos(page, chip);
-    tick.freigeben();
-
-    if (tickAntwort?.['content']) {
-      await expect(page.locator('.msg-bubble').last()).toContainText('Station 2: die Suche.');
-    }
-    await expect(chip).not.toHaveAttribute('aria-disabled', 'true');
-    await naechsterZugIstGetippt(page, w, []);
   });
 }
 

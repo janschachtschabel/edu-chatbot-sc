@@ -113,9 +113,8 @@ def has_curated_quick_replies(pattern_id: str) -> bool:
     Seitenart in ``01-base/context-actions`` stehen — von fünf gepflegten
     Knöpfen kamen zwei an (Live-Befund 2026-08-14, Deckel im Seed auf 2).
 
-    Die Webseiten-Tour gehört derselben Klasse an, braucht diese Abfrage aber
-    nicht: ihre Antworten tragen ein ``tour``-Feld und verlassen den
-    Widget-Postprocess schon in dessen erster Zeile.
+    Die eingebaute Webseiten-Tour gehörte derselben Klasse an; seit Plan 2026-12-11 läuft die
+    Führung als Ablauf (``06-ablaeufe/fuehrung``).
     """
     return (pattern_id or "").strip().startswith(CONTEXT_GREETING_MARKER)
 

@@ -135,11 +135,10 @@ antwortet, sonst prüft der Test einen Weg, den es nicht gibt.
   - Drei Züge mit der KI lang startet derselbe Ablauf nicht wieder von selbst, weder per Wendung
     noch per Modul-Antwort noch als Werkzeug der KI. Direktaktionen, Ablauf-Schritte und
     Kontext-Pings zählen nicht.
-  - Ausnahme: der Ablauf, der die eingebaute Tour ersetzt (`tour_chip`, siehe unten). Seine
-    getippte Wendung („starte die Tour“) startet ihn auch direkt nach dem Ausstieg — ausdrücklich
-    wie ein Druck auf den Tour-Chip. Für diese Phrase tritt die eingebaute Tour zurück; sonst
-    startete drei Züge lang weder Tour noch Ablauf. Modul-Antwort und Werkzeug der KI bleiben
-    gesperrt, ebenso die Wendungen jedes anderen Ablaufs.
+  - Ausnahme: ein Ablauf, den die Begrüßung als Start-Chip anbietet (siehe „Start-Chips“ unten)
+    und der einen Knopf-Auslöser hat. Seine getippte Wendung („starte die Tour“) startet ihn auch
+    direkt nach dem Ausstieg — ausdrücklich wie ein Druck auf den Chip. Modul-Antwort und Werkzeug
+    der KI bleiben gesperrt, ebenso die Wendungen jedes anderen Ablaufs.
   - Die Antwort bietet „Doch mit Ablauf“ (Knopf). Er startet den Ablauf von vorn, beim
     Dokument-Ablauf also mit dem Upload; das Dokument wird noch einmal gewählt.
 - **Vorgaben** gehen an den Generator des Moduls. Sie gelten vor seinen allgemeinen Regeln, nicht
@@ -629,7 +628,7 @@ Bausteine gibt es dafür.
 - Eine volle Adresse auf einer anderen Domain öffnet das Widget nur, wenn deren Host auf der
   Vertrauensliste steht (wie beim Lotsen-Chip der Tour); die Sitzung geht dann mit. Vertraut sind
   die Kern-Domains des Widgets (`openeduhub.net`, `wirlernenonline.de`, `openeduhub.de`,
-  `wissenlebtonline.de`, je mit Unterdomains), die „Vertrauten Domains“ unter „Tour & Lotse“ und,
+  `wissenlebtonline.de`, je mit Unterdomains), die „Vertrauten Domains“ unter „Lotse“ und,
   was die Einbettung mit dem Attribut `trusted-domains` freigibt. Einen anderen Host verweigert das
   Widget still. „Prüfen“ weist deshalb auf jeden Chip hin, dessen Host außerhalb der ersten beiden
   Listen liegt („kann vom Widget blockiert werden, wenn die Einbettung den Host nicht freigibt“) —
@@ -680,27 +679,30 @@ auf der die Person ankommt (Eingabe `seite`). „Tests ausführen“ spielt den 
   Schritt braucht dafür `kein_treffer` (die Prüfung meldet es sonst). Die Beschriftung darf keine
   Schnellantwort treffen. Ein alter Knopf beantwortet nie die Frage eines
   anderen Ablaufs („gilt nicht mehr“).
-- **`tour_chip`** (am Ablauf): der Ablauf **ersetzt die eingebaute Web-Tour**, solange er
-  eingeschaltet und über den Chip startbar ist (Auslöser `knopf`, `agent` oder `seite`,
-  Voraussetzungen erfüllt, keine Pflichtfelder in den Startdaten) — auch wenn die Tour unter
-  „Tour & Lotse“ noch an ist (`website_tour.enabled`). Der Tour-Chip der Begrüßung startet ihn wie
-  sein Knopf. Getippte Bitten („starte die Tour“) starten ihn nur über seine eigenen Wendungen
-  (Auslöser `text`): eine Phrase, die nur die Tour kennt, bleibt bei der eingebauten Tour, solange
-  sie eingeschaltet ist — die Phrasen der Tour und die Wendungen des Ablaufs pflegt das Studio
-  getrennt (fehlt der Text-Auslöser ganz, weist die Prüfung darauf hin). Eine solche Bitte startet
-  ihn auch direkt nach einem Ausstieg („Abbrechen“; siehe „Ausstieg“ oben). Eine Tour, die in einem Gespräch
-  schon läuft, läuft dort zu Ende; ein Druck auf den Chip beendet sie und beginnt den Ablauf. Ist
-  der Ablauf aus oder für die Person nicht startbar (etwa ohne Anmeldung), gilt die eingebaute
-  Tour wie bisher. Ein zweiter Druck beginnt neu an der aktuellen Seite. Wartet gerade ein anderer
-  Ablauf, fragt der Chat erst („Neu starten“, an einer Frage auch „Hier weitermachen“). Nur ein
-  aktiver Ablauf sollte `tour_chip` tragen (die Prüfung warnt). Welche Führung gilt, steht an drei
-  Stellen: in der Liste der Abläufe („Tour-Chip (ersetzt die eingebaute Tour)“; die übrigen
-  Stände stehen im nächsten Punkt),
-  als Hinweis von „Prüfen“ und an den Feldern „Startet über den Tour-Chip“, „Tour aktiv“ und
-  „Tour-Chip“ der Begrüßung.
+- **Start-Chips** (Plan 2026-12-11, Tour-Rückbau): ein Ablauf startet per Chip, wenn ihn die
+  Begrüßung (Studio „Begrüßung“, Start-Chip der Art „Ablauf“) oder eine Seiten-Pill der
+  Kontext-Aktionen (Art `ablauf`) anbietet. Der Chip ist die Direktaktion `ablauf_starten` mit
+  `chip: true`; seine Beschriftung muss keiner Wendung gleichen. Er erscheint nur, wenn der Ablauf
+  eingeschaltet ist, einen Knopf-Auslöser hat (`knopf`, `agent` oder `seite`), keine
+  Pflichtfelder in den Startdaten verlangt und außer der Anmeldung keine Voraussetzung offen hat
+  (Lesen im Studio aus, Werkzeug fehlt dem Server); sonst fehlt er, und „Prüfen“ sagt es am
+  Ablauf („Als Startchip angeboten …, der Chip erscheint nicht“). Fehlt nur die Anmeldung, steht
+  der Chip da, und der Start sagt es. Im Studio ist „Ablauf“ eine feste Auswahl (ausgeschaltete
+  mit „ausgeschaltet“), nur bei Art „Ablauf starten“ sichtbar; ohne Ablauf oder ohne Beschriftung
+  speichert das Studio nicht. Ein zweiter Druck beginnt neu an der aktuellen Seite.
+  Wartet gerade ein anderer Ablauf, fragt der Chat erst („Neu starten“, an einer Frage auch „Hier
+  weitermachen“). Wo ein Ablauf als Start-Chip steht, zeigt die Liste der Abläufe („Start-Chip
+  (Begrüßung, Seiten-Pill home)“, mit „– erscheint nicht“, wenn er nicht startbar ist).
+  Die Eule im Kopf des Widgets startet die Führung (`fuehrung`): über ihren
+  Start-Chip der Begrüßung, sonst direkt als `ablauf_starten` mit `chip: true` — das Backend prüft
+  die Startbarkeit selbst. `chip: true` muss nicht angeboten sein: es gibt keine Rechte über den
+  Knopf hinaus (keine Startdaten, Voraussetzungen und Freigaben gelten). Ein Widget-Bündel aus der
+  Zeit der eingebauten Tour schickt noch `tour_action: start` — das startet ebenfalls die Führung.
+  Ist irgendeine englische Beschriftung gepflegt, zeigt die englische Fassung einen Text-Chip ohne
+  eigene englische Beschriftung mit der deutschen (wie `pick_localized`).
 - **Die Liste der Abläufe sagt, wo ein Ablauf wirkt** (Paket F, Plan 2026-11-20): je Ablauf das
   Etikett „an“ bzw. „aus“ und zwei Zeilen.
-  - „Startet durch: Knopf · Tour-Chip (…) · getippt (n Wendungen, z. B. „…“) · KI schlägt vor
+  - „Startet durch: Knopf · Start-Chip (Begrüßung, …) · getippt (n Wendungen, z. B. „…“) · KI schlägt vor
     bzw. KI startet direkt · Modul-Antwort (ui_x) · Gastseite · Seite (n Muster)“. Ausgeschaltet
     steht dort „Startet nicht (aus) – eingerichtet: …“.
   - „Verwendet: n Kestra-Flows (mindestens einer schreibt ins Repository) · n Werkzeuge ·
@@ -708,20 +710,11 @@ auf der die Person ankommt (Eingabe `seite`). „Tests ausführen“ spielt den 
     (nach dem Katalog der Module). Wendungen zählen so, wie der Zug vergleicht (klein, Leerraum
     zusammengezogen).
   - Gerechnet wird am Server (`GET /api/config/ablaeufe`, `services/ablauf/uebersicht`), aus
-    Sicht einer nicht angemeldeten Person. Der Stand des Tour-Chips (`tour_stand`):
-
-    | Stand | In der Liste | Wann |
-    |---|---|---|
-    | `ersetzt` | „ersetzt die eingebaute Tour“ | der Ablauf hält den Chip und startet für alle |
-    | `nur_angemeldet` | „ersetzt die eingebaute Tour nur für Angemeldete“ | seine Voraussetzungen erfüllt erst die Anmeldung |
-    | `eingebaut` | „eingebaute Tour gilt: Ablauf aus“ bzw. „… nicht startbar“ | kein Ablauf ersetzt die Tour, und sie ist an |
-    | `keine` | „keine Führung aktiv: Ablauf aus“ bzw. „… nicht startbar“ | dasselbe, die Web-Tour ist aber aus |
-    | `anderer` | „ein früherer Ablauf mit Tour-Chip geht vor“ | ein früherer aktiver Ablauf hält den Chip, auch wenn der nicht startet |
-    | `aus` | „Tour-Chip“ ohne Zusatz | der Ablauf ist aus, ein anderer hält den Chip |
-
-  - Die Zeilen kommen aus der Datenbank, der Stand des Tour-Chips und die Kennzeichnung der Flows
-    aus dem Zwischenspeicher des Prozesses. Nach einem Speichern auf einer anderen Kopie können
-    beide für eine Abfrage auseinanderliegen.
+    Sicht einer nicht angemeldeten Person; die Orte der Start-Chips (`startchip_in`) aus Begrüßung
+    und Kontext-Aktionen.
+  - Die Zeilen kommen aus der Datenbank, die Kennzeichnung der Flows aus dem Zwischenspeicher des
+    Prozesses. Nach einem Speichern auf einer anderen Kopie können beide für eine Abfrage
+    auseinanderliegen.
 - **Frage nach einem Seitenwechsel**: Hat der Ablauf einen Schritt `seite` und wartet er an einer
   Frage, meldet das Widget auch dort jeden Seitenaufruf und öffnet sich von selbst; die Frage
   erscheint samt Knöpfen erneut (nicht im Verlauf gespeichert) — nach dem Neuladen wären die Knöpfe
@@ -729,20 +722,19 @@ auf der die Person ankommt (Eingabe `seite`). „Tests ausführen“ spielt den 
 
 ### Beispiel
 
-Im Werkszustand liegt `06-ablaeufe/fuehrung` („Führung durch WLO“), ausgeschaltet. Er ist aus der
-eingebauten Web-Tour erzeugt (`backend/scripts/fuehrung_aus_tour.py`, Texte aus der Tour selbst)
-und verhält sich Zug für Zug wie sie: Einstieg je Seite mit `wenn_seite`, Gruppenwahl mit
-„Bin mir nicht sicher“ als `text_antworten`, Seite der Gruppe, Bildungsinhalte, Lösungen,
-Mitmach-Seite. Jeder Seitenschritt trägt die volle Adresse der Tour (`base_host` + Pfad), ebenso
-die Links in den Texten — im Studio je Schritt änderbar. `tests/test_fuehrung_durchspiel.py`
-vergleicht beide Zug für Zug, samt Adressen. Die Werksfassung zeigt damit auf die Testseite
-(`base_host` des Tour-Seeds, `wp-test.wirlernenonline.de`) — für die Produktion erzeugt
-`fuehrung_aus_tour.py --base-host https://…` dieselbe Führung mit dem Host der echten Seite
-(`uebergabe-betrieb.md` §15), oder die Redaktion ändert die Adressen im Studio. Wer ihn
-einschaltet, ersetzt damit die eingebaute
-Tour (siehe `tour_chip` oben) — sie muss dafür nicht abgeschaltet werden. Wurde er im Studio
-geändert (auch eingeschaltet, bevor eine neue Werksfassung kam), bleibt die eigene Fassung — zur
-neuen Werksfassung im Studio umschalten.
+Im Werkszustand liegt `06-ablaeufe/fuehrung` („Führung durch WLO“), eingeschaltet; die Begrüßung
+bietet ihn als dritten Start-Chip an („Führe mich systematisch durch die Webseite.“). Er ersetzt
+die eingebaute Web-Tour, die mit Plan 2026-12-11 ausgebaut wurde, und verhält sich Zug für Zug wie
+sie: Einstieg je Seite mit `wenn_seite`, Gruppenwahl mit „Bin mir nicht sicher“ als
+`text_antworten`, Seite der Gruppe, Bildungsinhalte, Lösungen, Mitmach-Seite. Jeder Seitenschritt
+trägt die volle Adresse, ebenso die Links in den Texten — im Studio je Schritt änderbar.
+`tests/test_fuehrung_durchspiel.py` vergleicht ihn Zug für Zug mit einer Mitschrift der früheren
+Tour (`tests/fixtures/fuehrung-mitschrift.json`). Die Werksfassung zeigt auf die Testseite
+(`wp-test.wirlernenonline.de`) — für die Produktion stellt `backend/scripts/fuehrung_host.py
+--base-host https://…` alle Adressen auf den Host der echten Seite um (`uebergabe-betrieb.md`
+§15), oder die Redaktion ändert die Adressen im Studio. Wurde er im Studio geändert, bleibt die
+eigene Fassung — zur neuen Werksfassung im Studio umschalten (und, falls die eigene Fassung
+ausgeschaltet ist, einschalten: sonst fehlt der Start-Chip).
 
 ## Testen
 
@@ -1081,8 +1073,8 @@ Freigabe-Box eines Auftrags war schon gebunden (`ablauf_auftrag_freigeben` mit `
   - **Text der Gastseite** (`from_host`: `startTask`, `setHostInstruction` mit sofortigem
     Auslöser). Eine Seite kann eine Schreib-Vorschau nicht anstelle der Person bestätigen; ihr
     Auftrag verwirft die offene Vorschau wie jeder andere Zug.
-  - **Ein Zug mit Tour-Signal oder Seiten-Ereignis** (der Tour-Chip „Web-Tour starten“, Tick,
-    Ping).
+  - **Ein Zug mit Tour-Signal oder Seiten-Ereignis** (Seiten-Ping; von einem alten Widget-Bündel
+    auch `tour_action` — der frühere Tour-Chip und sein Tick, Plan 2026-12-11).
   - **Der Text einer Schnellantwort ohne das Merkmal** (Widget-Bündel von vor dem S1-Review, auch
     ein im Browser zwischengespeichertes; fremder Client): der Server merkt sich Abdrücke der
     Text-Chips seiner letzten drei sichtbaren Antworten (`_schnellantworten` in der Sitzung,

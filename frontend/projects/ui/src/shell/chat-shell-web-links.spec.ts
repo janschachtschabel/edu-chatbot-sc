@@ -69,7 +69,7 @@ describe('ChatShellComponent — Webseiten-Inhalte in beiden Fenstergrößen', (
     expect(el.querySelectorAll('.result-group--web').length).toBe(1);
   });
 
-  it('großes Fenster: eine Tour-Nachricht zeigt keine Box (wie klein)', () => {
+  it('großes Fenster: eine Tour-Nachricht (Altlast-Verlauf) zeigt keine Box (wie klein)', () => {
     const { c, f, el } = make();
     f.componentRef.setInput('sizeStep', 'large');
     antwortMitLinks(c, { pattern: 'TOUR:intro' });

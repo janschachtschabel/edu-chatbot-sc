@@ -40,7 +40,7 @@ export const STALE_MS = 120_000;
  * `services/agent_frist.py`) + 30 s Platzwartezeit + 30 s Puffer. Wer die
  * Agent-Frist im Studio über 900 s hebt (bis 1800 s), dem endet der POST-Rückfall
  * hier früher — die Antwort steht dann im Verlauf (`error.stale` sagt das).
- * Tour, Kontext-Ping und Karten-Aktionen bleiben bei {@link STALE_MS}.
+ * Kontext-Ping, Seiten-Ping und Karten-Aktionen bleiben bei {@link STALE_MS}.
  */
 export const ZUG_POST_FRIST_MS = 960_000;
 
@@ -302,7 +302,7 @@ export interface PostChatOptions {
 
 /**
  * Non-streaming Fallback POST /api/chat — die Shell nutzt ihn, wenn der Stream
- * mit einem NICHT-stale Fehler abbricht; Tour, Kontext-Ping und Karten-Aktionen
+ * mit einem NICHT-stale Fehler abbricht; Kontext-Ping, Seiten-Ping und Karten-Aktionen
  * gehen nur diesen Weg. Verbatim-Port des ALT `ApiService.sendMessage`-Transports
  * (ohne die environment-Formung).
  *

@@ -8,11 +8,11 @@ caches the result on ``session_state['entities']['_page_metadata']`` — the cac
 that ``context_greeting`` reads (Gate 3) and that ``respond``'s ``render_for_prompt``
 will read (a later R6 slice).
 
-Placement (why a dedicated node between ``tour`` and ``context_greeting``):
+Placement (why a dedicated node between ``ablauf_seite`` and ``context_greeting``):
 
-* AFTER tour — ALT returns from the tour branch (``chat_turn_setup:90``) BEFORE this
-  block (:92), so a tour tick never pays the MCP-resolve latency. Running it in the
-  pre-tour ``setup`` node would resolve on every tick.
+* AFTER ``ablauf_seite`` — a page ping of a waiting flow (and an old bundle's tour tick, Plan
+  2026-12-11) returns there first and never pays the MCP-resolve latency. Running it in the
+  ``setup`` node would resolve on every such ping.
 * NOT inside ``context_greeting`` — the resolved cache is a shared prerequisite
   (``respond``'s prompt consumes it on every normal turn), so it stays its own node
   on the normal path rather than coupling to the greeting.
@@ -173,7 +173,7 @@ async def _bestand_anhaengen(page_ctx: dict, session_state: dict) -> None:
     Nutzer-Vorgabe 2026-08-14: beide Engines sollen das **aktiv** bekommen,
     sobald eine Sammlung oder Themenseite im Kontext steht. Hier ist der eine
     Ort dafür: dieser Knoten läuft vor der Begrüßung UND vor ``respond``
-    (``setup → tour → page_context_enrich → context_greeting → … → respond``),
+    (``setup → ablauf_seite → page_context_enrich → context_greeting → … → respond``),
     also versorgt ein Abruf alle drei Verbraucher. Gerendert wird er in
     ``page_context.render_for_prompt``, das beide Prompt-Bauer lesen.
 

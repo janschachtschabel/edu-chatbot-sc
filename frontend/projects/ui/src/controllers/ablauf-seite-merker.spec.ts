@@ -24,7 +24,7 @@ describe('ablauf-seite-merker (Plan 2026-11-15, WF-5)', () => {
     expect(merkerNachStand(null, false)).toBeNull();
   });
 
-  it('G2d (Plan 2026-11-20): auch an der Frage einer Führung — das Widget öffnet sich wie bei der Tour', () => {
+  it('G2d (Plan 2026-11-20): auch an der Frage einer Führung — das Widget öffnet sich', () => {
     expect(merkerNachStand({ ...stand('wartet_wahl'), fuehrung: true }, true)).toBe(true);
     expect(merkerNachStand({ ...stand('wartet_ki'), fuehrung: true }, true)).toBe(false);
   });

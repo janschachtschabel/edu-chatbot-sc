@@ -167,7 +167,7 @@ describe('restoreHistory (8-4S-e3)', () => {
     expect(await restoreHistory(leer.ctx)).toBe(true);
   });
 
-  it('Tour-Opener ist KEINE Kontext-Begruessung → Startnachricht bleibt', async () => {
+  it('Tour-Opener (Altlast-Verlauf bis 2026-12-11) ist KEINE Kontext-Begruessung → Startnachricht bleibt', async () => {
     const history: HistoryMessage[] = [
       { role: 'assistant', content: 'Willkommen zur Tour', ui: { pattern: 'TOUR:step1' } },
     ];

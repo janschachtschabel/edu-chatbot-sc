@@ -248,6 +248,24 @@ def _ablauf_module() -> list[Choice]:
     return _sorted([_modul_eintrag(name, m) for name, m in katalog.katalog().items()])
 
 
+def _ablaeufe() -> list[Choice]:
+    """Plan 2026-12-11 (Tour-Rückbau, E1/E2): die Abläufe, die ein Startchip der Begrüßung oder eine
+    Seiten-Pill starten kann — mit Knopf-Auslöser, auch ausgeschaltete (verschwände die Kennung aus
+    der Auswahl, sähe man es nicht). Review R5b-2: ein ausgeschalteter trägt den Zusatz
+    „ausgeschaltet“ in der Beschriftung — der Chip fehlt dann im Widget."""
+    from boerdi.services.ablauf import ausloeser, pruefung
+
+    def eintrag(a: Any) -> Choice | None:
+        zusatz = ({"de": "", "en": ""} if a.aktiv
+                  else {"de": " – ausgeschaltet", "en": " – switched off"})
+        titel = {k: v + zusatz.get(k, "") for k, v in a.titel.items() if v}
+        return _entry(a.id, f"{a.titel.get('de') or a.id} ({a.id}){zusatz['de']}", "",
+                      titel=titel)
+
+    return _sorted([eintrag(a) for a in ausloeser.katalog()
+                    if any(x.art in pruefung.KNOPF_ARTEN for x in a.ausloeser)])
+
+
 def _agent_werkzeuge() -> list[Choice]:
     """Paket C: was die KI in einem ``agent``-Schritt bekommen darf — lesende WLO-Werkzeuge und
     UI-Module mit Agent-Freigabe, nie ein schreibendes. Eine Quelle mit der Prüfung
@@ -296,6 +314,7 @@ _SOURCES: dict[str, Callable[[], list[Choice]]] = {
     "ablauf_flows": _ablauf_flows,
     "ablauf_werkzeuge": _ablauf_werkzeuge,
     "ablauf_module": _ablauf_module,
+    "ablaeufe": _ablaeufe,
     "agent_werkzeuge": _agent_werkzeuge,
     "vorgang_teile": _vorgang_teile,
     "guardrails": _guardrails,

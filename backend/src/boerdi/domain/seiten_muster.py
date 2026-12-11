@@ -2,7 +2,7 @@
 
 Ein Muster beginnt mit ``/`` und kennt nur ``*`` als Platzhalter (beliebig viele Zeichen, auch
 ``/``). Verglichen wird der normalisierte Pfad der Seite — ohne Herkunft, Anfrage und Anker,
-klein geschrieben, ohne Schrägstrich am Ende (wie die Tour, ``domain/tour._norm_path``). Keine
+klein geschrieben, ohne Schrägstrich am Ende (:func:`_norm_path`, aus der früheren Web-Tour). Keine
 regulären Ausdrücke: Die Redaktion liest die Muster wie die Wendungen der Text-Auslöser. Der
 Vergleich ist linear (:func:`_passt_eins`) und die Seite gekappt, sodass weder Muster noch eine
 lange Seite des Clients einen Rückschritt-Sturm (ReDoS) auslösen.
@@ -16,8 +16,6 @@ import re
 from collections.abc import Iterable
 from typing import Final
 
-from boerdi.domain.tour import _norm_path
-
 #: Höchstens so viele Muster je Liste (Schritt, Regel, Auslöser).
 MAX_MUSTER: Final = 10
 #: Höchstens so lang ist ein Muster.
@@ -28,6 +26,21 @@ MAX_SEITE: Final = 1000
 #: die die Redaktion nicht meint).
 #: Ohne Komma (Querschnitts-Review AS-7, Befund 9): der Regel-Editor trennt Muster an Kommas.
 _ERLAUBT: Final = re.compile(r"^/[A-Za-z0-9._~%!$&'()+;=:@/*-]*$")
+
+
+def _norm_path(p: str) -> str:
+    """Pfad normalisieren für den Ankunfts-Vergleich: klein, Host/Anfrage/Anker entfernt, genau ein
+    führender ``/``, kein ``/`` am Ende (außer der Wurzel). So gleicht ``/home/`` ``/home`` und
+    ``https://wp-test…/home/?x=1``."""
+    s = (p or "").strip()
+    s = re.sub(r"^https?://[^/]+", "", s, flags=re.IGNORECASE)
+    s = s.split("?", 1)[0].split("#", 1)[0]
+    s = s.strip().lower()
+    if not s.startswith("/"):
+        s = "/" + s
+    if len(s) > 1:
+        s = s.rstrip("/")
+    return s
 
 
 def normalisiert(seite: str | None) -> str:

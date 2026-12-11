@@ -188,7 +188,7 @@ function detailOf(err: HttpErrorResponse): string {
 }
 
 /**
- * `{loc: ['body', 'welcome', 'quick_replies'], msg: '…'}` -> `welcome.quick_replies: …`.
+ * `{loc: ['body', 'welcome', 'start_chips'], msg: '…'}` -> `welcome.start_chips: …`.
  * A restore names the area of each entry (Paket 4, D3); it leads as a breadcrumb.
  */
 function describeValidationError(entry: unknown): string {

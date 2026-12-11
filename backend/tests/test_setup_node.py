@@ -97,8 +97,8 @@ def test_loads_session_state_jsonb_native(monkeypatch):
     assert ss["entities"] == {"thema": "Bruchrechnung"}
     assert ss["signal_history"] == ["sig_a", "sig_b"]
     assert ss["turn_count"] == 3
-    # tour_state rides along so the built tour node can read it
-    assert ss["tour_state"] == {"active": True, "step": "group"}
+    # Plan 2026-12-11 (E3): die Spalte bleibt, der Zug liest sie nicht mehr
+    assert "tour_state" not in ss
 
 
 def test_defaults_when_row_fields_falsy(monkeypatch):
@@ -117,7 +117,7 @@ def test_defaults_when_row_fields_falsy(monkeypatch):
     assert ss["entities"] == {}
     assert ss["signal_history"] == []
     assert ss["turn_count"] == 0
-    assert ss["tour_state"] == {}
+    assert "tour_state" not in ss
 
 
 # ── history ──────────────────────────────────────────────────────
@@ -216,6 +216,7 @@ def test_eine_glatte_zustimmung_laesst_den_vorgang_stehen(monkeypatch):
 # ``entities`` selbst zurück (``test_abnahme_nach_kontext_ping``).
 
 def _hintergrund(message: str, *, tour_aktiv: bool, **umgebung):
+    tour_aktiv = umgebung.pop("_alter_tour_state", tour_aktiv)
     row = _row_mit_abnahme()
     row["tour_state"] = {"active": True, "step": "group"} if tour_aktiv else {}
     return row, state_mod.TurnContext(req=ChatRequest(
@@ -226,6 +227,8 @@ def _hintergrund(message: str, *, tour_aktiv: bool, **umgebung):
     ("[context-open]", {"page_event": "context_open"}),
     ("[context-open]", {"page_event": "context_open_initial"}),
     ("[tour-tick]", {"tour_action": "tick"}),
+    # Plan 2026-12-11: ein alter ``tour_state`` macht aus dem Ping keinen Vordergrund-Zug mehr
+    ("[tour-tick]", {"tour_action": "tick", "_alter_tour_state": True}),
 ])
 def test_ein_hintergrund_zug_ohne_tour_schreibt_den_verfall_nicht(
         monkeypatch, message, umgebung):
@@ -240,17 +243,13 @@ def test_ein_hintergrund_zug_ohne_tour_schreibt_den_verfall_nicht(
     assert gespeichert.calls == []
 
 
-@pytest.mark.parametrize("message, umgebung, tour_aktiv", [
-    # Mit laufender Tour antwortet die Tour und zeigt etwas, schreibt aber nur
-    # ``tour_state`` zurück — also verfällt der Vorgang wie bisher sofort.
-    ("[context-open]", {"page_event": "context_open"}, True),
-    ("[tour-tick]", {"tour_action": "tick"}, True),
-    # Kein Ping: ein unbekanntes Ereignis läuft als gewöhnlicher Zug weiter.
-    ("[context-open]", {"page_event": "irgendwas"}, False),
+@pytest.mark.parametrize("message, umgebung", [
+    # Kein Ping: ein unbekanntes Ereignis läuft als gewöhnlicher Zug weiter. (Die Ausnahme
+    # „während einer Tour“ ist mit der eingebauten Tour entfallen, Plan 2026-12-11.)
+    ("[context-open]", {"page_event": "irgendwas"}),
 ])
-def test_waehrend_einer_tour_oder_ohne_ping_bleibt_der_verfall_sofort(
-        monkeypatch, message, umgebung, tour_aktiv):
-    row, ctx = _hintergrund(message, tour_aktiv=tour_aktiv, **umgebung)
+def test_ohne_ping_bleibt_der_verfall_sofort(monkeypatch, message, umgebung):
+    row, ctx = _hintergrund(message, tour_aktiv=False, **umgebung)
     _patch(monkeypatch, row=row)
     gespeichert = _Spy()
     monkeypatch.setattr(wa_mod, "update_session", gespeichert)

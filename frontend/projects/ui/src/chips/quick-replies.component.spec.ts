@@ -14,7 +14,7 @@ import { QuickRepliesComponent } from './quick-replies.component';
  * Chat-Shell (8-4) am gerenderten DOM + an den emittierten ROH-Strings gepinnt:
  * Wrapper-Gate (enabled/leer), Standard- vs. Guide-Chip, Action-Pill-Label,
  * Guide-Ausblendung bei ausgeschaltetem Lotsen-Modus, Klick-Emits (der Shell
- * routet den Roh-String — Tour/Action/Text bzw. Navigation).
+ * routet den Roh-String — Anmeldung/Action/Text bzw. Navigation).
  */
 const GUIDE_QR = '__guide__|Zur Mathe-Seite|https://wirlernenonline.de/mathe';
 const ACTION_QR = '__action__|Sammlung öffnen|browse_collection|{"id":"c1"}';

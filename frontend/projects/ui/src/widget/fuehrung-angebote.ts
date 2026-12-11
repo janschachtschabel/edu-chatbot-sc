@@ -7,6 +7,7 @@
  * (ein Start ohne Zutun überraschte und verdrängte die Begrüßung). Der Abgleich läuft hier im
  * Widget: ein Ping auf jeder Seite kostete Last.
  */
+import { buildActionQuickReply } from '../chips/action-qr';
 import { seitePasst } from './seiten-muster';
 
 export interface AblaufSeite {
@@ -40,13 +41,13 @@ export function ablaufSeitenAus(roh: unknown): AblaufSeite[] | null {
 }
 
 /** Die Start-Chips der Abläufe, deren Muster auf `pfad` passen — Titel in der Sprache, sonst
- *  Deutsch, sonst die Kennung. `|` trennt die Teile eines Chips und wird im Titel `/`. */
+ *  Deutsch, sonst die Kennung. `|` trennt die Teile eines Chips und wird im Titel `/`
+ *  (`buildActionQuickReply`, wie im Backend). */
 export function fuehrungsChips(seiten: readonly AblaufSeite[], pfad: string, sprache: string): string[] {
   return seiten
     .filter((s) => seitePasst(pfad, s.muster))
     .slice(0, MAX_ANGEBOTE)
-    .map((s) => {
-      const titel = (s.titel[sprache] || s.titel['de'] || s.id).replace(/\|/g, '/').trim().slice(0, 60);
-      return `__action__|${titel}|ablauf_starten|${JSON.stringify({ ablauf: s.id })}`;
-    });
+    .map((s) => buildActionQuickReply(
+      (s.titel[sprache] || s.titel['de'] || s.id).trim().slice(0, 60),
+      'ablauf_starten', { ablauf: s.id }));
 }

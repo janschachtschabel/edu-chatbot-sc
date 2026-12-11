@@ -12,13 +12,13 @@ import { detectPageContext } from '../page-context/page-context-detector';
 import { isValidSessionId } from '../session/session-id';
 
 /** Auto-Open-Policy (Welle E): Das Widget öffnet sich von selbst NUR bei
- *  ``?bsid=`` (Cross-TLD-/Tour-Handoff), bei einem Ablauf, der auf eine Seite wartet
- *  (``boerdi_ablauf_seite``, WF-5), ODER laufender Web-Tour
- *  (localStorage ``boerdi_tour_active``, von der Chat-Shell gesetzt —
- *  überlebt den WP-Full-Page-Reload; die Tour navigiert same-origin ohne
- *  ?bsid= und würde sonst auf jeder Tour-Seite zuklappen). Die frühere
- *  generische Same-Tab-Persistenz ist bewusst entfernt — ohne bsid und
- *  ohne aktive Tour bleibt das Widget bei Seiten-Navigation geschlossen.
+ *  ``?bsid=`` (Cross-TLD-Handoff) ODER bei einem Ablauf, der auf eine Seite wartet
+ *  (``boerdi_ablauf_seite``, WF-5 — überlebt den Full-Page-Reload). Die frühere
+ *  generische Same-Tab-Persistenz ist bewusst entfernt — ohne bsid und ohne
+ *  wartenden Ablauf bleibt das Widget bei Seiten-Navigation geschlossen.
+ *  Tour-Rückbau (Plan 2026-12-11): der Merker der alten Web-Tour
+ *  (``boerdi_tour_active``) öffnet nichts mehr; er wird hier bei jedem Start entfernt,
+ *  damit kein Rest aus einer alten Tour stehen bleibt.
  *  C9 (Audit 2026-07-09): der Auto-Open prüft die Validität der bsid
  *  (``isValidSessionId``) — ein von einer Drittseite angehängtes
  *  ``?bsid=irgendwas`` reißt das Widget nicht mehr auf. */
@@ -35,13 +35,10 @@ export function computeInitialExpanded(initialState: 'collapsed' | 'expanded'): 
     }
   } catch { /* ignore */ }
 
-  try {
-    if (localStorage.getItem('boerdi_tour_active') === '1') {
-      expanded = true;
-    }
-  } catch { /* ignore */ }
+  // Tour-Rückbau: Rest der alten Web-Tour — bei jedem Start entfernt
+  try { localStorage.removeItem('boerdi_tour_active'); } catch { /* ignore */ }
 
-  // WF-5 (Plan 2026-11-15): ein Ablauf wartet auf eine Seite — wie die Web-Tour offen starten,
+  // WF-5 (Plan 2026-11-15): ein Ablauf wartet auf eine Seite — offen starten,
   // sonst meldet der Seiten-Ping die Ankunft erst, wenn die Person das Widget selbst öffnet
   if (ablaufSeiteMerkerGesetzt()) expanded = true;
 

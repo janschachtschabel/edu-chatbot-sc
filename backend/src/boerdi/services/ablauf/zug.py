@@ -35,6 +35,7 @@ from collections.abc import Iterable
 from typing import Any, Final
 
 from boerdi.api.schemas import ChatRequest, ChatResponse
+from boerdi.domain import startchips
 from boerdi.domain.config_models.ablauf import AblaufArea
 from boerdi.i18n import bot_text, resolve_locale
 from boerdi.services import arbeitsstand, probe, vorgaenge
@@ -42,6 +43,7 @@ from boerdi.services.ablauf import ausloeser, ki_schritt, startdaten, treiber, t
 from boerdi.services.ablauf import zug_basis as basis
 from boerdi.services.ablauf.ausloeser import laden
 from boerdi.services.arbeitsstand_teile import BEREITSTELLUNG
+from boerdi.services.config_loader import load_welcome_config
 from boerdi.ui_module import strukturentwurf_merken
 
 logger = logging.getLogger(__name__)
@@ -226,38 +228,52 @@ def text_ausloeser(nachricht: str | None, ohne: str | None = None) -> AblaufArea
     Voraussetzungen: sonst bekäme eine anonyme Frage mit der Wendung nur „bitte anmelden“ und bliebe
     unbeantwortet (Querschnitts-Review). Nie ``ohne`` (der eben abgelehnte, :func:`abgelehnt`).
 
-    Ausnahme (zweites F0/A-Review, Plan 2026-11-20, Befund 2): der Ablauf, der die eingebaute Tour
-    ersetzt (``ausloeser.ersetzt_tour``). Für seine Wendung tritt die Tour zurück
-    (``graph/nodes/tour``) — bliebe er nach einem Ausstieg ausgelassen, startete
-    :data:`AUSSTIEG_ZUEGE` Züge lang weder Tour noch Ablauf. Die getippte Bitte um die Führung ist
-    ausdrücklich wie der Druck auf den Tour-Chip (:func:`tour_chip`)."""
+    Ausnahme (zweites F0/A-Review, Plan 2026-11-20, Befund 2; seit Plan 2026-12-11 ohne die
+    eingebaute Tour): ein Ablauf, den die Begrüßung als Startchip anbietet (etwa die Führung). Die
+    getippte Bitte darum ist ausdrücklich wie der Druck auf den Chip (:func:`startchip`) — bliebe
+    er nach einem Ausstieg ausgelassen, ginge sie :data:`AUSSTIEG_ZUEGE` Züge lang ins Leere."""
     ablauf = ausloeser.per_text(nachricht)
     if ablauf is None:
         return None
-    if ablauf.id == ohne:
-        ersatz = ausloeser.ersetzt_tour()
-        if ersatz is None or ersatz.id != ablauf.id:
-            return None
+    if ablauf.id == ohne and not (ausloeser.per_knopf(ablauf) and ablauf.id in startchips.ablaeufe(
+            load_welcome_config()["start_chips"])):
+        return None
     return ablauf if ausloeser.erfuellt(ablauf) else None
 
 
-def tour_chip(req: ChatRequest) -> AblaufArea | None:
-    """Plan 2026-11-20, G2c: der Tour-Chip der Begrüßung (``tour_action: start``) — der aktive
-    Ablauf mit dem Merkmal ``tour_chip`` (Review G2, MINOR 7: nicht mehr über eine Wendung im Text
-    des Chips), mit Knopf und erfüllten Voraussetzungen (``ausloeser.ersetzt_tour``). Seit Paket A
-    (FS-3) hat er Vorrang: die eingebaute Tour lässt ihm den Chip, auch wenn sie an ist. Ein Druck
-    ist ausdrücklich — auch ein eben abgelehnter startet."""
-    if req.action or (req.environment.tour_action or "").strip().lower() != "start":
+def startchip(req: ChatRequest) -> AblaufArea | None:
+    """Plan 2026-12-11 (Tour-Rückbau, E1/E2): ein gedrückter Startchip — aus der Begrüßung oder als
+    Seiten-Pill (``domain/startchips``: Direktaktion :data:`AKTION` mit ``chip: true``). Ein
+    Widget-Bundle aus der Zeit der eingebauten Tour drückt den Tour-Chip noch als
+    ``tour_action: start``; das zählt als Druck auf die Führung (``startchips.FUEHRUNG``).
+
+    Nur ein startbarer Ablauf (Knopf, keine Pflichtfelder, Voraussetzungen erfüllt) — sonst
+    ``None``: die Direktaktion geht dann den gewöhnlichen Weg (:func:`starten` sagt etwa, dass die
+    Anmeldung fehlt), ein altes ``tour_action`` wird ein gewöhnlicher Zug. Ein Druck ist
+    ausdrücklich — auch ein eben abgelehnter Ablauf startet."""
+    params = req.action_params or {}
+    if req.action == AKTION and params.get("chip") is True:
+        kennung = params.get("ablauf")
+    elif not req.action and (req.environment.tour_action or "").strip().lower() == "start":
+        # Review R5c-1: immer die Führung, wie die Eule des neuen Widgets — nicht der erste
+        # Ablauf-Chip (stand ein anderer Ablauf vorn, startete der alte Tour-Chip ihn)
+        kennung = startchips.FUEHRUNG
+    else:
         return None
-    return ausloeser.ersetzt_tour()
+    ablauf = laden(kennung)
+    if (ablauf is None or not ausloeser.per_knopf(ablauf) or startdaten.pflichtfelder(ablauf)
+            or not ausloeser.erfuellt(ablauf)):
+        return None
+    return ablauf
 
 
-async def per_tour_chip(session: Any, req: ChatRequest, session_state: dict, ablauf: AblaufArea,
+async def per_startchip(session: Any, req: ChatRequest, session_state: dict, ablauf: AblaufArea,
                         *, blocked_tools: Iterable[str] = ()) -> ChatResponse:
-    """G2c: der Tour-Chip startet ``ablauf`` wie sein Knopf — ein wartender Lauf desselben Ablaufs
-    beginnt neu an der aktuellen Seite (wie die Tour). Review G2, MAJOR 2: wartet ein ANDERER
-    Ablauf, erst die Ersetzen-Rückfrage — an seiner Frage wie bei einer Wendung samt „Hier
-    weitermachen“ (``wendung_zug``), sonst mit „Neu starten“ (und „Stand prüfen“ am Auftrag)."""
+    """G2c, seit Plan 2026-12-11 für jeden Startchip (:func:`startchip`): startet ``ablauf`` wie
+    sein Knopf — ein wartender Lauf desselben Ablaufs beginnt neu an der aktuellen Seite. Review
+    G2, MAJOR 2: wartet ein ANDERER Ablauf, erst die Ersetzen-Rückfrage — an seiner Frage wie bei
+    einer Wendung samt „Hier weitermachen“ (``wendung_zug``), sonst mit „Neu starten“ (und „Stand
+    prüfen“ am Auftrag)."""
     aktiv = await _aktiver_lauf(session, req, session_state)
     if (aktiv is not None and aktiv[1].get("ablauf") != ablauf.id
             and aktiv[1].get("status") in treiber.WARTEND):

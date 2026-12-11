@@ -69,8 +69,8 @@ context_actions:
   # stehen — sonst schickt ein englischer Nutzer deutschen Text.
   #
   # Nutzer-Vorgabe 2026-08-13, eine Liste je Seitenart. Zwei Zeilen darin sind
-  # KEINE Geschmacksfrage — beide beim Bauen nachgemessen
-  # (``tests/test_context_action_pills.py`` hält sie fest):
+  # KEINE Geschmacksfrage — nachgemessen und festgehalten
+  # (``tests/test_context_action_pills.py``):
   #
   # * „Stunde planen" heisst NICHT „Unterrichtsstunde planen". „unterrichtsstunde"
   #   steht in ``lp_intent._lp_keywords``, geprüft wird auf Teilzeichenkette, und
@@ -78,9 +78,9 @@ context_actions:
   #   bei M09 an — und damit nie bei der Freigabeliste der Sammlung, die P1/P2
   #   gerade erst dorthin gebracht haben. „Stunde planen" ist zugleich der
   #   wörtliche Titel des Skills.
-  # * „Webseiten-Tour starten" enthält „tour starten" aus `website-tour.yaml`.
-  #   Dort entscheidet kein Klassifikator, sondern ein harter Phrasenvergleich;
-  #   die englische Fassung trägt „web tour" aus demselben Grund.
+  # * „Webseiten-Tour starten" startet den Ablauf `fuehrung` (`kind: ablauf`,
+  #   Plan 2026-12-11) — wie ein Startchip der Begrüßung. Ist der Ablauf aus
+  #   oder ohne Knopf, fehlt der Knopf.
   pills:
     collection:
       - { label: "Sammlungsinhalte zeigen",     label_en: "Show collection contents", kind: action, action: browse_collection }
@@ -105,7 +105,7 @@ context_actions:
       - { label: "Arbeitsblätter zum Thema",    label_en: "Worksheets on this topic", kind: text }
     home:
       - { label: "Informiere mich über WLO",    label_en: "Tell me about WLO",        kind: text }
-      - { label: "Webseiten-Tour starten",      label_en: "Start the web tour",       kind: text }
+      - { label: "Webseiten-Tour starten",      label_en: "Start the web tour",       kind: ablauf, ablauf: fuehrung }
       - { label: "Inhalte finden",              label_en: "Find content",             kind: text }
       - { label: "Kontakt und mitmachen",       label_en: "Contact and get involved", kind: text }
     # WÖRTLICH aus M20s `trigger_phrases`. Die Beschriftung eines `text`-Chips

@@ -19,7 +19,7 @@ const ROWS = ['classify', 'steer', 'tools', 'flow', 'write'] as const;
  * `early_response`) — nur diese drei; der Seitenkontext läuft immer weiter.
  */
 const GRAPH: readonly { readonly id: string; readonly frueh?: true }[] = [
-  { id: 'setup' }, { id: 'tour', frueh: true }, { id: 'page_context_enrich' },
+  { id: 'setup' }, { id: 'ablauf_seite', frueh: true }, { id: 'page_context_enrich' },
   { id: 'context_greeting', frueh: true }, { id: 'persist_user' },
   { id: 'preflight', frueh: true }, { id: 'assess' }, { id: 'safety_log' }, { id: 'merge' },
   { id: 'route' }, { id: 'respond' }, { id: 'assemble' }, { id: 'persist' },

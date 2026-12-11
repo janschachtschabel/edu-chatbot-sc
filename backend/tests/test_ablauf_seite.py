@@ -296,7 +296,7 @@ def test_as7c_das_beispiel_fuehrung_besteht_pruefung_und_eigene_tests():
     roh = yaml.safe_load((pathlib.Path(__file__).parents[1] / "seeds" / "06-ablaeufe"
                           / "fuehrung.yaml").read_text(encoding="utf-8"))
     ablauf = AblaufArea.model_validate(roh)
-    assert not ablauf.aktiv                      # aus, bis die Redaktion ihn einschaltet
+    assert ablauf.aktiv           # Plan 2026-12-11: ersetzt die eingebaute Tour, ab Werk an
     assert pruefe(ablauf) == []
     ergebnisse = asyncio.run(simulation.alle(ablauf))
     assert ergebnisse and all(e.ok for e in ergebnisse), [e.abweichungen for e in ergebnisse]

@@ -18,7 +18,7 @@ import { guideQuickReplyLabel, isGuideQuickReply, shouldHideGuideQuickReply } fr
  * Präsentational: nimmt die QR-Strings DIREKT als Input (nicht die ganze
  * ChatMessage — nur ein Feld gebraucht, kein Modellwachstum in diesem Slice) und
  * gibt bei Klick den ROHEN qr-String nach oben (`quickReply`/`guideQuickReply`).
- * Die Klick-Logik (Tour-Start-Routing, Action-Pill-Parsing → Direct-Action-Turn,
+ * Die Klick-Logik (Anmelde-Chip, Action-Pill-Parsing → Direct-Action-Turn,
  * Same-Tab-Navigation) bleibt beim Elternteil (Chat-Shell 8-4) — ALT
  * `onQuickReply`/`onGuideQuickReply`. Der Shell entscheidet auch, ob die
  * Komponente überhaupt gerendert wird; `enabled` spiegelt ALTs
@@ -132,7 +132,7 @@ export class QuickRepliesComponent {
    *  sein, keine stumm deutsche Beschriftung. */
   readonly translate = input.required<TranslateFn>();
 
-  /** Roher qr-String eines Standard-Chips — der Shell routet (Tour/Action/Text). */
+  /** Roher qr-String eines Standard-Chips — der Shell routet (Anmeldung/Action/Text). */
   readonly quickReply = output<string>();
   /** Roher qr-String eines Guide-Chips — der Shell navigiert (Same-Tab). */
   readonly guideQuickReply = output<string>();

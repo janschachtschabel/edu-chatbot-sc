@@ -6,7 +6,7 @@
  * geholter Skill. Die Runden stehen eingeklappt darunter — ein Verlauf mit
  * zwanzig Zügen soll ein Verlauf bleiben und kein Protokoll.
  *
- * Ein Zug vor jeder Maschine (Tour, Kontext-Begrüßung, Direktaktionen: `engine`
+ * Ein Zug vor jeder Maschine (Seitenwechsel eines Ablaufs, Kontext-Begrüßung, Direktaktionen: `engine`
  * leer, AG-1) ohne gebuchte Token zeigt nichts. „Maschine unbekannt" wäre dort
  * falsch: es gab keine.
  */

@@ -32,14 +32,13 @@ describe('computeInitialExpanded', () => {
     expect(computeInitialExpanded('collapsed')).toBe(true);
   });
 
-  it('aktive Web-Tour (localStorage="1") öffnet automatisch, "0" nicht', () => {
+  it('Tour-Rückbau: der alte Merker `boerdi_tour_active` wird still entfernt und öffnet nichts', () => {
     localStorage.setItem('boerdi_tour_active', '1');
-    expect(computeInitialExpanded('collapsed')).toBe(true);
-    localStorage.setItem('boerdi_tour_active', '0');
     expect(computeInitialExpanded('collapsed')).toBe(false);
+    expect(localStorage.getItem('boerdi_tour_active')).toBeNull();
   });
 
-  it('WF-5: ein Ablauf wartet auf eine Seite — das Widget öffnet sich wie bei der Web-Tour', () => {
+  it('WF-5: ein Ablauf wartet auf eine Seite — das Widget öffnet sich', () => {
     localStorage.setItem('boerdi_ablauf_seite', '1');
     expect(computeInitialExpanded('collapsed')).toBe(true);
     localStorage.removeItem('boerdi_ablauf_seite');

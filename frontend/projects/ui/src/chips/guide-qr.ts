@@ -20,7 +20,7 @@ import type { TranslateFn } from '../i18n/i18n';
 export const GUIDE_QR_PREFIX = '__guide__|';
 /** AS-7b (Plan 2026-11-09 §5m, F-2): der Weg eines Ablauf-Schritts `seite` — derselbe Knopf, dieselbe
  *  Übergabe der Sitzung. Eigenes Präfix, weil der Widget-Nachlauf des Backends `__guide__`-Chips
- *  außerhalb der Tour zu Links macht. Er hängt nicht am Lotsen-Modus: er ist ein Schritt des Ablaufs. */
+ *  außerhalb der (2026-12-11 ausgebauten) Tour zu Links macht. Er hängt nicht am Lotsen-Modus: er ist ein Schritt des Ablaufs. */
 export const FUEHRUNG_QR_PREFIX = '__fuehrung__|';
 
 /** Das Präfix eines Lotsen- oder Führungs-Chips — sonst `null`. */

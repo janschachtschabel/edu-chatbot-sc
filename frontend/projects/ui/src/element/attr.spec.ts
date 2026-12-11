@@ -159,11 +159,11 @@ describe('_attrJsonStringArray', () => {
   });
 
   it('trimmt und wirft Leeres raus — dieselbe Regel wie bei der Studio-Config', () => {
-    // C13 (Audit 2026-07-09): ungetrimmte Einträge ließen den Tour-Chip-
-    // String-Match in der Shell fehlschlagen. Der Host-Weg darf sich hier
+    // C13 (Audit 2026-07-09): ungetrimmte Einträge ließen Chip-Vergleiche
+    // in der Shell fehlschlagen. Der Host-Weg darf sich hier
     // nicht anders verhalten als der Config-Weg, sonst hinge es am Zufall,
     // über welchen der beiden ein Chip hereinkam.
-    expect(_attrJsonStringArray('["  Tour  ","", "   "]')).toEqual(['Tour']);
+    expect(_attrJsonStringArray('["  Suche  ","", "   "]')).toEqual(['Suche']);
   });
 
   it('Zahlen und Objekte im Array werden verworfen, nicht stringifiziert', () => {

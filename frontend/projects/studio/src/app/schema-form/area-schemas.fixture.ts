@@ -1526,18 +1526,6 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
         "default": null,
         "title": "Endet Bei Text"
       },
-      "tour_chip": {
-        "anyOf": [
-          {
-            "type": "boolean"
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "default": null,
-        "title": "Tour Chip"
-      },
       "ausloeser": {
         "default": [],
         "items": {
@@ -2107,7 +2095,13 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
           "kind": {
             "default": "",
             "title": "Kind",
-            "type": "string"
+            "type": "string",
+            "x-choices": [
+              "text",
+              "action",
+              "report",
+              "ablauf"
+            ]
           },
           "action": {
             "anyOf": [
@@ -2138,6 +2132,26 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
             ],
             "default": null,
             "title": "Url"
+          },
+          "ablauf": {
+            "anyOf": [
+              {
+                "type": "string",
+                "x-catalog": "ablaeufe",
+                "x-catalog-fest": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ablauf",
+            "x-nur-bei": {
+              "feld": "kind",
+              "werte": [
+                "ablauf"
+              ]
+            }
           }
         },
         "required": [
@@ -5186,619 +5200,55 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
     "title": "UploadConfigArea",
     "type": "object"
   },
-  "01-base/website-tour": {
-    "$defs": {
-      "LabelPath": {
-        "additionalProperties": true,
-        "properties": {
-          "label": {
-            "default": "",
-            "title": "Label",
-            "type": "string"
-          },
-          "label_en": {
-            "default": "",
-            "title": "Label En",
-            "type": "string"
-          },
-          "path": {
-            "default": "",
-            "title": "Path",
-            "type": "string"
-          }
-        },
-        "title": "LabelPath",
-        "type": "object"
-      },
-      "TourFlow": {
-        "additionalProperties": true,
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "weg": {
-            "default": "",
-            "title": "Weg",
-            "type": "string"
-          },
-          "bedeutung": {
-            "default": "",
-            "title": "Bedeutung",
-            "type": "string"
-          },
-          "tour_einstieg": {
-            "default": "",
-            "title": "Tour Einstieg",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "title": "TourFlow",
-        "type": "object"
-      },
-      "TourGroup": {
-        "additionalProperties": true,
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "label": {
-            "default": "",
-            "title": "Label",
-            "type": "string"
-          },
-          "label_en": {
-            "default": "",
-            "title": "Label En",
-            "type": "string"
-          },
-          "synonyms": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Synonyms",
-            "type": "array"
-          },
-          "page": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Page"
-          },
-          "angebote": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/$defs/LabelPath"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Angebote"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "title": "TourGroup",
-        "type": "object"
-      },
-      "TourStepContact": {
-        "additionalProperties": true,
-        "properties": {
-          "text": {
-            "default": "",
-            "title": "Text",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "text_en": {
-            "default": "",
-            "title": "Text En",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "links_label": {
-            "default": "Hier geht's weiter",
-            "title": "Links Label",
-            "type": "string"
-          },
-          "links_label_en": {
-            "default": "",
-            "title": "Links Label En",
-            "type": "string"
-          }
-        },
-        "title": "TourStepContact",
-        "type": "object"
-      },
-      "TourStepContent": {
-        "additionalProperties": true,
-        "properties": {
-          "nav_label": {
-            "default": "Zu den Bildungsinhalten",
-            "title": "Nav Label",
-            "type": "string"
-          },
-          "nav_label_en": {
-            "default": "",
-            "title": "Nav Label En",
-            "type": "string"
-          },
-          "text": {
-            "default": "",
-            "title": "Text",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "text_en": {
-            "default": "",
-            "title": "Text En",
-            "type": "string",
-            "x-widget": "textarea"
-          }
-        },
-        "title": "TourStepContent",
-        "type": "object"
-      },
-      "TourStepGroup": {
-        "additionalProperties": true,
-        "properties": {
-          "text": {
-            "default": "",
-            "title": "Text",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "text_en": {
-            "default": "",
-            "title": "Text En",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "unsure_label": {
-            "default": "",
-            "title": "Unsure Label",
-            "type": "string"
-          },
-          "unsure_label_en": {
-            "default": "",
-            "title": "Unsure Label En",
-            "type": "string"
-          },
-          "unsure_text": {
-            "default": "",
-            "title": "Unsure Text",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "unsure_text_en": {
-            "default": "",
-            "title": "Unsure Text En",
-            "type": "string",
-            "x-widget": "textarea"
-          }
-        },
-        "title": "TourStepGroup",
-        "type": "object"
-      },
-      "TourStepGroupPage": {
-        "additionalProperties": true,
-        "properties": {
-          "nav_label": {
-            "default": "Zur Seite",
-            "title": "Nav Label",
-            "type": "string"
-          },
-          "nav_label_en": {
-            "default": "",
-            "title": "Nav Label En",
-            "type": "string"
-          },
-          "text": {
-            "default": "",
-            "title": "Text",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "text_en": {
-            "default": "",
-            "title": "Text En",
-            "type": "string",
-            "x-widget": "textarea"
-          }
-        },
-        "title": "TourStepGroupPage",
-        "type": "object"
-      },
-      "TourStepIntro": {
-        "additionalProperties": true,
-        "properties": {
-          "nav_label": {
-            "default": "Zur Startseite",
-            "title": "Nav Label",
-            "type": "string"
-          },
-          "nav_label_en": {
-            "default": "",
-            "title": "Nav Label En",
-            "type": "string"
-          }
-        },
-        "title": "TourStepIntro",
-        "type": "object"
-      },
-      "TourStepSolutions": {
-        "additionalProperties": true,
-        "properties": {
-          "nav_label": {
-            "default": "Weiter zum Abschluss",
-            "title": "Nav Label",
-            "type": "string"
-          },
-          "nav_label_en": {
-            "default": "",
-            "title": "Nav Label En",
-            "type": "string"
-          },
-          "text": {
-            "default": "",
-            "title": "Text",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "text_en": {
-            "default": "",
-            "title": "Text En",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "angebote_label": {
-            "default": "Für dich relevant",
-            "title": "Angebote Label",
-            "type": "string"
-          },
-          "angebote_label_en": {
-            "default": "",
-            "title": "Angebote Label En",
-            "type": "string"
-          },
-          "sublinks_label": {
-            "default": "Zum Stöbern",
-            "title": "Sublinks Label",
-            "type": "string"
-          },
-          "sublinks_label_en": {
-            "default": "",
-            "title": "Sublinks Label En",
-            "type": "string"
-          }
-        },
-        "title": "TourStepSolutions",
-        "type": "object"
-      },
-      "TourSteps": {
-        "additionalProperties": true,
-        "description": "Paket 15 (D2): die sechs Schritte, in der Reihenfolge von ``domain/tour.STEP_ORDER``.\n\nBis dahin ``dict[str, Any]`` — ein JSON-Kasten. Die Vorgaben sind die Rückfälle, die\n``domain/tour`` beim Lesen einsetzt; gespeichert wird weiter das rohe Dokument.",
-        "properties": {
-          "intro": {
-            "$ref": "#/$defs/TourStepIntro",
-            "default": {
-              "nav_label": "Zur Startseite",
-              "nav_label_en": ""
-            }
-          },
-          "group": {
-            "$ref": "#/$defs/TourStepGroup",
-            "default": {
-              "text": "",
-              "text_en": "",
-              "unsure_label": "",
-              "unsure_label_en": "",
-              "unsure_text": "",
-              "unsure_text_en": ""
-            }
-          },
-          "group_page": {
-            "$ref": "#/$defs/TourStepGroupPage",
-            "default": {
-              "nav_label": "Zur Seite",
-              "nav_label_en": "",
-              "text": "",
-              "text_en": ""
-            }
-          },
-          "content": {
-            "$ref": "#/$defs/TourStepContent",
-            "default": {
-              "nav_label": "Zu den Bildungsinhalten",
-              "nav_label_en": "",
-              "text": "",
-              "text_en": ""
-            }
-          },
-          "solutions": {
-            "$ref": "#/$defs/TourStepSolutions",
-            "default": {
-              "nav_label": "Weiter zum Abschluss",
-              "nav_label_en": "",
-              "text": "",
-              "text_en": "",
-              "angebote_label": "Für dich relevant",
-              "angebote_label_en": "",
-              "sublinks_label": "Zum Stöbern",
-              "sublinks_label_en": ""
-            }
-          },
-          "contact": {
-            "$ref": "#/$defs/TourStepContact",
-            "default": {
-              "text": "",
-              "text_en": "",
-              "links_label": "Hier geht's weiter",
-              "links_label_en": ""
-            }
-          }
-        },
-        "title": "TourSteps",
-        "type": "object"
-      },
-      "WebsiteTourBlock": {
-        "additionalProperties": true,
-        "properties": {
-          "enabled": {
-            "default": true,
-            "title": "Enabled",
-            "type": "boolean"
-          },
-          "base_host": {
-            "default": "",
-            "title": "Base Host",
-            "type": "string"
-          },
-          "home_path": {
-            "default": "",
-            "title": "Home Path",
-            "type": "string"
-          },
-          "content_hub": {
-            "default": "",
-            "title": "Content Hub",
-            "type": "string"
-          },
-          "contact_hub": {
-            "default": "",
-            "title": "Contact Hub",
-            "type": "string"
-          },
-          "start_label": {
-            "default": "",
-            "title": "Start Label",
-            "type": "string"
-          },
-          "trigger_phrases": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Trigger Phrases",
-            "type": "array"
-          },
-          "flows": {
-            "default": [],
-            "items": {
-              "$ref": "#/$defs/TourFlow"
-            },
-            "title": "Flows",
-            "type": "array"
-          },
-          "intro": {
-            "default": "",
-            "title": "Intro",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "intro_en": {
-            "default": "",
-            "title": "Intro En",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "nudge": {
-            "default": "",
-            "title": "Nudge",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "nudge_en": {
-            "default": "",
-            "title": "Nudge En",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "explore": {
-            "default": "",
-            "title": "Explore",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "explore_en": {
-            "default": "",
-            "title": "Explore En",
-            "type": "string",
-            "x-widget": "textarea"
-          },
-          "entry": {
-            "additionalProperties": {
-              "type": "string",
-              "x-widget": "textarea"
-            },
-            "default": {},
-            "title": "Entry",
-            "type": "object"
-          },
-          "groups": {
-            "default": [],
-            "items": {
-              "$ref": "#/$defs/TourGroup"
-            },
-            "title": "Groups",
-            "type": "array"
-          },
-          "content_sublinks": {
-            "default": [],
-            "items": {
-              "$ref": "#/$defs/LabelPath"
-            },
-            "title": "Content Sublinks",
-            "type": "array"
-          },
-          "contact_links": {
-            "default": [],
-            "items": {
-              "$ref": "#/$defs/LabelPath"
-            },
-            "title": "Contact Links",
-            "type": "array"
-          },
-          "steps": {
-            "$ref": "#/$defs/TourSteps",
-            "default": {
-              "intro": {
-                "nav_label": "Zur Startseite",
-                "nav_label_en": ""
-              },
-              "group": {
-                "text": "",
-                "text_en": "",
-                "unsure_label": "",
-                "unsure_label_en": "",
-                "unsure_text": "",
-                "unsure_text_en": ""
-              },
-              "group_page": {
-                "nav_label": "Zur Seite",
-                "nav_label_en": "",
-                "text": "",
-                "text_en": ""
-              },
-              "content": {
-                "nav_label": "Zu den Bildungsinhalten",
-                "nav_label_en": "",
-                "text": "",
-                "text_en": ""
-              },
-              "solutions": {
-                "angebote_label": "Für dich relevant",
-                "angebote_label_en": "",
-                "nav_label": "Weiter zum Abschluss",
-                "nav_label_en": "",
-                "sublinks_label": "Zum Stöbern",
-                "sublinks_label_en": "",
-                "text": "",
-                "text_en": ""
-              },
-              "contact": {
-                "links_label": "Hier geht's weiter",
-                "links_label_en": "",
-                "text": "",
-                "text_en": ""
-              }
-            }
-          }
-        },
-        "title": "WebsiteTourBlock",
-        "type": "object"
-      }
-    },
-    "additionalProperties": true,
-    "properties": {
-      "website_tour": {
-        "$ref": "#/$defs/WebsiteTourBlock",
-        "default": {
-          "enabled": true,
-          "base_host": "",
-          "home_path": "",
-          "content_hub": "",
-          "contact_hub": "",
-          "start_label": "",
-          "trigger_phrases": [],
-          "flows": [],
-          "intro": "",
-          "intro_en": "",
-          "nudge": "",
-          "nudge_en": "",
-          "explore": "",
-          "explore_en": "",
-          "entry": {},
-          "groups": [],
-          "content_sublinks": [],
-          "contact_links": [],
-          "steps": {
-            "contact": {
-              "links_label": "Hier geht's weiter",
-              "links_label_en": "",
-              "text": "",
-              "text_en": ""
-            },
-            "content": {
-              "nav_label": "Zu den Bildungsinhalten",
-              "nav_label_en": "",
-              "text": "",
-              "text_en": ""
-            },
-            "group": {
-              "text": "",
-              "text_en": "",
-              "unsure_label": "",
-              "unsure_label_en": "",
-              "unsure_text": "",
-              "unsure_text_en": ""
-            },
-            "group_page": {
-              "nav_label": "Zur Seite",
-              "nav_label_en": "",
-              "text": "",
-              "text_en": ""
-            },
-            "intro": {
-              "nav_label": "Zur Startseite",
-              "nav_label_en": ""
-            },
-            "solutions": {
-              "angebote_label": "Für dich relevant",
-              "angebote_label_en": "",
-              "nav_label": "Weiter zum Abschluss",
-              "nav_label_en": "",
-              "sublinks_label": "Zum Stöbern",
-              "sublinks_label_en": "",
-              "text": "",
-              "text_en": ""
-            }
-          }
-        }
-      }
-    },
-    "title": "WebsiteTourArea",
-    "type": "object"
-  },
   "01-base/welcome-config": {
     "$defs": {
+      "StartChip": {
+        "additionalProperties": true,
+        "description": "Plan 2026-12-11 (Tour-Rückbau, E1): ein Startchip — Text senden oder einen Ablauf starten\n(``domain/startchips``). Wie eine Seiten-Pill: Beschriftung je Sprache und eine Art.",
+        "properties": {
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "label_en": {
+            "default": "",
+            "title": "Label En",
+            "type": "string"
+          },
+          "kind": {
+            "default": "text",
+            "title": "Kind",
+            "type": "string",
+            "x-choices": [
+              "text",
+              "ablauf"
+            ]
+          },
+          "ablauf": {
+            "anyOf": [
+              {
+                "type": "string",
+                "x-catalog": "ablaeufe",
+                "x-catalog-fest": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ablauf",
+            "x-nur-bei": {
+              "feld": "kind",
+              "werte": [
+                "ablauf"
+              ]
+            }
+          }
+        },
+        "title": "StartChip",
+        "type": "object"
+      },
       "WelcomeBlock": {
         "additionalProperties": true,
         "properties": {
@@ -5809,21 +5259,6 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
             "x-primary": true,
             "x-widget": "textarea"
           },
-          "quick_replies": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Quick Replies",
-            "type": "array",
-            "x-marker": "tour_reply",
-            "x-primary": true
-          },
-          "tour_reply": {
-            "default": "",
-            "title": "Tour Reply",
-            "type": "string"
-          },
           "greeting_en": {
             "default": "",
             "title": "Greeting En",
@@ -5831,20 +5266,14 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
             "x-primary": true,
             "x-widget": "textarea"
           },
-          "quick_replies_en": {
+          "start_chips": {
             "default": [],
             "items": {
-              "type": "string"
+              "$ref": "#/$defs/StartChip"
             },
-            "title": "Quick Replies En",
+            "title": "Start Chips",
             "type": "array",
-            "x-marker": "tour_reply_en",
             "x-primary": true
-          },
-          "tour_reply_en": {
-            "default": "",
-            "title": "Tour Reply En",
-            "type": "string"
           }
         },
         "title": "WelcomeBlock",
@@ -5857,11 +5286,8 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
         "$ref": "#/$defs/WelcomeBlock",
         "default": {
           "greeting": "",
-          "quick_replies": [],
-          "tour_reply": "",
           "greeting_en": "",
-          "quick_replies_en": [],
-          "tour_reply_en": ""
+          "start_chips": []
         }
       }
     },
@@ -5930,7 +5356,6 @@ export const AREA_KEYS: readonly string[] = [
   "01-base/safety-config",
   "01-base/tone-modifiers",
   "01-base/upload-config",
-  "01-base/website-tour",
   "01-base/welcome-config",
   "01-base/widget-modes",
   "02-domain/domain-rules",

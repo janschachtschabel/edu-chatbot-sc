@@ -330,19 +330,32 @@ describe("ArchitectureReferenceComponent — zwei Maschinen", () => {
   });
 
   it("zeigt den Weg eines Zugs mit den 13 Knoten des Graphen und seinen drei frühen Ausgängen", () => {
-    // Paket 6, S3 (Review): `graph/build.py` — nur tour, context_greeting und
+    // Paket 6, S3 (Review): `graph/build.py` — nur ablauf_seite, context_greeting und
     // preflight beenden einen Zug früh; der Seitenkontext läuft immer weiter.
     const el = mount();
     const schritte = Array.from(el.querySelectorAll(".rm-flow > li"));
     expect(schritte.map((li) => li.querySelector("code")?.textContent)).toEqual([
-      "setup", "tour", "page_context_enrich", "context_greeting", "persist_user", "preflight",
+      "setup", "ablauf_seite", "page_context_enrich", "context_greeting", "persist_user", "preflight",
       "assess", "safety_log", "merge", "route", "respond", "assemble", "persist",
     ]);
     const frueh = schritte.filter((li) => li.textContent!.includes("Kann den Zug hier beenden."));
     expect(frueh.map((li) => li.querySelector("code")?.textContent))
-      .toEqual(["tour", "context_greeting", "preflight"]);
+      .toEqual(["ablauf_seite", "context_greeting", "preflight"]);
     expect(el.querySelector("studio-reference-machines")?.textContent)
       .toContain("der Seitenkontext läuft immer weiter");
+  });
+
+  it("der Vorlauf nennt den Seitenwechsel eines Ablaufs, nicht die ausgebaute Tour (R5b-7)", () => {
+    const faelle = [
+      ["de", "Seitenwechsel eines Ablaufs", /\bTour\b/],
+      // „guided tour“ ist im Englischen der Name der Führung (ein Ablauf) und darf bleiben
+      ["en", "a flow’s page change", /\b[Tt]our,/],
+    ] as const;
+    for (const [sprache, neu, alt] of faelle) {
+      const text = mount(sprache).querySelector("studio-reference-machines")?.textContent ?? "";
+      expect(text).toContain(neu);
+      expect(text).not.toMatch(alt);
+    }
   });
 
   it("nennt die sieben Phasen als Sicht auf die Muster-Maschine, nicht als Ablauf jeder Nachricht", () => {

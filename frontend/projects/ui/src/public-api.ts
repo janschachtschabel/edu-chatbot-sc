@@ -160,8 +160,6 @@ export {
 } from './print/print-utils';
 export { printLearningPath } from './print/print-lernpfad';
 
-export { TourController, TOUR_START_LABEL } from './controllers/tour.controller';
-export type { TourContext } from './controllers/tour.controller';
 export { ContextGreetingController } from './controllers/context-greeting.controller';
 export type { ContextGreetingContext } from './controllers/context-greeting.controller';
 export {

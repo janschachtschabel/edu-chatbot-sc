@@ -83,7 +83,6 @@ export const OVERVIEW: CataloguePart = {
     'overview.layer.domain.primary': 'Plattform-Wissen · Domain-Regeln',
     'overview.layer.domain.tag.rules': 'Domain-Rules',
     'overview.layer.domain.tag.wlo': 'WLO-Fachwissen',
-    'overview.layer.domain.tag.tour': 'Web-Tour',
 
     'overview.layer.patterns.headline': 'Der LLM-Hint wählt das passende Pattern.',
     'overview.layer.patterns.primary': '{patterns} Patterns',
@@ -201,7 +200,6 @@ export const OVERVIEW: CataloguePart = {
     'overview.layer.domain.primary': 'Platform knowledge · domain rules',
     'overview.layer.domain.tag.rules': 'Domain rules',
     'overview.layer.domain.tag.wlo': 'WLO expertise',
-    'overview.layer.domain.tag.tour': 'Web tour',
 
     'overview.layer.patterns.headline': 'The LLM hint picks the matching pattern.',
     'overview.layer.patterns.primary': '{patterns} patterns',

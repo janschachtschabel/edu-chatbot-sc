@@ -136,32 +136,47 @@ def test_file_write_with_a_value_json_cannot_hold_is_400_naming_the_area(cfg) ->
 # ── welcome ────────────────────────────────────────────────────────
 def test_welcome_get_default_and_put_roundtrip(cfg) -> None:
     client, seed = cfg
+    # Plan 2026-12-11 (E1): ein altes Dokument kommt als Startchips zurück, der Tour-Chip als
+    # Ablauf-Chip auf die Führung
     seed("01-base/welcome-config",
          {"welcome": {"greeting": "Moin", "quick_replies": ["a", "b"], "tour_reply": "a"}})
     g = client.get("/api/config/welcome", headers=_AUTH).json()
-    # Die `*_en`-Felder gehören seit C1-g2b zur Antwort. Bewusst weiter ein
-    # exakter Vergleich: er fängt ein ungewolltes Feld, ein Teilvergleich nicht.
+    # Bewusst ein exakter Vergleich: er fängt ein ungewolltes Feld, ein Teilvergleich nicht.
     assert g == {
-        "greeting": "Moin", "quick_replies": ["a", "b"], "tour_reply": "a",
-        "greeting_en": "", "quick_replies_en": [], "tour_reply_en": "",
+        "greeting": "Moin", "greeting_en": "",
+        "start_chips": [
+            {"label": "a", "label_en": "", "kind": "ablauf", "ablauf": "fuehrung"},
+            {"label": "b", "label_en": "", "kind": "text", "ablauf": None},
+        ],
     }
 
     put = client.put("/api/config/welcome", headers=_AUTH, json={
-        "greeting": "Servus", "quick_replies": ["x", "y"], "tour_reply": "y"})
+        "greeting": "Servus", "start_chips": [{"label": "x"}, {"label": "y", "label_en": "Y"}]})
     assert put.status_code == 200
     assert put.json()["greeting"] == "Servus"
     # persisted -> GET reflects
-    assert client.get("/api/config/welcome", headers=_AUTH).json()["tour_reply"] == "y"
+    chips = client.get("/api/config/welcome", headers=_AUTH).json()["start_chips"]
+    assert [c["label"] for c in chips] == ["x", "y"] and chips[1]["label_en"] == "Y"
 
 
-def test_welcome_put_rejects_empty_and_bad_tour_reply(cfg) -> None:
+def test_welcome_put_rejects_empty_and_unknown_flow(cfg) -> None:
     client, _ = cfg
     assert client.put("/api/config/welcome", headers=_AUTH, json={
-        "greeting": "  ", "quick_replies": ["a"]}).status_code == 400
+        "greeting": "  ", "start_chips": [{"label": "a"}]}).status_code == 400
     assert client.put("/api/config/welcome", headers=_AUTH, json={
-        "greeting": "hi", "quick_replies": []}).status_code == 400
+        "greeting": "hi", "start_chips": []}).status_code == 400
     assert client.put("/api/config/welcome", headers=_AUTH, json={
-        "greeting": "hi", "quick_replies": ["a"], "tour_reply": "not-in-list"}).status_code == 400
+        "greeting": "hi", "start_chips": [{"label": "  "}]}).status_code == 400
+    r = client.put("/api/config/welcome", headers=_AUTH, json={
+        "greeting": "hi",
+        "start_chips": [{"label": "a", "kind": "ablauf", "ablauf": "gibt_es_nicht"}]})
+    assert r.status_code == 400 and "gibt_es_nicht" in r.json()["detail"]
+    # Review R5a-2: Plan R1 verlangt 400 — ein Ablauf-Chip ohne Ablauf würde sonst still ein
+    # Text-Chip, ein Eintrag ohne Beschriftung fiele still weg.
+    assert client.put("/api/config/welcome", headers=_AUTH, json={
+        "greeting": "hi", "start_chips": [{"label": "a", "kind": "ablauf"}]}).status_code == 400
+    assert client.put("/api/config/welcome", headers=_AUTH, json={
+        "greeting": "hi", "start_chips": [{"label": "a"}, {"label": " "}]}).status_code == 400
 
 
 def test_welcome_put_meldet_in_der_sprache_der_anfrage(cfg) -> None:
@@ -171,7 +186,7 @@ def test_welcome_put_meldet_in_der_sprache_der_anfrage(cfg) -> None:
     nur weil es jetzt zwei Sprachen gibt.
     """
     client, _ = cfg
-    leer = {"greeting": "  ", "quick_replies": ["a"]}
+    leer = {"greeting": "  ", "start_chips": [{"label": "a"}]}
 
     de = client.put("/api/config/welcome", headers=_AUTH, json=leer)
     assert de.json()["detail"] == "greeting darf nicht leer sein"
@@ -248,14 +263,12 @@ def test_welcome_put_traegt_die_englische_fassung(cfg) -> None:
     client, _ = cfg
     r = client.put("/api/config/welcome", headers=_AUTH, json={
         "greeting": "Servus", "greeting_en": "Hello there",
-        "quick_replies": ["a"], "quick_replies_en": ["A"],
-        "tour_reply": "a", "tour_reply_en": "A",
+        "start_chips": [{"label": "a", "label_en": "A"}],
     })
     assert r.status_code == 200
     g = client.get("/api/config/welcome", headers=_AUTH).json()
     assert g["greeting_en"] == "Hello there"
-    assert g["quick_replies_en"] == ["A"]
-    assert g["tour_reply_en"] == "A"
+    assert g["start_chips"][0]["label_en"] == "A"
 
 
 def test_welcome_put_ohne_englisch_bleibt_gueltig(cfg) -> None:
@@ -264,7 +277,7 @@ def test_welcome_put_ohne_englisch_bleibt_gueltig(cfg) -> None:
     # deutschen Feldern auch: was der PUT nicht sendet, steht danach nicht da.
     client, _ = cfg
     r = client.put("/api/config/welcome", headers=_AUTH, json={
-        "greeting": "Servus", "quick_replies": ["a"], "tour_reply": "a"})
+        "greeting": "Servus", "start_chips": [{"label": "a"}]})
     assert r.status_code == 200
     assert r.json()["greeting_en"] == ""
 
@@ -333,6 +346,29 @@ def test_context_actions_put_validation(cfg) -> None:
     bad2 = _valid_context_payload()
     bad2["pills"]["content"] = [{"label": "X", "kind": "action"}]  # action pill without action
     assert client.put("/api/config/context-actions", headers=_AUTH, json=bad2).status_code == 400
+
+
+_FUEHRUNG = {"id": "fuehrung", "titel": {"de": "Führung"}, "aktiv": True,
+             "ausloeser": [{"art": "knopf"}],
+             "schritte": [{"id": "ende", "typ": "ende", "text": {"de": "Fertig."}}]}
+
+
+def test_context_actions_kennt_die_ablauf_pill(cfg) -> None:
+    """Review R5a-3 (E2): auch die getippte Route nimmt Seiten-Pills der Art ``ablauf`` — sonst
+    endete ein unveränderter GET→PUT-Durchlauf mit 400, sobald eine solche Pill existiert."""
+    client, seed = cfg
+    seed("06-ablaeufe/fuehrung", _FUEHRUNG)
+    payload = _valid_context_payload()
+    payload["pills"]["topic"] = [{"label": "Führung", "kind": "ablauf", "ablauf": "fuehrung"}]
+    r = client.put("/api/config/context-actions", headers=_AUTH, json=payload)
+    assert r.status_code == 200, r.text
+    pill = client.get("/api/config/context-actions", headers=_AUTH).json()["pills"]["topic"][0]
+    assert pill["kind"] == "ablauf" and pill["ablauf"] == "fuehrung"
+    for falsch in ({"label": "X", "kind": "ablauf"},
+                   {"label": "X", "kind": "ablauf", "ablauf": "gibt_es_nicht"}):
+        payload["pills"]["topic"] = [falsch]
+        assert client.put("/api/config/context-actions", headers=_AUTH,
+                          json=payload).status_code == 400, falsch
 
 
 # ── canvas material-types ──────────────────────────────────────────

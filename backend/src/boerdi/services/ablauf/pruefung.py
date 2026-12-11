@@ -42,7 +42,6 @@ from boerdi.services.ablauf import (
 )
 from boerdi.services.ablauf.pruefung_texte import hat as _hat_text
 from boerdi.services.ablauf.pruefung_texte import t as _t
-from boerdi.services.config_loader.widget import load_website_tour_config
 from boerdi.services.teil_verweise import (
     NAME,
     PFAD,
@@ -70,9 +69,10 @@ RECHENSCHRITTE: Final = 25
 #: Paket R2-b: ``dokument_lesen`` — das Studio-Recht „Dokument im Chat“ für diese Person.
 VORAUSSETZUNGEN: Final = frozenset({"anmeldung", "dokument_lesen"})
 #: Die Auslöser, über die ein Knopf den Ablauf starten darf: der Knopf selbst, der Vorschlag der KI
-#: (ein Knopf) und seit AS-7b der Chip unter der Begrüßung (``seite``) — auch der Tour-Chip startet
-#: so (``zug.tour_chip``). EINE Liste für ``ausloeser.per_knopf`` und die Hinweise hier
-#: (F0/A-Review, NIT 13); sie steht hier, weil ``ausloeser`` dieses Modul einführt, nicht umgekehrt.
+#: (ein Knopf) und seit AS-7b der Chip unter der Begrüßung (``seite``) — auch ein Startchip
+#: startet so (``zug.startchip``, Plan 2026-12-11). EINE Liste für ``ausloeser.per_knopf`` und
+#: die Hinweise hier (F0/A-Review, NIT 13); sie steht hier, weil ``ausloeser`` dieses Modul
+#: einführt, nicht umgekehrt.
 KNOPF_ARTEN: Final = frozenset({"knopf", "agent", "seite"})
 MAX_WENDUNGEN: Final = 10
 MAX_AGENT_WERKZEUGE: Final = 10
@@ -1058,9 +1058,6 @@ def pruefe_gegliedert(ablauf: AblaufArea, lang: str = "de") -> list[Befund]:
     ids = [s.id for s in ablauf.schritte]
     if doppelt := sorted({i for i in ids if ids.count(i) > 1}):
         befunde.append((None, _t(lang, "doppelt", ids=", ".join(doppelt))))
-    # Review G2 (MINOR 7): der Tour-Chip startet wie ein Knopf (``zug.tour_chip``)
-    if ablauf.tour_chip and not any(a.art in KNOPF_ARTEN for a in ablauf.ausloeser):
-        befunde.append((None, _t(lang, "tour_chip_knopf")))
     bekannt = set(ids)
     module = katalog.katalog()
     davor = _teile_davor(ablauf, module)
@@ -1230,39 +1227,30 @@ def wendungs_warnungen(
     return warnungen
 
 
-def tour_chip_warnungen(ablauf: AblaufArea, andere: list[AblaufArea],
-                        lang: str = "de") -> list[str]:
-    """Hinweise zu ``tour_chip`` — sie sperren das Speichern nicht (wie :func:`wendungs_warnungen`).
-
-    Paket A (FS-3, Plan 2026-11-20): welche Führung gilt, steht da statt nur in einer stillen Regel
-    (``ausloeser.ersetzt_tour``) — ein aktiver, über den Chip startbarer Ablauf ersetzt die
-    eingebaute Web-Tour am Tour-Chip; getippte Bitten nimmt er nur über seine eigenen Wendungen,
-    sonst bleiben sie bei der Tour (F0/A-Review, Befund 5). Ist er aus, gilt die Tour — sofern
-    sie eingeschaltet ist; sonst ist keine Führung aktiv (NIT 12).
-
-    Review G2 (MINOR 7): trägt ein weiterer aktiver Ablauf ``tour_chip``, startet der Tour-Chip
-    nur den ersten (Reihenfolge der Schlüssel, ``ausloeser.per_tour_chip``) — nur der bekommt
-    „ersetzt“, der andere die Warnung ``tour_chip_doppelt`` (NIT 12)."""
-    if not ablauf.tour_chip:
+def startchip_warnungen(ablauf: AblaufArea, orte: list[str], lang: str = "de") -> list[str]:
+    """Plan 2026-12-11 (Tour-Rückbau): steht der Ablauf als Startchip in der Begrüßung oder als
+    Seiten-Pill (``orte``, ``startchip.angeboten_in``), sagt die Prüfung, wenn der Chip nicht
+    erscheint — er wird nur gezeigt, wenn der Ablauf über ihn startet (``startchip.startbar``).
+    Hinweise, keine Befunde: der Fehler liegt womöglich am Chip, nicht am Ablauf."""
+    if not orte:
         return []
+    wo = ", ".join(_t(lang, f"startchip_ort_{o}") if o == "begruessung"
+                   else _t(lang, "startchip_ort_seite", art=o) for o in orte)
     if not ablauf.aktiv:
-        tour_an = bool(load_website_tour_config().get("enabled"))
-        return [_t(lang, "tour_chip_inaktiv" if tour_an else "tour_chip_inaktiv_ohne_tour")]
-    hinweise: list[str] = []
-    # wie ``ausloeser.per_tour_chip``: der erste aktive Ablauf mit Tour-Chip und ohne Pflichtfelder
-    geht_vor = any(a.id < ablauf.id and a.aktiv and a.tour_chip
-                   and not startdaten.pflichtfelder(a) for a in andere)
-    # startbar über den Chip, soweit es am Ablauf liegt (sonst meldet es der Befund
-    # ``tour_chip_knopf`` bzw. die Pflichtfelder der Startdaten)
-    if (not geht_vor and any(a.art in KNOPF_ARTEN for a in ablauf.ausloeser)
-            and not startdaten.pflichtfelder(ablauf)):
-        hinweise.append(_t(lang, "tour_chip_ersetzt"))
-        if not any(a.art == "text" and a.wendungen for a in ablauf.ausloeser):
-            hinweise.append(_t(lang, "tour_chip_ohne_wendung"))
-    mit = sorted(a.id for a in andere if a.id != ablauf.id and a.aktiv and a.tour_chip)
-    if mit:
-        hinweise.append(_t(lang, "tour_chip_doppelt", andere=", ".join(mit)))
-    return hinweise
+        return [_t(lang, "startchip_aus", wo=wo)]
+    if not any(a.art in KNOPF_ARTEN for a in ablauf.ausloeser):
+        return [_t(lang, "startchip_ohne_knopf", wo=wo)]
+    if startdaten.pflichtfelder(ablauf):
+        return [_t(lang, "startchip_pflicht", wo=wo)]
+    # Review R5a-4: dieselbe Bedingung wie ``startchip.startbar`` — auch eine Voraussetzung, die
+    # keine Anmeldung behebt (Lesen im Studio aus, ein Werkzeug fehlt dem Server, unbekannt),
+    # blendet den Chip aus.
+    from boerdi.services.ablauf import ausloeser  # zyklisch: ``ausloeser`` liest dieses Modul
+
+    if (grund := ausloeser.fehlt(ablauf, person=True)) is not None:
+        return [_t(lang, "startchip_voraussetzung", wo=wo,
+                   grund=_t(lang, f"startchip_grund_{grund}"))]
+    return []
 
 
 #: Wie ``vorschlag.MAX_WERKZEUGE`` (ohne Import: ``vorschlag`` hängt an den Auslösern).

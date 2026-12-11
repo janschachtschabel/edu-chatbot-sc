@@ -133,7 +133,7 @@ export function externalLinkWarning(
  *  Non-trusted Hosts und Mailto/Tel/etc. bleiben unangetastet.
  *
  *  Konsequent (Welle E): bsid wird AUCH bei same-origin angehängt — das
- *  Widget-Auto-Open und die Tour-Fortsetzung keyen auf ``?bsid=``, so „folgt"
+ *  Widget-Auto-Open und die Sitzungsübernahme keyen auf ``?bsid=``, so „folgt"
  *  der offene Chat dem Nutzer auch bei seiten-interner Navigation. Die bsid
  *  wird beim Laden in ``resolvePersistedSessionId`` sofort wieder aus der URL
  *  gestrippt (history.replaceState) → keine Bookmark-/Referer-Leaks. */

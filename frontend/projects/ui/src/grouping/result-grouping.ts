@@ -417,7 +417,9 @@ export function hatLinkbox(msg: ChatMessage, register: ModulRegister): boolean {
  *  ``__guide__``-Nav-Buttons. Sie tragen KEINE RAG-``web_links``. Die
  *  Result-Group-Boxen würden via Content-Scrape-Fallback nur die Tour-
  *  eigenen Links ein zweites Mal in die „Webseiten-Inhalte"-Box spiegeln
- *  → Dopplung. Daher während der Tour komplett unterdrücken. */
+ *  → Dopplung. Daher während der Tour komplett unterdrücken.
+ *  Altlast: Verläufe aus der Zeit der eingebauten Tour (bis Plan 2026-12-11) —
+ *  wiederhergestellte alte Verläufe tragen das Muster noch. */
 export function isTourMessage(msg: ChatMessage): boolean {
   const p = msg?.ui?.pattern;
   return typeof p === 'string' && p.startsWith('TOUR:');

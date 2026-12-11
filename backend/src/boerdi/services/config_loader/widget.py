@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from boerdi.domain import startchips
 from boerdi.services.config_loader._store import area
 from boerdi.services.config_loader.schalter import als_schalter
 
@@ -66,15 +67,6 @@ def load_widget_modes_config() -> dict[str, Any]:
     }
 
 
-def load_website_tour_config() -> dict[str, Any]:
-    cfg = area("01-base/website-tour").get("website_tour")
-    if not isinstance(cfg, dict):
-        return {"enabled": False, "groups": [], "steps": {}}
-    cfg = dict(cfg)
-    cfg["enabled"] = als_schalter(cfg.get("enabled"), True, name="website_tour.enabled")
-    return cfg
-
-
 # Wortgleich mit der Seed-Begrüßung, samt KI-Hinweis (W12, EU AI Act Art. 50):
 # Auch der Rückfall ist der erste Kontakt, den die Verordnung meint.
 _WELCOME_DEFAULT_GREETING = (
@@ -85,50 +77,40 @@ _WELCOME_DEFAULT_GREETING = (
     "Damit du es weißt: Ich bin kein Mensch, sondern ein KI-Assistent. "
     "Meine Antworten sind KI-generiert und können Fehler enthalten."
 )
-_WELCOME_DEFAULT_REPLIES = [
-    "Wie bringe ich meine Inhalte ins KI-Zeitalter?",
-    "Ich suche Inhalte zu einem Thema.",
-    "Führe mich systematisch durch die Webseite.",
-    "Was ist WissenLebtOnline?",
+#: Plan 2026-12-11 (E1): die Startchips, wenn keine gepflegt sind — der dritte startet die Führung
+#: (fehlt im Widget, solange sie nicht startbar ist: ``services/ablauf/startchip``).
+WELCOME_DEFAULT_CHIPS: list[dict[str, Any]] = [
+    {"label": "Wie bringe ich meine Inhalte ins KI-Zeitalter?", "label_en": "", "kind": "text",
+     "ablauf": None},
+    {"label": "Ich suche Inhalte zu einem Thema.", "label_en": "", "kind": "text", "ablauf": None},
+    {"label": "Führe mich systematisch durch die Webseite.", "label_en": "", "kind": "ablauf",
+     "ablauf": startchips.FUEHRUNG},
+    {"label": "Was ist WissenLebtOnline?", "label_en": "", "kind": "text", "ablauf": None},
 ]
 
 
 def load_welcome_config() -> dict[str, Any]:
+    """Begrüßung und Startchips (``domain/startchips``; alte Dokumente mit ``quick_replies`` und
+    ``tour_reply`` werden übersetzt). Ohne gepflegte Chips gelten die eingebauten.
+
+    C1-g1a: ``greeting_en`` bekommt NICHT den deutschen Rückfall. Leer heißt „nicht gepflegt";
+    wer den deutschen Wert einsetzte, nähme dem Widget die Unterscheidung zwischen „bewusst
+    gleich" und „fehlt" — und damit jeden späteren Rückfall auf den eingebauten englischen
+    Katalog."""
     cfg = area("01-base/welcome-config").get("welcome") or {}
     greeting = cfg.get("greeting")
     if not isinstance(greeting, str) or not greeting.strip():
         greeting = _WELCOME_DEFAULT_GREETING
-    raw_replies = cfg.get("quick_replies")
-    if isinstance(raw_replies, list):
-        replies = [str(r).strip() for r in raw_replies if str(r).strip()]
-    else:
-        replies = []
-    if not replies:
-        replies = list(_WELCOME_DEFAULT_REPLIES)
-    tour_reply = cfg.get("tour_reply")
-    tour_reply = tour_reply.strip() if isinstance(tour_reply, str) else ""
-    # C1-g1a: die englischen Felder bekommen NICHT die deutschen Rückfälle
-    # oben. Leer heißt „nicht gepflegt"; wer den deutschen Wert einsetzte,
-    # nähme dem Widget die Unterscheidung zwischen „bewusst gleich" und
-    # „fehlt" — und damit jeden späteren Rückfall auf den eingebauten
-    # englischen Katalog.
     greeting_en = cfg.get("greeting_en")
     greeting_en = greeting_en.strip() if isinstance(greeting_en, str) else ""
-    raw_replies_en = cfg.get("quick_replies_en")
-    replies_en = (
-        [str(r).strip() for r in raw_replies_en if str(r).strip()]
-        if isinstance(raw_replies_en, list) else []
-    )
-    tour_reply_en = cfg.get("tour_reply_en")
-    tour_reply_en = tour_reply_en.strip() if isinstance(tour_reply_en, str) else ""
-    return {
-        "greeting": greeting.strip(),
-        "quick_replies": replies,
-        "tour_reply": tour_reply,
-        "greeting_en": greeting_en,
-        "quick_replies_en": replies_en,
-        "tour_reply_en": tour_reply_en,
-    }
+    # Ganz ohne Chips gelten die eingebauten. Fehlt nur jede deutsche Beschriftung (R5a-6),
+    # setzt erst die deutsche Sicht des Widgets die eingebauten ein
+    # (``startchip.begruessung_fuers_widget``) — hier ersetzt, ginge die gepflegte englische
+    # Fassung verloren (zweites Review, Befund 2).
+    chips = startchips.chips(cfg)
+    if not chips:
+        chips = [dict(c) for c in WELCOME_DEFAULT_CHIPS]
+    return {"greeting": greeting.strip(), "greeting_en": greeting_en, "start_chips": chips}
 
 
 _CONTEXT_ACTIONS_DEFAULT_REPORT_URL = (
@@ -170,11 +152,11 @@ _CONTEXT_ACTIONS_DEFAULT_GREETINGS: dict[str, str] = {
 # waren sie gedriftet (hier fehlte JEDES ``label_en``, und bei ``kind: text``
 # heisst das: einem englischen Nutzer deutschen Text in den Mund gelegt).
 #
-# Zwei Beschriftungen sind nachgemessen und nicht frei wählbar: „Stunde planen"
+# Eine Beschriftung ist nachgemessen und nicht frei wählbar: „Stunde planen"
 # (nicht „Unterrichtsstunde…" — das Wort steht in ``lp_intent._lp_keywords``,
-# und der Schnellweg liefe vor der Musterwahl) und „Webseiten-Tour starten"
-# (enthält „tour starten" aus ``website-tour``, wo ein harter Phrasenvergleich
-# entscheidet). Die ausführliche Begründung steht im Kopf der Seed-Datei.
+# und der Schnellweg liefe vor der Musterwahl). „Webseiten-Tour starten" startet
+# seit Plan 2026-12-11 den Ablauf ``fuehrung`` (``kind: ablauf``). Die
+# ausführliche Begründung steht im Kopf der Seed-Datei.
 _CONTEXT_ACTIONS_DEFAULT_PILLS: dict[str, list[dict[str, str]]] = {
     "collection": [
         {"label": "Sammlungsinhalte zeigen", "label_en": "Show collection contents",
@@ -214,7 +196,7 @@ _CONTEXT_ACTIONS_DEFAULT_PILLS: dict[str, list[dict[str, str]]] = {
         {"label": "Informiere mich über WLO", "label_en": "Tell me about WLO",
          "kind": "text"},
         {"label": "Webseiten-Tour starten", "label_en": "Start the web tour",
-         "kind": "text"},
+         "kind": "ablauf", "ablauf": startchips.FUEHRUNG},
         {"label": "Inhalte finden", "label_en": "Find content", "kind": "text"},
         {"label": "Kontakt und mitmachen", "label_en": "Contact and get involved",
          "kind": "text"},
@@ -265,7 +247,7 @@ _CONTEXT_ACTIONS_DEFAULT_CURATE_PROMPT = (
 _CONTEXT_ACTIONS_PAGE_KINDS = (
     "collection", "content", "topic", "search", "home", "external", "editorial",
 )
-_CONTEXT_ACTIONS_PILL_KINDS = ("action", "text", "report")
+_CONTEXT_ACTIONS_PILL_KINDS = ("action", "text", "report", "ablauf")
 
 
 def _normalize_context_pills(
@@ -300,6 +282,12 @@ def _normalize_context_pills(
             if not action:
                 continue
             pill["action"] = action
+        if kind == "ablauf":
+            # Plan 2026-12-11 (E2): ohne Kennung kein Ziel — der Knopf fiele ins Leere
+            ablauf = str(item.get("ablauf") or "").strip()
+            if not ablauf:
+                continue
+            pill["ablauf"] = ablauf
         out.append(pill)
     return out if out else [{**p, "label_en": ""} for p in default]
 

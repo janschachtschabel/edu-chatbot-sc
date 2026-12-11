@@ -37,9 +37,9 @@ export function ablaufZusatz(zeile: AblaufZeile, t: T, plural: Plural): AblaufZu
 /** „Startet durch: …“ — ausgeschaltet „Startet nicht (aus) – eingerichtet: …“. */
 function startSatz(zeile: AblaufZeile, t: T, plural: Plural): string {
   const wege = zeile.ausloeser.map((art) => ausloeserText(art, zeile, t, plural));
-  const tour = tourText(zeile, t);
-  // Der Tour-Chip startet wie ein Knopf: er steht hinter ihm, ohne Knopf vorn
-  if (tour) wege.splice(zeile.ausloeser.indexOf('knopf') + 1, 0, tour);
+  const chip = startchipText(zeile, t);
+  // Der Startchip startet wie ein Knopf: er steht hinter ihm, ohne Knopf vorn
+  if (chip) wege.splice(zeile.ausloeser.indexOf('knopf') + 1, 0, chip);
   const liste = wege.join(TRENNER);
   if (!zeile.aktiv) return liste ? t('ablaeufe.start.ausMit', { liste }) : t('ablaeufe.start.aus');
   return liste ? t('ablaeufe.start.durch', { liste }) : t('ablaeufe.start.keiner');
@@ -68,26 +68,21 @@ function ausloeserText(art: string, zeile: AblaufZeile, t: T, plural: Plural): s
 }
 
 /**
- * Paket A/F (FS-3): welche Führung gilt — nur an einem Ablauf mit Tour-Chip (`tour_stand` des
- * Servers, `uebersicht._tour_stand`). Seit dem Review F/G dazu: nur für Angemeldete (F6), keine
- * Führung aktiv bei ausgeschalteter Web-Tour (F7), und ein ausgeschalteter Ablauf hinter einem
- * anderen steht ohne Zusatz da (F8) — was gilt, sagt dessen Zeile.
+ * Plan 2026-12-11 (Tour-Rückbau): wo der Ablauf als Startchip steht (`startchip_in` des Servers,
+ * `startchip.angeboten_in`) — „Start-Chip (Begrüßung, Seiten-Pill home)“. Meldet der Server, dass
+ * der Chip im Widget nicht erscheint (`startchip_startbar: false` — aus, kein Knopf-Auslöser,
+ * Pflichtfelder, offene Voraussetzung), steht „– erscheint nicht“ dahinter (R5b-3); das Warum
+ * sagt „Prüfen“.
  */
-function tourText(zeile: AblaufZeile, t: T): string {
-  switch (zeile.tour_stand ?? '') {
-    case '': return '';
-    case 'ersetzt': return t('ablaeufe.start.tour.ersetzt');
-    case 'nur_angemeldet': return t('ablaeufe.start.tour.nurAngemeldet');
-    case 'anderer': return t('ablaeufe.start.tour.anderer');
-    // die eingebaute Tour gilt bzw. keine Führung ist aktiv — weil der Ablauf aus ist, oder weil
-    // er über den Chip nicht startet
-    case 'eingebaut':
-      return t(zeile.aktiv ? 'ablaeufe.start.tour.eingebaut' : 'ablaeufe.start.tour.aus');
-    case 'keine':
-      return t(zeile.aktiv ? 'ablaeufe.start.tour.keine' : 'ablaeufe.start.tour.keineAus');
-    // `aus` — und ein Stand, den dieses Studio noch nicht kennt: der Chip ohne Behauptung
-    default: return t('ablaeufe.start.tour.chip');
-  }
+function startchipText(zeile: AblaufZeile, t: T): string {
+  const orte = (zeile.startchip_in ?? []).map((ort) => ort === 'begruessung'
+    ? t('ablaeufe.start.chip.begruessung')
+    : t('ablaeufe.start.chip.seite', { art: ort }));
+  if (!orte.length) return '';
+  const text = t('ablaeufe.start.chip', { orte: orte.join(', ') });
+  return zeile.startchip_startbar === false
+    ? t('ablaeufe.start.chipVerborgen', { chip: text })
+    : text;
 }
 
 /**

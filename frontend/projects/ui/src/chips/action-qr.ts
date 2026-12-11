@@ -56,6 +56,20 @@ export function parseActionQuickReply(qr: string): ParsedActionQr | null {
 }
 
 /**
+ * Gegenstück zum Parser: baut ``__action__|<label>|<action>|<params-json>``.
+ * Ein ``|`` in Label oder action verschöbe die Felder — es wird ``/`` wie im
+ * Backend (``domain/startchips.py chip_zeichenkette``); der params-Teil ist
+ * JSON (``JSON.stringify``) und darf ``|`` enthalten. Tour-Rückbau (Plan 2026-12-11): die Eule baut so den
+ * Führungs-Start, wenn die Begrüßung keinen Chip dafür trägt.
+ */
+export function buildActionQuickReply(
+  label: string, action: string, params: Record<string, unknown>,
+): string {
+  const feld = (s: string) => s.replace(/\|/g, '/').trim();
+  return `${ACTION_QR_PREFIX}${feld(label)}|${feld(action)}|${JSON.stringify(params)}`;
+}
+
+/**
  * Anzeige-Label für ein Action-Pill. Für Nicht-Action-Strings kommt der String
  * unverändert zurück; für strukturell-erkannte aber kaputte Pills wird das
  * Label-Segment extrahiert (nie der rohe Magic-String).

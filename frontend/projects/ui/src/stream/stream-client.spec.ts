@@ -229,7 +229,7 @@ describe('streamChat Watchdogs (fake timers)', () => {
 });
 
 // ── Paket 19, Audit 2026-10-31 M-15: der POST-Weg hatte keine Frist ──────────
-// POST-Rückfall, Tour, Kontext-Ping und Karten-Aktionen hingen bis zum
+// POST-Rückfall, (damals) Tour, Kontext-Ping und Karten-Aktionen hingen bis zum
 // Browser-Timeout (~5 min) mit Ladeblase und gesperrtem Feld.
 describe('postChat — Frist (M-15)', () => {
   afterEach(() => vi.useRealTimers());

@@ -6,7 +6,7 @@ import { ShellHost, buildControllerContexts } from './shell-contexts';
 
 /**
  * Charakterisierung des Controller-Context-Factory (8-4S-d1). Pinnt, dass die
- * 5 Contexts ihre deferred Arrows an den `ShellHost` durchreichen — vor allem
+ * 4 Contexts ihre deferred Arrows an den `ShellHost` durchreichen — vor allem
  * die LIVE-Bindung von `sessionId`/`api` in beide `sendMessage`-Varianten
  * (das Kern-Contract der Seams: der Turn liest sessionId frisch, nicht beim
  * Bau eingefroren). Kein TestBed nötig — reiner Fake-Host.
@@ -37,7 +37,6 @@ function fakeHost(): {
     ungefragt: rec('ungefragt'),
     messages: () => msgs,
     updateMessages: rec('updateMessages'),
-    addUserMessage: rec('addUserMessage'),
     addBotMessage: (...a: any[]) => { calls['addBotMessage'] = (calls['addBotMessage'] || []); calls['addBotMessage'].push(a); return 'bot-id'; },
     removeMessage: rec('removeMessage'),
     setScrollTarget: rec('setScrollTarget'),
@@ -60,54 +59,57 @@ function fakeHost(): {
 }
 
 describe('buildControllerContexts', () => {
-  it('tour.sendMessage bindet LIVE sessionId+api (post), tour.pageContext liest host', () => {
+  it('contextGreeting.sendMessage bindet LIVE sessionId+api (post), pageContext liest host', () => {
     const { host, calls, setSid } = fakeHost();
-    const { tour } = buildControllerContexts(host);
+    const { contextGreeting } = buildControllerContexts(host);
 
-    tour.sendMessage('hallo', { tour_action: 'start' });
-    expect(calls.post[0]).toEqual(['sess-1', 'hallo', { tour_action: 'start' }]);
+    contextGreeting.sendMessage('hallo', { page_event: 'context_open' });
+    expect(calls.post[0]).toEqual(['sess-1', 'hallo', { page_event: 'context_open' }]);
 
     // deferred: nach sessionId-Wechsel nutzt derselbe Context die neue ID.
     setSid('sess-2');
-    tour.sendMessage('zwei', undefined);
+    contextGreeting.sendMessage('zwei', undefined);
     expect(calls.post[1]).toEqual(['sess-2', 'zwei', undefined]);
 
-    expect(tour.pageContext()).toEqual({ node_id: 'n1' });
+    expect(contextGreeting.pageContext()).toEqual({ node_id: 'n1' });
   });
 
-  it('tour Reducer/Setter delegieren an host', () => {
+  it('contextGreeting Reducer/Setter delegieren an host', () => {
     const { host, calls } = fakeHost();
-    const { tour } = buildControllerContexts(host);
-    tour.addUserMessage('u');
-    tour.setLoading(true);
-    tour.setScrollTarget('sid');
-    tour.removeMessage('r');
-    expect(calls['addUserMessage'][0]).toEqual(['u']);
-    expect(calls['setLoading'][0]).toEqual([true]);
+    const { contextGreeting } = buildControllerContexts(host);
+    contextGreeting.setLoading(true);
+    contextGreeting.setScrollTarget('sid');
+    contextGreeting.removeMessage('r');
+    expect(calls['setLoading'][0]).toEqual([true, undefined]);
     expect(calls['setScrollTarget'][0]).toEqual(['sid']);
     expect(calls['removeMessage'][0]).toEqual(['r']);
   });
 
+  it('Tour-Rückbau (Plan 2026-12-11): es gibt keinen Tour-Kontext mehr', () => {
+    const { host } = fakeHost();
+    expect(Object.keys(buildControllerContexts(host)).sort())
+      .toEqual(['collectionActions', 'contextGreeting', 'hostEvents', 'speech']);
+  });
+
   it('drittes Review, Regel A/B: die Angabe „Chip“ reicht NUR der Kontext-Gruß durch', () => {
-    // Tour-Tick und Karten-Aktionen laden wie ein Zug der Person: selbst wer die Angabe am Typ
+    // Karten-Aktionen laden wie ein Zug der Person: selbst wer die Angabe am Typ
     // vorbei mitgäbe, käme damit nicht bei der Shell an. (Der Seiten-Ping teilt den Kontext des
     // Grußes; ihm verbietet sie der Typ `SeitenPingContext` — `seiten-ping.spec.ts`.)
     const { host, calls } = fakeHost();
-    const { tour, contextGreeting, collectionActions } = buildControllerContexts(host);
+    const { contextGreeting, collectionActions } = buildControllerContexts(host);
     const mitAngabe = (c: { setLoading: (v: boolean) => void }) =>
       (c.setLoading as (v: boolean, chip?: boolean) => void)(true, true);
     contextGreeting.setLoading(true, true);
     contextGreeting.setLoading(false, true);
-    mitAngabe(tour);
     mitAngabe(collectionActions);
-    expect(calls['setLoading']).toEqual([[true, true], [false, true], [true], [true]]);
+    expect(calls['setLoading']).toEqual([[true, true], [false, true], [true]]);
   });
 
-  it('drittes Review, Regel C: „ungefragt“ melden Gruß (samt Seiten-Ping), Tour und Karten-Aktionen an die Shell', () => {
+  it('drittes Review, Regel C: „ungefragt“ melden Gruß (samt Seiten-Ping) und Karten-Aktionen an die Shell', () => {
     const { host, calls } = fakeHost();
-    const { tour, contextGreeting, collectionActions } = buildControllerContexts(host);
-    for (const c of [tour, contextGreeting, collectionActions]) c.ungefragt();
-    expect(calls['ungefragt']).toHaveLength(3);
+    const { contextGreeting, collectionActions } = buildControllerContexts(host);
+    for (const c of [contextGreeting, collectionActions]) c.ungefragt();
+    expect(calls['ungefragt']).toHaveLength(2);
   });
 
   it('contextGreeting nutzt dieselbe sendMessage-Seam (post) + keine addUserMessage', () => {
@@ -169,15 +171,14 @@ describe('buildControllerContexts', () => {
     expect(calls['emitGuideSuggestionOutput'][0]).toEqual([gp]);
   });
 
-  it('tour/speech/collectionActions bekommen `t` LIVE vom Host (C1-b4)', () => {
+  it('speech/collectionActions bekommen `t` LIVE vom Host (C1-b4)', () => {
     const { host, setSprache } = fakeHost();
-    const { tour, speech, collectionActions } = buildControllerContexts(host);
-    expect(tour.t('error.tourStart')).toBe('de:error.tourStart');
+    const { speech, collectionActions } = buildControllerContexts(host);
+    expect(speech.t('error.transcription')).toBe('de:error.transcription');
 
     // Deferred wie `sessionId`: nach einem Sprachwechsel liefern DIESELBEN
     // Contexts den neuen Text — sie halten keine eingefrorene Funktion.
     setSprache('en');
-    expect(tour.t('error.tourStart')).toBe('en:error.tourStart');
     expect(speech.t('error.transcription')).toBe('en:error.transcription');
     expect(collectionActions.t('error.browseCollection')).toBe('en:error.browseCollection');
   });

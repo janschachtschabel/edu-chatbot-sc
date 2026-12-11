@@ -768,8 +768,8 @@ def test_eine_wendung_startet_den_ablauf_nach_der_sicherheitspruefung(monkeypatc
 
 def _nach_ausstieg(monkeypatch, ausgestiegen: str, nachricht: str):
     """Zweites F0/A-Review (Plan 2026-11-20), Befund 2: der Vorlauf mit dem echten
-    ``text_ausloeser`` — ein Ablauf, der die Tour ersetzt (``fuehrung``), und ein gewöhnlicher
-    (``tb``); aus ``ausgestiegen`` ist die Person eben ausgestiegen."""
+    ``text_ausloeser`` — ein Ablauf mit Startchip der Begrüßung (``fuehrung``, Plan 2026-12-11)
+    und ein gewöhnlicher (``tb``); aus ``ausgestiegen`` ist die Person eben ausgestiegen."""
     from boerdi.domain.config_models.ablauf import AblaufArea
     from boerdi.services.ablauf import ausloeser
 
@@ -779,8 +779,9 @@ def _nach_ausstieg(monkeypatch, ausgestiegen: str, nachricht: str):
             "ausloeser": [{"art": "text", "wendungen": [wendung]}, {"art": "knopf"}],
             "schritte": [{"id": "ende", "typ": "ende", "text": {"de": "Fertig."}}], **mehr})
 
-    katalog = [ablauf("fuehrung", "starte die tour", tour_chip=True),
-               ablauf("tb", "einen themenbaum erstellen")]
+    katalog = [ablauf("fuehrung", "starte die tour"), ablauf("tb", "einen themenbaum erstellen")]
+    monkeypatch.setattr(pf_mod.ablauf_zug, "load_welcome_config", lambda: {"start_chips": [
+        {"label": "Führung", "label_en": "", "kind": "ablauf", "ablauf": "fuehrung"}]})
     monkeypatch.setattr(ausloeser, "katalog", lambda: katalog)
     monkeypatch.setattr(ausloeser, "erfuellt", lambda _a: True)
     _patch_handlers(monkeypatch)
@@ -801,15 +802,14 @@ def _nach_ausstieg(monkeypatch, ausgestiegen: str, nachricht: str):
 
 
 def test_nach_dem_ausstieg_startet_die_getippte_tour_bitte_die_fuehrung(monkeypatch):
-    """Die Tour tritt für diese Phrase zurück (``graph/nodes/tour``) — ließe der Vorlauf den eben
-    verlassenen Ablauf aus, startete drei Züge lang weder Tour noch Ablauf. Ausdrücklich wie der
-    Tour-Chip (``zug.tour_chip``)."""
+    """Ließe der Vorlauf den eben verlassenen Ablauf aus, ginge die getippte Bitte um die Führung
+    drei Züge lang ins Leere — ausdrücklich wie der Startchip der Begrüßung (``zug.startchip``)."""
     out, gestartet = _nach_ausstieg(monkeypatch, "fuehrung", "Bitte starte die Tour")
     assert gestartet == ["fuehrung"] and out.early_response.content == "ABLAUF-TEXT"
 
 
 def test_nach_dem_ausstieg_startet_ein_anderer_ablauf_weiter_nicht_von_selbst(monkeypatch):
-    """Die Regel aus Review TW-4 bleibt für jeden Ablauf, der die Tour nicht ersetzt."""
+    """Die Regel aus Review TW-4 bleibt für jeden Ablauf ohne Startchip der Begrüßung."""
     out, gestartet = _nach_ausstieg(monkeypatch, "tb", "Ich möchte einen Themenbaum erstellen")
     assert gestartet == [] and out.early_response is None
 

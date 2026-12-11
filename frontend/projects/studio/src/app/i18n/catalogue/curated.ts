@@ -33,11 +33,11 @@ export const CURATED: CataloguePart = {
     // ── Begrüßung ───────────────────────────────────────────────────
     'curated.begruessung.intro':
       'Der erste Eindruck im Widget: die Begrüßungsblase und die Chips darunter. '
-      + 'Ein Chip kann die Web-Tour starten — dafür muss „tour_reply" wörtlich einem '
-      + 'der Quick-Replies entsprechen.',
+      + 'Ein Chip sendet seinen Text oder startet einen Ablauf — etwa die Führung über die '
+      + 'Webseite (Seite „Abläufe“).',
     'curated.begruessung.welcome.label': 'Begrüßung & Start-Chips',
     'curated.begruessung.welcome.hint':
-      'Begrüßungstext, Quick-Replies und der Chip, der die Web-Tour startet.',
+      'Begrüßungstext und Start-Chips, je Chip Text oder Ablauf.',
 
     // ── Kontext-Aktionen ────────────────────────────────────────────
     'curated.kontextAktionen.intro':
@@ -66,15 +66,13 @@ export const CURATED: CataloguePart = {
     'curated.domainWissen.intro':
       'Was Boerdi über die Plattform weiß und wohin er auf ihr führt. Die Wissenstexte '
       + 'gehen als Systemwissen in jede Antwort ein — je konkreter, desto weniger rät das '
-      + 'Modell. Website-Tour und Lotse stehen unter „Tour & Lotse“.',
+      + 'Modell. Der Lotse steht unter „Lotse“, die Führung über die Webseite unter „Abläufe“.',
     'curated.domainWissen.rules.label': 'Domänen-Regeln',
     'curated.domainWissen.rules.hint': 'Fachliche Leitplanken für Antworten in dieser Domäne.',
     'curated.domainWissen.platform.label': 'Plattform-Wissen',
     'curated.domainWissen.platform.hint':
       'Wie WirLernenOnline aufgebaut ist: Bereiche, Begriffe, Wege.',
-    'curated.domainWissen.tour.label': 'Web-Tour',
-    'curated.domainWissen.tour.hint': 'Stationen der geführten Tour, ihre Gruppen und Einstiege.',
-    // ST-9: der Lotse, neben der Web-Tour (bis dahin nur unter „Alle Bereiche“)
+    // ST-9: der Lotse (bis dahin nur unter „Alle Bereiche“)
     'curated.domainWissen.guideMode.label': 'Lotse',
     'curated.domainWissen.guideMode.hint':
       'Knöpfe „Bring mich hin“ unter Antworten und Sprungziele an Karten: wie viele, zu '
@@ -148,11 +146,11 @@ export const CURATED: CataloguePart = {
 
     'curated.begruessung.intro':
       'The first impression in the widget: the greeting bubble and the chips below '
-      + 'it. A chip can start the site tour — for that, “tour_reply” has to match one '
-      + 'of the quick replies word for word.',
+      + 'it. A chip sends its text or starts a workflow — such as the guided tour of the '
+      + 'website (Workflows page).',
     'curated.begruessung.welcome.label': 'Greeting & starting chips',
     'curated.begruessung.welcome.hint':
-      'Greeting text, quick replies, and the chip that starts the site tour.',
+      'Greeting text and starting chips, each chip text or workflow.',
 
     'curated.kontextAktionen.intro':
       'What Boerdi offers when it appears on a page of its own accord — its own '
@@ -178,14 +176,13 @@ export const CURATED: CataloguePart = {
     'curated.domainWissen.intro':
       'What Boerdi knows about the platform and where it leads people on it. The knowledge '
       + 'texts go into every answer as system knowledge — the more concrete, the less the '
-      + 'model guesses. Website tour and guide are under “Tour & guide”.',
+      + 'model guesses. The guide is under “Guide”, the guided tour of the website under '
+      + '“Workflows”.',
     'curated.domainWissen.rules.label': 'Domain rules',
     'curated.domainWissen.rules.hint': 'Subject-matter guardrails for answers in this domain.',
     'curated.domainWissen.platform.label': 'Platform knowledge',
     'curated.domainWissen.platform.hint':
       'How WirLernenOnline is built: areas, terms, routes.',
-    'curated.domainWissen.tour.label': 'Site tour',
-    'curated.domainWissen.tour.hint': 'Stops of the guided tour, their groups and entry points.',
     'curated.domainWissen.guideMode.label': 'Guide',
     'curated.domainWissen.guideMode.hint':
       '“Take me there” buttons under answers and jump targets on cards: how many, to which '

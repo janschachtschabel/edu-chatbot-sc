@@ -653,6 +653,12 @@ Kurz erklärt — je Punkt, worum es geht und welche Antwort gebraucht wird — 
 
 ## 4 Beim nächsten Deploy
 
+- **Tour-Rückbau, Start-Chips (2026-12-11, [`aenderungen/2026-12-11-tour-rueckbau.md`](aenderungen/2026-12-11-tour-rueckbau.md)):**
+  - Backend, Studio und Widget-Bündel zusammen ausrollen; keine Migration.
+  - Werksabgleich: `01-base/website-tour` fällt weg (angepasste Fassung bleibt „verwaist“), Begrüßung und Führung kommen neu; die Führung ist ab Werk an.
+  - Eine eigene, ausgeschaltete Fassung der Führung einschalten oder zur Werksfassung wechseln — sonst fehlt ihr Start-Chip.
+  - Einzelheiten: `uebergabe-betrieb.md` §15.
+
 - **Studio: MCP-Server hinzufügen (2026-12-04, [`aenderungen/2026-12-04-studio-mcp-server-hinzufuegen.md`](aenderungen/2026-12-04-studio-mcp-server-hinzufuegen.md)):**
   - Backend und Studio zusammen ausrollen. Das Studio schickt das neue Feld `werkzeugauswahl`, `discover` liefert `server` und `verworfen`.
   - Keine Migration.
@@ -754,9 +760,9 @@ Kurz erklärt — je Punkt, worum es geht und welche Antwort gebraucht wird — 
   Tour-Chip gestartete Führung übernimmt freie Arbeit (Vorgang ohne Lauf); ein späterer Start
   eines anderen Ablaufs schließt diesen Vorgang und trägt nur die bereitgestellten Teile weiter.
   Frage: soll eine Führung (schreibt nichts) einen eigenen Vorgang bekommen? Vorher schon so über
-  die Wendung; G2 macht daraus einen Klick ab der Begrüßung. Ebenfalls alt: `tour.controller.
-  startTour` wendet `_onResult` nicht an (`auth_*`, `eingabe_gesperrt`, `page_action` am ersten
-  Zug der Führung) — für den ersten Schritt folgenlos.
+  die Wendung; G2 macht daraus einen Klick ab der Begrüßung. ~~Ebenfalls alt: `tour.controller.
+  startTour` wendet `_onResult` nicht an~~ — erledigt mit dem Tour-Rückbau (Plan 2026-12-11): die
+  Eule startet die Führung als Chip über `sendMessage`, also mit `_onResult`.
 - **Anmeldung aus der WLO-Sitzung (2026-11-15):** Das Widget übernimmt auf Seiten des
   Repositorys die angemeldete Sitzung, ohne Ticket und ohne Anmeldung im Widget. Plan
   `plans/2026-11-15-anmeldung-aus-der-sitzung.md` (SA-1 bis SA-15), Notiz
@@ -1131,6 +1137,9 @@ Kurz erklärt — je Punkt, worum es geht und welche Antwort gebraucht wird — 
 - **Paket 18 (18C/D bis 18F, main `924662a`):** Image neu bauen (Backend und Widget); Migration `0016` (Trace-ID je Zug, Paket 18C/D Phase 1), falls noch nicht gelaufen; das Plugin-Bündel neu holen (Widget liest nur noch `ui`); `STUDIO_API_KEY` für Golden- und Eval-Läufe setzen (der Diagnoseteil kommt nur noch mit Freigabe). **Vor dem Update `RATE_LIMIT_CHAT` prüfen:** ein ungültiger Wert verhindert jetzt den Start, leer = 120/minute. Optional die Zähler `boerdi_llm_schluessel_abgelehnt_total`, `boerdi_llm_platz_frist_total` und die Alarmregeln `BoerdiLlmSchluesselAbgelehnt`, `BoerdiLlmAusgelastet` aus `deploy/helm/values.example.yaml` übernehmen; `LLM_SLOT_WAIT_S` (Vorgabe 30).
 
 ## 5 Aufräumen
+
+- **Tour-Altlasten nach dem Rückbau** (Plan 2026-12-11, E3): Spalte `sessions.tour_state`, `Environment.tour_action`, `ChatResponse.tour` und die leeren Felder `tour_reply`/`tour_reply_en` in `GET /api/config/guide-mode` bleiben, solange gecachte alte Widget-Bündel unterwegs sind (sie schicken `tour_action: start`/`tick`). Später zusammen entfernen: eine Migration für die Spalte, die Felder aus dem Vertrag (`docs/api/bewusste-vertragszusaetze.md`), der Tick-Zweig in `graph/nodes/ablauf_seite.py` und der Altpfad in `zug.startchip`. Ebenso `isTourMessage` im Widget, sobald keine Verläufe mit `TOUR:`-Mustern mehr in der Aufbewahrung liegen.
+- **Architekturgrafiken nennen die Tour noch** (Plan 2026-12-11): `docs/architektur-grafiken/quellen/konfiguration-{agent-schleife,muster-modus}.json` verweisen auf `seeds/01-base/website-tour.yaml` und `graph/nodes/tour.py`. Beim nächsten Neuerzeugen der Grafiken (archify) die Quelle auf Begrüßung/Start-Chips und `graph/nodes/ablauf_seite.py` umstellen.
 
 - **Zeitraum-Grenzen in Browser-Zeit** (Review Paket 16, D-5): Kosten und Nutzung bauen `from`/`to` aus dem Kalendertag des Browsers, Tage und Raster rechnet der Server in Europe/Berlin. Außerhalb deutscher Zeit kommt am Rand ein angeschnittener Tag dazu. Hebel: Grenzen als Berliner Mitternacht bauen (`Intl`-Versatz).
 - ~~**Zeitabhängiger Test**~~ erledigt in Paket 20 (B3): wartet jetzt auf den zweiten Lauf. War: `tests/test_aufbewahrung_takt.py::test_der_takt_laeuft_weiter_auch_nach_einem_fehler` (50-ms-Fenster, 5-ms-Takt) kippte im vollen Lauf unter Parallellast (Paket 16, 2026-10-18), allein grün. Fester machen: auf eine Bedingung warten (zweiter Lauf) statt fest 50 ms schlafen.

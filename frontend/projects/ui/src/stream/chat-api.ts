@@ -47,8 +47,6 @@ export interface Environment {
   guide_mode?: boolean;
   /** Host-Seite des Embeds (Allow-List-Check fürs Annotieren). */
   host?: string;
-  /** Web-Tour: "start" | "tick" (nur bei Tour-Requests). */
-  tour_action?: string;
   /** Seitenkontext-Ping "context_open" (proaktive Kontext-Begrüßung). */
   page_event?: string;
   /** S1-Review (Plan 2026-11-20, Befund 5): ein Klick auf eine Schnellantwort hat den Zug gesendet.
@@ -375,12 +373,12 @@ export class ChatApiClient {
 
   /** Die Anweisung — **verbrauchend**, deshalb `take`.
    *
-   *  Kontext-Pings und Tour-Ticks bekommen sie NICHT: sie sind Züge, die die
+   *  Kontext-Pings bekommen sie NICHT: sie sind Züge, die die
    *  Gastanwendung nicht gemeint hat. Ohne diese Bedingung fräße ein Ping, der
    *  zufällig dazwischenkommt, die Anweisung auf, und der Zug der Person liefe
    *  ohne — ein Fehler, der sich nur sporadisch zeigte. */
   private takeHostInstruction(env?: Partial<Environment>): string | null {
-    if (!this.hostInstruction || env?.page_event || env?.tour_action) return null;
+    if (!this.hostInstruction || env?.page_event) return null;
     const satz = this.hostInstruction;
     this.hostInstruction = null;
     return satz;
@@ -421,7 +419,6 @@ export class ChatApiClient {
       referrer: env?.referrer || 'direkt',
       guide_mode: env?.guide_mode ?? this.guideMode,
       host: env?.host ?? this.guideHost,
-      tour_action: env?.tour_action,
       page_event: env?.page_event,
       eingabe: env?.eingabe,
     };

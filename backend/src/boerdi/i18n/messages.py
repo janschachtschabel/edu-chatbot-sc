@@ -31,12 +31,16 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
     "de": {
         # ── Bereichs-Editor: Begrüßung ─────────────────────────────────
         "field.empty": "{field} darf nicht leer sein",
-        "welcome.noReplies": "mindestens eine Quick-Reply nötig",
-        "welcome.tourReplyUnknown": "tour_reply muss exakt einer der quick_replies sein",
+        "welcome.noReplies": "mindestens ein Startchip mit Beschriftung nötig",
+        "welcome.ablaufUnknown": "Startchip: den Ablauf {ablauf} gibt es nicht",
+        "welcome.labelEmpty": "Startchip {nr}: Beschriftung fehlt (Deutsch oder Englisch)",
+        "welcome.ablaufMissing": "Startchip {nr}: Art ablauf braucht einen Ablauf",
         # ── Bereichs-Editor: Kontext-Aktionen ──────────────────────────
         "pills.labelEmpty": "{field}: label darf nicht leer sein",
-        "pills.badKind": "{field}: kind muss action|text|report sein",
+        "pills.badKind": "{field}: kind muss action|text|report|ablauf sein",
         "pills.actionMissing": "{field}: action-Pill braucht eine action",
+        "pills.ablaufMissing": "{field}: ablauf-Pill braucht einen Ablauf",
+        "pills.ablaufUnknown": "{field}: den Ablauf {ablauf} gibt es nicht",
         "pills.none": "{field} braucht mindestens eine Pill",
         # ── Bereichs-Editor: Tonfall ───────────────────────────────────
         "tone.partial": "Tone-Modifier teilweise gespeichert — fehlgeschlagen für: {failed}",
@@ -227,11 +231,15 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
     },
     "en": {
         "field.empty": "{field} must not be empty",
-        "welcome.noReplies": "at least one quick reply is required",
-        "welcome.tourReplyUnknown": "tour_reply must be exactly one of the quick_replies",
+        "welcome.noReplies": "at least one start chip with a label is required",
+        "welcome.ablaufUnknown": "start chip: there is no workflow {ablauf}",
+        "welcome.labelEmpty": "start chip {nr}: label missing (German or English)",
+        "welcome.ablaufMissing": "start chip {nr}: kind ablauf needs a workflow",
         "pills.labelEmpty": "{field}: label must not be empty",
-        "pills.badKind": "{field}: kind must be action|text|report",
+        "pills.badKind": "{field}: kind must be action|text|report|ablauf",
         "pills.actionMissing": "{field}: an action pill needs an action",
+        "pills.ablaufMissing": "{field}: an ablauf pill needs a workflow",
+        "pills.ablaufUnknown": "{field}: there is no workflow {ablauf}",
         "pills.none": "{field} needs at least one pill",
         "tone.partial": "Tone modifiers partly saved — failed for: {failed}",
         "file.unreadable": "Content is not readable: {error}",

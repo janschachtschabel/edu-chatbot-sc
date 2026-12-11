@@ -7,7 +7,7 @@
  * → Ergebnis-Bubble → Fehler-Bubble → isLoading/Fokus) ist hier eine reine
  * Funktion hinter der `SendMessageContext`-Seam (Muster `CollectionActions-
  * Context`: deferred Arrows lesen/schreiben LIVE-Shell-State). Die
- * ERFOLGS-Seiteneffekte von ALT (Tour-State, latestDebug, query-meta-Event,
+ * ERFOLGS-Seiteneffekte von ALT (latestDebug, query-meta-Event,
  * page-action, Guide-Dispatch, autoSpeak) sind zu EINEM `onResult(resp, msg)`-
  * Hook zusammengefasst — die Shell verdrahtet ihn in 8-4S-d/e/g und hält dort
  * ALTs Sequenz + Gates (`query_metas?.length`, `autoSpeak && content`). Die
@@ -87,7 +87,7 @@ export interface SendMessageContext {
   ) => Promise<ChatResponse>;
   /** Tracer-`phase` → Lade-Label (pure); `null` = kein Label. */
   formatPhaseLabel: (evt: ChatStreamEvent) => string | null;
-  /** Erfolgs-Seiteneffekte (Tour/latestDebug/query-meta/page-action/Guides/
+  /** Erfolgs-Seiteneffekte (latestDebug/query-meta/page-action/Guides/
    *  autoSpeak) — Shell-verdrahtet in 8-4S-d/e/g, ALT-Sequenz + Gates dort. */
   onResult: (resp: ChatResponse, userMessage: string) => void;
   /** Übersetzer für Stale- und Fehler-Bubble (C1-b4). */
@@ -200,7 +200,7 @@ export async function runSendMessage(
     );
     ctx.setScrollTarget(botMsgId);
 
-    // Erfolgs-Seiteneffekte (Tour/latestDebug/query-meta/page-action/Guides/
+    // Erfolgs-Seiteneffekte (latestDebug/query-meta/page-action/Guides/
     // autoSpeak) — Shell-verdrahtet. Paket 19 (Audit 2026-10-31 N-33): in einem
     // eigenen try — darin laufen auch Rückrufe der Gastseite, und ein werfender
     // Rückruf ergab sonst eine Fehlerblase unter einer gültigen Antwort.

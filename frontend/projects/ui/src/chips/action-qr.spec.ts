@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  isActionQuickReply, parseActionQuickReply, actionQuickReplyLabel,
+  isActionQuickReply, parseActionQuickReply, actionQuickReplyLabel, buildActionQuickReply,
 } from './action-qr';
 
 const VALID = '__action__|Sammlung erkunden|browse_collection|{"collection_id":"C1","title":"Optik"}';
@@ -56,5 +56,21 @@ describe('action-qr: isActionQuickReply / actionQuickReplyLabel', () => {
 
   it('strukturell Action-Pill mit kaputtem JSON → Label trotzdem extrahierbar', () => {
     expect(actionQuickReplyLabel('__action__|Kaputt|browse_collection|{bad')).toBe('Kaputt');
+  });
+});
+
+describe('action-qr: buildActionQuickReply (Tour-Rückbau)', () => {
+  it('baut ein Pill, das der Parser unverändert zurückliest', () => {
+    const qr = buildActionQuickReply('Führ mich „herum“', 'ablauf_starten', { ablauf: 'fuehrung', chip: true });
+    expect(qr).toBe('__action__|Führ mich „herum“|ablauf_starten|{"ablauf":"fuehrung","chip":true}');
+    expect(parseActionQuickReply(qr)).toEqual({
+      label: 'Führ mich „herum“', action: 'ablauf_starten', params: { ablauf: 'fuehrung', chip: true },
+    });
+  });
+
+  it('ein `|` in Beschriftung oder Aktion verschöbe die Felder — es wird `/` wie im Backend', () => {
+    // wie `domain/startchips.py chip_zeichenkette` und die Führungs-Angebote (`fuehrungsChips`)
+    const qr = buildActionQuickReply('A|B', 'ab|lauf', { text: 'x|y "z"' });
+    expect(parseActionQuickReply(qr)).toEqual({ label: 'A/B', action: 'ab/lauf', params: { text: 'x|y "z"' } });
   });
 });

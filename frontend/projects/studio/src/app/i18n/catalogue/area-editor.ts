@@ -200,9 +200,6 @@ export const AREA_EDITOR: CataloguePart = {
     'schemaField.add': '+ Eintrag',
     'schemaField.addTo': 'Eintrag zu {group} hinzufügen',
     'schemaField.key': 'Schlüssel',
-    'schemaField.markerVerwaist':
-      'Als {label} ist „{wert}“ gespeichert — das passt zu keinem Eintrag. Einen Eintrag '
-      + 'wählen oder „ohne“.',
     'schemaField.wert': 'Wert',
     'schemaField.aktion': 'Aktion',
     'schemaField.keyOf': 'Schlüssel von {key}',
@@ -229,11 +226,6 @@ export const AREA_EDITOR: CataloguePart = {
     'schemaField.range': 'Erlaubt: {min} bis {max}',
     'schemaField.rangeMin': 'Erlaubt: ab {min}',
     'schemaField.rangeMax': 'Erlaubt: bis {max}',
-    // ST-2i: EIN Eintrag einer Liste ist hervorgehoben (Tour-Chip). „Ohne"
-    // statt „Kein/Keine": der Name des Nachbarfelds hat ein Geschlecht.
-    'schemaField.markAs': 'Als {label}',
-    'schemaField.markItemAs': '„{value}“ als {label}',
-    'schemaField.markNone': 'Ohne {label}',
     // ST-2h: ein Regler ohne Wert (`| None`) — die Vorgabe greift.
     'schemaField.sliderUnset': 'nicht gesetzt — es gilt die Vorgabe',
     'schemaField.sliderClear': 'Leeren',
@@ -258,6 +250,8 @@ export const AREA_EDITOR: CataloguePart = {
     // Befund 3: ein geschlossener Katalog ist geladen, aber leer — je Katalog ein Satz, wo es etwas
     // zu wählen gäbe; sonst der allgemeine.
     'katalog.leer': 'Hier gibt es zurzeit nichts zu wählen.',
+    'katalog.leer.ablaeufe':
+      'Kein Ablauf mit Knopf-Auslöser (Knopf, KI schlägt vor oder Seite) — unter Abläufe anlegen oder einstellen.',
     'katalog.leer.ablauf_flows': 'Kein Flow freigegeben — unter Abläufe › Kestra-Flows freigeben.',
     'katalog.leer.ablauf_module': 'Kein UI-Modul verfügbar.',
     'katalog.leer.ablauf_werkzeuge': 'Kein Werkzeug verfügbar.',
@@ -456,8 +450,6 @@ export const AREA_EDITOR: CataloguePart = {
     'schemaField.add': '+ Entry',
     'schemaField.addTo': 'Add an entry to {group}',
     'schemaField.key': 'Key',
-    'schemaField.markerVerwaist':
-      '“{wert}” is stored as {label} — it matches no entry. Pick an entry or “none”.',
     'schemaField.wert': 'Value',
     'schemaField.aktion': 'Action',
     'schemaField.keyOf': 'Key of {key}',
@@ -475,9 +467,6 @@ export const AREA_EDITOR: CataloguePart = {
     'schemaField.range': 'Allowed: {min} to {max}',
     'schemaField.rangeMin': 'Allowed: {min} or more',
     'schemaField.rangeMax': 'Allowed: up to {max}',
-    'schemaField.markAs': 'As {label}',
-    'schemaField.markItemAs': '"{value}" as {label}',
-    'schemaField.markNone': 'No {label}',
     'schemaField.sliderUnset': 'not set — the default applies',
     'schemaField.sliderClear': 'Clear',
     'schemaField.removeChip': 'Remove "{value}" from {group}',
@@ -495,6 +484,8 @@ export const AREA_EDITOR: CataloguePart = {
     'katalog.gruppe.flow': 'Kestra flows',
     'katalog.schreibt': 'writes to the repository',
     'katalog.leer': 'There is nothing to choose here at the moment.',
+    'katalog.leer.ablaeufe':
+      'No workflow with a button trigger (Button, AI suggests or Page) — create or set one up under Workflows.',
     'katalog.leer.ablauf_flows': 'No flow released — release one under Workflows › Enable Kestra flows.',
     'katalog.leer.ablauf_module': 'No UI module available.',
     'katalog.leer.ablauf_werkzeuge': 'No tool available.',

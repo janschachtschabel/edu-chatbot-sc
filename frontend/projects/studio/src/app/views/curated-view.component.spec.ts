@@ -346,7 +346,7 @@ describe("CURATED_VIEWS declaration", () => {
     expect(curatedView("wissen")?.reiter?.map((r) => r.id)).toEqual(["rag", "mcp"]);
     expect(curatedView("anzeige")?.reiter?.map((r) => r.id))
       .toEqual(["chat", "karten", "kopfzeile", "geraete"]);
-    expect(curatedView("fuehrung")?.reiter?.map((r) => r.id)).toEqual(["tour", "lotse", "regeln"]);
+    expect(curatedView("fuehrung")?.reiter?.map((r) => r.id)).toEqual(["lotse", "regeln"]);
     // Rundgang 3: die Sicherheit zuerst — auf beiden Seiten, die sie tragen.
     expect(curatedView("agent-rolle")?.reiter?.map((r) => r.id))
       .toEqual(["sicherheit", "rolle", "regeln", "schutz"]);
@@ -581,7 +581,7 @@ describe("CuratedViewComponent", () => {
     expect(neu).toHaveBeenCalledTimes(1);
   });
 
-  it("klappt auf Kontext-Aktionen und Tour & Lotse alle Formularabschnitte zu (Rundgang)", () => {
+  it("klappt auf Kontext-Aktionen und Lotse alle Formularabschnitte zu (Rundgang)", () => {
     for (const slug of ["kontext-aktionen", "fuehrung"]) {
       const bereiche = curatedView(slug)!.sections.filter(isAreaSection);
       expect(bereiche.length).toBeGreaterThan(0);

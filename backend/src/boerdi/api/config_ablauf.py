@@ -32,10 +32,10 @@ from boerdi.services.ablauf import (
     pruefung,
     seiten_hosts,
     simulation,
+    startchip,
     uebersicht,
 )
 from boerdi.services.auftraege import client as auftraege
-from boerdi.services.config_loader.widget import load_website_tour_config
 
 router = APIRouter(prefix="/api/config", tags=["config"],
                    dependencies=[Security(require_studio_key)])
@@ -90,7 +90,8 @@ def pruefbericht(ablauf: AblaufArea, lang: str) -> AblaufPruefung:
             for i, t in pruefung.pruefe_gegliedert(ablauf, lang)],
         # AS-Db: dazu die Hinweise zum Datenfluss (sperren das Speichern nicht)
         warnungen=[*pruefung.wendungs_warnungen(ablauf, ausloeser.katalog(), lang),
-                   *pruefung.tour_chip_warnungen(ablauf, ausloeser.katalog(), lang),
+                   *pruefung.startchip_warnungen(
+                       ablauf, startchip.angeboten_in().get(ablauf.id, []), lang),
                    *pruefung.agent_warnungen(ablauf, ausloeser.katalog(), lang),
                    # F0/A-Review, Befunde 8 und 9: wohin die Seiten führen
                    *seiten_hosts.warnungen(ablauf, lang),
@@ -140,9 +141,12 @@ class AblaufZeile(BaseModel):
     lesbar: bool
     #: Paket R2-a: die KI startet den Ablauf direkt (``modus: direkt`` am Auslöser ``agent``).
     direkt: bool = False
-    #: Paket A (FS-3, Plan 2026-11-20): der Ablauf trägt ``tour_chip`` — aktiv ersetzt er die
-    #: eingebaute Web-Tour (``ausloeser.ersetzt_tour``); die Übersicht im Studio sagt es.
-    tour_chip: bool = False
+    #: Plan 2026-12-11 (Tour-Rückbau): wo der Ablauf als Startchip steht — ``begruessung`` und die
+    #: Seitenarten, deren Knopf ihn startet (``startchip.angeboten_in``).
+    startchip_in: list[str] = []
+    #: Review R5b-3: ob dieser Startchip im Widget erscheint (``startchip.startbar``) — sonst sagt
+    #: die Liste „erscheint nicht“ statt eines Start-Wegs, den es nicht gibt.
+    startchip_startbar: bool = False
     # ── Paket F (Plan 2026-11-20): „Startet durch“ und „Verwendet“ (``uebersicht.Uebersicht``) ──
     #: Die Wendungen der Text-Auslöser (ohne Doppelte) und die erste als Beispiel, gekürzt.
     wendungen: int = 0
@@ -151,12 +155,6 @@ class AblaufZeile(BaseModel):
     seiten_muster: int = 0
     #: Die Module, auf deren Antwort der Ablauf startet (Auslöser ``modul``).
     start_module: list[str] = []
-    #: Mit ``tour_chip``, aus Sicht einer nicht angemeldeten Person (``uebersicht._tour_stand``):
-    #: ``ersetzt`` (er ersetzt die eingebaute Tour), ``nur_angemeldet`` (nur für Angemeldete),
-    #: ``eingebaut`` (sie gilt: Ablauf aus oder nicht startbar), ``keine`` (dasselbe, die Tour ist
-    #: aber aus: keine Führung aktiv), ``anderer`` (ein früherer Ablauf mit Tour-Chip geht vor),
-    #: ``aus`` (Ablauf aus, ein anderer hält den Chip). Sonst leer.
-    tour_stand: str = ""
     #: Was die Schritte verwenden, je einmal: Werkzeuge (auch die der KI-Schritte), UI-Module,
     #: Kestra-Flows — und ob ein Auftragsschritt ins Repository schreibt (Vermerk am Schritt oder
     #: ein schreibender Flow, ``client.schreibende_flows``).
@@ -173,21 +171,19 @@ class AblaufListe(BaseModel):
 @router.get("/ablaeufe", response_model=AblaufListe)
 async def ablauf_liste(lang: Lang) -> AblaufListe:
     stand = await cl.current_config()
-    # Paket F: einmal je Liste — wer den Tour-Chip hält, ob die Web-Tour an ist (Review F/G, F7),
-    # welche Flows schreiben.
-    # Review F/G (F11): die Zeilen kommen aus der Datenbank, Tour-Lage und Kennzeichnung aus dem
+    # Paket F: einmal je Liste — wo Startchips stehen (Plan 2026-12-11), welche Flows schreiben.
+    # Review F/G (F11): die Zeilen kommen aus der Datenbank, Startchips und Kennzeichnung aus dem
     # Zwischenspeicher des Prozesses — so, wie die Laufzeit sie gerade sieht. Unmittelbar nach
     # einem Speichern auf einer anderen Kopie können beide um einen Stand auseinanderliegen; die
     # nächste Abfrage stimmt wieder. Hingenommen: die Angaben sind Hinweise, keine Sperre.
-    tour = uebersicht.TourLage(*ausloeser.tour_lage(),
-                               tour_an=bool(load_website_tour_config().get("enabled")))
+    orte = startchip.angeboten_in()
     schreibende = auftraege.schreibende_flows()
-    return AblaufListe(ablaeufe=[_zeile(key, data, lang, tour, schreibende)
+    return AblaufListe(ablaeufe=[_zeile(key, data, lang, orte, schreibende)
                                  for key, data in sorted(stand.items())
                                  if key.startswith(ausloeser.PRAEFIX)])
 
 
-def _zeile(key: str, data: Any, lang: str, tour: uebersicht.TourLage,
+def _zeile(key: str, data: Any, lang: str, orte: dict[str, list[str]],
            schreibende: frozenset[str]) -> AblaufZeile:
     kennung = key[len(ausloeser.PRAEFIX):]
     try:
@@ -198,7 +194,7 @@ def _zeile(key: str, data: Any, lang: str, tour: uebersicht.TourLage,
                            lesbar=False, titel={k: str(v) for k, v in titel.items()
                                                 if isinstance(v, str)}
                            if isinstance(titel, dict) else {})
-    sicht = uebersicht.uebersicht(ablauf, tour=tour, schreibende=schreibende)
+    sicht = uebersicht.uebersicht(ablauf, schreibende=schreibende)
     return AblaufZeile(
         key=key, id=ablauf.id, titel=dict(ablauf.titel), aktiv=ablauf.aktiv,
         ausloeser=list(dict.fromkeys(a.art for a in ablauf.ausloeser)),
@@ -207,4 +203,6 @@ def _zeile(key: str, data: Any, lang: str, tour: uebersicht.TourLage,
         module=list(dict.fromkeys([*sicht.ui_module, *sicht.start_module])),
         befunde=len(pruefung.pruefe_gegliedert(ablauf, lang)), lesbar=True,
         direkt=any(a.art == "agent" and a.modus == "direkt" for a in ablauf.ausloeser),
-        tour_chip=bool(ablauf.tour_chip), **vars(sicht))
+        startchip_in=orte.get(ablauf.id, []),
+        startchip_startbar=bool(orte.get(ablauf.id)) and startchip.startbar(ablauf.id),
+        **vars(sicht))

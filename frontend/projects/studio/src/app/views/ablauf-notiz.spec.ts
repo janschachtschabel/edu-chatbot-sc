@@ -29,11 +29,11 @@ describe("ablaufZusatz — „Startet durch“ (Paket F)", () => {
     const z = zusatz(zeile("fuehrung", {
       ausloeser: ["knopf", "text", "agent", "modul", "extern", "seite"],
       wendungen: 12, wendung_beispiel: "zeig mir die Seite", seiten_muster: 3,
-      start_module: ["ui_upload"], tour_chip: true, tour_stand: "ersetzt",
+      start_module: ["ui_upload"], startchip_in: ["begruessung"],
     }));
     expect(z.badge).toBe("an");
     expect(z.zeilen?.[0]).toBe(
-      "Startet durch: Knopf · Tour-Chip (ersetzt die eingebaute Tour) · "
+      "Startet durch: Knopf · Start-Chip (Begrüßung) · "
       + "getippt (12 Wendungen, z. B. „zeig mir die Seite“) · KI schlägt vor · "
       + "Modul-Antwort (ui_upload) · Gastseite · Seite (3 Muster)");
   });
@@ -69,49 +69,37 @@ describe("ablaufZusatz — „Startet durch“ (Paket F)", () => {
     expect(zusatz(zeile("a")).zeilen?.[0]).toBe("Startet durch: nichts (kein Auslöser eingerichtet)");
   });
 
-  it("der Tour-Chip sagt, welche Führung gilt", () => {
-    const mit = (mehr: Partial<AblaufZeile>) =>
-      zusatz(zeile("f", { ausloeser: ["knopf"], tour_chip: true, ...mehr })).zeilen?.[0];
-    expect(mit({ tour_stand: "ersetzt" }))
-      .toBe("Startet durch: Knopf · Tour-Chip (ersetzt die eingebaute Tour)");
-    expect(mit({ tour_stand: "eingebaut" }))
-      .toBe("Startet durch: Knopf · Tour-Chip (eingebaute Tour gilt: Ablauf nicht startbar)");
-    // Review F/G (F8): der Chip gehört dem ersten aktiven Ablauf — auch wenn der nicht startet
-    expect(mit({ tour_stand: "anderer" }))
-      .toBe("Startet durch: Knopf · Tour-Chip (ein früherer Ablauf mit Tour-Chip geht vor)");
-    // aus: die eingebaute Tour gilt — der Zusatz behauptete sonst das Gegenteil
-    expect(mit({ aktiv: false, tour_stand: "eingebaut" }))
-      .toBe("Startet nicht (aus) – eingerichtet: Knopf · Tour-Chip (eingebaute Tour gilt: Ablauf aus)");
+  it("der Start-Chip sagt, wo er steht (Plan 2026-12-11)", () => {
+    const mit = (mehr: Partial<AblaufZeile>, sprache = "de") =>
+      zusatz(zeile("f", { ausloeser: ["knopf"], ...mehr }), sprache).zeilen?.[0];
+    expect(mit({ startchip_in: ["begruessung", "home"] }))
+      .toBe("Startet durch: Knopf · Start-Chip (Begrüßung, Seiten-Pill home)");
+    expect(mit({ startchip_in: ["collection"] }, "en"))
+      .toBe("Started by: button · starting chip (page pill collection)");
+    expect(mit({ startchip_in: [] })).toBe("Startet durch: Knopf");
+    expect(mit({ aktiv: false, startchip_in: ["begruessung"] }))
+      .toBe("Startet nicht (aus) – eingerichtet: Knopf · Start-Chip (Begrüßung)");
     // ohne Knopf steht der Chip vorn
-    expect(zusatz(zeile("f", { ausloeser: ["text"], wendungen: 1, wendung_beispiel: "tour",
-                               tour_chip: true, tour_stand: "eingebaut" })).zeilen?.[0])
-      .toBe("Startet durch: Tour-Chip (eingebaute Tour gilt: Ablauf nicht startbar) · getippt („tour“)");
+    expect(zusatz(zeile("f", { ausloeser: ["agent"], startchip_in: ["begruessung"] })).zeilen?.[0])
+      .toBe("Startet durch: Start-Chip (Begrüßung) · KI schlägt vor");
   });
 
-  it("Review F/G: Anmeldung, ausgeschaltete Tour und ein ausgeschalteter Ablauf stehen richtig da", () => {
-    const mit = (mehr: Partial<AblaufZeile>, sprache = "de") =>
-      zusatz(zeile("f", { ausloeser: ["knopf"], tour_chip: true, ...mehr }), sprache).zeilen?.[0];
-    // F6: mit Voraussetzung „Anmeldung“ ersetzt der Ablauf die Tour nur für Angemeldete
-    expect(mit({ tour_stand: "nur_angemeldet" }))
-      .toBe("Startet durch: Knopf · Tour-Chip (ersetzt die eingebaute Tour nur für Angemeldete)");
-    expect(mit({ tour_stand: "nur_angemeldet" }, "en"))
-      .toBe("Started by: button · tour chip (replaces the built-in tour only for signed-in people)");
-    // F7: ist die Web-Tour aus, gilt sie nicht — dann ist keine Führung aktiv
-    expect(mit({ tour_stand: "keine" }))
-      .toBe("Startet durch: Knopf · Tour-Chip (keine Führung aktiv: Ablauf nicht startbar)");
-    expect(mit({ aktiv: false, tour_stand: "keine" }))
-      .toBe("Startet nicht (aus) – eingerichtet: Knopf · Tour-Chip (keine Führung aktiv: Ablauf aus)");
-    expect(mit({ tour_stand: "keine" }, "en"))
-      .toBe("Started by: button · tour chip (no guide active: workflow cannot start)");
-    expect(mit({ aktiv: false, tour_stand: "keine" }, "en"))
-      .toBe("Does not start (off) – set up: button · tour chip (no guide active: workflow off)");
-    // F8: aus, und ein anderer Ablauf hält den Chip — kein „geht vor“, was gilt, steht dort
-    expect(mit({ aktiv: false, tour_stand: "aus" }))
-      .toBe("Startet nicht (aus) – eingerichtet: Knopf · Tour-Chip");
-    expect(mit({ tour_stand: "anderer" }, "en"))
-      .toBe("Started by: button · tour chip (an earlier workflow with the tour chip takes precedence)");
-    // ein Stand, den dieses Studio noch nicht kennt: der Chip steht ohne Behauptung da
-    expect(mit({ tour_stand: "neu" })).toBe("Startet durch: Knopf · Tour-Chip");
+  it("ein Start-Chip, den das Widget nicht zeigt, sagt das (R5b-3)", () => {
+    // nur getippt: kein Knopf-Auslöser — der Server meldet `startchip_startbar: false`
+    const ohneKnopf = { ausloeser: ["text"], wendungen: 1, wendung_beispiel: "führung",
+                        startchip_in: ["begruessung", "home"], startchip_startbar: false };
+    expect(zusatz(zeile("f", ohneKnopf)).zeilen?.[0]).toBe(
+      "Startet durch: Start-Chip (Begrüßung, Seiten-Pill home) – erscheint nicht · getippt („führung“)");
+    expect(zusatz(zeile("f", ohneKnopf), "en").zeilen?.[0]).toBe(
+      "Started by: starting chip (greeting, page pill home) – does not appear · typed (“führung”)");
+    // startbar: der Ort allein
+    expect(zusatz(zeile("f", { ausloeser: ["knopf"], startchip_in: ["begruessung"],
+                               startchip_startbar: true })).zeilen?.[0])
+      .toBe("Startet durch: Knopf · Start-Chip (Begrüßung)");
+    // nirgends eingetragen: nichts zu sagen, auch wenn `startchip_startbar` false ist
+    expect(zusatz(zeile("f", { ausloeser: ["knopf"], startchip_in: [],
+                               startchip_startbar: false })).zeilen?.[0])
+      .toBe("Startet durch: Knopf");
   });
 
   it("Befunde stehen vor dem Satz — sie lesen sich sonst wie ein Auslöser", () => {
@@ -136,11 +124,11 @@ describe("ablaufZusatz — „Startet durch“ (Paket F)", () => {
   it("folgt der Sprache", () => {
     const z = zusatz(zeile("f", {
       ausloeser: ["knopf", "text", "agent", "seite"], wendungen: 2, wendung_beispiel: "show me",
-      seiten_muster: 1, tour_chip: true, tour_stand: "ersetzt",
+      seiten_muster: 1, startchip_in: ["begruessung"],
     }), "en");
     expect(z.badge).toBe("on");
     expect(z.zeilen?.[0]).toBe(
-      "Started by: button · tour chip (replaces the built-in tour) · "
+      "Started by: button · starting chip (greeting) · "
       + "typed (2 phrases, e.g. “show me”) · AI suggests · page (1 pattern)");
   });
 });

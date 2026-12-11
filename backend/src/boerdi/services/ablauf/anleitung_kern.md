@@ -36,8 +36,9 @@ Felder des Ablaufs:
   lassen).
 - `endet_bei_text` (`true`) — getippter Text, den ein wartender Schritt nicht nimmt, beendet den Lauf
   still; die Nachricht geht an den Chat. Für Führungen. Sonst weglassen.
-- `tour_chip` (`true`) — dieser Ablauf ersetzt die eingebaute Tour (Chip der Begrüßung). Höchstens
-  ein aktiver Ablauf. Sonst weglassen.
+  Einen Chip unter der Begrüßung oder auf einer Seite, der den Ablauf startet, legt die Redaktion
+  im Studio an („Begrüßung“ bzw. „Seitenkontext“, Art Ablauf) — nicht im Ablauf. Er braucht einen
+  Auslöser `knopf`, `agent` oder `seite` und keine Pflichtfelder in `start`.
 - `start` — Felder der Startdaten (Abschnitt 3).
 - `schritte`, `ausloeser`, `tests` — siehe unten.
 

@@ -153,11 +153,11 @@ describe("StudioApi", () => {
       {
         detail: [
           {
-            loc: ["body", "welcome", "quick_replies"],
+            loc: ["body", "welcome", "start_chips"],
             msg: "Input should be a valid list",
           },
           {
-            loc: ["body", "welcome", "tour_reply"],
+            loc: ["body", "welcome", "greeting_en"],
             msg: "Input should be a valid string",
           },
         ],
@@ -169,11 +169,11 @@ describe("StudioApi", () => {
       (e: unknown) => e,
     )) as StudioApiError;
     expect(err.detail).toContain(
-      "welcome.quick_replies: Input should be a valid list",
+      "welcome.start_chips: Input should be a valid list",
     );
     // both entries, separated — a single-entry test would not notice a lost join
     expect(err.detail).toContain("; ");
-    expect(err.detail).toContain("welcome.tour_reply");
+    expect(err.detail).toContain("welcome.greeting_en");
   });
 
   it("keeps a validation failure as field problems the form can attach (ST-2e)", async () => {

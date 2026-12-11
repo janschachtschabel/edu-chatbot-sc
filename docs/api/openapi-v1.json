@@ -107,17 +107,6 @@
             "type": "object",
             "x-sprachen": true
           },
-          "tour_chip": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tour Chip"
-          },
           "voraussetzungen": {
             "default": [],
             "items": {
@@ -572,22 +561,25 @@
             "title": "Start Module",
             "type": "array"
           },
+          "startchip_in": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Startchip In",
+            "type": "array"
+          },
+          "startchip_startbar": {
+            "default": false,
+            "title": "Startchip Startbar",
+            "type": "boolean"
+          },
           "titel": {
             "additionalProperties": {
               "type": "string"
             },
             "title": "Titel",
             "type": "object"
-          },
-          "tour_chip": {
-            "default": false,
-            "title": "Tour Chip",
-            "type": "boolean"
-          },
-          "tour_stand": {
-            "default": "",
-            "title": "Tour Stand",
-            "type": "string"
           },
           "ui_module": {
             "default": [],
@@ -1704,6 +1696,17 @@
       },
       "ContextPill": {
         "properties": {
+          "ablauf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ablauf"
+          },
           "action": {
             "default": "",
             "title": "Action",
@@ -4125,6 +4128,43 @@
         "title": "StandAntwort",
         "type": "object"
       },
+      "StartChipIn": {
+        "description": "Plan 2026-12-11 (E1): ein Startchip (``domain/startchips``).",
+        "properties": {
+          "ablauf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ablauf"
+          },
+          "kind": {
+            "default": "text",
+            "enum": [
+              "text",
+              "ablauf"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "label_en": {
+            "default": "",
+            "title": "Label En",
+            "type": "string"
+          }
+        },
+        "title": "StartChipIn",
+        "type": "object"
+      },
       "StartFeld": {
         "additionalProperties": true,
         "description": "AS-4a (Plan 2026-11-09 §5f, E2 A): ein Feld der Startdaten. Die Daten prüft\n``services/ablauf/startdaten`` — sie sind Eingaben, nie Rechte.",
@@ -5174,35 +5214,17 @@
             "title": "Greeting En",
             "type": "string"
           },
-          "quick_replies": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Quick Replies",
-            "type": "array"
-          },
-          "quick_replies_en": {
+          "start_chips": {
             "default": [],
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/StartChipIn"
             },
-            "title": "Quick Replies En",
+            "title": "Start Chips",
             "type": "array"
-          },
-          "tour_reply": {
-            "default": "",
-            "title": "Tour Reply",
-            "type": "string"
-          },
-          "tour_reply_en": {
-            "default": "",
-            "title": "Tour Reply En",
-            "type": "string"
           }
         },
         "required": [
-          "greeting",
-          "quick_replies"
+          "greeting"
         ],
         "title": "WelcomeConfig",
         "type": "object"
@@ -5880,7 +5902,7 @@
     },
     "/api/chat": {
       "post": {
-        "description": "Run one chat turn through the LangGraph pipeline.\n\nSerialised per ``session_id`` across all replicas (Paket 7, P1:\n``sitzung_sperren``) so two turns of one session never read/write\n``session_state`` in parallel; a second one waits briefly, then gets 409.\nDifferent sessions still run fully in parallel. The compiled graph yields a\nstate dict — ``early_response`` (tour/preflight/fast-path early exit) wins over\n``response`` (normal path). Any unhandled error becomes a graceful bubble\ninstead of an HTTP 500 so the widget shows something actionable.",
+        "description": "Run one chat turn through the LangGraph pipeline.\n\nSerialised per ``session_id`` across all replicas (Paket 7, P1:\n``sitzung_sperren``) so two turns of one session never read/write\n``session_state`` in parallel; a second one waits briefly, then gets 409.\nDifferent sessions still run fully in parallel. The compiled graph yields a\nstate dict — ``early_response`` (page ping/greeting/preflight early exit) wins over\n``response`` (normal path). Any unhandled error becomes a graceful bubble\ninstead of an HTTP 500 so the widget shows something actionable.",
         "operationId": "chat_api_chat_post",
         "requestBody": {
           "content": {

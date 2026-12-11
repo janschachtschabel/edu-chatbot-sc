@@ -94,7 +94,6 @@ AREA_EFFECTS: Final[dict[str, dict[str, Effect]]] = {
     # Paket KF: der Auftrags-Client liest sie bei jedem Start und jeder Prüfung — in Abläufen,
     # unabhängig von der Maschine.
     "01-base/kestra-flows": _e("voll", "voll"),
-    "01-base/website-tour": _e("voll", "voll"),
     "01-base/welcome-config": _e("voll", "voll"),
     # Der einzige Leser steckt in einem Zweig, der nie läuft (ST-9).
     "01-base/widget-modes": _e("keine", "keine"),
@@ -151,12 +150,6 @@ FIELD_EFFECTS: Final[dict[str, dict[str, dict[str, Effect]]]] = {
         # Nur die Werkzeug-Schleife des Muster-Wegs (`tool_loop.py`).
         "display_rules.groups.materialien_max_lernpfad": _e("voll", "keine"),
         "display_rules.prompt_anzeige_konsistenz": _e("voll", "keine"),
-    },
-    "01-base/website-tour": {
-        # Kein Leser — die Tour startet über `tour_reply` der Begrüßung.
-        "website_tour.start_label": _e("keine", "keine"),
-        # Nur Beschreibung der Abläufe; kein Leser (Review Paket 16).
-        "website_tour.flows": _e("keine", "keine"),
     },
     "01-base/device-config": {
         # Beide liest auch der Agent: die Anrede-Rückfälle im Agent-Kopf (`agent_kopf.py`),

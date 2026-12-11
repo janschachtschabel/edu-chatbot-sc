@@ -72,18 +72,33 @@ def cfg(_module_db, monkeypatch):
 
 
 # ── GET ────────────────────────────────────────────────────────────
+def _chip(label: str, **mehr) -> dict:
+    return {"label": label, "label_en": "", "kind": "text", "ablauf": None, **mehr}
+
+
 def test_get_returns_the_stored_area_as_json(cfg) -> None:
     client, seed = cfg
-    seed(_WELCOME, {"welcome": {"greeting": "Moin", "quick_replies": ["a"]}})
+    seed(_WELCOME, {"welcome": {"greeting": "Moin", "start_chips": [_chip("a")]}})
     r = client.get(f"/api/config/data/{_WELCOME}", headers=_AUTH)
     assert r.status_code == 200
     body = r.json()
     assert isinstance(body.pop("version"), int)  # Paket 4, D5
     assert body == {
         "area": _WELCOME,
-        "data": {"welcome": {"greeting": "Moin", "quick_replies": ["a"]}},
+        "data": {"welcome": {"greeting": "Moin", "start_chips": [_chip("a")]}},
         "type": "yaml",
     }
+
+
+def test_get_zeigt_ein_altes_begruessungsdokument_in_der_neuen_form(cfg) -> None:
+    """Plan 2026-12-11 (E1): ``quick_replies`` + ``tour_reply`` kommen als ``start_chips`` an —
+    gespeichert bleibt das alte Dokument, bis das Studio speichert."""
+    client, seed = cfg
+    seed(_WELCOME, {"welcome": {"greeting": "Moin", "quick_replies": ["a", "Tour"],
+                                "tour_reply": "Tour"}})
+    data = client.get(f"/api/config/data/{_WELCOME}", headers=_AUTH).json()["data"]
+    assert data == {"welcome": {"greeting": "Moin", "start_chips": [
+        _chip("a"), _chip("Tour", kind="ablauf", ablauf="fuehrung")]}}
 
 
 def test_get_an_area_that_has_a_model_but_no_row_yields_empty_data(cfg) -> None:
@@ -196,16 +211,16 @@ def test_the_group_key_still_serves_a_schema(cfg) -> None:
 # ── PUT ────────────────────────────────────────────────────────────
 def test_put_replaces_the_document_so_removals_stick(cfg) -> None:
     client, seed = cfg
-    seed(_WELCOME, {"welcome": {"greeting": "Moin", "quick_replies": ["a", "b"]}})
+    seed(_WELCOME, {"welcome": {"greeting": "Moin", "start_chips": [_chip("a"), _chip("b")]}})
     r = client.put(
         f"/api/config/data/{_WELCOME}",
         headers=_AUTH,
-        json={"data": {"welcome": {"greeting": "Servus", "quick_replies": ["x"]}}},
+        json={"data": {"welcome": {"greeting": "Servus", "start_chips": [_chip("x")]}}},
     )
     assert r.status_code == 200
     assert r.json()["status"] == "saved"
     reread = client.get(f"/api/config/data/{_WELCOME}", headers=_AUTH).json()
-    assert reread["data"] == {"welcome": {"greeting": "Servus", "quick_replies": ["x"]}}
+    assert reread["data"] == {"welcome": {"greeting": "Servus", "start_chips": [_chip("x")]}}
 
 
 def test_put_carries_unpinned_keys_the_caller_sends_back(cfg) -> None:
@@ -267,7 +282,7 @@ def test_put_rejects_a_value_the_area_model_forbids(cfg) -> None:
     client, seed = cfg
     seed(_WELCOME, {"welcome": {"greeting": "Moin"}})
     r = client.put(f"/api/config/data/{_WELCOME}", headers=_AUTH,
-                   json={"data": {"welcome": {"quick_replies": "not-a-list"}}})
+                   json={"data": {"welcome": {"start_chips": "not-a-list"}}})
     assert r.status_code == 422
     # rejected means NOT persisted
     reread = client.get(f"/api/config/data/{_WELCOME}", headers=_AUTH).json()
@@ -385,9 +400,9 @@ def test_der_rohtext_wird_gegen_das_modell_geprueft(cfg) -> None:
     client, _ = cfg
     vorher = client.get(f"/api/config/data/{_WELCOME}", headers=_AUTH).json()
     r = client.put("/api/config/file", headers=_AUTH, json={
-        "path": f"{_WELCOME}.yaml", "content": "welcome:\n  quick_replies: not-a-list\n"})
+        "path": f"{_WELCOME}.yaml", "content": "welcome:\n  start_chips: not-a-list\n"})
     assert r.status_code == 422
-    assert r.json()["detail"][0]["loc"] == ["welcome", "quick_replies"]
+    assert r.json()["detail"][0]["loc"] == ["welcome", "start_chips"]
     # Die Modul-Datenbank ist geteilt: unverändert heißt hier nicht leer. (Bis
     # D5 las das GET den frischen Cache dieses Tests und sah deshalb ``{}``.)
     assert client.get(f"/api/config/data/{_WELCOME}", headers=_AUTH).json() == vorher
@@ -415,8 +430,8 @@ def test_put_traegt_die_englische_fassung_der_begruessung(cfg) -> None:
     seed(_WELCOME, {"welcome": {"greeting": "Moin"}})
     doc = {"welcome": {
         "greeting": "Moin", "greeting_en": "Hello",
-        "quick_replies": ["Tour"], "quick_replies_en": ["Tour EN"],
-        "tour_reply": "Tour", "tour_reply_en": "Tour EN",
+        "start_chips": [{"label": "Führung", "label_en": "Tour EN", "kind": "ablauf",
+                         "ablauf": "fuehrung"}],
     }}
     assert client.put(f"/api/config/data/{_WELCOME}", headers=_AUTH,
                       json={"data": doc}).status_code == 200

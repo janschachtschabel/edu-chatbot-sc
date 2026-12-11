@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { ChatMessage } from '../grouping/message-types';
+import { parseActionQuickReply } from '../chips/action-qr';
 import { DE } from '../i18n/de';
 import { createTranslator } from '../i18n/dictionary';
+import { EN } from '../i18n/en';
 import { WelcomeContext, WelcomeMessage } from './welcome-message';
 
 /**
@@ -55,13 +57,13 @@ describe('WelcomeMessage.relocalize (Paket 1, T2)', () => {
     expect(msgs().map((m) => m.content)).toEqual(['Hallo']);
   });
 
-  it('steht schon mehr als die Startnachricht da (etwa ein Tour-Schritt), bleibt alles', () => {
+  it('steht schon mehr als die Startnachricht da (etwa ein Ablauf-Schritt), bleibt alles', () => {
     const { wm, zustand, msgs, setMsgs } = make();
     wm.show();
-    setMsgs([...msgs(), { id: 'tour', sender: 'bot', content: 'Tour', timestamp: ZEIT }]);
+    setMsgs([...msgs(), { id: 'schritt', sender: 'bot', content: 'Schritt', timestamp: ZEIT }]);
     zustand.gruss = 'Hello';
     wm.relocalize();
-    expect(msgs().map((m) => m.content)).toEqual(['Hallo', 'Tour']);
+    expect(msgs().map((m) => m.content)).toEqual(['Hallo', 'Schritt']);
   });
 
   it('der Kontext-Gruß des Backends bleibt stehen — ihn speichert der Server', () => {
@@ -98,4 +100,25 @@ describe('WelcomeMessage — Führungs-Chips (AS-7b, Review Befund 3)', () => {
     expect(chips[0]).toBe(F);
     expect(chips.length).toBe(5);   // dazu die vier Vorgaben
   });
+});
+
+describe('WelcomeMessage — eingebauter Führungs-Chip (Review Tour-Rückbau)', () => {
+  // Scheitert `/guide-mode`, greifen die Vorgabe-Chips. Der Führungs-Chip darunter startete als
+  // Text nichts Verlässliches (englisch traf er keine Wendung der Führung) — er ist dieselbe
+  // Direktaktion wie der Eulen-Kopf (`startFuehrung`).
+  for (const [sprache, katalog] of [['de', DE], ['en', EN]] as const) {
+    it(`startet den Ablauf „fuehrung“ per Direktaktion (${sprache})`, () => {
+      const { wm, msgs, zustand } = make({ t: createTranslator(katalog, DE) });
+      zustand.chips = [];
+      wm.show();
+      const chips = msgs()[0].quickReplies ?? [];
+      expect(chips.length).toBe(4);
+      expect(parseActionQuickReply(chips[2])).toEqual({
+        label: katalog['greeting.reply.tour'], action: 'ablauf_starten',
+        params: { ablauf: 'fuehrung', chip: true },
+      });
+      // die übrigen Vorgaben bleiben Text
+      expect(chips.filter((c) => parseActionQuickReply(c))).toHaveLength(1);
+    });
+  }
 });

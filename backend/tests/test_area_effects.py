@@ -101,8 +101,6 @@ def test_feld_ausnahmen_belegte_faelle() -> None:
     assert FIELD_EFFECTS["01-base/display-rules"][
         "display_rules.inline_documents.per_pattern"] == {"pattern": "voll", "agent": "keine"}
     # Ohne Leser.
-    assert FIELD_EFFECTS["01-base/website-tour"]["website_tour.start_label"] == {
-        "pattern": "keine", "agent": "keine"}
     assert FIELD_EFFECTS["02-domain/guide-rules"]["rag_area_rules"] == {
         "pattern": "keine", "agent": "keine"}
     # Review Paket 16 (B-4): die Korrekturen aus Plan B1.
@@ -110,8 +108,6 @@ def test_feld_ausnahmen_belegte_faelle() -> None:
     geraet = FIELD_EFFECTS["01-base/device-config"]
     assert geraet["device_max_items"] == {"pattern": "voll", "agent": "voll"}
     assert geraet["persona_formality"] == {"pattern": "voll", "agent": "voll"}
-    assert FIELD_EFFECTS["01-base/website-tour"]["website_tour.flows"] == {
-        "pattern": "keine", "agent": "keine"}
 
 
 def test_der_endpunkt_liefert_auch_die_feld_ausnahmen() -> None:

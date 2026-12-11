@@ -6,8 +6,7 @@ services and the request-scoped seams. ALT ran the turn as a linear ``_chat_impl
 (``chat.py`` + ``chat_turn_setup.py``); NEU expresses the same sequence — and the
 same two early exits — as a graph:
 
-    START → setup → tour ──early?──▶ END
-                     └─▶ ablauf_seite ──early?──▶ END
+    START → setup → ablauf_seite ──early?──▶ END
                             └─▶ page_context_enrich → context_greeting ──early?──▶ END
                             └─▶ persist_user → preflight ──early?──▶ END
                                    └─▶ assess → safety_log → pruefung_fehlt ──early?──▶ END
@@ -15,23 +14,23 @@ same two early exits — as a graph:
                                           → respond → assemble → persist → END
 
 ``page_context_enrich`` (inject page IDs + best-effort MCP metadata resolve) runs
-AFTER tour — so a tour tick skips the resolve latency (ALT returns before the resolve
-block) — and never short-circuits. Only ``tour``, ``ablauf_seite`` (AS-7a: the page ping,
-always), ``context_greeting``, ``preflight`` and ``pruefung_fehlt`` short-circuit (they set
-``ctx.early_response``);
-the last one only with ``MODERATION_FAILURE_MODE=closed`` (Paket 18A). The LP-/Canvas-fast-paths
-do NOT: ``route`` records ``fp_*`` markers that
-``respond`` consumes, so the normal chain still flows through respond→assemble→
-persist. The endpoint returns ``early_response or response`` (``.ainvoke`` yields a
+AFTER ``ablauf_seite`` — so a background ping skips the resolve latency — and never
+short-circuits. The built-in website tour node is gone since Plan 2026-12-11 (the tour runs
+as the flow ``fuehrung``). Only ``ablauf_seite`` (AS-7a: the page ping, always; the stale
+tick of an older widget bundle), ``context_greeting``, ``preflight`` and ``pruefung_fehlt``
+short-circuit (they set ``ctx.early_response``); the last one only with
+``MODERATION_FAILURE_MODE=closed`` (Paket 18A). The LP-/Canvas-fast-paths do NOT: ``route``
+records ``fp_*`` markers that ``respond`` consumes, so the normal chain still flows through
+respond→assemble→persist. The endpoint returns ``early_response or response`` (``.ainvoke`` yields a
 dict; None-default fields are omitted — read via ``.get``).
 
 Two inline glue steps live here because they are pure turn-sequencing side effects
 that only make sense between the major nodes (ALT emitted them inline in
 ``_chat_impl`` too):
 
-* ``_persist_user_message`` — ALT ``chat_turn_setup.py:128``. Runs AFTER tour and the
-  context-greeting check (so an early-exit never persists here — tour saves its own
-  user turn; a context-open ping is intentionally never persisted) and BEFORE
+* ``_persist_user_message`` — ALT ``chat_turn_setup.py:128``. Runs AFTER the page ping and
+  the context-greeting check (so an early-exit never persists here — a background ping
+  is intentionally never persisted) and BEFORE
   preflight (so a direct-action turn still records the user message). Bare await,
   faithful to ALT: a DB failure propagates to the endpoint's top-level safety net.
 * ``_log_turn_safety`` — ALT ``chat_turn_setup.py:202-212``. The main per-turn
@@ -80,7 +79,6 @@ from boerdi.graph.nodes.pruefung_fehlt import nach_der_pruefung, pruefung_fehlt
 from boerdi.graph.nodes.respond import respond
 from boerdi.graph.nodes.route import route
 from boerdi.graph.nodes.setup import setup
-from boerdi.graph.nodes.tour import tour
 from boerdi.graph.state import TurnContext
 from boerdi.i18n.locale import resolve_locale
 from boerdi.obs.progress import TurnProgress
@@ -101,7 +99,7 @@ logger = logging.getLogger(__name__)
 
 
 async def _persist_user_message(ctx: TurnContext, session: AsyncSession) -> TurnContext:
-    """Persist the user turn (ALT ``chat_turn_setup.py:128``) between tour and
+    """Persist the user turn (ALT ``chat_turn_setup.py:128``) between the page ping and
     preflight. Bare await like ALT — a DB failure propagates to the endpoint.
 
     Paket U1-d1: eine in ``setup`` geprüfte Modul-Antwort steht im Debug-Block der Nachricht
@@ -183,11 +181,6 @@ async def _log_turn_safety(ctx: TurnContext, session: AsyncSession) -> TurnConte
     return ctx
 
 
-def _after_tour(ctx: TurnContext) -> str:
-    """Tour set an answer ⇒ end the turn; otherwise the page ping of a flow (AS-7a)."""
-    return END if ctx.early_response is not None else "ablauf_seite"
-
-
 def _after_ablauf_seite(ctx: TurnContext) -> str:
     """AS-7a: the page ping always answered ⇒ end; otherwise resolve page context, then greet."""
     return END if ctx.early_response is not None else "page_context_enrich"
@@ -244,7 +237,6 @@ def build_turn_graph(
         g.add_node(name, messe_knoten(name, _mit_freigabe(action, session)))
 
     knoten("setup", functools.partial(setup, session=session, peer_ip=peer_ip))
-    knoten("tour", functools.partial(tour, session=session))
     knoten("ablauf_seite", functools.partial(ablauf_seite, session=session))
     knoten("page_context_enrich", page_context_enrich)
     knoten("context_greeting", functools.partial(context_greeting, session=session))
@@ -264,8 +256,7 @@ def build_turn_graph(
         persist, session=session, progress=progress, engine=engine))
 
     g.add_edge(START, "setup")
-    g.add_edge("setup", "tour")
-    g.add_conditional_edges("tour", _after_tour, {"ablauf_seite": "ablauf_seite", END: END})
+    g.add_edge("setup", "ablauf_seite")
     g.add_conditional_edges(
         "ablauf_seite", _after_ablauf_seite,
         {"page_context_enrich": "page_context_enrich", END: END},

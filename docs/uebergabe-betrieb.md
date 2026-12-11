@@ -609,19 +609,18 @@ T4 – Jan Schachtschabel (technischer Owner).
     Vor dem Einschalten auf der Produktion einen der beiden Wege gehen:
     - **Skript mit dem Host der Produktion** (in einer Arbeitskopie, aus `backend`; das Skript
       liegt nicht im Image):
-      `uv run python scripts/fuehrung_aus_tour.py --base-host https://wirlernenonline.de`.
-      Es schreibt `backend/seeds/06-ablaeufe/fuehrung.yaml` neu und nennt die Hosts („Hosts:
+      `uv run python scripts/fuehrung_host.py --base-host https://wirlernenonline.de`
+      (bis Plan 2026-12-11 hieß es `fuehrung_aus_tour.py`). Es tauscht den Host aller Adressen in
+      `backend/seeds/06-ablaeufe/fuehrung.yaml`, prüft das Ergebnis und nennt die Hosts („Hosts:
       wirlernenonline.de (34 Schritte)“). Diese eine Datei in die Anlage schreiben wie in
       `deploy/README.md`, „Einen einzelnen Bereich aus dem Abbild nachziehen“
       (`boerdi import-config --from <Teilbaum mit 06-ablaeufe/fuehrung.yaml>`). Die Arbeitskopie
-      danach zurücksetzen: der Seed im Repository bleibt beim Host der Tour
-      (`tests/test_fuehrung_wie_tour.py` vergleicht beide). Soll der Host dauerhaft für alle
-      Anlagen gelten, stattdessen `base_host` in `seeds/01-base/website-tour.yaml` ändern und das
-      Skript ohne Argument laufen lassen — dann zeigt auch die eingebaute Tour dorthin.
+      danach zurücksetzen: der Seed im Repository bleibt bei der Testseite
+      (`tests/test_fuehrung_seed.py` prüft das).
     - **Im Studio:** „Abläufe → Führung durch WLO“, die Adresse je Seitenschritt und die Links in
       den Texten ändern (eigene Fassung).
     - Ein Host außerhalb der vertrauten Domains des Widgets (Kern-Domains, „Vertraute Domains“
-      unter „Tour & Lotse“, Attribut `trusted-domains` der Einbettung) wird vom Widget still
+      unter „Lotse“, Attribut `trusted-domains` der Einbettung) wird vom Widget still
       verweigert; „Prüfen“ weist darauf hin.
   - **Verhalten ändert sich:** Ein Ablauf mit „Startet über den Tour-Chip“ **ersetzt die
     eingebaute Tour, sobald er eingeschaltet ist** — auch wenn die Tour unter „Tour & Lotse“ an
@@ -638,6 +637,27 @@ T4 – Jan Schachtschabel (technischer Owner).
       Im Log steht `Auftrag nicht gestartet: schreibender Flow ohne den Vermerk repo_schreibt`
       mit Ablauf und Schritt; der Ablauf nimmt seinen Ersatzweg.
   - Einzelheiten: `docs/aenderungen/2026-11-20-fuehrung-und-studio-prozessansicht.md`.
+- **Deploy „Tour-Rückbau, Start-Chips“ (2026-12-11):**
+  - Keine Migration, keine neue Umgebungsvariable. Die Spalte `sessions.tour_state` bleibt
+    vorerst (sie fällt später mit einer eigenen Migration, `docs/offene-befunde-und-todo.md`).
+  - Image neu bauen (Backend mit Seeds, Studio, **Widget-Bündel**), danach Hard-Reload. Ein noch
+    gecachtes altes Widget-Bündel läuft weiter: sein Tour-Chip (`tour_action: start`) startet die
+    Führung, sein Tick bekommt eine leere Antwort. Umgekehrt nicht: Ein **selbst gehostetes oder
+    kopiertes** Widget-Bündel erst ersetzen, wenn das neue Backend läuft — das neue Bündel kennt
+    keine eingebaute Tour mehr, ein altes Backend startete sie per Wendung, und sie hinge nach dem
+    ersten Seitenwechsel.
+  - **Werksabgleich** (`import-config --werksabgleich`): Der Bereich `01-base/website-tour`
+    fällt weg. Eine unangetastete Werkszeile wird entfernt; eine im Studio angepasste bleibt als
+    „verwaist“ stehen und wirkt nicht mehr (unter Sicherung → „Werk und eigene Fassung“ löschbar).
+    Die Begrüßung (`01-base/welcome-config`) und die Führung (`06-ablaeufe/fuehrung`, jetzt ab
+    Werk **eingeschaltet**) bekommen neue Werksfassungen.
+  - **Eigene Fassungen prüfen:** Eine im Studio angepasste Begrüßung der alten Form
+    (`quick_replies`, `tour_reply`) wird beim Lesen übersetzt — der frühere Tour-Chip wird zum
+    Ablauf-Chip der Führung. Ist die eigene Fassung der Führung **ausgeschaltet** (die Werksfassung
+    war bis dahin aus), erscheint ihr Start-Chip nicht: „Abläufe → Führung durch WLO“ einschalten
+    oder zur Werksfassung wechseln. „Prüfen“ am Ablauf sagt es („Start-Chip … erscheint nicht“).
+  - Die Studio-Seite „Tour & Lotse“ heißt jetzt „Lotse“ (der Reiter „Website-Tour“ ist weg).
+  - Einzelheiten: `docs/aenderungen/2026-12-11-tour-rueckbau.md`.
 - **Wer Updates anstößt und umsetzt:** *(vom Nutzer einzutragen)*.
 
 ## 16 Sitzungsübernahme auf Staging einrichten

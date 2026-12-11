@@ -677,6 +677,58 @@ describe('WidgetComponent', () => {
       expect(spy.mock.calls.at(-1)?.[0]).toBe(false);
     });
 
+  it('Tour-Rückbau: der Eulen-Kopf startet die Führung über die Shell (`startFuehrung`)', () => {
+    const f = mount();
+    f.componentInstance.openChatbot();
+    f.detectChanges();
+    const shell = f.componentInstance.shell()! as any;
+    const spy = vi.spyOn(shell, 'startFuehrung').mockImplementation(() => undefined);
+    const kopf = rootOf(f).querySelector('.boerdi-owl-fuehrung') as HTMLButtonElement;
+    expect(kopf.getAttribute('aria-label')).toBe('Führung über die Webseite starten');
+    kopf.click();
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('Review Tour-Rückbau: der Eulen-Kopf zeigt die Chip-Sperre der Shell an (`aria-disabled`)', () => {
+    const f = mount();
+    f.componentInstance.openChatbot();
+    f.detectChanges();
+    // die Regeln der Sperre pinnt die Shell (chat-shell-turn.spec) — hier zählt nur die Anzeige;
+    // gesperrt per Schonfrist (Regel C), die gilt unabhängig vom Gruß, der beim Öffnen lädt
+    const shell = f.componentInstance.shell()! as any;
+    const kopf = rootOf(f).querySelector('.boerdi-owl-fuehrung') as HTMLButtonElement;
+    expect(shell.chipsGesperrt()).toBe(false);
+    expect(kopf.getAttribute('aria-disabled')).toBeNull();
+    shell._schonfrist.set(1);
+    f.detectChanges();
+    expect(shell.chipsGesperrt()).toBe(true);
+    expect(kopf.getAttribute('aria-disabled')).toBe('true');
+    shell._schonfrist.set(undefined);
+    f.detectChanges();
+    expect(kopf.getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('Review Tour-Rückbau: der gesperrte Eulen-Kopf beschreibt die Sperre wie die Chips (`aria-describedby`)',
+    () => {
+      const f = mount();
+      f.componentInstance.openChatbot();
+      f.detectChanges();
+      const shell = f.componentInstance.shell()! as any;
+      const kopf = rootOf(f).querySelector('.boerdi-owl-fuehrung') as HTMLButtonElement;
+      expect(kopf.getAttribute('aria-describedby')).toBeNull();
+      shell._schonfrist.set(1);
+      f.detectChanges();
+      const id = kopf.getAttribute('aria-describedby');
+      expect(id).toBeTruthy();
+      const text = rootOf(f).querySelector(`#${id}`) as HTMLElement | null;
+      // derselbe Text wie an den gesperrten Chips, visuell versteckt (wie dort per `hidden`)
+      expect(text?.textContent?.trim()).toBe('Erst wieder wählbar, wenn die Antwort da ist');
+      expect(text?.hidden).toBe(true);
+      shell._schonfrist.set(undefined);
+      f.detectChanges();
+      expect(kopf.getAttribute('aria-describedby')).toBeNull();
+    });
+
   it('AS-8b: das Attribut probe erreicht die Shell — und nur ein wahrer Wert schaltet sie ein', () => {
     const f = mount();
     f.componentInstance.openChatbot();
@@ -1193,8 +1245,8 @@ describe('WidgetComponent Config-Sprache (C1-g1b)', () => {
     const c = f.componentInstance as any;
     c.guide.configGreeting.set('Moin');
     c.guide.configGreetingEn.set('Hello');
-    c.guide.startReplies.set(['Tour']);
-    c.guide.startRepliesEn.set(['Tour EN']);
+    c.guide.startReplies.set(['Chip']);
+    c.guide.startRepliesEn.set(['Chip EN']);
     c.guide.headerNavButtons.set([
       { id: 'h', label: 'Startseite', label_en: 'Home', icon: 'home',
         url: 'https://x.example', new_tab: false },
@@ -1208,7 +1260,7 @@ describe('WidgetComponent Config-Sprache (C1-g1b)', () => {
     withConfig(f);
     const c = f.componentInstance as any;
     expect(c.configGreeting()).toBe('Moin');
-    expect(c.resolvedStartReplies()).toEqual(['Tour']);
+    expect(c.resolvedStartReplies()).toEqual(['Chip']);
     expect(c.headerNavLabel(c.headerNavButtons()[0])).toBe('Startseite');
   });
 
@@ -1218,7 +1270,7 @@ describe('WidgetComponent Config-Sprache (C1-g1b)', () => {
     const c = f.componentInstance as any;
     c.lang.i18n.setLocale('en');
     expect(c.configGreeting()).toBe('Hello');
-    expect(c.resolvedStartReplies()).toEqual(['Tour EN']);
+    expect(c.resolvedStartReplies()).toEqual(['Chip EN']);
     expect(c.headerNavLabel(c.headerNavButtons()[0])).toBe('Home');
   });
 

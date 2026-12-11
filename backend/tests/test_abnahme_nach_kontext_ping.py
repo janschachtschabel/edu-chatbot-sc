@@ -10,8 +10,8 @@ Zwischen Vorschau und Zustimmung kann ein Zug liegen, den die Person nie sieht:
 der Kontext-Ping des Widgets (``[context-open]``). Er geht bei jeder Änderung der
 Gastseite hinaus (URL-Wächter, ``replaceContext`` der Browser-Erweiterung) und
 läuft wie jeder Zug durch ``setup``. Ist die Seite schon begrüßt, bleibt seine
-Antwort leer, und das Widget zeigt nichts. Dasselbe gilt für den Tour-Tick ohne
-laufende Tour (``[tour-tick]``, bei jedem Seitenaufruf über einen ``?bsid=``-Link).
+Antwort leer, und das Widget zeigt nichts. Dasselbe gilt für den Tour-Tick eines älteren
+Widget-Bündels (``[tour-tick]``; seit dem Tour-Rückbau, Plan 2026-12-11, immer leer).
 
 Die Gegenrichtung bleibt Regel (Audit 2026-09-29): zeigt ein solcher Zug etwas,
 etwa die Begrüßung einer neuen Seite, ist die nächste Antwort nicht mehr die auf
@@ -19,7 +19,7 @@ die Vorschau, und der Vorgang verfällt.
 
 Gefälscht wird nur, was eine Prozessgrenze überschreitet: Modell, MCP-Server
 (zweistufig, mit dem Vorschautext des echten Servers) und die Sitzungszeile.
-Echt laufen ``setup``, ``tour``, ``context_greeting``, ``preflight`` samt
+Echt laufen ``setup``, ``ablauf_seite``, ``context_greeting``, ``preflight`` samt
 Abnahme, ``respond_agent`` mit Schreib-Wall und die Anmeldung über den
 Zugangsblock.
 """
@@ -46,12 +46,11 @@ from boerdi.graph.nodes import page_context_enrich as enrich_mod
 from boerdi.graph.nodes import preflight as pf_mod
 from boerdi.graph.nodes import respond_agent as agent_mod
 from boerdi.graph.nodes import setup as setup_mod
-from boerdi.graph.nodes import tour as tour_mod
+from boerdi.graph.nodes.ablauf_seite import ablauf_seite
 from boerdi.graph.nodes.context_greeting import context_greeting
 from boerdi.graph.nodes.preflight import preflight
 from boerdi.graph.nodes.respond_agent import respond_agent
 from boerdi.graph.nodes.setup import setup
-from boerdi.graph.nodes.tour import tour
 from boerdi.services import llm
 from boerdi.services import write_approval as wa_mod
 from boerdi.services.mcp import client as mcp_client
@@ -191,8 +190,6 @@ def welt(monkeypatch) -> tuple[_WloServer, _Ablage]:
     monkeypatch.setattr(greeting_mod, "update_session", ablage.update_session)
     monkeypatch.setattr(greeting_mod, "save_message", ablage.save_message)
     monkeypatch.setattr(greeting_mod, "find_existing_by_url", _keine_dublette)
-    monkeypatch.setattr(tour_mod, "update_session", ablage.update_session)
-    monkeypatch.setattr(tour_mod, "save_message", ablage.save_message)
     return server, ablage
 
 
@@ -206,14 +203,14 @@ def _angemeldet() -> None:
 async def _zug(ablage: _Ablage, nachricht: str, *, seite: dict = _SEITE,
               **umgebung) -> state_mod.TurnContext:
     """Ein Zug in der Reihenfolge des Graphen (``graph/build``): ``setup`` →
-    ``tour`` → ``context_greeting`` → ``preflight`` → Schleife → ``persist``.
+    ``ablauf_seite`` → ``context_greeting`` → ``preflight`` → Schleife → ``persist``.
     Seiten-Anreicherung und Sicherheitsstufe tragen hier nichts bei und fehlen."""
     ctx = state_mod.TurnContext(req=ChatRequest(
         session_id=_SID, message=nachricht,
         environment=Environment(locale="de", page_context=dict(seite), **umgebung),
     ))
     ctx = await setup(ctx, _SITZUNG)
-    for fruehe_antwort in (tour, context_greeting):
+    for fruehe_antwort in (ablauf_seite, context_greeting):
         ctx = await fruehe_antwort(ctx, _SITZUNG)
         if ctx.early_response is not None:
             return ctx
@@ -285,9 +282,9 @@ async def test_ein_unsichtbarer_kontext_ping_kostet_die_abnahme_nicht(welt, monk
 
 
 async def test_ein_tour_tick_ohne_tour_kostet_die_abnahme_nicht(welt, monkeypatch):
-    """Dieselbe Lücke beim zweiten Hintergrund-Zug: nach einem Seitenaufruf über
-    einen ``?bsid=``-Link schickt das Widget statt des Kontext-Pings einen
-    Tour-Tick, und ohne laufende Tour bleibt dessen Antwort leer."""
+    """Dieselbe Lücke beim zweiten Hintergrund-Zug: ein älteres Widget-Bündel mit
+    gesetztem Tour-Merker schickt statt des Kontext-Pings einen Tour-Tick, und
+    dessen Antwort bleibt leer (seit Plan 2026-12-11 immer)."""
     server, ablage = welt
     monkeypatch.setattr(llm, "chat_completion", _Modell(_drehbuch()))
     _angemeldet()

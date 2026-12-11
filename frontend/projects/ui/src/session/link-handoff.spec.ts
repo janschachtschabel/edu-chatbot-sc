@@ -52,15 +52,15 @@ describe('resolveGuideNavUrl (T7 Open-Redirect-Guard, fail-closed)', () => {
     expect(resolveGuideNavUrl('/\\evil.com/x', { ...ohne, gleicheHerkunft: true })).toBeNull();
   });
 
-  it('FS-1: ein Führungs-Chip mit voller Adresse auf anderer Herkunft geht wie der Chip der Tour', () => {
+  it('FS-1: ein Führungs-Chip mit voller Adresse auf anderer Herkunft geht wie ein Lotsen-Chip', () => {
     // Plan 2026-11-20, F0 (Entscheid 20.11. abends): die `seite`-Schritte der Führung tragen volle
-    // Adressen wie die eingebaute Tour. `gleicheHerkunft` (nur der Führungs-Chip) ändert für eine
+    // Adressen (wie früher die eingebaute Tour). `gleicheHerkunft` (nur der Führungs-Chip) ändert für eine
     // andere Herkunft nichts: dieselbe Vertrauensliste, dieselbe Übergabe (bsid, bgm).
     const ziel = 'https://wp-test.wirlernenonline.de/home/';
-    const tour = resolveGuideNavUrl(ziel, ctx);
-    expect(resolveGuideNavUrl(ziel, { ...ctx, gleicheHerkunft: true })).toBe(tour);
-    expect(new URL(tour!).origin + new URL(tour!).pathname).toBe(ziel);
-    expect(new URL(tour!).searchParams.get('bsid')).toBe(sid);
+    const lotse = resolveGuideNavUrl(ziel, ctx);
+    expect(resolveGuideNavUrl(ziel, { ...ctx, gleicheHerkunft: true })).toBe(lotse);
+    expect(new URL(lotse!).origin + new URL(lotse!).pathname).toBe(ziel);
+    expect(new URL(lotse!).searchParams.get('bsid')).toBe(sid);
     // … und ein fremder Host bleibt auch für sie gesperrt
     expect(resolveGuideNavUrl('https://evil.com/home/', { ...ctx, gleicheHerkunft: true })).toBeNull();
   });

@@ -2,8 +2,8 @@
  * Der Sprach-Seam (C1-b1): hält die aktive Sprache und übersetzt.
  *
  * Bewusst KEIN ``@Injectable``-Singleton, sondern eine schlichte Klasse mit
- * eigener Instanz je Widget — dieselbe Entscheidung wie bei `TourController`,
- * `SpeechService` und `MarkdownRenderer`. Grund: Modul-Global-State ist in
+ * eigener Instanz je Widget — dieselbe Entscheidung wie bei
+ * `ContextGreetingController`, `SpeechService` und `MarkdownRenderer`. Grund: Modul-Global-State ist in
  * diesem Projekt ausgeschlossen, und zwei Widgets auf einer Seite dürfen
  * verschiedene Sprachen sprechen.
  *

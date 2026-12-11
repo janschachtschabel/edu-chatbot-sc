@@ -9,13 +9,17 @@ Mounted under /api/config by config.py; Studio auth is applied there.
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException, Security
 from pydantic import BaseModel
 
 from boerdi.api.config_antworten import konflikt_antwort
 from boerdi.api.deps import Lang, require_studio_key
+from boerdi.domain import startchips
 from boerdi.i18n import msg
 from boerdi.services import config_loader as cl
+from boerdi.services.ablauf import ausloeser
 from boerdi.services.config_conflict import ConfigConflict
 
 router = APIRouter(
@@ -113,17 +117,24 @@ async def update_tone_modifiers(payload: ToneModifiersPayload, lang: Lang) -> To
 
 
 # ── Welcome ────────────────────────────────────────────────────────────────
+class StartChipIn(BaseModel):
+    """Plan 2026-12-11 (E1): ein Startchip (``domain/startchips``)."""
+
+    label: str = ""
+    label_en: str = ""
+    kind: Literal["text", "ablauf"] = "text"
+    ablauf: str | None = None
+
+
 class WelcomeConfig(BaseModel):
     greeting: str
-    quick_replies: list[str]
-    tour_reply: str = ""
     # C1-g2b-Nachtrag: ohne diese Felder löschte jeder Schreibzugriff über
     # diese Route die englische Fassung (das YAML wird hier feldweise neu
     # gebaut). Optional mit leerer Vorgabe — ein Aufrufer, der sie nicht kennt,
     # bekommt keinen Fehler.
     greeting_en: str = ""
-    quick_replies_en: list[str] = []
-    tour_reply_en: str = ""
+    #: Plan 2026-12-11 (E1): ersetzt ``quick_replies``/``tour_reply`` (je Sprache).
+    start_chips: list[StartChipIn] = []
 
 
 @router.get("/welcome", response_model=WelcomeConfig)
@@ -136,21 +147,25 @@ async def update_welcome_config(cfg: WelcomeConfig, lang: Lang) -> WelcomeConfig
     greeting = (cfg.greeting or "").strip()
     if not greeting:
         raise HTTPException(400, msg(lang, "field.empty", field="greeting"))
-    replies = [r.strip() for r in (cfg.quick_replies or []) if r and r.strip()]
-    if not replies:
+    # Review R5a-2: was das Lesen still verwürfe oder umdeutete, weist das Schreiben ab
+    for nr, roh in enumerate(cfg.start_chips, start=1):
+        if not (roh.label.strip() or roh.label_en.strip()):
+            raise HTTPException(400, msg(lang, "welcome.labelEmpty", nr=nr))
+        if roh.kind == "ablauf" and not (roh.ablauf or "").strip():
+            raise HTTPException(400, msg(lang, "welcome.ablaufMissing", nr=nr))
+    chips = startchips.chips({"start_chips": [c.model_dump() for c in cfg.start_chips]})
+    if not chips:
         raise HTTPException(400, msg(lang, "welcome.noReplies"))
-    tour_reply = (cfg.tour_reply or "").strip()
-    if tour_reply and tour_reply not in replies:
-        raise HTTPException(400, msg(lang, "welcome.tourReplyUnknown"))
-    # Die englische Fassung wird NICHT geprüft (kein Pflichtfeld, kein
-    # Tour-Chip-Abgleich): leer heißt „nicht gepflegt", und wer nur Deutsch
-    # pflegt, soll nicht an einer Prüfung scheitern, die er nicht kennt.
-    replies_en = [r.strip() for r in (cfg.quick_replies_en or []) if r and r.strip()]
+    # Ein Ablauf-Chip auf einen Ablauf, den es nicht gibt, ist ein Tippfehler — einer, der nur
+    # gerade aus ist, nicht (das Studio sagt es am Eintrag; das Widget lässt ihn weg).
+    for chip in chips:
+        if chip["kind"] == "ablauf" and ausloeser.laden(chip["ablauf"]) is None:
+            raise HTTPException(400, msg(lang, "welcome.ablaufUnknown", ablauf=chip["ablauf"]))
+    # Die englische Fassung wird NICHT verlangt: leer heißt „nicht gepflegt", und wer nur
+    # Deutsch pflegt, soll nicht an einer Prüfung scheitern, die er nicht kennt.
     await cl.write_area("01-base/welcome-config", {"welcome": {
-        "greeting": greeting, "quick_replies": replies, "tour_reply": tour_reply,
-        "greeting_en": (cfg.greeting_en or "").strip(),
-        "quick_replies_en": replies_en,
-        "tour_reply_en": (cfg.tour_reply_en or "").strip(),
+        "greeting": greeting, "greeting_en": (cfg.greeting_en or "").strip(),
+        "start_chips": chips,
     }})
     return WelcomeConfig(**cl.load_welcome_config())
 
@@ -159,8 +174,10 @@ async def update_welcome_config(cfg: WelcomeConfig, lang: Lang) -> WelcomeConfig
 class ContextPill(BaseModel):
     label: str
     label_en: str = ""
-    kind: str  # action | text | report
+    kind: str  # action | text | report | ablauf
     action: str = ""
+    #: Review R5a-3 (E2): nur bei ``kind: ablauf`` — der Ablauf, den die Pill startet.
+    ablauf: str | None = None
 
 
 class ContextGreetings(BaseModel):
@@ -193,7 +210,7 @@ class ContextActionsConfig(BaseModel):
     curate_prompt: str
 
 
-_PILL_KINDS = {"action", "text", "report"}
+_PILL_KINDS = {"action", "text", "report", "ablauf"}
 
 
 def _clean_pills(
@@ -218,6 +235,15 @@ def _clean_pills(
                     400, msg(lang, "pills.actionMissing", field=f"pills.{kind_name}"),
                 )
             entry["action"] = action
+        if kind == "ablauf":
+            ablauf = (p.ablauf or "").strip()
+            if not ablauf:
+                raise HTTPException(
+                    400, msg(lang, "pills.ablaufMissing", field=f"pills.{kind_name}"))
+            if ausloeser.laden(ablauf) is None:
+                raise HTTPException(400, msg(lang, "pills.ablaufUnknown",
+                                             field=f"pills.{kind_name}", ablauf=ablauf))
+            entry["ablauf"] = ablauf
         out.append(entry)
     if not out:
         raise HTTPException(400, msg(lang, "pills.none", field=f"pills.{kind_name}"))

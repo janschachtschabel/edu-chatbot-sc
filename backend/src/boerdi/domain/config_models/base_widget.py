@@ -1,5 +1,6 @@
 """01-base widget-facing areas (spec §5.3): welcome, widget-modes, header-nav,
-device-config, display-rules, context-actions, placeholder-topics, website-tour.
+device-config, display-rules, context-actions, placeholder-topics. The former
+``website-tour`` area is gone since Plan 2026-12-11 (the tour runs as the flow ``fuehrung``).
 Shapes verified against the ALT tree inventory (2026-07-11).
 
 **C1-g1a — die zweite Sprache als Suffix je Schlüssel.** Redaktioneller Text,
@@ -13,22 +14,78 @@ Stelle gepflegt wird.
 
 from typing import Annotated, Any
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, ValidationInfo, field_validator, model_validator
 
-from boerdi.domain.config_models._shared import AreaModel, Choices, Marker, Primary, Textarea
+from boerdi.domain.config_models._shared import (
+    AreaModel,
+    Catalog,
+    Choices,
+    NurBei,
+    Primary,
+    Textarea,
+)
+from boerdi.domain.startchips import ALTE_FELDER, ARTEN
+from boerdi.domain.startchips import chips as startchips
+
+#: Review R5b-1: der Ablauf eines Startchips oder einer Seiten-Pill — eine feste Auswahl (das Studio
+#: weist eine unbekannte Kennung als fremd aus) und nur bei ``kind: ablauf`` sichtbar. Ein Wert an
+#: einem Text-Chip bleibt erhalten und wirkt nicht (``startchips._chip``).
+AblaufWahl = Annotated[Annotated[str, Catalog("ablaeufe", fest=True)] | None,
+                       NurBei("kind", "ablauf"), Field(validate_default=True)]
+
+
+def _ablauf_fuer_art(wert: str | None, info: ValidationInfo) -> str | None:
+    """Review R5b-1: ``kind: ablauf`` ohne Ablauf wäre still ein Text-Chip (Begrüßung) bzw. fiele
+    still weg (Seiten-Pill) — beim Speichern ein Fehler am Feld. Gelesen wird weiter tolerant."""
+    if info.data.get("kind") == "ablauf" and not (wert or "").strip():
+        raise ValueError("Bitte einen Ablauf wählen (Art „Ablauf starten“)")
+    return wert
+
+
+class StartChip(AreaModel):
+    """Plan 2026-12-11 (Tour-Rückbau, E1): ein Startchip — Text senden oder einen Ablauf starten
+    (``domain/startchips``). Wie eine Seiten-Pill: Beschriftung je Sprache und eine Art."""
+
+    label: str = ""
+    #: Leer = nicht gepflegt; dann zeigt das Widget die deutsche Beschriftung.
+    label_en: str = ""
+    kind: Annotated[str, Choices(*ARTEN)] = "text"
+    #: Nur bei ``kind: ablauf`` — der Ablauf braucht einen Knopf-Auslöser und muss aktiv sein,
+    #: sonst fehlt der Chip im Widget (``startchips.als_quick_replies``).
+    ablauf: AblaufWahl = None
+
+    _ablauf_pflicht = field_validator("ablauf")(_ablauf_fuer_art)
+
+    @model_validator(mode="after")
+    def _beschriftung(self) -> "StartChip":
+        # Review R5b-4: ohne Beschriftung verwürfe das Lesen den Chip still (``startchips._chip``)
+        if not (self.label.strip() or self.label_en.strip()):
+            raise ValueError("Bitte eine Beschriftung eintragen (Deutsch oder Englisch)")
+        return self
 
 
 class WelcomeBlock(AreaModel):
     # ST-4: Begrüßungstext und Start-Chips sind der Inhalt — vor den Grundwerten
     greeting: Annotated[str, Textarea(), Primary()] = ""
-    # ST-2i: je Start-Chip ein Radio „Als Tour-Chip" — schreibt tour_reply
-    quick_replies: Annotated[list[str], Marker("tour_reply"), Primary()] = []
-    tour_reply: str = ""
     # Paket 15: auch die englischen Texte sind Inhalt — sonst standen sie zwischen den
     # Grundwerten, seit Textflächen keinen eigenen Abschnitt mehr bekommen.
     greeting_en: Annotated[str, Textarea(), Primary()] = ""
-    quick_replies_en: Annotated[list[str], Marker("tour_reply_en"), Primary()] = []
-    tour_reply_en: str = ""
+    #: Plan 2026-12-11 (E1): ersetzt ``quick_replies``/``quick_replies_en`` und den Tour-Chip
+    #: als Text (``tour_reply``/``tour_reply_en``); alte Dokumente übersetzt der Validator.
+    start_chips: Annotated[list[StartChip], Primary()] = []
+
+    @model_validator(mode="before")
+    @classmethod
+    def _alte_form(cls, data: Any) -> Any:
+        if isinstance(data, dict) and any(k in data for k in ALTE_FELDER):
+            neu = {k: v for k, v in data.items() if k not in ALTE_FELDER}
+            # Zweites Review, Befund 1: steht ``start_chips`` schon da, gilt es (wie beim
+            # Lesen, ``domain/startchips.chips``) und wird geprüft — nicht durch die
+            # bereinigte Liste ersetzt
+            if "start_chips" not in data:
+                neu["start_chips"] = startchips(data)
+            data = neu
+        return data
 
 
 class WelcomeArea(AreaModel):
@@ -156,7 +213,10 @@ class ContextPill(AreaModel):
     # zugleich die Nachricht, die der Klick sendet — sie muss deshalb in der
     # Sprache des Nutzers stehen, nicht nur lesbar sein.
     label_en: str = ""
-    kind: str = ""
+    #: Plan 2026-12-11 (E2): ``ablauf`` startet den Ablauf im Feld ``ablauf`` — derselbe Chip wie
+    #: ein Ablauf-Startchip der Begrüßung (``domain/startchips``). Auswahl statt Freitext: eine
+    #: unbekannte Art lässt ``context_greeting`` still weg.
+    kind: Annotated[str, Choices("text", "action", "report", "ablauf")] = ""
     #: Auswahl statt Freitext: ``graph/nodes/preflight`` verzweigt auf diese
     #: vier Namen und laesst alles andere still durchfallen — der Knopf
     #: taete dann nichts, und niemand sagte es. Die Liste ist mit dem Dispatch
@@ -169,6 +229,10 @@ class ContextPill(AreaModel):
         "generate_learning_path", "show_content_text",
     )] | None = None
     url: str | None = None
+    #: Nur bei ``kind: ablauf``.
+    ablauf: AblaufWahl = None
+
+    _ablauf_pflicht = field_validator("ablauf")(_ablauf_fuer_art)
     # Paket 15 (D3): ``params`` entfernt — gelesen hat es niemand (die Parameter einer Aktion
     # baut ``graph/nodes/context_greeting``), im Studio stand dafür je Liste ein JSON-Kasten.
     # Alte Dokumente mit ``params`` bleiben gültig (``extra="allow"``).
@@ -205,135 +269,3 @@ class ContextActionsArea(AreaModel):
 class PlaceholderTopicsArea(AreaModel):
     placeholder_topics: list[str] = []
     min_topic_length: int = 3
-
-
-class TourFlow(AreaModel):
-    id: str
-    weg: str = ""
-    bedeutung: str = ""
-    tour_einstieg: str = ""
-
-
-class _TourTeil(AreaModel):
-    """Ein leerer YAML-Schlüssel (``null``) gilt als nicht gesetzt — wie ``domain/tour`` ihn liest
-    (``or {}`` / ``or ""``). Sonst wiese die Prüfung ab, womit die Laufzeit zurechtkommt: im
-    Formular, im Rohtext und beim Wiederherstellen (Review-Runde 2)."""
-
-    @model_validator(mode="before")
-    @classmethod
-    def _ohne_leere(cls, daten: Any) -> Any:
-        if isinstance(daten, dict):
-            return {k: v for k, v in daten.items() if v is not None}
-        return daten
-
-
-class LabelPath(_TourTeil):
-    label: str = ""
-    label_en: str = ""
-    path: str = ""
-
-
-class TourGroup(AreaModel):
-    id: str
-    label: str = ""
-    # Die Beschriftung ist zugleich der Chip-Text, der als Antwort zurückkommt
-    # (C1-g2d). ``synonyms`` bleibt bewusst deutsch — das macht das Matching zur
-    # Vereinigung statt zu einer Umschaltung.
-    label_en: str = ""
-    synonyms: list[str] = []
-    page: str | None = None
-    # Paket 15 (D2): bis dahin ``Any`` — im Studio ein JSON-Kasten. Gelesen in ``domain/tour``
-    # als Liste von ``label``/``path`` (``_en`` wie überall).
-    angebote: list[LabelPath] | None = None
-
-
-class TourStepIntro(_TourTeil):
-    nav_label: str = "Zur Startseite"
-    nav_label_en: str = ""
-
-
-class TourStepGroup(_TourTeil):
-    text: Annotated[str, Textarea()] = ""
-    text_en: Annotated[str, Textarea()] = ""
-    unsure_label: str = ""
-    unsure_label_en: str = ""
-    unsure_text: Annotated[str, Textarea()] = ""
-    unsure_text_en: Annotated[str, Textarea()] = ""
-
-
-class TourStepGroupPage(_TourTeil):
-    nav_label: str = "Zur Seite"
-    nav_label_en: str = ""
-    text: Annotated[str, Textarea()] = ""
-    text_en: Annotated[str, Textarea()] = ""
-
-
-class TourStepContent(_TourTeil):
-    nav_label: str = "Zu den Bildungsinhalten"
-    nav_label_en: str = ""
-    text: Annotated[str, Textarea()] = ""
-    text_en: Annotated[str, Textarea()] = ""
-
-
-class TourStepSolutions(_TourTeil):
-    nav_label: str = "Weiter zum Abschluss"
-    nav_label_en: str = ""
-    text: Annotated[str, Textarea()] = ""
-    text_en: Annotated[str, Textarea()] = ""
-    angebote_label: str = "Für dich relevant"
-    angebote_label_en: str = ""
-    sublinks_label: str = "Zum Stöbern"
-    sublinks_label_en: str = ""
-
-
-class TourStepContact(_TourTeil):
-    text: Annotated[str, Textarea()] = ""
-    text_en: Annotated[str, Textarea()] = ""
-    links_label: str = "Hier geht's weiter"
-    links_label_en: str = ""
-
-
-class TourSteps(_TourTeil):
-    """Paket 15 (D2): die sechs Schritte, in der Reihenfolge von ``domain/tour.STEP_ORDER``.
-
-    Bis dahin ``dict[str, Any]`` — ein JSON-Kasten. Die Vorgaben sind die Rückfälle, die
-    ``domain/tour`` beim Lesen einsetzt; gespeichert wird weiter das rohe Dokument.
-    """
-
-    intro: TourStepIntro = TourStepIntro()
-    group: TourStepGroup = TourStepGroup()
-    group_page: TourStepGroupPage = TourStepGroupPage()
-    content: TourStepContent = TourStepContent()
-    solutions: TourStepSolutions = TourStepSolutions()
-    contact: TourStepContact = TourStepContact()
-
-
-class WebsiteTourBlock(AreaModel):
-    enabled: bool = True
-    base_host: str = ""
-    home_path: str = ""
-    content_hub: str = ""
-    contact_hub: str = ""
-    # Ohne englisches Gegenstück, mit Grund: ``start_label`` hat weder in NEU
-    # noch in ALT einen Leser — die Tour startet über ``tour_reply`` aus der
-    # Begrüßungs-Config (C1-g1a/b).
-    start_label: str = ""
-    trigger_phrases: list[str] = []
-    flows: list[TourFlow] = []
-    intro: Annotated[str, Textarea()] = ""
-    intro_en: Annotated[str, Textarea()] = ""
-    nudge: Annotated[str, Textarea()] = ""
-    nudge_en: Annotated[str, Textarea()] = ""
-    explore: Annotated[str, Textarea()] = ""
-    explore_en: Annotated[str, Textarea()] = ""
-    # ``entry`` ist ein freies Dict — dort reisen die ``_en``-Schlüssel ohne Modelländerung
-    # mit (wie ``effect`` in C1-g2c). ``steps`` ist seit Paket 15 typisiert (``TourSteps``).
-    entry: dict[str, Annotated[str, Textarea()]] = {}
-    groups: list[TourGroup] = []
-    content_sublinks: list[LabelPath] = []
-    contact_links: list[LabelPath] = []
-    steps: TourSteps = TourSteps()
-
-
-class WebsiteTourArea(AreaModel):
-    website_tour: WebsiteTourBlock = WebsiteTourBlock()

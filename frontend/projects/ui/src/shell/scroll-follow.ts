@@ -1,6 +1,6 @@
 /**
  * Scroll-/Auto-Follow-Controller (8-4S-e2) — der DOM-Scroll-Cluster der Chat-
- * Shell als eigenständige Klasse (Muster `TourController`), damit die Komponente
+ * Shell als eigenständige Klasse (Muster `ContextGreetingController`), damit die Komponente
  * schlank bleibt. Bündelt aufgeschobenes Scrollen (`ngAfterViewChecked`-Konsum),
  * das öffentliche `scrollToLatest` (WidgetComponent beim `openChatbot()`) und den
  * permanenten Tail-Follow-`MutationObserver`. Alle Bodies verbatim aus ALT
@@ -48,8 +48,8 @@ export class ScrollFollowController {
    *  (chat.component.ts:1355) — und das lief nur, wenn jemand das Panel
    *  ÖFFNETE, ein Verlauf wiederhergestellt wurde oder der Host die API rief.
    *  Für ein Widget, das man immer erst aufklappt, genügte das. Startet das
-   *  Panel dagegen schon offen (`initial-state="expanded"`, `?bsid=`, laufende
-   *  Tour — `PanelState.initExpanded` setzt das Signal bewusst an `setExpanded`
+   *  Panel dagegen schon offen (`initial-state="expanded"`, `?bsid=`, wartender
+   *  Ablauf — `PanelState.initExpanded` setzt das Signal bewusst an `setExpanded`
    *  vorbei) oder steckt die Shell in einer Inline-Einbettung ohne Panel, dann
    *  hängte sich der Beobachter nie ein und die Ansicht blieb beim ersten Satz
    *  stehen.

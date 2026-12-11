@@ -18,10 +18,9 @@ def _ablauf(kennung: str = "probe", **mehr) -> AblaufArea:
         "schritte": [_ENDE], **mehr})
 
 
-def _sicht(ablauf: AblaufArea, *, tour: uebersicht.TourLage | None = None,
+def _sicht(ablauf: AblaufArea, *,
            schreibende: frozenset[str] = SCHREIBENDE_FLOWS) -> uebersicht.Uebersicht:
-    return uebersicht.uebersicht(ablauf, tour=tour or uebersicht.TourLage(),
-                                 schreibende=schreibende)
+    return uebersicht.uebersicht(ablauf, schreibende=schreibende)
 
 
 # ── Startet durch ───────────────────────────────────────────────────────────────────────────
@@ -65,79 +64,6 @@ def test_f9_wendungen_zaehlen_in_ihrer_vergleichsform():
         {"art": "text", "wendungen": ["rundgang ", "führung"]}]))
     assert sicht.wendungen == 3
     assert sicht.wendung_beispiel == "Zeig mir  die Seite"
-
-
-def _lage(chip: str | None = None, stand: str = "", *, tour_an: bool = True):
-    return uebersicht.TourLage(chip=chip, stand=stand, tour_an=tour_an)
-
-
-def test_der_tour_chip_sagt_welche_fuehrung_gilt():
-    fuehrung = _ablauf("fuehrung", tour_chip=True, ausloeser=[{"art": "knopf"}])
-    assert _sicht(_ablauf(), tour=_lage("fuehrung", "ersetzt")).tour_stand == ""   # ohne Tour-Chip
-    assert _sicht(fuehrung, tour=_lage("fuehrung", "ersetzt")).tour_stand == "ersetzt"
-    # am Chip, aber nicht startbar (kein Knopf, Voraussetzung fehlt auch mit Anmeldung)
-    assert _sicht(fuehrung, tour=_lage("fuehrung")).tour_stand == "eingebaut"
-    assert _sicht(fuehrung, tour=_lage("andere", "ersetzt")).tour_stand == "anderer"
-
-
-def test_f6_eine_fuehrung_nur_fuer_angemeldete_sagt_es():
-    """Review F/G (F6): mit ``voraussetzungen: [anmeldung]`` ersetzt der Ablauf die Tour nur für
-    Angemeldete — „nicht startbar“ widerspräche „Prüfen“."""
-    fuehrung = _ablauf("fuehrung", tour_chip=True, ausloeser=[{"art": "knopf"}],
-                       voraussetzungen=["anmeldung"])
-    assert _sicht(fuehrung, tour=_lage("fuehrung", "nur_angemeldet")).tour_stand == "nur_angemeldet"
-
-
-def test_f7_ohne_eingebaute_tour_ist_keine_fuehrung_aktiv():
-    """Review F/G (F7): ist die Web-Tour aus, gilt sie nicht — auch, wenn der Ablauf nicht
-    startet."""
-    fuehrung = _ablauf("fuehrung", tour_chip=True, ausloeser=[{"art": "knopf"}])
-    aus = _ablauf("fuehrung", tour_chip=True, aktiv=False, ausloeser=[{"art": "knopf"}])
-    assert _sicht(fuehrung, tour=_lage("fuehrung", tour_an=False)).tour_stand == "keine"
-    assert _sicht(aus, tour=_lage(tour_an=False)).tour_stand == "keine"
-    assert _sicht(aus, tour=_lage()).tour_stand == "eingebaut"
-    # ersetzt der Ablauf die Tour, ist es gleich, ob sie an wäre
-    ersetzt = _lage("fuehrung", "ersetzt", tour_an=False)
-    assert _sicht(fuehrung, tour=ersetzt).tour_stand == "ersetzt"
-
-
-def test_f8_aus_steht_vor_anderer_und_ein_frueherer_geht_vor_auch_wenn_er_nicht_startet():
-    """Review F/G (F8): ein ausgeschalteter Ablauf bekam ``anderer``, obwohl er eingeschaltet
-    selbst vorginge; und ein zweiter Ablauf mit Tour-Chip las sich „nicht startbar“, wenn der
-    erste nicht startbar war — der Chip gehört aber weiter dem ersten
-    (``ausloeser.per_tour_chip``)."""
-    aus = _ablauf("fuehrung", tour_chip=True, aktiv=False, ausloeser=[{"art": "knopf"}])
-    zweiter = _ablauf("spaeter", tour_chip=True, ausloeser=[{"art": "knopf"}])
-    # aus, ein anderer hält den Chip: was gilt, steht an dessen Zeile
-    assert _sicht(aus, tour=_lage("spaeter", "ersetzt")).tour_stand == "aus"
-    assert _sicht(aus, tour=_lage("spaeter")).tour_stand == "aus"
-    # der erste hält den Chip und startet nicht: der zweite steht trotzdem dahinter
-    assert _sicht(zweiter, tour=_lage("fuehrung")).tour_stand == "anderer"
-    assert _sicht(zweiter, tour=_lage("fuehrung", "nur_angemeldet")).tour_stand == "anderer"
-
-
-def test_die_tour_lage_kommt_einmal_je_liste_aus_dem_katalog(monkeypatch):
-    """``ausloeser.tour_lage``: wer den Tour-Chip hält (der erste aktive Ablauf mit Tour-Chip) und
-    was er für die eingebaute Tour heißt — aus Sicht einer nicht angemeldeten Person (das Studio
-    hat keine), mit dem Blick auf die Anmeldung (Review F/G, F6)."""
-    from boerdi.services.ablauf import ausloeser
-
-    def lage(*ablaeufe: AblaufArea) -> tuple[str | None, str]:
-        monkeypatch.setattr(ausloeser, "katalog", lambda: list(ablaeufe))
-        return ausloeser.tour_lage()
-
-    knopf = [{"art": "knopf"}]
-    assert lage(_ablauf()) == (None, "")
-    assert lage(_ablauf("f", tour_chip=True, ausloeser=knopf)) == ("f", "ersetzt")
-    assert ausloeser.ersetzt_tour() is not None                   # dieselbe Regel wie im Zug
-    assert lage(_ablauf("f", tour_chip=True, ausloeser=knopf,
-                        voraussetzungen=["anmeldung"])) == ("f", "nur_angemeldet")
-    assert ausloeser.ersetzt_tour() is None                       # ohne Anmeldung gilt die Tour
-    assert lage(_ablauf("f", tour_chip=True)) == ("f", "")        # ohne Knopf nicht startbar
-    # ein ausgeschalteter zählt nicht; der erste aktive hält den Chip, auch wenn er nicht startet
-    assert lage(_ablauf("a", tour_chip=True, aktiv=False, ausloeser=knopf),
-                _ablauf("b", tour_chip=True),
-                _ablauf("c", tour_chip=True, ausloeser=knopf)) == ("b", "")
 
 
 # ── Verwendet ───────────────────────────────────────────────────────────────────────────────

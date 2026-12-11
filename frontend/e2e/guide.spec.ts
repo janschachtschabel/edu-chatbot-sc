@@ -1,5 +1,5 @@
 /**
- * Lotsen-Pfade (Plan-Zeile 8-7): Tour-Start und Kontext-Ping.
+ * Lotsen-Pfade (Plan-Zeile 8-7): Start der Führung und Kontext-Ping.
  *
  * Beide sind reine Integrationswege — die Auslöser liegen in der Hülle bzw. im
  * URL-Detektor, das Ergebnis steckt im Request-Body. Unit-Tests decken die
@@ -7,27 +7,66 @@
  */
 import { expect, test } from '@playwright/test';
 
-import { chatResponse, guideModeConfig } from './fixtures/backend-payloads';
+import { FUEHRUNG_CHIP, THEMENBAUM_CHIP, chatResponse, guideModeConfig } from './fixtures/backend-payloads';
 import { HOST, mount } from './fixtures/harness';
 
 /** Content-Seite: `/components/render/<uuid>` → node_id + page_kind=content. */
 const CONTENT_URL = `${HOST}/edu-sharing/components/render/9f8b1c2d-4e5f-6789-abcd-ef0123456789`;
 
-test('der Tour-Chip startet die Web-Tour mit tour_action="start"', async ({ page }) => {
+test('der Führungs-Chip startet den Ablauf `fuehrung` als Direktaktion (Tour-Rückbau)', async ({ page }) => {
   const w = await mount(page);
-  w.enqueue(chatResponse({
-    content: 'Wir starten oben auf der Seite.',
-    tour: { active: true, step: 'intro', group: 'start' },
-  }));
+  w.enqueue(chatResponse({ content: 'Wir starten oben auf der Seite.' }));
   await w.open();
 
-  // Der Chip-Text kommt aus welcome-config.tour_reply.
+  // Der Chip kommt aus welcome-config.quick_replies (Aktions-Chip `ablauf_starten`).
   await page.locator('.qr-btn', { hasText: 'Zeig mir die Seite' }).click();
 
   await w.waitForTurns(1);
   const req = w.turnRequests()[0];
-  expect(req.environment.tour_action).toBe('start');
+  expect(req.action).toBe('ablauf_starten');
+  expect(req.action_params).toEqual({ ablauf: 'fuehrung', chip: true });
+  expect('tour_action' in req.environment).toBe(false);
   await expect(page.locator('.msg-bubble').last()).toContainText('Wir starten oben auf der Seite.');
+});
+
+test('der Eulen-Kopf startet die Führung über ihren Chip — auch wenn ein anderer Ablauf-Chip vorn steht', async ({ page }) => {
+  const w = await mount(page, {
+    config: guideModeConfig({
+      welcome: { greeting: 'Hallo!', quick_replies: [THEMENBAUM_CHIP, FUEHRUNG_CHIP], tour_reply: '' },
+    }),
+  });
+  w.enqueue(chatResponse({ content: 'Wir starten oben auf der Seite.' }));
+  await w.open();
+  await expect(page.locator('.qr-btn', { hasText: 'Zeig mir die Seite' })).toBeVisible();
+
+  await page.locator('.boerdi-owl-fuehrung').click();
+
+  await w.waitForTurns(1);
+  const req = w.turnRequests()[0];
+  expect(req.action).toBe('ablauf_starten');
+  expect(req.action_params).toEqual({ ablauf: 'fuehrung', chip: true });
+  expect(req.message).toBe('Zeig mir die Seite');       // die Beschriftung der Redaktion
+});
+
+test('ohne Führungs-Chip startet der Eulen-Kopf die Führung trotzdem als Direktaktion', async ({ page }) => {
+  // Kein Rückfall auf reinen Text (Review Tour-Rückbau): der Server nimmt den Chip-Start für jeden
+  // per Knopf startbaren Ablauf an; die Beschriftung kommt aus `greeting.reply.tour`.
+  const w = await mount(page, {
+    config: guideModeConfig({
+      welcome: { greeting: 'Hallo!', quick_replies: ['Was kannst du?', THEMENBAUM_CHIP], tour_reply: '' },
+    }),
+  });
+  w.enqueue(chatResponse({ content: 'Wir starten oben auf der Seite.' }));
+  await w.open();
+  await expect(page.locator('.qr-btn', { hasText: 'Was kannst du?' })).toBeVisible();
+
+  await page.locator('.boerdi-owl-fuehrung').click();
+
+  await w.waitForTurns(1);
+  const req = w.turnRequests()[0];
+  expect(req.action).toBe('ablauf_starten');
+  expect(req.action_params).toEqual({ ablauf: 'fuehrung', chip: true });
+  expect(req.message).toBe('Führe mich systematisch durch die Webseite.');
 });
 
 /** Wiederkehrer: fortgeführte Session im localStorage. */
@@ -191,7 +230,7 @@ test('ein Bot-navigate zeigt das Lotsen-Banner statt heimlich zu springen', asyn
   expect(new URL(page.url()).pathname).toBe('/');
 });
 
-test('ohne Tour-Chip in der Config startet kein Tour-Turn', async ({ page }) => {
+test('ein alter Tour-Chip (reiner Text) geht als gewöhnliche Nachricht', async ({ page }) => {
   const w = await mount(page, {
     config: guideModeConfig({
       welcome: { greeting: 'Hallo!', quick_replies: ['Zeig mir die Seite'], tour_reply: '' },
@@ -203,7 +242,8 @@ test('ohne Tour-Chip in der Config startet kein Tour-Turn', async ({ page }) => 
   await page.locator('.qr-btn', { hasText: 'Zeig mir die Seite' }).click();
 
   await w.waitForTurns(1);
-  // Ohne `tour_reply` ist derselbe Text nur eine gewöhnliche Nachricht.
-  expect(w.turnRequests()[0].environment.tour_action).toBeUndefined();
+  // Seit dem Tour-Rückbau (Plan 2026-12-11) gibt es keine Tour-Weiche mehr: Text bleibt Text.
+  expect(w.turnRequests()[0].action).toBeUndefined();
+  expect('tour_action' in w.turnRequests()[0].environment).toBe(false);
   expect(w.turnRequests()[0].message).toBe('Zeig mir die Seite');
 });

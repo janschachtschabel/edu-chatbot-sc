@@ -1,7 +1,7 @@
 /**
  * Was das Modell über die DARSTELLUNG eines Feldes sagt (ST-2, Plan 2026-09-26
- * §9.3): Textfläche, Auswahl, Katalog, Grenzen, Regler, Katalog-Schlüssel der
- * Feldtexte und das Nachbarfeld eines Markers.
+ * §9.3): Textfläche, Auswahl, Katalog, Grenzen, Regler und Katalog-Schlüssel der
+ * Feldtexte.
  *
  * Aus `schema-to-fields.ts` gezogen, als der Konverter die 300 Zeilen
  * überschritt: dort steht, wie der Schema-Baum durchlaufen wird, hier, wie ein
@@ -65,8 +65,6 @@ export function withTextKey(field: SchemaField, textKey: string): SchemaField {
     ...field,
     textKey,
     ...(field.choices ? { choiceKey: textKey } : {}),
-    // the marker is a SIBLING: same model, other field
-    ...(field.marker ? { markerTextKey: textKey.replace(/[^.]+$/, field.marker) } : {}),
     ...(item !== field.item ? { item } : {}),
   };
 }
