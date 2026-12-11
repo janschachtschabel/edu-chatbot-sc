@@ -56,6 +56,7 @@ from mcp.types import INVALID_PARAMS, METHOD_NOT_FOUND
 
 from boerdi.domain import mcp_vertrag
 from boerdi.domain.fremdwerkzeug import flach
+from boerdi.domain.mcp_herkunft import anzeige_adresse
 from boerdi.obs import metrics
 from boerdi.obs.drossel import gedrosselt
 from boerdi.obs.log_format import ausnahme_text
@@ -67,7 +68,7 @@ from boerdi.services.mcp.http_fabrik import (
     build_http_client_factory,
     mit_verbindungsfrist,
 )
-from boerdi.services.url_safety import assert_public_url
+from boerdi.services.url_safety import UnsafeUrlError, assert_public_url
 from boerdi.settings import Settings, get_settings
 
 logger = logging.getLogger(__name__)
@@ -123,8 +124,9 @@ _PRUEFUNG_GILT_S = 60.0
 
 
 async def pruefe_hauptserver(url: str) -> None:
-    """Eine im Studio eingetragene Hauptserver-Adresse vor dem Aufruf erneut prüfen — seit dem
-    Speichern kann ihr Name intern auflösen (wie ``fremdwerkzeuge.rufe``). Die Vorgabe aus der
+    """Eine im Studio eingetragene Adresse vor dem Aufruf erneut prüfen — seit dem Speichern kann
+    ihr Name intern auflösen (wie ``fremdwerkzeuge.rufe``). Gilt für den Hauptserver und, seit dem
+    MCP-Review 2026-12-11, für jeden weiteren Server (``_open_session``). Nur die Vorgabe aus der
     Umgebung darf intern zeigen. Bestanden gilt eine Minute. Wirft :class:`UnsafeUrlError`."""
     url = url.rstrip("/")
     if url == (hauptserver_vorgabe() or _DEFAULT_MCP_URL):
@@ -132,7 +134,12 @@ async def pruefe_hauptserver(url: str) -> None:
     if time.monotonic() - _GEPRUEFT.get(url, -_PRUEFUNG_GILT_S) < _PRUEFUNG_GILT_S:
         return
     await asyncio.to_thread(assert_public_url, url)
-    _GEPRUEFT[url] = time.monotonic()
+    jetzt = time.monotonic()
+    # 2. Review 2026-12-11: abgelaufene Einträge fallen weg — jede gesuchte Adresse landete sonst
+    # für immer hier.
+    for alt in [u for u, t in _GEPRUEFT.items() if jetzt - t >= _PRUEFUNG_GILT_S]:
+        del _GEPRUEFT[alt]
+    _GEPRUEFT[url] = jetzt
 
 
 def _ohne_umleitung(headers=None, timeout=None, auth=None):  # noqa: ANN001 — SDK-Fabrikform
@@ -181,8 +188,9 @@ async def _open_session(
     in Tests durch eine Fake-Session ersetzt. ``ablage`` bekommt unter ``"handschlag"`` die
     Antwort auf ``initialize`` (``serverInfo``, ``instructions``) — nur ``discover_server`` fragt.
     """
-    if url.rstrip("/") == resolve_mcp_url().rstrip("/"):
-        await pruefe_hauptserver(url)
+    # MCP-Review 2026-12-11 (Befund 4): JEDE Adresse außer der Vorgabe aus der Umgebung — auch
+    # weitere Server der Liste wurden sonst nur beim Speichern geprüft (DNS-Rebinding).
+    await pruefe_hauptserver(url)
     async with streamablehttp_client(
         url, httpx_client_factory=_client_fabrik(url)
     ) as (read_stream, write_stream, _get_session_id):
@@ -267,9 +275,12 @@ _WARTEZEIT_DECKEL_S = 600
 
 
 def _wartezeit(antwort: httpx.Response) -> int | None:
-    """``Retry-After`` in Sekunden (S2: der Rest des Fensters), gedeckelt — ``None`` ohne Angabe."""
+    """``Retry-After`` in Sekunden (S2: der Rest des Fensters), gedeckelt — ``None`` ohne Angabe.
+
+    MCP-Review 2026-12-11 (Befund 2): nur ASCII-Ziffern. ``"²".isdigit()`` ist wahr und ``int``
+    wirft dann — mitten im Fehlerzweig, aus dem ``call_tool`` nie werfen soll."""
     roh = (antwort.headers.get("retry-after") or "").strip()
-    return min(int(roh), _WARTEZEIT_DECKEL_S) if roh.isdigit() else None
+    return min(int(roh), _WARTEZEIT_DECKEL_S) if roh.isascii() and roh.isdigit() else None
 
 
 def ausgelastet(grund: str, retry_after: int | None = None) -> dict[str, Any]:
@@ -428,10 +439,20 @@ async def _call_tool_gesendet(
 ) -> dict[str, Any]:
     frist = _frist_s()
     grenze = asyncio.timeout(frist)
+    # MCP-Review 2026-12-11 (Befund 5): im Log ohne Zugangsdaten, Abfrage und Anker
+    ort = anzeige_adresse(target_url)
     try:
         async with grenze, _open_session(target_url) as session:
             result = await session.call_tool(tool_name, arguments or {})
     except Exception as exc:  # noqa: BLE001 — Transportfehler → Fehler-Dict (ALT-Parität)
+        if isinstance(exc, UnsafeUrlError):
+            # MCP-Review 2026-12-11 (2. Review): die Adresse ist vor dem Aufruf abgewiesen worden
+            # (``_open_session``) — kein Programmfehler, nichts gesendet. Gedrosselt und als
+            # ``tool``: eine Wiederholung träfe dieselbe Prüfung.
+            gedrosselt(logger, logging.WARNING, f"mcp:{target_url}:adresse", _ABSTAND_S,
+                       "MCP tool %s @ %s: Adresse abgewiesen (%s)", tool_name, ort,
+                       type(exc).__name__)
+            return {"error": {"message": "Adresse des Servers abgewiesen", "kind": "tool"}}
         if isinstance(exc, TimeoutError) and grenze.expired():
             # Die EIGENE Frist (Paket 4, B2) — nicht eine Zeitüberschreitung aus
             # dem SDK, die bleibt ``transport``. Eigene Art, weil ein zweiter
@@ -440,7 +461,7 @@ async def _call_tool_gesendet(
             # erwarteter Zustand, der Trace zeigte nur die Wartestelle. Paket 19 (N-15):
             # WARNING, gedrosselt je (Server, Art) — der Alarm hängt an ``mcp_aufruf``.
             gedrosselt(logger, logging.WARNING, f"mcp:{target_url}:timeout", _ABSTAND_S,
-                       "MCP tool %s @ %s: keine Antwort binnen %g s", tool_name, target_url,
+                       "MCP tool %s @ %s: keine Antwort binnen %g s", tool_name, ort,
                        frist)
             return {"error": {"message": f"keine Antwort binnen {frist:g} s",
                               "kind": "timeout"}}
@@ -450,14 +471,14 @@ async def _call_tool_gesendet(
             # eine kurze ``Retry-After`` ab (S2: der Rest des Fensters, nicht pauschal 60 s).
             code = status_fehler.response.status_code
             gedrosselt(logger, logging.WARNING, f"mcp:{target_url}:busy", _ABSTAND_S,
-                       "MCP tool %s @ %s: ausgelastet (%s)", tool_name, target_url, code)
+                       "MCP tool %s @ %s: ausgelastet (%s)", tool_name, ort, code)
             return ausgelastet("rate_limited" if code == 429 else "unavailable",
                                _wartezeit(status_fehler.response))
         status = _abgewiesen(exc)
         if status is not None:
             # Kein Block im Log — nur, dass er abgewiesen wurde (``services/mcp/auth``).
             logger.warning("MCP tool %s @ %s: Zugang abgewiesen (%s)",
-                           tool_name, target_url, status)
+                           tool_name, ort, status)
             return {"error": {"message": f"Zugang abgewiesen ({status})", "kind": "auth"}}
         abgelehnt = _abgelehnt_ohne_ausfuehrung(exc)
         if abgelehnt is not None:
@@ -469,7 +490,7 @@ async def _call_tool_gesendet(
             # Text zurück, den ``inhalt`` hier gerade kürzt. Paket 19 (N-15): meist ein
             # Modellargument — WARNING, gedrosselt.
             gedrosselt(logger, logging.WARNING, f"mcp:{target_url}:abgelehnt", _ABSTAND_S,
-                       "MCP tool %s rejected @ %s: %s", tool_name, target_url,
+                       "MCP tool %s rejected @ %s: %s", tool_name, ort,
                        inhalt(abgelehnt.error.message))
             return {"error": {"message": abgelehnt.error.message, "kind": "tool"}}
         # Ohne Traceback (Paket 18E): die anyio-Gruppen-Traces wären lang und sagten nichts
@@ -480,11 +501,11 @@ async def _call_tool_gesendet(
         # bleibt ERROR.
         if _erwartbar(exc):
             gedrosselt(logger, logging.WARNING, f"mcp:{target_url}:transport", _ABSTAND_S,
-                       "MCP tool %s transport error @ %s: %s", tool_name, target_url,
+                       "MCP tool %s transport error @ %s: %s", tool_name, ort,
                        ausnahme_text(exc))
         else:
             logger.error("MCP tool %s transport error @ %s: %s",  # noqa: TRY400
-                         tool_name, target_url, ausnahme_text(exc))
+                         tool_name, ort, ausnahme_text(exc))
         return {"error": {"message": _cause_text(exc), "kind": "transport"}}
 
     if result.isError:
@@ -493,7 +514,7 @@ async def _call_tool_gesendet(
         # steht in der Zugakte des Zugs, hier nur seine Länge. Paket 19 (N-15): der Server
         # hat geantwortet — WARNING, gedrosselt.
         gedrosselt(logger, logging.WARNING, f"mcp:{target_url}:tool", _ABSTAND_S,
-                   "MCP tool %s error @ %s: %s", tool_name, target_url, inhalt(message))
+                   "MCP tool %s error @ %s: %s", tool_name, ort, inhalt(message))
         fehler: dict[str, Any] = {"message": message, "kind": "tool"}
         # Der strukturierte Teil reist mit: seit dem MCP-Stand 2026-11-07 trägt ihn JEDER Fehler
         # (``error = {code, message, …}``, Paket M1 liest ihn im Client); die Stapel-Ablage dazu

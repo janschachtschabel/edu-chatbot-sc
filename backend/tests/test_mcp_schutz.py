@@ -182,6 +182,10 @@ def test_die_probe_liest_ready(monkeypatch, status, rumpf, erwartet):
     echt = httpx.AsyncClient
     monkeypatch.setattr(schutz.httpx, "AsyncClient",
                         lambda **kw: echt(transport=httpx.MockTransport(_antwort), **kw))
+    # hier geht es um das Lesen von /ready; die Adressprüfung (MCP-Review 2026-12-11) hat eigene
+    # Tests in ``test_hauptserver.py``
+    monkeypatch.setattr(transport, "assert_public_url", lambda _url: None)
+    transport._GEPRUEFT.clear()
     assert asyncio.run(schutz._bereit("https://mcp.example/mcp")) is erwartet
 
 

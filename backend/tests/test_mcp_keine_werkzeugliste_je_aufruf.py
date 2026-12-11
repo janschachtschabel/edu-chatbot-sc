@@ -13,6 +13,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import anyio
+import pytest
 from mcp import ClientSession, types
 
 from boerdi.services.mcp import transport
@@ -63,6 +64,17 @@ def test_unsere_sitzung_holt_sie_nicht():
     ergebnis, gelistet = asyncio.run(_aufruf(transport._Sitzung))
     assert gelistet == []
     assert ergebnis.structuredContent == {"total": 0}      # die Antwort kommt unverändert an
+
+
+@pytest.fixture(autouse=True)
+def _adressen_ohne_dns(monkeypatch):
+    """MCP-Review 2026-12-11 (Befund 4): ``_open_session`` prüft jede Adresse vor dem Aufruf —
+    ``*.test`` löst nie auf. Hier geht es um die Verdrahtung, nicht um die Prüfung
+    (die hat ``test_hauptserver.py``)."""
+    from boerdi.services.mcp import transport
+
+    monkeypatch.setattr(transport, "assert_public_url", lambda _url: None)
+    transport._GEPRUEFT.clear()
 
 
 def test_open_session_oeffnet_unsere_sitzung(monkeypatch):

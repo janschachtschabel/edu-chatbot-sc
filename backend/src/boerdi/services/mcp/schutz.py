@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from boerdi.domain.mcp_herkunft import anzeige_adresse
 from boerdi.obs import metrics
 from boerdi.obs.drossel import gedrosselt
 from boerdi.settings import get_settings
@@ -81,7 +82,8 @@ def melde_fehler(url: str) -> None:
     if len(sch.fehler) >= s.mcp_breaker_failures and sch.offen_bis <= jetzt:
         sch.offen_bis = jetzt + s.mcp_breaker_open_s
         logger.warning("MCP %s: Ausfall-Schalter offen für %g s (%d Fehler in %g s)",
-                       url, s.mcp_breaker_open_s, len(sch.fehler), s.mcp_breaker_window_s)
+                       anzeige_adresse(url), s.mcp_breaker_open_s, len(sch.fehler),
+                       s.mcp_breaker_window_s)
         metrics.mcp_schalter(url, True)
 
 
@@ -93,7 +95,7 @@ def melde_erfolg(url: str) -> None:
     sch.fehler.clear()
     if sch.offen_bis:
         sch.offen_bis = 0.0
-        logger.info("MCP %s: Ausfall-Schalter wieder zu", url)
+        logger.info("MCP %s: Ausfall-Schalter wieder zu", anzeige_adresse(url))
         metrics.mcp_schalter(url, False)
 
 
@@ -126,12 +128,22 @@ async def durchlassen(url: str) -> bool:
 async def _bereit(url: str) -> bool:
     """``GET /ready``: antwortet der Server? ``upstream: "unreachable"`` zählt als Ausfall —
     dann scheitert ohnehin jedes Werkzeug. 404 (kein ``/ready``) lässt den Aufruf proben."""
+    # MCP-Review 2026-12-11 (Befund 4): die Probe geht vor dem Aufruf hinaus — dieselbe Prüfung
+    # der Adresse wie dort. Spät importiert: ``transport`` importiert dieses Modul.
+    from boerdi.services.mcp.transport import pruefe_hauptserver
+    from boerdi.services.url_safety import UnsafeUrlError
+    try:
+        await pruefe_hauptserver(url)
+    except UnsafeUrlError as exc:
+        logger.warning("MCP: Bereitschaftsprobe abgewiesen (%s)", exc)
+        return False
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(
                 PROBE_FRIST_S, connect=get_settings().mcp_connect_timeout_s)) as client:
             antwort = await client.get(f"{wurzel(url)}/ready")
     except httpx.HTTPError as exc:
-        logger.info("MCP %s: Bereitschaftsprobe ohne Antwort (%s)", url, type(exc).__name__)
+        logger.info("MCP %s: Bereitschaftsprobe ohne Antwort (%s)", anzeige_adresse(url),
+                    type(exc).__name__)
         return False
     if antwort.status_code == 404:
         return True
@@ -161,7 +173,7 @@ async def budget_platz(url: str) -> bool:
         warte = fenster[0] + FENSTER_S - jetzt
         if jetzt + warte > frist:
             gedrosselt(logger, logging.WARNING, f"mcp:{url}:budget", FENSTER_S,
-                       "MCP %s: Budget von %d Aufrufen je Minute erschöpft", url,
+                       "MCP %s: Budget von %d Aufrufen je Minute erschöpft", anzeige_adresse(url),
                        s.mcp_budget_rpm)
             return False
         await asyncio.sleep(warte)

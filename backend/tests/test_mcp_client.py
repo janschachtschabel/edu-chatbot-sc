@@ -318,6 +318,8 @@ def test_ein_abgewiesener_zugang_wird_nicht_wiederholt_und_faellt_weg(mcp_state,
     from boerdi.services.mcp import anmeldung, auth
 
     _wire_tool_url(monkeypatch)
+    monkeypatch.setattr(transport, "resolve_mcp_url",
+                        lambda url=None: (url or FAKE_URL).rstrip("/"))  # der Hauptserver lehnt ab
     calls = _wire_transport(monkeypatch, [
         {"error": {"message": "Zugang abgewiesen (401)", "kind": "auth"}},
         _result([_text_part("OK")]),
@@ -715,3 +717,29 @@ def test_eine_unerwartete_ausnahme_steht_in_der_zugakte(mcp_state, monkeypatch):
 
     eintrag = asyncio.run(zug())["werkzeuge"][0]
     assert (eintrag["status"], eintrag["fehler"]) == ("ausnahme", "RuntimeError")
+
+
+def test_die_ablehnung_eines_zweitservers_verwirft_die_anmeldung_nicht(mcp_state, monkeypatch):
+    """MCP-Review 2026-12-11, Befund 3: ein weiterer Server der Liste bekommt den Block der Person
+    gar nicht. Lehnt er mit 401/403 ab, betrifft das seinen eigenen Zugang — die Anmeldung der
+    Person bleibt, und nichts meldet dem Widget eine abgewiesene Anmeldung."""
+    from boerdi.services.mcp import anmeldung, auth
+
+    _wire_tool_url(monkeypatch, "https://zweit.example.org/mcp")
+    monkeypatch.setattr(transport, "resolve_mcp_url",
+                        lambda url=None: (url or FAKE_URL).rstrip("/"))
+    _wire_transport(monkeypatch, [
+        {"error": {"message": "Zugang abgewiesen (401)", "kind": "auth"}},
+    ])
+
+    async def zug():
+        auth.set_turn_auth_block("wlo2.persoenlich")
+        ergebnis = await client.call_mcp_tool_status("unknown_probe_tool", {"q": "x"})
+        return ergebnis, auth.has_auth_token(), anmeldung.abgelehnt_in_diesem_zug()
+
+    try:
+        (_text, art), mit_block, abgelehnt = asyncio.run(zug())
+    finally:
+        anmeldung._cache.clear()
+    assert art == "tool"
+    assert mit_block and not abgelehnt

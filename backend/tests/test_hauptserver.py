@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
+import httpx
 import pytest
 
 from boerdi.services.config_loader import _store
@@ -504,3 +505,91 @@ def test_anmeldewege_pruefen_die_studio_adresse_vor_dem_senden(monkeypatch):
     assert asyncio.run(sitzung_tausch.weiterreichen("c=1", "https://seite.example", "1.2.3.4")
                        ).status == 503
     assert gesendet == []
+
+
+def test_auch_ein_weiterer_server_wird_beim_aufruf_erneut_geprueft(monkeypatch):
+    """MCP-Review 2026-12-11, Befund 4: weitere Server der Liste wurden nur beim Speichern
+    geprüft. Löst ihr Name später intern auf, ginge der Aufruf ins interne Netz."""
+    from boerdi.services.url_safety import UnsafeUrlError
+    zweit = "https://zweit.example.org/mcp"
+    geprueft: list[str] = []
+    verbunden: list[str] = []
+
+    def _pruefe(url: str) -> None:
+        geprueft.append(url)
+        raise UnsafeUrlError("intern")
+
+    def _verbinde(url: str, **_k: Any):
+        verbunden.append(url)
+        raise AssertionError("ohne Prüfung verbunden")
+
+    monkeypatch.setattr(transport, "assert_public_url", _pruefe)
+    monkeypatch.setattr(transport, "streamablehttp_client", _verbinde)
+    transport._GEPRUEFT.clear()
+    _binde()
+
+    async def oeffne() -> None:
+        async with transport._open_session(zweit):
+            pass
+
+    with pytest.raises(UnsafeUrlError):
+        asyncio.run(oeffne())
+    assert geprueft == [zweit] and verbunden == []
+
+
+def test_die_bereitschaftsprobe_eines_weiteren_servers_wird_auch_geprueft(monkeypatch):
+    """Befund 4: die Probe des Ausfall-Schalters (``GET /ready``) läuft vor dem Aufruf."""
+    from boerdi.services.mcp import schutz
+    from boerdi.services.url_safety import UnsafeUrlError
+    gesendet: list[str] = []
+
+    def _pruefe(url: str) -> None:
+        raise UnsafeUrlError("intern")
+
+    class _Client:
+        def __init__(self, *_a: Any, **_k: Any) -> None: ...
+        async def __aenter__(self): return self
+        async def __aexit__(self, *_a: Any) -> None: ...
+        async def get(self, url: str, **_k: Any):
+            gesendet.append(url)
+            raise AssertionError("ungeprüft gesendet")
+
+    monkeypatch.setattr(transport, "assert_public_url", _pruefe)
+    monkeypatch.setattr(httpx, "AsyncClient", _Client)
+    transport._GEPRUEFT.clear()
+    _binde()
+    assert asyncio.run(schutz._bereit("https://zweit.example.org/mcp")) is False
+    assert gesendet == []
+
+
+def test_eine_abgewiesene_adresse_ist_ein_werkzeugfehler_ohne_wiederholung(monkeypatch):
+    """2. Review 2026-12-11: ``UnsafeUrlError`` aus ``_open_session`` ist kein Programmfehler —
+    Art ``tool`` (keine Wiederholung), nicht ``transport`` mit ERROR je Aufruf."""
+    from boerdi.services.url_safety import UnsafeUrlError
+
+    def _pruefe(_url: str) -> None:
+        raise UnsafeUrlError("intern")
+
+    monkeypatch.setattr(transport, "assert_public_url", _pruefe)
+    transport._GEPRUEFT.clear()
+    _binde()
+    out = asyncio.run(transport._call_tool_gesendet("t", {}, "https://zweit.example.org/mcp"))
+    assert out["error"]["kind"] == "tool"
+
+
+def test_der_pruefspeicher_vergisst_abgelaufene_adressen(monkeypatch):
+    """2. Review 2026-12-11: jede gesuchte Adresse blieb sonst für immer im Speicher."""
+    monkeypatch.setattr(transport, "assert_public_url", lambda _url: None)
+    transport._GEPRUEFT.clear()
+    transport._GEPRUEFT["https://alt.example.org/mcp"] = -1_000_000.0
+    asyncio.run(transport.pruefe_hauptserver("https://neu.example.org/mcp"))
+    assert list(transport._GEPRUEFT) == ["https://neu.example.org/mcp"]
+
+
+def test_ein_leerer_hauptserver_eintrag_zaehlt_als_hauptserver(monkeypatch):
+    """2. Review 2026-12-11: ``""`` heißt die Vorgabe — eine Ablehnung dort verwirft die
+    Anmeldung wie bisher."""
+    from boerdi.services.mcp import client
+    assert client._ist_hauptserver("") is True
+    assert client._ist_hauptserver(transport.resolve_mcp_url() + "/") is True
+    assert client._ist_hauptserver("https://zweit.example.org/mcp") is False
