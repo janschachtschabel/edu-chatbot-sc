@@ -39,4 +39,6 @@ export class OriginScopeComponent {
   readonly options = computed(() => SCOPES.map((scope) => ({
     id: scope.id, label: this.t(scope.key), hint: this.t(`${scope.key}.hint`),
   })));
+  /** W5: die Erklärung unter der Leiste — die der gewählten Datenbasis. */
+  readonly gewaehlt = computed(() => this.options().find((o) => o.id === this.value()));
 }

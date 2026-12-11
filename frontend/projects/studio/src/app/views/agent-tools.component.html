@@ -62,12 +62,13 @@
               <th scope="col">{{ t('agentTools.col.anbieten') }}</th>
               <th scope="col">{{ t('agentTools.col.offered') }}</th>
               <th scope="col">{{ t('agentTools.col.locks') }}</th>
+              <th scope="col">{{ t('agentTools.col.genutzt') }}</th>
             </tr>
           </thead>
           @for (group of groups(); track group.kind) {
             <tbody>
               <tr class="agt-group">
-                <th scope="rowgroup" colspan="5">
+                <th scope="rowgroup" colspan="6">
                   <span class="agt-group-name">{{ groupLabel(group.kind) }}</span>
                   @if (groupHint(group.kind); as hint) {
                     <span class="agt-group-hint">{{ hint }}</span>
@@ -81,6 +82,18 @@
                     @if (firstSentence(tool.description); as satz) {
                       <span class="agt-desc">{{ satz }}</span>
                     }
+                    <!-- Plan 2026-12-11 (W2): was das Modell wörtlich sieht, für die Nachvollziehbarkeit -->
+                    <details class="agt-details">
+                      <summary>{{ t('agentTools.details') }}</summary>
+                      <p class="agt-details-label">{{ t('agentTools.details.description') }}</p>
+                      <pre class="agt-pre">{{ tool.description }}</pre>
+                      <p class="agt-details-label">{{ t('agentTools.details.parameters') }}</p>
+                      @if (schema(tool); as json) {
+                        <pre class="agt-pre">{{ json }}</pre>
+                      } @else {
+                        <p class="agt-none">{{ t('agentTools.details.noParameters') }}</p>
+                      }
+                    </details>
                   </th>
                   @let s = schalter(tool);
                   @let h = herkunft(tool);
@@ -97,6 +110,11 @@
                       <input type="checkbox" [checked]="an(s)"
                         [attr.aria-label]="t('agentTools.schalter', { name: tool.name })"
                         (change)="setze(s, $any($event.target).checked)" />
+                    } @else if (tool.switch === 'engine') {
+                      <input type="checkbox" [checked]="tool.switch_on"
+                        [disabled]="eingebaut.busy()"
+                        [attr.aria-label]="t('agentTools.schalter', { name: tool.name })"
+                        (change)="eingebautSetzen(tool, $any($event.target).checked, $any($event.target))" />
                     } @else {
                       <!-- Review-Runde 2: solange die Server-Liste fehlt, weiß die Seite es nicht -->
                       <span class="agt-none">{{ ohneSchalter(tool) }}</span>
@@ -121,12 +139,20 @@
                       </ul>
                     }
                   </td>
+                  <td class="agt-genutzt" [class.agt-genutzt--nie]="genutzt(tool) === t('agentTools.nie')">
+                    {{ genutzt(tool) }}
+                  </td>
                 </tr>
               }
             </tbody>
           }
         </table>
       </div>
+      <!-- W1: die eingebauten schreiben sofort; ihr Ergebnis steht hier -->
+      @if (eingebaut.fehler(); as fehler) {
+        <p class="cs-state cs-state--error" role="alert">{{ fehler }}</p>
+      }
+      <p class="cs-status" aria-live="polite">{{ eingebaut.status() }}</p>
       <!-- Paket 15: die Schalter schreiben die MCP-Server-Liste — ein Speichern für alle. -->
       <div class="cs-actions">
         <button type="button" class="cs-btn cs-btn--primary"

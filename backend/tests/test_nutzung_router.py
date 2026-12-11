@@ -67,3 +67,27 @@ def test_vertauschter_oder_zu_langer_zeitraum_ist_ein_eingabefehler(client, dien
 
 def test_braucht_den_studio_schluessel(client, dienst):
     assert client.get(_URL, params={"from": "2026-03-01", "to": "2026-03-02"}).status_code == 401
+
+
+# ── Plan 2026-12-11 (W4): Werkzeug-Statistik ─────────────────────────────
+
+
+def test_werkzeuge_reicht_dieselben_filter_durch(client, monkeypatch):
+    aufrufe: list[tuple] = []
+
+    async def fake(*args, **kwargs):
+        aufrufe.append((args, kwargs))
+        return {"zuege": 2, "zuege_mit_werkzeug": 1, "werkzeuge": []}
+
+    monkeypatch.setattr(nutzung_api, "werkzeugnutzung", fake)
+    monkeypatch.setattr(nutzung_api, "qualitaetsprotokoll_an", lambda: True)
+    r = client.get("/api/nutzung/werkzeuge",
+                   params={"from": "2026-03-01T00:00:00", "to": "2026-03-31T00:00:00",
+                           "scope": "production", "engine": "pattern"}, headers=_AUTH)
+    assert r.status_code == 200
+    assert r.json() == {"zuege": 2, "zuege_mit_werkzeug": 1, "werkzeuge": [], "protokoll_an": True}
+    args, kwargs = aufrufe[0]
+    assert args[0] is _SESSION
+    assert kwargs == {"scope": "production", "engine": "pattern"}
+    assert client.get("/api/nutzung/werkzeuge",
+                      params={"from": "2026-03-01", "to": "2026-03-02"}).status_code == 401

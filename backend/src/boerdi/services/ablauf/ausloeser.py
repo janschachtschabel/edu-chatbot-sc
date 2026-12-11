@@ -29,6 +29,7 @@ import re
 from typing import Any, Final
 
 from boerdi.domain.config_models.ablauf import AblaufArea
+from boerdi.services import betriebsschalter
 from boerdi.services.ablauf import server_luecken, startdaten
 from boerdi.services.ablauf.pruefung import KNOPF_ARTEN, VORAUSSETZUNGEN, modul_start, wendung
 from boerdi.services.arbeitsstand import teile_aus_antwort
@@ -107,7 +108,8 @@ def fehlt(ablauf: AblaufArea, *, person: bool | None = None, server: bool = True
         person = has_personal_auth()
     if "dokument_lesen" in ablauf.voraussetzungen:
         cfg = load_upload_config()
-        if not cfg.dokument_im_chat:
+        # Plan 2026-12-11 (W1): ohne das Werkzeug liest auch der KI-Schritt nichts
+        if not cfg.dokument_im_chat or "dokument_lesen" in betriebsschalter.eingebaute_aus():
             return "dokument_lesen"
         if not (cfg.dokument_ohne_anmeldung or person):
             return "anmeldung"

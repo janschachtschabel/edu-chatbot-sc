@@ -468,6 +468,13 @@ def test_das_ergebnis_werkzeug_steht_jedem_muster_zur_verfuegung():
     assert "ui_inhaltsrahmen" in _alle_namen({"tools": ["search_wlo_content"]})
 
 
+def test_abgeschaltete_box_steht_in_keinem_muster(monkeypatch):
+    """Plan 2026-12-11 (W1): im Studio abgeschaltet — das Ergebnis kommt als Text."""
+    from boerdi.services import betriebsschalter
+    monkeypatch.setattr(betriebsschalter, "eingebaute_aus", lambda: frozenset({"ui_inhaltsrahmen"}))
+    assert "ui_inhaltsrahmen" not in _alle_namen({"tools": []})
+
+
 def test_bei_degradation_gibt_es_nichts_zu_liefern():
     """Ein Zug mit fehlendem Pflicht-Slot stellt die Rückfrage — ein Ergebnis,
     das geliefert werden könnte, gibt es dann nicht."""

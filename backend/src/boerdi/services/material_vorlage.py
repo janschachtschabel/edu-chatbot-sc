@@ -51,6 +51,17 @@ _GELTUNG: Final = (
     "Diese Ausgaberegeln gelten für das Material, das du mit ``ui_inhaltsrahmen`` übergibst; "
     "deine Chat-Antwort dazu schreibst du wie gewohnt."
 )
+#: Plan 2026-12-11 (W1, Review MAJOR 1): Box im Studio abgeschaltet — kein Verweis auf ein
+#: Werkzeug, das nicht angeboten ist; das Material steht in der Antwort.
+_BESCHREIBUNG_OHNE_BOX: Final = (
+    "Liefert die verbindliche Vorlage (Aufbau und Regeln) für einen Materialtyp, dazu die "
+    "gemeinsamen Regeln für Unterrichtsmaterial. Vor dem Schreiben neuen Materials aufrufen; "
+    "das fertige Material danach vollständig als Markdown in die Antwort schreiben."
+)
+_GELTUNG_OHNE_BOX: Final = (
+    "Diese Ausgaberegeln gelten für das Material, das du vollständig als Markdown in deine "
+    "Antwort schreibst; ein kurzer Begleitsatz davor ist erlaubt."
+)
 
 _TYP: Final = (
     "Kennung des Materialtyps. Passt keiner, ``auto``. Ein freier Name (z. B. „Mindmap“) "
@@ -58,11 +69,12 @@ _TYP: Final = (
 )
 
 
-def definition(*, trotz_schalter: bool = False) -> dict[str, Any] | None:
+def definition(*, trotz_schalter: bool = False, box: bool = True) -> dict[str, Any] | None:
     """Die Werkzeug-Erklärung — oder ``None``, wenn das Studio es abgeschaltet hat.
 
     ``trotz_schalter`` nur für die Werkzeugübersicht des Studios: sie zeigt die Beschreibung
-    auch dann, wenn das Werkzeug gerade aus ist.
+    auch dann, wenn das Werkzeug gerade aus ist. ``box=False``: die Ergebnis-Box ist im Studio
+    abgeschaltet — die Beschreibung verweist dann nicht auf sie.
     """
     if not trotz_schalter and not material_vorlage_aktiv():
         return None
@@ -73,7 +85,7 @@ def definition(*, trotz_schalter: bool = False) -> dict[str, Any] | None:
         "type": "function",
         "function": {
             "name": WERKZEUG,
-            "description": _BESCHREIBUNG,
+            "description": _BESCHREIBUNG if box else _BESCHREIBUNG_OHNE_BOX,
             "parameters": {
                 "type": "object",
                 "properties": {"typ": {"type": "string", "enum": kennungen, "description": _TYP}},
@@ -94,8 +106,9 @@ def _aufloesen(roh: str, typen: dict[str, dict[str, str]]) -> str | None:
     return None
 
 
-def antwort(args: dict[str, Any]) -> str:
-    """Die Vorlage als Werkzeug-Ergebnis. Ein unbekannter Typ fällt auf ``auto`` zurück."""
+def antwort(args: dict[str, Any], *, box: bool = True) -> str:
+    """Die Vorlage als Werkzeug-Ergebnis. Ein unbekannter Typ fällt auf ``auto`` zurück.
+    ``box=False`` wie bei :func:`definition`."""
     typen = get_material_types()
     roh = str(args.get("typ") or "").strip()
     kennung = _aufloesen(roh, typen) if roh else None
@@ -119,5 +132,5 @@ def antwort(args: dict[str, Any]) -> str:
     else:
         teile.append("Für diesen Typ ist kein Aufbau gepflegt — gliedere ihn so, wie es für "
                      "ihn üblich ist.")
-    teile.append(_GELTUNG)
+    teile.append(_GELTUNG if box else _GELTUNG_OHNE_BOX)
     return "\n\n".join(teile)

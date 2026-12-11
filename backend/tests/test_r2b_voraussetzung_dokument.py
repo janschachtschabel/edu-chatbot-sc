@@ -88,3 +88,12 @@ def test_das_seitenangebot_nur_wenn_jeder_lesen_darf(monkeypatch, schalter):
     schalter["cfg"] = UploadSettings(dokument_ohne_anmeldung=False)
     assert ausloeser.seiten_angebote() == []
 
+
+
+def test_abgeschaltetes_werkzeug_dokument_lesen_fehlt_wie_lesen_aus(schalter, monkeypatch):
+    """Plan 2026-12-11 (W1, Review MINOR 3): ohne das Werkzeug kann der KI-Schritt das Dokument
+    nicht lesen — der Ablauf startet nicht, mit dem Satz für „Lesen aus“."""
+    from boerdi.services import betriebsschalter
+    schalter["cfg"] = UploadSettings(dokument_im_chat=True, dokument_ohne_anmeldung=True)
+    monkeypatch.setattr(betriebsschalter, "eingebaute_aus", lambda: frozenset({"dokument_lesen"}))
+    assert ausloeser.fehlt(_ablauf()) == "dokument_lesen"

@@ -2712,6 +2712,20 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
         "default": false,
         "title": "Muster Skills",
         "type": "boolean"
+      },
+      "werkzeuge_aus": {
+        "default": [],
+        "items": {
+          "type": "string",
+          "x-choices": [
+            "wissen_suchen",
+            "dokument_lesen",
+            "ui_inhaltsrahmen",
+            "liefere_ergebnis"
+          ]
+        },
+        "title": "Werkzeuge Aus",
+        "type": "array"
       }
     },
     "title": "EngineArea",

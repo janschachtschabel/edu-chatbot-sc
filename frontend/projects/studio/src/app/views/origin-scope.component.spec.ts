@@ -35,7 +35,8 @@ describe('OriginScopeComponent (ST-9)', () => {
   it('sagt ehrlich, was „Produktion“ ausschließt', async () => {
     // Bis ST-9 hieß es „Nur echte Gespräche“ — und Lasttest-Sitzungen zählten mit.
     const { el } = await mount();
-    const hinweis = [...el.querySelectorAll('label')][1].textContent ?? '';
+    const radio = el.querySelectorAll('input[type="radio"]')[1];
+    const hinweis = el.querySelector(`#${radio.getAttribute('aria-describedby')}`)?.textContent ?? '';
     expect(hinweis).toContain('Lasttest');
     expect(hinweis).toContain('Eval');
   });
@@ -45,7 +46,10 @@ describe('OriginScopeComponent (ST-9)', () => {
     const labels = [...el.querySelectorAll('label')];
     expect(labels.map((l) => l.querySelector('.os-label')?.textContent?.trim()))
       .toEqual(['Alle', 'Produktion', 'Nur Eval', 'Nur Studio-Vorschau']);
-    expect(labels[1].textContent).toContain('Vorschau');   // Produktion nennt sie als ausgeschlossen
+    // Produktion nennt sie als ausgeschlossen (Hinweis am Knopf, seit W5 außerhalb des Labels)
+    const produktion = labels[1].querySelector('input')!.getAttribute('aria-describedby');
+    expect(el.querySelector(`#${produktion}`)?.textContent).toContain('Vorschau');
+    expect(labels[1].textContent).not.toContain('Vorschau');
     el.querySelectorAll<HTMLInputElement>('input[type="radio"]')[3].click();
     expect(emitted).toEqual(['probe']);
   });
@@ -56,5 +60,16 @@ describe('OriginScopeComponent (ST-9)', () => {
     expect(radios.map((r) => r.checked)).toEqual([false, false, true, false]);
     radios[1].click();
     expect(emitted).toEqual(['production']);
+  });
+
+  it('W5: erklärt die gewählte Datenbasis unter der Leiste, jede Option am Knopf', async () => {
+    const { el, fixture } = await mount('production');
+    expect(el.querySelector('.os-erklaerung')?.textContent).toContain('Lasttest');
+    const radio = el.querySelectorAll<HTMLInputElement>('input[type="radio"]')[2];
+    const beschreibung = el.querySelector(`#${radio.getAttribute('aria-describedby')}`);
+    expect(beschreibung?.textContent).toContain('Eval');
+    fixture.componentRef.setInput('value', 'eval');
+    await fixture.whenStable();
+    expect(el.querySelector('.os-erklaerung')?.textContent).toContain('Eval');
   });
 });

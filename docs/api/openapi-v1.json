@@ -9630,6 +9630,107 @@
         ]
       }
     },
+    "/api/nutzung/werkzeuge": {
+      "get": {
+        "description": "Plan 2026-12-11 (W4): je Werkzeug Aufrufe, Züge, Ergebnisse und mittlere Dauer.",
+        "operationId": "nutzung_werkzeuge_api_nutzung_werkzeuge_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "To",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Herkunft: 'all' | 'production' (ohne Eval-, Lasttest- und Studio-Probe-Sitzungen, ohne die Studio-Vorschau) | 'eval' | 'probe' (nur die Studio-Vorschau)",
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "description": "Herkunft: 'all' | 'production' (ohne Eval-, Lasttest- und Studio-Probe-Sitzungen, ohne die Studio-Vorschau) | 'eval' | 'probe' (nur die Studio-Vorschau)",
+              "enum": [
+                "all",
+                "production",
+                "eval",
+                "probe"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Nur Züge dieser Maschine ('pattern' | 'agent'); ohne Angabe beide",
+            "in": "query",
+            "name": "engine",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pattern",
+                    "agent"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Nur Züge dieser Maschine ('pattern' | 'agent'); ohne Angabe beide",
+              "title": "Engine"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Nutzung Werkzeuge Api Nutzung Werkzeuge Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "StudioKey": []
+          }
+        ],
+        "summary": "Nutzung Werkzeuge",
+        "tags": [
+          "nutzung"
+        ]
+      }
+    },
     "/api/quality/degradations": {
       "get": {
         "description": "Which (pattern × missing-slot) combos most often trigger a fallback.",

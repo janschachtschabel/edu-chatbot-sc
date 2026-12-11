@@ -17,8 +17,9 @@ from __future__ import annotations
 import json
 from typing import Any, Final
 
+from boerdi.domain.eingebaute_werkzeuge import BOX_AUS_REGEL
 from boerdi.i18n.locale import Locale
-from boerdi.services import master_skill, material_vorlage
+from boerdi.services import betriebsschalter, master_skill, material_vorlage
 from boerdi.services.ablauf import vorschlag as ablauf_vorschlag
 from boerdi.services.agent_knowledge import WISSENS_REGEL, wissen_werkzeug
 from boerdi.services.agent_kopf import kopf
@@ -53,9 +54,13 @@ def _master_skill_zustand(block: str | None, zustand: dict[str, Any]) -> str:
 async def prompt_vorschau(sprache: Locale) -> dict[str, Any]:
     """Kopf und Master-Skill im Wortlaut, danach die Blöcke je Zug als Kennungen."""
     einstellung = load_engine()
-    wissen = wissen_werkzeug(load_rag_config())
-    vorlage = material_vorlage.definition()
-    kopf_text = (kopf(einstellung.agent_rolle, sprache) + (WISSENS_REGEL if wissen else "")
+    # Plan 2026-12-11 (W1): dieselben Schalter und dieselbe Reihenfolge wie ``respond_agent``
+    aus = betriebsschalter.eingebaute_aus()
+    box = "ui_inhaltsrahmen" not in aus
+    wissen = None if "wissen_suchen" in aus else wissen_werkzeug(load_rag_config())
+    vorlage = material_vorlage.definition(box=box)
+    kopf_text = (kopf(einstellung.agent_rolle, sprache) + ("" if box else BOX_AUS_REGEL)
+                 + (WISSENS_REGEL if wissen else "")
                  + (material_vorlage.REGEL if vorlage else ""))
     block = await master_skill.prompt_block(None)
     zustand = master_skill.zustand()
@@ -63,7 +68,7 @@ async def prompt_vorschau(sprache: Locale) -> dict[str, Any]:
     # wenn das Studio das Gastkonto erlaubt — wie im Zug (``respond_agent``).
     # Review AS-5a, Befund 6: die Ablauf-Werkzeuge reisen in jedem Agent-Zug mit — sie zählen.
     werkzeuge = build_agent_tools(allow_curation=schreiben_erlaubt(), include_submit=False,
-                                  include_dokument=True, wissen_tool=wissen,
+                                  include_dokument=box, wissen_tool=wissen,
                                   ablauf_tools=ablauf_vorschlag.werkzeuge(sprache),
                                   vorlage_tool=vorlage)
     # U1-d2: Die Modul-Werkzeuge kommen nur dazu, wenn das Widget sie meldet — getrennt genannt.

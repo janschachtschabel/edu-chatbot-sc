@@ -102,6 +102,22 @@ export const COSTS: CataloguePart = {
       + 'keine. Die Stufen der Legende richten sich nach den Zahlen des Zeitraums.',
     'nutzung.tage.title': 'Je Tag',
     'nutzung.verteilungen.title': 'Verteilungen (Züge)',
+    // Plan 2026-12-11 (W4)
+    'nutzung.wz.title': 'Werkzeuge',
+    'nutzung.wz.summe': '{mit} von {alle} Zügen nutzten mindestens ein Werkzeug.',
+    'nutzung.wz.hint':
+      'Im Agent-Modus zählt jeder angebotene Aufruf des Modells, auch Box, Ergebnis und Abläufe; '
+      + 'die Antwort selbst (respond_to_user) steht in der Liste, macht aber keinen Zug mit '
+      + 'Werkzeug. Ergebnisse und Dauer melden nur Werkzeuge der Server.',
+    'nutzung.wz.keine': 'Kein Zug im Zeitraum hat ein Werkzeug genutzt.',
+    'nutzung.wz.col.werkzeug': 'Werkzeug',
+    'nutzung.wz.col.aufrufe': 'Aufrufe',
+    'nutzung.wz.col.ergebnisse': 'Ergebnisse',
+    'nutzung.wz.col.dauer': 'Ø Dauer',
+    'nutzung.wz.status.success': 'Treffer',
+    'nutzung.wz.status.empty': 'leer',
+    'nutzung.wz.status.error': 'Fehler',
+    'nutzung.wz.status.timeout': 'Zeitüberschreitung',
     'nutzung.nurMuster': 'nur Muster-Züge — die Agent-Schleife setzt sie fest',
     'nutzung.facette.maschine': 'Maschine',
     'nutzung.facette.sprache': 'Sprache',
@@ -213,6 +229,21 @@ export const COSTS: CataloguePart = {
       + 'The bands in the legend follow the numbers of the period.',
     'nutzung.tage.title': 'Per day',
     'nutzung.verteilungen.title': 'Distributions (turns)',
+    'nutzung.wz.title': 'Tools',
+    'nutzung.wz.summe': '{mit} of {alle} turns used at least one tool.',
+    'nutzung.wz.hint':
+      'In agent mode every offered call of the model counts, including box, result and '
+      + 'workflows; the answer itself (respond_to_user) is listed but does not make a turn with a '
+      + 'tool. Results and duration are reported by server tools only.',
+    'nutzung.wz.keine': 'No turn in this period used a tool.',
+    'nutzung.wz.col.werkzeug': 'Tool',
+    'nutzung.wz.col.aufrufe': 'Calls',
+    'nutzung.wz.col.ergebnisse': 'Results',
+    'nutzung.wz.col.dauer': 'Avg. duration',
+    'nutzung.wz.status.success': 'hits',
+    'nutzung.wz.status.empty': 'empty',
+    'nutzung.wz.status.error': 'errors',
+    'nutzung.wz.status.timeout': 'timeouts',
     'nutzung.nurMuster': 'pattern turns only — the agent loop fixes these',
     'nutzung.facette.maschine': 'Engine',
     'nutzung.facette.sprache': 'Language',

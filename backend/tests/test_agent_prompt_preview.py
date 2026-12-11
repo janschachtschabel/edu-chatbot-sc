@@ -275,3 +275,17 @@ async def test_namen_und_umfang_zaehlen_dieselben_module(quellen, monkeypatch):
     assert module["chars"] == len(json.dumps(modul_werkzeuge(
         ["ui_entscheidung", "ui_strukturentwurf", "ui_upload"], verfuegbar=set(), fuer="agent"),
         ensure_ascii=False))
+
+
+@pytest.mark.anyio
+async def test_die_vorschau_folgt_den_schaltern_der_eingebauten_werkzeuge(quellen, monkeypatch):
+    """Plan 2026-12-11 (W1): Box aus — ein Werkzeug weniger, dafür die Text-Regel im Kopf, wie im
+    Zug."""
+    from boerdi.domain.eingebaute_werkzeuge import BOX_AUS_REGEL
+    from boerdi.services import betriebsschalter
+    mit = await pv.prompt_vorschau("de")
+    monkeypatch.setattr(betriebsschalter, "eingebaute_aus", lambda: frozenset({"ui_inhaltsrahmen"}))
+    ohne = await pv.prompt_vorschau("de")
+    kopf_text = next(b["text"] for b in ohne["chain"] if b["id"] == "head")
+    assert BOX_AUS_REGEL in kopf_text
+    assert ohne["tools"]["count"] == mit["tools"]["count"] - 1

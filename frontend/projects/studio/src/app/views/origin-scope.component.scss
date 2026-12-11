@@ -3,66 +3,104 @@
 // selected state all come from the platform instead of being rebuilt with ARIA.
 // Der Abstand nach unten sitzt am Host: eine Seite, die die Datenbasis neben den Zeitraum
 // stellt, nimmt ihn über die Klasse am Element zurück (Studio-Rundgang 2026-10-18).
+//
+// Plan 2026-12-11 (W5): Segmentleiste (36 px hoch wie die Datumsfelder daneben) statt Karten — vier Karten nahmen eine
+// halbe Bildschirmhöhe und schoben den Zeitraum zur Seite. Die Erklärung der gewählten Option
+// steht klein darunter; die Erklärungen aller Optionen bleiben für Screenreader am Knopf.
 :host {
   display: block;
   margin-block-end: var(--st-4);
 }
 
-// Raster statt Fluss: die drei Karten sind gleich breit und brechen gemeinsam um, statt
-// nach Textlänge verschieden groß zu stehen (Studio-Rundgang 2026-10-18).
 .os {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
-  gap: var(--st-2);
   margin: 0;
-  padding: var(--st-2) var(--st-3) var(--st-3);
-  border: 1px solid var(--st-rule);
-  border-radius: var(--st-radius);
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
 }
 
 .os legend {
-  padding-inline: var(--st-1);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  margin-block-end: var(--st-1);
+  padding: 0;
+  font-size: 0.8125rem;
   color: var(--st-text-muted);
 }
 
-.os-option {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: baseline;
-  gap: 0 var(--st-2);
-  padding: var(--st-2) var(--st-3);
+// `--os-versatz`: eine Seite, die Datumsfelder mit Beschriftung daneben stellt, rückt die
+// Leiste auf deren Linie (Nutzung, Kosten); sonst 0.
+.os-bar {
+  margin-block-start: var(--os-versatz, 0);
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  max-inline-size: 100%;
   border: 1px solid var(--st-rule);
   border-radius: var(--st-radius);
+  overflow: hidden;
+  // Die Trennlinien sind der Grund zwischen den Optionen — sie sitzen auch nach einem Umbruch
+  // auf schmalen Schirmen richtig.
+  background: var(--st-rule);
+}
+
+.os-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: calc(2.25rem - 2px); // samt Rahmen der Leiste so hoch wie die Datumsfelder
+  flex: 1 0 auto;
+  padding-inline: var(--st-3);
+  background: var(--st-panel);
+  font-size: 0.875rem;
   cursor: pointer;
 }
 
 .os-option:hover {
-  border-color: var(--st-accent);
-}
-
-// The label carries the ring because the input itself is small; :has keeps the
-// indicator on the whole control without a class toggle in the template.
-.os-option:has(input:focus-visible) {
-  outline: 2px solid var(--st-accent);
-  outline-offset: 2px;
-}
-
-.os-option:has(input:checked) {
-  border-color: var(--st-accent);
   background: var(--st-accent-soft);
 }
 
-.os-label {
-  font-size: 0.875rem;
-  font-weight: 600;
+// Der Knopf selbst bleibt bedienbar (Tastatur, Screenreader), nur unsichtbar.
+.os-input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.os-option:has(.os-input:focus-visible) {
+  outline: 2px solid var(--st-accent);
+  outline-offset: -2px;
+}
+
+// Nicht nur Farbe (WCAG 1.4.1): Unterkante und Schriftstärke; Text bleibt `--st-text`, weil
+// `--st-accent` als Schrift unter 4,5:1 liegt (offener Kontrast-Befund).
+.os-option:has(.os-input:checked) {
+  background: var(--st-accent-soft);
+  box-shadow: inset 0 -2px 0 var(--st-accent);
+  font-weight: 500;
 }
 
 .os-hint {
-  grid-column: 2;
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Platz für zwei Zeilen, immer: ein Wechsel der Datenbasis darf nichts darunter verschieben
+// (Nutzer 2026-12-11: „Felder nicht verrutschen durch Hilfstexte“).
+.os-erklaerung {
+  margin: var(--st-1) 0 0;
+  max-inline-size: 62ch;
+  min-block-size: calc(2 * 1.4em);
   font-size: 0.75rem;
   line-height: 1.4;
   color: var(--st-text-muted);
+
+  // Schmal bricht der längste Hinweis (Studio-Vorschau, englisch) in drei Zeilen
+  @media (width < 40rem) {
+    min-block-size: calc(3 * 1.4em);
+  }
 }

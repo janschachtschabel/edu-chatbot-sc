@@ -72,6 +72,7 @@ from boerdi.domain.inline_grouping import MAX_SELECTABLE_CARDS
 from boerdi.domain.quick_reply_policy import _qr_policy
 from boerdi.domain.skill_bruecke import ZUSATZ_KEY as SKILL_ZUSATZ_KEY
 from boerdi.domain.write_confirm import CURATION_TOOLS, NUR_IM_ABLAUF
+from boerdi.services import betriebsschalter
 from boerdi.services.ablauf import vorschlag as ablauf_vorschlag
 from boerdi.services.agent_tools import angebotene_mcp_werkzeuge, verborgene_werkzeuge
 from boerdi.services.mcp import angebot, fremdwerkzeuge
@@ -565,7 +566,9 @@ def _select_active_tools(
     # Aus demselben Grund nicht im Rückfrage-Muster (``output_mode: clarify``,
     # M03): der Zug fragt nach, was fehlt. Stand das Werkzeug im Angebot, legte
     # das Modell die Rückfrage selbst in die Box (live 2026-09-30).
-    if pattern_output.get("output_mode") != "clarify":
+    # Plan 2026-12-11 (W1): im Studio abgeschaltet — dann kommt das Ergebnis als Text.
+    if (pattern_output.get("output_mode") != "clarify"
+            and "ui_inhaltsrahmen" not in betriebsschalter.eingebaute_aus()):
         active_tools.append(dokument_werkzeug())
 
     # ── Abläufe als Werkzeuge (Paket AS-5b, A5-6) ───────────────────────────

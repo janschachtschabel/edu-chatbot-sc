@@ -88,6 +88,7 @@ from boerdi.domain.zustimmung import is_affirmation
 from boerdi.i18n import CLAIM_WORDS, DEFAULT, resolve_locale
 from boerdi.i18n.bot_text import bot_text
 from boerdi.obs.zeiten import spur_zeilen
+from boerdi.services import betriebsschalter
 from boerdi.services.ablauf import vorschlag as ablauf_vorschlag
 from boerdi.services.ablauf import zug as ablauf_zug
 from boerdi.services.agent_zugblock import DOKUMENTE_DEBUG_KEY, dokumente_fuer_die_nachricht
@@ -318,6 +319,9 @@ def _boxen_erlaubt(display_rules: dict[str, Any]) -> bool:
     Lieferweg braucht dessen Überschriften-Suche und Vorspann-Trennung gerade
     NICHT — er hat Titel und Rumpf schon getrennt vorliegen.
     """
+    # Plan 2026-12-11 (W1): ist das Werkzeug abgeschaltet, gilt dasselbe — das Ergebnis als Text
+    if "ui_inhaltsrahmen" in betriebsschalter.eingebaute_aus():
+        return False
     return bool((display_rules.get("inline_documents") or {}).get("enabled", True))
 
 
@@ -661,6 +665,7 @@ async def persist_and_build_response(
                         ", ".join(d.get("kind", "?") for d in inline_documents))
     elif (
         _winner_id in {"M09", "M10", "M11"}
+        and _boxen_erlaubt(_display_rules_active)
         and _final_text
         and len(_final_text.strip()) >= 200
     ):

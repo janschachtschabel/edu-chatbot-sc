@@ -86,6 +86,37 @@
   line-height: 1.45;
 }
 
+// Plan 2026-12-11 (W2): Wortlaut und Schema, eingeklappt unter der Kurzbeschreibung
+.agt-details {
+  margin-block-start: var(--st-1);
+  font-weight: 400;
+
+  summary {
+    cursor: pointer;
+    color: var(--st-text-muted);
+    font-size: 0.8125rem;
+  }
+}
+
+.agt-details-label {
+  margin: var(--st-2) 0 var(--st-1);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.agt-pre {
+  margin: 0;
+  padding: var(--st-2);
+  max-block-size: 20rem;
+  overflow: auto;
+  border: 1px solid var(--st-rule);
+  border-radius: var(--st-radius);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .agt-offered {
   white-space: nowrap;
 }
@@ -179,4 +210,15 @@
 
 .agt-herkunft-tag--ablauf {
   border-style: dotted;
+}
+
+// Plan 2026-12-11 (W4): Aufrufe der letzten 30 Tage; „nie“ bei einem angebotenen hervorgehoben
+.agt-genutzt {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.agt-genutzt--nie {
+  color: var(--st-text-muted);
+  font-style: italic;
 }

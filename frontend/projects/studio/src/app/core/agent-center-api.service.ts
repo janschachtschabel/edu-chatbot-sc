@@ -41,6 +41,15 @@ export interface AgentTool {
    *  und gekürzt, aus ihm ließe sich der Schalter nicht sicher zurückfinden. */
   readonly server_id?: string;
   readonly tool?: string;
+  /** Plan 2026-12-11 (W2): die Parameter, wie das Modell sie sieht (JSON-Schema); `null`, wo es
+   *  keine gibt. */
+  readonly parameters?: Record<string, unknown> | null;
+  /** W1: `engine` — der Schalter steht hier (Bereich `01-base/engine`, `werkzeuge_aus`); sonst
+   *  `null` (Schalter am Server oder auf einer anderen Seite). */
+  readonly switch?: string | null;
+  readonly switch_on?: boolean | null;
+  /** W1: Abschalten ändert, was die Person sieht — vorher nachfragen. */
+  readonly switch_warn?: boolean;
 }
 
 /** Der angebundene Haupt-MCP-Server, wie der Chatbot ihn sieht (Plan 2026-12-09). */

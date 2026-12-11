@@ -18,8 +18,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { AgentTool, AgentToolLock } from '../core/agent-center-api.service';
 import { AgentCenterApi } from '../core/agent-center-api.service';
 import { AsyncData } from '../core/async-data';
+import { ConfigApi } from '../core/config-api.service';
 import { injectFocus } from '../core/inject-focus';
 import { McpRegistryStore } from '../core/mcp-registry-store';
+import { NutzungApi } from '../core/nutzung-api.service';
 import { StudioAnsicht } from '../core/studio-ansicht.service';
 import { StudioApi } from '../core/studio-api.service';
 import { StudioLanguageService } from '../i18n/studio-language.service';
@@ -29,6 +31,7 @@ import {
   groupTools, herkunftVon, lockLink, lockText, schalterFuer,
 } from './agent-tools';
 import type { CuratedPanelSection } from './curated-views';
+import { EingebauteSchalter } from './eingebaute-schalter';
 import { SaveConflictComponent } from './save-conflict.component';
 
 /** Erlaubnisliste statt zusammengesetztem Schlüssel: eine neue Art kommt roh durch. */
@@ -39,6 +42,9 @@ const GROUP_KEYS: ReadonlyMap<string, string> = new Map([
   ['virtual', 'agentTools.group.virtual'],
   ['workflow', 'agentTools.group.workflow'],
 ]);
+
+/** W4: Zeitraum der Spalte „Genutzt“. */
+const NUTZUNG_TAGE = 30;
 
 /** Plan 2026-12-09: die Herkünfte im Filter, in der Reihenfolge der Tabelle. */
 const HERKUENFTE: readonly HerkunftArt[] = ['wlo', 'fremd', 'eingebaut', 'ablauf'];
@@ -52,6 +58,7 @@ const HERKUENFTE: readonly HerkunftArt[] = ['wlo', 'fremd', 'eingebaut', 'ablauf
 })
 export class AgentToolsComponent {
   private readonly api = inject(AgentCenterApi);
+  private readonly nutzungApi = inject(NutzungApi);
   private readonly router = inject(Router);
   private readonly lang = inject(StudioLanguageService);
   protected readonly t = this.lang.t;
@@ -66,6 +73,17 @@ export class AgentToolsComponent {
    *  gesperrten Knöpfen verloren ging; in einer zerstörten Ansicht gar nicht (NG0911). */
   private readonly fokusNachSpeichern = injectFocus({ nurWennVerloren: true });
   readonly dirty = this.reg.dirty;
+  /** Plan 2026-12-11 (W4): Aufrufe der letzten 30 Tage (Betrieb) — was nie genutzt wird, fällt
+   *  auf. Fehlt die Statistik (Protokoll aus, Fehler), bleibt die Spalte bei „–“. */
+  readonly nutzung = new AsyncData(() => {
+    const bis = new Date();
+    const von = new Date(bis.getTime() - NUTZUNG_TAGE * 86_400_000);
+    return this.nutzungApi.werkzeuge(von.toISOString(), bis.toISOString(), 'production');
+  }, this.t);
+  private readonly aufrufe = computed(() =>
+    new Map((this.nutzung.value()?.werkzeuge ?? []).map((w) => [w.name, w.aufrufe])));
+  /** Plan 2026-12-11 (W1): Schalter der eingebauten Werkzeuge — schreiben sofort. */
+  readonly eingebaut = new EingebauteSchalter(inject(ConfigApi), this.t);
   /** Plan 2026-12-09: Filter über der Tabelle (Text, Herkunft, nur Fehlendes). */
   // S12: `?server=<kennung>` aus „Wissen → MCP-Server“ zeigt nur dessen Werkzeuge
   readonly filter = signal<ToolFilter>({
@@ -146,6 +164,31 @@ export class AgentToolsComponent {
     this.reg.setOffered(schalter.index, schalter.name, an);
   }
 
+  /** W1: Box und Ergebnis fragen vor dem Abschalten nach; abgelehnt springt der Haken zurück. */
+  async eingebautSetzen(tool: AgentTool, an: boolean, feld: HTMLInputElement): Promise<void> {
+    if (!an && tool.switch_warn && !window.confirm(this.t(`agentTools.warn.${tool.name}`))) {
+      feld.checked = true;
+      return;
+    }
+    // Review W1, MINOR 2: nach einem Fehler zeigt der Haken wieder den gespeicherten Stand —
+    // `[checked]` allein schriebe ihn nicht zurück, die Zeile bleibt dieselbe (gleicher Wert)
+    if (!(await this.eingebaut.setze(tool.name, an))) feld.checked = !an;
+    await this.list.reload();
+  }
+
+  /** W4: Aufrufe der letzten 30 Tage; „nie“ für ein angebotenes ohne Aufruf. */
+  genutzt(tool: AgentTool): string {
+    if (!this.nutzung.value()) return '–';
+    const n = this.aufrufe().get(tool.name) ?? 0;
+    if (n > 0) return String(n);
+    return tool.offered ? this.t('agentTools.nie') : '0';
+  }
+
+  /** W2: das Eingabeschema lesbar eingerückt. */
+  schema(tool: AgentTool): string {
+    return tool.parameters ? JSON.stringify(tool.parameters, null, 2) : '';
+  }
+
   /** Speichern, danach die Tabelle neu: was ein Zug bekommt, hat sich womöglich geändert. */
   async speichern(force = false): Promise<void> {
     await this.reg.save(force);
@@ -190,5 +233,6 @@ export class AgentToolsComponent {
     this.loaded = true;
     void this.list.reload();
     void this.reg.load();
+    void this.nutzung.reload();
   }
 }

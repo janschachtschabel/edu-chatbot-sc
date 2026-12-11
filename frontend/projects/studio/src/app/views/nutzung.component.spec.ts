@@ -140,3 +140,53 @@ describe('NutzungComponent (Paket 16, D3)', () => {
     expect(kopf).toEqual(['Wert', 'Züge']);
   });
 });
+
+
+describe('Werkzeug-Statistik (Plan 2026-12-11, W4)', () => {
+  const W_URL = '/studio/api/nutzung/werkzeuge';
+  const W = {
+    zuege: 14, zuege_mit_werkzeug: 9, protokoll_an: true,
+    werkzeuge: [
+      { name: 'search_wlo_content', aufrufe: 12, zuege: 8, dauer_ms_mittel: 412.5,
+        ergebnisse: { success: 10, empty: 1, error: 1 } },
+      { name: 'ui_inhaltsrahmen', aufrufe: 2, zuege: 2, dauer_ms_mittel: null, ergebnisse: {} },
+    ],
+  };
+
+  async function mitWerkzeugen(body: object = W) {
+    const h = await mount();
+    const req = h.http.expectOne((r) => r.url === W_URL);
+    req.flush(body);
+    await new Promise((r) => setTimeout(r, 0));
+    await h.fixture.whenStable();
+    return { ...h, req };
+  }
+
+  it('fragt mit denselben Filtern wie der Überblick', async () => {
+    const { req } = await mitWerkzeugen();
+    expect(req.request.params.get('scope')).toBe('production');
+    expect(req.request.params.get('from')).toBeTruthy();
+    expect(req.request.params.has('engine')).toBe(false);
+  });
+
+  it('nennt je Werkzeug Aufrufe, Züge, Ergebnisse und Dauer', async () => {
+    const { el } = await mitWerkzeugen();
+    expect(norm(el.querySelector('.nz-wz-summe')?.textContent)).toContain('9 von 14 Zügen');
+    const zeilen = el.querySelectorAll('table.nz-werkzeuge tbody tr');
+    expect(zeilen).toHaveLength(2);
+    const suche = norm(zeilen[0].textContent);
+    expect(suche).toContain('search_wlo_content');
+    expect(suche).toContain('12');
+    expect(suche).toContain('10 Treffer');
+    expect(suche).toContain('1 Fehler');
+    expect(suche).toMatch(/41[23] ms/);
+    expect(norm(zeilen[1].textContent)).toContain('–');
+  });
+
+  it('sagt es, wenn kein Zug ein Werkzeug nutzte', async () => {
+    const { el } = await mitWerkzeugen({ ...W, zuege_mit_werkzeug: 0, werkzeuge: [] });
+    expect(el.querySelector('table.nz-werkzeuge')).toBeNull();
+    expect(norm(el.querySelector('[aria-labelledby="nz-wz-titel"]')?.textContent))
+      .toContain('Kein Zug im Zeitraum hat ein Werkzeug genutzt.');
+  });
+});

@@ -29,41 +29,57 @@
 
 // Zeitraum (mit „Aktualisieren“) und Datenbasis stehen in einer Zeile, beide als Kasten gleicher
 // Höhe; auf schmalen Schirmen bricht die Datenbasis darunter (Studio-Rundgang 2026-10-18).
+// W5: oben ausgerichtet statt gestreckt — sonst schöbe ein längerer Hinweis der einen Gruppe
+// die Felder der anderen nach unten.
 .cst-filter {
+  container: cst-filter / inline-size;
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
+  align-items: flex-start;
   gap: var(--st-3);
   margin-block-end: var(--st-4);
 }
 
+// W5: die Leiste rückt um eine Feldbeschriftung ein, damit sie auf der Linie der Datumsfelder
+// steht — aber nur, solange beide Gruppen nebeneinander passen (Zeitraum ≈ 25 rem + Abstand +
+// Datenbasis 30 rem). Darunter bricht sie um und steht direkt unter ihrer Überschrift.
 .cst-origin {
   flex: 1 1 30rem;
   margin: 0;
 }
 
+@container cst-filter (min-width: 56rem) {
+  .cst-origin {
+    --os-versatz: calc(0.8125rem * 1.5 + var(--st-1));
+  }
+}
+
+// Plan 2026-12-11 (W5): ohne Kasten — wie die Datenbasis daneben; beide Gruppen tragen nur
+// ihre kleine Überschrift, die Felder stehen auf einer Linie.
 .cst-period {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: var(--st-3);
   margin: 0;
-  padding: var(--st-2) var(--st-3) var(--st-3);
-  border: 1px solid var(--st-rule);
-  border-radius: var(--st-radius);
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
 }
 
 .cst-legend {
-  padding-inline: var(--st-1);
+  margin-block-end: var(--st-1);
+  padding: 0;
   font-size: 0.8125rem;
   color: var(--st-text-muted);
 }
 
 .cst-field {
   display: grid;
-  gap: 0.2rem;
+  gap: var(--st-1);
   margin: 0;
   font-size: 0.8125rem;
+  line-height: 1.5;
 }
 
 .cst-input {

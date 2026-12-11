@@ -51,6 +51,7 @@ Randkonvention wie bei den Nachbarknoten: Nachbarn sind AN DIESEM Modul patchbar
 
 from __future__ import annotations
 
+import functools
 import logging
 import time
 from typing import Any
@@ -58,6 +59,7 @@ from typing import Any
 from boerdi.domain import host_capabilities, host_instruction
 from boerdi.domain.answer_notes import append_answer_notes
 from boerdi.domain.antwort_werkzeug import antwort_werkzeug, inline_anzahl
+from boerdi.domain.eingebaute_werkzeuge import BOX_AUS_REGEL
 from boerdi.domain.history_window import verlaufs_fenster
 from boerdi.domain.skill_ansagen import mit_master_ansage
 from boerdi.domain.skill_precedence import (
@@ -317,7 +319,10 @@ async def respond_agent(
     # nur dann steht der Satz darüber im Systemprompt — eine Anweisung auf ein
     # Werkzeug, das nicht im Katalog ist, wäre der Widerspruch, den der
     # Modulkopf beschreibt.
-    _schema = ctx.req.environment.result_schema or None
+    # Plan 2026-12-11 (W1): was das Studio abgeschaltet hat, kommt weder in den Katalog noch
+    # in den Prompt — Ergebnis aus heißt: kein ``liefere_ergebnis`` trotz Schema (``result`` null).
+    _aus = betriebsschalter.eingebaute_aus()
+    _schema = None if "liefere_ergebnis" in _aus else (ctx.req.environment.result_schema or None)
     if _schema:
         messages[0]["content"] += (
             "\n\nDer Gastgeber erwartet ein maschinenlesbares Ergebnis. Rufe "
@@ -334,11 +339,15 @@ async def respond_agent(
     # Ohne Vorabruf und mit allen Bereichen zugleich: siehe Modulkopf von
     # ``services/agent_knowledge``.
     # Im agent-Schritt eines Laufs nicht: er nennt seine Werkzeuge selbst (Review A2b, Befund 5).
-    _wissen_tool = None if _ki else wissen_werkzeug(ctx.rag_config or {})
+    _wissen_tool = None if _ki or "wissen_suchen" in _aus else wissen_werkzeug(ctx.rag_config or {})
     # Plan 2026-11-16, Durchtest TG-7 (M2): ein gelesenes Dokument der Sitzung liest die KI selbst
     # (``dokument_lesen``) — im freien Chat und am KI-Schritt; angeboten nur, wenn eins da ist.
-    _lese_tool = dokument_lesen.definition(
+    _lese_tool = None if "dokument_lesen" in _aus else dokument_lesen.definition(
         await dokument_lesen.dokumente(session, ctx.req.session_id))
+    # Box aus: das Ergebnis als Text — die Regel sticht Rolle und Vorlagen, die die Box nennen
+    _box = "ui_inhaltsrahmen" not in _aus
+    if not _box:
+        messages[0]["content"] += BOX_AUS_REGEL
 
     # Werkzeug im Katalog ⇔ Regel im Prompt — dieselbe Kopplung wie beim
     # ``result_schema`` oben. ``wissen_suchen`` ist virtuell und damit nicht
@@ -347,7 +356,7 @@ async def respond_agent(
         messages[0]["content"] += WISSENS_REGEL
     # Materialvorlagen 2026-12-07: die Vorlage je Materialtyp — nur, wenn das Studio sie dem
     # Agenten lässt, und nicht im agent-Schritt eines Laufs (er nennt seine Werkzeuge selbst).
-    _vorlage_tool = None if _ki else material_vorlage.definition()
+    _vorlage_tool = None if _ki else material_vorlage.definition(box=_box)
     if _vorlage_tool:
         messages[0]["content"] += material_vorlage.REGEL
 
@@ -382,7 +391,7 @@ async def respond_agent(
             # ``submit_result`` gehört seit J1 dem Agent-Endpunkt: es beendet
             # den Lauf, und im Chat kostete genau das die Prosa-Antwort.
             include_submit=False, include_ergebnis=bool(_schema),
-            result_schema=_schema, include_dokument=True,
+            result_schema=_schema, include_dokument=_box,
             # Nur die Module, die das Widget meldet (Review U1-d1, Befund 8).
             ui_module=ctx.req.environment.ui_module,
             # O-A: die Erlaubnis der Einbettung. Dasselbe Wort, das ueber
@@ -452,7 +461,8 @@ async def respond_agent(
         wissen=_wissen if _wissen_tool else None,
         dokument_leser=(dokument_lesen.leser(session, ctx.req.session_id)
                         if _lese_tool else None),
-        material_vorlage=material_vorlage.antwort if _vorlage_tool else None,
+        material_vorlage=(functools.partial(material_vorlage.antwort, box=_box)
+                          if _vorlage_tool else None),
         # Paket 2: eine nicht eingelöste Schreib-Vorschau nimmt die Person im
         # nächsten Zug an — Box und Merkposten wie im Muster-Weg. Nur mit
         # Schreibrecht (Nutzer-Entscheid 2026-08-12, Paket 7 S4): sonst liefe das

@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideZonelessChangeDetection } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AgentToolList } from '../core/agent-center-api.service';
 import { STUDIO_LOCALE_STORAGE_KEY } from '../i18n/studio-language.service';
@@ -340,5 +340,121 @@ describe('AgentToolsComponent — Review-Runde 2', () => {
     expect(el.querySelector('studio-mcp-server-status')).toBeNull();
     const link = el.querySelector<HTMLAnchorElement>('.agt-server-link a');
     expect(link?.getAttribute('href')).toBe('/wissen');
+  });
+});
+
+
+describe('eingebaute Schalter und Wortlaut (Plan 2026-12-11, W1/W2)', () => {
+  const ENGINE_URL = '/studio/api/config/data/01-base/engine';
+  const MIT_SCHALTER: AgentToolList = {
+    tools: [
+      {
+        name: 'ui_inhaltsrahmen', kind: 'virtual', offered: true, locks: [],
+        description: 'Zeigt ein fertiges Arbeitsergebnis. Zweiter Satz nur im Wortlaut.',
+        parameters: { type: 'object', properties: { markdown: { type: 'string' } } },
+        switch: 'engine', switch_on: true, switch_warn: true,
+      },
+    ],
+  };
+
+  async function geladen(): Promise<Harness> {
+    const h = await mount(true);
+    h.http.expectOne(URL).flush(MIT_SCHALTER);
+    antworteServer(h.http);
+    await tick();
+    await h.fixture.whenStable();
+    return h;
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('fragt vor dem Abschalten der Box; abgelehnt bleibt alles, wie es war', async () => {
+    const h = await geladen();
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const feld = zeile(h.el, 'ui_inhaltsrahmen').querySelector<HTMLInputElement>('.agt-schalter input')!;
+    feld.checked = false;
+    feld.dispatchEvent(new Event('change'));
+    await tick();
+    expect(window.confirm).toHaveBeenCalledOnce();
+    expect(feld.checked).toBe(true);
+    h.http.expectNone(ENGINE_URL);
+  });
+
+  it('bestätigt: liest den Bereich frisch und schreibt nur werkzeuge_aus dazu', async () => {
+    const h = await geladen();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const feld = zeile(h.el, 'ui_inhaltsrahmen').querySelector<HTMLInputElement>('.agt-schalter input')!;
+    feld.checked = false;
+    feld.dispatchEvent(new Event('change'));
+    await tick();
+    h.http.expectOne((r) => r.method === 'GET' && r.url === ENGINE_URL)
+      .flush({ area: '01-base/engine', type: 'yaml', version: 7, data: { mode: 'agent' } });
+    await tick();
+    const put = h.http.expectOne((r) => r.method === 'PUT' && r.url === ENGINE_URL);
+    expect(put.request.body).toEqual({
+      data: { mode: 'agent', werkzeuge_aus: ['ui_inhaltsrahmen'] }, expected_version: 7,
+    });
+    put.flush({ area: '01-base/engine', type: 'yaml', version: 8, data: {} });
+    await tick();
+    h.http.expectOne(URL).flush(MIT_SCHALTER);
+    await tick();
+    await h.fixture.whenStable();
+    expect(text(h.el.querySelector('.cs-status'))).toContain('Gespeichert');
+  });
+
+  it('409: meldet den Konflikt und setzt den Haken auf den gespeicherten Stand zurück', async () => {
+    // Review W1, MINOR 2
+    const h = await geladen();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const feld = zeile(h.el, 'ui_inhaltsrahmen').querySelector<HTMLInputElement>('.agt-schalter input')!;
+    feld.checked = false;
+    feld.dispatchEvent(new Event('change'));
+    await tick();
+    h.http.expectOne((r) => r.method === 'GET' && r.url === ENGINE_URL)
+      .flush({ area: '01-base/engine', type: 'yaml', version: 7, data: { mode: 'agent' } });
+    await tick();
+    h.http.expectOne((r) => r.method === 'PUT' && r.url === ENGINE_URL)
+      .flush({ detail: 'version conflict' }, { status: 409, statusText: 'Conflict' });
+    await tick();
+    h.http.expectOne(URL).flush(MIT_SCHALTER);
+    await tick();
+    await h.fixture.whenStable();
+    expect(feld.checked).toBe(true);
+    expect(text(h.el)).toContain('inzwischen anderswo geändert');
+  });
+
+  it('zeigt eingeklappt den vollen Wortlaut und das Eingabeschema', async () => {
+    const { el } = await geladen();
+    const details = zeile(el, 'ui_inhaltsrahmen').querySelector('.agt-details')!;
+    const pres = Array.from(details.querySelectorAll('pre')).map((pre) => pre.textContent ?? '');
+    expect(pres[0]).toContain('Zweiter Satz nur im Wortlaut.');
+    expect(JSON.parse(pres[1])).toEqual(MIT_SCHALTER.tools[0].parameters);
+  });
+});
+
+
+describe('Spalte „Genutzt“ (Plan 2026-12-11, W4)', () => {
+  it('zeigt die Aufrufe der letzten 30 Tage und „nie“ für ein angebotenes ohne Aufruf', async () => {
+    const h = await loaded();
+    const req = h.http.expectOne((r) => r.url === '/studio/api/nutzung/werkzeuge');
+    expect(req.request.params.get('scope')).toBe('production');
+    req.flush({ zuege: 9, zuege_mit_werkzeug: 5, protokoll_an: true, werkzeuge: [
+      { name: 'search_wlo_content', aufrufe: 5, zuege: 4, ergebnisse: {}, dauer_ms_mittel: null },
+    ] });
+    await tick();
+    await h.fixture.whenStable();
+    expect(text(zeile(h.el, 'search_wlo_content').querySelector('.agt-genutzt'))).toBe('5');
+    expect(text(zeile(h.el, 'get_skill').querySelector('.agt-genutzt'))).toBe('nie');
+    // Nicht angeboten und nicht genutzt ist kein Befund
+    expect(text(zeile(h.el, 'search_skill').querySelector('.agt-genutzt'))).toBe('0');
+  });
+
+  it('ohne Statistik ein Strich', async () => {
+    const h = await loaded();
+    h.http.expectOne((r) => r.url === '/studio/api/nutzung/werkzeuge')
+      .flush({ detail: 'x' }, { status: 500, statusText: 'Server Error' });
+    await tick();
+    await h.fixture.whenStable();
+    expect(text(zeile(h.el, 'get_skill').querySelector('.agt-genutzt'))).toBe('–');
   });
 });
