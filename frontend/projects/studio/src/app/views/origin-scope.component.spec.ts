@@ -57,4 +57,15 @@ describe('OriginScopeComponent (ST-9)', () => {
     radios[1].click();
     expect(emitted).toEqual(['production']);
   });
+
+  it('W5: erklärt die gewählte Datenbasis unter der Leiste, jede Option am Knopf', async () => {
+    const { el, fixture } = await mount('production');
+    expect(el.querySelector('.os-erklaerung')?.textContent).toContain('Lasttest');
+    const radio = el.querySelectorAll<HTMLInputElement>('input[type="radio"]')[2];
+    const beschreibung = el.querySelector(`#${radio.getAttribute('aria-describedby')}`);
+    expect(beschreibung?.textContent).toContain('Eval');
+    fixture.componentRef.setInput('value', 'eval');
+    await fixture.whenStable();
+    expect(el.querySelector('.os-erklaerung')?.textContent).toContain('Eval');
+  });
 });

@@ -50,7 +50,8 @@ export const AGENT_CENTER: CataloguePart = {
     'agentTools.group.external.hint':
       'lesende Werkzeuge weiterer MCP-Server, übernommen unter Wissen → MCP-Server',
     'agentTools.group.virtual': 'Virtuell',
-    'agentTools.group.virtual.hint': 'beantwortet der Server selbst, nicht sperrbar',
+    'agentTools.group.virtual.hint':
+      'beantwortet der Chatbot selbst; Wissenssuche, Dokument, Box und Ergebnis hier abschaltbar',
     'agentTools.pageLink': 'Seite {page}',
     'agentTools.signal.pii': 'persönliche Daten in der Nachricht',
     'agentTools.lock.hidden':
@@ -272,7 +273,8 @@ export const AGENT_CENTER: CataloguePart = {
     'agentTools.group.external': 'External',
     'agentTools.group.external.hint': 'read-only tools of further MCP servers, adopted under Knowledge → MCP servers',
     'agentTools.group.virtual': 'Virtual',
-    'agentTools.group.virtual.hint': 'answered by the server itself, cannot be locked',
+    'agentTools.group.virtual.hint':
+      'answered by the chatbot itself; knowledge search, document, box and result can be switched off here',
     'agentTools.pageLink': 'Page {page}',
     'agentTools.signal.pii': 'personal data in the message',
     'agentTools.lock.hidden':
