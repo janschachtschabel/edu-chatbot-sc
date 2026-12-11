@@ -410,3 +410,30 @@ describe('eingebaute Schalter und Wortlaut (Plan 2026-12-11, W1/W2)', () => {
     expect(JSON.parse(pres[1])).toEqual(MIT_SCHALTER.tools[0].parameters);
   });
 });
+
+
+describe('Spalte „Genutzt“ (Plan 2026-12-11, W4)', () => {
+  it('zeigt die Aufrufe der letzten 30 Tage und „nie“ für ein angebotenes ohne Aufruf', async () => {
+    const h = await loaded();
+    const req = h.http.expectOne((r) => r.url === '/studio/api/nutzung/werkzeuge');
+    expect(req.request.params.get('scope')).toBe('production');
+    req.flush({ zuege: 9, zuege_mit_werkzeug: 5, protokoll_an: true, werkzeuge: [
+      { name: 'search_wlo_content', aufrufe: 5, zuege: 4, ergebnisse: {}, dauer_ms_mittel: null },
+    ] });
+    await tick();
+    await h.fixture.whenStable();
+    expect(text(zeile(h.el, 'search_wlo_content').querySelector('.agt-genutzt'))).toBe('5');
+    expect(text(zeile(h.el, 'get_skill').querySelector('.agt-genutzt'))).toBe('nie');
+    // Nicht angeboten und nicht genutzt ist kein Befund
+    expect(text(zeile(h.el, 'search_skill').querySelector('.agt-genutzt'))).toBe('0');
+  });
+
+  it('ohne Statistik ein Strich', async () => {
+    const h = await loaded();
+    h.http.expectOne((r) => r.url === '/studio/api/nutzung/werkzeuge')
+      .flush({ detail: 'x' }, { status: 500, statusText: 'Server Error' });
+    await tick();
+    await h.fixture.whenStable();
+    expect(text(zeile(h.el, 'get_skill').querySelector('.agt-genutzt'))).toBe('–');
+  });
+});

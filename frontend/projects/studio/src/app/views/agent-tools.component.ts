@@ -21,6 +21,7 @@ import { AsyncData } from '../core/async-data';
 import { ConfigApi } from '../core/config-api.service';
 import { injectFocus } from '../core/inject-focus';
 import { McpRegistryStore } from '../core/mcp-registry-store';
+import { NutzungApi } from '../core/nutzung-api.service';
 import { StudioAnsicht } from '../core/studio-ansicht.service';
 import { StudioApi } from '../core/studio-api.service';
 import { StudioLanguageService } from '../i18n/studio-language.service';
@@ -42,6 +43,9 @@ const GROUP_KEYS: ReadonlyMap<string, string> = new Map([
   ['workflow', 'agentTools.group.workflow'],
 ]);
 
+/** W4: Zeitraum der Spalte „Genutzt“. */
+const NUTZUNG_TAGE = 30;
+
 /** Plan 2026-12-09: die Herkünfte im Filter, in der Reihenfolge der Tabelle. */
 const HERKUENFTE: readonly HerkunftArt[] = ['wlo', 'fremd', 'eingebaut', 'ablauf'];
 
@@ -54,6 +58,7 @@ const HERKUENFTE: readonly HerkunftArt[] = ['wlo', 'fremd', 'eingebaut', 'ablauf
 })
 export class AgentToolsComponent {
   private readonly api = inject(AgentCenterApi);
+  private readonly nutzungApi = inject(NutzungApi);
   private readonly router = inject(Router);
   private readonly lang = inject(StudioLanguageService);
   protected readonly t = this.lang.t;
@@ -68,6 +73,15 @@ export class AgentToolsComponent {
    *  gesperrten Knöpfen verloren ging; in einer zerstörten Ansicht gar nicht (NG0911). */
   private readonly fokusNachSpeichern = injectFocus({ nurWennVerloren: true });
   readonly dirty = this.reg.dirty;
+  /** Plan 2026-12-11 (W4): Aufrufe der letzten 30 Tage (Betrieb) — was nie genutzt wird, fällt
+   *  auf. Fehlt die Statistik (Protokoll aus, Fehler), bleibt die Spalte bei „–“. */
+  readonly nutzung = new AsyncData(() => {
+    const bis = new Date();
+    const von = new Date(bis.getTime() - NUTZUNG_TAGE * 86_400_000);
+    return this.nutzungApi.werkzeuge(von.toISOString(), bis.toISOString(), 'production');
+  }, this.t);
+  private readonly aufrufe = computed(() =>
+    new Map((this.nutzung.value()?.werkzeuge ?? []).map((w) => [w.name, w.aufrufe])));
   /** Plan 2026-12-11 (W1): Schalter der eingebauten Werkzeuge — schreiben sofort. */
   readonly eingebaut = new EingebauteSchalter(inject(ConfigApi), this.t);
   /** Plan 2026-12-09: Filter über der Tabelle (Text, Herkunft, nur Fehlendes). */
@@ -161,6 +175,14 @@ export class AgentToolsComponent {
     await this.list.reload();
   }
 
+  /** W4: Aufrufe der letzten 30 Tage; „nie“ für ein angebotenes ohne Aufruf. */
+  genutzt(tool: AgentTool): string {
+    if (!this.nutzung.value()) return '–';
+    const n = this.aufrufe().get(tool.name) ?? 0;
+    if (n > 0) return String(n);
+    return tool.offered ? this.t('agentTools.nie') : '0';
+  }
+
   /** W2: das Eingabeschema lesbar eingerückt. */
   schema(tool: AgentTool): string {
     return tool.parameters ? JSON.stringify(tool.parameters, null, 2) : '';
@@ -210,5 +232,6 @@ export class AgentToolsComponent {
     this.loaded = true;
     void this.list.reload();
     void this.reg.load();
+    void this.nutzung.reload();
   }
 }

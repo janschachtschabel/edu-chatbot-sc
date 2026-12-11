@@ -167,3 +167,48 @@
     </section>
   }
 }
+
+<!-- Plan 2026-12-11 (W4): welche Werkzeuge die Züge nutzten -->
+@if (werkzeuge.value(); as w) {
+  @if (w.zuege > 0) {
+    <section class="nz-teil" aria-labelledby="nz-wz-titel">
+      <h3 class="nz-unter" id="nz-wz-titel">{{ t('nutzung.wz.title') }}</h3>
+      <p class="nz-hinweis nz-wz-summe">
+        {{ t('nutzung.wz.summe', { mit: fmt.whole(w.zuege_mit_werkzeug), alle: fmt.whole(w.zuege) }) }}
+        {{ t('nutzung.wz.hint') }}
+      </p>
+      @if (w.werkzeuge.length) {
+        <div class="nz-rahmen" tabindex="0" role="region" aria-labelledby="nz-wz-titel">
+          <table class="nz-werkzeuge">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('nutzung.wz.col.werkzeug') }}</th>
+                <th scope="col">{{ t('nutzung.wz.col.aufrufe') }}</th>
+                <th scope="col">{{ t('nutzung.zuege') }}</th>
+                <th scope="col">{{ t('nutzung.wz.col.ergebnisse') }}</th>
+                <th scope="col">{{ t('nutzung.wz.col.dauer') }}</th>
+                <td></td>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of w.werkzeuge; track e.name) {
+                <tr>
+                  <th scope="row"><code>{{ e.name }}</code></th>
+                  <td>{{ fmt.whole(e.aufrufe) }}</td>
+                  <td>{{ fmt.whole(e.zuege) }}</td>
+                  <td>{{ ergebnisse(e) }}</td>
+                  <td>{{ dauer(e) }}</td>
+                  <td class="nz-balken-zelle" aria-hidden="true">
+                    <span class="nz-balken" [style.inline-size.%]="(e.aufrufe / werkzeugMax()) * 100"></span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="nz-hinweis">{{ t('nutzung.wz.keine') }}</p>
+      }
+    </section>
+  }
+}

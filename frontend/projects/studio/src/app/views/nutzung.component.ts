@@ -15,6 +15,7 @@ import { RouterLink } from '@angular/router';
 import { AsyncData } from '../core/async-data';
 import {
   FACETTEN, type Facette, NutzungApi, type NutzungUeberblick, type NutzungWert,
+  type WerkzeugNutzung, type WerkzeugStatistik,
 } from '../core/nutzung-api.service';
 import type { OriginScope } from '../core/origin-scope';
 import { StudioFormat } from '../i18n/studio-format.service';
@@ -29,6 +30,8 @@ const DAY_MS = 86_400_000;
 const STUNDEN = Array.from({ length: 24 }, (_, i) => i);
 /** Zielgruppe und Anliegen setzt die Agent-Schleife fest — sie zählen nur aus Muster-Zügen. */
 const NUR_MUSTER: ReadonlySet<Facette> = new Set<Facette>(['persona', 'anliegen']);
+/** W4: Reihenfolge der Ergebnisse eines Werkzeugs; ein unbekannter Status kommt roh dahinter. */
+const STATUS = ['success', 'empty', 'error', 'timeout'];
 
 @Component({
   imports: [AsyncStateComponent, OriginScopeComponent, RouterLink],
@@ -53,6 +56,13 @@ export class NutzungComponent {
     () => this.api.ueberblick(dayStart(this.from()), dayEnd(this.to()), this.scope()),
     this.t);
 
+  /** Plan 2026-12-11 (W4): welche Werkzeuge die Züge nutzten — dieselben Filter. */
+  readonly werkzeuge = new AsyncData<WerkzeugStatistik>(
+    () => this.api.werkzeuge(dayStart(this.from()), dayEnd(this.to()), this.scope()),
+    this.t);
+  readonly werkzeugMax = computed(() =>
+    Math.max(1, ...(this.werkzeuge.value()?.werkzeuge ?? []).map((w) => w.aufrufe)));
+
   readonly incomplete = computed(() => !this.from() || !this.to());
   readonly leer = computed(() =>
     !this.daten.loading() && !this.daten.error() && this.daten.value()?.zuege === 0);
@@ -70,6 +80,7 @@ export class NutzungComponent {
   reload(): void {
     if (this.incomplete()) return;
     void this.daten.reload();
+    void this.werkzeuge.reload();
   }
 
   setFrom(value: string): void {
@@ -106,6 +117,19 @@ export class NutzungComponent {
     if (s.bis === s.von) return this.fmt.whole(s.von);
     return this.t('nutzung.legende.bereich',
       { von: this.fmt.whole(s.von), bis: this.fmt.whole(s.bis) });
+  }
+
+  /** W4: „10 Treffer, 1 leer, 1 Fehler“ — `–` ohne Meldungen (virtuelle Werkzeuge). */
+  ergebnisse(w: WerkzeugNutzung): string {
+    const namen = [...STATUS, ...Object.keys(w.ergebnisse).filter((s) => !STATUS.includes(s))];
+    const teile = namen.filter((s) => w.ergebnisse[s])
+      .map((s) => `${this.fmt.whole(w.ergebnisse[s])} ${STATUS.includes(s)
+        ? this.t(`nutzung.wz.status.${s}`) : s}`);
+    return teile.length ? teile.join(', ') : '–';
+  }
+
+  dauer(w: WerkzeugNutzung): string {
+    return w.dauer_ms_mittel === null ? '–' : `${this.fmt.whole(Math.round(w.dauer_ms_mittel))} ms`;
   }
 
   nurMuster(f: Facette): boolean {

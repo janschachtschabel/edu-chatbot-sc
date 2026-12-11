@@ -149,6 +149,24 @@
   }
 }
 
+// Plan 2026-12-11 (W4): Werkzeuge — wie die Tage, Zahlen rechtsbündig
+.nz-werkzeuge {
+  th,
+  td {
+    padding: var(--st-1) var(--st-3) var(--st-1) 0;
+    border-block-end: 1px solid var(--st-rule);
+  }
+
+  td:not(.nz-balken-zelle) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  code {
+    font-size: 0.75rem;
+    color: var(--st-text);
+  }
+}
+
 .nz-raster {
   th[scope='col'] {
     min-inline-size: 1.75rem;

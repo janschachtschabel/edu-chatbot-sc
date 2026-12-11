@@ -62,12 +62,13 @@
               <th scope="col">{{ t('agentTools.col.anbieten') }}</th>
               <th scope="col">{{ t('agentTools.col.offered') }}</th>
               <th scope="col">{{ t('agentTools.col.locks') }}</th>
+              <th scope="col">{{ t('agentTools.col.genutzt') }}</th>
             </tr>
           </thead>
           @for (group of groups(); track group.kind) {
             <tbody>
               <tr class="agt-group">
-                <th scope="rowgroup" colspan="5">
+                <th scope="rowgroup" colspan="6">
                   <span class="agt-group-name">{{ groupLabel(group.kind) }}</span>
                   @if (groupHint(group.kind); as hint) {
                     <span class="agt-group-hint">{{ hint }}</span>
@@ -137,6 +138,9 @@
                         }
                       </ul>
                     }
+                  </td>
+                  <td class="agt-genutzt" [class.agt-genutzt--nie]="genutzt(tool) === t('agentTools.nie')">
+                    {{ genutzt(tool) }}
                   </td>
                 </tr>
               }

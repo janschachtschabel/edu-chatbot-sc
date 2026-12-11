@@ -34,6 +34,23 @@ export interface NutzungUeberblick {
   readonly protokoll_an: boolean;
 }
 
+/** Plan 2026-12-11 (W4): ein Werkzeug im Zeitraum. `ergebnisse`: Status → Anzahl (nur echte
+ *  Werkzeuge melden welche); `dauer_ms_mittel` fehlt ohne Messung. */
+export interface WerkzeugNutzung {
+  readonly name: string;
+  readonly aufrufe: number;
+  readonly zuege: number;
+  readonly ergebnisse: Readonly<Record<string, number>>;
+  readonly dauer_ms_mittel: number | null;
+}
+
+export interface WerkzeugStatistik {
+  readonly zuege: number;
+  readonly zuege_mit_werkzeug: number;
+  readonly werkzeuge: readonly WerkzeugNutzung[];
+  readonly protokoll_an: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class NutzungApi {
   private readonly api = inject(StudioApi);
@@ -42,6 +59,14 @@ export class NutzungApi {
     from: string, to: string, scope: OriginScope = 'all', engine?: 'pattern' | 'agent',
   ): Promise<NutzungUeberblick> {
     return this.api.get<NutzungUeberblick>('/nutzung/ueberblick', {
+      from, to, ...scopeParams(scope), engine,
+    });
+  }
+
+  werkzeuge(
+    from: string, to: string, scope: OriginScope = 'all', engine?: 'pattern' | 'agent',
+  ): Promise<WerkzeugStatistik> {
+    return this.api.get<WerkzeugStatistik>('/nutzung/werkzeuge', {
       from, to, ...scopeParams(scope), engine,
     });
   }

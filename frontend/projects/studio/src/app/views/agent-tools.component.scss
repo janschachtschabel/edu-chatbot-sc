@@ -211,3 +211,14 @@
 .agt-herkunft-tag--ablauf {
   border-style: dotted;
 }
+
+// Plan 2026-12-11 (W4): Aufrufe der letzten 30 Tage; „nie“ bei einem angebotenen hervorgehoben
+.agt-genutzt {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.agt-genutzt--nie {
+  color: var(--st-text-muted);
+  font-style: italic;
+}

@@ -78,6 +78,8 @@ export const AGENT_CENTER: CataloguePart = {
     // U1-f: Schalter der Seite „UI-Module“.
     'agentTools.lock.studioOff': 'Auf der Seite „UI-Module“ abgeschaltet.',
     'agentTools.lock.switchedOff': 'Hier abgeschaltet.',
+    'agentTools.col.genutzt': 'Genutzt (30 Tage)',
+    'agentTools.nie': 'nie',
     // Plan 2026-12-11 (W1/W2)
     'agentTools.warn.ui_inhaltsrahmen':
       'Ohne die Box kommen Arbeitsergebnisse (Verlaufsplan, Arbeitsblatt usw.) als Text in die '
@@ -295,6 +297,8 @@ export const AGENT_CENTER: CataloguePart = {
       + 'module is missing too.',
     'agentTools.lock.studioOff': 'Switched off on the “UI modules” page.',
     'agentTools.lock.switchedOff': 'Switched off here.',
+    'agentTools.col.genutzt': 'Used (30 days)',
+    'agentTools.nie': 'never',
     'agentTools.warn.ui_inhaltsrahmen':
       'Without the box, work results (lesson plan, worksheet and so on) arrive as text in the '
       + 'answer, without printing and download. Workflows that show the box as a step are not '
