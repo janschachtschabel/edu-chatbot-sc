@@ -12,6 +12,10 @@
  * Immer an, außer mit `collection-tree-events="false"` (die Shell fragt `aktiv()`); dann gibt es weder
  * Ereignisse noch einen Rückweg. Der Server merkt sich nichts: `proposal_id` ist die Kennung des
  * Blocks, die Revision zählt dieses Widget.
+ *
+ * Plan 2026-12-15, TV-5 (NV-1): die Blockdaten SIND der Baum v2 — keine Umrechnung mehr. Die
+ * Systemfelder des Chatbots stehen unter `metadata.generation.boerdi` (`uebernahme`, `gelesen`); an
+ * die Gastseite geht der Baum ohne `boerdi` (das Backend filtert, `strukturentwurf_redaktion`).
  */
 import type { UiBlock } from '@boerdi/ui-module';
 
@@ -21,8 +25,10 @@ export const COLLECTION_TREE_PROPOSED = 'collectionTreeProposed';
 export const COLLECTION_TREE_CONFIRMED = 'collectionTreeConfirmed';
 export const ENTPRELLUNG_MS = 800;
 const MODUL = 'ui_strukturentwurf';
-/** Felder einer Antwort oder Systemfelder — sie gehören nicht zum Stand, den die Gastseite sieht. */
-const NICHT_STAND = new Set(['uebernommen', 'bearbeitet', 'uebernahme', 'gelesen']);
+/** Felder einer Antwort — sie gehören nicht zum Stand, den die Gastseite sieht. */
+const NICHT_STAND = new Set(['uebernommen', 'bearbeitet']);
+/** Systemfelder unter `metadata.generation.boerdi` — ebenso nicht. */
+const NICHT_STAND_BOERDI = new Set(['uebernahme', 'gelesen']);
 
 export type Absicht = 'update' | 'edit';
 
@@ -74,9 +80,24 @@ interface Stand {
   aenderungen: number;
 }
 
-/** Ein Stand ohne Antwort- und Systemfelder. */
+/** Ein Stand ohne Antwort- und Systemfelder (TV-5: die Systemfelder unter `metadata.generation.boerdi`). */
 export function standDaten(daten: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(daten).filter(([k]) => !NICHT_STAND.has(k)));
+  const stand = Object.fromEntries(Object.entries(daten).filter(([k]) => !NICHT_STAND.has(k)));
+  const meta = stand['metadata'];
+  const gen = reinesObjekt(meta) ? meta['generation'] : undefined;
+  const boerdi = reinesObjekt(gen) ? gen['boerdi'] : undefined;
+  if (!reinesObjekt(meta) || !reinesObjekt(gen) || !reinesObjekt(boerdi)) return stand;
+  const ohne = Object.fromEntries(Object.entries(boerdi).filter(([k]) => !NICHT_STAND_BOERDI.has(k)));
+  return { ...stand, metadata: { ...meta, generation: { ...gen, boerdi: ohne } } };
+}
+
+/** Die Daten mit der Übernahme-Angabe unter `metadata.generation.boerdi.uebernahme` (das Modul liest
+ *  sie dort: steigt der Zähler, übernimmt es den Stand). */
+export function mitUebernahme(daten: Record<string, unknown>, uebernahme: Record<string, unknown>): Record<string, unknown> {
+  const meta = reinesObjekt(daten['metadata']) ? daten['metadata'] : {};
+  const gen = reinesObjekt(meta['generation']) ? meta['generation'] : {};
+  const boerdi = reinesObjekt(gen['boerdi']) ? gen['boerdi'] : {};
+  return { ...daten, metadata: { ...meta, generation: { ...gen, boerdi: { ...boerdi, uebernahme } } } };
 }
 
 /** Ein Stand als Text zum Vergleichen: sortierte Schlüssel, ohne leere Listen und leere Werte —
@@ -250,7 +271,7 @@ export class CollectionTreeBruecke {
       }
       const uebernahme: Record<string, unknown> = { quelle: 'redaktion', zaehler: stand.zaehler };
       if (ergebnis.hinweise.length) uebernahme['hinweise'] = ergebnis.hinweise.slice(0, 10);
-      this.deps.blockErsetzen(stand.nachrichtId, blockId, { ...ergebnis.daten, uebernahme });
+      this.deps.blockErsetzen(stand.nachrichtId, blockId, mitUebernahme(ergebnis.daten, uebernahme));
     } else {
       if (this.wartetAufNachfolger) return { ok: false, grund: 'wartet' };
       // Nachfolger nur aus der Antwort der Direktaktion; das Warten endet immer, auch ohne Block

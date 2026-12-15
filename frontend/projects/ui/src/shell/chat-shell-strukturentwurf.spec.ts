@@ -23,8 +23,10 @@ import { ChatShellComponent } from './chat-shell.component';
 const DE_T = createTranslator(DE, DE);
 
 const ENTWURF: UiBlock = {
-  block_id: 'e0000001', modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status: 'offen',
-  daten: { titel: 'Optik', quelle: 'ki', knoten: [{ id: 'k1', titel: 'Licht' }, { id: 'k2', titel: 'Farben' }] },
+  // TV-5: Manifest-Version 2, die Daten sind der Baum v2
+  block_id: 'e0000001', modul: 'ui_strukturentwurf', version: 2, art: 'abfragen', status: 'offen',
+  daten: { metadata: { title: 'Optik', generation: { boerdi: { quelle: 'ki' } } },
+    collection: [{ key: 'k1', title: 'Licht' }, { key: 'k2', title: 'Farben' }] },
   text: 'Entwurf',
 };
 const ANTWORT = { session_id: 's', content: 'Gut.', cards: [], quick_replies: [], ui: {} } as never;
