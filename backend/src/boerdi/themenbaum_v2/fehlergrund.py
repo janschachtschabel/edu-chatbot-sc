@@ -1,7 +1,7 @@
 """Warum ein Lauf v2 keinen Baum brachte — als Grund des Chatbots (Plan 2026-12-15, TV-1, NV-9).
 
-Die Gründe und ihre Sätze an die KI sind die des alten Dienstes (``ui_module/dienst_fehler.FEHLER``,
-``services/strukturentwurf_dienst._obere_ebene``):
+Die Gründe und ihre Sätze an die KI sind die des alten Dienstes
+(``ui_module/dienst_fehler.FEHLER``):
 
 * ``ausgelastet`` — kein Platz beim Anbieter (``LlmAusgelastet``) oder eine Überlast-Antwort
   (HTTP 429, ``openai.RateLimitError``; beim Treiber ``generator`` dessen 429). Abweichung vom

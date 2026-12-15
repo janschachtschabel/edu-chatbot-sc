@@ -20,7 +20,7 @@ from boerdi.ui_module.datenquelle import Ergebnis
 if TYPE_CHECKING:
     from boerdi.ui_module.katalog import Manifest
 
-#: Was der Lauf wenigstens noch braucht, sonst kein Aufruf (wie ``strukturentwurf_lauf``).
+#: Was der Lauf wenigstens noch braucht, sonst kein Aufruf.
 MINDEST_REST_S: Final = 15.0
 
 

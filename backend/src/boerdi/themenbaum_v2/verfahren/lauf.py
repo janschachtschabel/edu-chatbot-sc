@@ -45,8 +45,7 @@ _MINDEST_REST_S: Final = 1.0
 #: TV-1: höchstens so viele Aufrufe je Lauf zugleich. Nutzer 15.12.: bis 10 parallel (das alte
 #: Verfahren hatte 5). Darüber gilt weiter der Anbieter-Deckel (:func:`parallel`).
 PARALLEL: Final = 10
-#: TV-1: Überschrift der Vorgaben im Systemteil — derselbe Satz wie im alten Verfahren
-#: (``strukturentwurf_prompt.nachrichten``).
+#: TV-1: Überschrift der Vorgaben im Systemteil — derselbe Satz wie im alten Verfahren.
 VORGABEN_KOPF: Final = ("Vorgaben der Redaktion für diesen Ablauf (sie gehen den allgemeinen "
                         "Regeln vor, nicht dem Antwortformat):\n")
 
@@ -111,7 +110,7 @@ class Lauf:
         self.llm_calls += 1
         system = self.system()
         try:
-            # Das Warten auf einen Platz zählt zur Frist (wie ``strukturentwurf_lauf._gesperrt``)
+            # Das Warten auf einen Platz zählt zur Frist
             async with asyncio.timeout(rest), self.sperre:
                 antwort = await wiederholen.einmal_wiederholt(
                     lambda: self.llm(step, system, user, model, max_tokens), self.remaining,
