@@ -34,15 +34,18 @@ wenn die Person dort ausdrücklich übernimmt.
 ```
 
 Voraussetzungen:
-- **Das Attribut `collection-tree-events`.**
-  - Ohne das Attribut geht kein Vorschlag hinaus, und jede Rückgabe wird mit `aus` abgewiesen.
-  - Das Widget liest das Attribut bei jedem Ereignis neu. Ein späteres `setAttribute` wirkt also
-    sofort. Ein Entwurf, der vorher geändert wurde, geht allerdings erst mit seiner nächsten
-    Änderung hinaus.
+- **Die Ereignisse sind immer an.** Jedes eingebettete Widget feuert sie; ein Attribut braucht es
+  dafür nicht.
+- **`collection-tree-events="true"` für die Redaktion.** Ausdrücklich gesetzt, zeigt der Entwurf
+  im Chat zusätzlich den Knopf **„In großer Ansicht bearbeiten“**. Er feuert sofort einen
+  Vorschlag mit `intent: "edit"`.
+  - Ohne das Attribut fehlt nur der Knopf. Auf Seiten, die nicht zuhören, wäre er wirkungslos.
+- **`collection-tree-events="false"` schaltet alles aus.** Dann geht kein Vorschlag hinaus, und
+  jede Rückgabe wird mit `aus` abgewiesen.
+  - Das Widget liest das Attribut bei jedem Ereignis neu; ein späteres `setAttribute` wirkt sofort.
+  - Eine Verwaltung der Ereignisse im Studio ist für später vorgesehen.
 - **Das UI-Modul „Strukturentwurf“** (`ui_strukturentwurf`) ist im Studio eingeschaltet. Ab Werk ist
   es an.
-- **Eine Seite, die das Ereignis hört.** Mit dem Attribut zeigt der Entwurf im Chat zusätzlich den
-  Knopf **„In großer Ansicht bearbeiten“**. Er feuert sofort einen Vorschlag mit `intent: "edit"`.
 
 **Zum Ausprobieren** gibt es eine Beispielseite ohne Redaktionsumgebung:
 `https://<chatbot-host>/widget/redaktion-demo.html`. Im Quelltext liegt sie unter
@@ -135,7 +138,7 @@ Was mit dem Baum geschieht, hängt vom Entwurf im Chat ab:
 
 | `grund` | Bedeutung | Was tun |
 |---|---|---|
-| `aus` | Das Attribut `collection-tree-events` fehlt | Attribut setzen |
+| `aus` | Die Seite hat `collection-tree-events="false"` gesetzt | Attribut entfernen oder auf `true` setzen |
 | `ungueltig` | `detail` oder `tree` ist kein Objekt | Aufruf prüfen |
 | `unbekannt` | Dieses Widget kennt den Vorschlag nicht, etwa nach einem Gesprächswechsel | Auf den nächsten Vorschlag warten |
 | `veraltet` | Die Person hat den Entwurf im Chat inzwischen selbst geändert, oder `based_on_revision` ist älter als der jüngste Vorschlag. Ihr Stand gilt | Den neuen Vorschlag abwarten (er ist schon unterwegs) und dort weiterarbeiten |
@@ -238,10 +241,10 @@ Was mit dem Baum geschieht, hängt vom Entwurf im Chat ab:
 Zum Rahmen (`generation.frame`):
 - Der Chat schreibt die Rahmenwerte zusätzlich an jeden Punkt, der keinen eigenen Wert hat. Wer nur
   die Punkte liest, sieht also schon die vollständigen Werte.
-- Beim Rückweg zählt, was **an den Punkten** steht. Weil der Chat die Rahmenwerte an jeden Punkt
-  schreibt, ändert ein neuer Wert nur in `generation.frame` die Punkte nicht. Wer zum Beispiel das
-  Fach für alle Punkte ändern will, ändert es im Rahmen **und** an den Punkten, die bisher den alten
-  Rahmenwert trugen. Den Rahmen selbst übernimmt der Chat; er gilt dann für neue Punkte.
+- Ändert die Redaktion den Rahmen, folgen ihm alle Punkte, die noch genau den alten Rahmenwert
+  tragen. Ein Punkt mit eigenem, anderem Wert behält ihn. Wer also das Fach für alle Punkte ändern
+  will, ändert es nur in `generation.frame`.
+- Ändert die Redaktion den Wert an einem einzelnen Punkt, gilt er nur dort.
 
 ### Ein Punkt (`collection[]`, `subcollections[]`)
 

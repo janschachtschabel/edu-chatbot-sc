@@ -285,7 +285,7 @@ Alle Werte sind HTML-Attribute, also Zeichenketten. Boolesche Attribute nehmen
 | `emit-guide-suggestion` | `false` | `boerdi:guide-suggestion` einschalten (§6) |
 | `emit-routing-debug` | `false` | `boerdi:routing-debug` einschalten (§6) |
 | `emit-query-meta` | `false` | `boerdi:query-meta` einschalten (§6). Bis Paket 19 immer an — wer das Ereignis liest, setzt jetzt `emit-query-meta="true"` |
-| `collection-tree-events` | `false` | Themenbaum-Entwürfe mit einer Bearbeitungsansicht der Gastseite abgleichen: `collectionTreeProposed` raus, `collectionTreeConfirmed` zurück (§6b). Ohne das Attribut geht kein Entwurf an die Seite |
+| `collection-tree-events` | an | Themenbaum-Entwürfe mit einer Bearbeitungsansicht der Gastseite abgleichen: `collectionTreeProposed` raus, `collectionTreeConfirmed` zurück (§6b). Immer an; `"false"` schaltet aus, ausdrücklich `"true"` zeigt zusätzlich „In großer Ansicht bearbeiten“ |
 | `ticket` | — | edu-sharing-Ticket der Gastgeberseite. **Für Plugins nicht nutzbar** (§8) |
 | `ablauf-start` | — | Kennung eines Ablaufs, der beim ersten Öffnen startet (öffnet nicht von selbst). Mit Daten nur Abläufe mit dem Auslöser „Gastseite“; läuft er schon mit denselben Daten, geht es dort weiter (§5, `startAblauf`) |
 | `ablauf-start-daten` | — | Startdaten dazu als JSON-Objekt. Kaputtes JSON startet nichts (eine Warnung in der Konsole, ohne Werte) |
@@ -324,7 +324,7 @@ einer Template-Bindung — die nächste Auswertung nimmt den neuen Wert.
 | `show-cards`, `show-debug-button`, `show-language-buttons`, `inline-result-grouping` | werden beim Rendern gelesen (Getter/`computed` der Shell) |
 | `intercept-edu-sharing-links`, `emit-guide-suggestion`, `emit-routing-debug`, `emit-query-meta` | werden beim Ereignis gelesen |
 | `trusted-domains` | `computed`, mit der Backend-Liste gemergt |
-| `collection-tree-events` | wird bei jedem Ereignis gelesen (Melden eines Entwurfs, `collectionTreeConfirmed`); ohne das Attribut geht kein `collectionTreeProposed` hinaus und Bestätigungen werden abgewiesen. Ein Entwurf, der vor dem Setzen geändert wurde, geht erst mit der nächsten Änderung hinaus |
+| `collection-tree-events` | wird bei jedem Ereignis gelesen (Melden eines Entwurfs, `collectionTreeConfirmed`); mit `"false"` geht kein `collectionTreeProposed` hinaus und Bestätigungen werden abgewiesen. Der Knopf „In großer Ansicht bearbeiten“ folgt beim nächsten Zeichnen |
 | `probe` | Effect → `shell.setProbe()`; `startAblauf()` und der Start aus `ablauf-start` übernehmen es synchron. **Achtung:** die Sitzung bleibt im Backend Probe, auch wenn das Attribut später wegfällt — nur beim Erzeugen setzen (die Studio-Vorschau baut dafür jedes Mal ein neues Element) |
 | `api-key` | Effect → `holdBapiKey()` für die aktuelle `api-url` (BA-4); gilt ab dem nächsten Aufruf. Ändert sich `api-url`, wird der Schlüssel der alten Basis freigegeben; leer nimmt ihn weg |
 | `asset-url` | Template-Bindung an die Shell, beim Nachladen eines Moduls bzw. beim Start der Anmeldung gelesen (BA-4); gilt ab dem nächsten Nachladen bzw. der nächsten Anmeldung — bereits geladene Bündel bleiben |
@@ -1378,7 +1378,10 @@ Feldern, steht in `docs/redaktion-themenbaum-anbindung.md`.
 - nach jeder Änderung daran, entprellt um 800 ms (`intent: "update"`). Ein unveränderter Stand geht
   nicht noch einmal hinaus,
 - sofort, wenn die Person „In großer Ansicht bearbeiten“ drückt (`intent: "edit"`). Den Knopf gibt
-  es nur mit dem Attribut.
+  es nur mit ausdrücklichem `collection-tree-events="true"`.
+
+Die Ereignisse sind immer an (Nutzer-Entscheid 15.12.); `collection-tree-events="false"` schaltet
+sie aus.
 
 `tree` hat das Format v2 des Themenbaumgenerators:
 - `metadata` mit Titel, Beschreibung und `generation.frame` (Fach, Stufe und Zielgruppe für alle
@@ -1396,7 +1399,7 @@ dieser Werte:
 
 | `grund` | Bedeutung |
 |---|---|
-| `aus` | Das Attribut fehlt |
+| `aus` | Die Seite hat `collection-tree-events="false"` gesetzt |
 | `ungueltig` | `detail` oder `tree` ist kein Objekt |
 | `unbekannt` | Dieses Widget kennt keinen solchen Vorschlag |
 | `veraltet` | Die Person hat den Entwurf im Chat inzwischen geändert, oder `based_on_revision` ist älter als der jüngste Vorschlag. Ihr Stand gilt; der neue Vorschlag ist schon unterwegs |

@@ -11,9 +11,16 @@ der Redaktionsumgebung und beschreibt:
 **Korrigiert:** `docs/schemas/collection-tree-confirmed.schema.json`. `based_on_revision` hieß
 dort noch „nur zur Nachverfolgung“; der Wert führt inzwischen zu `veraltet`.
 
-**Beim Schreiben gefunden:** Der Rückweg liest Fach, Stufe und Zielgruppe an den Punkten. Ein neuer
-Wert nur im Rahmen (`generation.frame`) ändert deshalb bestehende Punkte nicht, weil der Chat die
-Rahmenwerte beim Hinweg an jeden Punkt schreibt. Die Anleitung beschreibt das so. Ob sich ein
-geänderter Rahmen künftig auf alle Punkte mit dem alten Rahmenwert auswirken soll, ist offen.
+**Beim Schreiben gefunden und behoben:** Ein neuer Rahmen (`generation.frame`) änderte beim
+Rückweg die bestehenden Punkte nicht, weil der Chat die Rahmenwerte beim Hinweg an jeden Punkt
+schreibt. Jetzt folgen dem neuen Rahmen alle Punkte, die noch genau den alten Rahmenwert tragen
+(`themenbaum_v2/umwandlung.entwurf_aus_v2`). Ein eigener, anderer Wert an einem Punkt bleibt.
 
-Kein Code geändert, kein Deploy-Schritt.
+**Ereignisse immer an (Nutzer-Entscheid):** `collectionTreeProposed` und `collectionTreeConfirmed`
+brauchen kein Attribut mehr; `collection-tree-events="false"` schaltet sie aus. Den Knopf „In großer
+Ansicht bearbeiten“ gibt es nur mit ausdrücklichem `"true"` — auf Seiten, die nicht zuhören, wäre
+er wirkungslos. Folge: Jede Änderung an einem Entwurf ruft jetzt in jeder Einbettung einmal
+(entprellt) die Umrechnung `POST /api/ui/strukturentwurf/vorschlag` auf. Sie ruft kein Modell und
+speichert nichts, aber es sind zusätzliche Aufrufe.
+
+Kein Deploy-Schritt außer dem neuen Image.
