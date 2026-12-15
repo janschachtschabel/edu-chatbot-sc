@@ -248,6 +248,12 @@ def entwurf_aus_v2(baum: v2.TopicTree, *, basis: dict[str, Any] | None = None,
     oben = {"fach_uri": frame.get("discipline_uri") or [],
             "stufe_uri": frame.get("educational_context_uri") or [],
             "rolle_uri": frame.get("intended_end_user_role_uri") or []}
+    # Der Hinweg schreibt den Rahmen an jeden Punkt ohne eigenen Wert. Ändert die Gastseite den
+    # Rahmen, folgen ihm deshalb die Punkte, die noch genau den alten Rahmenwert tragen — sonst
+    # bliebe ein neuer Rahmen für alle bestehenden Punkte wirkungslos (Doku Redaktion, 15.12.)
+    alter_rahmen = rahmen(basis) if basis else {}
+    gewechselt = {feld for feld in URI_FELDER
+                  if sorted(alter_rahmen.get(feld) or []) != sorted(oben[URI_FELDER[feld]])}
     unbekannt = 0
 
     def verweise(refs: list[Any]) -> list[dict[str, Any]]:
@@ -277,7 +283,11 @@ def entwurf_aus_v2(baum: v2.TopicTree, *, basis: dict[str, Any] | None = None,
         if keywords := props.werte(v2.SCHLAGWORTE):
             aus["keywords"] = keywords
         for feld, schluessel in _PROPERTY.items():
-            if werte := props.werte(schluessel):
+            werte = props.werte(schluessel)
+            if (werte and feld in gewechselt and alter_rahmen.get(feld)
+                    and sorted(werte) == sorted(alter_rahmen[feld])):
+                continue                          # folgt dem neuen Rahmen
+            if werte:
                 aus[URI_FELDER[feld]] = werte
         if k.node_id and _UUID.fullmatch(k.node_id):
             aus["wlo_id"] = k.node_id
