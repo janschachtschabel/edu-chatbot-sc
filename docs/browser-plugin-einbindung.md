@@ -1372,7 +1372,8 @@ Die Schemas liegen unter `docs/schemas/`, eine Beispielseite unter `/widget/reda
 **Raus: `collectionTreeProposed`.** Das Ereignis wird am Element gefeuert, mit `bubbles` und
 `composed`, also nicht an `window`. Ein Zuhörer an `document.body` oder am Element hört es. Es kommt:
 - sobald ein Strukturentwurf im Chat steht,
-- nach jeder Änderung daran, entprellt um 800 ms (`intent: "update"`),
+- nach jeder Änderung daran, entprellt um 800 ms (`intent: "update"`). Ein unveränderter Stand geht
+  nicht noch einmal hinaus,
 - sofort, wenn die Person „In großer Ansicht bearbeiten“ drückt (`intent: "edit"`). Den Knopf gibt
   es nur mit dem Attribut.
 
@@ -1395,6 +1396,8 @@ dieser Werte:
 | `aus` | Das Attribut fehlt |
 | `ungueltig` | `detail` oder `tree` ist kein Objekt |
 | `unbekannt` | Dieses Widget kennt keinen solchen Vorschlag |
+| `veraltet` | Die Person hat den Entwurf im Chat inzwischen geändert, oder `based_on_revision` ist älter als der jüngste Vorschlag. Ihr Stand gilt; der neue Vorschlag ist schon unterwegs |
+| `wartet` | Der Chat öffnet den Entwurf gerade neu; danach geht der Baum wieder |
 | `abgelehnt` | Die Prüfung hat den Baum abgewiesen |
 | `fehler` | Netz oder Server |
 
@@ -1404,7 +1407,8 @@ Zum Rückweg:
 - Fehlt `proposal_id`, nimmt der Chat seinen jüngsten Vorschlag.
 - Steht der Entwurf im Chat noch offen, übernimmt er den Stand an Ort und Stelle. Das zeigt er mit
   dem Hinweis „Aus der Bearbeitungsansicht übernommen“ und kann es rückgängig machen. Ist der Entwurf
-  nicht mehr offen, öffnet der Chat ihn neu.
+  nicht mehr offen, öffnet der Chat ihn einmal neu. Weitere Bäume zum selben Vorschlag gehen dann
+  an diesen neuen Entwurf.
 - Den übernommenen Stand schickt der Chat nicht noch einmal als Vorschlag zurück.
 
 **Was geprüft wird.** Der Baum ist eine Eingabe der Person, keine Anweisung. Das Backend

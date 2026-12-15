@@ -90,6 +90,44 @@ kommt später über den MCP.
 - **Dokumenttyp bleibt `wlo.sammlungsstruktur@1`:** Vorgänge und das Studio lesen ihn; die neuen
   Felder sind optional, alte Entwürfe bleiben lesbar.
 
+## Nach dem Review (zwei unabhängige Prüfungen: 7 MAJOR, alle behoben)
+
+- **Ändern per Text an das Modell nur, was die Moderation sah:** Thema ist der Titel des Entwurfs.
+  Punkte jenseits der Kompaktfassung gehen gesperrt und ohne Titel hinaus. Beschreibungen,
+  Schlagworte, Kurztitel und Herkunft der Person fallen weg und kommen danach über den Schlüssel
+  zurück.
+- **Kosten:** Statt einer Beschreibung der Person steht ein Platzhalter im Baum. So beschreibt das
+  Verfahren nur neue oder textlose Punkte neu; der Status wird gegen die Vorlage neu gerechnet.
+- **Ehrliche Quittung:** Sie meldet nur Änderungen, die im Ergebnis stehen. Abgelehnte oder
+  gedeckelte Änderungen (Codes wie `CHANGE_REJECTED`, `LIMIT_DEPTH`) nennt sie ausdrücklich.
+- **Gemerkter Entwurf:** Er behält Rahmen, Version und Beschreibung. Dokumentfelder (`fundstelle`,
+  `abschnitte`, `ausstehend`) und Herkunft kommen beim Rückweg aus der Basis zurück.
+- **Öffentliche Endpunkte:** Rumpfgrenze 900 kB. Sie zählen nicht mehr in die Zugfenster der Sitzung;
+  es gilt nur die Drossel je Adresse. Grund: Sie rechnen nur um und folgen jeder Bearbeitung, sonst
+  bekäme die Person für ihre nächste Nachricht ein 429.
+- **Direktaktion:** Hinweise kommen nie vom Client, jeder Text wird einzeilig, und der Kopf nennt
+  keinen Titel mehr.
+- **Widget:**
+  - Ohne Änderung geht kein Vorschlag hinaus, auch kein Echo mehr.
+  - Ein Baum zu einem geschlossenen Entwurf öffnet höchstens einen neuen Entwurf; weitere gehen an
+    ihn.
+  - Neue Rückgabegründe: `veraltet` (die Person hat inzwischen geändert, oder `based_on_revision`
+    ist älter) und `wartet`.
+  - Gemeldet werden nur Blöcke des Strukturentwurfs.
+- **Status im Modul:** `moved` heißt wie in v2 „Eltern geändert“ und hat Vorrang. Umsortieren unter
+  Geschwistern lässt den Status.
+- **Vokabular im Modul:** wie im Backend. Alternativlabels zählen. Hochschulfächer gelten als
+  bekannt, das Modul zeigt aber ihre URI, weil die Labels für das Modul zu groß sind. Unbekannte
+  URIs fallen weg.
+- **Generator-Treiber:**
+  - Gesamtfrist; eine Zeitüberschreitung gilt als `frist`.
+  - Den Schlüssel bekommt nur derselbe Host über https.
+  - Bewusst offen: Der Generator-Weg weist zu große Bäume ab, statt zu kürzen, und sein Verbrauch
+    geht nicht in die Abrechnung.
+- **Entscheid (RE-8):** Der Stand aus der Bearbeitungsansicht erreicht die KI wie eine Bearbeitung der
+  Person, im Rahmen `[ENTWURF DER PERSON]` und moderiert wie dieser. Ein eigenes Merkmal
+  „aus der Redaktion“ gibt es nicht; die Person hat ihn auf derselben Seite bestätigt.
+
 ## Offen
 
 - Rückmeldung des Entwicklers der Redaktionsumgebung, vor allem: Hält sie `proposal_id` vor?
