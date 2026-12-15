@@ -10,26 +10,30 @@ import { expect, test } from '@playwright/test';
 import { chatResponse } from './fixtures/backend-payloads';
 import { mount } from './fixtures/harness';
 
+// Plan 2026-12-15, TV-5: der Entwurf ist der Baum v2 (`wlo.themenbaum@2`, Manifest-Version 2)
 const ENTWURF = {
-  titel: 'Optik in Klasse 8', quelle: 'ki', fach: 'Physik',
-  knoten: [
-    { id: 'k1', titel: 'Ausbreitung des Lichts', kinder: [{ id: 'k1-1', titel: 'Lichtquellen' }] },
-    { id: 'k2', titel: 'Reflexion' },
-    { id: 'k3', titel: 'Brechung', ausstehend: true },
+  metadata: {
+    title: 'Optik in Klasse 8',
+    generation: { boerdi: { quelle: 'ki', fach: 'Physik', knoten: { k3: { ausstehend: true } } } },
+  },
+  collection: [
+    { key: 'k1', title: 'Ausbreitung des Lichts', subcollections: [{ key: 'k1-1', title: 'Lichtquellen' }] },
+    { key: 'k2', title: 'Reflexion' },
+    { key: 'k3', title: 'Brechung' },
   ],
 };
 
-function entwurfBlock(blockId = 'e1e2e3e4e5e6e7e8') {
+function entwurfBlock(blockId = 'e1e2e3e4e5e6e7e8', daten: Record<string, unknown> = ENTWURF) {
   return {
-    block_id: blockId, modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status: 'offen',
-    daten: ENTWURF, text: '**Entwurf (KI): Optik in Klasse 8**', antwort: null,
+    block_id: blockId, modul: 'ui_strukturentwurf', version: 2, art: 'abfragen', status: 'offen',
+    daten, text: '**Entwurf (KI): Optik in Klasse 8**', antwort: null,
   };
 }
 
-async function entwurfZeigen(page: import('@playwright/test').Page) {
+async function entwurfZeigen(page: import('@playwright/test').Page, daten: Record<string, unknown> = ENTWURF) {
   const w = await mount(page);
   w.enqueue(
-    chatResponse({ content: 'Hier ist ein Entwurf zur Optik.', ui: { ui_bloecke: [entwurfBlock()] } }),
+    chatResponse({ content: 'Hier ist ein Entwurf zur Optik.', ui: { ui_bloecke: [entwurfBlock(undefined, daten)] } }),
     chatResponse({ content: 'Gut, damit arbeite ich weiter.' }),
   );
   await w.open();
@@ -81,7 +85,7 @@ test('bearbeiten per Tastatur, dann übernehmen: der Stand geht als ui_antwort m
   expect(zug.message).toBe('Entwurf „Optik in Klasse 8“ übernommen (4 Punkte).');
   expect(zug.ui_antwort.block_id).toBe('e1e2e3e4e5e6e7e8');
   expect(zug.ui_antwort.daten).toMatchObject({ uebernommen: true, bearbeitet: true });
-  expect(zug.ui_antwort.daten.knoten.map((k: { titel: string }) => k.titel))
+  expect(zug.ui_antwort.daten.collection.map((k: { title: string }) => k.title))
     .toEqual(['Reflexion', 'Licht und Schatten', 'Brechung']);
   expect(w.turnRequests()[0].environment.ui_module).toContain('ui_strukturentwurf');
 
@@ -116,7 +120,7 @@ test('eine getippte Nachricht nimmt den offenen Entwurf mit (T-10)', async ({ pa
   const zug = w.turnRequests()[1];
   expect(zug.message).toBe('Bitte die Brechung vertiefen');
   expect(zug.ui_antwort.daten).toMatchObject({ uebernommen: false, bearbeitet: true });
-  expect(zug.ui_antwort.daten.knoten).toHaveLength(2);
+  expect(zug.ui_antwort.daten.collection).toHaveLength(2);
   await expect(page.locator('.ui-strukturentwurf__status')).toHaveText('Mit deiner Nachricht gesendet.');
 });
 
@@ -155,4 +159,82 @@ test('320 px: kein waagerechtes Scrollen, Felder und Knöpfe bleiben erreichbar'
   expect(seite).toBeLessThanOrEqual(1);
   await expect(page.getByRole('textbox', { name: 'Titel', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
+});
+
+// Plan 2026-12-15, TV-5 (NV-11): Baumlinien nur in der vorhandenen Einrückung — mit und ohne Linien
+// stehen alle Zeilen, Pfeile und Titel an derselben Stelle, auch auf Ebene 3; bei 320 px und bei
+// 200 % Zoom (1280 × 720 Fenster = 640 × 360 CSS-Pixel bei doppelter Pixeldichte).
+const TIEF = {
+  ...ENTWURF,
+  collection: [
+    { key: 'k1', title: 'Ausbreitung des Lichts', subcollections: [
+      { key: 'k1-1', title: 'Lichtquellen', subcollections: [
+        { key: 'k1-1-1', title: 'Selbstleuchtende Körper und beleuchtete Körper im Alltag' },
+        { key: 'k1-1-2', title: 'Sonne' },
+      ] },
+      { key: 'k1-2', title: 'Schatten' },
+    ] },
+    { key: 'k2', title: 'Reflexion' },
+  ],
+};
+
+async function masse(page: import('@playwright/test').Page) {
+  return page.locator('.ui-strukturentwurf__eintrag').evaluateAll((lis) => lis.map((li) => {
+    const box = (s: string) => {
+      const r = li.querySelector(`:scope > .ui-strukturentwurf__zeile ${s}`)?.getBoundingClientRect()
+        ?? li.querySelector(':scope > .ui-strukturentwurf__zeile')!.getBoundingClientRect();
+      return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 100) / 100);
+    };
+    return { ebene: li.getAttribute('aria-level'), zeile: box(''), pfeil: box('.ui-strukturentwurf__pfeil'),
+      titel: box('.ui-strukturentwurf__titel') };
+  }));
+}
+
+async function linienPruefen(page: import('@playwright/test').Page) {
+  await entwurfZeigen(page, TIEF);
+  await page.getByRole('button', { name: 'Alles aufklappen' }).click();
+  await expect(page.getByRole('treeitem', { name: 'Sonne' })).toBeVisible();
+  // die Linien sind da: Senkrechte der Gruppe, Ast je Punkt, └ beim letzten
+  const linie = await page.locator('.ui-strukturentwurf__gruppe').first().evaluate((g) => {
+    const s = getComputedStyle(g, '::before');
+    const ast = getComputedStyle(g.querySelector('.ui-strukturentwurf__eintrag')!, '::after');
+    const ende = getComputedStyle(g.querySelector('.ui-strukturentwurf__eintrag:last-child')!, '::before');
+    return { senkrecht: s.borderInlineStartWidth, ast: ast.borderBlockStartWidth, ende: ende.content };
+  });
+  expect(linie).toEqual({ senkrecht: '1px', ast: '1px', ende: '""' });
+  const mit = await masse(page);
+  expect(mit.some((m) => m.ebene === '3')).toBe(true);
+  // dieselbe Seite ohne die Linien
+  await page.locator('.ui-strukturentwurf').evaluate((el) => {
+    const s = document.createElement('style');
+    s.textContent = `.ui-strukturentwurf__gruppe, .ui-strukturentwurf__eintrag { position: static !important;
+      overflow: visible !important; } .ui-strukturentwurf__gruppe::before,
+      .ui-strukturentwurf__eintrag::before, .ui-strukturentwurf__eintrag::after { content: none !important; }`;
+    (el.getRootNode() as ShadowRoot | Document).appendChild(s);
+  });
+  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe').first()
+    .evaluate((g) => getComputedStyle(g, '::before').content)).toBe('none');
+  expect(await masse(page)).toEqual(mit);
+  // kein waagerechtes Scrollen
+  const ueber = await page.locator('.ui-strukturentwurf').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(ueber).toBeLessThanOrEqual(1);
+  return mit;
+}
+
+test('Baumlinien: 320 px — kein Platzverlust, Ebene 3 steht wie ohne Linien', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const mit = await linienPruefen(page);
+  test.info().annotations.push({ type: 'masse-320', description: JSON.stringify(mit) });
+});
+
+test('Baumlinien: 200 % Zoom — kein Platzverlust, Ebene 3 steht wie ohne Linien', async ({ browser }) => {
+  const kontext = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 2,
+    baseURL: 'https://host.test' });
+  const page = await kontext.newPage();
+  try {
+    const mit = await linienPruefen(page);
+    test.info().annotations.push({ type: 'masse-200', description: JSON.stringify(mit) });
+  } finally {
+    await kontext.close();
+  }
 });
