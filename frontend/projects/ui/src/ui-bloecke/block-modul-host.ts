@@ -111,4 +111,14 @@ export class BlockModulHost implements ModulHost {
   vormerken(daten: Record<string, unknown> | null): void {
     if (this.darf('antworten')) this.basis.vormerken(this.blockId, daten);
   }
+
+  /** Plan 2026-12-15 (TE-2): die große Ansicht gehört zur Fähigkeit `antworten` — sie gibt den
+   *  Stand weiter wie eine Vormerkung, nur an die Gastseite. */
+  grosseAnsichtMoeglich(): boolean {
+    return this.erlaubt.has('antworten') && this.basis.grosseAnsichtMoeglich();
+  }
+
+  grosseAnsicht(daten: Record<string, unknown>): void {
+    if (this.darf('antworten')) this.basis.grosseAnsicht(this.blockId, daten);
+  }
 }

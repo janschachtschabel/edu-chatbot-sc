@@ -78,6 +78,12 @@ export interface ModulHost {
    *  `freigeben`/`verwerfen` schicken „Freigeben“ bzw. „Abbrechen“ der Freigabe-Box
    *  (Inhaltsrahmen mit `freigabe`), gebunden an deren Kennung — gleiche Auflösung. */
   auftrag(schritt: AuftragSchritt): Promise<Record<string, unknown>>;
+  /** Plan 2026-12-15 (TE-2): Gibt es eine große Bearbeitungsansicht der Gastseite (Attribut
+   *  `collection-tree-events`)? Nur dann zeigt der Strukturentwurf „In großer Ansicht bearbeiten“. */
+  grosseAnsichtMoeglich(): boolean;
+  /** Plan 2026-12-15 (TE-2): den Stand (`daten` wie `vormerken`) an die große Ansicht geben — die
+   *  Shell feuert `collectionTreeProposed` mit `intent: "edit"`. Ohne die Ansicht passiert nichts. */
+  grosseAnsicht(daten: Record<string, unknown>): void;
 }
 
 /** K1b: Ablauf und Kürzel des Auftrags stehen in den Block-Daten von `ui_fortschritt` (nie die Job-ID). */

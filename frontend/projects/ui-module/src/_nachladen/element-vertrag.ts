@@ -17,7 +17,7 @@ import type { ModulKontext } from '../_vertrag/ui-block';
  *  `SafeHtml`) und `treffer` (Shell-Kontext der Trefferboxen) bleiben bei den Komponenten. */
 export type ElementHost = Pick<ModulHost,
   'herunterladen' | 'drucken' | 'link' | 'aktion' | 'beschaeftigt' | 'antworten' | 'vormerken' | 'zweig'
-  | 'hochladen' | 'ablegen' | 'auftrag'>;
+  | 'hochladen' | 'ablegen' | 'auftrag' | 'grosseAnsichtMoeglich' | 'grosseAnsicht'>;
 
 /** Die Eigenschaften, die der Platzhalter am Element setzt; das Element zeichnet sich bei jeder
  *  Zuweisung neu. `beschaeftigt` spiegelt `host.beschaeftigt()`, weil ein Element keine Signale liest.

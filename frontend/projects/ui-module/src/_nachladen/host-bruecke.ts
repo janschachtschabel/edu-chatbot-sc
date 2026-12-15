@@ -15,7 +15,7 @@ import type { ElementHost } from './element-vertrag';
 
 export const ELEMENT_HOST_METHODEN = [
   'herunterladen', 'drucken', 'link', 'aktion', 'beschaeftigt', 'antworten', 'vormerken', 'zweig',
-  'hochladen', 'ablegen', 'auftrag',
+  'hochladen', 'ablegen', 'auftrag', 'grosseAnsichtMoeglich', 'grosseAnsicht',
 ] as const satisfies readonly (keyof ElementHost)[];
 
 export function hostBruecke(host: ModulHost): ElementHost {

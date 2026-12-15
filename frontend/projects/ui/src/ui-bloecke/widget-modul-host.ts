@@ -26,7 +26,16 @@ export interface HostSeams {
   /** U2: merkt eine Antwort vor, die mit der nächsten getippten Nachricht mitgeht; `null` ohne
    *  diesen Weg (dann tut `vormerken` nichts). */
   vormerken(): ShellVormerken | null;
+  /** Plan 2026-12-15 (TE-2): der Weg zur großen Ansicht der Gastseite; `null` ohne sie. */
+  grosseAnsicht(): ShellGrosseAnsicht | null;
 }
+
+/** TE-2: einen Stand an die große Ansicht der Gastseite geben (`collectionTreeProposed`, `edit`). */
+export type ShellGrosseAnsicht = (auftrag: {
+  readonly nachrichtId: string;
+  readonly blockId: string;
+  readonly daten: Record<string, unknown>;
+}) => void;
 
 /** Was die Shell für eine Modul-Antwort braucht (U1-d1). */
 export interface ModulAntwortAuftrag {
@@ -78,7 +87,7 @@ export interface ShellTreffer {
  * Block-Kennung und Fähigkeiten kennt und hierher weiterreicht — darum heißt das Antworten hier
  * `antwortSenden` und nimmt die Kennung mit.
  */
-export class WidgetModulHost implements Omit<ModulHost, 'antworten' | 'vormerken' | 'hochladen' | 'ablegen'> {
+export class WidgetModulHost implements Omit<ModulHost, 'antworten' | 'vormerken' | 'hochladen' | 'ablegen' | 'grosseAnsicht'> {
   constructor(private readonly seams: HostSeams) {}
 
   herunterladen(dateiname: string, mime: string, inhalt: string): void {
@@ -133,6 +142,14 @@ export class WidgetModulHost implements Omit<ModulHost, 'antworten' | 'vormerken
 
   vormerken(blockId: string, daten: Record<string, unknown> | null): void {
     this.seams.vormerken()?.({ nachrichtId: this.seams.nachrichtId(), blockId, daten });
+  }
+
+  grosseAnsichtMoeglich(): boolean {
+    return this.seams.grosseAnsicht() !== null;
+  }
+
+  grosseAnsicht(blockId: string, daten: Record<string, unknown>): void {
+    this.seams.grosseAnsicht()?.({ nachrichtId: this.seams.nachrichtId(), blockId, daten });
   }
 
   aktion(name: KartenAktion, parameter: { readonly nodeId: string; readonly title: string }): void;

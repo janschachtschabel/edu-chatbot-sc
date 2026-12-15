@@ -59,6 +59,7 @@ export function ablaufStartPruefen(
 import { UiBloeckeComponent } from '../ui-bloecke/ui-bloecke.component';
 import { alsBeantwortet, offeneFragenSchliessen, wiederOffen } from '../ui-bloecke/fragen-status';
 import { Vormerkungen } from '../ui-bloecke/vormerkungen';
+import type { ShellGrosseAnsicht } from '../ui-bloecke/widget-modul-host';
 import { NACHLADE_INDEX } from '../ui-bloecke/nachlade-index';
 import { erzeugeLader, modulApiBasis } from '../ui-bloecke/nachladen';
 import { assetBasis } from './asset-basis';
@@ -502,6 +503,8 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
    *  sie gehen mit der nächsten getippten Nachricht mit (`sendMessage`). */
   private readonly _vormerkungen = new Vormerkungen();
   protected readonly modulVormerken: ShellVormerken = (auftrag) => this._vormerkungen.setzen(auftrag);
+  /** Plan 2026-12-15 (TE-2): Weg zur großen Ansicht der Gastseite — `null`, solange sie fehlt. */
+  protected readonly modulGrosseAnsicht = (): ShellGrosseAnsicht | null => null;
   /** U3-0: lädt die Bündel nachgeladener Module von der Widget-Adresse des Backends (gelesen beim
    *  Laden, denn `api-url` kommt erst nach dem Start). Einer je Shell: jedes Bündel lädt einmal. */
   protected readonly modulNachladen = erzeugeLader(() => modulApiBasis(this.assetUrl(), this._api.apiBasis()), NACHLADE_INDEX);
