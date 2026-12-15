@@ -1,0 +1,9 @@
+{
+  "name": "Organisation (Unternehmen, Behörde, Verwaltung)",
+  "description": "Organisatorische Sammlung: Wissen einer Organisation nach Aufgaben, Prozessen oder Anwendungsfeldern.",
+  "hints": {
+    "context": "Organisatorische Sammlung eines Unternehmens, einer Behörde oder einer Verwaltung für deren Mitarbeitende",
+    "order": "Aufgaben, Prozesse oder Anwendungsfelder, darunter Themen"
+  },
+  "shape": {"depth": 2, "main_topics": {"min": 5, "max": 12}, "children": {"min": 3, "max": 8}}
+}

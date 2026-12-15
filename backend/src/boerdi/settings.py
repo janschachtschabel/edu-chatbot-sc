@@ -217,6 +217,18 @@ class Settings(BaseSettings):
         description="comma-separated flows: upper bound for the Studio release "
                     "(01-base/kestra-flows); without a Studio release, these flows apply",
     )
+    # Plan 2026-12-15, TE-5: wer einen Themenbaum v2 erzeugt. ``local`` = der Nachbau im Chatbot
+    # (``themenbaum_v2/verfahren``), ``generator`` = der Themenbaumgenerator über HTTP
+    # (``POST {TOPIC_TREE_GENERATOR_URL}/v2/topic-tree``). Liegt die Adresse auf dem Host der
+    # b-api, geht ``B_API_KEY`` als ``X-API-KEY`` mit.
+    topic_tree_driver: Literal["local", "generator"] = Field(
+        "local", validation_alias=_env("TOPIC_TREE_DRIVER"),
+        description="local | generator — who builds topic trees (format v2)",
+    )
+    topic_tree_generator_url: str = Field(
+        "", validation_alias=_env("TOPIC_TREE_GENERATOR_URL"),
+        description="base URL of the topic tree generator (…/v2/topic-tree is appended)",
+    )
     # Paket 17 (AB2, Nutzer 2026-10-20): woher der b-api-Schlüssel eines Zuges kommt.
     # ``auto`` (Vorgabe, auch leer/unbekannt): ``Authorization: Bearer`` vom b-api-Proxy, sonst
     # ``B_API_KEY``. ``static``: immer ``B_API_KEY``, der Kopf zählt nicht (wie vor Paket 17).
@@ -731,7 +743,7 @@ class Settings(BaseSettings):
 
     @field_validator(
         "mcp_server_url", "openai_base_url", "b_api_base_url", "repo_base_url",
-        "rerank_url", "otel_exporter_otlp_endpoint",
+        "rerank_url", "otel_exporter_otlp_endpoint", "topic_tree_generator_url",
     )
     @classmethod
     def _rstrip_slash(cls, v: str) -> str:
