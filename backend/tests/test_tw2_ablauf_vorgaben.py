@@ -61,21 +61,15 @@ def test_auch_unterthemen_und_dokument_tragen_sie():
 
 
 def test_der_dienst_gibt_die_vorgaben_der_umgebung_weiter(monkeypatch):
-    from boerdi.services import strukturentwurf_dienst
     from boerdi.ui_module import dienst
     from boerdi.ui_module.aufruf import Umgebung
     from boerdi.ui_module.katalog import katalog
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
-    gesehen: dict = {}
-
-    async def erzeugen(auftrag, **_k):
-        gesehen["auftrag"] = auftrag
-        return strukturentwurf_dienst.Erzeugt(daten=None, grund="test")
-
-    monkeypatch.setattr(strukturentwurf_dienst, "erzeugen", erzeugen)
+    attrappe = einsetzen(monkeypatch, grund="test")     # TV-4: an das Verfahren v2
     asyncio.run(dienst._strukturentwurf(katalog()["ui_strukturentwurf"], {"thema": "Karate"},
                                         Umgebung(vorgaben="Nach Graduierung.")))
-    assert gesehen["auftrag"].vorgaben == "Nach Graduierung."
+    assert attrappe.letzter["vorgaben"] == "Nach Graduierung."
 
 
 def test_der_muster_weg_reicht_sie_durch(monkeypatch):

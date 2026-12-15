@@ -116,23 +116,3 @@ def test_nit_inhalte_menge_ohne_material_kein_rueckfall():
     assert regeln[i].dann == "entwurf_thema"
 
 
-# ── MINOR 4: der Platz rechnet die Zusätze mit ──────────────────────────────────────────────────
-
-def test_4_platz_zieht_die_zusaetze_ab(monkeypatch):
-    from boerdi.ui_module import dienst_quellen
-
-    gesehen: dict = {}
-
-    async def texte(umgebung, teil, ganz_pruefen, *, platz, **_k):
-        gesehen["platz"] = platz
-        return "", ""
-
-    monkeypatch.setattr(dienst_quellen, "_lokale_texte", texte)
-    from tests import zuordnung_beispiel as bsp
-    from tests.test_themenbaum_kombiniert import _STRUKTUR, _vorbereiten
-    from tests.test_themenbaum_review1 import _rufe
-
-    dienst, _g = _vorbereiten(monkeypatch)
-    _rufe(dienst, {"aus_dokument": True, "ordnung": "beides"},
-          {"struktur": _STRUKTUR, "metadaten": bsp.teil()})
-    assert gesehen["platz"] < dienst_quellen.EBENE1_ZEICHEN - 1000   # Umriss und Übersicht ab

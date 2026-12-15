@@ -126,10 +126,9 @@ async def test_zwei_503_bei_unterpunkten_lassen_den_punkt_ausstehend():
 
 
 async def test_der_text_an_die_ki_sagt_gleich_nochmal_statt_ohne_entwurf(monkeypatch):
-    async def attrappe(auftrag, **_):
-        return dienst.Erzeugt(None, "voruebergehend")
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
-    monkeypatch.setattr(dienst, "erzeugen", attrappe)
+    einsetzen(monkeypatch, grund="voruebergehend")     # TV-4: Grund des Verfahrens v2
     ende = asyncio.get_running_loop().time() + 60
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik"},
                                  aufruf.Umgebung(frist_ende=ende))

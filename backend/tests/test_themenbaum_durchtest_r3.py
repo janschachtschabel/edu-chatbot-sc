@@ -54,7 +54,7 @@ def test_b1_im_dienst_gilt_der_server_wenn_die_ki_den_zweck_schickt(monkeypatch)
     asyncio.run(dienst.aufruf(katalog()["ui_strukturentwurf"], {"thema": "Material finden"},
                               Umgebung(vorbelegung={"thema": "Erdkunde",
                                                     "_zweck": "Material finden"})))
-    assert gesehen["auftrag"].thema == "Erdkunde"
+    assert gesehen["anfrage"]["topic"] == "Erdkunde"          # TV-4: als Thema der Anfrage v2
 
 
 def test_b1_die_vorbelegung_traegt_den_zweck():

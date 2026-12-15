@@ -210,28 +210,22 @@ async def test_m2_die_vorlage_bekommt_stufe_und_thema_aus_dem_auftrag():
 # ── NIT: ein Entwurf aus losen Dateien ist kein Dokument-Entwurf ──────────────────────────────
 
 def test_nit_quelle_aus_inhalten_ist_ki(monkeypatch):
-    from boerdi.services import strukturentwurf_dienst as dienst
     from boerdi.ui_module import dienst as modul_dienst
     from boerdi.ui_module.aufruf import Umgebung
     from boerdi.ui_module.katalog import katalog
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
-    async def erzeugen(auftrag, *, llm, frist_ende, vorlage=None, dokument=None,
-                       moderieren=None, ganz_moderiert=False,
-                       llm_vorwaermen=None, ergaenzen=None):
-        return dienst.Erzeugt(daten={"titel": "Zahlen", "quelle": "dokument", "thema": "Zahlen",
-                                     "knoten": [{"id": "k1", "titel": "Brüche"}]})
-
-    async def nicht_beanstandet(_text):
+    async def nicht_beanstandet(*_a, **_k):
         return None
 
     async def teile(name):
         return {"format": "wlo.metadaten@1", "titel": "M", "fehlend": [], "inhalte": [
             {"i": 0, "titel": "Brüche", "rolle": "inhalt"}]} if name == "metadaten" else None
 
-    monkeypatch.setattr(dienst, "erzeugen", erzeugen)
+    # TV-4: über das Verfahren v2 (Attrappe); keine Einbettung mehr
+    einsetzen(monkeypatch, {"titel": "Zahlen", "quelle": "dokument", "thema": "Zahlen",
+                            "knoten": [{"id": "k1", "titel": "Brüche"}]})
     monkeypatch.setattr(modul_dienst, "_ebene_eins_pruefen", nicht_beanstandet)
-    # Paket N3: die Zuordnung bettet sonst echt ein — im Test ohne Netz (keine Einbettung)
-    monkeypatch.setattr(modul_dienst, "_einbetten", lambda *_a: None)
     ergebnis = asyncio.run(modul_dienst.aufruf(
         katalog()["ui_strukturentwurf"], {"thema": "Zahlen", "aus_inhalten": True},
         Umgebung(teile=teile)))

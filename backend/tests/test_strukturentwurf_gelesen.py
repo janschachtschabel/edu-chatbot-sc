@@ -95,11 +95,7 @@ def test_das_manifest_kennt_gelesen_nur_fuer_das_system():
 async def test_der_block_traegt_gelesen_die_quittung_nicht(monkeypatch):
     from boerdi.ui_module import aufruf
     from boerdi.ui_module import dienst as modul_dienst
-
-    async def erzeugen(auftrag, **k):
-        return dienst.Erzeugt({"titel": "Physik", "quelle": "dokument", "thema": "Physik",
-                               "knoten": [{"id": "k1", "titel": "Mechanik"}],
-                               "gelesen": sd.gelesen(k["dokument"])})
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
     async def lader():
         return _dokument()
@@ -107,7 +103,9 @@ async def test_der_block_traegt_gelesen_die_quittung_nicht(monkeypatch):
     async def unbedenklich(_text, stufe=None, **_):
         return None
 
-    monkeypatch.setattr(dienst, "erzeugen", erzeugen)
+    # TV-4: das Verfahren v2 liefert den Baum, ``gelesen`` setzt der Dienst danach
+    einsetzen(monkeypatch, {"titel": "Physik", "quelle": "dokument", "thema": "Physik",
+                            "knoten": [{"id": "k1", "titel": "Mechanik"}]})
     monkeypatch.setattr(modul_dienst, "_ebene_eins_pruefen", unbedenklich)
     ende = asyncio.get_running_loop().time() + 60
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Physik", "aus_dokument": True},

@@ -28,7 +28,15 @@ from tests.test_themenbaum_alle_angaben import (
     _datei,
     _flach,
 )
-from tests.test_themenbaum_kombiniert import _STRUKTUR, _VORLAGE, _dokument, _vorbereiten
+from tests.test_themenbaum_kombiniert import (
+    _STRUKTUR,
+    _VORLAGE,
+    _dokument,
+    _vorbereiten,
+    dokument_item,
+    materialien,
+    ordner_titel,
+)
 from tests.test_themenbaum_quellen_frage import _GEPRUEFT
 
 _BLOCK = "blockbsp01"
@@ -108,12 +116,14 @@ def test_1_der_chat_ausweg_mit_ordnern_verwirft_nichts_still():
 def test_2_ordner_gibt_die_materialien_an_die_vertiefung(monkeypatch):
     dienst, gesehen = _vorbereiten(monkeypatch)
     _rufe(dienst, {"vorlage": True, "ordnung": "ordner"}, _teile(), vorlage=_VORLAGE)
-    assert "Aufbau eines Schichtvulkans" in gesehen["auftrag"].zusatz["materialien"]
+    # TV-4: die Materialien als Inhalte der Anfrage (refine sortiert sie ein)
+    assert "Aufbau eines Schichtvulkans" in materialien(gesehen["anfrage"])
+    assert gesehen["anfrage"]["options"]["assign_contents"] is True
     assert any("Schichtvulkans" in t for t in gesehen["geprueft"])   # moderiert
     # gebunden: Materialien einer anderen Auswahl nicht
     _rufe(dienst, {"vorlage": True, "ordnung": "ordner"},
           _teile(metadaten=bsp.teil(block_id="anderes01")), vorlage=_VORLAGE)
-    assert "materialien" not in gesehen["auftrag"].zusatz
+    assert materialien(gesehen["anfrage"]) == {}
 
 
 def test_2_die_vertiefung_sieht_die_materialien_als_daten():
@@ -149,7 +159,7 @@ def test_3_ordner_ohne_volltext_sagt_es(monkeypatch):
     ohne = stand.OhneVolltext((("LP.pdf", "not_extracted"),))
     erg = _rufe(dienst, {"vorlage": True, "ordnung": "ordner"}, _teile(), vorlage=_VORLAGE,
                 dokument=ohne)
-    assert erg.block is not None and gesehen["kw"].get("ergaenzen") is None
+    assert erg.block is not None and dokument_item(gesehen["anfrage"]) is None
     assert ohne_volltext(ohne.fehlend) in erg.text
 
 
@@ -164,7 +174,8 @@ def test_4_abgewiesene_gliederung_ergaenzt_nicht_und_der_entwurf_bleibt(monkeypa
 
     monkeypatch.setattr(modul, "_ebene_eins_pruefen", nur_die_gliederung_abweisen)
     erg = _rufe(dienst, {"vorlage": True, "ordnung": "ordner"}, _teile(), vorlage=_VORLAGE)
-    assert erg.block is not None and gesehen["kw"].get("ergaenzen") is None
+    assert erg.block is not None and dokument_item(gesehen["anfrage"]) is None
+    assert "Ergänze" not in gesehen["anfrage"]["feedback"]["text"]
     assert "Gliederung" in erg.text
 
 
@@ -176,13 +187,13 @@ def test_5_beides_nimmt_den_bearbeiteten_ordner_entwurf(monkeypatch):
              "knoten": [{"id": "k1", "titel": "Naturgefahren",
                          "kinder": [{"id": "k1-1", "titel": "Vulkane"}]}]}
     _rufe(dienst, {"aus_dokument": True, "ordnung": "beides"}, _teile(draft=draft))
-    umriss = gesehen["auftrag"].zusatz["ordner"]
-    assert "Naturgefahren" in umriss and "  - Vulkane" in umriss
-    assert "Vulkane und Beben" not in umriss            # nicht der rohe Ordnerbaum
-    # ein Entwurf einer anderen Auswahl zählt nicht
+    # TV-4: als ``folders`` der Anfrage — und so moderiert
+    assert ordner_titel(gesehen["anfrage"]) == ["Naturgefahren", "Vulkane"]
+    assert any("- Naturgefahren\n  - Vulkane" in t for t in gesehen["geprueft"])
+    # ein Entwurf einer anderen Auswahl zählt nicht (dann der rohe Ordnerbaum)
     _rufe(dienst, {"aus_dokument": True, "ordnung": "beides"},
           _teile(draft={**draft, "quelle_block": "anderes01"}))
-    assert "Vulkane und Beben" in gesehen["auftrag"].zusatz["ordner"]
+    assert "Vulkane und Beben" in ordner_titel(gesehen["anfrage"])
 
 
 # ── 6 (MINOR): beim Einsortieren zählen die Ordner ──────────────────────────────────────────────

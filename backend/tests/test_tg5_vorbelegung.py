@@ -181,29 +181,22 @@ def test_die_zeile_nennt_argumente_aber_keine_eingaben():
 # ── Der Weg bis zum Generator ────────────────────────────────────────────────────────────────────
 
 def _aufruf(monkeypatch, args: dict, vorbelegung: dict | None):
-    from boerdi.services import strukturentwurf_dienst
+    """TV-4: der Auftrag kommt als Anfrage v2 beim Verfahren an (``strukturentwurf_v2``)."""
     from boerdi.ui_module import dienst
     from boerdi.ui_module.aufruf import Umgebung
     from boerdi.ui_module.katalog import katalog
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
-    gesehen: dict = {}
-
-    async def erzeugen(auftrag, *, llm, frist_ende, vorlage=None, dokument=None,
-                       moderieren=None, ganz_moderiert=False,
-                       llm_vorwaermen=None, ergaenzen=None):
-        gesehen["auftrag"] = auftrag
-        return strukturentwurf_dienst.Erzeugt(daten=None, grund="test")
-
-    monkeypatch.setattr(strukturentwurf_dienst, "erzeugen", erzeugen)
+    attrappe = einsetzen(monkeypatch, grund="test")
     asyncio.run(dienst.aufruf(katalog()["ui_strukturentwurf"], args,
                               Umgebung(vorbelegung=vorbelegung)))
-    return gesehen.get("auftrag")
+    return attrappe.auftrag
 
 
 def test_umfang_ausfuehrlich_erreicht_den_auftrag_als_tiefe_3(monkeypatch):
     auftrag = _aufruf(monkeypatch, {"thema": "Wasser"}, _belegt(_ANTWORTEN))
     assert auftrag.tiefe == 3 and auftrag.anzahl_oben == 12
-    assert auftrag.bildungsstufe == "Primarstufe"
+    assert auftrag.stufe_uri[0].endswith("/grundschule")         # Primarstufe
     assert "Soll oder Ist: Nur was meine Inhalte tragen (Ist)" in auftrag.hinweise
 
 

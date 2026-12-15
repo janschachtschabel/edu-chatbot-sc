@@ -314,32 +314,29 @@ def test_platzhalter_thema(thema, platzhalter):
 
 
 def _aus_inhalten(monkeypatch, thema: str) -> dict:
-    from boerdi.services import strukturentwurf_dienst as dienst
     from boerdi.ui_module import dienst as modul_dienst
     from boerdi.ui_module.aufruf import Umgebung
     from boerdi.ui_module.katalog import katalog
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
-    async def erzeugen(auftrag, *, llm, frist_ende, vorlage=None, dokument=None,
-                       moderieren=None, ganz_moderiert=False,
-                       llm_vorwaermen=None, ergaenzen=None):
-        return dienst.Erzeugt(daten={"titel": "Fotosynthese und Blattaufbau", "quelle": "dokument",
-                                     "thema": thema, "knoten": [{"id": "k1", "titel": "Blatt"}]})
-
-    async def nicht_beanstandet(_text):
+    async def nicht_beanstandet(*_a, **_k):
         return None
 
     async def teile(name):
         return {"format": "wlo.metadaten@1", "titel": "M", "fehlend": [], "inhalte": [
             {"i": 0, "titel": "Blatt", "rolle": "inhalt"}]} if name == "metadaten" else None
 
-    monkeypatch.setattr(dienst, "erzeugen", erzeugen)
+    # TV-4: erzeugt wird über das Verfahren v2 (Attrappe); keine Einbettung mehr
+    attrappe = einsetzen(monkeypatch, {"titel": "Fotosynthese und Blattaufbau",
+                                       "quelle": "dokument", "thema": thema,
+                                       "knoten": [{"id": "k1", "titel": "Blatt"}]})
     monkeypatch.setattr(modul_dienst, "_ebene_eins_pruefen", nicht_beanstandet)
-    # Paket N3: die Zuordnung bettet sonst echt ein — im Test ohne Netz (keine Einbettung)
-    monkeypatch.setattr(modul_dienst, "_einbetten", lambda *_a: None)
     ergebnis = asyncio.run(modul_dienst.aufruf(
         katalog()["ui_strukturentwurf"], {"thema": thema, "aus_inhalten": True},
         Umgebung(teile=teile)))
     assert ergebnis.block is not None
+    # ein Platzhalter geht nicht als ``topic`` an das Verfahren (Durchtest r2-1)
+    assert ("bereitgestellten" in attrappe.anfrage.get("topic", "")) is False
     return ergebnis.block.daten
 
 

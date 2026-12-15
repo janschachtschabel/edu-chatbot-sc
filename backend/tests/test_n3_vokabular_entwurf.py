@@ -9,7 +9,7 @@ import copy
 
 import pytest
 
-from boerdi.services import strukturentwurf_dienst, strukturentwurf_vokabular
+from boerdi.services import strukturentwurf_vokabular
 from boerdi.services.mcp import vokabular_labels as vl
 from boerdi.ui_module.aufruf import Umgebung
 from boerdi.ui_module.katalog import daten_fehler, katalog
@@ -81,11 +81,9 @@ def test_ohne_vokabular_bleibt_alles_wie_bisher():
 
 def test_der_dienst_gleicht_den_entwurf_an(monkeypatch, vokabular):
     from boerdi.ui_module import dienst
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
-    async def erzeugen(auftrag, **_k):
-        return strukturentwurf_dienst.Erzeugt(copy.deepcopy(_entwurf()))
-
-    monkeypatch.setattr(strukturentwurf_dienst, "erzeugen", erzeugen)
+    einsetzen(monkeypatch, copy.deepcopy(_entwurf()))     # TV-4: über das Verfahren v2
 
     async def lese(_name):
         return None

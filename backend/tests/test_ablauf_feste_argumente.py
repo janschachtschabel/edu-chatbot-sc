@@ -71,12 +71,9 @@ def test_feste_argumente_gehen_auch_der_vorbelegung_vor():
 
 
 def test_feste_argumente_eines_anderen_werkzeugs_gelten_nicht(monkeypatch):
-    from boerdi.services import strukturentwurf_dienst as dienst
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
-    async def erzeugen(auftrag, **k):
-        return dienst.Erzeugt(None, "test")
-
-    monkeypatch.setattr(dienst, "erzeugen", erzeugen)
+    einsetzen(monkeypatch, grund="test")       # TV-4: erzeugt wird über das Verfahren v2
     erg = _rufe({"thema": "Optik"}, feste_argumente={"ui_upload": {"aus_dokument": True}})
     assert erg.outcome.error == "test"
 
@@ -196,20 +193,15 @@ _VORLAGE = {"titel": "Physik", "quelle": "dokument", "thema": "Physik",
 
 
 def test_mit_vorlage_wird_vertieft_statt_neu_entworfen(monkeypatch):
-    from boerdi.services import strukturentwurf_dienst as dienst
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
-    gesehen: dict = {}
-
-    async def erzeugen(auftrag, **k):
-        gesehen.update(k, auftrag=auftrag)
-        return dienst.Erzeugt(None, "test")
-
-    monkeypatch.setattr(dienst, "erzeugen", erzeugen)
+    attrappe = einsetzen(monkeypatch, grund="test")
     erg = _rufe({"thema": "Physik", "vorlage": True, "vertiefen": ["Optik"]}, vorlage=_VORLAGE,
                 feste_argumente={STRUKTURENTWURF: {"aus_dokument": True}})
     assert erg.outcome.error == "test"                     # nicht ``dokument_vorlage``
-    assert gesehen["vorlage"] == _VORLAGE and gesehen["dokument"] is None
-    assert gesehen["auftrag"].vertiefen == ("Optik",)
+    # TV-4: refine mit der Vorlage, ohne Dokument; vertieft wird „Optik“
+    assert attrappe.letzter["vorlage"] == _VORLAGE and "items" not in attrappe.anfrage
+    assert attrappe.anfrage["feedback"]["text"].endswith("k1: Optik")
 
 
 def test_mit_vorlage_zeigt_erneut_zeigen_den_entwurf_wieder():

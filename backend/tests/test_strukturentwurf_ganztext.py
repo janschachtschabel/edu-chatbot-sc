@@ -7,6 +7,10 @@ ist vorher moderiert (E2, Stand nach den Reviews): in Stücken zu ``STUECK_ZEICH
 Überlappung, nacheinander, unter eigener Stufe und an die Frist gebunden; nur mit dieser Zusage
 (``ganz_moderiert``) gilt der Weg „ganz“. Läuft die Moderation im Modus ``open`` ab, gilt der Weg
 „gliederung“ (drittes Review, MAJOR 4).
+
+TV-4: der Dienst erzeugt über das Verfahren v2 — der Weg „ganz“ ist das Dokument als
+``items[].fulltext``, der Weg „gliederung“ nur seine (geprüften) Überschriften. Das Vorwärmen
+entfällt; die Tests von ``strukturentwurf_dienst`` selbst bleiben bis TV-6.
 """
 
 from __future__ import annotations
@@ -126,14 +130,20 @@ class Moderation:
 
 @pytest.fixture
 def gerufen(monkeypatch):
-    aufrufe: list[Any] = []
+    """TV-4: die Aufrufe des Verfahrens v2 (Attrappe, Grund ``test``)."""
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
-    async def erzeugen(auftrag, **k):
-        aufrufe.append(k)   # drittes Review A, MINOR 7: alle Argumente (``ganz_moderiert``)
-        return dienst.Erzeugt(None, "test")
+    return einsetzen(monkeypatch, grund="test").aufrufe
 
-    monkeypatch.setattr(dienst, "erzeugen", erzeugen)
-    return aufrufe
+
+def _text(aufruf: dict) -> str:
+    """Was vom Dokument an das Verfahren ging (``items[].fulltext`` des Dokuments)."""
+    [dok] = [i for i in aufruf["anfrage"]["items"] if i["id"] == "dokument"]
+    return dok["fulltext"]["text"]
+
+
+def _nur_ueberschriften(text: str) -> bool:
+    return bool(text) and all(z.lstrip().startswith("#") for z in text.splitlines() if z.strip())
 
 
 def _rufe(monkeypatch, dokument, moderation: Moderation):
@@ -152,8 +162,7 @@ def test_der_ganze_text_wird_in_stuecken_moderiert(monkeypatch, gerufen):
     moderation = Moderation()
     erg = _rufe(monkeypatch, _dokument(md), moderation)
     assert erg.outcome.error == "test" and len(gerufen) == 1      # geprüft, dann erzeugt
-    assert gerufen[0]["ganz_moderiert"] is True
-    assert callable(gerufen[0]["llm_vorwaermen"])                 # Kontroll-Durchgang, MINOR 2
+    assert _text(gerufen[0]) == md                                # der Weg „ganz“
     assert len(moderation.texte) == 3
     assert all(len(t) <= dienst_ganztext.STUECK_ZEICHEN for t in moderation.texte)
     # Review A, NIT 12: benachbarte Stücke überlappen — ein Wort auf der Grenze steht ganz in einem
@@ -206,7 +215,7 @@ def test_ausfall_der_moderation_nach_dem_modus(monkeypatch, gerufen, modus, fehl
         get_settings.cache_clear()
     assert erg.outcome.error == fehler and bool(gerufen) is erzeugt
     if erzeugt:   # Viertes Review A, MINOR 7: ohne Urteil nie „ganz“ ungeprüft — Weg „gliederung“
-        assert gerufen[0]["ganz_moderiert"] is False
+        assert _nur_ueberschriften(_text(gerufen[0])) and _text(gerufen[0]) != _MD
 
 
 def test_ein_platz_je_entwurf(monkeypatch, gerufen):
@@ -218,11 +227,15 @@ def test_ein_platz_je_entwurf(monkeypatch, gerufen):
 
 
 def test_ueber_der_grenze_keine_ganze_moderation(monkeypatch, gerufen):
+    from boerdi.ui_module import dienst_quellen
+
     moderation = Moderation()
-    _rufe(monkeypatch, _dokument(_lang(sd.GANZTEXT_ZEICHEN + 1)), moderation)
-    assert moderation.texte == [] and len(gerufen) == 1
-    assert gerufen[0]["ganz_moderiert"] is False                  # MINOR 7: über der Grenze
-    assert gerufen[0]["llm_vorwaermen"] is None                   # Kontroll-Durchgang, MINOR 2
+    md = _lang(dienst_quellen.DOKUMENT_GANZ_ZEICHEN + 1)
+    _rufe(monkeypatch, _dokument(md), moderation)
+    assert len(gerufen) == 1
+    # MINOR 7: über der Grenze der Weg „gliederung“ — nur die Überschriften, und nur sie geprüft
+    assert _nur_ueberschriften(_text(gerufen[0]))
+    assert moderation.texte == [_text(gerufen[0])]
 
 
 def test_ein_ungepruefter_text_wird_ebenfalls_ganz_moderiert(monkeypatch, gerufen):
@@ -251,10 +264,11 @@ def test_die_saetze_nennen_das_dokument_nicht_materialien(monkeypatch, gerufen, 
     ("closed", "pruefung_fehlt", False), ("open", "test", True)])
 def test_eine_langsame_moderation_haelt_die_frist(monkeypatch, gerufen, modus, fehler, erzeugt):
     """Zweites Review A, MINOR 4: die Ganztext-Moderation (bis 4 Aufrufe) endet vor der Frist des
-    Dienstes; läuft sie ab, entscheidet ``MODERATION_FAILURE_MODE``."""
+    Dienstes; läuft sie ab, entscheidet ``MODERATION_FAILURE_MODE``. TV-4: auch die Prüfung der
+    Überschriften danach hält die Frist (``dienst_quellen.UEBERSCHRIFTEN_REST_S``)."""
     import time
 
-    from boerdi.services import strukturentwurf_dienst as sdienst
+    from boerdi.ui_module import dienst_quellen
 
     monkeypatch.setenv("MODERATION_FAILURE_MODE", modus)
     get_settings.cache_clear()
@@ -264,10 +278,11 @@ def test_eine_langsame_moderation_haelt_die_frist(monkeypatch, gerufen, modus, f
         return _dokument()
 
     async def los():
-        ende = asyncio.get_running_loop().time() + modul_dienst.RESERVE_S + sdienst.MINDEST_REST_S
+        ende = (asyncio.get_running_loop().time() + modul_dienst.RESERVE_S
+                + dienst_quellen.UEBERSCHRIFTEN_REST_S + 0.3)
         return await modul_dienst.aufruf(katalog.katalog()["ui_strukturentwurf"],
                                          {"thema": "Optik", "aus_dokument": True},
-                                         Umgebung(dokument=lader, frist_ende=ende + 0.3))
+                                         Umgebung(dokument=lader, frist_ende=ende))
     t0 = time.monotonic()
     try:
         erg = asyncio.run(los())
@@ -276,7 +291,7 @@ def test_eine_langsame_moderation_haelt_die_frist(monkeypatch, gerufen, modus, f
     assert time.monotonic() - t0 < 2.0
     assert erg.outcome.error == fehler and bool(gerufen) is erzeugt
     if erzeugt:   # MINOR 7 / MAJOR 4: nach Ablauf der Frist der Weg „gliederung“
-        assert gerufen[0]["ganz_moderiert"] is False
+        assert _nur_ueberschriften(_text(gerufen[0]))
 
 
 async def test_ohne_zusage_der_moderation_bleibt_der_weg_gliederung():
@@ -327,25 +342,33 @@ def test_der_ganze_text_hat_eine_eigene_moderationsstufe(monkeypatch, gerufen):
 
 @pytest.mark.parametrize(("modus", "block"), [("open", True), ("closed", False)])
 def test_im_modus_open_nach_ablauf_ein_entwurf_auf_dem_weg_gliederung(monkeypatch, modus, block):
-    """Drittes Review A, MAJOR 4: mit ECHTEM ``erzeugen`` (Attrappe nur als LLM) — läuft die
-    Moderation des ganzen Texts im Modus ``open`` ab, entsteht der Entwurf über den Weg
-    „gliederung“ (Anfang statt Text), und dafür bleibt genug Zeit (``EBENE1_RESERVE_S``)."""
-    from boerdi.services import strukturentwurf_dienst as sdienst
-    from tests.test_strukturentwurf_dienst import Attrappe, _k
+    """Drittes Review A, MAJOR 4: mit dem ECHTEN Verfahren (Attrappe nur als LLM, TV-4) — läuft
+    die Moderation des ganzen Texts im Modus ``open`` ab, entsteht der Entwurf über den Weg
+    „gliederung“ (nur die Überschriften), und dafür bleibt genug Zeit."""
+    from boerdi.themenbaum_v2 import verfahren
+    from boerdi.ui_module import dienst_quellen
+    from tests.helfer_themenbaum_verfahren import Attrappe
+
+    def mapping(user: str) -> dict:
+        zeilen = [z.split(" | ") for z in user.splitlines() if " | Ebene " in z]
+        return {"order": "Themenfelder", "levels": ["Feld"], "description": "Aus dem Text.",
+                "nodes": [{"title": z[-1], "shorttitle": z[-1][:20], "section_ids": [z[0]]}
+                          for z in zeilen[:3]]}
 
     monkeypatch.setenv("MODERATION_FAILURE_MODE", modus)
+    monkeypatch.delenv("TOPIC_TREE_DRIVER", raising=False)
     get_settings.cache_clear()
-    monkeypatch.setattr(modul_dienst, "_moderation", lambda *_: Moderation(pause=3.0))
-    llm = Attrappe([_k("Mechanik"), _k("Optik")])
-    monkeypatch.setattr(sdienst, "llm_json", lambda acc, *_: llm)
+    langsam = Moderation(pause=3.0)
+    monkeypatch.setattr(modul_dienst, "_moderation", lambda *_: langsam)
+    llm = Attrappe(map_outline=mapping)
+    monkeypatch.setattr(verfahren, "llm_json_dienst", lambda **_k: llm)
 
     async def lader():
         return _dokument()
 
     async def los():
         jetzt = asyncio.get_running_loop().time()
-        ende = (jetzt + modul_dienst.RESERVE_S + sdienst.MINDEST_REST_S
-                + dienst_ganztext.EBENE1_RESERVE_S + 0.3)
+        ende = jetzt + modul_dienst.RESERVE_S + dienst_quellen.UEBERSCHRIFTEN_REST_S + 0.3
         return await modul_dienst.aufruf(katalog.katalog()["ui_strukturentwurf"],
                                          {"thema": "Optik", "aus_dokument": True, "tiefe": 1},
                                          Umgebung(dokument=lader, frist_ende=ende))
@@ -353,10 +376,10 @@ def test_im_modus_open_nach_ablauf_ein_entwurf_auf_dem_weg_gliederung(monkeypatc
         erg = asyncio.run(los())
     finally:
         get_settings.cache_clear()
-    assert (erg.block is not None) is block
+    assert (erg.block is not None) is block, erg.text
     if block:
-        dok = llm.aufrufe[0]["auftrag"]["dokument"]
-        assert "anfang" in dok and "text" not in dok
+        gesendet = "\n".join(u for _, _, u in llm.aufrufe)
+        assert "Mechanik" in gesendet and "Kräfte wirken" not in gesendet   # nie der ganze Text
         assert erg.block.daten["gelesen"][0]["weg"] == "gliederung"
     else:
         assert erg.outcome.error == "pruefung_fehlt" and llm.aufrufe == []

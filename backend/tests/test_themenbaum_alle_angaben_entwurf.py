@@ -1,10 +1,10 @@
 """Plan 2026-11-21, E3: der Entwurf aus dem Dokument nimmt die Materialien derselben Auswahl mit.
 
 Nach einem Entwurf ``aus_dokument`` ordnet der Dienst ``ui_strukturentwurf`` die Materialien des
-Teils ``metadaten`` derselben Auswahl (``block_id`` wie Teil ``struktur``) den Punkten zu — wie
-beim Entwurf ``aus_inhalten`` (Paket N3), aber nur über Einbettungen: die ``abschnitte`` eines
-Dokument-Entwurfs nennen Abschnitte des Dokuments (``a1`` …), keine Materialien. Die Quelle bleibt
-``dokument``. Ohne solche Materialien bleibt der Entwurf, wie er war.
+Teils ``metadaten`` derselben Auswahl (``block_id`` wie Teil ``struktur``) den Punkten zu — seit
+TV-4 das Verfahren v2 (``assign_contents``), keine Einbettung mehr: die Abschnitte des Dokuments
+(``section_ids``) sind keine Materialien. Die Quelle bleibt ``dokument``. Ohne solche Materialien
+bleibt der Entwurf, wie er war.
 """
 
 from __future__ import annotations
@@ -13,7 +13,6 @@ import asyncio
 import copy
 
 from boerdi.domain.dokument_gliederung import gliederung
-from boerdi.services import strukturentwurf_dienst
 from boerdi.services import strukturentwurf_zuordnung as zuordnung
 from boerdi.services.dokumente import stand
 from boerdi.ui_module.aufruf import Umgebung
@@ -25,29 +24,42 @@ _NODE = "22222222-2222-4222-8222-222222222222"
 
 
 def _roh() -> dict:
-    """Ein Dokument-Entwurf: ``abschnitte`` nennen Abschnitte des DOKUMENTS — dieselbe Form
-    ``aN`` wie die Kennungen der Materialien."""
+    """Ein Dokument-Entwurf der bisherigen Form: ``abschnitte`` nennen Abschnitte des DOKUMENTS —
+    dieselbe Form ``aN`` wie die Kennungen der Materialien (für ``zuordnung`` direkt)."""
     knoten = copy.deepcopy(bsp.PUNKTE)
     for n, k in enumerate(knoten, 1):
         k["abschnitte"] = [f"a{n}"]
     return {"titel": "Erdkunde", "quelle": "dokument", "thema": "Erdkunde", "knoten": knoten}
 
 
-def _vorbereiten(monkeypatch, einbetten=None):
-    from boerdi.ui_module import dienst
+def _mapping(user: str) -> dict:
+    """``map_outline``: je Abschnitt der Ebene 1 ein Punkt (Kennungen aus der Gliederung)."""
+    zeilen = [z.split(" | ") for z in user.splitlines() if " | Ebene 1" in z]
+    return {"order": "Themenfelder", "levels": ["Feld"], "description": "Aus dem Lehrplan.",
+            "nodes": [{"title": z[-1], "shorttitle": z[-1][:20], "section_ids": [z[0]]}
+                      for z in zeilen]}
 
-    async def erzeugen(auftrag, **_k):
-        return strukturentwurf_dienst.Erzeugt(_roh())
+
+def _keine_zuordnung(_user: str) -> dict:
+    return {"items": []}
+
+
+def _vorbereiten(monkeypatch, zuordnen=None):
+    """TV-4: das Verfahren v2 (lokal) mit der LLM-Attrappe; ``zuordnen``: die Antwort von
+    ``assign_contents`` (Vorgabe: nichts zugeordnet)."""
+    from boerdi.settings import get_settings
+    from boerdi.themenbaum_v2 import verfahren
+    from boerdi.ui_module import dienst
+    from tests.helfer_themenbaum_verfahren import Attrappe
 
     async def ohne_befund(*_a, **_k):
         return None
 
-    async def nie(_texte):
-        raise RuntimeError("keine Einbettung im Test")
-
-    monkeypatch.setattr(strukturentwurf_dienst, "erzeugen", erzeugen)
+    monkeypatch.delenv("TOPIC_TREE_DRIVER", raising=False)
+    get_settings.cache_clear()
+    attrappe = Attrappe(map_outline=_mapping, assign_contents=zuordnen or _keine_zuordnung)
+    monkeypatch.setattr(verfahren, "llm_json_dienst", lambda **_k: attrappe)
     monkeypatch.setattr(dienst, "_ebene_eins_pruefen", ohne_befund)
-    monkeypatch.setattr(dienst, "_einbetten", lambda *_a: einbetten or nie)
     return dienst
 
 
@@ -72,20 +84,23 @@ def _gebunden(**mehr) -> dict:
 
 
 def test_die_materialien_der_auswahl_stehen_an_den_punkten(monkeypatch):
-    async def einbetten(texte):          # alles gleich nah: alles an den ersten Punkt
-        return [[1.0, 0.0]] * len(texte)
+    from tests.helfer_themenbaum_verfahren import ordne_erstem_zu
 
-    dienst = _vorbereiten(monkeypatch, einbetten)
+    dienst = _vorbereiten(monkeypatch, ordne_erstem_zu)      # alles an den ersten Punkt
     erg = _rufe(dienst, _gebunden())
+    assert erg.block is not None, erg.text
     daten = erg.block.daten
+    assert [k["titel"] for k in daten["knoten"]] == ["Vulkane", "Plattentektonik", "Erdbeben",
+                                                       "Klima"]
     assert len(daten["knoten"][0]["inhalte"]) == 16 and "nicht_zugeordnet" not in daten
     assert daten["quelle"] == "dokument" and daten["quelle_block"] == "blockbsp01"
     assert daten_fehler(katalog()["ui_strukturentwurf"], daten) == []
 
 
 def test_die_abschnitte_des_dokuments_sind_keine_materialien(monkeypatch):
-    """Ohne Einbettung steht nichts an einem Punkt — ``a1`` am ersten Punkt ist ein Abschnitt
-    des Dokuments, nicht das erste Material. Kein Material geht verloren (``nicht_zugeordnet``)."""
+    """Ordnet das Verfahren nichts zu, steht nichts an einem Punkt — die Abschnitte des Dokuments
+    am Punkt (``section_ids``) sind keine Materialien. Kein Material geht verloren
+    (``nicht_zugeordnet``)."""
     dienst = _vorbereiten(monkeypatch)
     daten = _rufe(dienst, _gebunden()).block.daten
     assert not any("inhalte" in k for k in daten["knoten"])
@@ -108,7 +123,9 @@ def test_ohne_materialien_bleibt_der_entwurf(monkeypatch):
 
 
 def test_materialien_einer_anderen_auswahl_zaehlen_nicht(monkeypatch):
-    dienst = _vorbereiten(monkeypatch)
+    from tests.helfer_themenbaum_verfahren import ordne_erstem_zu
+
+    dienst = _vorbereiten(monkeypatch, ordne_erstem_zu)
     for teile in ({"metadaten": bsp.teil(), "struktur": {"block_id": "anderes01"}},
                   {"metadaten": bsp.teil()},                       # keine Auswahl
                   {"metadaten": bsp.teil(block_id=""), "struktur": {"block_id": ""}}):

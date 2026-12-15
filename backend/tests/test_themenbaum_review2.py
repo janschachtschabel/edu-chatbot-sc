@@ -27,7 +27,13 @@ from tests.test_themenbaum_alle_angaben import (
     _datei,
     _flach,
 )
-from tests.test_themenbaum_kombiniert import _STRUKTUR, _VORLAGE, _vorbereiten
+from tests.test_themenbaum_kombiniert import (
+    _STRUKTUR,
+    _VORLAGE,
+    _vorbereiten,
+    materialien,
+    ordner_titel,
+)
 from tests.test_themenbaum_quellen_frage import _GEPRUEFT
 from tests.test_themenbaum_review1 import _rufe, _teile
 
@@ -201,7 +207,7 @@ def test_6_abgewiesene_materialien_lassen_den_entwurf_stehen(monkeypatch):
     monkeypatch.setattr(modul, "_ebene_eins_pruefen", material_abweisen)
     erg = _rufe(dienst, {"aus_dokument": True, "ordnung": "beides"}, _teile())
     assert erg.block is not None
-    assert "materialien" not in gesehen["auftrag"].zusatz and "ordner" in gesehen["auftrag"].zusatz
+    assert materialien(gesehen["anfrage"]) == {} and ordner_titel(gesehen["anfrage"])
     assert "Materialien" in erg.text
 
 
@@ -217,12 +223,12 @@ def test_7_ein_dokument_schritt_vertieft_nie_den_ordner_entwurf(monkeypatch):
     erg = asyncio.run(dienst.aufruf(katalog()["ui_strukturentwurf"],
                                     {"thema": "Physik", "vorlage": True},
                                     Umgebung(feste_argumente=feste, vorlage=ordner)))
-    assert erg.block is None and erg.outcome.error == "argumente" and "auftrag" not in gesehen
+    assert erg.block is None and erg.outcome.error == "argumente" and "anfrage" not in gesehen
     erg = asyncio.run(dienst.aufruf(katalog()["ui_strukturentwurf"],
                                     {"thema": "Physik", "vorlage": True, "vertiefen": ["Optik"]},
                                     Umgebung(feste_argumente=feste,
                                              vorlage={**_VORLAGE, "quelle": "dokument"})))
-    assert "auftrag" in gesehen
+    assert "anfrage" in gesehen
 
 
 def test_9_die_vertiefung_bekommt_wenige_materialien_vorn():
@@ -239,11 +245,15 @@ def test_9_die_vertiefung_bekommt_wenige_materialien_vorn():
 def test_12_aus_inhalten_nimmt_den_gepruefen_ordner_entwurf(monkeypatch):
     dienst, gesehen = _vorbereiten(monkeypatch)
     draft = {"titel": "Erdkunde", "quelle": "ordner", "quelle_block": "blockbsp01",
-             "knoten": [{"id": "k1", "titel": "Naturgefahren"}]}
+             "knoten": [{"id": "k1", "titel": "Naturgefahren",
+                         "inhalte": [{"i": 0, "name": "schichtvulkan.pdf"}]}]}
     _rufe(dienst, {"aus_inhalten": True}, {"struktur": _STRUKTUR, "metadaten": bsp.teil(),
                                            "draft": draft})
-    assert "Naturgefahren" in gesehen["auftrag"].zusatz["ordner"]
-    assert "Vulkane und Beben" not in gesehen["auftrag"].zusatz["ordner"]
+    # TV-4: der Ordner-Entwurf gibt die Pfade an den Materialien (``Item.path``)
+    assert materialien(gesehen["anfrage"])["Aufbau eines Schichtvulkans"]["path"] == \
+        "Naturgefahren"
+    geprueft = "\n".join(gesehen["geprueft"])
+    assert "Naturgefahren" in geprueft and "Vulkane und Beben" not in geprueft
 
 
 def test_16_ordner_mit_gliederung_nur_mit_namen_sagt_es(monkeypatch):

@@ -1,8 +1,8 @@
 """Plan 2026-12-15, TE-6 (RE-14): den Strukturentwurf per Text ändern — über das Verfahren v2.
 
 ``ui_strukturentwurf`` mit ``vorlage: true`` und ``aendern``. Beschreibungen und Schlagworte der
-Person gehen an kein Modell; Rückfragen des Verfahrens erreichen die KI. Mit ``TOPIC_TREE_DRIVER``
-≠ ``classic`` baut v2 auch neue Entwürfe zu einem Thema.
+Person gehen an kein Modell; Rückfragen des Verfahrens erreichen die KI. Seit TV-4 baut v2 jeden
+Entwurf (``TOPIC_TREE_DRIVER`` nur noch ``local``/``generator``).
 """
 
 from __future__ import annotations
@@ -78,7 +78,7 @@ async def test_aendern_geht_als_refine_und_ergibt_einen_block(v2_ruf, kein_klass
     # Kennungen gehen als Ersatz hinaus (Nach-Review TE, MINOR 3)
     assert [k["key"] for k in anfrage["current_tree"]["collection"]] == ["p1", "p4"]
     assert "k1" not in repr(anfrage["current_tree"]) and "k2" not in repr(anfrage["current_tree"])
-    assert gesehen["treiber"] == "local"                 # Vorgabe classic → Ändern lokal
+    assert gesehen["treiber"] == "local"                 # Vorgabe (TV-4)
     assert erg.block is not None
     titel = [k["titel"] for k in erg.block.daten["knoten"]]
     assert titel == ["Licht", "Farben", "Linsen"]
@@ -175,17 +175,19 @@ async def test_mit_v2_baut_das_verfahren_den_entwurf_zum_thema(v2_ruf, kein_klas
     assert erg.block is not None and erg.block.daten["quelle"] == "ki"
 
 
-async def test_ohne_v2_bleibt_der_bisherige_dienst(monkeypatch, v2_ruf):
-    gerufen = []
-
-    async def klassisch(auftrag, **_k):
-        gerufen.append(auftrag)
-        return dienst.Erzeugt({"titel": "Optik", "quelle": "ki",
-                               "knoten": [{"id": "k1", "titel": "Licht"}]})
-
-    monkeypatch.setattr(dienst, "erzeugen", klassisch)
-    erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik"}, aufruf.Umgebung())
-    assert gerufen and "anfrage" not in v2_ruf[0] and erg.block is not None
+async def test_auch_ohne_gesetzten_treiber_baut_das_verfahren(monkeypatch, v2_ruf,
+                                                              kein_klassischer):
+    """TV-4 (NV-4): ``classic`` gibt es nicht mehr — ohne Einstellung baut ``local``; ein alter
+    Wert ``classic`` gilt als ``local``, der bisherige Dienst läuft nie."""
+    for wert in (None, "classic"):
+        if wert is None:
+            monkeypatch.delenv("TOPIC_TREE_DRIVER", raising=False)
+        else:
+            monkeypatch.setenv("TOPIC_TREE_DRIVER", wert)
+        get_settings.cache_clear()
+        erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik"}, aufruf.Umgebung())
+        assert v2_ruf[0]["treiber"] == "local" and erg.block is not None
+    get_settings.cache_clear()
 
 
 # ── Durchlauf mit dem lokalen Verfahren (Attrappe statt Modell) ─────────────────────────────

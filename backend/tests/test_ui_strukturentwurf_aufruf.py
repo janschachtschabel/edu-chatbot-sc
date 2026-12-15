@@ -12,33 +12,42 @@ from typing import Any
 
 import pytest
 
-from boerdi.services import strukturentwurf_dienst as dienst
 from boerdi.ui_module import aufruf, katalog, werkzeuge
+from boerdi.ui_module import dienst as modul_dienst
 from boerdi.ui_module.namen import STRUKTURENTWURF, THEMENBAUM
+from tests.helfer_strukturentwurf_v2 import einsetzen
 
 
 def _umgebung(**mehr: Any) -> aufruf.Umgebung:
     return aufruf.Umgebung(**mehr)
 
 
+class _Stand:
+    """Ein gelesenes Dokument (gelesen werden ``markdown``, ``name``, ``abschnitte``)."""
+
+    name = "Lehrplan.pdf"
+    markdown = "# Optik\nLicht."
+    abschnitte: list = []
+
+
 @pytest.fixture
 def erzeugt(monkeypatch):
-    """Der Dienst als Attrappe: gibt fest vorgegebene Daten zurück und merkt sich den Auftrag."""
-    gesehen: dict[str, Any] = {}
-    antwort: dict[str, Any] = {"wert": dienst.Erzeugt({
+    """TV-4: der Dienst erzeugt über ``strukturentwurf_v2.erzeugen`` — als Attrappe (feste
+    Daten, merkt sich Anfrage v2, Vorlage und Frist); die Moderation merkt sich ihre Texte."""
+    attrappe = einsetzen(monkeypatch, {
         "titel": "Optik", "quelle": "ki", "thema": "Optik",
         "knoten": [{"id": "k1", "titel": "Licht", "kinder": [{"id": "k1-1", "titel": "Quellen"}]},
-                   {"id": "k2", "titel": "Farben", "ausstehend": True}]})}
+                   {"id": "k2", "titel": "Farben", "ausstehend": True}]})
+    geprueft: list[tuple[str, str]] = []
 
-    async def attrappe(auftrag, *, llm, frist_ende, vorlage=None, dokument=None,
-                       moderieren=None, ganz_moderiert=False,
-                       llm_vorwaermen=None, ergaenzen=None):
-        gesehen.update(auftrag=auftrag, frist_ende=frist_ende, vorlage=vorlage, llm=llm,
-                       dokument=dokument, moderieren=moderieren)
-        return antwort["wert"]
+    def moderation(stufe="strukturentwurf_auszug"):
+        async def pruefe(text, **_k):
+            geprueft.append((stufe, text))
+            return {"flagged": False}
+        return pruefe
 
-    monkeypatch.setattr(dienst, "erzeugen", attrappe)
-    return gesehen, antwort
+    monkeypatch.setattr(modul_dienst, "_moderation", moderation)
+    return attrappe, geprueft
 
 
 def test_das_werkzeug_nennt_nur_den_auftrag():
@@ -59,7 +68,7 @@ def test_angeboten_ohne_mcp_werkzeug_und_asynchron():
 
 
 async def test_ein_aufruf_ergibt_einen_offenen_block_und_eine_kurze_quittung(erzeugt):
-    gesehen, _ = erzeugt
+    attrappe, _ = erzeugt
     zaehler: dict[str, Any] = {}
     ende = asyncio.get_running_loop().time() + 60
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "tiefe": 3, "fach": "Physik"},
@@ -69,17 +78,20 @@ async def test_ein_aufruf_ergibt_einen_offenen_block_und_eine_kurze_quittung(erz
     assert b.status == "offen" and b.text.startswith("**Entwurf (KI): Optik**")
     assert "Licht; Farben" in erg.text and "Quellen" not in erg.text
     assert erg.outcome.status == "success" and erg.outcome.item_count == 3
-    a = gesehen["auftrag"]
-    assert (a.thema, a.tiefe, a.fach, a.anzahl_oben) == ("Optik", 3, "Physik", 10)
+    a = attrappe.anfrage
+    assert (a["topic"], a["shape"]["depth"], a["shape"]["main_topics"]["max"]) == ("Optik", 3, 10)
+    assert a["use_case"] == "topic" and a["frame"]["discipline_uri"]
+    assert attrappe.letzter["usage_acc"] is zaehler
     # Reserve für den Begleitsatz: der Dienst endet vor dem Lauf.
-    assert gesehen["frist_ende"] == pytest.approx(ende - aufruf.RESERVE_S)
+    assert attrappe.letzter["frist_ende"] == pytest.approx(ende - aufruf.RESERVE_S, abs=1)
 
 
 async def test_ohne_lauffrist_gilt_die_gesamtfrist_des_dienstes(erzeugt):
-    gesehen, _ = erzeugt
+    attrappe, _ = erzeugt
     jetzt = asyncio.get_running_loop().time()
     await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik"}, _umgebung())
-    assert gesehen["frist_ende"] == pytest.approx(jetzt + dienst.GESAMT_FRIST_S, abs=1)
+    assert attrappe.letzter["frist_ende"] == pytest.approx(jetzt + modul_dienst.GESAMT_FRIST_S,
+                                                           abs=1)
 
 
 @pytest.mark.parametrize("args", [{}, {"thema": "x"}, {"thema": "Optik", "tiefe": 4},
@@ -88,7 +100,7 @@ async def test_ein_falscher_auftrag_geht_als_fehler_an_die_ki(erzeugt, args):
     erg = await aufruf.asynchron(STRUKTURENTWURF, args, _umgebung())
     assert erg.block is None and erg.text.startswith("Fehler:")
     assert erg.outcome.status == "error" and erg.outcome.error == "argumente"
-    assert "auftrag" not in erzeugt[0]
+    assert not erzeugt[0].aufrufe
 
 
 async def test_vorlage_ohne_mitgeschickten_entwurf_ist_ein_fehler(erzeugt):
@@ -97,26 +109,28 @@ async def test_vorlage_ohne_mitgeschickten_entwurf_ist_ein_fehler(erzeugt):
 
 
 async def test_vorlage_und_vertiefen_gehen_an_den_dienst(erzeugt):
-    gesehen, _ = erzeugt
+    attrappe, _ = erzeugt
     vorlage = {"titel": "Optik", "quelle": "ki", "knoten": [{"id": "k1", "titel": "Licht"}],
                "uebernommen": False, "bearbeitet": True}
     await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
                                              "vertiefen": ["Licht"]}, _umgebung(vorlage=vorlage))
-    assert gesehen["vorlage"] is vorlage and gesehen["auftrag"].vertiefen == ("Licht",)
+    # TV-4 (NV-6): refine mit current_tree, Vertiefen als Feedback mit den Schlüsseln
+    assert attrappe.letzter["vorlage"] is vorlage and attrappe.anfrage["mode"] == "refine"
+    assert attrappe.anfrage["feedback"]["text"].endswith("k1: Licht")
 
 
 @pytest.mark.parametrize("grund,wort", [("ausgelastet", "ausgelastet"), ("frist", "Zeit"),
                                         ("fehler", "nicht erzeugen"), ("leer", "nicht erzeugen")])
 async def test_scheitert_der_dienst_bekommt_die_ki_einen_ehrlichen_satz(erzeugt, grund, wort):
-    erzeugt[1]["wert"] = dienst.Erzeugt(None, grund)
+    erzeugt[0].daten, erzeugt[0].grund = None, grund
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik"}, _umgebung())
     assert erg.block is None and wort in erg.text
     assert erg.outcome.error == grund
 
 
 async def test_daten_ausserhalb_des_vertrags_ergeben_keinen_block(erzeugt):
-    erzeugt[1]["wert"] = dienst.Erzeugt({"titel": "Optik", "quelle": "ki", "knoten": [
-        {"id": "k1", "titel": "A"}, {"id": "k1", "titel": "B"}]})        # Kennung doppelt
+    erzeugt[0].daten = {"titel": "Optik", "quelle": "ki", "knoten": [
+        {"id": "k1", "titel": "A"}, {"id": "k1", "titel": "B"}]}        # Kennung doppelt
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik"}, _umgebung())
     assert erg.block is None and erg.outcome.error == "abweichung"
 
@@ -142,11 +156,14 @@ async def test_der_baum_laeuft_weiter_ueber_die_datenquelle(monkeypatch):
 async def test_review_5_vertiefen_ohne_vorlage_und_nichts_zu_vertiefen(erzeugt):
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vertiefen": ["Licht"]},
                                  _umgebung())
-    assert erg.block is None and "vorlage" in erg.text and "auftrag" not in erzeugt[0]
-    erzeugt[1]["wert"] = dienst.Erzeugt(None, "nichts_zu_vertiefen")
-    erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True},
-                                 _umgebung(vorlage={"titel": "O", "quelle": "ki", "knoten": []}))
+    assert erg.block is None and "vorlage" in erg.text and not erzeugt[0].aufrufe
+    # TV-4: „nichts zu vertiefen“ stellt schon der Anfrage-Bau fest — vor dem Verfahren
+    erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
+                                                   "vertiefen": ["Gibt es nicht"]},
+                                 _umgebung(vorlage={"titel": "O", "quelle": "ki", "knoten": [
+                                     {"id": "k1", "titel": "Licht"}]}))
     assert erg.block is None and "Titel" in erg.text and erg.outcome.error == "nichts_zu_vertiefen"
+    assert not erzeugt[0].aufrufe
 
 
 # ── Drittes Review U2 ─────────────────────────────────────────────────────
@@ -154,7 +171,7 @@ async def test_review_5_vertiefen_ohne_vorlage_und_nichts_zu_vertiefen(erzeugt):
 
 async def test_drittes_review_7_ein_thema_nur_aus_leerzeichen_ist_kein_auftrag(erzeugt):
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "    "}, _umgebung())
-    assert erg.block is None and erg.outcome.error == "argumente" and "auftrag" not in erzeugt[0]
+    assert erg.block is None and erg.outcome.error == "argumente" and not erzeugt[0].aufrufe
 
 
 def test_drittes_review_5_alle_bildungsstufen_stehen_in_der_beschreibung():
@@ -168,54 +185,54 @@ def test_drittes_review_5_alle_bildungsstufen_stehen_in_der_beschreibung():
 # ── Paket U3-2b: aus_dokument — das Dokument der Sitzung, serverseitig gelesen ──
 
 async def test_aus_dokument_laedt_das_dokument_und_gibt_es_dem_dienst(erzeugt):
-    gesehen, _ = erzeugt
-    stand = object()
+    attrappe, geprueft = erzeugt
     gerufen: list[int] = []
 
     async def lader():
         gerufen.append(1)
-        return stand
+        return _Stand()
 
     await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Lehrplan Physik", "aus_dokument": True},
                            _umgebung(dokument=lader))
-    assert gesehen["dokument"] is stand and gerufen == [1]
+    assert gerufen == [1]
+    dok = attrappe.items()["dokument"]
+    assert dok["use"] == ["structure"] and dok["fulltext"]["text"] == _Stand.markdown
+    assert attrappe.anfrage["use_case"] == "document"
+    assert attrappe.letzter["basis"]["quelle"] == "dokument"
 
 
 async def test_ohne_aus_dokument_wird_nichts_geladen(erzeugt):
-    gesehen, _ = erzeugt
+    attrappe, _ = erzeugt
 
     async def lader():
         raise AssertionError("nur mit aus_dokument")
 
     await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik"}, _umgebung(dokument=lader))
-    assert gesehen["dokument"] is None
+    assert "items" not in attrappe.anfrage
 
 
 @pytest.mark.parametrize("lader", [None, "leer"])
 async def test_ohne_dokument_ein_ehrlicher_satz_statt_eines_entwurfs(erzeugt, lader):
-    gesehen, _ = erzeugt
-
     async def leer():
         return None
 
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Lehrplan", "aus_dokument": True},
                                  _umgebung(dokument=leer if lader else None))
     assert erg.block is None and "kein Dokument" in erg.text
-    assert erg.outcome.error == "kein_dokument" and "auftrag" not in gesehen
+    assert erg.outcome.error == "kein_dokument" and not erzeugt[0].aufrufe
 
 
 async def test_aus_dokument_und_vorlage_schliessen_sich_aus(erzeugt):
-    gesehen, _ = erzeugt
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "aus_dokument": True,
                                                    "vorlage": True},
                                  _umgebung(vorlage={"titel": "x"}))
-    assert erg.block is None and erg.outcome.error == "argumente" and "auftrag" not in gesehen
+    assert erg.block is None and erg.outcome.error == "argumente" and not erzeugt[0].aufrufe
 
 
 # ── Paket V1: Vorlage aus dem Vorgang ──
 
 async def test_vorlage_ohne_mitgeschickten_entwurf_kommt_aus_dem_vorgang(erzeugt):
-    gesehen, _ = erzeugt
+    attrappe, _ = erzeugt
     entwurf = {"titel": "Optik", "quelle": "ki", "knoten": [{"id": "k1", "titel": "Licht"}]}
     gefragt: list[str] = []
 
@@ -225,11 +242,11 @@ async def test_vorlage_ohne_mitgeschickten_entwurf_kommt_aus_dem_vorgang(erzeugt
 
     await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True},
                            _umgebung(teile=teile))
-    assert gesehen["vorlage"] is entwurf and gefragt == ["draft"]
+    assert attrappe.letzter["vorlage"] is entwurf and gefragt == ["draft"]
 
 
 async def test_ein_mitgeschickter_entwurf_geht_dem_vorgang_vor(erzeugt):
-    gesehen, _ = erzeugt
+    attrappe, _ = erzeugt
     mitgeschickt = {"titel": "Neu", "quelle": "ki", "knoten": [{"id": "k1", "titel": "A"}]}
 
     async def teile(name):
@@ -237,23 +254,20 @@ async def test_ein_mitgeschickter_entwurf_geht_dem_vorgang_vor(erzeugt):
 
     await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True},
                            _umgebung(vorlage=mitgeschickt, teile=teile))
-    assert gesehen["vorlage"] is mitgeschickt
+    assert attrappe.letzter["vorlage"] is mitgeschickt
 
 
-async def test_querschnitt_mit_dokument_geht_die_moderation_mit(erzeugt):
-    """Querschnitts-Review 2026-11-06: die Abschnittstexte für Ebene 2 gehen erst geprüft hin —
-    mit Dokument reicht der Aufruf die Moderation an den Dienst, ohne Dokument nicht (Nachprüfung
-    Q4, Befund 2: das prüfte der Test vorher nicht)."""
-    gesehen, _ = erzeugt
-    from boerdi.services.safety.moderation import moderate
+async def test_querschnitt_mit_dokument_geht_die_moderation_vorher(erzeugt):
+    """Querschnitts-Review 2026-11-06, TV-4 (NV-8): das ganze Dokument geht erst geprüft hin —
+    unter eigener Stufe (Review Q4, Befund 1); ohne Dokument prüft der Dienst nichts."""
+    attrappe, geprueft = erzeugt
 
     async def lader():
-        return object()
+        return _Stand()
 
     await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Lehrplan Physik", "aus_dokument": True},
                            _umgebung(dokument=lader))
-    pruefen = gesehen["moderieren"]
-    # Review Q4, Befund 1: unter eigener Stufe gezählt, nicht im Alarm der Chat-Züge.
-    assert pruefen.func is moderate and pruefen.keywords == {"stufe": "strukturentwurf_auszug"}
+    assert ("strukturentwurf_ganztext", _Stand.markdown) in geprueft
+    geprueft.clear()
     await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik"}, _umgebung(dokument=lader))
-    assert gesehen["moderieren"] is None
+    assert geprueft == []
