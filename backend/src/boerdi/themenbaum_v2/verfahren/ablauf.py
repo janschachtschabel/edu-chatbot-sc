@@ -182,14 +182,19 @@ def als_anfrage(anfrage: dict[str, Any] | AnfrageV2) -> AnfrageV2:
 
 
 async def erzeuge(anfrage: dict[str, Any] | AnfrageV2, *, llm: LlmJson | None = None,
-                  frist_s: float = FRIST_S, modell: str | None = None) -> dict[str, Any]:
+                  frist_s: float = FRIST_S, modell: str | None = None,
+                  vorgaben: str = "") -> dict[str, Any]:
     """Ein Lauf wie ``POST /v2/topic-tree`` des Generators; gibt die Antwort v2 als dict.
+
+    ``vorgaben`` (TV-1): Text der Redaktion aus dem Ablauf — als eigener Systemteil jedes Aufrufs
+    (``Lauf.system``), nie in der Anfrage.
 
     Wirft :class:`AnfrageFehler` (Anfrage passt nicht) oder :class:`VerfahrenFehler` (kein Baum,
     etwa weil das Sprachmodell für das Gerüst ausfiel)."""
     beginn = time.perf_counter()
     req = als_anfrage(anfrage)
-    lauf = Lauf(llm=llm or llm_json_dienst(), deadline=time.monotonic() + frist_s)
+    lauf = Lauf(llm=llm or llm_json_dienst(), deadline=time.monotonic() + frist_s,
+                vorgaben=vorgaben)
     if req.mode != Mode.refine and req.current_tree is not None:
         lauf.warn("INPUT_IGNORED", "current_tree wird nur bei mode 'refine' genutzt und wurde "
                   "ignoriert.", step="input")

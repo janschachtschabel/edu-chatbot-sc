@@ -17,6 +17,10 @@ die Kompaktfassung (Titel des Entwurfs, Titel der sichtbaren Punkte). Beschreibu
 Kurztitel und Herkunft der Person fallen vor dem Aufruf aus dem Baum, Punkte jenseits der
 Kompaktfassung gehen nur gesperrt und ohne Titel hinaus; danach kommt alles über den Schlüssel
 zurück, und der Status wird gegen die Vorlage neu gerechnet.
+
+TV-1 (Plan 2026-12-15, NV-9): ein Lauf ohne Baum nennt den Grund wie der alte Dienst
+(``ausgelastet``, ``frist``, ``voruebergehend``, sonst ``fehler``; ``themenbaum_v2.fehlergrund``),
+und die Vorgaben des Ablaufs gehen — auch beim Ändern — an den Treiber, nicht in die Hinweise.
 """
 
 from __future__ import annotations
@@ -26,7 +30,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final
 
 from boerdi.settings import get_settings
-from boerdi.themenbaum_v2 import pruefung, umwandlung
+from boerdi.themenbaum_v2 import fehlergrund, pruefung, umwandlung
 from boerdi.themenbaum_v2 import schema as v2
 from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module import strukturentwurf_text as st
@@ -291,7 +295,7 @@ def _nicht_umgesetzt(antwort: dict[str, Any]) -> list[str]:
 
 
 async def _rufen(anfrage: dict[str, Any], *, usage_acc: dict[str, Any] | None, phase: str,
-                 frist_s: float) -> tuple[dict[str, Any] | None, str | None]:
+                 frist_s: float, vorgaben: str = "") -> tuple[dict[str, Any] | None, str | None]:
     from boerdi.themenbaum_v2 import treiber
     from boerdi.themenbaum_v2.verfahren import llm_json_dienst
     from boerdi.themenbaum_v2.verfahren.fehler import (
@@ -303,19 +307,23 @@ async def _rufen(anfrage: dict[str, Any], *, usage_acc: dict[str, Any] | None, p
     try:
         antwort = await treiber.erzeuge_baum(
             anfrage, treiber=_treiber(), frist_s=frist_s,
-            llm=llm_json_dienst(usage_acc=usage_acc, phase=phase))
+            llm=llm_json_dienst(usage_acc=usage_acc, phase=phase), vorgaben=vorgaben,
+            usage_acc=usage_acc, phase=phase)
     except TimeoutError:
-        return None, "frist"
+        return None, fehlergrund.FRIST
     except (AnfrageFehler, LlmSchrittFehler, VerfahrenFehler, treiber.TreiberFehler) as err:
-        # ohne Text des Modells oder des Generators — nur der Code
-        logger.warning("Verfahren v2 ohne Ergebnis: %s", getattr(err, "code", type(err).__name__))
-        return None, "fehler"
+        # TV-1: der Grund aus der Kette der Ursachen; ohne Text des Modells oder des Generators
+        grund = fehlergrund.grund(err)
+        logger.warning("Verfahren v2 ohne Ergebnis: %s (%s)",
+                       getattr(err, "code", type(err).__name__), grund)
+        return None, grund
     return antwort, None
 
 
 async def aendern(vorlage: dict[str, Any], wunsch: str, *, usage_acc: dict[str, Any] | None = None,
-                  frist_s: float = FRIST_AENDERN_S) -> Ergebnis:
-    """Den Entwurf ``vorlage`` nach dem Wunsch der Person ändern."""
+                  frist_s: float = FRIST_AENDERN_S, vorgaben: str = "") -> Ergebnis:
+    """Den Entwurf ``vorlage`` nach dem Wunsch der Person ändern. ``vorgaben`` (TV-1): Text der
+    Redaktion aus dem Ablauf, wie beim Erzeugen."""
     angeglichen = umwandlung.vokabular_angleichen(vorlage)
     try:
         baum = umwandlung.v2_aus_entwurf(angeglichen)
@@ -336,7 +344,7 @@ async def aendern(vorlage: dict[str, Any], wunsch: str, *, usage_acc: dict[str, 
         "options": {"assign_contents": False},
     }
     antwort, grund = await _rufen(anfrage, usage_acc=usage_acc, phase=PHASE_AENDERN,
-                                  frist_s=frist_s)
+                                  frist_s=frist_s, vorgaben=vorgaben)
     if antwort is None:
         return Ergebnis(grund=grund)
     return _als_entwurf(antwort, vorlage, vor)
@@ -374,7 +382,8 @@ async def erzeugen_thema(*, thema: str, fach: str | None, bildungsstufe: str | N
                                                        se.bildungsstufe)):
         if wert := form(roh):
             kopf[feld] = wert
-    kontext = "\n\n".join(t for t in (hinweise.strip(), vorgaben.strip()) if t)[:2000]
+    # TV-1: nur die Hinweise der Person; die Vorgaben gehen an den Treiber (lokal Systemteil)
+    kontext = hinweise.strip()[:2000]
     anfrage: dict[str, Any] = {
         "mode": "create", "use_case": "topic", "topic": " ".join(thema.split())[:2000],
         "frame": _frame(kopf),
@@ -382,7 +391,8 @@ async def erzeugen_thema(*, thema: str, fach: str | None, bildungsstufe: str | N
                   "main_topics": {"max": max(1, min(anzahl_oben, 20))}},
         "hints": {"context": kontext or None, "description_length": 40},
     }
-    antwort, grund = await _rufen(anfrage, usage_acc=usage_acc, phase=PHASE_THEMA, frist_s=frist_s)
+    antwort, grund = await _rufen(anfrage, usage_acc=usage_acc, phase=PHASE_THEMA, frist_s=frist_s,
+                                  vorgaben=vorgaben)
     if antwort is None:
         return Ergebnis(grund=grund)
     return _als_entwurf(antwort, kopf, None)

@@ -159,7 +159,7 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
         return await dienst_aendern.aendern(
             manifest, wunsch, dict(umgebung.vorlage or {}), usage_acc=umgebung.usage_acc,
             frist_ende=frist_ende, block=_block, fehlschlag=_fehlschlag, fehler=_FEHLER,
-            fehler_sonst=_FEHLER_SONST)
+            fehler_sonst=_FEHLER_SONST, vorgaben=umgebung.vorgaben)
     dokument = ganz = None
     if args.get("aus_inhalten") is True:
         # TB-T1: die Metadaten der Materialien aus dem Vorgang (Teil ``metadaten``, vom Ablauf-

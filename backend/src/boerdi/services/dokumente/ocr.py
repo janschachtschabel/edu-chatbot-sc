@@ -21,7 +21,7 @@ rendert dieser Dienst ihre Seiten (``ocr_rendern``: pypdfium2, 150 DPI, Graustuf
   — für **alle** Texterkennungen zusammen (ein Deckel je Ereignisschleife), damit der Chat neben
   mehreren Scans Platz behält; höchstens ``seiten_max`` Seiten, darüber gekürzt.
 - **Fehler:** ein vorübergehender Fehler des Anbieters wird je Seite einmal wiederholt
-  (``strukturentwurf_wiederholen``, E3); eine Seite, die danach, durch einen anderen Fehler oder
+  (``themenbaum_v2.wiederholen``, E3); eine Seite, die danach, durch einen anderen Fehler oder
   nach der Frist fehlt, zählt in ``fehlend`` (brach die Frist einen laufenden Aufruf ab, zählt er
   als ein Aufruf ohne Token, zweites Review 2). Nicht renderbare Seiten zählen getrennt
   (``unrenderbar``, Review 5), abgeschnittene Antworten in ``abgeschnitten`` (Review 15).
@@ -51,8 +51,8 @@ from boerdi.services.dokumente.umwandlung import PLATZ_FRIST_S, im_kind_mit_date
 from boerdi.services.llm_models import get_chat_model, get_provider
 from boerdi.services.llm_parallel import anbieter_deckel
 from boerdi.services.rag.umwandeln_fehler import Umwandlungsfehler
-from boerdi.services.strukturentwurf_wiederholen import einmal_wiederholt
 from boerdi.settings import get_settings
+from boerdi.themenbaum_v2.wiederholen import einmal_wiederholt
 
 logger = logging.getLogger(__name__)
 

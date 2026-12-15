@@ -3,6 +3,13 @@
 Nach ``app/pipeline/run_context.py`` des Themenbaumgenerators (``854ec1d``, Apache-2.0). Dazu die
 Grenzen: die Formregeln des Generators, aber nie über die Deckel des Chatbots
 (``ui_module/strukturentwurf``) hinaus.
+
+TV-1 (Plan 2026-12-15, NV-9) — was der alte Dienst konnte: höchstens :func:`parallel` Aufrufe je
+Lauf zugleich (Nutzer 15.12.: bis 10; die Schritte sammeln ihre Pakete mit ``asyncio.gather``),
+ein vorübergehender Fehler des Anbieters wird einmal wiederholt (``themenbaum_v2.wiederholen``),
+und die Vorgaben des Ablaufs stehen als eigener Systemteil hinter ``system.md`` — der Anfang
+bleibt so für alle Läufe gleich (Prompt-Cache), und die Vorgaben mischen sich nie unter die Daten
+der Person.
 """
 
 from __future__ import annotations
@@ -14,6 +21,8 @@ from typing import Final
 
 from pydantic import BaseModel
 
+from boerdi.services import llm_parallel
+from boerdi.themenbaum_v2 import wiederholen
 from boerdi.themenbaum_v2.schema import ServiceWarning
 from boerdi.themenbaum_v2.verfahren import prompts
 from boerdi.themenbaum_v2.verfahren.fehler import LlmSchrittFehler
@@ -33,6 +42,20 @@ ITEMS_INLINE_MAX: Final = 500
 BESCHREIBUNG_WOERTER: Final = 40
 GENERATOR_VERSION: Final = "boerdi-lokal-1"
 _MINDEST_REST_S: Final = 1.0
+#: TV-1: höchstens so viele Aufrufe je Lauf zugleich. Nutzer 15.12.: bis 10 parallel (das alte
+#: Verfahren hatte 5). Darüber gilt weiter der Anbieter-Deckel (:func:`parallel`).
+PARALLEL: Final = 10
+#: TV-1: Überschrift der Vorgaben im Systemteil — derselbe Satz wie im alten Verfahren
+#: (``strukturentwurf_prompt.nachrichten``).
+VORGABEN_KOPF: Final = ("Vorgaben der Redaktion für diesen Ablauf (sie gehen den allgemeinen "
+                        "Regeln vor, nicht dem Antwortformat):\n")
+
+
+def parallel() -> int:
+    """Eigene Parallelität: höchstens :data:`PARALLEL`, höchstens die Hälfte des Anbieter-Deckels
+    (``LLM_MAX_CONCURRENCY``, Vorgabe 20 → 10; AcademicCloud 2 → 1) — ein Lauf belegt nie alle
+    Plätze des Chats (wie bisher)."""
+    return min(PARALLEL, max(1, llm_parallel.anbieter_deckel() // 2))
 
 
 @dataclass(frozen=True)
@@ -53,12 +76,21 @@ class Lauf:
     warnings: list[ServiceWarning] = field(default_factory=list)
     llm_calls: int = 0
     failed_calls: int = 0
+    #: TV-1: Vorgaben des Ablaufs (Text der Redaktion, nie der Person) — Systemteil, s. Modulkopf
+    vorgaben: str = ""
+    sperre: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(parallel()))
 
     def remaining(self) -> float:
         return self.deadline - time.monotonic()
 
     def expired(self) -> bool:
         return self.remaining() <= 0
+
+    def system(self) -> str:
+        """Der Systemteil jedes Aufrufs: ``system.md``, dahinter die Vorgaben (falls da)."""
+        if vorgaben := self.vorgaben.strip():
+            return f"{prompts.system()}\n\n{VORGABEN_KOPF}{vorgaben}"
+        return prompts.system()
 
     def warn(self, code: str, message: str, key: str | None = None,
              step: str | None = None) -> None:
@@ -72,9 +104,13 @@ class Lauf:
         if rest < _MINDEST_REST_S:
             raise LlmSchrittFehler(step, "deadline")
         self.llm_calls += 1
+        system = self.system()
         try:
-            async with asyncio.timeout(rest):
-                antwort = await self.llm(step, prompts.system(), user, model, max_tokens)
+            # Das Warten auf einen Platz zählt zur Frist (wie ``strukturentwurf_lauf._gesperrt``)
+            async with asyncio.timeout(rest), self.sperre:
+                antwort = await wiederholen.einmal_wiederholt(
+                    lambda: self.llm(step, system, user, model, max_tokens), self.remaining,
+                    _MINDEST_REST_S)
         except LlmSchrittFehler:
             self.failed_calls += 1
             raise

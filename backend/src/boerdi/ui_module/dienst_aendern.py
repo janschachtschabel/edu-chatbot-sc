@@ -53,14 +53,16 @@ async def aendern(manifest: Manifest, wunsch: str, vorlage: dict[str, Any], *,
                   usage_acc: dict[str, Any] | None, frist_ende: float,
                   block: Callable[[Manifest, dict[str, Any], int], Ergebnis],
                   fehlschlag: Callable[..., Ergebnis], fehler: dict[str, str],
-                  fehler_sonst: str) -> Ergebnis:
+                  fehler_sonst: str, vorgaben: str = "") -> Ergebnis:
+    """``vorgaben`` (TV-1): die Vorgaben des Ablaufs (``Umgebung.vorgaben``) gehen auch beim
+    Ändern an das Verfahren."""
     modul = manifest["name"]
     rest = _rest(frist_ende)
     if rest < MINDEST_REST_S:
         return fehlschlag(modul, fehler["frist"].format(name=modul), "frist")
     t0 = time.monotonic()
     ergebnis = await v2.aendern(vorlage, wunsch, usage_acc=usage_acc,
-                                frist_s=min(v2.FRIST_AENDERN_S, rest))
+                                frist_s=min(v2.FRIST_AENDERN_S, rest), vorgaben=vorgaben)
     latenz_ms = int((time.monotonic() - t0) * 1000)
     if ergebnis.daten is None:
         grund = ergebnis.grund or "fehler"

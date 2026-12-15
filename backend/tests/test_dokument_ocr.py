@@ -17,9 +17,9 @@ import litellm
 import pypdfium2 as pdfium
 import pytest
 
-from boerdi.services import strukturentwurf_wiederholen
 from boerdi.services.dokumente import ocr
 from boerdi.settings import get_settings
+from boerdi.themenbaum_v2 import wiederholen
 
 
 def _pdf(seiten: int) -> bytes:
@@ -114,7 +114,7 @@ def test_nach_der_frist_fehlen_seiten_und_das_ergebnis_ist_gekuerzt(monkeypatch)
 
 
 def test_ein_vorübergehender_fehler_wird_einmal_wiederholt(monkeypatch):
-    monkeypatch.setattr(strukturentwurf_wiederholen, "PAUSE_S", 0.0)
+    monkeypatch.setattr(wiederholen, "PAUSE_S", 0.0)
     versuche = 0
 
     async def wackelt(jpeg, usage_acc, frist_s):
@@ -129,7 +129,7 @@ def test_ein_vorübergehender_fehler_wird_einmal_wiederholt(monkeypatch):
 
 
 def test_ein_bleibender_fehler_laesst_die_seite_aus(monkeypatch):
-    monkeypatch.setattr(strukturentwurf_wiederholen, "PAUSE_S", 0.0)
+    monkeypatch.setattr(wiederholen, "PAUSE_S", 0.0)
 
     async def kaputt(jpeg, usage_acc, frist_s):
         raise litellm.exceptions.BadRequestError("kein Bild", "gpt-6-luna", "openai")

@@ -48,8 +48,9 @@ def v2_ruf(monkeypatch):
     ], changes=[{"op": "add", "title": "Linsen", "from": "feedback"}],
         questions=[{"text": "Auch Brillen?", "options": ["Ja", "Nein"]}])}
 
-    async def attrappe(anfrage, *, treiber=None, llm=None, frist_s=0, transport=None):
-        gesehen.update(anfrage=anfrage, treiber=treiber)
+    async def attrappe(anfrage, *, treiber=None, llm=None, frist_s=0, transport=None,
+                       vorgaben="", usage_acc=None, phase=None):
+        gesehen.update(anfrage=anfrage, treiber=treiber, vorgaben=vorgaben)
         if isinstance(antwort["wert"], Exception):
             raise antwort["wert"]
         return copy.deepcopy(antwort["wert"])           # die Umwandlung ändert die Antwort
@@ -167,7 +168,9 @@ async def test_mit_v2_baut_das_verfahren_den_entwurf_zum_thema(v2_ruf, kein_klas
     anfrage = gesehen["anfrage"]
     assert anfrage["mode"] == "create" and anfrage["use_case"] == "topic"
     assert anfrage["shape"] == {"depth": 3, "main_topics": {"max": 8}}
-    assert "Regeln der Redaktion" in anfrage["hints"]["context"]
+    # TV-1: die Vorgaben gehen an den Treiber (lokal Systemteil), nicht in die Hinweise
+    assert gesehen["vorgaben"] == "Regeln der Redaktion"
+    assert "Regeln der Redaktion" not in str(anfrage["hints"].get("context"))
     assert anfrage["frame"]["discipline_uri"]            # Physik → URI
     assert erg.block is not None and erg.block.daten["quelle"] == "ki"
 
