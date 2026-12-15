@@ -12,6 +12,7 @@ Beide nehmen und geben dasselbe Format (Anfrage v2 → Antwort v2 als dict).
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any, Final, Literal
 from urllib.parse import urlsplit
@@ -44,8 +45,10 @@ class TreiberFehler(RuntimeError):
 
 def _koepfe(url: str) -> dict[str, str]:
     s = get_settings()
-    b_api = urlsplit(s.b_api_base_url).netloc.casefold()
-    if b_api and urlsplit(url).netloc.casefold() == b_api:
+    # Review TE, MINOR 3: derselbe Host UND https — nie im Klartext über http
+    b_api, ziel = urlsplit(s.b_api_base_url), urlsplit(url)
+    if (b_api.netloc and ziel.scheme == "https" == b_api.scheme
+            and ziel.netloc.casefold() == b_api.netloc.casefold()):
         if schluessel := s.b_api_key.get_secret_value().strip():
             return {"X-API-KEY": schluessel}
     return {}
@@ -60,7 +63,12 @@ def _rumpf(anfrage: dict[str, Any] | AnfrageV2) -> dict[str, Any]:
 
 
 def generator_antwort(roh: Any) -> dict[str, Any]:
-    """Die Antwort des Generators geprüft: Baum durch ``pruefe``, Hinweise als Warnungen."""
+    """Die Antwort des Generators geprüft: Baum durch ``pruefe``, Hinweise als Warnungen.
+
+    Anders als lokal (``deckeln``) weist dieser Weg einen Baum über den Deckeln des Chats ab, statt
+    ihn zu kürzen; der Generator selbst lehnt ``shape.depth`` über seinem ``MAX_TREE_DEPTH`` (dort
+    Vorgabe 3) ab. Sein Verbrauch steht in ``metadata.generation.usage`` und geht nicht in die
+    Abrechnung des Chats (Review TE, MINOR 4/5: bewusst offen, bis der Generator genutzt wird)."""
     if not isinstance(roh, dict):
         raise TreiberFehler("INVALID_RESPONSE", "Die Antwort des Generators ist kein Objekt.")
     ergebnis = pruefung.pruefe(roh)
@@ -89,17 +97,22 @@ async def _vom_generator(anfrage: dict[str, Any] | AnfrageV2, frist_s: float,
     url = basis + PFAD
     rumpf = _rumpf(anfrage)
     try:
-        async with httpx.AsyncClient(timeout=frist_s, transport=transport) as client:
+        # Review TE, MINOR 2: ``timeout`` gilt je Phase; die Gesamtfrist begrenzt eine
+        # tröpfelnde Antwort (TimeoutError → Grund „frist“ bei den Aufrufern)
+        async with asyncio.timeout(frist_s), httpx.AsyncClient(
+                timeout=frist_s, transport=transport) as client:
             antwort = await client.post(url, json=rumpf, headers=_koepfe(url))
+    except httpx.TimeoutException as exc:
+        raise TimeoutError from exc
     except httpx.HTTPError as exc:
         logger.warning("Themenbaumgenerator nicht erreichbar (%s)", type(exc).__name__)
         raise TreiberFehler("GENERATOR_UNREACHABLE",
                             f"Der Themenbaumgenerator ist nicht erreichbar ({type(exc).__name__})."
                             ) from exc
-    if antwort.status_code != 200:
-        logger.warning("Themenbaumgenerator antwortete mit HTTP %s", antwort.status_code)
+    if (status := antwort.status_code) != 200:
+        logger.warning("Themenbaumgenerator antwortete mit HTTP %s", status)
         raise TreiberFehler("GENERATOR_ERROR", "Der Themenbaumgenerator antwortete mit HTTP "
-                            f"{antwort.status_code}.", antwort.status_code)
+                            f"{status}.", status)
     try:
         roh = antwort.json()
     except ValueError as exc:

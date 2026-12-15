@@ -139,6 +139,7 @@ frontend:
     - npm run check:audit
     - node --test scripts/module-register.test.mjs
     - npm run module:register -- --pruefen
+    - node scripts/entwurf-vokabular.mjs --pruefen
     - node --test scripts/build-nachlade-module.test.mjs scripts/check-module-budget.test.mjs
     - node --test scripts/build-widget-huelle.test.mjs scripts/check-widget-huelle.test.mjs
     - npm run build:widget

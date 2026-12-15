@@ -165,6 +165,31 @@ async def test_treiber_generator_fremder_host_ohne_schluessel(einstellungen):
     assert "X-API-KEY" not in gesehen[0].headers
 
 
+async def test_review_kein_schluessel_ueber_http_auf_dem_b_api_host(einstellungen):
+    einstellungen(B_API_BASE_URL="https://b-api.example.org/api", B_API_KEY="test-schluessel",
+                  TOPIC_TREE_GENERATOR_URL="http://b-api.example.org/ttg")
+    gesehen: list[httpx.Request] = []
+
+    def antworte(req: httpx.Request) -> httpx.Response:
+        gesehen.append(req)
+        return httpx.Response(200, json=_antwort_v2())
+
+    await treiber.erzeuge_baum(ANFRAGE, treiber="generator",
+                               transport=httpx.MockTransport(antworte))
+    assert "X-API-KEY" not in gesehen[0].headers
+
+
+async def test_review_zeitueberschreitung_ist_eine_frist(einstellungen):
+    einstellungen(TOPIC_TREE_GENERATOR_URL="http://ttg.intern")
+
+    def langsam(req: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("zu langsam", request=req)
+
+    with pytest.raises(TimeoutError):
+        await treiber.erzeuge_baum(ANFRAGE, treiber="generator", frist_s=1,
+                                   transport=httpx.MockTransport(langsam))
+
+
 async def test_generator_antwort_geht_durch_pruefe(einstellungen):
     einstellungen(TOPIC_TREE_GENERATOR_URL="http://ttg.intern")
     roh = _antwort_v2()
