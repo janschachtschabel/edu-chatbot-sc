@@ -20,8 +20,10 @@ Ordner gehen dann nur als Pfad-Hinweis (``Item.path``) mit, wie bisher der Ordne
 * **Einsortieren** (NV-7): ``options.assign_contents``.
 
 Rein, ohne LLM und ohne I/O. Die Anfrage hält die Grenzen von ``schema_anfrage`` ein; was darüber
-geht, wird gekürzt, und ein Satz steht in ``hinweise``. Datenschutz beim Ändern (Texte der Person,
-nicht sichtbare Punkte, Ersatzkennungen) bleibt beim Aufrufer (``strukturentwurf_v2._vorbereiten``).
+geht, wird gekürzt, und ein Satz steht in ``hinweise``. Der ``current_tree`` trägt hier noch die
+Texte der Person; Datenschutz (Texte der Person, nicht sichtbare Punkte, Ersatzkennungen) beim
+Vertiefen, Ergänzen und Ändern macht ``strukturentwurf_v2.erzeugen`` (``_schuetzen``) vor dem
+Aufruf — es verweigert einen ``current_tree`` ohne Vorlage.
 """
 
 from __future__ import annotations

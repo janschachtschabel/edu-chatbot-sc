@@ -405,10 +405,15 @@ async def erzeugen(anfrage: dict[str, Any], *, basis: dict[str, Any],
     ``basis``: Kopf des Ergebnisses als Baum v2 (:func:`kopf` oder die Vorlage; Chatbot-Angaben
     unter ``boerdi``) mit den Inhalten der Anfrage als ``unassigned`` (``Gebaut.inhalte``) — nur
     Inhalte, die sie kennt, kommen zurück (``strukturentwurf_v2_ergebnis``). ``vorlage``: der
-    Entwurf der Person bei ``mode: refine`` (wird vor dem Aufruf geschützt, :func:`_schuetzen`)."""
+    Entwurf der Person bei ``mode: refine`` (wird vor dem Aufruf geschützt, :func:`_schuetzen`);
+    Pflicht, sobald die Anfrage einen ``current_tree`` trägt (sonst ``ValueError``)."""
     anfrage = copy.deepcopy(anfrage)
     vor = None
-    if vorlage is not None and isinstance(anfrage.get("current_tree"), dict):
+    if isinstance(anfrage.get("current_tree"), dict):
+        if vorlage is None:
+            # TV-7: ein ``current_tree`` ohne die Vorlage dazu ginge ungeschützt hinaus (Texte der
+            # Person, nicht sichtbare Punkte) — ein Programmfehler, kein Lauf
+            raise ValueError("current_tree ohne vorlage: der Schutz der Vorlage fehlt")
         vor = _schuetzen(anfrage, vorlage)
     antwort, grund = await _rufen(anfrage, usage_acc=usage_acc, phase=phase, frist_s=frist_s,
                                   vorgaben=vorgaben)

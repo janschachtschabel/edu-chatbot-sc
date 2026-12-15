@@ -72,9 +72,12 @@ def normalisiert(daten: dict[str, Any]) -> dict[str, Any]:
 
 def sicherheit(daten: dict[str, Any]) -> str:
     """Was die Sicherheitsprüfung vom Entwurf liest: GENAU die Kompaktfassung — das Einzige, was
-    ein Modell davon bekommt, solange es die KI im Rahmen ist. TV-6, offen: beim Vertiefen/Ergänzen
-    geht die Vorlage als ``current_tree`` an das Verfahren v2 (``anfrage_bau._current_tree``) —
-    samt Beschreibungen und Schlagworten der Person, die hier nicht geprüft werden.
+    ein Modell davon bekommt, solange es die KI im Rahmen ist. Beim Vertiefen, Ergänzen und Ändern
+    geht die Vorlage als ``current_tree`` an das Verfahren v2 — aber nur so weit, wie diese Prüfung
+    sie sah: ``strukturentwurf_v2._schuetzen``/``_vorbereiten`` nehmen Beschreibungen,
+    Schlagworte, Kurztitel, Herkunft und die Beschreibung des Entwurfs heraus und schicken Punkte
+    jenseits der Kompaktfassung nur gesperrt und ohne Titel (TV-7; ``erzeugen`` verweigert einen
+    ``current_tree`` ohne Vorlage).
     ``antwort.sicherheits_text`` stellt sie VOR die Nachricht: höchstens 6000 Zeichen am Anfang,
     den die Moderation immer prüft — eine lange Nachricht schiebt sie nicht in die ungeprüfte
     Mitte (Review U2, Befund 1; Gegenreview, Befund 3)."""

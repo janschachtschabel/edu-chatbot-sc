@@ -405,6 +405,66 @@ def test_ordner_und_dokument_abgewiesen_bleibt_bei_den_ordnern(lauf):
     assert "Gliederung der Strukturdokumente" not in gesendet and "Magma" not in gesendet
 
 
+def test_tv7_ergaenzen_texte_der_person_gehen_an_kein_modell(lauf, monkeypatch):
+    """TV-7: beim Ergänzen geht die Vorlage als ``current_tree`` hinaus — ohne Beschreibungen,
+    Schlagworte und die Beschreibung des Entwurfs der Person (die keine Moderation sah); sie
+    kommen über den Schlüssel zurück. Geprüft an der Anfrage selbst (der Treiber ``generator``
+    schickte sie ganz an den Dienst) und an jedem Modellaufruf."""
+    from boerdi.themenbaum_v2 import treiber
+
+    rufe, _ = lauf
+    anfragen: list[dict] = []
+    echt = treiber.erzeuge_baum
+
+    async def merken(anfrage, **k):
+        anfragen.append(anfrage)
+        return await echt(anfrage, **k)
+
+    monkeypatch.setattr(treiber, "erzeuge_baum", merken)
+    a = Attrappe(interpret_feedback=_rueckmeldung_ergaenzen, expand_nodes=_unterthemen)
+    vorlage = kurzform({**_ORDNER_KURZ, "beschreibung": "Geheime Entwurfsnotiz",
+                        "knoten": [{**_ORDNER_KURZ["knoten"][0],
+                                    "beschreibung": "Geheimer Ordnertext",
+                                    "keywords": ["privatwort"]},
+                                   _ORDNER_KURZ["knoten"][1]]})
+    erg = rufe({"vorlage": True, "ordnung": "ordner"}, vorlage=vorlage, dokument=_dokument(),
+               attrappe=a,
+               teile={"struktur": _STRUKTUR, "metadaten": bsp.teil(), sd.TEIL: _LEHRPLAN})
+    assert erg.block is not None, erg.text
+    gesendet = "\n".join([*(f"{s}\n{u}" for _, s, u in a.aufrufe), repr(anfragen)])
+    assert a.aufrufe and anfragen
+    for geheim in ("Geheime Entwurfsnotiz", "Geheimer Ordnertext", "privatwort"):
+        assert geheim not in gesendet
+    vulkane = b.oben(gueltig(erg.block.daten))[0]
+    assert vulkane.beschreibung == "Geheimer Ordnertext" and vulkane.schlagworte == ["privatwort"]
+
+
+def test_tv7_vertiefen_punkte_jenseits_der_kompaktfassung_ohne_titel(lauf, monkeypatch):
+    """TV-7: Punkte, die die Prüfung nicht sah (jenseits der Kompaktfassung), gehen beim Vertiefen
+    nur gesperrt und ohne Titel hinaus und kommen unverändert zurück."""
+    from boerdi.ui_module import strukturentwurf_text as st
+
+    rufe, _ = lauf
+    monkeypatch.setattr(st, "sichtbare_ids", lambda _d, *_a: {"k1"})
+    a = Attrappe(interpret_feedback=_rueckmeldung_vertiefen)
+    erg = rufe({"vorlage": True}, vorlage=_VORLAGE, attrappe=a)
+    assert erg.block is not None, erg.text
+    gesendet = "\n".join(f"{s}\n{u}" for _, s, u in a.aufrufe)
+    for verborgen in ("Klima", "Zonen", "Wandel"):
+        assert verborgen not in gesendet
+    titel = [p.titel for p in b.punkte(gueltig(erg.block.daten))]
+    assert {"Klima", "Zonen", "Wandel"} <= set(titel)
+
+
+def test_tv7_current_tree_ohne_vorlage_ist_ein_programmfehler():
+    from boerdi.services import strukturentwurf_v2 as v2_entwurf
+
+    anfrage = {"mode": "refine", "use_case": "topic", "topic": "Erdkunde",
+               "current_tree": {"title": "Erdkunde", "collection": []}}
+    with pytest.raises(ValueError, match="current_tree ohne vorlage"):
+        asyncio.run(v2_entwurf.erzeugen(anfrage, basis={}, frist_s=10))
+
+
 # ── Werte, die die Anfrage nie erreichen ───────────────────────────────────────────────────────
 
 def test_stueckweise_moderation_langer_texte(lauf, monkeypatch):
