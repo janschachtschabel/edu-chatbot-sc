@@ -144,8 +144,8 @@ BOT_TEXT: Final[Catalogue] = {
         ),
         # Plan 2026-12-15 (TE-3): Themenbaum aus der Bearbeitungsansicht der Redaktion.
         "action.redaktion.header": (
-            'Der Themenbaum "{title}" aus der Bearbeitungsansicht — unten weiter bearbeiten, '
-            "herunterladen oder übernehmen."
+            "Der Themenbaum aus der Bearbeitungsansicht — unten weiter bearbeiten, herunterladen "
+            "oder übernehmen."
         ),
         "action.redaktion.invalid": (
             "Der Themenbaum aus der Bearbeitungsansicht passt nicht zum Entwurf und wurde nicht "
@@ -1037,8 +1037,7 @@ BOT_TEXT: Final[Catalogue] = {
             'Drafts are switched off here — I cannot open the structure of "{title}" as a draft.'
         ),
         "action.redaktion.header": (
-            'The topic tree "{title}" from the editing view — keep editing below, download or '
-            "apply it."
+            "The topic tree from the editing view — keep editing below, download or apply it."
         ),
         "action.redaktion.invalid": (
             "The topic tree from the editing view does not fit the draft and was not applied."

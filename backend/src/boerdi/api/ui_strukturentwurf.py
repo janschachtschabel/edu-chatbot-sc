@@ -22,15 +22,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from boerdi.api.deps import get_session
-from boerdi.api.ratelimit import peer_ip, public_rate_limit
+from boerdi.api.ratelimit import public_rate_limit
 from boerdi.api.schemas import SITZUNGSKENNUNG
 from boerdi.api.turn_auth import pruefe_oeffentliche_kennung
 from boerdi.db.verbindung import verbindung_freigeben
-from boerdi.i18n import resolve_locale
-from boerdi.obs.quality_events import log_safety_event
 from boerdi.services import strukturentwurf_redaktion as redaktion
 from boerdi.services.db_sessions import sitzung_vorhanden
-from boerdi.services.rate_limits import check_rate_limit
 from boerdi.ui_module import schalter
 from boerdi.ui_module.namen import STRUKTURENTWURF
 
@@ -67,20 +64,16 @@ class RedaktionAntwort(BaseModel):
 
 def _groesse(*teile: Any) -> None:
     for teil in teile:
-        if len(json.dumps(teil, ensure_ascii=False)) > HOECHSTENS_BYTES:
+        if len(json.dumps(teil, ensure_ascii=False).encode()) > HOECHSTENS_BYTES:
             raise HTTPException(status_code=413, detail="zu_gross")
 
 
 async def _bremsen(request: Request, session: AsyncSession, session_id: str) -> None:
+    """Review TE, MAJOR 2: anders als der Themenbaum-Zweig zählen diese Aufrufe NICHT in die
+    Zugfenster der Sitzung (``check_rate_limit``) — sie folgen jeder Bearbeitung (entprellt) und
+    rechnen nur um (kein Modell, nichts gespeichert); sonst bekäme, wer viel im Entwurf arbeitet,
+    für seine nächste Nachricht ein 429. Die Drossel je Adresse (``public_rate_limit``) bleibt."""
     pruefe_oeffentliche_kennung(request, session_id)
-    ip = peer_ip(request)
-    urteil = await check_rate_limit(session_id, ip,
-                                    resolve_locale(request.headers.get("accept-language")))
-    if not urteil.allowed:
-        await log_safety_event(session, session_id, "",
-                               decision={"reasons": [f"rate_limit:{urteil.reason}"]},
-                               ip=ip, rate_limited=True)
-        raise HTTPException(status_code=429, detail=urteil.blocked_message)
     if not await sitzung_vorhanden(session, session_id):
         raise HTTPException(status_code=404, detail="sitzung_unbekannt")
     await verbindung_freigeben(session)

@@ -171,6 +171,8 @@ POST   /api/config/fassungen/umschalten
 GET    /api/config/fassungen/vergleich
 GET    /api/config/ui-module
 POST   /api/ui/themenbaum/zweig
+POST   /api/ui/strukturentwurf/vorschlag
+POST   /api/ui/strukturentwurf/redaktion
 POST   /api/ui/dokumente
 POST   /api/ui/dokumente/loeschen
 POST   /api/ui/ablage/vorbereiten
@@ -209,6 +211,9 @@ PUBLIC_ROUTES = {
     "GET /api/config/guide-mode", "GET /widget/", "GET /widget/boerdi-widget.js",
     # Paket U1-h: Unterthemen im Themenbaum aufklappen (Widget, ohne Zug).
     "POST /api/ui/themenbaum/zweig",
+    # Plan 2026-12-15 (TE-2/TE-3): Rundreise zur Bearbeitungsansicht (Widget, ohne Zug).
+    "POST /api/ui/strukturentwurf/vorschlag",
+    "POST /api/ui/strukturentwurf/redaktion",
     "POST /api/ui/dokumente",
     "POST /api/ui/dokumente/loeschen",
     # Paket U3-3a: Übertragen in den persönlichen Bereich (Widget, ohne Zug; Anmeldung im Block).

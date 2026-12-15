@@ -128,17 +128,18 @@ async def handle_apply_collection_tree(session: AsyncSession, req: ChatRequest,
         return ChatResponse(session_id=req.session_id, content=text, debug=debug)
 
     assert daten is not None
-    hinweise = [h for h in params.get("hinweise") or [] if isinstance(h, str)]
-    daten = se.mit_knoten_ids(umwandlung.vokabular_angleichen(daten), {})
+    # Review TE, MINOR 6: Hinweise nie vom Client (sie stünden ungeprüft im Modul), jeder Text eine
+    # Zeile; der Titel steht nicht im Kopf — die gespeicherte Nachricht geht in den Verlauf
+    daten = se.normalisiert(se.mit_knoten_ids(umwandlung.vokabular_angleichen(daten), {}))
     manifest = katalog.katalog()[STRUKTURENTWURF]
     block = neuer_block(STRUKTURENTWURF, manifest["version"], manifest["art"],
-                        mit_uebernahme(daten, 1, hinweise), st.textfassung(daten))
+                        mit_uebernahme(daten, 1, []), st.textfassung(daten))
     entities = session_state.setdefault("entities", {})
     merke_frage(entities, block)
     entities.pop(entwurf_merken.KEY, None)      # wie edit_collection_as_draft: dieser gilt jetzt
     await update_session(session, req.session_id, entities=entities)
     debug.tools_called = [STRUKTURENTWURF]
-    text = bot_text(lang, "action.redaktion.header", title=daten["titel"])
+    text = bot_text(lang, "action.redaktion.header")
     await save_message(session, req.session_id, "assistant", text,
                        debug={**debug.model_dump(), DEBUG_KEY: fuer_den_debug_block([block])})
     return ChatResponse(session_id=req.session_id, content=text, debug=debug, quick_replies=[],

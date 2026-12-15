@@ -33,6 +33,9 @@ OEFFENTLICH: tuple[tuple[str, str], ...] = (
     ("/api/config/guide-mode", "get"),
     # Paket U1-h: Unterthemen im Themenbaum nachladen (Widget, ohne Zug).
     ("/api/ui/themenbaum/zweig", "post"),
+    # Plan 2026-12-15 (TE-2/TE-3): Rundreise zur Bearbeitungsansicht (Widget, ohne Zug).
+    ("/api/ui/strukturentwurf/vorschlag", "post"),
+    ("/api/ui/strukturentwurf/redaktion", "post"),
 )
 
 #: Plan 2026-12-04, BA-1: die Spec für den Dienste-Proxy der b-api (``/openapi-bapi.json``).

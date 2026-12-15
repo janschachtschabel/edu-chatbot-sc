@@ -14,9 +14,8 @@ from fastapi.testclient import TestClient
 import boerdi.api.ui_strukturentwurf as api
 from boerdi.api.deps import get_session
 from boerdi.main import create_app
-from boerdi.services import llm
+from boerdi.services import llm, rate_limits
 from boerdi.services import strukturentwurf_redaktion as redaktion
-from boerdi.services.rate_limits import RateVerdict
 from boerdi.settings import get_settings
 from boerdi.ui_module import schalter
 
@@ -50,14 +49,15 @@ def _umgebung(monkeypatch):
     async def vorhanden(session, session_id):
         return session_id == _SITZUNG
 
-    async def frei(session_id, ip="", lang="de"):
-        return RateVerdict(allowed=True)
+    async def nie_gezaehlt(*_a, **_k):
+        # Review TE, MAJOR 2: die Rundreise zählt nicht in die Zugfenster der Sitzung
+        raise AssertionError("Zugfenster gezählt")
 
     async def kein_llm(**_kwargs):
         raise AssertionError("Der Endpunkt darf kein LLM rufen")
 
     monkeypatch.setattr(api, "sitzung_vorhanden", vorhanden)
-    monkeypatch.setattr(api, "check_rate_limit", frei)
+    monkeypatch.setattr(rate_limits, "check_rate_limit", nie_gezaehlt)
     monkeypatch.setattr(llm, "_acompletion", kein_llm)
     monkeypatch.setattr(schalter, "aktiv", lambda name: True)
     yield
@@ -182,9 +182,10 @@ async def test_direktaktion_neuer_offener_block(monkeypatch):
     antwort = await redaktion.handle_apply_collection_tree(_DB, req, {"entities": {}})
     block = antwort.ui.ui_bloecke[0]
     assert block.modul == "ui_strukturentwurf" and block.status == "offen"
-    assert block.daten["uebernahme"] == {"quelle": "redaktion", "zaehler": 1, "hinweise": ["h"]}
+    # Review TE, MINOR 6: Hinweise vom Client gelten nicht
+    assert block.daten["uebernahme"] == {"quelle": "redaktion", "zaehler": 1}
     assert "node_id" not in block.daten["knoten"][0]["inhalte"][0]
-    assert "Bruchrechnung" in antwort.content
+    assert "Bruchrechnung" not in antwort.content      # MINOR 6: kein Titel im Kopf
 
 
 async def test_direktaktion_lehnt_kaputte_daten_ab(monkeypatch):
