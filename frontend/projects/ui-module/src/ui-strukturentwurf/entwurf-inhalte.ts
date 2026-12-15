@@ -8,12 +8,13 @@
  * Baum bzw. im Detailfeld, die nicht zugeordneten stehen unter dem Baum. Titel sind Fremdtext:
  * `textContent`, `dir="auto"`. Ob aufgeklappt, merkt sich der Zustand (das Element zeichnet neu).
  */
-import type { EntwurfInhalt, EntwurfKnoten } from './entwurf-regeln';
+import { angaben } from './entwurf-export';
+import type { EntwurfKnoten } from './entwurf-regeln';
 import type { EntwurfZustand } from './entwurf-zustand';
 
 const P = 'ui-strukturentwurf';
 
-function liste(zusammenfassung: string, inhalte: readonly EntwurfInhalt[], klasse: string, offen: boolean,
+function liste(zusammenfassung: string, namen: readonly string[], klasse: string, offen: boolean,
                merke: (offen: boolean) => void): HTMLDetailsElement {
   const abschnitt = document.createElement('details');
   abschnitt.className = `${P}__inhalte ${P}__${klasse}`;
@@ -25,9 +26,9 @@ function liste(zusammenfassung: string, inhalte: readonly EntwurfInhalt[], klass
   // zweites Review, NIT 7: die Liste rollt ab ihrer Höhengrenze — per Tastatur erreichbar und benannt
   ul.tabIndex = 0;
   ul.setAttribute('aria-label', zusammenfassung);
-  for (const e of inhalte) {
+  for (const name of namen) {
     const li = document.createElement('li');
-    li.textContent = e.name;
+    li.textContent = name;
     li.dir = 'auto';
     ul.append(li);
   }
@@ -35,18 +36,26 @@ function liste(zusammenfassung: string, inhalte: readonly EntwurfInhalt[], klass
   return abschnitt;
 }
 
+/** TV-5: der Name eines Materials steht unter `boerdi.inhalte[id]` (Baum v2 trägt nur die Nummer). */
+function namen(z: EntwurfZustand, ids: readonly string[]): string[] {
+  const n = angaben(z.daten).inhalte ?? {};
+  return ids.map((id) => n[id] || z.texte.material(id));
+}
+
 /** Die Inhalte des gewählten Punkts — leer, wenn er keine trägt. */
 export function inhalteDesPunkts(z: EntwurfZustand, knoten: EntwurfKnoten): Node[] {
-  const inhalte = knoten.inhalte ?? [];
+  const inhalte = knoten.contents ?? [];
   if (!inhalte.length) return [];
-  return [liste(z.texte.inhalteTitel(inhalte.length, z.daten.quelle === 'ordner'), inhalte, 'punktinhalte', z.inhalteOffen,
-    (offen) => { z.inhalteOffen = offen; })];
+  const ordner = angaben(z.daten).quelle === 'ordner';
+  return [liste(z.texte.inhalteTitel(inhalte.length, ordner), namen(z, inhalte.map((e) => e.id)), 'punktinhalte',
+    z.inhalteOffen, (offen) => { z.inhalteOffen = offen; })];
 }
 
 /** Die Inhalte ohne Punkt („nicht zugeordnet: n“) — leer, wenn es keine gibt. */
 export function nichtZugeordnet(z: EntwurfZustand): Node[] {
   const reste = z.reste;
   if (!reste.length) return [];
-  return [liste(z.texte.nichtZugeordnet(reste.length, z.daten.quelle === 'ordner'), reste, 'reste', z.resteOffen,
-    (offen) => { z.resteOffen = offen; })];
+  const ordner = angaben(z.daten).quelle === 'ordner';
+  return [liste(z.texte.nichtZugeordnet(reste.length, ordner), namen(z, reste.map((e) => e.id)), 'reste',
+    z.resteOffen, (offen) => { z.resteOffen = offen; })];
 }

@@ -11,18 +11,23 @@
  * Plan 2026-12-15, TE-4: neben dem Baum bearbeitet die Person die Wurzel (Vorgaben-Kopf, RE-13) —
  * Rückgängig nimmt beides zurück ({@link Stand}). Ein neuer Stand aus der Bearbeitungsansicht der
  * Redaktion (`uebernahme.zaehler` steigt) wird wie eine Bearbeitung übernommen.
+ *
+ * Plan 2026-12-15, TV-5 (NV-11): Daten, Antwort und Download sind der Baum v2 (`metadata`,
+ * `collection`, `unassigned`); die Chatbot-Angaben (`metadata.generation.boerdi`) gehen ohne die
+ * Systemfelder `uebernahme`/`gelesen` zurück. Kurztitel, `nodeId` und alle Properties der Punkte
+ * bleiben über jede Bearbeitung erhalten (Nutzer 15.12.).
  */
 import { flach } from '../_baum/baum-tasten';
 import type { ModulKontext } from '../_vertrag/ui-block';
 import { alleMitKindern, ansicht, type EntwurfEintrag, schlagworte, vorfahren } from './entwurf-ansicht';
-import type { EntwurfDaten } from './entwurf-export';
+import { angaben, type EntwurfDaten, type EntwurfMetadaten, type PunktAngaben } from './entwurf-export';
 import {
-  type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, einruecken, finde, hinzufuegen, KEYWORD_ZEICHEN,
-  KEYWORDS, leereTitel, loeschen, neueKennung, rahmenWerte, setzeFelder, setzeRahmen, setzeVokabular, verschieben,
-  type EntwurfInhalt, verwaisteInhalte, type Wurzel,
+  type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, einruecken, type EntwurfRest, finde, hinzufuegen,
+  KEYWORD_ZEICHEN, KEYWORDS, kinder, leereTitel, loeschen, neueKennung, neuerPunkt, punktWerte, rahmenWerte,
+  schlagwortListe, setzeFelder, setzeRahmen, setzeVokabular, verschieben, verwaisteInhalte, type Wurzel,
 } from './entwurf-regeln';
 import { TEXTE } from './entwurf-texte';
-import { label as vokabularLabel, type VokabularFeld } from './entwurf-vokabular';
+import { label as vokabularLabel, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 
 /** So viele Schritte nimmt „Rückgängig“ zurück. */
 const RUECK_HOECHSTENS = 20;
@@ -38,14 +43,27 @@ interface Stand {
 
 /** Die bearbeitbaren Wurzelangaben eines Entwurfs. */
 function wurzelAus(d: EntwurfDaten): Wurzel {
-  const { titel, beschreibung, fach, bildungsstufe, rahmen, version } = d;
-  return { titel, beschreibung, fach, bildungsstufe, rahmen, version };
+  const { title, description, version } = d.metadata;
+  return { title, description, version, frame: d.metadata.generation?.frame };
+}
+
+/** Ist es ein Baum v2? (Alte Entwürfe @1 verarbeitet das Modul nicht — Nutzer 15.12.) */
+const istV2 = (d: Record<string, unknown> | null | undefined): boolean =>
+  !!d && Array.isArray(d['collection']) && typeof d['metadata'] === 'object' && d['metadata'] !== null;
+
+/** Alle Kennungen eines Baums samt der Punkte ohne Unterpunkte. */
+function kennungen(baum: Baum, aus = new Map<string, boolean>()): Map<string, boolean> {
+  for (const k of baum) {
+    aus.set(k.key, kinder(k).length > 0);
+    kennungen(kinder(k), aus);
+  }
+  return aus;
 }
 /** Wohin der Fokus nach einer Bearbeitung soll: ins Titelfeld (markiert), auf den aktiven Punkt
  *  im Baum, auf „Punkt hinzufügen“ — oder er bleibt, wo er ist. */
 export type Fokus = 'titel' | 'baum' | 'erster' | null;
 
-const LEER: EntwurfDaten = { titel: '', quelle: 'ki', knoten: [] };
+const LEER: EntwurfDaten = { metadata: { title: '' }, collection: [], unassigned: [] };
 
 export class EntwurfZustand {
   daten: EntwurfDaten = LEER;
@@ -97,14 +115,14 @@ export class EntwurfZustand {
    *  an), bleibt der gesendete Stand — sonst gingen alle Bearbeitungen still verloren. Nur lesend
    *  zeigt er die Quelle: beantwortet die Antwort der Person, sonst die Daten des Blocks. */
   eingaben(daten: Record<string, unknown>, kontext: ModulKontext): void {
-    this.daten = Array.isArray(daten['knoten']) ? (daten as unknown as EntwurfDaten) : { ...LEER, ...daten, knoten: [] };
+    this.daten = istV2(daten) ? (daten as unknown as EntwurfDaten) : LEER;
     this.kontext = kontext;
-    const zaehler = this.daten.uebernahme?.zaehler;
+    const zaehler = angaben(this.daten).uebernahme?.zaehler;
     const neueUebernahme = typeof zaehler === 'number' && zaehler > this.uebernahmeZaehler;
     if (typeof zaehler === 'number') this.uebernahmeZaehler = Math.max(this.uebernahmeZaehler, zaehler);
     if (kontext.nurLesen || !this.bereit) {
       const q = this.quelle();
-      this.struktur = q.knoten;
+      this.struktur = q.collection;
       this.wurzel = wurzelAus(q);
     } else if (neueUebernahme) {
       this.uebernehmeRedaktion();
@@ -116,14 +134,14 @@ export class EntwurfZustand {
    *  Rückgängig-Schritt, `bearbeitet`); der aktive Punkt bleibt, wenn es ihn noch gibt. */
   private uebernehmeRedaktion(): void {
     this.merkeSchritt(this.stand());
-    this.struktur = this.daten.knoten;
+    this.struktur = this.daten.collection;
     this.wurzel = wurzelAus(this.daten);
     // Review TE, NIT: ein offenes Feld beginnt beim übernommenen Stand — sonst legte das nächste
     // Tippen den Stand vor der Übernahme ein zweites Mal ab, und Rückgängig übersprünge ihn
     if (this.vorFeld) this.vorFeld = this.stand();
-    if (this.kwText !== null) this.kwText = this.aktiv?.knoten.keywords?.join(', ') ?? '';
+    if (this.kwText !== null) this.kwText = this.aktiv ? schlagwortListe(this.aktiv.knoten).join(', ') : '';
     if (this.aktivId && !finde(this.struktur, this.aktivId)) this.aktivId = null;
-    this.uebernahmeHinweise = [...(this.daten.uebernahme?.hinweise ?? [])];
+    this.uebernahmeHinweise = [...(angaben(this.daten).uebernahme?.hinweise ?? [])];
     this.sagen(this.texte.getan.uebernahmeRedaktion);
   }
 
@@ -133,7 +151,7 @@ export class EntwurfZustand {
 
   private quelle(): EntwurfDaten {
     const a = this.kontext?.antwort;
-    return a && Array.isArray(a['knoten']) ? { ...this.daten, ...(a as Partial<EntwurfDaten>) } : this.daten;
+    return a && istV2(a) ? { ...this.daten, ...(a as Partial<EntwurfDaten>) } as EntwurfDaten : this.daten;
   }
 
   // ── Ansicht ───────────────────────────────────────────────────────────────
@@ -153,7 +171,7 @@ export class EntwurfZustand {
     const id = this.aktivId;
     const kette = id ? [id, ...[...(vorfahren(this.struktur, id) ?? [])].reverse()] : [];
     for (const k of kette) {
-      const e = sichtbar.find((s) => s.knoten.id === k);
+      const e = sichtbar.find((s) => s.knoten.key === k);
       if (e) return e;
     }
     return sichtbar[0] ?? null;
@@ -180,7 +198,7 @@ export class EntwurfZustand {
   }
 
   istOffen(e: EntwurfEintrag): boolean {
-    return this.offen.has(e.knoten.id);
+    return this.offen.has(e.knoten.key);
   }
 
   setzeOffen(ids: readonly string[], auf: boolean): void {
@@ -198,28 +216,56 @@ export class EntwurfZustand {
     else this.setzeOffen(alleMitKindern(this.struktur), true);
   }
 
+  /** Die Metadaten aus dem Stand der Person: Wurzel (Vorgaben-Kopf, Übernahme), Labels der genutzten
+   *  URIs ergänzt; die Chatbot-Angaben ohne `uebernahme`/`gelesen` (nie hinaus, TE-4), die Angaben je
+   *  Punkt nur für Punkte, die es noch gibt („ausstehend“ nur ohne Unterpunkte). */
+  private metadaten(struktur: Baum): EntwurfMetadaten {
+    const meta = this.daten.metadata;
+    const gen = meta.generation ?? {};
+    const { uebernahme: _u, gelesen: _g, knoten, ...boerdi } = gen.boerdi ?? {};
+    const da = kennungen(struktur);
+    const jeKnoten: Record<string, PunktAngaben> = {};
+    for (const [key, eintrag] of Object.entries(knoten ?? {})) {
+      if (!da.has(key)) continue;
+      const { ausstehend, ...rest } = eintrag;
+      const neu = ausstehend && !da.get(key) ? { ...rest, ausstehend } : rest;
+      if (Object.keys(neu).length) jeKnoten[key] = neu;
+    }
+    const labels: Record<string, string> = { ...(meta.vocab_labels ?? {}) };
+    const merke = (feld: VokabularFeld, uris: readonly string[]): void => {
+      for (const u of uris) if (!labels[u]) labels[u] = vokabularLabel(feld, u) ?? u;
+    };
+    const punkte = (b: Baum): void => b.forEach((k) => {
+      VOKABULAR_FELDER.forEach((f) => merke(f, punktWerte(k, f)));
+      punkte(kinder(k));
+    });
+    VOKABULAR_FELDER.forEach((f) => merke(f, rahmenWerte(this.wurzel, f)));
+    punkte(struktur);
+    const { title, description, version, frame } = this.wurzel;
+    return {
+      ...meta, title, description, version, vocab_labels: labels,
+      generation: {
+        ...gen, ...(frame ? { frame } : {}),
+        ...(gen.boerdi ? { boerdi: { ...boerdi, ...(Object.keys(jeKnoten).length ? { knoten: jeKnoten } : {}) } } : {}),
+      },
+    };
+  }
+
   antwortDaten(uebernommen: boolean): Record<string, unknown> {
     // Nachprüfung TG-3d–f, MINOR 2: `quelle_block` (die Auswahl, aus der der Entwurf stammt) geht
     // unverändert zurück — der Server verknüpft damit Inhalte und Ablage
-    // Paket N3: `nicht_zugeordnet` ebenso — samt den Inhalten gelöschter Punkte (Review, MINOR 9)
-    // TE-4: Wurzel aus dem Stand der Person (Vorgaben-Kopf, Übernahme); `uebernahme` und `gelesen`
-    // nie — die Liste der Felder ist abschließend
-    const { quelle, thema, wurzel_wlo_id, gekuerzt, quelle_block } = this.daten;
-    const { titel, beschreibung, fach, bildungsstufe, rahmen, version } = this.wurzel;
-    const reste = this.reste;
+    // Paket N3: `unassigned` ebenso — samt den Inhalten gelöschter Punkte (Review, MINOR 9)
+    const struktur = bereinigt(this.struktur, this.texte.neuerPunkt);
     return {
-      titel, quelle, thema, beschreibung, fach, bildungsstufe, rahmen, version, wurzel_wlo_id, gekuerzt, quelle_block,
-      nicht_zugeordnet: reste.length ? reste : undefined,
-      knoten: bereinigt(this.struktur, this.texte.neuerPunkt), uebernommen, bearbeitet: this.geaendert,
+      metadata: this.metadaten(struktur), collection: struktur, unassigned: this.reste,
+      uebernommen, bearbeitet: this.geaendert,
     };
   }
 
   /** Daten zum Herunterladen: der bereinigte Stand (ohne `uebernahme` und `gelesen`). */
   herunterladDaten(): EntwurfDaten {
-    const reste = this.reste;
-    const { uebernahme: _u, gelesen: _g, ...daten } = this.daten;
-    return { ...daten, ...this.wurzel, knoten: bereinigt(this.struktur, this.texte.neuerPunkt),
-      nicht_zugeordnet: reste.length ? reste : undefined };
+    const struktur = bereinigt(this.struktur, this.texte.neuerPunkt);
+    return { metadata: this.metadaten(struktur), collection: struktur, unassigned: this.reste };
   }
 
   /** TE-4 (RE-13a): Punkte ohne Titel sperren „Übernehmen“. */
@@ -233,9 +279,9 @@ export class EntwurfZustand {
   }
 
   /** Review N3, MINOR 9: die nicht zugeordneten Inhalte — dazu die gelöschter Punkte. */
-  get reste(): readonly EntwurfInhalt[] {
+  get reste(): readonly EntwurfRest[] {
     const ausgang = this.quelle();
-    return verwaisteInhalte(ausgang.knoten, ausgang.nicht_zugeordnet ?? [], this.struktur);
+    return verwaisteInhalte(ausgang.collection, ausgang.unassigned ?? [], this.struktur);
   }
 
   // ── Bearbeiten ───────────────────────────────────────────────────────────
@@ -283,20 +329,20 @@ export class EntwurfZustand {
     if (!a || this.nurLesen) return;
     const t = this.texte;
     const wert = uri === null ? t.wieOben : this.labels(feld, [uri])[0];
-    const neu = setzeVokabular(this.struktur, a.knoten.id, feld, uri, this.wurzel);
-    this.uebernehmeStand(neu, t.getan.vokabular(a.knoten.titel, t.vokabular[feld], wert));
+    const neu = setzeVokabular(this.struktur, a.knoten.key, feld, uri, this.wurzel);
+    this.uebernehmeStand(neu, t.getan.vokabular(a.knoten.title, t.vokabular[feld], wert));
   }
 
   hinzufuegen(wo: 'kind' | 'danach'): Fokus {
     if (this.nurLesen) return null;
     const a = this.aktiv;
-    const neu = { id: neueKennung(this.struktur), titel: this.texte.neuerPunkt };
-    const r = hinzufuegen(this.struktur, a?.knoten.id ?? null, a ? wo : 'danach', neu);
-    const eltern = wo === 'kind' ? a?.knoten.titel : null;
+    const neu = neuerPunkt(neueKennung(this.struktur), this.texte.neuerPunkt, this.wurzel);
+    const r = hinzufuegen(this.struktur, a?.knoten.key ?? null, a ? wo : 'danach', neu);
+    const eltern = wo === 'kind' ? a?.knoten.title : null;
     const meldung = eltern ? this.texte.getan.neu(eltern) : this.texte.getan.neuOben;
     if (!this.uebernehmeStand('grund' in r ? r : r.baum, meldung)) return null;
-    if (wo === 'kind' && a) this.setzeOffen([a.knoten.id], true);
-    this.aktivId = neu.id;
+    if (wo === 'kind' && a) this.setzeOffen([a.knoten.key], true);
+    this.aktivId = neu.key;
     return 'titel';
   }
 
@@ -304,8 +350,8 @@ export class EntwurfZustand {
   loeschen(ausLeiste: boolean): Fokus {
     const a = this.aktiv;
     if (!a || this.nurLesen) return null;
-    const r = loeschen(this.struktur, a.knoten.id);
-    if (!this.uebernehmeStand('grund' in r ? r : r.baum, this.texte.getan.geloescht(a.knoten.titel))) return null;
+    const r = loeschen(this.struktur, a.knoten.key);
+    if (!this.uebernehmeStand('grund' in r ? r : r.baum, this.texte.getan.geloescht(a.knoten.title))) return null;
     if (!('grund' in r)) this.aktivId = r.fokus;
     // Befund 15: ohne Punkte bleibt nur „Punkt hinzufügen“ — dorthin.
     if (!this.struktur.length) return 'erster';
@@ -315,13 +361,13 @@ export class EntwurfZustand {
   bewegen(art: Bewegung, ausLeiste: boolean): Fokus {
     const a = this.aktiv;
     if (!a || this.nurLesen) return null;
-    const id = a.knoten.id;
+    const id = a.knoten.key;
     const s = this.struktur;
     const neu = art === 'hoch' ? verschieben(s, id, -1) : art === 'runter' ? verschieben(s, id, 1)
       : art === 'ein' ? einruecken(s, id) : ausruecken(s, id);
     const ebene = 'grund' in neu ? 0 : finde(neu, id)?.ebene ?? 0;
     const t = this.texte.getan;
-    const meldung = art === 'ein' || art === 'aus' ? t[art](a.knoten.titel, ebene) : t[art](a.knoten.titel);
+    const meldung = art === 'ein' || art === 'aus' ? t[art](a.knoten.title, ebene) : t[art](a.knoten.title);
     if (!this.uebernehmeStand(neu, meldung)) return null;
     this.setzeOffen(vorfahren(this.struktur, id) ?? [], true);   // der Punkt bleibt sichtbar
     return ausLeiste ? null : 'baum';
@@ -338,10 +384,10 @@ export class EntwurfZustand {
     }
     const jetzt = this.struktur;
     const { struktur: alt, wurzel } = r[r.length - 1];
-    const id = this.aktiv?.knoten.id ?? null;
+    const id = this.aktiv?.knoten.key ?? null;
     const fund = id ? finde(jetzt, id) : null;
-    const kandidaten = [id, fund?.geschwister[fund.index - 1]?.id, fund?.geschwister[fund.index + 1]?.id, fund?.eltern];
-    const ziel = kandidaten.find((k): k is string => !!k && !!finde(alt, k)) ?? alt[0]?.id ?? null;
+    const kandidaten = [id, fund?.geschwister[fund.index - 1]?.key, fund?.geschwister[fund.index + 1]?.key, fund?.eltern];
+    const ziel = kandidaten.find((k): k is string => !!k && !!finde(alt, k)) ?? alt[0]?.key ?? null;
     this.struktur = alt;
     this.wurzel = wurzel;
     this.uebernahmeHinweise = [];
@@ -356,7 +402,7 @@ export class EntwurfZustand {
   /** Beim Betreten eines Felds den Stand merken: die erste Änderung darin wird EIN Rückgängig-Schritt. */
   feldBetreten(feld: Feld): void {
     this.vorFeld = this.stand();
-    if (feld === 'keywords') this.kwText = this.aktiv?.knoten.keywords?.join(', ') ?? '';
+    if (feld === 'keywords') this.kwText = this.aktiv ? schlagwortListe(this.aktiv.knoten).join(', ') : '';
   }
 
   feldAendern(feld: Feld, wert: string): void {
@@ -376,7 +422,7 @@ export class EntwurfZustand {
       if (gekuerzt && !this.kwGekuerzt) this.sagen(this.texte.kwGekuerzt);
       this.kwGekuerzt = gekuerzt;
     }
-    const neu = setzeFelder(this.struktur, a.knoten.id, felder);
+    const neu = setzeFelder(this.struktur, a.knoten.key, felder);
     if (!('grund' in neu)) this.struktur = neu;
   }
 

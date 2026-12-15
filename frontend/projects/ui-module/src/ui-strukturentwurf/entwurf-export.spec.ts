@@ -2,34 +2,44 @@ import { describe, expect, it } from 'vitest';
 
 import { alsJson, alsMarkdown, dateiname, DOKUMENTTYP, type EntwurfDaten } from './entwurf-export';
 
-/** Paket U2-e (T-12): Herunterladen als JSON (`wlo.sammlungsstruktur@1`) und Markdown. */
+/** Paket U2-e (T-12): Herunterladen als JSON und Markdown. TV-5: der Baum v2 (`wlo.themenbaum@2`). */
+const PHYSIK = 'http://w3id.org/openeduhub/vocabs/discipline/460';
+const LEHRER = 'http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher';
 const DATEN: EntwurfDaten = {
-  titel: 'Optik', quelle: 'ki', fach: 'Physik', bildungsstufe: 'Sekundarstufe I',
-  knoten: [
-    { id: 'k1', titel: 'Licht', beschreibung: 'Wie Licht sich ausbreitet.', keywords: ['Strahl', 'Schatten'],
-      kinder: [{ id: 'k1-1', titel: 'Quellen' }] },
-    { id: 'k2', titel: 'Farben' },
+  metadata: { title: 'Optik', generation: { frame: { discipline_uri: [PHYSIK] }, boerdi: { quelle: 'ki' } } },
+  collection: [
+    { key: 'k1', title: 'Licht', properties: { 'cm:description': ['Wie Licht sich ausbreitet.'],
+      'cclom:general_keyword': ['Strahl', 'Schatten'] }, subcollections: [{ key: 'k1-1', title: 'Quellen' }] },
+    { key: 'k2', title: 'Farben' },
   ],
 };
 
 const BESCHRIFTUNG = { fach: 'Fach', stufe: 'Bildungsstufe', schlagworte: 'Schlagworte' };
 
 describe('entwurf-export', () => {
-  it('JSON trägt den Dokumenttyp und die Struktur', () => {
+  it('JSON trägt den Dokumenttyp und den Baum v2', () => {
     const json = JSON.parse(alsJson(DATEN));
     expect(json.typ).toBe(DOKUMENTTYP);
-    expect(json.knoten[0].kinder[0].titel).toBe('Quellen');
-    expect(json.fach).toBe('Physik');
+    expect(DOKUMENTTYP).toBe('wlo.themenbaum@2');
+    expect(json.collection[0].subcollections[0].title).toBe('Quellen');
+    expect(json.metadata.generation.frame.discipline_uri).toEqual([PHYSIK]);
+    expect(json.unassigned).toEqual([]);
   });
 
   it('Markdown ist eine eingerückte Liste mit Beschreibung und Schlagworten', () => {
-    expect(alsMarkdown(DATEN, BESCHRIFTUNG)).toBe([
+    expect(alsMarkdown(DATEN, BESCHRIFTUNG, { fach: 'Physik', stufe: 'Sekundarstufe I' })).toBe([
       '# Optik', '', 'Fach: Physik · Bildungsstufe: Sekundarstufe I', '',
       '- **Licht** — Wie Licht sich ausbreitet.',
       '  Schlagworte: Strahl, Schatten',
       '  - **Quellen**',
       '- **Farben**', '',
     ].join('\n'));
+  });
+
+  it('Markdown: ohne Rahmen die Freitexte der Chatbot-Angaben', () => {
+    const md = alsMarkdown({ ...DATEN, metadata: { title: 'Optik', generation: { boerdi: { fach: 'Physik frei' } } } },
+      BESCHRIFTUNG);
+    expect(md.split('\n')[2]).toBe('Fach: Physik frei');
   });
 
   it('Dateinamen ohne Sonderzeichen', () => {
@@ -41,34 +51,38 @@ describe('entwurf-export', () => {
 
 describe('entwurf-export — Review U2 (Befund 7, 13)', () => {
   it('Markdown: ein Zeilenumbruch beginnt keine Zeile, Auszeichnungen und HTML sind maskiert', () => {
-    const md = alsMarkdown({ titel: 'T', quelle: 'ki', knoten: [
-      { id: 'a', titel: '**fett**\n# Kopf', beschreibung: '<script>x</script>', keywords: ['a_b'] }] }, BESCHRIFTUNG);
+    const md = alsMarkdown({ metadata: { title: 'T' }, collection: [
+      { key: 'a', title: '**fett**\n# Kopf', properties: { 'cm:description': ['<script>x</script>'],
+        'cclom:general_keyword': ['a_b'] } }] }, BESCHRIFTUNG);
     const zeilen = md.split('\n');
     expect(zeilen).toContain('- **\\*\\*fett\\*\\* # Kopf** — \\<script\\>x\\</script\\>');
     expect(zeilen).toContain('  Schlagworte: a\\_b');
     expect(zeilen.some((z) => z.startsWith('# Kopf'))).toBe(false);
   });
 
-  it('JSON trägt „gekuerzt“', () => {
-    expect(JSON.parse(alsJson({ ...DATEN, gekuerzt: true })).gekuerzt).toBe(true);
+  it('JSON trägt „gekuerzt“ unter den Chatbot-Angaben', () => {
+    const json = JSON.parse(alsJson({ ...DATEN, metadata: { title: 'T', generation: { boerdi: { gekuerzt: true } } } }));
+    expect(json.metadata.generation.boerdi.gekuerzt).toBe(true);
   });
 });
 
-describe('entwurf-export — Format v2 (Plan 2026-12-15, TE-4)', () => {
-  it('JSON trägt beschreibung, rahmen, version und die Punktfelder — nie uebernahme und gelesen', () => {
+describe('entwurf-export — Format v2 (Plan 2026-12-15, TE-4/TV-5)', () => {
+  it('JSON trägt Beschreibung, Rahmen, Version und die Punktfelder — nie uebernahme und gelesen', () => {
     const json = JSON.parse(alsJson({
-      ...DATEN, beschreibung: 'Ein Baum.', version: 'v2',
-      rahmen: { fach_uri: ['http://w3id.org/openeduhub/vocabs/discipline/460'] },
-      knoten: [{ id: 'k1', titel: 'Licht', kurztitel: 'Li', status: 'changed',
-        rolle_uri: ['http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher'] }],
-      uebernahme: { quelle: 'redaktion', zaehler: 4, hinweise: ['x'] },
-      gelesen: [{ name: 'd', zeichen: 1, weg: 'ganz', anfang: '', abschnitte: [] }],
+      metadata: { title: 'Optik', description: 'Ein Baum.', version: 'v2', generation: {
+        frame: { discipline_uri: [PHYSIK] },
+        boerdi: { quelle: 'ki', uebernahme: { quelle: 'redaktion', zaehler: 4, hinweise: ['x'] },
+          gelesen: [{ name: 'd', zeichen: 1, weg: 'ganz', anfang: '', abschnitte: [] }] },
+      } },
+      collection: [{ key: 'k1', title: 'Licht', shorttitle: 'Li', nodeId: 'n-1', status: 'changed',
+        properties: { 'ccm:educationalintendedenduserrole': [LEHRER] } }],
     }));
-    expect(json).toMatchObject({ beschreibung: 'Ein Baum.', version: 'v2',
-      rahmen: { fach_uri: ['http://w3id.org/openeduhub/vocabs/discipline/460'] } });
-    expect(json.knoten[0]).toMatchObject({ kurztitel: 'Li', status: 'changed' });
-    expect(json).not.toHaveProperty('uebernahme');
-    expect(json).not.toHaveProperty('gelesen');
-    expect(json.typ).toBe('wlo.sammlungsstruktur@1');      // vom Backend als Typ gelesen — bleibt
+    expect(json.metadata).toMatchObject({ description: 'Ein Baum.', version: 'v2',
+      generation: { frame: { discipline_uri: [PHYSIK] }, boerdi: { quelle: 'ki' } } });
+    expect(json.collection[0]).toMatchObject({ shorttitle: 'Li', nodeId: 'n-1', status: 'changed',
+      properties: { 'ccm:educationalintendedenduserrole': [LEHRER] } });
+    expect(json.metadata.generation.boerdi).not.toHaveProperty('uebernahme');
+    expect(json.metadata.generation.boerdi).not.toHaveProperty('gelesen');
+    expect(json.typ).toBe('wlo.themenbaum@2');
   });
 });

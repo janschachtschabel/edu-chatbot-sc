@@ -32,6 +32,7 @@ import type { ElementHost, NachladeElement } from '../_nachladen/element-vertrag
 import type { ModulKontext } from '../_vertrag/ui-block';
 import { alsJson, alsMarkdown, dateiname } from './entwurf-export';
 import { gelesenAbschnitte } from './entwurf-gelesen';
+import { rahmenWerte, schlagwortListe } from './entwurf-regeln';
 import { abschluss, aktualisiereDetails, BaumZeichner, details, el, nachDemBaum, vorDemBaum } from './entwurf-zeichnen';
 import { VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 import { type Bewegung, EntwurfZustand, type Feld, type Fokus } from './entwurf-zustand';
@@ -179,10 +180,10 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   private zeichneDetails(feldStehen: boolean): void {
     const z = this.zustand;
     const a = z.aktiv;
-    const fuer = `${a?.knoten.id ?? ''}|${z.nurLesen}|${this._kontext?.sprache}|${this._kontext?.blockId}`;
+    const fuer = `${a?.knoten.key ?? ''}|${z.nurLesen}|${this._kontext?.sprache}|${this._kontext?.blockId}`;
     const box = this.teile.details.firstElementChild;
     if (feldStehen && this.feld && fuer === this.detailsFuer && box) {
-      if (a) box.setAttribute('aria-label', z.texte.details(a.knoten.titel));
+      if (a) box.setAttribute('aria-label', z.texte.details(a.knoten.title));
       aktualisiereDetails(box, z, (t) => this.kennung(t));
       return;
     }
@@ -203,7 +204,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
 
   private fokussiere(fokus: Fokus): void {
     if (fokus === 'baum') {
-      const id = this.zustand.aktiv?.knoten.id;
+      const id = this.zustand.aktiv?.knoten.key;
       if (id) this.wurzel.getElementById(this.kennung(`k-${id}`))?.focus();
     } else if (fokus === 'titel') {
       const feld = this.wurzel.getElementById(this.kennung('titel')) as HTMLInputElement | null;
@@ -231,7 +232,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     const li = ziel.closest<HTMLElement>('[role="treeitem"]');
     const id = li?.dataset['id'];
     if (!id) return;
-    const eintrag = this.zustand.sichtbar.find((s) => s.knoten.id === id);
+    const eintrag = this.zustand.sichtbar.find((s) => s.knoten.key === id);
     this.zustand.aktivieren(id);
     if (eintrag?.aufklappbar) this.zustand.setzeOffen([id], !this.zustand.istOffen(eintrag));
     this.zeichne();
@@ -267,14 +268,18 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     // Review U2, Befund 4 (wie `ui-entscheidung`): der Knopf verschwindet mit dem neuen Kontext,
     // die Statuszeile erscheint — und bekommt dann den Fokus.
     this.statusFokus = true;
-    this.host.antworten(z.antwortDaten(true), z.texte.uebernommenText(z.daten.titel, z.zahl));
+    this.host.antworten(z.antwortDaten(true), z.texte.uebernommenText(z.wurzel.title, z.zahl));
   }
 
   private herunterladen(art: 'json' | 'md'): void {
     const daten = this.zustand.herunterladDaten();
     const t = this.zustand.texte;
-    this.host.herunterladen(dateiname(daten.titel, art), art === 'json' ? 'application/json' : 'text/markdown;charset=utf-8',
-      art === 'json' ? alsJson(daten) : alsMarkdown(daten, { fach: t.fach, stufe: t.stufe, schlagworte: t.schlagworte }));
+    const z = this.zustand;
+    const labels = (f: VokabularFeld): string => z.labels(f, rahmenWerte(z.wurzel, f)).join(', ');
+    this.host.herunterladen(dateiname(daten.metadata.title, art), art === 'json' ? 'application/json' : 'text/markdown;charset=utf-8',
+      art === 'json' ? alsJson(daten)
+        : alsMarkdown(daten, { fach: t.fach, stufe: t.stufe, schlagworte: t.schlagworte },
+          { fach: labels('fach'), stufe: labels('stufe') }));
   }
 
   private taste(e: KeyboardEvent): void {
@@ -298,13 +303,13 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       switch (aktion.art) {
         case 'fokus': {
           const neu = z.sichtbar.find((s) => s.pfad === aktion.pfad);
-          if (neu) z.aktivieren(neu.knoten.id);
+          if (neu) z.aktivieren(neu.knoten.key);
           this.fokussiere('baum');                         // der Fokus-Handler setzt Markierung und Leiste
           break;
         }
-        case 'aufklappen': z.setzeOffen([aktion.eintrag.knoten.id], true); this.zeichne(); break;
-        case 'zuklappen': z.setzeOffen([aktion.eintrag.knoten.id], false); this.zeichne(); break;
-        case 'umschalten': z.setzeOffen([aktion.eintrag.knoten.id], !z.istOffen(aktion.eintrag)); this.zeichne(); break;
+        case 'aufklappen': z.setzeOffen([aktion.eintrag.knoten.key], true); this.zeichne(); break;
+        case 'zuklappen': z.setzeOffen([aktion.eintrag.knoten.key], false); this.zeichne(); break;
+        case 'umschalten': z.setzeOffen([aktion.eintrag.knoten.key], !z.istOffen(aktion.eintrag)); this.zeichne(); break;
         // Enter auf einem Blatt: umbenennen — die Standardaktion eines Entwurfs.
         case 'inhalte': if (!z.nurLesen) this.fokussiere('titel'); break;
         case 'nichts': break;
@@ -361,7 +366,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     const id = ziel.getAttribute?.('role') === 'treeitem' ? ziel.dataset['id'] : undefined;
     if (!id || this.zeichnet) return;
     this.zustand.aktivieren(id);
-    this.baum.markiere(this.zustand.aktiv?.knoten.id ?? null);
+    this.baum.markiere(this.zustand.aktiv?.knoten.key ?? null);
     this.teile.nach.replaceChildren(...nachDemBaum(this.zustand, (t) => this.kennung(t)));
     this.zeichneDetails(false);
   }
@@ -375,7 +380,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     this.feld = null;
     // Die Schlagworte zeigen wieder die bereinigte Liste (ohne leere und doppelte).
     if (warSchlagworte && feld === 'keywords') {
-      (e.target as HTMLInputElement).value = (z.aktiv?.knoten.keywords ?? []).join(', ');
+      (e.target as HTMLInputElement).value = z.aktiv ? schlagwortListe(z.aktiv.knoten).join(', ') : '';
     }
   }
 }

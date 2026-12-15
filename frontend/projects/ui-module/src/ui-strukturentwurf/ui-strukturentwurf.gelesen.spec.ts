@@ -37,13 +37,14 @@ function render(daten: EntwurfDaten, kontext: Partial<ModulKontext> = {}) {
 }
 
 const ANFANG = 'Rahmenlehrplan für den Ausbildungsberuf Augenoptiker <b>fett</b>';
-const AUS_DOKUMENT = {
-  titel: 'Augenoptik', quelle: 'dokument', knoten: [{ id: 'k1', titel: 'Kunden beraten' }],
-  gelesen: [
+/** TV-5: `gelesen` steht unter `metadata.generation.boerdi` (Baum v2). */
+const AUS_DOKUMENT: EntwurfDaten = {
+  metadata: { title: 'Augenoptik', generation: { boerdi: { quelle: 'dokument', gelesen: [
     { name: 'Augenoptiker.pdf', zeichen: 62600, weg: 'ganz', anfang: ANFANG, abschnitte: ['Teil I', 'Teil II'] },
     { name: 'Anhang.pdf', zeichen: 120000, weg: 'gliederung', anfang: 'Anhang', abschnitte: [] },
-  ],
-} as unknown as EntwurfDaten;
+  ] } } },
+  collection: [{ key: 'k1', title: 'Kunden beraten' }],
+};
 
 const gelesen = (el: ShadowRoot) => [...el.querySelectorAll<HTMLDetailsElement>('details.ui-strukturentwurf__gelesen')];
 const text = (n: Element | null | undefined) => n?.textContent?.trim();
@@ -121,15 +122,17 @@ describe('ui_strukturentwurf: Gelesener Text (A6)', () => {
   });
 
   it('fehlt ohne gelesen', () => {
-    const { el } = render({ titel: 'Optik', quelle: 'ki', knoten: [{ id: 'k1', titel: 'Licht' }] } as EntwurfDaten);
+    const { el } = render({ metadata: { title: 'Optik', generation: { boerdi: { quelle: 'ki' } } },
+      collection: [{ key: 'k1', title: 'Licht' }] });
     expect(gelesen(el)).toEqual([]);
   });
 
   it('geht weder in die Antwort noch in den Download', () => {
     render(AUS_DOKUMENT);
-    const vorgemerkt = h.vormerken.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    const vorgemerkt = h.vormerken.mock.calls.at(-1)?.[0] as { metadata: { generation: { boerdi: object } } };
     expect(vorgemerkt).toBeTruthy();
-    expect('gelesen' in vorgemerkt).toBe(false);
+    expect('gelesen' in vorgemerkt.metadata.generation.boerdi).toBe(false);
+    expect(JSON.stringify(vorgemerkt)).not.toContain('Augenoptiker.pdf');
     expect(alsJson(AUS_DOKUMENT)).not.toContain('Augenoptiker.pdf');
   });
 });

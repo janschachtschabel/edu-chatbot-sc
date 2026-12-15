@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, BESCHREIBUNG_ZEICHEN, eigeneWerte, einruecken, finde,
-  hinzufuegen, type EntwurfKnoten, HOECHSTE_TIEFE, HOECHSTENS_KINDER, HOECHSTENS_OBEN, KENNUNG_ZEICHEN, KEYWORD_ZEICHEN,
-  KEYWORDS, KURZTITEL_ZEICHEN, kurztitelAus, leereTitel, loeschen, neueKennung, rahmenWerte, setzeFelder, setzeRahmen,
-  setzeVokabular, TITEL_ZEICHEN, verschieben, verwaisteInhalte, VOKABULAR_WERTE, wirksameWerte, type Wurzel,
+  type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, beschreibung, BESCHREIBUNG_ZEICHEN, eigeneWerte,
+  eigenerKurztitel, einruecken, finde, hinzufuegen, type EntwurfKnoten, HOECHSTE_TIEFE, HOECHSTENS_KINDER,
+  HOECHSTENS_OBEN, KENNUNG_ZEICHEN, KEYWORD_ZEICHEN, KEYWORDS, KURZTITEL_ZEICHEN, kurztitelAus, leereTitel, loeschen,
+  neueKennung, neuerPunkt, rahmenWerte, schlagwortListe, setzeFelder, setzeRahmen, setzeVokabular, TITEL_ZEICHEN,
+  verschieben, verwaisteInhalte, VOKABULAR_WERTE, wirksameWerte, type Wurzel,
 } from './entwurf-regeln';
 import { optionen } from './entwurf-vokabular';
 import manifest from './manifest.json';
@@ -12,15 +13,19 @@ import manifest from './manifest.json';
 /**
  * Paket U2-e (Plan 2026-11-04, T-11): die Bearbeitungsregeln des Strukturentwurfs ohne Angular —
  * unveränderliche Bäume, jede Regel gibt den neuen Baum oder einen Grund zurück, warum nicht.
+ * TV-5: auf dem Baum v2 (`key`, `title`, `subcollections`, `properties`, `contents`).
  */
-const BAUM: readonly EntwurfKnoten[] = [
-  { id: 'a', titel: 'A', kinder: [{ id: 'a1', titel: 'A1' }, { id: 'a2', titel: 'A2' }] },
-  { id: 'b', titel: 'B' },
-  { id: 'c', titel: 'C', kinder: [{ id: 'c1', titel: 'C1', kinder: [{ id: 'c11', titel: 'C11' }] }] },
+const p = (key: string, title: string, mehr: Partial<EntwurfKnoten> = {}): EntwurfKnoten => ({ key, title, ...mehr });
+const mit = (key: string, title: string, unten: EntwurfKnoten[]): EntwurfKnoten => p(key, title, { subcollections: unten });
+
+const BAUM: Baum = [
+  mit('a', 'A', [p('a1', 'A1'), p('a2', 'A2')]),
+  p('b', 'B'),
+  mit('c', 'C', [mit('c1', 'C1', [p('c11', 'C11')])]),
 ];
 
-const titel = (b: readonly EntwurfKnoten[]): string =>
-  b.map((k) => (k.kinder?.length ? `${k.titel}(${titel(k.kinder)})` : k.titel)).join(' ');
+const titel = (b: Baum): string =>
+  b.map((k) => (k.subcollections?.length ? `${k.title}(${titel(k.subcollections)})` : k.title)).join(' ');
 
 function ok<T>(r: T): Exclude<T, Ablehnung> {
   if (r && typeof r === 'object' && 'grund' in r) throw new Error(`abgelehnt: ${(r as Ablehnung).grund}`);
@@ -36,24 +41,24 @@ describe('entwurf-regeln', () => {
 
   it('ändert Felder unveränderlich', () => {
     const neu = ok(setzeFelder(BAUM, 'a1', { titel: 'Neu', keywords: ['x'] }));
-    expect(finde(neu, 'a1')?.knoten).toMatchObject({ titel: 'Neu', keywords: ['x'] });
-    expect(finde(BAUM, 'a1')?.knoten.titel).toBe('A1');
+    expect(finde(neu, 'a1')?.knoten).toMatchObject({ title: 'Neu', properties: { 'cclom:general_keyword': ['x'] } });
+    expect(finde(BAUM, 'a1')?.knoten.title).toBe('A1');
     expect(neu[1]).toBe(BAUM[1]);                      // unberührte Zweige bleiben dieselben
   });
 
   it('fügt einen Unterpunkt und einen Punkt danach ein', () => {
-    const kind = ok(hinzufuegen(BAUM, 'b', 'kind', { id: 'n1', titel: 'N' }));
+    const kind = ok(hinzufuegen(BAUM, 'b', 'kind', p('n1', 'N')));
     expect(titel(kind.baum)).toBe('A(A1 A2) B(N) C(C1(C11))');
-    const danach = ok(hinzufuegen(BAUM, 'a1', 'danach', { id: 'n2', titel: 'N' }));
+    const danach = ok(hinzufuegen(BAUM, 'a1', 'danach', p('n2', 'N')));
     expect(titel(danach.baum)).toBe('A(A1 N A2) B C(C1(C11))');
-    const oben = ok(hinzufuegen([], null, 'danach', { id: 'n3', titel: 'N' }));
+    const oben = ok(hinzufuegen([], null, 'danach', p('n3', 'N')));
     expect(titel(oben.baum)).toBe('N');
   });
 
   it('ein Unterpunkt unter Ebene 4 wird abgelehnt', () => {
-    const tief = ok(hinzufuegen(BAUM, 'c11', 'kind', { id: 'd', titel: 'D' })).baum;
+    const tief = ok(hinzufuegen(BAUM, 'c11', 'kind', p('d', 'D'))).baum;
     expect(finde(tief, 'd')?.ebene).toBe(HOECHSTE_TIEFE);
-    expect(hinzufuegen(tief, 'd', 'kind', { id: 'e', titel: 'E' })).toEqual({ grund: 'tiefe' });
+    expect(hinzufuegen(tief, 'd', 'kind', p('e', 'E'))).toEqual({ grund: 'tiefe' });
   });
 
   it('löscht samt Unterpunkten und nennt, wohin der Fokus geht', () => {
@@ -62,7 +67,7 @@ describe('entwurf-regeln', () => {
     expect(r.fokus).toBe('b');
     expect(ok(loeschen(BAUM, 'a2')).fokus).toBe('a1');           // letztes Geschwister → davor
     expect(ok(loeschen(BAUM, 'c11')).fokus).toBe('c1');           // einziges Kind → Eltern
-    expect(ok(loeschen([{ id: 'x', titel: 'X' }], 'x')).fokus).toBeNull();
+    expect(ok(loeschen([p('x', 'X')], 'x')).fokus).toBeNull();
   });
 
   it('verschiebt innerhalb der Geschwister', () => {
@@ -84,75 +89,75 @@ describe('entwurf-regeln', () => {
     const r = ok(einruecken(BAUM, 'c'));
     expect(finde(r, 'c11')?.ebene).toBe(4);
     // Ein Zweig mit vier Ebenen unter einen Punkt eingerückt hätte eine fünfte.
-    const vier: EntwurfKnoten[] = [{ id: 'x', titel: 'X' }, {
-      id: 'y', titel: 'Y', kinder: [{ id: 'y1', titel: 'Y1', kinder: [{ id: 'y2', titel: 'Y2', kinder: [{ id: 'y3', titel: 'Y3' }] }] }],
-    }];
+    const vier: Baum = [p('x', 'X'), mit('y', 'Y', [mit('y1', 'Y1', [mit('y2', 'Y2', [p('y3', 'Y3')])])])];
     expect(einruecken(vier, 'y')).toEqual({ grund: 'tiefe' });
   });
 
   it('höchstens 15 Unterpunkte und 250 Punkte', () => {
-    const voll: EntwurfKnoten[] = [{ id: 'v', titel: 'V', kinder: Array.from({ length: 15 }, (_, i) => ({ id: `v${i}`, titel: 'K' })) }];
-    expect(hinzufuegen(voll, 'v', 'kind', { id: 'z', titel: 'Z' })).toEqual({ grund: 'kinder' });
-    expect(hinzufuegen(voll, 'v3', 'danach', { id: 'z', titel: 'Z' })).toEqual({ grund: 'kinder' });
-    const viele: EntwurfKnoten[] = Array.from({ length: 25 }, (_, i) => ({
-      id: `o${i}`, titel: 'O', kinder: Array.from({ length: 9 }, (_, j) => ({ id: `o${i}-${j}`, titel: 'K' })),
-    }));
+    const voll: Baum = [mit('v', 'V', Array.from({ length: 15 }, (_, i) => p(`v${i}`, 'K')))];
+    expect(hinzufuegen(voll, 'v', 'kind', p('z', 'Z'))).toEqual({ grund: 'kinder' });
+    expect(hinzufuegen(voll, 'v3', 'danach', p('z', 'Z'))).toEqual({ grund: 'kinder' });
+    const viele: Baum = Array.from({ length: 25 }, (_, i) =>
+      mit(`o${i}`, 'O', Array.from({ length: 9 }, (_, j) => p(`o${i}-${j}`, 'K'))));
     expect(anzahl(viele)).toBe(250);
-    expect(hinzufuegen(viele, 'o0-1', 'danach', { id: 'z', titel: 'Z' })).toEqual({ grund: 'gesamt' });
+    expect(hinzufuegen(viele, 'o0-1', 'danach', p('z', 'Z'))).toEqual({ grund: 'gesamt' });
   });
 
   it('neue Kennungen sind eindeutig und passen zur Form', () => {
     const eins = neueKennung(BAUM);
     expect(eins).toMatch(/^[A-Za-z0-9_-]{1,40}$/);
-    const mit = ok(hinzufuegen(BAUM, 'b', 'kind', { id: eins, titel: 'N' })).baum;
-    expect(neueKennung(mit)).not.toBe(eins);
+    const neu = ok(hinzufuegen(BAUM, 'b', 'kind', p(eins, 'N'))).baum;
+    expect(neueKennung(neu)).not.toBe(eins);
   });
 
   it('zweites Review N3, MINOR 3: was wieder im Baum hängt, steht nicht zugleich unter „nicht zugeordnet“', () => {
-    const ausgang: readonly EntwurfKnoten[] = [{ id: 'a', titel: 'A', inhalte: [{ i: 1, name: 'eins' }] }];
+    const ausgang: Baum = [p('a', 'A', { contents: [{ id: '1', nodeId: 'n-1' }] })];
     // nach dem Senden (Rest trägt 1) und „Rückgängig“ (der Punkt mit 1 ist zurück)
-    expect(verwaisteInhalte(ausgang, [{ i: 1, name: 'eins' }, { i: 2, name: 'zwei' }], ausgang))
-      .toEqual([{ i: 2, name: 'zwei' }]);
-    expect(verwaisteInhalte(ausgang, [], [])).toEqual([{ i: 1, name: 'eins' }]);
+    expect(verwaisteInhalte(ausgang, [{ id: '1', reason: 'no_matching_node' }, { id: '2', reason: 'off_topic' }], ausgang))
+      .toEqual([{ id: '2', reason: 'off_topic' }]);
+    // gelöscht: der Verweis geht samt `nodeId` nach `unassigned`
+    expect(verwaisteInhalte(ausgang, [], [])).toEqual([{ id: '1', nodeId: 'n-1', reason: 'no_matching_node' }]);
   });
 });
 
-// ── Plan 2026-12-15, TE-4: Format v2 im Modul (RE-12, RE-13, RE-13a) ───────────────────────────
+// ── Plan 2026-12-15, TE-4/TV-5: Format v2 im Modul (RE-12, RE-13, RE-13a) ───────────────────────
 const PHYSIK = 'http://w3id.org/openeduhub/vocabs/discipline/460';
 const CHEMIE = 'http://w3id.org/openeduhub/vocabs/discipline/100';
 const SEK1 = 'http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1';
 const LEHRER = 'http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher';
+const FACH = 'ccm:taxonid';
+const ROLLE = 'ccm:educationalintendedenduserrole';
 
 describe('entwurf-regeln — Grenzwerte wie das Manifest (RE-13a)', () => {
-  const felder = manifest.eingabe.$defs.felder.properties;
-  const wurzel = manifest.eingabe.properties;
+  const d = manifest.eingabe.$defs;
+  const felder = d.felder.properties;
+  const props = d.props.properties;
 
   it('Titel, Kurztitel, Beschreibung, Schlagworte, Vokabularwerte, Kennung', () => {
-    expect(felder.titel.maxLength).toBe(TITEL_ZEICHEN);
-    expect(felder.kurztitel.maxLength).toBe(KURZTITEL_ZEICHEN);
+    expect(felder.title.maxLength).toBe(TITEL_ZEICHEN);
+    expect(felder.shorttitle.maxLength).toBe(KURZTITEL_ZEICHEN);
     expect(KURZTITEL_ZEICHEN).toBe(20);
-    expect(felder.beschreibung.maxLength).toBe(BESCHREIBUNG_ZEICHEN);
-    expect(wurzel.beschreibung.maxLength).toBe(BESCHREIBUNG_ZEICHEN);
-    expect(felder.keywords.maxItems).toBe(KEYWORDS);
-    expect(felder.keywords.items.maxLength).toBe(KEYWORD_ZEICHEN);
-    for (const f of ['fach_uri', 'stufe_uri', 'rolle_uri'] as const) {
-      expect(felder[f].maxItems).toBe(VOKABULAR_WERTE);
-      expect(wurzel.rahmen.properties[f].maxItems).toBe(VOKABULAR_WERTE);
+    expect(props['cm:description'].items.maxLength).toBe(BESCHREIBUNG_ZEICHEN);
+    expect(d.metadata.properties.description.maxLength).toBe(BESCHREIBUNG_ZEICHEN);
+    expect(props['cclom:general_keyword'].maxItems).toBe(KEYWORDS);
+    expect(props['cclom:general_keyword'].items.maxLength).toBe(KEYWORD_ZEICHEN);
+    for (const f of ['ccm:taxonid', 'ccm:educationalcontext', 'ccm:educationalintendedenduserrole'] as const) {
+      expect(props[f].maxItems).toBe(VOKABULAR_WERTE);
     }
-    expect(felder.id.pattern).toBe(`^[A-Za-z0-9_-]{1,${KENNUNG_ZEICHEN}}$`);
-    expect(wurzel.knoten.maxItems).toBe(HOECHSTENS_OBEN);
-    expect(manifest.eingabe.$defs.ebene1.properties.kinder.maxItems).toBe(HOECHSTENS_KINDER);
+    expect(d.uris.maxItems).toBe(VOKABULAR_WERTE);
+    expect(felder.key.pattern).toBe(`^[A-Za-z0-9_-]{1,${KENNUNG_ZEICHEN}}$`);
+    expect(manifest.eingabe.properties.collection.maxItems).toBe(HOECHSTENS_OBEN);
+    expect(d.ebene1.properties.subcollections.maxItems).toBe(HOECHSTENS_KINDER);
   });
 
-  it('die Labels der Vokabular-Kopie passen zum Schema (Bildungsstufe aus der Liste, Fach ≤ 60)', () => {
-    const stufen = manifest.eingabe.$defs.stufe.enum as string[];
-    for (const o of optionen('stufe')) expect(stufen).toContain(o.label);
-    for (const o of optionen('fach')) expect(o.label.length).toBeLessThanOrEqual(felder.fach.maxLength);
+  it('die Werte der Vokabular-Kopie sind URIs (das Schema nimmt nur URIs)', () => {
+    const muster = new RegExp(d.uris.items.pattern);
+    for (const f of ['fach', 'stufe', 'rolle'] as const) for (const o of optionen(f)) expect(o.uri).toMatch(muster);
     expect(optionen('rolle').map((o) => o.label)).toContain('Lehrer/in');
   });
 
   it('eine neue Kennung passt ins Schema', () => {
-    expect(neueKennung(BAUM)).toMatch(new RegExp(felder.id.pattern));
+    expect(neueKennung(BAUM)).toMatch(new RegExp(felder.key.pattern));
   });
 });
 
@@ -163,15 +168,27 @@ describe('entwurf-regeln — Kurztitel, Deckel, Status (TE-4)', () => {
     expect(kurztitelAus('Donaudampfschifffahrtsgesellschaft')).toBe('Donaudampfschifffahr');
   });
 
-  it('Felder werden gedeckelt; leerer Kurztitel fällt weg', () => {
+  it('Felder werden gedeckelt; ein leerer Kurztitel heißt wieder „abgeleitet“', () => {
     const neu = ok(setzeFelder(BAUM, 'b', {
       titel: 'x'.repeat(200), kurztitel: 'Ein sehr langer Kurztitel', beschreibung: 'y'.repeat(400),
     }));
     const k = finde(neu, 'b')!.knoten;
-    expect(k.titel).toHaveLength(TITEL_ZEICHEN);
-    expect(k.kurztitel).toBe('Ein sehr langer Kurz');
-    expect(k.beschreibung).toHaveLength(BESCHREIBUNG_ZEICHEN);
-    expect(finde(ok(setzeFelder(neu, 'b', { kurztitel: '  ' })), 'b')!.knoten).not.toHaveProperty('kurztitel');
+    expect(k.title).toHaveLength(TITEL_ZEICHEN);
+    expect(k.shorttitle).toBe('Ein sehr langer Kurz');
+    expect(k.properties?.['ccm:collectionshorttitle']).toEqual(['Ein sehr langer Kurz']);
+    expect(beschreibung(k)).toHaveLength(BESCHREIBUNG_ZEICHEN);
+    const leer = finde(ok(setzeFelder(neu, 'b', { kurztitel: '  ' })), 'b')!.knoten;
+    expect(eigenerKurztitel(leer)).toBe('');
+    expect(leer.shorttitle).toBe(kurztitelAus('x'.repeat(TITEL_ZEICHEN)));
+  });
+
+  it('ein abgeleiteter Kurztitel folgt dem Titel, ein eigener bleibt; cm:title folgt dem Titel', () => {
+    const baum: Baum = [neuerPunkt('a', 'Optik', { title: 'T' })];
+    const neu = finde(ok(setzeFelder(baum, 'a', { titel: 'Ausbreitung des Lichts im Raum' })), 'a')!.knoten;
+    expect(neu).toMatchObject({ shorttitle: 'Ausbreitung des', properties: { 'cm:title': ['Ausbreitung des Lichts im Raum'],
+      'ccm:collectionshorttitle': ['Ausbreitung des'] } });
+    const eigen = ok(setzeFelder(baum, 'a', { kurztitel: 'Licht' }));
+    expect(finde(ok(setzeFelder(eigen, 'a', { titel: 'Wellen' })), 'a')!.knoten.shorttitle).toBe('Licht');
   });
 
   it('leere Titel werden gefunden (sperren „Übernehmen“)', () => {
@@ -180,21 +197,20 @@ describe('entwurf-regeln — Kurztitel, Deckel, Status (TE-4)', () => {
     expect(leereTitel(BAUM)).toEqual([]);
   });
 
-  it('Feldänderung: unchanged → changed, moved bleibt, suggested → changed ohne Konfidenz, neu bleibt ohne', () => {
+  it('Feldänderung: unchanged → changed, moved bleibt, suggested → changed ohne Konfidenz, neu bleibt neu', () => {
     const baum: Baum = [
-      { id: 'u', titel: 'U', status: 'unchanged' }, { id: 'm', titel: 'M', status: 'moved' },
-      { id: 's', titel: 'S', status: 'suggested', konfidenz: 0.4 }, { id: 'n', titel: 'N' },
+      p('u', 'U', { status: 'unchanged' }), p('m', 'M', { status: 'moved' }),
+      p('s', 'S', { status: 'suggested', confidence: 0.4 }), p('n', 'N', { status: 'new' }),
     ];
     let neu = baum;
     for (const id of ['u', 'm', 's', 'n']) neu = ok(setzeFelder(neu, id, { beschreibung: 'neu' }));
-    expect(neu.map((k) => k.status)).toEqual(['changed', 'moved', 'changed', undefined]);
-    expect(finde(neu, 's')!.knoten).not.toHaveProperty('konfidenz');
+    expect(neu.map((k) => k.status)).toEqual(['changed', 'moved', 'changed', 'new']);
+    expect(finde(neu, 's')!.knoten).not.toHaveProperty('confidence');
   });
 
   it('Umsortieren lässt den Status; Ein- und Ausrücken: unchanged/changed → moved (Vorrang)', () => {
     const baum: Baum = [
-      { id: 'a', titel: 'A', status: 'unchanged' }, { id: 'b', titel: 'B', status: 'unchanged' },
-      { id: 'c', titel: 'C', status: 'changed' },
+      p('a', 'A', { status: 'unchanged' }), p('b', 'B', { status: 'unchanged' }), p('c', 'C', { status: 'changed' }),
     ];
     expect(finde(ok(verschieben(baum, 'b', -1)), 'b')!.knoten.status).toBe('unchanged');
     expect(finde(ok(verschieben(baum, 'b', -1)), 'a')!.knoten.status).toBe('unchanged');
@@ -204,68 +220,102 @@ describe('entwurf-regeln — Kurztitel, Deckel, Status (TE-4)', () => {
     expect(finde(ok(einruecken(baum, 'c')), 'c')!.knoten.status).toBe('moved');
   });
 
-  it('bereinigt trimmt den Kurztitel und lässt leere weg', () => {
-    const [k] = bereinigt([{ id: 'a', titel: 'A', kurztitel: ' Kurz ' }, { id: 'b', titel: 'B', kurztitel: ' ' }], 'X');
-    expect(k.kurztitel).toBe('Kurz');
-    expect(bereinigt([{ id: 'b', titel: 'B', kurztitel: ' ' }], 'X')[0]).not.toHaveProperty('kurztitel');
+  it('bereinigt trimmt Titel und Kurztitel, ersetzt leere Titel', () => {
+    const [k, leer] = bereinigt([p('a', ' A  B ', { shorttitle: ' Kurz ' }), p('b', '  ')], 'X');
+    expect(k).toMatchObject({ title: 'A B', shorttitle: 'Kurz' });
+    expect(leer.title).toBe('X');
+  });
+
+  it('Nutzer 15.12. (TV-5): Kurztitel, nodeId, Rolle und alle Properties bleiben über jede Bearbeitung', () => {
+    const k = p('a', 'Optik', { shorttitle: 'Opt', nodeId: 'n-1', status: 'unchanged',
+      properties: { 'cm:title': ['Optik'], 'ccm:collectionshorttitle': ['Opt'], [ROLLE]: [LEHRER] } });
+    let baum: Baum = [k, p('b', 'B')];
+    baum = ok(setzeFelder(baum, 'a', { titel: 'Optik und Licht', beschreibung: 'D', keywords: ['k'] }));
+    baum = ok(verschieben(baum, 'a', 1));
+    baum = ok(einruecken(baum, 'a'));
+    baum = ok(ausruecken(baum, 'a'));
+    const [, a] = bereinigt(baum, 'X');
+    expect(a).toMatchObject({ key: 'a', title: 'Optik und Licht', shorttitle: 'Opt', nodeId: 'n-1', status: 'moved' });
+    expect(a.properties).toMatchObject({ 'ccm:collectionshorttitle': ['Opt'], [ROLLE]: [LEHRER],
+      'cm:description': ['D'], 'cclom:general_keyword': ['k'] });
+    expect(schlagwortListe(a)).toEqual(['k']);
   });
 });
 
 describe('entwurf-regeln — Vokabular und Rahmen (RE-12/RE-13)', () => {
-  const W: Wurzel = { titel: 'T', fach: 'Physik', rahmen: { fach_uri: [PHYSIK] } };
+  const W: Wurzel = { title: 'T', frame: { discipline_uri: [PHYSIK] } };
 
-  it('wirksame Werte: eigene, sonst der Rahmen; alte Entwürfe mit nur Label werden erschlossen', () => {
-    expect(rahmenWerte({ titel: 'T', fach: 'physik', bildungsstufe: 'Sekundarstufe I' }, 'fach')).toEqual([PHYSIK]);
-    expect(rahmenWerte({ titel: 'T', bildungsstufe: 'Sekundarstufe I' }, 'stufe')).toEqual([SEK1]);
-    expect(rahmenWerte({ titel: 'T', fach: 'Freitext' }, 'fach')).toEqual([]);
-    expect(wirksameWerte({ id: 'a', titel: 'A' }, W, 'fach')).toEqual([PHYSIK]);
-    expect(wirksameWerte({ id: 'a', titel: 'A', fach_uri: [CHEMIE] }, W, 'fach')).toEqual([CHEMIE]);
-    expect(eigeneWerte({ id: 'a', titel: 'A', fach_uri: [`${PHYSIK}/`] }, 'fach')).toEqual([PHYSIK]);
+  it('wirksame Werte: die des Punkts, sonst der Rahmen; „eigene“ nur, wenn sie vom Rahmen abweichen', () => {
+    expect(rahmenWerte(W, 'fach')).toEqual([PHYSIK]);
+    expect(rahmenWerte({ title: 'T', frame: { discipline_uri: [`${PHYSIK}/`, 'Physik'] } }, 'fach')).toEqual([PHYSIK]);
+    expect(wirksameWerte(p('a', 'A'), W, 'fach')).toEqual([PHYSIK]);
+    expect(wirksameWerte(p('a', 'A', { properties: { [FACH]: [CHEMIE] } }), W, 'fach')).toEqual([CHEMIE]);
+    expect(eigeneWerte(p('a', 'A', { properties: { [FACH]: [`${CHEMIE}/`] } }), W, 'fach')).toEqual([CHEMIE]);
+    expect(eigeneWerte(p('a', 'A', { properties: { [FACH]: [PHYSIK] } }), W, 'fach')).toEqual([]);   // wie oben
   });
 
-  it('Punktwert setzen: Label folgt; gleich dem Rahmen oder null = „wie oben“ (nichts gespeichert)', () => {
+  it('Punktwert setzen: eigener Wert; null = „wie oben“ (der Punkt trägt den Rahmen)', () => {
     const chemie = finde(ok(setzeVokabular(BAUM, 'b', 'fach', CHEMIE, W)), 'b')!.knoten;
-    expect(chemie).toMatchObject({ fach_uri: [CHEMIE], fach: 'Chemie' });
-    const oben = finde(ok(setzeVokabular([chemie], 'b', 'fach', PHYSIK, W)), 'b')!.knoten;
-    expect(oben).not.toHaveProperty('fach_uri');
-    expect(oben).not.toHaveProperty('fach');
-    expect(finde(ok(setzeVokabular([chemie], 'b', 'fach', null, W)), 'b')!.knoten).not.toHaveProperty('fach');
+    expect(chemie.properties?.[FACH]).toEqual([CHEMIE]);
+    const oben = finde(ok(setzeVokabular([chemie], 'b', 'fach', null, W)), 'b')!.knoten;
+    expect(oben.properties?.[FACH]).toEqual([PHYSIK]);
+    expect(eigeneWerte(oben, W, 'fach')).toEqual([]);
+    const ohneRahmen = finde(ok(setzeVokabular([chemie], 'b', 'fach', null, { title: 'T' })), 'b')!.knoten;
+    expect(ohneRahmen.properties).not.toHaveProperty(FACH);
     const rolle = finde(ok(setzeVokabular(BAUM, 'b', 'rolle', LEHRER, W)), 'b')!.knoten;
-    expect(rolle).toEqual({ id: 'b', titel: 'B', rolle_uri: [LEHRER] });
+    expect(rolle.properties).toEqual({ [ROLLE]: [LEHRER] });
   });
 
-  it('nur Werte aus der Liste', () => {
+  it('Nutzer 15.12. (TV-5): nur Werte aus der Vokabular-Kopie — nie Freitext oder fremde URIs', () => {
     expect(setzeVokabular(BAUM, 'b', 'fach', 'http://example.org/x', W)).toEqual({ grund: 'wert' });
+    expect(setzeVokabular(BAUM, 'b', 'fach', 'Physik', W)).toEqual({ grund: 'wert' });
     expect(setzeVokabular(BAUM, 'b', 'fach', SEK1, W)).toEqual({ grund: 'wert' });
     expect(setzeRahmen(BAUM, W, 'stufe', PHYSIK)).toEqual({ grund: 'wert' });
+    expect(setzeRahmen(BAUM, W, 'rolle', 'Lehrer')).toEqual({ grund: 'wert' });
+    // was ein Punkt an Fremdem trägt, fällt beim Bereinigen weg
+    const [k] = bereinigt([p('a', 'A', { properties: { [FACH]: ['Physik', 'http://x.org/a', CHEMIE] } })], 'X');
+    expect(k.properties?.[FACH]).toEqual([CHEMIE]);
   });
 
-  it('Rahmen setzen: [uri], Wurzel-Label folgt; mehrere Werte weichen einer neuen Wahl', () => {
-    const mehrere: Wurzel = { titel: 'T', fach: 'Physik', rahmen: { fach_uri: [PHYSIK, CHEMIE], rolle_uri: [LEHRER] } };
+  it('Rahmen setzen: [uri]; mehrere Werte weichen einer neuen Wahl, die anderen Felder bleiben', () => {
+    const mehrere: Wurzel = { title: 'T', frame: { discipline_uri: [PHYSIK, CHEMIE], intended_end_user_role_uri: [LEHRER] } };
     const r = ok(setzeRahmen(BAUM, mehrere, 'fach', CHEMIE));
-    expect(r.wurzel).toMatchObject({ fach: 'Chemie', rahmen: { fach_uri: [CHEMIE], rolle_uri: [LEHRER] } });
+    expect(r.wurzel.frame).toEqual({ discipline_uri: [CHEMIE], educational_context_uri: [],
+      intended_end_user_role_uri: [LEHRER] });
     const stufe = ok(setzeRahmen(BAUM, mehrere, 'stufe', SEK1));
-    expect(stufe.wurzel).toMatchObject({ bildungsstufe: 'Sekundarstufe I', rahmen: { stufe_uri: [SEK1], fach_uri: [PHYSIK, CHEMIE] } });
+    expect(stufe.wurzel.frame).toMatchObject({ educational_context_uri: [SEK1], discipline_uri: [PHYSIK, CHEMIE] });
   });
 
-  it('keine Vorgabe: URIs und Label weg (sonst erschlösse das Backend das Label neu)', () => {
-    const r = ok(setzeRahmen(BAUM, W, 'fach', null));
-    expect(r.wurzel).not.toHaveProperty('fach');
-    expect(r.wurzel).not.toHaveProperty('rahmen');
-    r.baum.forEach((k, i) => expect(k).toBe(BAUM[i]));    // ohne eigene Werte und Status: unberührt
+  it('keine Vorgabe: der Rahmen wird leer, Punkte „wie oben“ verlieren den Wert', () => {
+    const baum: Baum = [p('a', 'A', { properties: { [FACH]: [PHYSIK] } })];
+    const r = ok(setzeRahmen(baum, W, 'fach', null));
+    expect(r.wurzel.frame?.discipline_uri).toEqual([]);
+    expect(r.baum[0].properties).not.toHaveProperty(FACH);
+    const ohne = ok(setzeRahmen(BAUM, W, 'stufe', null));
+    ohne.baum.forEach((k, i) => expect(k).toBe(BAUM[i]));    // nichts geändert: unberührt
   });
 
-  it('Punkte mit eigenem Wert gleich dem neuen Rahmen verlieren ihn; Bestandspunkte ohne Wert werden changed', () => {
+  it('Punkte „wie oben“ folgen dem neuen Rahmen; Bestandspunkte werden changed, eigene Werte bleiben', () => {
     const baum: Baum = [
-      { id: 'a', titel: 'A', fach_uri: [CHEMIE], fach: 'Chemie', kinder: [{ id: 'a1', titel: 'A1', fach_uri: [CHEMIE] }] },
-      { id: 'b', titel: 'B', status: 'unchanged' },
-      { id: 'c', titel: 'C', status: 'suggested', konfidenz: 0.5 },
-      { id: 'd', titel: 'D', status: 'unchanged', fach_uri: [PHYSIK] },
+      mit('a', 'A', [p('a1', 'A1', { properties: { [FACH]: [PHYSIK] } })]),
+      p('b', 'B', { status: 'unchanged', properties: { [FACH]: [PHYSIK] } }),
+      p('c', 'C', { status: 'suggested', confidence: 0.5 }),
+      p('d', 'D', { status: 'unchanged', properties: { [FACH]: [CHEMIE] } }),
     ];
     const r = ok(setzeRahmen(baum, W, 'fach', CHEMIE));
-    expect(r.baum[0]).toEqual({ id: 'a', titel: 'A', kinder: [{ id: 'a1', titel: 'A1' }] });
-    expect(r.baum[1].status).toBe('changed');
-    expect(r.baum[2]).toEqual(baum[2]);                   // Vorschläge bleiben
-    expect(r.baum[3]).toBe(baum[3]);                      // eigener Wert, unberührt
+    expect(r.baum[0].properties?.[FACH]).toEqual([CHEMIE]);
+    expect(r.baum[0].subcollections?.[0].properties?.[FACH]).toEqual([CHEMIE]);
+    expect(r.baum[1]).toMatchObject({ status: 'changed', properties: { [FACH]: [CHEMIE] } });
+    expect(r.baum[2]).toMatchObject({ status: 'suggested', confidence: 0.5, properties: { [FACH]: [CHEMIE] } });
+    expect(r.baum[3]).toBe(baum[3]);                      // eigener Wert (jetzt gleich dem Rahmen), unberührt
+  });
+
+  it('ein neuer Punkt trägt Titel, abgeleiteten Kurztitel und die Werte des Rahmens', () => {
+    expect(neuerPunkt('n', 'Ausbreitung des Lichts im Raum', W)).toEqual({
+      key: 'n', title: 'Ausbreitung des Lichts im Raum', shorttitle: 'Ausbreitung des', status: 'new',
+      properties: { 'cm:title': ['Ausbreitung des Lichts im Raum'], 'ccm:collectionshorttitle': ['Ausbreitung des'],
+        [FACH]: [PHYSIK] },
+      contents: [], subcollections: [],
+    });
   });
 });

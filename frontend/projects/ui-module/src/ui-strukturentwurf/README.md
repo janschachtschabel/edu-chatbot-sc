@@ -23,30 +23,32 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   (`backend/src/boerdi/services/strukturentwurf_dienst.py`): Ebene 1 in einem Aufruf, Ebene 2 je
   Punkt parallel (höchstens die Hälfte des Anbieter-Deckels, höchstens 5 zugleich), Ebene 3 nur bei `tiefe: 3` und nur, wo das Modell sie
   vorsieht. Was die Frist nicht schafft, steht als `ausstehend` („Unterthemen fehlen noch“).
-- **Eingabe** (`wlo.sammlungsstruktur@1`, Teilmenge): `titel`, `quelle` (`ki`/`wlo`), `thema?`,
-  `fach?`, `bildungsstufe?` (WLO-Label), `wurzel_wlo_id?`, `gekuerzt?`, `knoten[]` — je Punkt
-  `id`, `titel` (≤ 120), `beschreibung?` (≤ 300), `keywords[]?` (≤ 8 × ≤ 40), `fach?`,
-  `bildungsstufe?`, `wlo_id?`, `ausstehend?`, `kinder[]`. Deckel: oben ≤ 30, Kinder ≤ 15, Tiefe ≤ 4
-  (im Schema als `ebene1` … `ebene4`), gesamt ≤ 250 (Backend und `entwurf-regeln.ts`).
-  Plan 2026-11-16, TG-3f: je Punkt optional `inhalte[]` (`i`, `name` ≤ 120, `node_id?`) — die
-  Dateien des Ordners (`quelle: ordner`), höchstens 500 im Entwurf. Der Baum zeigt nur ihre Zahl
-  („3 Dateien“, als Beschreibung des Eintrags); bearbeitet werden sie nicht, sie bleiben beim
-  Umbenennen und Verschieben am Punkt und gehen beim Löschen mit. TG-3e: `abschnitte` aus mehreren
-  Dokumenten tragen den Präfix des Dokuments (`d1-a3`).
-  Paket N3 (2026-11-19): auch der Entwurf aus Materialien (`aus_inhalten`) trägt `inhalte` (die
-  zugeordneten, `name` = Titel, `node_id` wenn in WLO), dazu in der Wurzel `nicht_zugeordnet[]`
-  (dasselbe Format, geht unverändert mit der Antwort und im JSON-Export zurück). Die Titel stehen
-  aufklappbar (`<details>`, Höhe begrenzt): beim gewählten Punkt („Inhalte dieses Punkts:
-  n Materialien“) und unter dem Baum („Nicht zugeordnet: n Materialien“) — nie im Baumeintrag selbst.
-  Review N3: Löschen eines Punkts schiebt seine Inhalte (samt Unterpunkten) nach `nicht_zugeordnet`
-  (`verwaisteInhalte`, abgeleitet — „Rückgängig“ holt sie zurück); vorher gingen sie mit.
-  Plan 2026-11-19, A6: mit `quelle: dokument` in der Wurzel `gelesen[]` (`x-nur-system`, höchstens
-  10): je Dokument `name`, `zeichen`, `weg` (`ganz`/`gliederung`), `anfang` (≤ 2000) und
-  `abschnitte` (≤ 30 Titel). Nur Anzeige (`entwurf-gelesen.ts`): je Dokument ein eingeklapptes
-  `<details>` unter dem Kopf, „Gelesener Text (Name, n Zeichen)“ (Name in `<bdi>`), aufgeklappt Weg,
-  Abschnitte und Anfang (benannter, rollbarer Bereich `role="region"`, `tabindex=0`); Fokus und
-  Aufgeklappt-Zustand überstehen das Neuzeichnen (`data-fokus`, Zustand). `gelesen` geht nicht in
-  Antwort, Vormerkung oder Download; über dem Datendeckel lässt das Backend es weg.
+- **Eingabe — Baum v2** (`wlo.themenbaum@2`, Manifest-Version 2; Plan 2026-12-15, TV-5/NV-1):
+  `metadata{title, description?, version?, vocab_labels?, generation{frame{discipline_uri[],
+  educational_context_uri[], intended_end_user_role_uri[]}, boerdi{…}}}`, `collection[]`,
+  `unassigned[]?`. Je Punkt `key`, `title` (≤ 120), `shorttitle?` (≤ 20), `nodeId?`, `status?`,
+  `origin?`, `confidence?`, `properties{cm:title, ccm:collectionshorttitle, cm:description,
+  cclom:general_keyword, ccm:taxonid, ccm:educationalcontext, ccm:educationalintendedenduserrole}?`,
+  `contents[{id, nodeId?, confidence?}]?`, `subcollections[]?`. Deckel: oben ≤ 30, Kinder ≤ 15,
+  Tiefe ≤ 4, gesamt ≤ 250 (Backend und `entwurf-regeln.ts`). Was nur der Chatbot braucht, steht unter
+  `metadata.generation.boerdi` (NV-2): `quelle` (`ki`/`wlo`/`ordner`/`inhalte`/`dokument`/…),
+  `quelle_block?`, `thema?`, `wurzel_wlo_id?`, `gekuerzt?`, `fach?`/`bildungsstufe?` (Freitext des
+  Auftrags), `inhalte{id → Name}` (Namen der Dateien/Materialien), `knoten{key → {fundstelle?,
+  abschnitte?, ausstehend?, fach?}}`, `ohne_texte?`, dazu die Systemfelder `gelesen` und
+  `uebernahme` (`x-nur-system`). Alte Blöcke (`wlo.sammlungsstruktur@1`, Version 1) verarbeitet das
+  Modul nicht: im Verlauf zeigt das Widget nur ihre Textfassung (Nutzer 15.12.).
+  Dateien und Materialien eines Punkts stehen in `contents` (höchstens 500 im Entwurf); der Baum
+  zeigt nur ihre Zahl („3 Dateien“, als Beschreibung des Eintrags), die Namen aufklappbar
+  (`<details>`, Höhe begrenzt) beim gewählten Punkt und unter dem Baum („Nicht zugeordnet:
+  n Materialien“, `unassigned`) — ein Material ohne Namen heißt nach seiner Nummer. Bearbeitet
+  werden sie nicht; sie bleiben beim Umbenennen und Verschieben am Punkt, Löschen schiebt sie nach
+  `unassigned` (`reason: no_matching_node`, „Rückgängig“ holt sie zurück).
+  Plan 2026-11-19, A6: mit `quelle: dokument` steht unter `boerdi.gelesen[]` (höchstens 10) je
+  Dokument `name`, `zeichen`, `weg` (`ganz`/`gliederung`), `anfang` (≤ 2000) und `abschnitte`
+  (≤ 30 Titel). Nur Anzeige (`entwurf-gelesen.ts`): je Dokument ein eingeklapptes `<details>` unter
+  dem Kopf, „Gelesener Text (Name, n Zeichen)“ (Name in `<bdi>`), aufgeklappt Weg, Abschnitte und
+  Anfang (benannter, rollbarer Bereich `role="region"`, `tabindex=0`); Fokus und Aufgeklappt-Zustand
+  überstehen das Neuzeichnen. `gelesen` geht nicht in Antwort, Vormerkung oder Download.
 - **Bearbeiten:** Baum nach APG „Tree View“ wie der Bestand; Leiste für den aktiven Punkt
   (Unterpunkt, Punkt danach, Hoch, Runter, Einrücken, Ausrücken, Löschen, Rückgängig mit 20
   Schritten) und Detailfeld (Titel, Beschreibung, Schlagworte durch Komma). Keine Eingabefelder im
@@ -56,22 +58,22 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Statuszeile an, ein unmöglicher Schritt seinen Grund. Aus der Leiste bleibt der Fokus am Knopf,
   nach Rückgängig am Punkt (oder seinem Geschwister/Elternpunkt), nach „Übernehmen“ auf der
   Statuszeile. Scheitert der Zug, bleibt der bearbeitete Stand.
-- **Format v2 (Plan 2026-12-15, TE-4):** Wurzel `beschreibung?`, `rahmen{fach_uri,stufe_uri,rolle_uri}?`,
-  `version?`; je Punkt `kurztitel?` (≤ 20), `fach_uri[]?`/`stufe_uri[]?`/`rolle_uri[]?`, `status?`,
-  `herkunft?`, `konfidenz?` — alles geht unverändert mit Antwort, Vormerkung und Download. Semantik wie
-  `backend/src/boerdi/themenbaum_v2/umwandlung.py`: URIs sind die Wahrheit, `fach`/`bildungsstufe`
-  folgen der ersten; ein Punktwert gleich dem Rahmen wird nicht gespeichert („wie oben“); alte
-  Entwürfe mit nur Labels werden über das Label erschlossen. **Vorgaben-Kopf** (RE-13): Auswahl Fach,
+- **Vokabular (Plan 2026-12-15, TE-4/TV-5):** Punkte tragen ihre wirksamen Werte in `properties`
+  (`ccm:taxonid`, `ccm:educationalcontext`, `ccm:educationalintendedenduserrole`); ein Wert gleich
+  dem Rahmen heißt „wie oben“. Kurztitel, `nodeId`, Rolle und alle Properties gehen unverändert mit
+  Antwort, Vormerkung und Download (Nutzer 15.12.). In `properties` und `frame` stehen nur URIs aus
+  der Vokabular-Kopie — Freitext oder fremde URIs fallen beim Bereinigen weg (Modul) bzw. beim
+  Prüfen (Backend `baum_bau.normalisiert`). **Vorgaben-Kopf** (RE-13): Auswahl Fach,
   Bildungsstufe, Zielgruppe („keine Vorgabe“ zuerst) — `rahmen.*_uri = [uri]`, mehrere Werte bleiben,
-  bis neu gewählt wird; Punkte mit eigenem Wert gleich dem neuen Rahmen verlieren ihn, Bestandspunkte
-  (`unchanged`/`moved`) ohne eigenen Wert werden `changed`. **Detailfeld:** Kurztitel (Platzhalter =
+  bis neu gewählt wird; Punkte ohne Wert oder mit genau dem alten Rahmen folgen dem neuen,
+  Bestandspunkte (`unchanged`/`moved`) werden dabei `changed`. **Detailfeld:** Kurztitel (Platzhalter =
   abgeleiteter Kurztitel) und je Vokabular „wie oben (…)“ oder ein eigener Wert. Die Optionen kommen
   aus `entwurf-vokabular.generated.ts` (`node scripts/entwurf-vokabular.mjs`, in CI mit `--pruefen`)
   — nur Werte aus der Liste. **Prüfung** (RE-13a): Titel leer → Feldfehler am Feld (`aria-invalid`)
   und „Übernehmen“ `aria-disabled` mit sichtbarem Grund; Texte gedeckelt (`entwurf-regeln.ts`, per
   Spec gegen das Manifest geprüft); Feldänderung an `unchanged`/`moved`/`suggested` → `changed`
-  (Vorschlag ohne `konfidenz`), Bewegen eines `unchanged` → `moved`, neue Punkte ohne Status.
-  **Übernahme aus der Redaktion:** steigt `uebernahme.zaehler` (Systemfeld), gilt der neue Stand als
+  (Vorschlag ohne `confidence`), Bewegen eines `unchanged` → `moved`, neue Punkte `new`.
+  **Übernahme aus der Redaktion:** steigt `boerdi.uebernahme.zaehler` (Systemfeld), gilt der neue Stand als
   Bearbeitung (Rückgängig-Schritt, Ansage, Hinweise als Liste bis zur nächsten Bearbeitung) und wird
   vorgemerkt; `uebernahme` und `gelesen` gehen nie hinaus. **„In großer Ansicht bearbeiten“** nur,
   wenn `host.grosseAnsichtMoeglich()` — gibt den Stand an `host.grosseAnsicht`.
@@ -90,7 +92,11 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   `erneut_zeigen` zeigt ihn unverändert wieder zum Bearbeiten. Ein sehr großer Entwurf (über
   60 000 Zeichen) wird ohne Beschreibungen und Schlagworte gemerkt; dann lehnt `erneut_zeigen` ab
   (Vertiefen geht weiter).
-- **Herunterladen:** JSON (`{"typ": "wlo.sammlungsstruktur@1", …}`) und Markdown — auch nur lesend.
+- **Herunterladen:** JSON (`{"typ": "wlo.themenbaum@2", metadata, collection, unassigned}`, ohne
+  `uebernahme`/`gelesen`) und Markdown — auch nur lesend.
+- **Baumlinien** (TV-5, NV-11): wie in einem Dateibaum — Senkrechte an der Kante jeder Gruppe, Ast
+  je Punkt, └ beim letzten; nur in der vorhandenen Einrückung gezeichnet (Pseudo-Elemente,
+  `--mat-sys-outline`, keine Box verschiebt sich; Maß-Test in `e2e/strukturentwurf.spec.ts`).
 - **Nur lesend** (`beantwortet`/`veraltet`): zeigt die Antwort der Person bzw. den ursprünglichen
   Entwurf mit „Übernommen.“, „Mit deiner Nachricht gesendet.“ oder „nicht mehr offen“.
 - **Grenzen / offen:** keine Übergabe an Kestra/B-API (die Datei ist die Übergabe), kein Drag &
@@ -100,8 +106,11 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
 Beispiel (Block-Daten):
 
 ```json
-{ "titel": "Optik in Klasse 8", "quelle": "ki", "fach": "Physik", "bildungsstufe": "Sekundarstufe I",
-  "knoten": [ { "id": "k1", "titel": "Ausbreitung des Lichts", "keywords": ["Lichtstrahl"],
-                "kinder": [ { "id": "k1-1", "titel": "Lichtquellen" } ] },
-              { "id": "k2", "titel": "Reflexion", "ausstehend": true } ] }
+{ "metadata": { "title": "Optik in Klasse 8",
+                "generation": { "frame": { "discipline_uri": ["http://w3id.org/openeduhub/vocabs/discipline/460"] },
+                                "boerdi": { "quelle": "ki", "knoten": { "k2": { "ausstehend": true } } } } },
+  "collection": [ { "key": "k1", "title": "Ausbreitung des Lichts",
+                    "properties": { "cclom:general_keyword": ["Lichtstrahl"] },
+                    "subcollections": [ { "key": "k1-1", "title": "Lichtquellen" } ] },
+                  { "key": "k2", "title": "Reflexion" } ] }
 ```
