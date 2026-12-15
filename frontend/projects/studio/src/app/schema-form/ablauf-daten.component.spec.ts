@@ -47,13 +47,14 @@ function zeilen(el: HTMLElement): string[][] {
 describe('AblaufDatenComponent (AS-Dc)', () => {
   it('zeigt je Teil Typ, Schreiber, Leser und Beispiel', () => {
     const el = bauen([
-      teil('eigener', { typen: ['wlo.sammlungsstruktur@1'], schreiber: [0], leser: [1],
-        beispiel: '{"titel": "Physik"}' }),
+      // TV-5: der Entwurf ist ein Baum v2
+      teil('eigener', { typen: ['wlo.themenbaum@2'], schreiber: [0], leser: [1],
+        beispiel: '{"metadata": {"title": "Physik"}}' }),
       teil('notiz', { typen: ['?'], schreiber: [0], leser: [1] }),
     ]);
     expect(el.querySelector('summary')!.textContent).toContain('2 Teile');
     expect(zeilen(el)).toEqual([
-      ['eigener', 'Sammlungsstruktur', 'entwurf', 'frage', '{"titel": "Physik"}'],
+      ['eigener', 'Sammlungsstruktur', 'entwurf', 'frage', '{"metadata": {"title": "Physik"}}'],
       ['notiz', 'unbekannt (KI)', 'entwurf', 'frage', '—'],
     ]);
   });
@@ -61,7 +62,7 @@ describe('AblaufDatenComponent (AS-Dc)', () => {
   it('unterscheidet vor dem Start, aus dem Gespräch und von keinem Schritt (Review AS-Dc)', () => {
     const el = bauen([
       teil('ablage', { typen: ['wlo.ablage@1'], vor_dem_start: true, aus_gespraech: true, leser: [0] }),
-      teil('draft', { typen: ['wlo.sammlungsstruktur@1'], aus_gespraech: true, leser: [0] }),
+      teil('draft', { typen: ['wlo.themenbaum@2'], aus_gespraech: true, leser: [0] }),
       teil('entwrf', { leser: [0] }),
       teil('modulteil', { typen: ['…'], schreiber: [0] }),
     ]);
