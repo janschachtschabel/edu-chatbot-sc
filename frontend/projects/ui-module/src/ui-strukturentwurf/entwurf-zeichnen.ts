@@ -10,11 +10,19 @@
  * Der Baum wird abgeglichen statt neu gebaut ({@link BaumZeichner}): ein Eintrag bleibt dasselbe
  * Element, solange es seinen Punkt gibt — sonst ersetzte der Fokus beim Mausdruck den Eintrag,
  * und der folgende Klick fiele ins Leere; Vorleser sagten den Eintrag nach jedem Aufklappen neu an.
+ *
+ * Plan 2026-12-15, TE-4: Auswahlfelder tragen `data-vorgabe` (Kopf, RE-13) bzw. `data-vokabular`
+ * (Punkt) und nur Werte aus der Vokabular-Kopie (RE-12). Feldfehler stehen am Feld
+ * (`aria-invalid` + `aria-describedby`), eine gesperrte Aktion sagt ihren Grund sichtbar (RE-13a).
  */
 import type { EntwurfEintrag } from './entwurf-ansicht';
 import { inhalteDesPunkts, nichtZugeordnet } from './entwurf-inhalte';
 import { strukturHinweise } from './entwurf-pruefung';
-import { BESCHREIBUNG_ZEICHEN, TITEL_ZEICHEN } from './entwurf-regeln';
+import {
+  BESCHREIBUNG_ZEICHEN, eigeneWerte, type EntwurfKnoten, KURZTITEL_ZEICHEN, kurztitelAus, rahmenWerte, TITEL_ZEICHEN,
+  wirksameWerte,
+} from './entwurf-regeln';
+import { kennt, optionen, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 import { PFEIL, SYMBOL, svgSymbol, type Zeichen } from './entwurf-symbole';
 import type { EntwurfZustand } from './entwurf-zustand';
 
@@ -44,6 +52,82 @@ function symbol(zeichen: Zeichen): HTMLSpanElement {
   return s;
 }
 
+/** Nur lesend: die Vorgaben der Wurzel als Text (ein Fach ohne bekannte URI als sein Label). */
+function vorgabenText(z: EntwurfZustand): HTMLSpanElement[] {
+  const t = z.texte;
+  return VOKABULAR_FELDER.flatMap((feld) => {
+    const werte = rahmenWerte(z.wurzel, feld);
+    const frei = feld === 'fach' ? z.wurzel.fach : feld === 'stufe' ? z.wurzel.bildungsstufe : undefined;
+    const text = werte.length ? z.labels(feld, werte).join(', ') : frei;
+    return text ? [el('span', '', `${t.vokabular[feld]}: ${text}`)] : [];
+  });
+}
+
+/** Ein Auswahlfeld für ein Vokabular: erste Option `erste` (Wert leer), dann — falls der jetzige Wert
+ *  nicht in der Liste steht — er selbst (bleibt, bis etwas anderes gewählt wird), dann die Liste. */
+function auswahl(z: EntwurfZustand, feld: VokabularFeld, werte: readonly string[], erste: string): HTMLSelectElement {
+  const s = el('select');
+  const option = (wert: string, text: string): HTMLOptionElement => {
+    const o = el('option', '', text);
+    o.value = wert;
+    return o;
+  };
+  s.append(option('', erste));
+  const jetzt = werte[0];
+  if (jetzt && !kennt(feld, jetzt)) s.append(option(jetzt, z.labels(feld, [jetzt])[0]));
+  for (const o of optionen(feld)) s.append(option(o.uri, o.label));
+  s.value = jetzt ?? '';
+  return s;
+}
+
+/** Ein Auswahlfeld samt Beschriftung und — bei mehreren Werten — dem Hinweis darauf. */
+function auswahlFeld(z: EntwurfZustand, k: Kennung, feld: VokabularFeld, werte: readonly string[], erste: string,
+                     art: 'vorgabe' | 'vokabular'): HTMLLabelElement {
+  const s = auswahl(z, feld, werte, erste);
+  s.dataset[art] = feld;
+  s.dataset['fokus'] = `${art}-${feld}`;
+  const mehr: Node[] = [];
+  if (werte.length > 1) {
+    const hinweis = el('span', `${P}__neben`, z.texte.mehrere(z.labels(feld, werte).join(', ')));
+    hinweis.id = k(`${art}-${feld}-mehrere`);
+    s.setAttribute('aria-describedby', hinweis.id);
+    mehr.push(hinweis);
+  }
+  return feld_(z.texte.vokabular[feld], s, ...mehr);
+}
+
+/** RE-13: der Vorgaben-Kopf — Fach, Bildungsstufe, Zielgruppe für alle Punkte ohne eigenen Wert. */
+function vorgaben(z: EntwurfZustand, k: Kennung): HTMLElement {
+  const t = z.texte;
+  const box = el('div', `${P}__vorgaben`);
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', t.vorgaben);
+  box.append(el('span', `${P}__neben`, t.vorgaben),
+    ...VOKABULAR_FELDER.map((feld) => auswahlFeld(z, k, feld, rahmenWerte(z.wurzel, feld), t.keineVorgabe, 'vorgabe')));
+  return box;
+}
+
+/** TE-4: die Hinweise der Übernahme aus der Redaktion (gekürzte Texte, entfernte Werte …). */
+function uebernahmeHinweise(z: EntwurfZustand): HTMLElement {
+  const box = el('div', `${P}__hinweis`);
+  const ul = el('ul');
+  for (const h of z.uebernahmeHinweise) ul.append(el('li', '', h));
+  box.append(el('p', '', z.texte.uebernahmeHinweise), ul);
+  return box;
+}
+
+/** Leseansicht: Kurztitel und die wirksamen Vokabularwerte eines Punkts. */
+function punktAngaben(z: EntwurfZustand, knoten: EntwurfKnoten): HTMLParagraphElement[] {
+  const t = z.texte;
+  const aus: HTMLParagraphElement[] = [];
+  if (knoten.kurztitel) aus.push(el('p', `${P}__neben`, `${t.kurztitel}: ${knoten.kurztitel}`));
+  for (const feld of VOKABULAR_FELDER) {
+    const werte = wirksameWerte(knoten, z.wurzel, feld);
+    if (werte.length) aus.push(el('p', `${P}__neben`, `${t.vokabular[feld]}: ${z.labels(feld, werte).join(', ')}`));
+  }
+  return aus;
+}
+
 /** Kopf, Angaben, Kürzungshinweis und „Alles auf-/zuklappen“ — alles vor dem Baum. */
 export function vorDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
   const t = z.texte;
@@ -54,10 +138,12 @@ export function vorDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
   icon.setAttribute('aria-hidden', 'true');
   kopf.append(icon, el('span', `${P}__marke`, t.marke[d.quelle] ?? ''), ` ${d.titel}`);
   const angaben = el('p', `${P}__neben ${P}__angaben`);
-  if (d.fach) angaben.append(el('span', '', `${t.fach}: ${d.fach}`));
-  if (d.bildungsstufe) angaben.append(el('span', '', `${t.stufe}: ${d.bildungsstufe}`));
+  // TE-4: nur lesend die Vorgaben als Text — bearbeitbar stehen sie im Vorgaben-Kopf darunter
+  if (z.nurLesen) angaben.append(...vorgabenText(z));
   angaben.append(el('span', '', t.punkte(z.zahl)));
   const teile: Node[] = [kopf, angaben];
+  if (!z.nurLesen) teile.push(vorgaben(z, k));
+  if (z.uebernahmeHinweise.length) teile.push(uebernahmeHinweise(z));
   // Review N3, NIT 10: aus Materialien (`ki`) kürzt nur die Zahl der Inhalte
   const gekuerzt = d.quelle === 'ordner' ? t.gekuerztOrdner : d.quelle === 'ki' ? t.gekuerztInhalte : t.gekuerzt;
   if (d.gekuerzt) teile.push(el('p', `${P}__hinweis`, gekuerzt));
@@ -119,13 +205,14 @@ export function nachDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
     const lesen = el('div', `${P}__details ${P}__details--lesen`);
     lesen.append(el('p', `${P}__ziel`, a.knoten.titel), el('p', '', a.knoten.beschreibung || t.keineBeschreibung));
     if (a.knoten.keywords?.length) lesen.append(el('p', `${P}__neben`, `${t.schlagworte}: ${a.knoten.keywords.join(', ')}`));
-    lesen.append(...inhalteDesPunkts(z, a.knoten));
+    lesen.append(...punktAngaben(z, a.knoten), ...inhalteDesPunkts(z, a.knoten));
     teile.push(lesen);
   }
   return teile;
 }
 
-function feld(beschriftung: string, eingabe: HTMLInputElement | HTMLTextAreaElement, ...mehr: Node[]): HTMLLabelElement {
+function feld_(beschriftung: string, eingabe: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
+                ...mehr: Node[]): HTMLLabelElement {
   const l = el('label', `${P}__feld`);
   l.append(el('span', '', beschriftung), eingabe, ...mehr);
   return l;
@@ -159,21 +246,72 @@ export function details(z: EntwurfZustand, k: Kennung): Node[] {
   kw.dataset['fokus'] = 'keywords';
   const hinweis = el('span', `${P}__neben`, t.kwHinweis);
   hinweis.id = k('kw-hinweis');
-  box.append(feld(t.titel, titel), feld(t.beschreibung, beschreibung), feld(t.keywords, kw, hinweis),
-    ...inhalteDesPunkts(z, a.knoten));
+  // TE-4 (RE-13a): Titelfehler am Feld; Kurztitel nach den Schlagworten (der Platzhalter zeigt den
+  // abgeleiteten), dann je Vokabular „wie oben“ oder ein eigener Wert
+  const fehler = el('span', `${P}__fehler`, t.titelFehlt);
+  fehler.id = k('titel-fehler');
+  const kurz = el('input');
+  kurz.type = 'text';
+  kurz.value = a.knoten.kurztitel ?? '';
+  kurz.maxLength = KURZTITEL_ZEICHEN;
+  kurz.setAttribute('aria-describedby', k('kurztitel-hinweis'));
+  kurz.dataset['feld'] = 'kurztitel';
+  kurz.dataset['fokus'] = 'kurztitel';
+  const kurzHinweis = el('span', `${P}__neben`, t.kurztitelHinweis);
+  kurzHinweis.id = k('kurztitel-hinweis');
+  const vokabular = VOKABULAR_FELDER.map((f) => {
+    const oben = rahmenWerte(z.wurzel, f);
+    const erste = oben.length ? t.wieObenMit(z.labels(f, oben).join(', ')) : t.wieObenMit(t.keineVorgabe);
+    return auswahlFeld(z, k, f, eigeneWerte(a.knoten, f), erste, 'vokabular');
+  });
+  box.append(feld_(t.titel, titel, fehler), feld_(t.beschreibung, beschreibung), feld_(t.keywords, kw, hinweis),
+    feld_(t.kurztitel, kurz, kurzHinweis), ...vokabular, ...inhalteDesPunkts(z, a.knoten));
+  aktualisiereDetails(box, z, k);
   return [box];
 }
 
-/** Bedienhinweis und Abschluss (Übernehmen, Herunterladen). */
-export function abschluss(z: EntwurfZustand, beschaeftigt: boolean): Node[] {
+/** Was sich im Detailfeld beim Tippen ändert, ohne dass es neu gebaut wird: Titelfehler und der
+ *  Platzhalter des Kurztitels (folgt dem Titel). */
+export function aktualisiereDetails(box: Element, z: EntwurfZustand, k: Kennung): void {
+  const a = z.aktiv;
+  if (!a) return;
+  const titel = box.querySelector<HTMLInputElement>('[data-feld="titel"]');
+  const fehler = box.querySelector<HTMLElement>(`#${k('titel-fehler')}`);
+  const leer = !a.knoten.titel.trim();
+  if (titel) {
+    if (leer) {
+      titel.setAttribute('aria-invalid', 'true');
+      titel.setAttribute('aria-describedby', k('titel-fehler'));
+    } else {
+      titel.removeAttribute('aria-invalid');
+      titel.removeAttribute('aria-describedby');
+    }
+  }
+  if (fehler) fehler.hidden = !leer;
+  const kurz = box.querySelector<HTMLInputElement>('[data-feld="kurztitel"]');
+  if (kurz) kurz.placeholder = kurztitelAus(a.knoten.titel.replace(/\s+/g, ' ').trim());
+}
+
+/** Bedienhinweis und Abschluss (Übernehmen, große Ansicht, Herunterladen). `gross`: gibt es die
+ *  große Bearbeitungsansicht (`host.grosseAnsichtMoeglich()`)? */
+export function abschluss(z: EntwurfZustand, beschaeftigt: boolean, k: Kennung, gross = false): Node[] {
   const t = z.texte;
   const teile: Node[] = [];
   if (!z.nurLesen) teile.push(el('p', `${P}__hinweis`, t.hinweis));
   const ende = el('div', `${P}__abschluss`);
   if (!z.nurLesen) {
     const haupt = knopf(t.uebernehmen, 'uebernehmen', `${P}__knopf ${P}__knopf--haupt`);
-    if (beschaeftigt) haupt.setAttribute('aria-disabled', 'true');
+    // RE-13a: gesperrt mit sichtbarem Grund (Punkte ohne Titel)
+    const leer = z.leereTitel.length;
+    if (beschaeftigt || leer) haupt.setAttribute('aria-disabled', 'true');
+    if (leer) {
+      const grund = el('p', `${P}__fehler`, t.gesperrt(leer));
+      grund.id = k('gesperrt');
+      haupt.setAttribute('aria-describedby', grund.id);
+      teile.push(grund);
+    }
     ende.append(haupt);
+    if (gross) ende.append(knopf(t.grosseAnsicht, 'gross'));
   }
   ende.append(knopf(t.json, 'json'), knopf(t.markdown, 'md'));
   teile.push(ende);

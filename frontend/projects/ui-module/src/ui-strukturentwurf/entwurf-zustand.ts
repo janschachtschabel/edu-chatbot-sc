@@ -7,6 +7,10 @@
  * „wieder offen“ (Befund 1), „bearbeitet“ ist ein eigener Merker (Gegenreview, Befund 2),
  * Rückgängig hält den aktiven Punkt (Befund 3), die Leiste gilt einem sichtbaren Punkt (drittes
  * Review, Befund 4), zu viele Schlagworte werden einmal angesagt (Befund 8).
+ *
+ * Plan 2026-12-15, TE-4: neben dem Baum bearbeitet die Person die Wurzel (Vorgaben-Kopf, RE-13) —
+ * Rückgängig nimmt beides zurück ({@link Stand}). Ein neuer Stand aus der Bearbeitungsansicht der
+ * Redaktion (`uebernahme.zaehler` steigt) wird wie eine Bearbeitung übernommen.
  */
 import { flach } from '../_baum/baum-tasten';
 import type { ModulKontext } from '../_vertrag/ui-block';
@@ -14,15 +18,29 @@ import { alleMitKindern, ansicht, type EntwurfEintrag, schlagworte, vorfahren } 
 import type { EntwurfDaten } from './entwurf-export';
 import {
   type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, einruecken, finde, hinzufuegen, KEYWORD_ZEICHEN,
-  KEYWORDS, loeschen, neueKennung, setzeFelder, verschieben, type EntwurfInhalt, verwaisteInhalte,
+  KEYWORDS, leereTitel, loeschen, neueKennung, rahmenWerte, setzeFelder, setzeRahmen, setzeVokabular, verschieben,
+  type EntwurfInhalt, verwaisteInhalte, type Wurzel,
 } from './entwurf-regeln';
 import { TEXTE } from './entwurf-texte';
+import { label as vokabularLabel, type VokabularFeld } from './entwurf-vokabular';
 
 /** So viele Schritte nimmt „Rückgängig“ zurück. */
 const RUECK_HOECHSTENS = 20;
 
 export type Bewegung = 'hoch' | 'runter' | 'ein' | 'aus';
-export type Feld = 'titel' | 'beschreibung' | 'keywords';
+export type Feld = 'titel' | 'kurztitel' | 'beschreibung' | 'keywords';
+
+/** Ein Rückgängig-Schritt: Baum und Wurzelangaben (TE-4: der Vorgaben-Kopf ändert die Wurzel). */
+interface Stand {
+  readonly struktur: Baum;
+  readonly wurzel: Wurzel;
+}
+
+/** Die bearbeitbaren Wurzelangaben eines Entwurfs. */
+function wurzelAus(d: EntwurfDaten): Wurzel {
+  const { titel, beschreibung, fach, bildungsstufe, rahmen, version } = d;
+  return { titel, beschreibung, fach, bildungsstufe, rahmen, version };
+}
 /** Wohin der Fokus nach einer Bearbeitung soll: ins Titelfeld (markiert), auf den aktiven Punkt
  *  im Baum, auf „Punkt hinzufügen“ — oder er bleibt, wo er ist. */
 export type Fokus = 'titel' | 'baum' | 'erster' | null;
@@ -34,6 +52,10 @@ export class EntwurfZustand {
   kontext: ModulKontext | null = null;
   /** Der Stand der Person. */
   struktur: Baum = [];
+  /** TE-4: Titel, Beschreibung, Fach/Bildungsstufe und Rahmen der Wurzel — Stand der Person. */
+  wurzel: Wurzel = wurzelAus(LEER);
+  /** TE-4: die Hinweise der letzten Übernahme aus der Redaktion — bis zur nächsten Bearbeitung. */
+  uebernahmeHinweise: readonly string[] = [];
   offen: ReadonlySet<string> = new Set();
   /** R4: ist der Abschnitt „Hinweise zur Struktur“ aufgeklappt? (das Element zeichnet neu) */
   hinweiseOffen = false;
@@ -45,12 +67,14 @@ export class EntwurfZustand {
   /** Das Schlagwort-Feld, solange es bearbeitet wird (sonst sprängen Komma und Leerzeichen weg). */
   kwText: string | null = null;
   private aktivId: string | null = null;
-  private rueck: readonly Baum[] = [];
+  private rueck: readonly Stand[] = [];
+  /** Der zuletzt gesehene `uebernahme.zaehler`. */
+  private uebernahmeZaehler = 0;
   /** Hat die Person etwas geändert? Rückgängig bis zum Anfang macht ihn wieder falsch — außer
    *  ältere Schritte fielen schon aus dem Stapel (`abgeschnitten`). */
   private geaendert = false;
   private abgeschnitten = false;
-  private vorFeld: Baum | null = null;
+  private vorFeld: Stand | null = null;
   private kwGekuerzt = false;
   private bereit = false;
 
@@ -75,8 +99,32 @@ export class EntwurfZustand {
   eingaben(daten: Record<string, unknown>, kontext: ModulKontext): void {
     this.daten = Array.isArray(daten['knoten']) ? (daten as unknown as EntwurfDaten) : { ...LEER, ...daten, knoten: [] };
     this.kontext = kontext;
-    if (kontext.nurLesen || !this.bereit) this.struktur = this.quelle().knoten;
+    const zaehler = this.daten.uebernahme?.zaehler;
+    const neueUebernahme = typeof zaehler === 'number' && zaehler > this.uebernahmeZaehler;
+    if (typeof zaehler === 'number') this.uebernahmeZaehler = Math.max(this.uebernahmeZaehler, zaehler);
+    if (kontext.nurLesen || !this.bereit) {
+      const q = this.quelle();
+      this.struktur = q.knoten;
+      this.wurzel = wurzelAus(q);
+    } else if (neueUebernahme) {
+      this.uebernehmeRedaktion();
+    }
     this.bereit = true;
+  }
+
+  /** TE-4: der Stand aus der Bearbeitungsansicht der Redaktion — wie eine Bearbeitung (ein
+   *  Rückgängig-Schritt, `bearbeitet`); der aktive Punkt bleibt, wenn es ihn noch gibt. */
+  private uebernehmeRedaktion(): void {
+    this.merkeSchritt(this.stand());
+    this.struktur = this.daten.knoten;
+    this.wurzel = wurzelAus(this.daten);
+    if (this.aktivId && !finde(this.struktur, this.aktivId)) this.aktivId = null;
+    this.uebernahmeHinweise = [...(this.daten.uebernahme?.hinweise ?? [])];
+    this.sagen(this.texte.getan.uebernahmeRedaktion);
+  }
+
+  private stand(): Stand {
+    return { struktur: this.struktur, wurzel: this.wurzel };
   }
 
   private quelle(): EntwurfDaten {
@@ -150,20 +198,34 @@ export class EntwurfZustand {
     // Nachprüfung TG-3d–f, MINOR 2: `quelle_block` (die Auswahl, aus der der Entwurf stammt) geht
     // unverändert zurück — der Server verknüpft damit Inhalte und Ablage
     // Paket N3: `nicht_zugeordnet` ebenso — samt den Inhalten gelöschter Punkte (Review, MINOR 9)
-    const { titel, quelle, thema, fach, bildungsstufe, wurzel_wlo_id, gekuerzt, quelle_block } = this.daten;
+    // TE-4: Wurzel aus dem Stand der Person (Vorgaben-Kopf, Übernahme); `uebernahme` und `gelesen`
+    // nie — die Liste der Felder ist abschließend
+    const { quelle, thema, wurzel_wlo_id, gekuerzt, quelle_block } = this.daten;
+    const { titel, beschreibung, fach, bildungsstufe, rahmen, version } = this.wurzel;
     const reste = this.reste;
     return {
-      titel, quelle, thema, fach, bildungsstufe, wurzel_wlo_id, gekuerzt, quelle_block,
+      titel, quelle, thema, beschreibung, fach, bildungsstufe, rahmen, version, wurzel_wlo_id, gekuerzt, quelle_block,
       nicht_zugeordnet: reste.length ? reste : undefined,
       knoten: bereinigt(this.struktur, this.texte.neuerPunkt), uebernommen, bearbeitet: this.geaendert,
     };
   }
 
-  /** Daten zum Herunterladen: der bereinigte Stand. */
+  /** Daten zum Herunterladen: der bereinigte Stand (ohne `uebernahme` und `gelesen`). */
   herunterladDaten(): EntwurfDaten {
     const reste = this.reste;
-    return { ...this.daten, knoten: bereinigt(this.struktur, this.texte.neuerPunkt),
+    const { uebernahme: _u, gelesen: _g, ...daten } = this.daten;
+    return { ...daten, ...this.wurzel, knoten: bereinigt(this.struktur, this.texte.neuerPunkt),
       nicht_zugeordnet: reste.length ? reste : undefined };
+  }
+
+  /** TE-4 (RE-13a): Punkte ohne Titel sperren „Übernehmen“. */
+  get leereTitel(): string[] {
+    return leereTitel(this.struktur);
+  }
+
+  /** Die Labels einer Liste von URIs (unbekannte als URI). */
+  labels(feld: VokabularFeld, uris: readonly string[]): string[] {
+    return uris.map((u) => vokabularLabel(feld, u) ?? u);
   }
 
   /** Review N3, MINOR 9: die nicht zugeordneten Inhalte — dazu die gelöschter Punkte. */
@@ -180,16 +242,45 @@ export class EntwurfZustand {
       this.sagen(this.texte.grund[neu.grund]);
       return false;
     }
-    this.merkeSchritt(this.struktur);
+    this.merkeSchritt(this.stand());
     this.struktur = neu;
     this.sagen(meldung);
     return true;
   }
 
-  private merkeSchritt(vorher: Baum): void {
+  private merkeSchritt(vorher: Stand): void {
     if (this.rueck.length >= RUECK_HOECHSTENS) this.abgeschnitten = true;
     this.rueck = [...this.rueck, vorher].slice(-RUECK_HOECHSTENS);
     this.geaendert = true;
+    this.uebernahmeHinweise = [];                          // gelten bis zur nächsten Bearbeitung
+  }
+
+  /** TE-4 (RE-13): eine Vorgabe des Kopfs setzen (`uri: null` = keine Vorgabe) — ein
+   *  Rückgängig-Schritt, angesagt. Derselbe Wert wie bisher ändert nichts. */
+  vorgabeSetzen(feld: VokabularFeld, uri: string | null): void {
+    if (this.nurLesen) return;
+    const bisher = rahmenWerte(this.wurzel, feld);
+    if (uri === null ? !bisher.length : bisher.length === 1 && bisher[0] === uri) return;
+    const r = setzeRahmen(this.struktur, this.wurzel, feld, uri);
+    if ('grund' in r) {
+      this.sagen(this.texte.grund[r.grund]);
+      return;
+    }
+    this.merkeSchritt(this.stand());
+    this.struktur = r.baum;
+    this.wurzel = r.wurzel;
+    const t = this.texte;
+    this.sagen(uri === null ? t.getan.vorgabeLeer(t.vokabular[feld]) : t.getan.vorgabe(t.vokabular[feld], this.labels(feld, [uri])[0]));
+  }
+
+  /** TE-4: den eigenen Wert des aktiven Punkts setzen (`uri: null` = „wie oben“). */
+  vokabularSetzen(feld: VokabularFeld, uri: string | null): void {
+    const a = this.aktiv;
+    if (!a || this.nurLesen) return;
+    const t = this.texte;
+    const wert = uri === null ? t.wieOben : this.labels(feld, [uri])[0];
+    const neu = setzeVokabular(this.struktur, a.knoten.id, feld, uri, this.wurzel);
+    this.uebernehmeStand(neu, t.getan.vokabular(a.knoten.titel, t.vokabular[feld], wert));
   }
 
   hinzufuegen(wo: 'kind' | 'danach'): Fokus {
@@ -242,12 +333,14 @@ export class EntwurfZustand {
       return null;
     }
     const jetzt = this.struktur;
-    const alt = r[r.length - 1];
+    const { struktur: alt, wurzel } = r[r.length - 1];
     const id = this.aktiv?.knoten.id ?? null;
     const fund = id ? finde(jetzt, id) : null;
     const kandidaten = [id, fund?.geschwister[fund.index - 1]?.id, fund?.geschwister[fund.index + 1]?.id, fund?.eltern];
     const ziel = kandidaten.find((k): k is string => !!k && !!finde(alt, k)) ?? alt[0]?.id ?? null;
     this.struktur = alt;
+    this.wurzel = wurzel;
+    this.uebernahmeHinweise = [];
     this.rueck = r.slice(0, -1);
     this.geaendert = r.length > 1 || this.abgeschnitten;
     this.aktivId = ziel;
@@ -258,7 +351,7 @@ export class EntwurfZustand {
 
   /** Beim Betreten eines Felds den Stand merken: die erste Änderung darin wird EIN Rückgängig-Schritt. */
   feldBetreten(feld: Feld): void {
-    this.vorFeld = this.struktur;
+    this.vorFeld = this.stand();
     if (feld === 'keywords') this.kwText = this.aktiv?.knoten.keywords?.join(', ') ?? '';
   }
 
@@ -269,7 +362,7 @@ export class EntwurfZustand {
       this.merkeSchritt(this.vorFeld);
       this.vorFeld = null;
     }
-    let felder: { titel?: string; beschreibung?: string; keywords?: readonly string[] } = { [feld]: wert };
+    let felder: { titel?: string; kurztitel?: string; beschreibung?: string; keywords?: readonly string[] } = { [feld]: wert };
     if (feld === 'keywords') {
       this.kwText = wert;
       felder = { keywords: schlagworte(wert, KEYWORDS, KEYWORD_ZEICHEN) };
