@@ -149,7 +149,7 @@ def test_review_ein_kaputter_entwurf_wirft_nicht():
     [p] = abdeckung.punkte_aus_entwurf({"knoten": [{"id": "a", "titel": "A",
                                                     "keywords": "Licht"}]})
     assert p.anfrage == "A"                      # ein String ist keine Liste von Schlagwörtern
-    lang = "x" * 41
+    lang = "x" * 65                              # TE-4: Kennungen bis 64 Zeichen (Format v2)
     assert abdeckung.punkte_aus_entwurf({"knoten": [{"id": lang, "titel": "A"}]}) == []
 
 

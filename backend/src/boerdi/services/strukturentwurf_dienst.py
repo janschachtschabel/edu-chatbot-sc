@@ -85,7 +85,9 @@ PHASE_VORWAERMEN: Final = "strukturentwurf_vorwaermen"
 _TOKENS_OBEN: Final = 2500
 #: Felder der Block-Daten, die aus einer Vorlage übernommen werden (ohne die Antwort-Merker).
 _WURZEL_FELDER: Final = ("titel", "quelle", "thema", "fach", "bildungsstufe", "wurzel_wlo_id",
-                         "gekuerzt", "quelle_block", "knoten", se.RESTE)
+                         "gekuerzt", "quelle_block", "knoten", se.RESTE,
+                         # Review TE, MAJOR 5: wie ``strukturentwurf_merken._FELDER``
+                         "rahmen", "version", "beschreibung")
 
 
 

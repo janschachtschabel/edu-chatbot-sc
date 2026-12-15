@@ -68,7 +68,8 @@ async def test_aendern_geht_als_refine_und_ergibt_einen_block(v2_ruf, kein_klass
                                                    "aendern": "füge  Linsen hinzu"},
                                  aufruf.Umgebung(vorlage=VORLAGE))
     anfrage = gesehen["anfrage"]
-    assert anfrage["mode"] == "refine" and anfrage["feedback"] == {"text": "füge Linsen hinzu"}
+    assert anfrage["mode"] == "refine" and anfrage["feedback"] == {"text": "füge Linsen hinzu",
+                                                                     "locked": []}
     assert [k["key"] for k in anfrage["current_tree"]["collection"]] == ["k1", "k2"]
     assert gesehen["treiber"] == "local"                 # Vorgabe classic → Ändern lokal
     assert erg.block is not None
@@ -201,3 +202,88 @@ async def test_durchlauf_lokal_mit_materialien(monkeypatch):
     assert licht["beschreibung"] == "Meine geheime Notiz"
     prompts = " ".join(u for _, _, u in attrappe.aufrufe)
     assert "geheime Notiz" not in prompts and "privat" not in prompts
+
+
+# ── Review TE (MAJOR 1/2/3/5, MINOR 1/9) ─────────────────────────────────────────────────────
+
+async def test_review_der_lauf_beschreibt_nicht_alles_neu_und_status_stimmt(monkeypatch):
+    from boerdi.services import strukturentwurf_v2
+    from boerdi.themenbaum_v2 import verfahren
+    from tests.helfer_themenbaum_verfahren import Attrappe
+
+    vorlage = {**VORLAGE, "version": "v3", "beschreibung": "Wurzeltext der Person",
+               "knoten": [{**k, "beschreibung": k.get("beschreibung") or f"Text zu {k['titel']}"}
+                          for k in VORLAGE["knoten"]]}
+    attrappe = Attrappe(interpret_feedback={"changes": [{"op": "add", "title": "Linsen"}],
+                                            "questions": []})
+    monkeypatch.setattr(verfahren, "llm_json_dienst", lambda **_k: attrappe)
+    erg = await strukturentwurf_v2.aendern(vorlage, "Linsen dazu")
+    assert erg.daten is not None, erg.grund
+    beschrieben = [u for s, _, u in attrappe.aufrufe if s == "describe_nodes"]
+    keys = {k for u in beschrieben for k in __import__("tests.helfer_themenbaum_verfahren",
+                                                       fromlist=["x"]).keys_im_paket(u)}
+    assert "k1" not in keys and "k2" not in keys          # nur neue / textlose Punkte
+    status = {k["titel"]: k.get("status") for k, _ in __import__(
+        "boerdi.ui_module.strukturentwurf", fromlist=["x"]).alle(erg.daten["knoten"])}
+    assert status["Licht"] == "unchanged" and status["Farben"] == "unchanged"
+    assert status["Linsen"] is None                        # neu
+    assert erg.daten["beschreibung"] == "Wurzeltext der Person"
+    assert erg.daten.get("version") == "v4"
+    assert "Beschreibung liegt vor" not in repr(erg.daten)
+
+
+async def test_review_verborgene_punkte_gehen_gesperrt_und_ohne_titel(v2_ruf, monkeypatch):
+    from boerdi.ui_module import strukturentwurf_text as st
+
+    gesehen, antwort = v2_ruf
+    monkeypatch.setattr(st, "sichtbare_ids", lambda _d, *a: {"k1"})
+    antwort["wert"] = _antwort([
+        {"key": "k1", "title": "Licht", "subcollections": [
+            {"key": "k1-1", "title": "Punkt 1"}, {"key": "k1-2", "title": "Punkt 2"}]},
+        {"key": "k2", "title": "Punkt 3"}])
+    erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
+                                                   "aendern": "x"},
+                                 aufruf.Umgebung(vorlage=VORLAGE))
+    anfrage = repr(gesehen["anfrage"])
+    assert "Quellen" not in anfrage and "Farben" not in anfrage and "Ausbreitung" not in anfrage
+    assert set(gesehen["anfrage"]["feedback"]["locked"]) == {"k1-1", "k1-2", "k2"}
+    assert gesehen["anfrage"]["topic"] == "Optik"
+    titel = [k["titel"] for k, _ in __import__("boerdi.ui_module.strukturentwurf",
+                                                fromlist=["x"]).alle(erg.block.daten["knoten"])]
+    assert titel == ["Licht", "Quellen", "Ausbreitung", "Farben"]
+
+
+async def test_review_gedeckelte_und_abgelehnte_aenderungen_sagt_die_quittung(v2_ruf):
+    _, antwort = v2_ruf
+    antwort["wert"] = _antwort(
+        [{"key": "k1", "title": "Licht"}, {"key": "k2", "title": "Farben"}],
+        changes=[{"op": "add", "title": "Linsen", "from": "feedback_text"},
+                 {"op": "rename", "key": "k2", "title": "Farben", "from": "feedback_text"}],
+        warnings=[{"code": "CHANGE_REJECTED", "message": "Titel X"},
+                  {"code": "LIMIT_DEPTH", "message": "y"}])
+    erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
+                                                   "aendern": "Linsen dazu"},
+                                 aufruf.Umgebung(vorlage=VORLAGE))
+    assert "add: Linsen" not in erg.text and "rename: Farben" in erg.text
+    assert "CHANGE_REJECTED" in erg.text and "LIMIT_DEPTH" in erg.text and "Titel X" not in erg.text
+
+
+async def test_review_rahmen_und_dokumentfelder_bleiben(v2_ruf):
+    _, antwort = v2_ruf
+    vorlage = {**VORLAGE, "rahmen": {"rolle_uri": [
+        "http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher"]},
+        "knoten": [{**VORLAGE["knoten"][0], "fundstelle": "S. 3", "abschnitte": ["a1"]},
+                   {**VORLAGE["knoten"][1], "ausstehend": True}]}
+    antwort["wert"] = _antwort([{"key": "k1", "title": "Licht"}, {"key": "k2", "title": "Farben"}])
+    erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
+                                                   "aendern": "x"},
+                                 aufruf.Umgebung(vorlage=vorlage))
+    licht, farben = erg.block.daten["knoten"]
+    assert licht["fundstelle"] == "S. 3" and licht["abschnitte"] == ["a1"]
+    assert farben.get("ausstehend") is True
+
+
+def test_review_merken_behaelt_rahmen_version_und_beschreibung():
+    from boerdi.ui_module import strukturentwurf_merken as merken
+
+    assert {"rahmen", "version", "beschreibung"} <= set(merken._FELDER)

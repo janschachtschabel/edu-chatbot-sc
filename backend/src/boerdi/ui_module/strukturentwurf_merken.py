@@ -39,7 +39,9 @@ ZUEGE: Final = 5
 HOECHSTENS_ZEICHEN: Final = 60_000
 OHNE_TEXTE: Final = "_ohne_texte"
 _FELDER: Final = ("titel", "quelle", "thema", "fach", "bildungsstufe", "wurzel_wlo_id",
-                  "gekuerzt", "quelle_block", "knoten", se.RESTE)
+                  "gekuerzt", "quelle_block", "knoten", se.RESTE,
+                  # Review TE, MAJOR 5: Rahmen, Version und Beschreibung des Baums (Format v2)
+                  "rahmen", "version", "beschreibung")
 RAHMEN_START: Final = (
     "[DEIN LETZTER ENTWURF — so stand die Gliederung zuletzt (Titel und Einrückung). Mit "
     "vorlage: true nimmst du ihn als Grundlage (vertiefen), mit vorlage und erneut_zeigen: true "

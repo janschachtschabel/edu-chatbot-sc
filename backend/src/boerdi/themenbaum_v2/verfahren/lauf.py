@@ -85,5 +85,9 @@ class Lauf:
             self.failed_calls += 1
             raise LlmSchrittFehler(step, type(exc).__name__) from exc
         if not isinstance(antwort, model):
-            antwort = model.model_validate(antwort)
+            try:
+                antwort = model.model_validate(antwort)
+            except ValueError as exc:     # pydantic.ValidationError; Inhalt nie ins Ergebnis
+                self.failed_calls += 1
+                raise LlmSchrittFehler(step, "invalid") from exc
         return antwort

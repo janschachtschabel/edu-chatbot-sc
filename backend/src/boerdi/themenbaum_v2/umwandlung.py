@@ -215,6 +215,22 @@ def _inhalte_nach_nummer(basis: dict[str, Any] | None) -> dict[int, dict[str, An
     return {i["i"]: i for i in verweise if isinstance(i, dict) and isinstance(i.get("i"), int)}
 
 
+#: Was v2 nicht trägt und deshalb über den Schlüssel aus der Basis zurückkommt (Review TE, MINOR 9).
+_NUR_IM_ENTWURF: Final = ("fundstelle", "abschnitte")
+
+
+def _aus_basis(aus: dict[str, Any], alt: dict[str, Any] | None) -> None:
+    if not isinstance(alt, dict):
+        return
+    for feld in _NUR_IM_ENTWURF:
+        if feld in alt and feld not in aus:
+            aus[feld] = alt[feld]
+    if "herkunft" not in aus and isinstance(alt.get("herkunft"), dict):
+        aus["herkunft"] = alt["herkunft"]
+    if alt.get("ausstehend") is True and not aus["kinder"]:
+        aus["ausstehend"] = True
+
+
 def entwurf_aus_v2(baum: v2.TopicTree, *, basis: dict[str, Any] | None = None,
                    hinweise: list[str] | None = None) -> dict[str, Any]:
     """Ein geprüfter Baum v2 (:func:`pruefung.pruefe`) als Entwurf.
@@ -226,6 +242,7 @@ def entwurf_aus_v2(baum: v2.TopicTree, *, basis: dict[str, Any] | None = None,
     hinweise = hinweise if hinweise is not None else []
     basis = basis if isinstance(basis, dict) else {}
     inhalte = _inhalte_nach_nummer(basis)
+    vorher = {k.get("id"): k for k, _ in se.alle(basis.get("knoten") or []) if isinstance(k, dict)}
     generation = baum.metadata.generation or {}
     frame = generation.get("frame") if isinstance(generation.get("frame"), dict) else {}
     oben = {"fach_uri": frame.get("discipline_uri") or [],
@@ -274,6 +291,7 @@ def entwurf_aus_v2(baum: v2.TopicTree, *, basis: dict[str, Any] | None = None,
         if refs := verweise(k.contents):
             aus["inhalte"] = refs
         aus["kinder"] = [punkt(c) for c in k.subcollections]
+        _aus_basis(aus, vorher.get(k.key))
         return aus
 
     daten: dict[str, Any] = {

@@ -31,6 +31,13 @@ def _quittung(text: str, ergebnis: v2.Ergebnis) -> str:
     teile = [text]
     if ergebnis.aenderungen:
         teile.append("Änderungen des Verfahrens: " + "; ".join(ergebnis.aenderungen) + ".")
+    if ergebnis.nicht_umgesetzt:
+        # Review TE, MAJOR 2: sonst meldet die KI Erfolg, wo das Verfahren ablehnte oder deckelte
+        teile.append("Nicht alles wurde umgesetzt (" + ", ".join(ergebnis.nicht_umgesetzt)
+                     + ") — sag der Person, dass ein Teil ihres Wunsches nicht ging; der Entwurf "
+                     "zeigt, was umgesetzt ist.")
+    if ergebnis.hinweise:
+        teile.append("Hinweise: " + " ".join(ergebnis.hinweise[:5]))
     if ergebnis.fragen:
         fragen = []
         for f in ergebnis.fragen:
