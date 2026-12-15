@@ -184,11 +184,14 @@ def warn_unused_inputs(req: AnfrageV2, lauf: Lauf, options: Options) -> None:
             lauf.warn("INPUT_IGNORED", "Beim Weiterentwickeln gilt der bestehende Baum "
                       "(current_tree); folders prägt die Struktur nicht, Ordnerpfade dienen nur "
                       f"als Zuordnungshinweis. {hinweis}", step="input")
-        ids = [i.id for i in req.items or [] if i.use is not None and ItemUse.structure in i.use]
+        # TV-4 (Abweichung vom Generator): Strukturdokumente MIT Volltext ergänzen den Baum über
+        # die Rückmeldung (``strategien/verfeinern._mit_gliederung``); nur die ohne bleiben liegen
+        ids = [i.id for i in req.items or [] if i.use is not None and ItemUse.structure in i.use
+               and not hat_volltext(i)]
         if ids:
             lauf.warn("INPUT_IGNORED", "Beim Weiterentwickeln prägen neue Gliederungsdokumente "
-                      f"den Baum nicht ({_gezeigt(ids)}); Inhalte darunter werden nur "
-                      f"einsortiert. {hinweis}", step="input")
+                      f"ohne Volltext den Baum nicht ({_gezeigt(ids)}); Inhalte darunter werden "
+                      f"nur einsortiert. {hinweis}", step="input")
         if options.assign_only and "auto_metadata" in req.options.model_fields_set \
                 and req.options.auto_metadata:
             lauf.warn("INPUT_IGNORED", "options.auto_metadata wurde ignoriert: Mit assign_only "

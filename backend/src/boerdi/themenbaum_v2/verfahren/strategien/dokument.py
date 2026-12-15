@@ -112,6 +112,17 @@ class _Umwandler:
         return k
 
 
+def gliederung_fuer_verfeinern(req: AnfrageV2, lauf: Lauf) -> str:
+    """TV-4 (Plan 2026-12-15) — Abweichung vom Generator: dort prägen Strukturdokumente ein
+    ``refine`` nicht. Der Chatbot braucht das für „Ordner + aus Dokument ergänzen“: die Gliederung
+    der Strukturdokumente (wie für ``map_outline``, ohne Abschnittstexte) geht an die Rückmeldung
+    (``strategien/verfeinern``). Leer ohne Strukturdokument mit Volltext."""
+    docs = structure_documents(req)
+    if not docs:
+        return ""
+    return _gliederung_text([s for d in docs for s in _abschnitte(d)], docs, lauf)
+
+
 def _ergaenzend(req: AnfrageV2, lauf: Lauf, docs: list[Item]) -> str:
     """Struktur-Einträge ohne Volltext (etwa eine Themenliste) und die Ordner als Ergänzung."""
     genutzt = {d.id for d in docs}
