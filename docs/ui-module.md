@@ -282,7 +282,25 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
 - Asynchron wie die Datenquelle: die Schleifen fragen `werkzeuge.ist_asynchron` und rufen
   `aufruf.asynchron(name, args, Umgebung)`. Die `Umgebung` trägt den Token-Zähler des Zugs, das
   Fristende des Laufs und den mitgeschickten Entwurf der Person (`vorlage`).
-- Heute ein Dienst: `strukturentwurf` (`services/strukturentwurf_dienst.py`) — top-down, Ebene 1 in
+- Heute ein Dienst: `strukturentwurf` — **seit Plan 2026-12-15, TV-4, nur über das Verfahren v2**
+  (Nachbau des Themenbaum-Generators, `services/strukturentwurf_v2.py`, Treiber
+  `TOPIC_TREE_DRIVER` = `local` (Vorgabe) oder `generator`; ein alter Wert `classic` gilt als
+  `local`, mit Warnung im Log). Jeder Fall — Thema, Dokument, Materialien, Ordner, beides,
+  Vertiefen, Ergänzen, Ändern — wird über `themenbaum_v2/anfrage_bau.py` zu EINER Anfrage v2
+  (Dokument als `items[].fulltext` mit `use: structure`, Materialien als Items mit `use: content`
+  und `options.assign_contents`, Ordner als `folders` bzw. `Item.path`, eine Vorlage als
+  `current_tree` mit `mode: refine`). Was als Text ans Modell geht, ist vorher moderiert
+  (`ui_module/dienst_quellen.py`): ein Dokument bis 100 000 Zeichen ganz in Stücken
+  (`dienst_ganztext`), darüber oder ohne Urteil im Modus `open` nur seine Überschriften; Ordner-
+  und Dateinamen, die Angaben der Materialien und ihre lokal gelesenen Texte (höchstens 5 zu je
+  1500 Zeichen) je für sich — ein abgewiesener Zusatz fällt allein weg. Danach: Fundstellen,
+  `gelesen` (nur Anzeige), Inhalte zurück aus der Anfrage, Vokabular, Schema und Deckel. Das
+  Ergebnis bleibt bis TV-3 ein Entwurf `wlo.sammlungsstruktur@1` (`umwandlung.entwurf_aus_v2`).
+  Die Zuordnung der Materialien macht das Verfahren (`assign_contents`), keine Einbettung mehr;
+  `ausstehend`, das Ganztext-Fenster für Ebene 2 und das Vorwärmen entfallen. Die Beschreibung
+  unten (bis „Ohne erreichbares Vokabular …“) ist der Stand **vor TV-4**; die alten Module bleiben
+  bis TV-6 im Code, werden aber nicht mehr gerufen.
+- (Stand vor TV-4) `services/strukturentwurf_dienst.py` — top-down, Ebene 1 in
   einem Aufruf, Ebene 2 je Punkt parallel (höchstens 5 zugleich und höchstens die Hälfte des
   Anbieter-Deckels `LLM_MAX_CONCURRENCY`, eigene Platz-Frist bis zum Fristende), Ebene 3 nur bei
   `tiefe: 3`; was die Frist nicht schafft, wird `ausstehend`. Eine reine Funktion Auftrag → Struktur mit ersetzbarer LLM-Naht — später als Job
@@ -453,8 +471,10 @@ Ablage in WLO Quelle `wlo` mit der node_id), ein Leser (`services/dokumente/stru
 den Text je Quelle. Mehrere werden für den Entwurf ein Dokument mit einem Abschnitt oberster Ebene je
 Dokument (Kennungen `d1-a3`, Fundstelle „Dokument › Abschnitt“), alle Deckel gelten insgesamt. Will die Person einen Themenbaum
 daraus, ruft ein Ablauf oder die KI `ui_strukturentwurf` mit `aus_dokument: true`. Der
-Dienst liest das Dokument serverseitig über einen Lader in der Umgebung (`services/dokumente/stand`):
-Ebene 1 sieht Gliederung (≤ 8000) und Anfang (≤ 1500), Ebene 2 den Text der zugeordneten Abschnitte
+Dienst liest das Dokument serverseitig über einen Lader in der Umgebung (`services/dokumente/stand`).
+Seit TV-4 (Plan 2026-12-15) geht es ganz moderiert als `fulltext` an das Verfahren v2 (über
+100 000 Zeichen oder ohne Urteil nur seine Überschriften, siehe „Dienst“ oben); der folgende
+Absatz beschreibt den Stand vor TV-4. Ebene 1 sieht Gliederung (≤ 8000) und Anfang (≤ 1500), Ebene 2 den Text der zugeordneten Abschnitte
 (≤ 6000) — jeder solche Auszug geht vorher einmal durch die Moderation (beanstandet oder ohne Urteil
 bei `MODERATION_FAILURE_MODE=closed` → kein Auszug; `services/strukturentwurf_auszug`); jeder Punkt trägt `abschnitte` und `fundstelle`, der Entwurf `quelle: dokument`.
 **Weg „ganz“ (Plan 2026-11-19, Paket A):** Hat das Markdown höchstens `GANZTEXT_ZEICHEN` (100 000)

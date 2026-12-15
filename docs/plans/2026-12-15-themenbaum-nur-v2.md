@@ -59,8 +59,10 @@ v2, siehe Abschnitt 2).
 | **TV-6** | Altes Verfahren entfernen: `strukturentwurf_dienst`, `_prompt`, `_lauf`, `_dokument`, `_ganz`, `_auszug`, `_quellen`, `_zuordnung`, `_naehe`, `_wiederholen` (OCR umhängen); alte Tests ersetzen oder löschen. |
 | **TV-7** | Doku (`docs/ui-module.md`, Anleitung Redaktion, Schemas), Änderungsnotiz, Reviews, Suite, E2E, kleiner Smoke mit echtem Modell, PR. |
 
-Reihenfolge: TV-1 → TV-2 → TV-3 → TV-4 → TV-5 → TV-6 → TV-7. Alles auf einem Branch
-`themenbaum-nur-v2`, Commits je Paket.
+Reihenfolge: TV-1 → TV-2 → TV-4 → TV-3 → TV-5 → TV-6 → TV-7. Alles auf einem Branch
+`themenbaum-nur-v2`, Commits je Paket. TV-4 kommt bewusst vor TV-3: Der Dienst läuft zuerst nur
+über das Verfahren v2, das Ergebnis wird dabei noch über `umwandlung.entwurf_aus_v2` in das
+Blockformat `wlo.sammlungsstruktur@1` gewandelt; das Format v2 intern folgt in TV-3.
 
 ## 4 Risiken
 
