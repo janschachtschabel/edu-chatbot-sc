@@ -1,0 +1,9 @@
+{
+  "name": "Redaktion, Verein, Community",
+  "description": "Redaktionelle Sammlung für ein breites Publikum: Themenwelten mit publikumsnah formulierten Themen.",
+  "hints": {
+    "context": "Redaktionelle Sammlung einer Redaktion, eines Vereins oder einer Community für ein breites Publikum",
+    "order": "Themenwelten, darunter Themenseiten oder Themen"
+  },
+  "shape": {"depth": 2, "main_topics": {"min": 5, "max": 12}, "children": {"min": 3, "max": 8}}
+}

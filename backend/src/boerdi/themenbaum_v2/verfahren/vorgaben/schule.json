@@ -1,0 +1,8 @@
+{
+  "name": "Schule",
+  "description": "Pädagogische Sammlung für die Schule (Primar- und Sekundarstufe): Themenfelder des Fachs, darunter Themen und Fachbegriffe.",
+  "frame": {
+    "educational_context_uri": ["http://w3id.org/openeduhub/vocabs/educationalContext/schule"]
+  },
+  "shape": {"depth": 3, "main_topics": {"min": 5, "max": 15}, "children": {"min": 3, "max": 8}}
+}
