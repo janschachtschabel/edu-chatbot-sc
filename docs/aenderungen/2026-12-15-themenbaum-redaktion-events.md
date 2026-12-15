@@ -132,7 +132,12 @@ kommt später über den MCP.
     endet immer, auch ohne neuen Block.
   - Kennungen gehen als Ersatz `p1…pN` ans Verfahren, weil sie oft den Titel tragen.
   - Der Status rechnet gegen die angeglichene Vorlage; ein unberührter Vorschlag bleibt `suggested`.
+    Ausnahme: ein Vorschlag ohne Beschreibung bekommt vom Verfahren eine und gilt danach als `changed`.
   - Ein geteilter Punkt steht in der Quittung.
+- **Drittes Review (1 MAJOR, behoben):** Ein Zusammenlegen erklärte das Fehlen des ganzen Asts unter
+  dem behaltenen Punkt. Jetzt erklärt nur `remove` einen Ast; `split` und die aufgenommenen Punkte
+  eines `merge` erklären nur sich selbst. Ein Zusatz bei gleicher Kennung trifft keine Kennung der
+  Antwort mehr.
 - **Entscheid (RE-8):** Der Stand aus der Bearbeitungsansicht erreicht die KI wie eine Bearbeitung der
   Person, im Rahmen `[ENTWURF DER PERSON]` und moderiert wie dieser. Ein eigenes Merkmal
   „aus der Redaktion“ gibt es nicht; die Person hat ihn auf derselben Seite bestätigt.
