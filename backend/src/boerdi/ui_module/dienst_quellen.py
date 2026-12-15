@@ -274,8 +274,8 @@ async def lokale_texte(umgebung: Umgebung, teil: Any, ganz_pruefen: Pruefen, *,
         texte[e["i"]] = text[:TEXT_ZEICHEN]
         gekuerzt += len(text) > TEXT_ZEICHEN
     # Durchtest 22.11. (B-6): nur Zahlen, nie Inhalte
-    logger.info("Strukturentwurf: %d lokale Texte, %d Zeichen", len(texte),
-                sum(len(t) for t in texte.values()))
+    anzahl, zeichen = len(texte), sum(len(t) for t in texte.values())
+    logger.info("Strukturentwurf: %d lokale Texte, %d Zeichen", anzahl, zeichen)
     if texte and (grund := await ganz_pruefen("\n\n".join(texte.values()))):
         return {}, texte_weg(grund)
     return texte, kuerzungssatz(gekuerzt) if gekuerzt else ""
