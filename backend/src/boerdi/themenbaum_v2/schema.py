@@ -160,3 +160,63 @@ class TopicTree(_Aus):
 
     def dump(self) -> dict[str, Any]:
         return self.model_dump(mode="json", by_alias=True, exclude_none=True)
+
+
+# --- Teile eines Laufs (TE-5) ----------------------------------------------------------------
+# Nach ``app/schemas/common.py`` und ``response_v2.py`` des Generators (Apache-2.0). Sie gehören
+# nicht zum Baum, sondern zu EINER Antwort des Verfahrens (``changes``, ``questions``,
+# ``warnings``); ``TopicTree`` bleibt deshalb unverändert.
+
+
+class ChangeOp(StrEnum):
+    add = "add"
+    remove = "remove"
+    rename = "rename"
+    edit = "edit"
+    move = "move"
+    merge = "merge"
+    split = "split"
+    describe = "describe"
+
+
+class ChangeSource(StrEnum):
+    feedback_text = "feedback_text"
+    feedback_changes = "feedback_changes"
+    service = "service"
+
+
+class ChangeRecord(_Aus):
+    op: ChangeOp
+    key: str | None = None
+    keys: list[str] | None = None
+    parent: str | None = None
+    to: str | None = None
+    title: str | None = None
+    source: ChangeSource = Field(alias="from")
+
+
+class Question(_Aus):
+    text: str
+    key: str | None = None
+    options: list[str] | None = None
+
+
+class ServiceWarning(_Aus):
+    code: str
+    message: str
+    key: str | None = None
+    step: str | None = None
+
+
+class StructureInfo(_Aus):
+    order: str
+    levels: list[str] = Field(default_factory=list)
+    source: str = "detected"   # hint | preset | detected | input
+
+
+class AntwortV2(TopicTree):
+    """Die ganze Antwort v2 eines Laufs: Baum plus ``changes``, ``questions``, ``warnings``."""
+
+    changes: list[ChangeRecord] = Field(default_factory=list)
+    questions: list[Question] = Field(default_factory=list)
+    warnings: list[ServiceWarning] = Field(default_factory=list)
