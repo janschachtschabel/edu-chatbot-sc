@@ -74,7 +74,8 @@
   color: var(--mat-sys-on-surface-variant);
 
   input,
-  textarea {
+  textarea,
+  select {
     box-sizing: border-box;
     inline-size: 100%;
     min-block-size: 32px;
@@ -95,6 +96,35 @@
   textarea {
     resize: vertical;
   }
+
+  // TE-4 (RE-13a): ein Feldfehler — Text am Feld, der Rand sagt es zusätzlich
+  [aria-invalid='true'] {
+    border-color: var(--mat-sys-error);
+  }
+}
+
+// TE-4 (RE-13): der Vorgaben-Kopf — drei Auswahlfelder, ab genug Breite nebeneinander
+.ui-strukturentwurf__vorgaben {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 6px 10px;
+
+  > .ui-strukturentwurf__neben {
+    grid-column: 1 / -1;
+  }
+}
+
+// TE-4: Fehler und Sperrgründe — Text, nicht nur Farbe
+.ui-strukturentwurf__fehler {
+  margin: 0;
+  color: var(--mat-sys-error);
+  font-size: .78rem;
+}
+
+// TE-4: Hinweise der Übernahme aus der Redaktion
+.ui-strukturentwurf__hinweis ul {
+  margin: 2px 0 0;
+  padding-inline-start: 18px;
 }
 
 .ui-strukturentwurf__abschluss {
