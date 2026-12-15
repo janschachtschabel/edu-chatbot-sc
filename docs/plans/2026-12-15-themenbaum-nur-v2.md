@@ -107,3 +107,18 @@ kommentiert. Tests: `backend/tests/test_themenbaum_v2_tv4b.py`.
   Verhalten, das bewusst entfällt (Ebene 3 `ausstehend`, Einbettungs-Zuordnung, Ganztext), steht in
   der Änderungsnotiz.
 - **Gespeicherte Entwürfe:** Sie werden über den Lese-Adapter gelesen; es gibt keine Migration.
+
+## 6 Entscheide des Nutzers nach TV-3 (15.12.)
+
+- **Redaktion ohne Chatbot-Angaben:** Der Vorschlag an die Redaktion trägt nur den Baum, ohne
+  `metadata.generation.boerdi` (also ohne Materialnamen). Der Umgang mit Materialien folgt später.
+- **Nur Vokabularwerte:** In `properties` stehen für Fach, Stufe und Rolle nur URIs aus dem
+  Vokabular-Schnappschuss (OEH/SkoHub, wie der Generator). Freitext bleibt intern und geht nie in
+  ein Event. In TV-8 wird der Schnappschuss mit SkoHub verglichen.
+- **Keine alten Entwürfe:** Entwürfe `@1` werden nicht verarbeitet, die Funktion wurde nie genutzt.
+  Der Lese-Adapter `@1` fällt in TV-6 weg. Alte Blöcke im Verlauf dürfen das Widget nur nicht
+  stören.
+- **Alle Felder v2 im Event:** `shorttitle`, `nodeId` und die Rolle gehen im Event mit und bleiben
+  im Datenstrom erhalten, auch wenn der Schreibweg sie noch nicht nutzt. Der MCP nimmt sie beim
+  Anlegen noch nicht an; dazu gibt es die Rückmeldung
+  `docs/mcp-rueckmeldung-2026-12-15-sammlungsbaum-v2.md` (SB-1…SB-5).
