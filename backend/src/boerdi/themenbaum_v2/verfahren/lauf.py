@@ -96,6 +96,11 @@ class Lauf:
              step: str | None = None) -> None:
         self.warnings.append(ServiceWarning(code=code, message=message, key=key, step=step))
 
+    def warn_einmal(self, code: str, message: str, step: str | None = None) -> None:
+        """TV-4b: dieselbe Warnung nur einmal (Hilfen, die mehrere Schritte rufen)."""
+        if not any(w.code == code and w.message == message for w in self.warnings):
+            self.warn(code, message, step=step)
+
     async def complete_json[M: BaseModel](self, step: str, user: str, model: type[M], *,
                                           max_tokens: int = 4000) -> M:
         """Ein JSON-Aufruf innerhalb der Frist. Jede Störung wird zu :class:`LlmSchrittFehler`,

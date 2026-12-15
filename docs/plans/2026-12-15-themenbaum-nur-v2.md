@@ -65,12 +65,44 @@ Reihenfolge: TV-1 → TV-2 → TV-4 → TV-3 → TV-5 → TV-6 → TV-7. Alles a
 über das Verfahren v2, das Ergebnis wird dabei noch über `umwandlung.entwurf_aus_v2` in das
 Blockformat `wlo.sammlungsstruktur@1` gewandelt; das Format v2 intern folgt in TV-3.
 
+### TV-4b (Nutzer 15.12.)
+
+Bewusste Abweichung vom Generator; im Code als „Abweichung vom Generator (Nutzer 15.12.): …“
+kommentiert. Tests: `backend/tests/test_themenbaum_v2_tv4b.py`.
+
+- **A — Gliederungsdokumente ganz in die Planung.** Ein Gliederungsdokument ist ein Eintrag mit
+  ausdrücklich `use: structure` und Volltext (`verfahren/eingabe.ist_gliederungsdokument`). Sein
+  vollständiger Text geht zusätzlich zur Gliederungsliste in den Planungsaufruf (`map_outline`;
+  `plan_structure`/`group_contents`/Ordner über `kontext.structure_inputs_block`; beim `refine`
+  mit Strukturdokument über `interpret_feedback`) — in `map_outline` und `refine` je Abschnitt mit
+  seiner Kennung (`[dokument:s3] Titel`), damit `section_ids` stimmen. Ohne Überschriften geht der
+  ganze Text (früher die ersten 12 000 Zeichen). Sicherheitsgrenze je Dokument
+  `GLIEDERUNG_MAX_ZEICHEN = 300_000`: darüber gekürzt (`OUTLINE_TRUNCATED`) und ein Satz an die
+  Person (`anfrage_bau.gliederungsteile`). Höchstens `MAX_GLIEDERUNGSDOKUMENTE = 3` je Anfrage:
+  `anfrage_bau` schickt mehrere vereinte Dokumente (`DokumentStand.einzeln`) einzeln als
+  `dokument`, `dokument-b`, `dokument-c`, weitere nicht (Satz an die Person); das Verfahren sichert
+  ab (`INPUTS_TRUNCATED`, das vierte nur mit Metadaten). Das Antwortbudget von `map_outline` richtet
+  sich weiter nur nach der Gliederungsliste. Eine Grenze der Promptgröße gibt es im Weg nicht; die
+  Fristen (Dienst 90 s, Aufruf 120 s) bleiben — sehr große Dokumente können sie reißen.
+- **B — Moderation vollständig.** `dienst_quellen.dokument_text` prüft genau die Texte, die
+  hinausgehen (dieselbe `gliederungsteile`: bis drei Dokumente, je bis 300 000 Zeichen), ganz in
+  Stücken (`dienst_ganztext`); die Grenze von 100 000 Zeichen (darüber nur Überschriften) entfällt.
+  Frist- und Ausfallverhalten (`open`: nur Überschriften, `closed`: `pruefung_fehlt`) wie bisher.
+- **C — Materialien nur mit Metadaten.** Titel, Beschreibung (≤ 300), Schlagworte (≤ 8), Fach,
+  Bildungsstufe (Bezeichnungen aus dem Vokabular bzw. `frame.labels`); kein Volltext, kein Auszug.
+  Die Grenze `MAX_ITEMS = 50` in `kontext` entfällt (Formatgrenze 500). `contents` liest keinen
+  Volltext mehr (außer ausdrücklicher Gliederungsdokumente). Der Anfrage-Bau hängt keine
+  Materialtexte mehr an; `dienst_quellen` liest die lokal gewandelten Texte nicht mehr (damit
+  entfällt ihre Moderation). Die Metadaten werden weiter vor dem Modell geprüft.
+
 ## 4 Risiken
 
 - **Qualität:** v2 ist bisher nur mit einer Attrappe gelaufen. Darum gibt es einen Smoke je
   Anwendungsfall mit dem echten Modell. Den Golden-/Eval-Lauf startet der Nutzer.
-- **Ganztext-Verlust:** Dokumente über 12 000 Zeichen sieht das Verfahren nur über die Gliederung und
-  die Abschnittstexte. Das wird gemessen und, wenn nötig, im Nachbau als Option nachgezogen.
+- **Ganztext-Verlust:** ~~Dokumente über 12 000 Zeichen sieht das Verfahren nur über die Gliederung
+  und die Abschnittstexte.~~ Erledigt durch TV-4b (ganzer Text bis 300 000 Zeichen je Dokument).
+  Neues Risiko: Laufzeit und Kosten sehr großer Prompts (bis ~3 × 300 000 Zeichen) und die
+  Moderation vieler Stücke in der Frist des Dienstes.
 - **Großer Umbau:** Rund 600 Tests hängen am alten Weg. Sie werden ersetzt, nicht abgeschwächt.
   Verhalten, das bewusst entfällt (Ebene 3 `ausstehend`, Einbettungs-Zuordnung, Ganztext), steht in
   der Änderungsnotiz.

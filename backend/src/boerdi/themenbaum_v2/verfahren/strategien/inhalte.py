@@ -4,6 +4,11 @@
 Nach ``app/pipeline/strategies/contents.py`` und ``steps/group_contents.py`` des
 Themenbaumgenerators (``854ec1d``, Apache-2.0). Große Bestände gehen als geschichtete Stichprobe
 von 300 Einträgen plus weiteren Titeln ein.
+
+Abweichung vom Generator (Nutzer 15.12., TV-4b): die Inhalte gehen NUR mit Metadaten ein (Titel,
+Beschreibung ≤ 300, Schlagworte ≤ 8, Fach, Bildungsstufe), nie mit Volltext oder Auszug — außer
+ein Eintrag ist ausdrücklich ein Gliederungsdokument (``eingabe.ist_gliederungsdokument``); dessen
+ganzer Text steht dann bei den ergänzenden Eingaben (``kontext``).
 """
 
 from __future__ import annotations
@@ -16,6 +21,7 @@ from boerdi.themenbaum_v2.schema import (
     BESCHREIBUNG,
     FACH,
     SCHLAGWORTE,
+    STUFE,
     TITEL,
     OriginType,
     StructureInfo,
@@ -23,9 +29,10 @@ from boerdi.themenbaum_v2.schema import (
 from boerdi.themenbaum_v2.schema_anfrage import AnfrageV2, Item, ItemUse
 from boerdi.themenbaum_v2.verfahren import prompts
 from boerdi.themenbaum_v2.verfahren.baum import assign_missing_keys, collapse_single_children
+from boerdi.themenbaum_v2.verfahren.eingabe import ist_gliederungsdokument
 from boerdi.themenbaum_v2.verfahren.ergebnis import StrategyResult
 from boerdi.themenbaum_v2.verfahren.form import eliminate_generated_duplicates
-from boerdi.themenbaum_v2.verfahren.kontext import structure_inputs_block
+from boerdi.themenbaum_v2.verfahren.kontext import DESC_LIMIT, structure_inputs_block
 from boerdi.themenbaum_v2.verfahren.lauf import Lauf
 from boerdi.themenbaum_v2.verfahren.qualitaet import PLATFORM_STOPWORDS
 from boerdi.themenbaum_v2.verfahren.schritte.planen import BranchNode, Cut, to_nodes
@@ -35,7 +42,8 @@ from boerdi.themenbaum_v2.verfahren.vokabeln import label
 STEP = "group_contents"
 SAMPLE_SIZE = 300
 MAX_TITLES = 2000
-_TEXT = 200
+#: Abweichung vom Generator (Nutzer 15.12.): Beschreibung bis 300 Zeichen (Generator: 200).
+_TEXT = DESC_LIMIT
 _WORT = re.compile(r"[^\W\d_]{4,}")
 
 
@@ -52,6 +60,9 @@ def _detail(item: Item) -> str:
     faecher = list(dict.fromkeys(n for u in p.werte(FACH) if (n := label(u))))
     if faecher:
         teile.append("Fach: " + ", ".join(faecher[:3]))
+    # Abweichung vom Generator (Nutzer 15.12.): auch die Bildungsstufe
+    if stufen := list(dict.fromkeys(n for u in p.werte(STUFE) if (n := label(u)))):
+        teile.append("Bildungsstufe: " + ", ".join(stufen[:3]))
     if beschreibung := p.erster(BESCHREIBUNG):
         teile.append(one_line(truncate_sentences(beschreibung, _TEXT)))
     if schlagworte := p.werte(SCHLAGWORTE):
@@ -141,9 +152,10 @@ def _max_tokens(req: AnfrageV2) -> int:
 
 async def build(req: AnfrageV2, lauf: Lauf) -> StrategyResult:
     gliedernd = [i for i in req.items or [] if ItemUse.structure in req.effective_use(i)]
-    mit_text = [i for i in gliedernd if i.fulltext and i.fulltext.text and i.fulltext.text.strip()]
+    # Abweichung vom Generator (Nutzer 15.12.): nur Gliederungsdokumente mit ihrem Text
+    gliederung = [i for i in gliedernd if ist_gliederungsdokument(i)]
     prompt = prompts.render(STEP, context=lauf.context,
-                            inputs=structure_inputs_block(req, lauf, items=mit_text),
+                            inputs=structure_inputs_block(req, lauf, items=gliederung),
                             items=items_block(gliedernd, lauf))
     gruppen = await lauf.complete_json(STEP, prompt, Grouping, max_tokens=_max_tokens(req))
     _einzelne_aufloesen(gruppen.groups)   # vor dem Tiefenschnitt, sonst fiele eine Ebene weg

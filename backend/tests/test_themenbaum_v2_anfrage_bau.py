@@ -181,7 +181,8 @@ async def test_dokument_durchlauf_und_ids_kommen_als_nummern_zurueck():
 
 
 def test_ueberlanges_dokument_gekuerzt(monkeypatch):
-    monkeypatch.setattr(ab, "VOLLTEXT_ZEICHEN", 30)
+    # TV-4b (Nutzer 15.12.): die Grenze je Gliederungsdokument (300 000) statt 2 000 000
+    monkeypatch.setattr(ab, "GLIEDERUNG_MAX_ZEICHEN", 30)
     g = _bau(dokument=SimpleNamespace(markdown=LEHRPLAN, name="x"))
     assert len(_items(g.anfrage)["dokument"]["fulltext"]["text"]) == 30
     assert any("gekürzt" in h for h in g.hinweise)

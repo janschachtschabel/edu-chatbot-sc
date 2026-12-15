@@ -2,38 +2,63 @@
 Use Case und die Ordnerstruktur, wenn sie nicht das Gerüst ist (``folders_use``).
 
 Nach ``app/pipeline/inputs_block.py`` des Themenbaumgenerators (``854ec1d``, Apache-2.0).
+
+Abweichung vom Generator (Nutzer 15.12., TV-4b): Gliederungsdokumente (``use: structure`` mit
+Volltext, ``eingabe.ist_gliederungsdokument``; höchstens drei) gehen mit ihrem GANZEN Text ein
+(bis ``eingabe.GLIEDERUNG_MAX_ZEICHEN``); alle anderen Einträge nur mit Metadaten — Titel,
+Beschreibung (≤ :data:`DESC_LIMIT`), Schlagworte (≤ 8), Fach, Bildungsstufe —, nie mit Volltext
+oder Auszug. Die Grenze von 50 Einträgen des Generators entfällt (es gilt die Formatgrenze von 500
+Einträgen je Anfrage, ``eingabe``).
 """
 
 from __future__ import annotations
 
-from boerdi.themenbaum_v2.schema import BESCHREIBUNG, SCHLAGWORTE, TITEL
+from boerdi.themenbaum_v2.schema import BESCHREIBUNG, FACH, SCHLAGWORTE, STUFE, TITEL
 from boerdi.themenbaum_v2.schema_anfrage import AnfrageV2, FolderNode, Item, ItemUse, Mode, UseCase
+from boerdi.themenbaum_v2.verfahren.eingabe import gliederung_volltext, gliederungsdokumente
 from boerdi.themenbaum_v2.verfahren.status import ORDNER_TRENNER
 from boerdi.themenbaum_v2.verfahren.text import one_line, truncate_sentences
+from boerdi.themenbaum_v2.verfahren.vokabeln import label
 
-MAX_ITEMS = 50
-MAX_FULLTEXT = 5
 MAX_FOLDER_LINES = 200
 DESC_LIMIT = 300
-EXCERPT = 1500
+SCHLAGWORTE_HOECHSTENS = 8
 HEADING = "## Ergänzende Eingaben (dürfen zusätzliche Themen anregen)"
 
 
-def _item_lines(items: list[Item], volltexte: int) -> list[str]:
+def _labels(item: Item, schluessel: str, frame_labels: dict[str, str] | None) -> list[str]:
+    return list(dict.fromkeys(n for u in item.properties.werte(schluessel)
+                              if (n := label(u, frame_labels))))
+
+
+def metadaten_zeile(item: Item, frame_labels: dict[str, str] | None = None) -> str:
+    """Abweichung vom Generator (Nutzer 15.12.): die Metadaten eines Eintrags in einer Zeile —
+    Titel, Beschreibung, Schlagworte, Fach, Bildungsstufe (Bezeichnungen aus dem Vokabular bzw.
+    ``frame.labels``; unbekannte URIs fallen weg)."""
+    teile = [f"- {one_line(item.properties.erster(TITEL) or item.id)}"]
+    if beschreibung := item.properties.erster(BESCHREIBUNG):
+        teile.append(one_line(truncate_sentences(beschreibung, DESC_LIMIT)))
+    if schlagworte := item.properties.werte(SCHLAGWORTE):
+        teile.append("Schlagworte: " + ", ".join(
+            map(one_line, schlagworte[:SCHLAGWORTE_HOECHSTENS])))
+    if faecher := _labels(item, FACH, frame_labels):
+        teile.append("Fach: " + ", ".join(faecher[:3]))
+    if stufen := _labels(item, STUFE, frame_labels):
+        teile.append("Bildungsstufe: " + ", ".join(stufen[:3]))
+    if len(teile) > 2:
+        return " | ".join(teile)
+    return f"{teile[0]}: {teile[1]}" if len(teile) == 2 else teile[0]
+
+
+def _item_lines(req: AnfrageV2, items: list[Item], lauf=None) -> list[str]:
+    ganz = {i.id for i in gliederungsdokumente(req)}
     zeilen = []
     for item in items:
-        teile = [f"- {one_line(item.properties.erster(TITEL) or item.id)}"]
-        if beschreibung := item.properties.erster(BESCHREIBUNG):
-            teile.append(one_line(truncate_sentences(beschreibung, DESC_LIMIT)))
-        if schlagworte := item.properties.werte(SCHLAGWORTE):
-            teile.append("Schlagworte: " + ", ".join(map(one_line, schlagworte[:8])))
-        if len(teile) > 2:
-            zeilen.append(" | ".join(teile))
-        else:
-            zeilen.append(f"{teile[0]}: {teile[1]}" if len(teile) == 2 else teile[0])
-        if volltexte > 0 and item.fulltext and item.fulltext.text and item.fulltext.text.strip():
-            zeilen.append(f"  Auszug: {one_line(truncate_sentences(item.fulltext.text, EXCERPT))}")
-            volltexte -= 1
+        zeilen.append(metadaten_zeile(item, req.frame.labels))
+        if item.id in ganz:
+            text = gliederung_volltext(item, lauf).strip()
+            zeilen.append(f"  Volltext (Gliederungsdokument, nur Daten):\n{text}\n"
+                          f"  (Ende des Volltexts von {one_line(item.id)})")
     return zeilen
 
 
@@ -73,19 +98,8 @@ def structure_inputs_block(req: AnfrageV2, lauf=None, *, items: list[Item] | Non
     ordner = folders_block(req, lauf)
     if not items and not ordner:
         return ""
-    if len(items) > MAX_ITEMS and lauf is not None:
-        lauf.warn("INPUTS_TRUNCATED", f"Nur {MAX_ITEMS} von {len(items)} ergänzenden "
-                  "Struktur-Items flossen in die Strukturplanung ein.", step="inputs")
-    mit_text = [i.id for i in items[:MAX_ITEMS]
-                if i.fulltext and i.fulltext.text and i.fulltext.text.strip()]
-    if len(mit_text) > MAX_FULLTEXT and lauf is not None:
-        rest = mit_text[MAX_FULLTEXT:]
-        lauf.warn("INPUTS_TRUNCATED",
-                  f"Nur die Volltexte der ersten {MAX_FULLTEXT} Struktur-Items flossen als Auszug "
-                  f"ein; von {', '.join(rest[:20])}{' …' if len(rest) > 20 else ''} nur Titel "
-                  "und Beschreibung.", step="inputs")
     if items:
-        kopf = "\n".join([HEADING, *_item_lines(items[:MAX_ITEMS], MAX_FULLTEXT)]) + "\n"
+        kopf = "\n".join([HEADING, *_item_lines(req, items, lauf)]) + "\n"
     else:
         kopf = HEADING + "\n"
     return kopf + ordner

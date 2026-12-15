@@ -14,7 +14,6 @@ from boerdi.services import strukturentwurf_dienst
 from boerdi.services import strukturentwurf_quellen as quellen
 from boerdi.services.ablauf import pruefung, simulation
 from boerdi.services.dokumente import strukturdokument_teil as sd
-from boerdi.ui_module import dienst_quellen
 from tests import pg_utils
 from tests import zuordnung_beispiel as bsp
 from tests.test_themenbaum_alle_angaben import _ablauf, _antwort, _datei, _flach
@@ -117,46 +116,19 @@ def test_4_ergaenzen_sieht_die_angaben_der_gliederung():
     assert "LP Physik Sek I" in nachrichten[-1]["content"]
 
 
-# ── MINOR 5 und Beobachtung: lokale Texte im Dokument-Weg, ohne die Gliederung doppelt ──────────
+# ── MINOR 5 und Beobachtung: im Dokument-Weg keine Gliederung doppelt ─────────────────────────
 
-def test_5_im_dokument_weg_gehen_lokale_texte_ohne_die_gliederungsdatei(monkeypatch):
+def test_5_im_dokument_weg_gehen_keine_lokalen_texte(monkeypatch):
+    """TV-4b (Nutzer 15.12.): früher ging der lokale Text der Materialien (ohne die
+    Gliederungsdatei) mit; jetzt gehen Materialien nur mit Metadaten — kein Text wird gelesen."""
     dienst, gesehen = _vorbereiten(monkeypatch)
     teil = bsp.teil()
     teil["inhalte"][0]["rolle"] = "beides"
-    _mit_texten(monkeypatch, {"up0000": "GLIEDERUNGSTEXT", "up0001": "Vesuv-Text"})
+    gefragt = _mit_texten(monkeypatch, {"up0000": "GLIEDERUNGSTEXT", "up0001": "Vesuv-Text"})
     _rufe(dienst, {"aus_dokument": True}, {"struktur": _STRUKTUR, "metadaten": teil})
     texte = {i["id"]: i["fulltext"]["text"] for i in gesehen["anfrage"]["items"]
              if "fulltext" in i and i["id"] != "dokument"}
-    assert texte == {"1": "Vesuv-Text"}                 # TV-4: am Material, nie die Gliederung
-
-
-# ── NIT 9, 11 ───────────────────────────────────────────────────────────────────────────────────
-
-def test_9_die_texte_sind_gedeckelt():
-    """TV-4: je Material höchstens ``TEXT_ZEICHEN``, höchstens ``TEXTE_HOECHSTENS`` Texte — mit
-    Satz an die Person (vorher: ein gemeinsamer Deckel samt Überschriften)."""
-    async def lade(kennungen):
-        return {k: "x" * 30_000 for k in kennungen}
-
-    async def pruefen(_t):
-        return None
-
-    from boerdi.ui_module.aufruf import Umgebung
-
-    texte, satz = asyncio.run(dienst_quellen.lokale_texte(Umgebung(inhalt_texte=lade),
-                                                          bsp.teil(), pruefen))
-    assert len(texte) == dienst_quellen.TEXTE_HOECHSTENS
-    assert all(len(t) == dienst_quellen.TEXT_ZEICHEN for t in texte.values())
-    assert satz == dienst_quellen.kuerzungssatz(16)
-
-
-def test_11_saetze_nach_grund_und_zahl():
-    from boerdi.ui_module.dienst_ganztext import OHNE_URTEIL
-
-    assert "ließ" in dienst_quellen.texte_weg("abgewiesen")
-    assert "ließ" not in dienst_quellen.texte_weg(OHNE_URTEIL)
-    assert "Von 1 Material ging" in dienst_quellen.kuerzungssatz(1)
-    assert "Von 3 Materialien gingen" in dienst_quellen.kuerzungssatz(3)
+    assert texte == {} and gefragt == []
 
 
 # ── MINOR 7: die Simulation leitet ``strukturdokument`` aus der Ablage ab ───────────────────────

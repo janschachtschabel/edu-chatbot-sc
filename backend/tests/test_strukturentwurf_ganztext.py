@@ -227,16 +227,20 @@ def test_ein_platz_je_entwurf(monkeypatch, gerufen):
     assert len(moderation.texte) >= 3 and moderation.hoechstens == 1
 
 
-def test_ueber_der_grenze_keine_ganze_moderation(monkeypatch, gerufen):
-    from boerdi.ui_module import dienst_quellen
+def test_ueber_der_grenze_bis_zur_grenze_ganz_moderiert(monkeypatch, gerufen):
+    """TV-4b (Nutzer 15.12.): früher gingen über 100 000 Zeichen nur die Überschriften; jetzt
+    geht ein Gliederungsdokument bis zur Grenze ganz — und genau dieser Text ist ganz geprüft."""
+    from boerdi.themenbaum_v2 import anfrage_bau
 
+    monkeypatch.setattr(anfrage_bau, "GLIEDERUNG_MAX_ZEICHEN", 50_000)
     moderation = Moderation()
-    md = _lang(dienst_quellen.DOKUMENT_GANZ_ZEICHEN + 1)
+    md = _lang(80_000)
     _rufe(monkeypatch, _dokument(md), moderation)
     assert len(gerufen) == 1
-    # MINOR 7: über der Grenze der Weg „gliederung“ — nur die Überschriften, und nur sie geprüft
-    assert _nur_ueberschriften(_text(gerufen[0]))
-    assert moderation.texte == [_text(gerufen[0])]
+    gesendet = _text(gerufen[0])
+    assert gesendet == md[:50_000]
+    ueber = dienst_ganztext.UEBERLAPPUNG
+    assert moderation.texte[0] + "".join(t[ueber:] for t in moderation.texte[1:]) == gesendet
 
 
 def test_ein_ungepruefter_text_wird_ebenfalls_ganz_moderiert(monkeypatch, gerufen):

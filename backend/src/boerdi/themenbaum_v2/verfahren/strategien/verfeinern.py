@@ -157,7 +157,9 @@ def _mit_gliederung(text: str, req: AnfrageV2, lauf: Lauf) -> str:
     Strukturdokumente (``INPUT_IGNORED``). Hier geht ihre Gliederung mit der Rückmeldung an
     ``interpret_feedback``, damit „Ordner + aus Dokument ergänzen“ fehlende Themen anlegt. Der
     Prompt bleibt der des Generators; die Gliederung steht im Abschnitt „Rückmeldung“ (dort gelten
-    Anweisungen laut Systemteil nicht als Format). Ohne Text gilt :data:`ERGAENZEN_VORGABE`."""
+    Anweisungen laut Systemteil nicht als Format). Ohne Text gilt :data:`ERGAENZEN_VORGABE`.
+    Abweichung vom Generator (Nutzer 15.12., TV-4b): mit der Gliederung geht der vollständige Text
+    der Gliederungsdokumente (mit Abschnittskennungen, ``dokument.gliederung_fuer_verfeinern``)."""
     gliederung = dokument.gliederung_fuer_verfeinern(req, lauf)
     if not gliederung:
         return text

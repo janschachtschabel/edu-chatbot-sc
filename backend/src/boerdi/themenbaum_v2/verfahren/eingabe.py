@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterator
+from typing import Final
 
 from boerdi.themenbaum_v2.schema_anfrage import (
     AnfrageV2,
@@ -87,6 +88,39 @@ def _refine_ids(req: AnfrageV2) -> None:
 def hat_volltext(item: Item) -> bool:
     """Nur ein mitgesendeter Text zählt (``ref`` lädt das lokale Verfahren nicht)."""
     return bool(item.fulltext and item.fulltext.text and item.fulltext.text.strip())
+
+
+#: Abweichung vom Generator (Nutzer 15.12.): Gliederungsdokumente (``use: structure`` mit
+#: Volltext, etwa Lehrpläne) gehen KOMPLETT in die Planung — höchstens so viele je Anfrage …
+MAX_GLIEDERUNGSDOKUMENTE: Final = 3
+#: … je Dokument höchstens so viele Zeichen (reine Sicherheitsgrenze fürs Kontextfenster).
+GLIEDERUNG_MAX_ZEICHEN: Final = 300_000
+
+
+def ist_gliederungsdokument(item: Item) -> bool:
+    """Abweichung vom Generator (Nutzer 15.12.): ein Gliederungsdokument ist ein Eintrag, der
+    AUSDRÜCKLICH ``use: structure`` trägt und einen Volltext hat. Ein Material (ohne ``use``, auch
+    bei ``contents``) geht nur mit seinen Metadaten ein — nie mit Volltext oder Auszug."""
+    return item.use is not None and ItemUse.structure in item.use and hat_volltext(item)
+
+
+def gliederungsdokumente(req: AnfrageV2) -> list[Item]:
+    """Die Gliederungsdokumente der Anfrage, höchstens :data:`MAX_GLIEDERUNGSDOKUMENTE` (die
+    Warnung dazu: :func:`warn_unused_inputs`)."""
+    return [i for i in req.items or [] if ist_gliederungsdokument(i)][:MAX_GLIEDERUNGSDOKUMENTE]
+
+
+def gliederung_volltext(item: Item, lauf: Lauf | None = None) -> str:
+    """Abweichung vom Generator (Nutzer 15.12.): der ganze Text eines Gliederungsdokuments, nur
+    über :data:`GLIEDERUNG_MAX_ZEICHEN` gekürzt (mit Warnung ``OUTLINE_TRUNCATED``)."""
+    assert item.fulltext is not None
+    text = item.fulltext.text or ""
+    if len(text) <= GLIEDERUNG_MAX_ZEICHEN:
+        return text
+    if lauf is not None:
+        lauf.warn_einmal("OUTLINE_TRUNCATED", f"Gliederungsdokument {item.id}: nur die ersten "
+                         f"{GLIEDERUNG_MAX_ZEICHEN} Zeichen flossen ein.", step="inputs")
+    return text[:GLIEDERUNG_MAX_ZEICHEN]
 
 
 def _erzeugen(req: AnfrageV2) -> None:
@@ -209,6 +243,19 @@ def warn_unused_inputs(req: AnfrageV2, lauf: Lauf, options: Options) -> None:
     if req.mode == Mode.create and req.use_case != UseCase.topic and req.shape.extra_topics:
         lauf.warn("INPUT_IGNORED", "shape.extra_topics gilt nur bei use_case 'topic' und wurde "
                   "ignoriert.", step="input")
+    gliedernd = [i.id for i in req.items or [] if ist_gliederungsdokument(i)]
+    if len(gliedernd) > MAX_GLIEDERUNGSDOKUMENTE:
+        # Abweichung vom Generator (Nutzer 15.12.): höchstens drei Gliederungsdokumente
+        lauf.warn("INPUTS_TRUNCATED", f"Nur die ersten {MAX_GLIEDERUNGSDOKUMENTE} "
+                  "Gliederungsdokumente prägen den Baum; von "
+                  f"{_gezeigt(gliedernd[MAX_GLIEDERUNGSDOKUMENTE:])} nur die Metadaten.",
+                  step="input")
+    nur_metadaten = [i.id for i in req.items or []
+                     if hat_volltext(i) and not ist_gliederungsdokument(i)]
+    if nur_metadaten:
+        # Abweichung vom Generator (Nutzer 15.12.): von Materialien nur die Metadaten
+        lauf.warn("INPUT_IGNORED", "Volltexte von Inhalten fließen nicht ein, nur ihre Metadaten "
+                  f"({_gezeigt(nur_metadaten)}).", step="input")
     ohne_text = [i.id for i in req.items or []
                  if i.fulltext and i.fulltext.ref is not None and not hat_volltext(i)]
     if ohne_text:

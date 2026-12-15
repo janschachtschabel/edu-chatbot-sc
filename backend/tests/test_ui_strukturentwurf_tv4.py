@@ -208,15 +208,21 @@ def test_dokument_ohne_urteil_im_modus_closed_scheitert(lauf, monkeypatch):
     assert a.aufrufe == []
 
 
-def test_langes_dokument_nur_mit_ueberschriften(lauf, monkeypatch):
+def test_langes_dokument_bis_zur_grenze_ganz(lauf, monkeypatch):
+    """TV-4b (Nutzer 15.12.): ein langes Dokument geht bis zur Grenze ganz (früher über 100 000
+    Zeichen nur die Überschriften) — der Rest weder in die Moderation noch an das Modell."""
+    from boerdi.themenbaum_v2 import anfrage_bau
+
     rufe, z = lauf
-    monkeypatch.setattr(dienst_quellen, "DOKUMENT_GANZ_ZEICHEN", 20)
+    monkeypatch.setattr(anfrage_bau, "GLIEDERUNG_MAX_ZEICHEN", _MD.index("## Erdbeben"))
     a = Attrappe(map_outline=_mapping)
     erg = rufe({"aus_dokument": True}, dokument=_dokument(), attrappe=a)
     assert erg.block is not None, erg.text
-    assert alt(erg.block.daten)["gelesen"][0]["weg"] == "gliederung"
-    assert not z["moderation"].sah("Magma steigt auf.")
-    assert "Magma" not in "\n".join(u for _, _, u in a.aufrufe)
+    assert alt(erg.block.daten)["gelesen"][0]["weg"] == "ganz"
+    gesendet = "\n".join(u for _, _, u in a.aufrufe)
+    assert z["moderation"].sah("Magma steigt auf.") and "Magma steigt auf." in gesendet
+    assert not z["moderation"].sah("Wellen laufen.") and "Wellen laufen." not in gesendet
+    assert "ging gekürzt ein" in erg.text                       # Satz an die Person
 
 
 # ── Materialien ─────────────────────────────────────────────────────────────────────────────────
@@ -249,35 +255,25 @@ def test_aus_inhalten_abgewiesen(lauf):
     assert erg.block is None and erg.outcome.error == "abgewiesen" and a.aufrufe == []
 
 
-def test_aus_inhalten_mit_texten_und_ordnern(lauf):
+def test_aus_inhalten_mit_ordnern_ohne_volltexte(lauf):
+    """TV-4b (Nutzer 15.12.): Materialien gehen nur mit Metadaten ein — ihre lokal gewandelten
+    Texte werden gar nicht erst gelesen (also auch nicht moderiert oder gesendet)."""
     rufe, z = lauf
+    gefragt: list[list[str]] = []
 
     async def texte(ids):
+        gefragt.append(list(ids))
         return {u: f"Volltext {u} über Vulkane." for u in ids}
 
     a = Attrappe(group_contents=_gruppen)
     erg = rufe({"aus_inhalten": True}, teile={"metadaten": bsp.teil(), "struktur": _STRUKTUR},
                attrappe=a, inhalt_texte=texte)
     assert erg.block is not None, erg.text
+    assert gefragt == []
     user = a.users("group_contents")[0]
-    assert "Volltext up0000" in user                     # Text eines Materials als Auszug
-    assert z["moderation"].sah("Volltext up0000")      # … vorher geprüft
-    assert z["moderation"].sah("Vulkane") and z["moderation"].sah("schichtvulkan.pdf")
-    assert "Hinweis für die Person: Von" in erg.text   # nur 5 Texte gehen ein
-
-
-def test_aus_inhalten_texte_abgewiesen_fallen_weg(lauf):
-    rufe, _ = lauf
-
-    async def texte(ids):
-        return {u: "Volltext verboten." for u in ids}
-
-    a = Attrappe(group_contents=_gruppen)
-    erg = rufe({"aus_inhalten": True}, teile={"metadaten": bsp.teil(), "struktur": _STRUKTUR},
-               attrappe=a, inhalt_texte=texte, moderation=_Moderation(weise_ab="verboten"))
-    assert erg.block is not None
-    assert "verboten" not in "\n".join(u for _, _, u in a.aufrufe)
-    assert dienst_quellen.texte_weg("abgewiesen") in erg.text
+    assert "Volltext" not in user and not z["moderation"].sah("Volltext up0000")
+    assert "Present Perfect üben" in user                # die Metadaten gehen ein …
+    assert z["moderation"].sah("Vulkane") and z["moderation"].sah("schichtvulkan.pdf")  # … geprüft
 
 
 # ── Vorlage vertiefen ───────────────────────────────────────────────────────────────────────────
@@ -403,8 +399,8 @@ def test_ordner_und_dokument_ergaenzen(lauf):
     assert [k["titel"] for k in erdbeben["kinder"]] == ["Wellen", "Messung"]
     assert 0 in _inhalte(daten)["Vulkane"]                          # Inhalt der Ordner bleibt
     assert z["moderation"].sah("Magma steigt auf.")                 # Dokument ganz geprüft
-    # nur die Gliederung (Überschriften) ging an die Rückmeldung, nicht der Abschnittstext
-    assert "Magma steigt auf." not in a.users("interpret_feedback")[0]
+    # TV-4b (Nutzer 15.12.): mit der Gliederung geht der ganze Text an die Rückmeldung
+    assert "Magma steigt auf." in a.users("interpret_feedback")[0]
 
 
 def test_ordner_und_dokument_abgewiesen_bleibt_bei_den_ordnern(lauf):

@@ -54,9 +54,9 @@ async def test_refine_mit_strukturdokument_ergaenzt_fehlende_themen():
     assert je_titel(r)["Mechanik"]["status"] == "unchanged"     # bestehende bleiben
     # der neue Punkt bekommt Unterthemen bis zur Tiefe der Nachbarn
     assert [k["title"] for k in je_titel(r)["Akustik"]["subcollections"]] == ["Schall", "Echo"]
-    # die Gliederung (Überschriften, keine Abschnittstexte) ging an die Rückmeldung
+    # die Gliederung ging an die Rückmeldung — TV-4b (Nutzer 15.12.): mit dem ganzen Text
     user = a.users("interpret_feedback")[0]
-    assert "dokument:s" in user and "Akustik" in user and "Kräfte wirken" not in user
+    assert "dokument:s" in user and "Akustik" in user and "Kräfte wirken" in user
     assert "INPUT_IGNORED" not in codes(r)
 
 
