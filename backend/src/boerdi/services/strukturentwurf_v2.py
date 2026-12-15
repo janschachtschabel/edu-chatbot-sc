@@ -76,19 +76,26 @@ class _Vorbereitet:
     #: Punkte jenseits der Kompaktfassung: nur gesperrt und ohne ihren Titel ans Verfahren —
     #: weder die KI noch die Moderation sah sie (Review TE, MAJOR 3; wie Gegenreview U2, 3)
     verborgen: dict[str, str] = field(default_factory=dict)
+    #: Kennung → Ersatz ``p1…pN``: Kennungen stehen nicht in der Kompaktfassung, und die einer
+    #: Gastseite tragen oft den Titel (``k-<titel>``) — Nach-Review TE, MINOR 3
+    alias: dict[str, str] = field(default_factory=dict)
+    #: Die Vorlage mit angeglichenem Vokabular — dagegen rechnet der Status (Nach-Review, MINOR 1)
+    angeglichen: dict[str, Any] = field(default_factory=dict)
 
 
 def _vorbereiten(knoten: list[dict[str, Any]], sichtbar: set[str], vor: _Vorbereitet) -> None:
     for k in knoten:
         props = k.get("properties") or {}
+        original = k["key"]
         alt = {s: props.pop(s) for s in _PERSONENTEXT if s in props}
         if alt:
-            vor.personentext[k["key"]] = alt
+            vor.personentext[original] = alt
             if v2.BESCHREIBUNG in alt:
                 props[v2.BESCHREIBUNG] = [_PLATZHALTER]
-        if k["key"] not in sichtbar:
-            vor.verborgen[k["key"]] = k["title"]
+        if original not in sichtbar:
+            vor.verborgen[original] = k["title"]
             k["title"] = f"Punkt {len(vor.verborgen)}"
+        vor.alias[original] = k["key"] = f"p{len(vor.alias) + 1}"
         # Kurztitel und Herkunft der Person sah die Moderation nicht; die Herkunft kommt über die
         # Basis zurück (``umwandlung.entwurf_aus_v2``), der Kurztitel unten
         k["shorttitle"] = umwandlung.kurztitel(k["title"])
@@ -112,6 +119,64 @@ def _eltern(knoten: list[dict[str, Any]], oben: str | None = None,
     return aus
 
 
+_KENNUNGEN_JE_AENDERUNG: Final = ("key", "parent", "to")
+
+
+def _ohne_alias(antwort: dict[str, Any], vor: _Vorbereitet) -> None:
+    """Die Ersatzkennungen zurück — an Punkten, Änderungen, Fragen und Warnungen. Eine neue Kennung
+    des Verfahrens, die zufällig einer alten gleicht, bekommt einen Zusatz."""
+    rueck = {a: o for o, a in vor.alias.items()}
+    belegt = set(vor.alias)
+
+    def neu(kennung: Any) -> Any:
+        if not isinstance(kennung, str):
+            return kennung
+        if kennung not in rueck and kennung in belegt:
+            frei = next(f"{kennung[:58]}-n{i}" for i in range(1, 10_000)
+                        if f"{kennung[:58]}-n{i}" not in belegt)
+            rueck[kennung] = frei
+            belegt.add(frei)
+        return rueck.get(kennung, kennung)
+
+    def punkte(liste: Any) -> None:
+        for k in liste if isinstance(liste, list) else []:
+            if isinstance(k, dict):
+                k["key"] = neu(k.get("key"))
+                punkte(k.get("subcollections"))
+
+    punkte(antwort.get("collection"))
+    for c in antwort.get("changes") or []:
+        if isinstance(c, dict):
+            for f in _KENNUNGEN_JE_AENDERUNG:
+                if f in c:
+                    c[f] = neu(c[f])
+            if isinstance(c.get("keys"), list):
+                c["keys"] = [neu(x) for x in c["keys"]]
+    for eintrag in [*(antwort.get("questions") or []), *(antwort.get("warnings") or [])]:
+        if isinstance(eintrag, dict) and "key" in eintrag:
+            eintrag["key"] = neu(eintrag["key"])
+
+
+def _verloren(antwort: dict[str, Any], vorlage: dict[str, Any], daten: dict[str, Any]) -> int:
+    """Punkte der Vorlage, die fehlen, ohne dass eine Änderung sie (oder einen Vorfahren)
+    entfernte — der Deckel des Verfahrens kennt gesperrte Punkte nicht (Nach-Review TE, MAJOR 1)."""
+    erklaert: set[str] = set()
+    for c in antwort.get("changes") or []:
+        if isinstance(c, dict) and c.get("op") in ("remove", "merge", "split"):
+            erklaert.update(str(x) for x in [c.get("key"), *(c.get("keys") or [])] if x)
+    eltern = _eltern(vorlage.get("knoten") or [])
+    da = {str(k.get("id")) for k, _ in se.alle(daten.get("knoten") or [])}
+
+    def erklaerbar(kennung: str | None) -> bool:
+        while kennung is not None:
+            if kennung in erklaert:
+                return True
+            kennung = eltern.get(kennung)
+        return False
+
+    return sum(1 for k in eltern if k not in da and not erklaerbar(k))
+
+
 def _zurueck(daten: dict[str, Any], vorlage: dict[str, Any], vor: _Vorbereitet,
              neu_beschrieben: set[str]) -> None:
     """Texte der Person, verborgene Titel und Kurztitel zurück; danach den Status neu gegen die
@@ -122,14 +187,14 @@ def _zurueck(daten: dict[str, Any], vorlage: dict[str, Any], vor: _Vorbereitet,
         kennung = str(k.get("id"))
         if kennung in vor.verborgen:
             k["titel"] = vor.verborgen[kennung]
+        if k.get("beschreibung") == _PLATZHALTER:
+            k.pop("beschreibung")
         gemerkt = vor.personentext.get(kennung)
         if gemerkt and kennung not in neu_beschrieben:
             if b := gemerkt.get(v2.BESCHREIBUNG):
                 k["beschreibung"] = b[0][:se.BESCHREIBUNG_ZEICHEN]
             if w := gemerkt.get(v2.SCHLAGWORTE):
                 k["keywords"] = list(w)
-        if k.get("beschreibung") == _PLATZHALTER:
-            k.pop("beschreibung")
         vorher = alt.get(kennung)
         k.pop("kurztitel", None)
         if vorher is not None and vorher.get("titel") == k["titel"] and vorher.get("kurztitel"):
@@ -140,10 +205,14 @@ def _zurueck(daten: dict[str, Any], vorlage: dict[str, Any], vor: _Vorbereitet,
             k["status"] = "moved"
         elif any(k.get(f) != vorher.get(f) for f in _VERGLICHEN):
             k["status"] = "changed"
+            if vorher.get("status") == "suggested":
+                k.pop("konfidenz", None)
+        elif vorher.get("status") == "suggested":     # ein unberührter Vorschlag bleibt einer
+            k["status"] = "suggested"
+            if "konfidenz" in vorher:
+                k["konfidenz"] = vorher["konfidenz"]
         else:
             k["status"] = "unchanged"
-    if vorlage.get("beschreibung") and "beschreibung" not in daten:
-        daten["beschreibung"] = vorlage["beschreibung"]
 
 
 def _neu_beschrieben(antwort: dict[str, Any]) -> set[str]:
@@ -175,7 +244,7 @@ _NICHT_UMGESETZT: Final = frozenset({"CHANGE_REJECTED", "SPLIT_FAILED", "EXPAND_
 
 def _im_ergebnis(c: dict[str, Any], ids: set[str], titel: set[str]) -> bool:
     """Steht die gemeldete Änderung im Ergebnis? Der Deckel kann einen Punkt danach verwerfen."""
-    if c.get("op") == "remove":
+    if c.get("op") in ("remove", "split"):         # beide tragen die alte, nun fehlende Kennung
         return c.get("key") not in ids
     if c.get("key"):
         return str(c["key"]) in ids
@@ -232,7 +301,7 @@ async def aendern(vorlage: dict[str, Any], wunsch: str, *, usage_acc: dict[str, 
         baum = umwandlung.v2_aus_entwurf(angeglichen)
     except ValueError:                                 # pydantic.ValidationError
         return Ergebnis(grund="abweichung")
-    vor = _Vorbereitet()
+    vor = _Vorbereitet(angeglichen=angeglichen)
     _vorbereiten(baum["collection"], st.sichtbare_ids(vorlage), vor)
     titel = " ".join(str(vorlage.get("titel") or "").split())[:2000]
     anfrage: dict[str, Any] = {
@@ -241,7 +310,8 @@ async def aendern(vorlage: dict[str, Any], wunsch: str, *, usage_acc: dict[str, 
         "current_tree": {"title": titel, "collection": baum["collection"],
                          **({"version": str(vorlage["version"])[:50]}
                             if vorlage.get("version") else {})},
-        "feedback": {"text": " ".join(wunsch.split())[:8000], "locked": list(vor.verborgen)},
+        "feedback": {"text": " ".join(wunsch.split())[:8000],
+                     "locked": [vor.alias[k] for k in vor.verborgen]},
         "frame": _frame(angeglichen),
         "options": {"assign_contents": False},
     }
@@ -254,6 +324,8 @@ async def aendern(vorlage: dict[str, Any], wunsch: str, *, usage_acc: dict[str, 
 
 def _als_entwurf(antwort: dict[str, Any], basis: dict[str, Any],
                  vor: _Vorbereitet | None) -> Ergebnis:
+    if vor is not None:
+        _ohne_alias(antwort, vor)
     geprueft = pruefung.pruefe(antwort)
     if geprueft.baum is None:
         logger.warning("Verfahren v2: Baum passt nicht (%d Abweichungen)", len(geprueft.fehler))
@@ -261,7 +333,12 @@ def _als_entwurf(antwort: dict[str, Any], basis: dict[str, Any],
     hinweise = list(geprueft.hinweise)
     daten = umwandlung.entwurf_aus_v2(geprueft.baum, basis=basis, hinweise=hinweise)
     if vor is not None:
-        _zurueck(daten, basis, vor, _neu_beschrieben(antwort))
+        if verloren := _verloren(antwort, vor.angeglichen, daten):
+            logger.warning("Verfahren v2: %d Punkte der Vorlage ohne Änderung verloren", verloren)
+            return Ergebnis(grund="abweichung")
+        _zurueck(daten, vor.angeglichen, vor, _neu_beschrieben(antwort))
+        if basis.get("beschreibung") and "beschreibung" not in daten:
+            daten["beschreibung"] = basis["beschreibung"]
     return Ergebnis(daten=se.normalisiert(daten), fragen=_fragen(antwort),
                     aenderungen=_aenderungen(antwort, daten), hinweise=hinweise,
                     nicht_umgesetzt=_nicht_umgesetzt(antwort))
