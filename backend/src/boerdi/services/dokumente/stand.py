@@ -35,8 +35,8 @@ from boerdi.services.mcp.auth import aufrufer_kennung, has_personal_auth
 
 logger = logging.getLogger(__name__)
 
-#: TG-3e: der Anfang für Ebene 1 — insgesamt so lang wie bei einem Dokument
-#: (``strukturentwurf_dokument.DOKUMENT_ANFANG``), bei mehreren gleich verteilt.
+#: TG-3e: der Anfang — insgesamt so lang wie bei einem Dokument
+#: (``ui_module/dienst_dokument.DOKUMENT_ANFANG``), bei mehreren gleich verteilt.
 ANFANG_ZEICHEN: Final = 1500
 
 

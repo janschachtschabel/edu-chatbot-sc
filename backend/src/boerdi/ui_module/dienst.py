@@ -38,7 +38,13 @@ from boerdi.services import strukturentwurf_vokabular
 from boerdi.services.dokumente.stand import OhneVolltext
 from boerdi.themenbaum_v2 import anfrage_bau, baum_bau
 from boerdi.themenbaum_v2 import baum as b
-from boerdi.ui_module import dienst_aendern, dienst_ganztext, dienst_quellen, katalog
+from boerdi.ui_module import (
+    dienst_aendern,
+    dienst_dokument,
+    dienst_ganztext,
+    dienst_quellen,
+    katalog,
+)
 from boerdi.ui_module import strukturentwurf_merken as entwurf_merken
 from boerdi.ui_module import strukturentwurf_text as st
 from boerdi.ui_module.datenquelle import Ergebnis
@@ -62,7 +68,7 @@ if TYPE_CHECKING:
 #: „frage“, der Begleitsatz steht in derselben Runde); die Reserve braucht nur der Fehlerweg —
 #: dann muss die nächste Runde noch ohne Entwurf antworten können (Review U2, Befund 7).
 RESERVE_S: Final = 15.0
-#: Höchstdauer eines Entwurfs (wie bisher ``strukturentwurf_dienst.GESAMT_FRIST_S``).
+#: Höchstdauer eines Entwurfs.
 GESAMT_FRIST_S: Final = 90.0
 #: Platzhalter-Thema bei ``aus_inhalten`` (Durchtest r2-1): geht nicht als ``topic`` hinaus.
 _INHALTE_QUELLE: Final = "ki"
@@ -124,10 +130,8 @@ def _frist(umgebung: Umgebung) -> float:
 
 
 def _uebersicht(dokument: Any) -> str:
-    """TG-3d: Übersicht und Anfang eines ungeprüften Texts (wie er an Ebene 1 ging)."""
-    from boerdi.services.strukturentwurf_dokument import uebersicht_und_anfang
-
-    return "\n".join(uebersicht_und_anfang(dokument))
+    """TG-3d: Übersicht und Anfang eines ungeprüften Texts."""
+    return "\n".join(dienst_dokument.uebersicht_und_anfang(dokument))
 
 
 def _thema(args: dict[str, Any]) -> str:
@@ -329,9 +333,7 @@ def _nacharbeit(daten: dict[str, Any], args: dict[str, Any], dokument: Any,
     daten = copy.deepcopy(daten)
     angaben = b.boerdi_schreiben(daten)
     if dokument is not None and text is not None:
-        from boerdi.services.strukturentwurf_dokument import gelesen
-
-        if eintraege := gelesen(dokument, ganz=text.weg == "ganz"):
+        if eintraege := dienst_dokument.gelesen(dokument, ganz=text.weg == "ganz"):
             angaben["gelesen"] = eintraege
     if args.get("aus_inhalten") is True:
         angaben["quelle"] = _INHALTE_QUELLE

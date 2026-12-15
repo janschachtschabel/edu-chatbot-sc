@@ -254,8 +254,8 @@ async def _entwurf_mit_knoten(s: Any, v: Vorgang, wert: dict[str, Any]) -> dict[
 
     TV-3: der Entwurf ist ein Baum v2 (die Verweise tragen ``nodeId``); ein zuletzt gespeicherter
     im alten Format geht durch den Lese-Adapter."""
+    from boerdi.services.ablauf.metadaten import metadaten_ids
     from boerdi.services.arbeitsstand_teile import gebunden
-    from boerdi.services.strukturentwurf_zuordnung import metadaten_ids
     from boerdi.themenbaum_v2 import baum as b
     from boerdi.themenbaum_v2.baum_bau import mit_knoten_ids
     from boerdi.ui_module.strukturentwurf_ordner import knoten_ids

@@ -228,7 +228,7 @@ async def _material_gepruefte(teil: dict[str, Any], pruefen: Pruefen, ganz_pruef
     und (Volltext-Regel, 22.11.) die Angaben der Gliederungsdateien (``rolle: struktur``, gehen an
     das Strukturdokument, ``anfrage_bau``) je für sich: was abgewiesen wird, fällt allein weg
     (Review-Runde 2, MINOR 6), mit seinem Namen in ``weg``."""
-    from boerdi.services.strukturentwurf_quellen import gliederung_angaben
+    from boerdi.ui_module.dienst_dokument import gliederung_angaben
     from boerdi.ui_module.rollen import STRUKTUR
 
     eintraege = [e for e in teil.get("inhalte") or [] if isinstance(e, dict)]

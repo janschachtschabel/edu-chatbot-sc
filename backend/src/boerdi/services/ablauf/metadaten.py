@@ -239,6 +239,19 @@ def materialien(teil: Any) -> list[dict[str, Any]] | None:
             and ("rolle" not in i or ist_material(i.get("rolle")))]
 
 
+def metadaten_ids(teil: Any) -> dict[int, str]:
+    """``i`` → node_id der Materialien des Teils (nach ``metadaten_lesen``; ein lokaler Teil trägt
+    keine) — nur gültige Nummern und Kennungen. TV-6: aus dem alten
+    ``strukturentwurf_zuordnung`` hierher (``arbeitsstand``)."""
+    aus: dict[int, str] = {}
+    for e in materialien(teil) or []:
+        i, kennung = e.get("i"), e.get("node_id")
+        if (isinstance(i, int) and not isinstance(i, bool) and 0 <= i <= 4999
+                and isinstance(kennung, str) and _UUID.match(kennung)):
+            aus[i] = kennung
+    return aus
+
+
 def als_dokument(teil: Any) -> DokumentStand | None:
     """TB-T1: der Teil ``wlo.metadaten@1`` als Dokument für ``ui_strukturentwurf``
     (``aus_inhalten``) — je Material ein Abschnitt (Titel, Beschreibung, Schlagworte …).
