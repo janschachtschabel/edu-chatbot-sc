@@ -27,11 +27,15 @@ wenn die Person dort ausdrücklich übernimmt.
 ```html
 <script src="https://<chatbot-host>/widget/boerdi-widget.js" defer></script>
 
+<!-- Die Ereignisse kommen auch ohne collection-tree-events.
+     "true" zeigt im Chat zusätzlich den Knopf „In großer Ansicht bearbeiten“. -->
 <boerdi-chat
   api-url="https://<chatbot-host>"
   collection-tree-events="true">
 </boerdi-chat>
 ```
+
+Ohne den Knopf genügt `<boerdi-chat api-url="https://<chatbot-host>"></boerdi-chat>`.
 
 Voraussetzungen:
 - **Die Ereignisse sind immer an.** Jedes eingebettete Widget feuert sie; ein Attribut braucht es
