@@ -57,7 +57,8 @@ v2, siehe Abschnitt 2).
 | **TV-4** | Dienst nur noch v2 (NV-4): `ui_module/dienst.py`, `dienst_quellen`, Direktaktionen; `classic` raus; Seeds `themenbaum.yaml`, `sammlung_pruefen.yaml`. |
 | **TV-5** | UI-Modul auf v2 (NV-11): `ui-strukturentwurf/**`, Manifest, Brücke `collection-tree.ts` ohne Umrechnung, Studio-Stellen. |
 | **TV-6** | Altes Verfahren entfernen: `strukturentwurf_dienst`, `_prompt`, `_lauf`, `_dokument`, `_ganz`, `_auszug`, `_quellen`, `_zuordnung`, `_naehe`, `_wiederholen` (OCR umhängen); alte Tests ersetzen oder löschen. |
-| **TV-7** | Doku (`docs/ui-module.md`, Anleitung Redaktion, Schemas), Änderungsnotiz, Reviews, Suite, E2E, kleiner Smoke mit echtem Modell, PR. |
+| **TV-7** | Doku (`docs/ui-module.md`, Anleitung Redaktion, Schemas), Änderungsnotiz, Suite, E2E, kleiner Smoke mit echtem Modell. |
+| **TV-8** | Reviews mit Befundbehebung (Nutzer 15.12.): drei unabhängige Reviews (Backend-Verfahren und Format; Abläufe, Vorgänge, Schreibweg, Redaktion; Themenbaum-Oberfläche inkl. Barrierefreiheit). Jeder Befund wird am Code geprüft und mit Regressionstest behoben. Ab 2 MAJOR oder 1 CRITICAL folgt eine weitere unabhängige Runde, bis keiner übrig ist. Danach ganze Suite, Frontend-Tests, E2E, CI, PR. |
 
 Reihenfolge: TV-1 → TV-2 → TV-4 → TV-3 → TV-5 → TV-6 → TV-7. Alles auf einem Branch
 `themenbaum-nur-v2`, Commits je Paket. TV-4 kommt bewusst vor TV-3: Der Dienst läuft zuerst nur
