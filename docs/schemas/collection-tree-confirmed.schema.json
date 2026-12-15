@@ -15,7 +15,7 @@
     "based_on_revision": {
       "type": "integer",
       "minimum": 1,
-      "description": "Revision, auf der die Bearbeitung beruht (heute nur zur Nachverfolgung)."
+      "description": "Revision, auf der die Bearbeitung beruht. Ist sie älter als der jüngste Vorschlag, antwortet der Chat mit grund veraltet."
     },
     "tree": {
       "type": "object",

@@ -1353,6 +1353,8 @@ großen Ansicht. Dort wird er bearbeitet und an den Chat zurückgegeben. Dafür 
 Die Schemas liegen unter `docs/schemas/`, eine Beispielseite unter `/widget/redaktion-demo.html`
 (`frontend/projects/widget/src/redaktion-demo.html`). Die Entscheide stehen im Plan
 `docs/plans/2026-12-15-themenbaum-redaktion-events.md`.
+Eine eigene Anleitung für die Entwicklung der Redaktionsumgebung, mit Beispielbaum und allen
+Feldern, steht in `docs/redaktion-themenbaum-anbindung.md`.
 
 ```html
 <boerdi-chat api-url="https://api.example.de" collection-tree-events="true"></boerdi-chat>
