@@ -46,14 +46,16 @@
   <h2 style="font-size:1rem;margin:0">Ereignisse</h2>
   <ol id="protokoll"></ol>
 </main>
-<aside>
-  <boerdi-chat id="chat" embed-mode="frameless" collection-tree-events="true"></boerdi-chat>
-</aside>
+<aside id="halter"></aside>
 <script src="/widget/boerdi-widget.js" defer></script>
 <script>
-  const chat = document.getElementById('chat');
-  const api = new URLSearchParams(location.search).get('api');
-  chat.setAttribute('api-url', api || location.origin + '/api');
+  // Attribute vor dem Einhängen setzen — das Widget liest sie beim Start.
+  const chat = document.createElement('boerdi-chat');
+  chat.setAttribute('api-url', new URLSearchParams(location.search).get('api') || location.origin);
+  chat.setAttribute('embed-mode', 'frameless');
+  chat.setAttribute('initial-state', 'expanded');
+  chat.setAttribute('collection-tree-events', 'true');
+  document.getElementById('halter').appendChild(chat);
 
   const baum = document.getElementById('baum');
   const knopf = document.getElementById('annehmen');
