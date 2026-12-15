@@ -49,11 +49,14 @@ export function label(feld: VokabularFeld, uri: string): string | null {
   return LISTEN[feld].find((o) => o.uri === n)?.label ?? null;
 }
 
+/** Wie Pythons `casefold()` für diese Labels (ß → ss). */
+const falten = (text: string): string => text.toLowerCase().replace(/ß/g, 'ss');
+
 /** Die URI zu einem Label oder Alternativlabel (ohne Groß-/Kleinschreibung) — für alte Entwürfe, die
  *  nur Labels tragen; wie `vokabular.uri_fuer` (die Auswahlliste gewinnt). */
 export function uriFuer(feld: VokabularFeld, text: string | undefined): string | null {
-  const t = (text ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const t = falten((text ?? '').replace(/\s+/g, ' ').trim());
   if (!t) return null;
-  return LISTEN[feld].find((o) => o.label.toLowerCase() === t)?.uri
-    ?? ALT[feld]?.find(([a]) => a === t)?.[1] ?? null;
+  return LISTEN[feld].find((o) => falten(o.label) === t)?.uri
+    ?? ALT[feld]?.find(([a]) => falten(a) === t)?.[1] ?? null;
 }

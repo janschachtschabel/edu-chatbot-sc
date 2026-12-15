@@ -60,7 +60,7 @@ import { UiBloeckeComponent } from '../ui-bloecke/ui-bloecke.component';
 import { alsBeantwortet, offeneFragenSchliessen, wiederOffen } from '../ui-bloecke/fragen-status';
 import { Vormerkungen } from '../ui-bloecke/vormerkungen';
 import type { ShellGrosseAnsicht } from '../ui-bloecke/widget-modul-host';
-import { CollectionTreeBruecke, type CollectionTreeErgebnis } from '../host-events/collection-tree';
+import { CollectionTreeBruecke, type CollectionTreeErgebnis, neuerOffenerEntwurf } from '../host-events/collection-tree';
 import { NACHLADE_INDEX } from '../ui-bloecke/nachlade-index';
 import { erzeugeLader, modulApiBasis } from '../ui-bloecke/nachladen';
 import { assetBasis } from './asset-basis';
@@ -524,7 +524,11 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
         ...m, ui: { ...m.ui, ui_bloecke: m.ui.ui_bloecke.map((b) => (b.block_id === blockId ? { ...b, daten } : b)) },
       }))),
     // wie `startAblauf`: als Auftrag der Gastseite, wartet auf einen laufenden Zug
-    neuerEntwurf: (daten) => void this._redaktionsEntwurf(daten),
+    neuerEntwurf: async (daten) => {
+      const ergebnis = { block: null as string | null };
+      await this._redaktionsEntwurf(daten, ergebnis);
+      return ergebnis.block;
+    },
   });
   /** Neue offene Entwürfe gehen an die Gastseite, sobald sie im Verlauf stehen. */
   private readonly _themenbaumMelden = effect(() => {
@@ -545,13 +549,16 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     return this._themenbaum.bestaetigen(detail);
   }
 
-  private _redaktionsEntwurf(daten: Record<string, unknown>): Promise<void> {
+  private _redaktionsEntwurf(daten: Record<string, unknown>, ergebnis: { block: string | null }): Promise<void> {
     if (this._mussWarten()) {
       return new Promise((fertig) => this._wartendeAuftraege.push({
-        starte: () => this._redaktionsEntwurf(daten), fertig, sid: this.sessionId }));
+        starte: () => this._redaktionsEntwurf(daten, ergebnis), fertig, sid: this.sessionId }));
     }
-    return this._alsGastgeber(
-      () => this.sendMessage(this.t('chat.hostRedaktion'), 'apply_collection_tree', { daten }));
+    return this._alsGastgeber(() => {
+      const vorher = new Set(this.messages().map((m) => m.id));
+      return this.sendMessage(this.t('chat.hostRedaktion'), 'apply_collection_tree', { daten })
+        .then(() => { ergebnis.block = neuerOffenerEntwurf(this.messages(), vorher); });
+    });
   }
   /** U3-0: lädt die Bündel nachgeladener Module von der Widget-Adresse des Backends (gelesen beim
    *  Laden, denn `api-url` kommt erst nach dem Start). Einer je Shell: jedes Bündel lädt einmal. */

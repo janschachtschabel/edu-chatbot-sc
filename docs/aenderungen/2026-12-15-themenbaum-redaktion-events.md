@@ -117,13 +117,22 @@ kommt später über den MCP.
 - **Status im Modul:** `moved` heißt wie in v2 „Eltern geändert“ und hat Vorrang. Umsortieren unter
   Geschwistern lässt den Status.
 - **Vokabular im Modul:** wie im Backend. Alternativlabels zählen. Hochschulfächer gelten als
-  bekannt, das Modul zeigt aber ihre URI, weil die Labels für das Modul zu groß sind. Unbekannte
-  URIs fallen weg.
+  bekannt, das Modul zeigt aber ihre URI, weil die Labels für das Modul zu groß sind. Bewusste
+  Lücke: Labels der Hochschulfächer löst das Modul nicht in URIs auf, und eine unbekannte URI unter
+  diesem Präfix verwirft erst das Backend. Sonst fallen unbekannte URIs weg.
 - **Generator-Treiber:**
   - Gesamtfrist; eine Zeitüberschreitung gilt als `frist`.
   - Den Schlüssel bekommt nur derselbe Host über https.
   - Bewusst offen: Der Generator-Weg weist zu große Bäume ab, statt zu kürzen, und sein Verbrauch
     geht nicht in die Abrechnung.
+- **Zweites Review (2 MAJOR, behoben):**
+  - Ein Punkt der Vorlage, der ohne Änderung fehlt (der Deckel des Verfahrens kennt gesperrte Punkte
+    nicht), macht das Ergebnis ungültig; der Entwurf bleibt dann, wie er ist.
+  - Den Nachfolger eines geschlossenen Entwurfs nennt nur die Antwort der Direktaktion. Das Warten
+    endet immer, auch ohne neuen Block.
+  - Kennungen gehen als Ersatz `p1…pN` ans Verfahren, weil sie oft den Titel tragen.
+  - Der Status rechnet gegen die angeglichene Vorlage; ein unberührter Vorschlag bleibt `suggested`.
+  - Ein geteilter Punkt steht in der Quittung.
 - **Entscheid (RE-8):** Der Stand aus der Bearbeitungsansicht erreicht die KI wie eine Bearbeitung der
   Person, im Rahmen `[ENTWURF DER PERSON]` und moderiert wie dieser. Ein eigenes Merkmal
   „aus der Redaktion“ gibt es nicht; die Person hat ihn auf derselben Seite bestätigt.

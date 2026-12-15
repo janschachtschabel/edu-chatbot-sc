@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatMessage } from '../grouping/message-types';
 import {
   COLLECTION_TREE_PROPOSED, CollectionTreeBruecke, type CollectionTreeDeps, type CollectionTreeUmschlag,
-  ENTPRELLUNG_MS, standDaten,
+  ENTPRELLUNG_MS, neuerOffenerEntwurf, standDaten,
 } from './collection-tree';
 
 const DATEN = { titel: 'Brüche', quelle: 'ki', knoten: [{ id: 'k1', titel: 'Grundlagen' }] };
@@ -44,7 +44,7 @@ function aufbau(): Aufbau {
     vorschlag: vi.fn(async () => BAUM),
     ausRedaktion: vi.fn(async () => ({ daten: { ...DATEN, titel: 'Neu' }, hinweise: ['h'] })),
     blockErsetzen: vi.fn(),
-    neuerEntwurf: vi.fn(),
+    neuerEntwurf: vi.fn(async () => null),
   };
   return { bruecke: new CollectionTreeBruecke(deps), deps, element, gefeuert, msgs, aktiv };
 }
@@ -202,20 +202,43 @@ describe('CollectionTreeBruecke', () => {
 
     it('Review MAJOR 4: weitere Bäume zum geschlossenen Vorschlag gehen an den Nachfolger', async () => {
       const a = aufbau();
+      let fertig!: (id: string | null) => void;
+      (a.deps.neuerEntwurf as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise((ok) => { fertig = ok; }));
       a.bruecke.melden('m1', 'b1', DATEN, 'edit');
       await warten(0);
       a.msgs.wert = [nachricht('veraltet')];
       await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM });
       // solange der neue Entwurf entsteht, kein zweiter Zug
       expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: false, grund: 'wartet' });
-      expect(a.deps.neuerEntwurf).toHaveBeenCalledTimes(1);
+      // ein fremder neuer Entwurf ist NICHT der Nachfolger (Nach-Review MAJOR 2)
+      const fremd = { id: 'm3', sender: 'bot', text: '', ui: { ablauf: null, ui_bloecke: [
+        { block_id: 'ki', modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status: 'offen', daten: DATEN }] } } as unknown as ChatMessage;
       const neu = { id: 'm2', sender: 'bot', text: '', ui: { ablauf: null, ui_bloecke: [
         { block_id: 'b2', modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status: 'offen', daten: DATEN }] } } as unknown as ChatMessage;
-      a.msgs.wert = [nachricht('veraltet'), neu];
+      a.msgs.wert = [nachricht('veraltet'), fremd, neu];
       a.bruecke.neueBloecke(a.msgs.wert);
+      fertig('b2');
+      await warten(0);
       expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: true });
       expect(a.deps.neuerEntwurf).toHaveBeenCalledTimes(1);
       expect(a.deps.blockErsetzen).toHaveBeenCalledWith('m2', 'b2', expect.objectContaining({ titel: 'Neu' }));
+    });
+
+    it('Nach-Review MAJOR 2: entsteht kein neuer Entwurf, endet das Warten', async () => {
+      const a = aufbau();
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      a.msgs.wert = [nachricht('veraltet')];
+      await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM });
+      await warten(0);
+      expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: true });
+      expect(a.deps.neuerEntwurf).toHaveBeenCalledTimes(2);
+    });
+
+    it('neuerOffenerEntwurf nimmt nur Nachrichten nach dem Start', () => {
+      const alt = nachricht();
+      expect(neuerOffenerEntwurf([alt], new Set(['m1']))).toBeNull();
+      expect(neuerOffenerEntwurf([alt], new Set())).toBe('b1');
     });
 
     it('Review MINOR 7: bearbeitet die Person währenddessen, ist der Baum veraltet', async () => {

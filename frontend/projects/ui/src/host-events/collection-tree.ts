@@ -54,8 +54,9 @@ export interface CollectionTreeDeps {
     Promise<{ daten: Record<string, unknown>; hinweise: string[] }>;
   /** Den offenen Block an Ort und Stelle durch `daten` ersetzen. */
   blockErsetzen(nachrichtId: string, blockId: string, daten: Record<string, unknown>): void;
-  /** Ein neuer Entwurf (Direktaktion `apply_collection_tree`), wenn der Block nicht mehr offen ist. */
-  neuerEntwurf(daten: Record<string, unknown>): void;
+  /** Ein neuer Entwurf (Direktaktion `apply_collection_tree`), wenn der Block nicht mehr offen ist;
+   *  löst mit der `block_id` des neuen Entwurfs auf — `null`, wenn keiner entstand. */
+  neuerEntwurf(daten: Record<string, unknown>): Promise<string | null>;
   /** Zeit — in Tests ersetzbar. */
   zeitgeber?: { setTimeout: typeof setTimeout; clearTimeout: typeof clearTimeout };
 }
@@ -91,6 +92,17 @@ export function schluessel(wert: unknown): string {
 
 const offenerEntwurf = (b: UiBlock) => b.modul === MODUL && b.art === 'abfragen' && b.status === 'offen';
 
+/** Der offene Entwurf aus einer Nachricht, die nach `vorher` dazukam — die Antwort der Direktaktion
+ *  (die Shell lässt während ihres Zugs keinen anderen laufen). */
+export function neuerOffenerEntwurf(msgs: readonly ChatMessage[], vorher: ReadonlySet<string>): string | null {
+  for (const m of msgs) {
+    if (vorher.has(m.id)) continue;
+    const b = (m.ui?.ui_bloecke ?? []).find(offenerEntwurf);
+    if (b) return b.block_id;
+  }
+  return null;
+}
+
 function reinesObjekt(wert: unknown): wert is Record<string, unknown> {
   return !!wert && typeof wert === 'object' && !Array.isArray(wert);
 }
@@ -120,10 +132,6 @@ export class CollectionTreeBruecke {
       for (const b of msg.ui?.ui_bloecke ?? []) {
         if (!offenerEntwurf(b) || this.gesehen.has(b.block_id)) continue;
         this.gesehen.add(b.block_id);
-        if (this.wartetAufNachfolger) {
-          this.nachfolger.set(this.wartetAufNachfolger, b.block_id);
-          this.wartetAufNachfolger = null;
-        }
         this.melden(msg.id, b.block_id, b.daten as Record<string, unknown>, 'update');
       }
     }
@@ -245,8 +253,13 @@ export class CollectionTreeBruecke {
       this.deps.blockErsetzen(stand.nachrichtId, blockId, { ...ergebnis.daten, uebernahme });
     } else {
       if (this.wartetAufNachfolger) return { ok: false, grund: 'wartet' };
-      this.wartetAufNachfolger = blockId;
-      this.deps.neuerEntwurf(ergebnis.daten);
+      // Nachfolger nur aus der Antwort der Direktaktion; das Warten endet immer, auch ohne Block
+      // (Nach-Review TE, MAJOR 2)
+      const alt = blockId;
+      this.wartetAufNachfolger = alt;
+      void this.deps.neuerEntwurf(ergebnis.daten)
+        .then((neu) => { if (neu && !signal.aborted) this.nachfolger.set(alt, neu); }, () => undefined)
+        .finally(() => { if (this.wartetAufNachfolger === alt) this.wartetAufNachfolger = null; });
     }
     return { ok: true };
   }
