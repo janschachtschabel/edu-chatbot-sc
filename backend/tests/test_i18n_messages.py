@@ -143,6 +143,8 @@ _CODE_U32 = ("Code, kein Text: nur das Modul ui_upload ruft den Endpunkt (U3-2a)
 #: einen Satz in der Sprache des Widgets.
 _CODE_K1B = ("Code, kein Text: nur ui_fortschritt ruft den Endpunkt (K1b) und wertet den Status "
              "aus; den Satz zeigt das Modul in der Sprache der Person")
+_CODE_TE = ("Code, kein Text: nur das Widget ruft die Brücke zur Bearbeitungsansicht "
+            "(Plan 2026-12-15, TE-2/TE-3) und wertet nur den Status aus")
 _CODE_U33 = ("Code, kein Text: nur das Modul ui_upload ruft die Ablage (U3-3a) und zeigt "
              "je Code einen eigenen Satz in der Sprache des Widgets")
 _CODE_K2A = ("Paket K2a: ein Code für das Widget, kein Text — `POST /api/ui/vorgaenge/offen` "
@@ -214,6 +216,12 @@ BEWUSST_EINSPRACHIG: dict[str, dict[str, str]] = {
     "ui_themenbaum.py": {
         "'sitzung_unbekannt'": "Code, kein Text: nur das Widget ruft den Endpunkt (U1-h), es "
                                "wertet nur den Status aus und zeigt am Knoten „nicht geladen“",
+    },
+    "ui_strukturentwurf.py": {
+        "'aus'": _CODE_TE,
+        "'sitzung_unbekannt'": _CODE_TE,
+        "'ungueltig'": _CODE_TE,
+        "'zu_gross'": _CODE_TE,
     },
     "ui_ablage.py": {
         "'aus'": _CODE_U33,

@@ -1133,6 +1133,12 @@
             },
             "description": "Nur mit vorlage: Titel der Punkte (wie im Entwurf), die Unterthemen bekommen sollen; ohne Angabe alle Punkte ohne Unterthemen."
           },
+          "aendern": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "Nur mit vorlage: die gewuenschte Aenderung der Person in ihren Worten (z. B. 'fuege Bruchrechnung hinzu', 'lege A und B zusammen', 'teile C auf', 'benenne D in E um'). Ein Verfahren aendert den Entwurf gezielt; nicht zusammen mit vertiefen. Fuer Rueckfragen des Verfahrens deren Antwort erneut als aendern."
+          },
           "aus_dokument": {
             "type": "boolean",
             "description": "true: die Gliederung aus dem Dokument der Person ableiten, das sie im Auswahlfeld (ui_upload) hat lesen lassen ([DOKUMENT DER PERSON]); das System liest es selbst. thema ist dann sein Titel oder Zweck. Nicht zusammen mit vorlage."

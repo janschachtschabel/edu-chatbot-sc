@@ -221,9 +221,11 @@ class Settings(BaseSettings):
     # (``themenbaum_v2/verfahren``), ``generator`` = der Themenbaumgenerator über HTTP
     # (``POST {TOPIC_TREE_GENERATOR_URL}/v2/topic-tree``). Liegt die Adresse auf dem Host der
     # b-api, geht ``B_API_KEY`` als ``X-API-KEY`` mit.
-    topic_tree_driver: Literal["local", "generator"] = Field(
-        "local", validation_alias=_env("TOPIC_TREE_DRIVER"),
-        description="local | generator — who builds topic trees (format v2)",
+    #: Plan 2026-12-15 (TE-6): ``classic`` (Vorgabe) lässt neue Entwürfe beim bisherigen Dienst;
+    #: Änderungen per Text laufen dann über ``local``. Erst nach einem Vergleichslauf umstellen.
+    topic_tree_driver: Literal["classic", "local", "generator"] = Field(
+        "classic", validation_alias=_env("TOPIC_TREE_DRIVER"),
+        description="classic | local | generator — who builds topic trees (format v2)",
     )
     topic_tree_generator_url: str = Field(
         "", validation_alias=_env("TOPIC_TREE_GENERATOR_URL"),

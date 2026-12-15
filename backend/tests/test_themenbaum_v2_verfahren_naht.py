@@ -122,7 +122,7 @@ def einstellungen(monkeypatch):
 
 def test_einstellungen_vorgaben():
     s = get_settings()
-    assert s.topic_tree_driver == "local" and s.topic_tree_generator_url == ""
+    assert s.topic_tree_driver == "classic" and s.topic_tree_generator_url == ""
 
 
 async def test_treiber_local_ist_vorgabe(einstellungen):

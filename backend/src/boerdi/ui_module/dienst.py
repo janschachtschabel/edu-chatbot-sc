@@ -25,11 +25,12 @@ from jsonschema import Draft202012Validator
 from boerdi.api.schemas_debug import ToolOutcome
 from boerdi.domain import ui_bloecke
 from boerdi.domain.ui_bloecke import neuer_block
+from boerdi.services import strukturentwurf_v2 as v2_entwurf
 from boerdi.services import strukturentwurf_vokabular
 from boerdi.services import strukturentwurf_zuordnung as zuordnung
 from boerdi.services.dokumente.stand import OhneVolltext
 from boerdi.services.strukturentwurf_dokument import ganzer_text
-from boerdi.ui_module import dienst_ganztext, dienst_quellen, katalog
+from boerdi.ui_module import dienst_aendern, dienst_ganztext, dienst_quellen, katalog
 from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module import strukturentwurf_merken as entwurf_merken
 from boerdi.ui_module import strukturentwurf_text as st
@@ -149,6 +150,16 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
     if args.get("vertiefen") and args.get("vorlage") is not True:
         return _fehlschlag(modul, _FEHLER["vertiefen"].format(name=modul), "argumente")
     frist_ende = _frist(umgebung)
+    if wunsch := " ".join(str(args.get("aendern") or "").split()):
+        # Plan 2026-12-15, TE-6 (RE-14): ändern per Text über das Verfahren v2
+        if args.get("vorlage") is not True or args.get("vertiefen") or args.get("aus_dokument"):
+            return _fehlschlag(modul, _FEHLER["aendern"].format(name=modul), "argumente")
+        if entwurf_merken.ohne_texte(umgebung.vorlage):
+            return _fehlschlag(modul, _FEHLER["ohne_texte"].format(name=modul), "ohne_texte")
+        return await dienst_aendern.aendern(
+            manifest, wunsch, dict(umgebung.vorlage or {}), usage_acc=umgebung.usage_acc,
+            frist_ende=frist_ende, block=_block, fehlschlag=_fehlschlag, fehler=_FEHLER,
+            fehler_sonst=_FEHLER_SONST)
     dokument = ganz = None
     if args.get("aus_inhalten") is True:
         # TB-T1: die Metadaten der Materialien aus dem Vorgang (Teil ``metadaten``, vom Ablauf-
@@ -205,13 +216,20 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
         tiefe=args.get("tiefe", 2), hinweise=str(args.get("hinweise") or ""),
         vertiefen=tuple(args.get("vertiefen") or ()), vorgaben=umgebung.vorgaben, zusatz=q.zusatz)
     t0 = time.monotonic()
-    erzeugt = await dienst.erzeugen(
-        auftrag, llm=dienst.llm_json(umgebung.usage_acc), frist_ende=frist_ende,
-        vorlage=umgebung.vorlage if args.get("vorlage") is True else None, dokument=dokument,
-        moderieren=_moderation() if dokument is not None else None,
-        ganz_moderiert=ganz is not None,
-        llm_vorwaermen=dienst.llm_json(umgebung.usage_acc, dienst.PHASE_VORWAERMEN)
-        if ganz is not None else None, ergaenzen=q.ergaenzen)
+    if (v2_entwurf.v2_aktiv() and args.get("vorlage") is not True and dokument is None
+            and not q.zusatz and q.ergaenzen is None):
+        # TE-6: ein Entwurf nur aus dem Thema über das Verfahren v2 (``TOPIC_TREE_DRIVER``)
+        aus_v2 = await dienst_aendern.thema_v2(args, umgebung.vorgaben,
+                                               usage_acc=umgebung.usage_acc, frist_ende=frist_ende)
+        erzeugt = dienst.Erzeugt(aus_v2.daten, aus_v2.grund)
+    else:
+        erzeugt = await dienst.erzeugen(
+            auftrag, llm=dienst.llm_json(umgebung.usage_acc), frist_ende=frist_ende,
+            vorlage=umgebung.vorlage if args.get("vorlage") is True else None, dokument=dokument,
+            moderieren=_moderation() if dokument is not None else None,
+            ganz_moderiert=ganz is not None,
+            llm_vorwaermen=dienst.llm_json(umgebung.usage_acc, dienst.PHASE_VORWAERMEN)
+            if ganz is not None else None, ergaenzen=q.ergaenzen)
     latenz_ms = int((time.monotonic() - t0) * 1000)
     daten = erzeugt.daten
     daten = await dienst_quellen.nachher(daten, args, umgebung, frist_ende=frist_ende,
