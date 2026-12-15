@@ -343,7 +343,8 @@ def weiter_knopf(session_id: str, session_state: dict[str, Any], lang: str,
 
 
 def _leerer_entwurf(wert: dict[str, Any]) -> bool:
-    """TV-3: ein Entwurf (Baum v2, ein alter über den Lese-Adapter) ohne Punkte."""
+    """Ein Entwurf ohne Punkte — auch einer im alten Format (``knoten``), der seit TV-6 nicht
+    mehr verarbeitet wird: keine Übernahme."""
     from boerdi.themenbaum_v2 import baum as b
 
     if "collection" not in wert and "knoten" not in wert:

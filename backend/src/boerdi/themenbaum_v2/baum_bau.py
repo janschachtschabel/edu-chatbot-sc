@@ -12,15 +12,31 @@ Rein und ohne I/O.
 from __future__ import annotations
 
 import copy
+import re
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Final
 
 from boerdi.themenbaum_v2 import baum as b
 from boerdi.themenbaum_v2 import schema as v2
 from boerdi.themenbaum_v2 import vokabular
 from boerdi.themenbaum_v2.pruefung import KURZTITEL_ZEICHEN, SCHLUESSEL, VOKABULAR_WERTE
-from boerdi.themenbaum_v2.umwandlung import UUID, kurztitel
 from boerdi.ui_module import strukturentwurf as se
+
+#: Eine edu-sharing-Kennung (``nodeId``).
+UUID: Final = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
+
+def kurztitel(titel: str) -> str:
+    """Der Kurztitel aus dem Titel: ganze Wörter bis 20 Zeichen, sonst hart gekürzt."""
+    if len(titel) <= KURZTITEL_ZEICHEN:
+        return titel
+    aus = ""
+    for wort in titel.split():
+        if len(f"{aus} {wort}".strip()) > KURZTITEL_ZEICHEN:
+            break
+        aus = f"{aus} {wort}".strip()
+    return aus or titel[:KURZTITEL_ZEICHEN]
 
 
 def _zeile(wert: Any) -> Any:

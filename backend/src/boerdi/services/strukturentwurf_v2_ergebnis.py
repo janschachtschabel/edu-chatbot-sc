@@ -1,6 +1,6 @@
 """Die Antwort des Verfahrens v2 als Blockdaten (Plan 2026-12-15, TV-3, NV-1/NV-2).
 
-Bis TV-3 ging das Ergebnis über ``umwandlung.entwurf_aus_v2`` in das alte Format. Jetzt ist es
+Bis TV-3 ging das Ergebnis in das alte Format. Jetzt ist es
 selbst der Baum v2 der Blockdaten — hier kommt nur dazu, was der Chatbot weiß und das Verfahren
 nicht: die Chatbot-Angaben der Basis (``metadata.generation.boerdi``), die Namen und ``node_id``
 der Inhalte (nie von außen), Fundstellen und Herkunft je Punkt.
@@ -17,7 +17,7 @@ from typing import Any, Final
 from boerdi.themenbaum_v2 import anfrage_bau, baum_bau
 from boerdi.themenbaum_v2 import baum as b
 from boerdi.themenbaum_v2 import schema as v2
-from boerdi.themenbaum_v2.umwandlung import UUID
+from boerdi.themenbaum_v2.baum_bau import UUID
 from boerdi.ui_module import strukturentwurf as se
 
 #: Angaben je Punkt, die über den Schlüssel aus der Basis zurückkommen (Review TE, MINOR 9).

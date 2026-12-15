@@ -12,8 +12,7 @@ Plan 2026-12-15, TV-4 (NV-4…NV-8): jede Erzeugung von ``ui_strukturentwurf`` �
 Materialien, Ordner, beides, Vertiefen, Ergänzen — baut über ``themenbaum_v2.anfrage_bau`` EINE
 Anfrage v2 und ruft das Verfahren (``TOPIC_TREE_DRIVER`` ``local``/``generator``). Was dabei als
 Text an das Modell geht, ist vorher moderiert (``dienst_quellen``). TV-3 (NV-1): das Ergebnis ist
-ein Baum v2 (``themenbaum_v2.baum``); eine gemerkte oder gespeicherte Vorlage im alten Format liest
-der Lese-Adapter.
+ein Baum v2 (``themenbaum_v2.baum``); eine Vorlage im alten Format gilt als keine (TV-6).
 
 Ein Fehlertext nennt nie Inhalte des Modells oder Ausnahmetexte — nur die Art.
 """
@@ -200,10 +199,6 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
         # auch Tage später (nach „Fortsetzen“ im Gespräch des Vorgangs, Entscheid E-F).
         if b.ist_entwurf(entwurf := await umgebung.teile("draft")):
             umgebung = dataclasses.replace(umgebung, vorlage=b.lesen(entwurf))
-    if isinstance(umgebung.vorlage, dict) and (gelesen := b.lesen(umgebung.vorlage)) is not None:
-        # TV-3: eine Vorlage im alten Format (früher gemerkt oder gespeichert) über den
-        # Lese-Adapter; eine unlesbare bleibt stehen und scheitert an den Prüfungen danach
-        umgebung = dataclasses.replace(umgebung, vorlage=gelesen)
     if args.get("vorlage") is True and not isinstance(umgebung.vorlage, dict):
         return _fehlschlag(modul, _FEHLER["vorlage"].format(name=modul), "vorlage")
     if (args.get("vorlage") is True and b.quelle(umgebung.vorlage) == "ordner"

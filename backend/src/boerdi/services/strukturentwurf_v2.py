@@ -36,7 +36,7 @@ from typing import Any, Final
 
 from boerdi.services import strukturentwurf_v2_ergebnis as ergebnis_baum
 from boerdi.settings import get_settings
-from boerdi.themenbaum_v2 import anfrage_bau, baum_bau, fehlergrund, pruefung, umwandlung, vokabular
+from boerdi.themenbaum_v2 import anfrage_bau, baum_bau, fehlergrund, pruefung, vokabular
 from boerdi.themenbaum_v2 import baum as b
 from boerdi.themenbaum_v2 import schema as v2
 from boerdi.ui_module import strukturentwurf as se
@@ -104,7 +104,7 @@ def _vorbereiten(knoten: list[dict[str, Any]], sichtbar: set[str], vor: _Vorbere
         vor.alias[original] = k["key"] = f"p{len(vor.alias) + 1}"
         # Kurztitel und Herkunft der Person sah die Moderation nicht; die Herkunft kommt über die
         # Basis zurück (``strukturentwurf_v2_ergebnis``), der Kurztitel unten
-        k["shorttitle"] = umwandlung.kurztitel(k["title"])
+        k["shorttitle"] = baum_bau.kurztitel(k["title"])
         for schluessel, wert in ((v2.TITEL, k["title"]), (v2.KURZTITEL, k["shorttitle"])):
             if schluessel in props:
                 props[schluessel] = [wert]
@@ -221,7 +221,7 @@ def _zurueck(daten: dict[str, Any], vorlage: dict[str, Any], vor: _Vorbereitet,
             if worte := gemerkt.get(v2.SCHLAGWORTE):
                 props[v2.SCHLAGWORTE] = list(worte)
         vorher = alt.get(kennung)
-        k["shorttitle"] = umwandlung.kurztitel(k["title"])
+        k["shorttitle"] = baum_bau.kurztitel(k["title"])
         if vorher is not None and vorher.titel == k["title"] and vorher.kurztitel:
             k["shorttitle"] = vorher.kurztitel
         props[v2.KURZTITEL] = [k["shorttitle"]]

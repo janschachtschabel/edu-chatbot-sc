@@ -252,8 +252,7 @@ async def _gepruefter_baum(teile: Any, struktur: dict[str, Any]) -> dict[str, An
     (und vielleicht bearbeitete) Ordner-Entwurf dieser Auswahl (``quelle: ordner``,
     ``quelle_block``) geht vor dem rohen Ordnerbaum — TV-4: als Baum in der Form von ``struktur``
     (Punkte = Ordner, ``inhalte`` = Dateien mit ihrer Nummer), damit ``anfrage_bau`` daraus
-    ``folders`` bzw. Pfade macht. TV-3: der Entwurf ist ein Baum v2 (ein alter über den
-    Lese-Adapter)."""
+    ``folders`` bzw. Pfade macht. TV-3: der Entwurf ist ein Baum v2."""
     from boerdi.themenbaum_v2 import baum as b
 
     entwurf = b.lesen(await teile("draft"))

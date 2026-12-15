@@ -31,9 +31,8 @@ export const TYP_NAMEN: Readonly<Record<string, string>> = {
   'wlo.dokument-verweis@1': 'dokument',
   // Plan 2026-11-16, TG-3d: die Verweise auf alle Strukturdokumente (Teil `strukturdokument`)
   'wlo.strukturdokumente@1': 'strukturdokumente',
-  // TV-3: der Entwurf ist ein Baum v2; der alte Typ bleibt für gespeicherte Ablaufdaten
+  // TV-3: der Entwurf ist ein Baum v2 (TV-6: der alte Typ `wlo.sammlungsstruktur@1` entfällt)
   'wlo.themenbaum@2': 'struktur',
-  'wlo.sammlungsstruktur@1': 'struktur',
   'wlo.ablage@1': 'ablage',
   'wlo.auftrag@1': 'auftrag',
   'wlo.strukturabgleich@1': 'abgleich',

@@ -38,8 +38,7 @@ DOKUMENT: Final = "wlo.dokument-verweis@1"
 #: Plan 2026-11-16, TG-3d: die Verweise auf alle Strukturdokumente (Teil ``strukturdokument``,
 #: wie ``dokumente/strukturdokument_teil.TYP``).
 STRUKTURDOKUMENTE: Final = "wlo.strukturdokumente@1"
-#: TV-3 (Plan 2026-12-15, NV-1): der Entwurf ist ein Baum v2 (``themenbaum_v2.baum.TYP``). Teile,
-#: die vorher mit ``wlo.sammlungsstruktur@1`` gespeichert wurden, liest der Lese-Adapter.
+#: TV-3 (Plan 2026-12-15, NV-1): der Entwurf ist ein Baum v2 (``themenbaum_v2.baum.TYP``).
 STRUKTUR: Final = "wlo.themenbaum@2"
 ABLAGE: Final = "wlo.ablage@1"
 AUFTRAG: Final = "wlo.auftrag@1"

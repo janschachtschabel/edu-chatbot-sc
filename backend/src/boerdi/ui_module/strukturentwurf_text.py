@@ -9,8 +9,7 @@
 Plan 2026-11-16, TG-3f: hängen an einem Punkt Inhalte (Dateien seines Ordners), nennt die
 Kompaktfassung nur ihre Zahl („(3 Dateien)“) — nie Namen; die stehen im Teil ``draft``.
 
-TV-3 (Plan 2026-12-15): die Daten sind ein Baum v2; gelesen wird über ``themenbaum_v2.baum``
-(ein gespeicherter Entwurf im alten Format geht durch den Lese-Adapter, dieselben Texte).
+TV-3 (Plan 2026-12-15): die Daten sind ein Baum v2; gelesen wird über ``themenbaum_v2.baum``.
 
 Rein und ohne I/O.
 """

@@ -215,7 +215,6 @@ def _abgespeckt(werkzeug: str | None, name: str, inhalt: Any) -> Any:
     liest = ((katalog.katalog().get(werkzeug) or {}).get("vorgang") or {}).get("liest") or []
     if not (is_confirmable(werkzeug) and name not in liest):
         return inhalt
-    # TV-3: ein Baum v2; ein gespeicherter alter Entwurf über den Lese-Adapter
     baum = lesen(inhalt)
     return ohne_inhalte(baum) if baum is not None else inhalt
 

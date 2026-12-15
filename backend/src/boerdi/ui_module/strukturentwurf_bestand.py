@@ -131,7 +131,7 @@ def _punkte(baum: dict[str, Any]) -> list[tuple[dict[str, Any], str]]:
 
 
 def mit_kennungen(entwurf: Any, angelegt: Any) -> dict[str, Any] | None:
-    """Eine Kopie von ``entwurf`` (Baum v2; ein alter über den Lese-Adapter), deren Punkte die
+    """Eine Kopie von ``entwurf`` (Baum v2), deren Punkte die
     Kennung ihrer angelegten Sammlung als ``nodeId`` tragen — oder ``None``, wenn Entwurf oder
     Ergebnis fehlen oder kein Punkt eine Kennung bekam (dann gilt ``bei_fehler``; Review AS-Dd,
     Befund 3).

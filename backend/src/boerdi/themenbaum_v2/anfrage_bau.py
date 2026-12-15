@@ -30,7 +30,7 @@ import copy
 from dataclasses import dataclass, field
 from typing import Any, Final
 
-from boerdi.themenbaum_v2 import baum, umwandlung, vokabular
+from boerdi.themenbaum_v2 import baum, vokabular
 from boerdi.themenbaum_v2 import schema as v2
 from boerdi.themenbaum_v2.schema_anfrage import AnfrageV2, GenerationIn
 from boerdi.themenbaum_v2.verfahren import eingabe
@@ -48,7 +48,7 @@ FEEDBACK_ZEICHEN: Final = 8000
 KURZTEXT_ZEICHEN: Final = 200            # ShortText (Ordnertitel, Item-Titel)
 PFAD_ZEICHEN: Final = 1000
 #: die id des (ersten) Strukturdokuments; weitere ``dokument-b``, ``dokument-c`` (keine Ziffern:
-#: kein Inhalt, ``umwandlung.entwurf_aus_v2``)
+#: Ziffern sind die Nummern der Inhalte)
 ITEM_ID: Final = "dokument"
 _WEITERE_IDS: Final = "bcdefghij"
 #: Ziellänge der Beschreibungen (wie bisher beim Thema).
@@ -69,7 +69,7 @@ class Eingaben:
     ``name``), schon moderiert. ``metadaten``/``struktur``/``ablage``: die Teile des Vorgangs
     (``wlo.metadaten@1``, ``wlo.auswahl@1``, ``wlo.ablage@1``) derselben Auswahl — die Bindung
     (``block_id``) prüft der Aufrufer. ``vorlage``: der bisherige Entwurf
-    (TV-3: ein Baum v2; ein alter ``wlo.sammlungsstruktur@1`` geht durch den Lese-Adapter).
+    (ein Baum v2).
     ``vertiefen``: Titel der Punkte (leer: alle Blätter oberhalb von ``tiefe``)."""
 
     thema: str = ""
@@ -117,15 +117,14 @@ def _nummer(wert: Any) -> int | None:
 # --- Rahmen und Form ----------------------------------------------------------------------------
 
 def _frame(e: Eingaben) -> dict[str, list[str]]:
-    """Fach/Stufe der Argumente als URIs; ohne Angabe der Rahmen der Vorlage."""
-    kopf: dict[str, Any] = {}
-    if wert := se.fach(e.fach):
-        kopf["fach"] = wert
-    if wert := se.bildungsstufe(e.bildungsstufe):
-        kopf["bildungsstufe"] = wert
-    oben = umwandlung.rahmen(kopf)
+    """Fach/Stufe der Argumente als URIs (nur Vokabularwerte); ohne Angabe der Rahmen der
+    Vorlage."""
+    oben: dict[str, list[str]] = {"fach": [], "stufe": [], "rolle": []}
+    if (wert := se.fach(e.fach)) and (uri := vokabular.uri_fuer("fach", wert)):
+        oben["fach"] = [uri]
+    if (wert := se.bildungsstufe(e.bildungsstufe)) and (uri := vokabular.uri_fuer("stufe", wert)):
+        oben["stufe"] = [uri]
     if (vorlage := baum.lesen(e.vorlage)) is not None:
-        # TV-3: der Rahmen der Vorlage (Baum v2; eine alte über den Lese-Adapter)
         vorher = baum.rahmen(vorlage)
         oben = {f: oben[f] or vorher[f] for f in oben}
     return {"discipline_uri": oben["fach"], "educational_context_uri": oben["stufe"],
@@ -302,8 +301,8 @@ def _dateinamen(wurzel: Any, aus: dict[int, str] | None = None) -> dict[int, str
 # --- Vorlage ------------------------------------------------------------------------------------
 
 def _current_tree(vorlage: dict[str, Any], hinweise: list[str]) -> dict[str, Any]:
-    """Der bisherige Entwurf als ``current_tree`` (TV-3: Baum v2; ein alter über den
-    Lese-Adapter). Die Chatbot-Angaben (``boerdi``) gehen nie an das Verfahren."""
+    """Der bisherige Entwurf (ein Baum v2) als ``current_tree``. Die Chatbot-Angaben
+    (``boerdi``) gehen nie an das Verfahren."""
     gelesen = copy.deepcopy(baum.lesen(vorlage) or {"collection": []})
     meta = gelesen.get("metadata") if isinstance(gelesen.get("metadata"), dict) else {}
     if isinstance(meta.get("generation"), dict):

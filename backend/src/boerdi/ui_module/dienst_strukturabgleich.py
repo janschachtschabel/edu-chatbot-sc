@@ -400,7 +400,7 @@ async def _zaehlung_abwarten(zaehlung: asyncio.Task | str | None, umgebung: Umge
 
 
 def _entwurf_von(wert: Any) -> dict[str, Any] | None:
-    """TV-3: der Entwurf als Baum v2 (ein alter über den Lese-Adapter), nur mit Punkten."""
+    """TV-3: der Entwurf als Baum v2, nur mit Punkten."""
     from boerdi.themenbaum_v2 import baum as b
 
     entwurf = b.lesen(wert)

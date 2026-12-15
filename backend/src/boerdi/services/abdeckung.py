@@ -93,7 +93,7 @@ def _filter(fach: Any, stufe: Any, erbe: dict[str, str]) -> dict[str, str]:
 
 
 def punkte_aus_entwurf(entwurf: Any, *, tiefe: int = TIEFE) -> list[Punkt]:
-    """Die Punkte eines Entwurfs (TV-3: Baum v2, ein alter über den Lese-Adapter) bis ``tiefe``
+    """Die Punkte eines Entwurfs (ein Baum v2) bis ``tiefe``
     — höchstens :data:`HOECHSTENS`, in Lesereihenfolge; ohne gültige Kennung oder Titel nicht.
     Ein Punkt ohne Titel fällt mit allem darunter weg — wie im Abgleich
     (``domain/strukturabgleich``), sonst würden Punkte gezählt, die dort keine Zeile haben."""

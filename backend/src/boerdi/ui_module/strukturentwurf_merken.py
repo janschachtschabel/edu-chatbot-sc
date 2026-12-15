@@ -20,7 +20,7 @@ Zug noch einen Gegenstand hat, merkt sich die Sitzung den letzten Entwurf in
   neuer Entwurf ersetzt ihn. Die Sitzung unterliegt der Aufbewahrung wie jeder Gesprächsstand.
 
 TV-3 (Plan 2026-12-15): gemerkt wird ein Baum v2 (ohne die Merker einer Antwort); ein früher
-gemerkter Entwurf im alten Format wird beim Lesen gewandelt (``themenbaum_v2.baum.lesen``).
+gemerkter Entwurf im alten Format gilt seit TV-6 als keiner (``themenbaum_v2.baum.lesen``).
 
 Rein und ohne I/O; gespeichert wird ``entities`` mit dem übrigen Stand des Zugs.
 """

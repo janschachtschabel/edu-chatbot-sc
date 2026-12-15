@@ -6,7 +6,7 @@ die Antwort der Person) ein **Baum v2** des Themenbaumgenerators (``schema.Topic
 braucht, steht unter ``metadata.generation.boerdi`` (:data:`BOERDI`, NV-2)::
 
     quelle, quelle_block, thema, wurzel_wlo_id, gekuerzt, gelesen, uebernahme,
-    fach            Fach als Freitext ohne Vokabular-URI (nur aus alten Entwürfen)
+    fach            Fach als Freitext ohne Vokabular-URI
     inhalte         Nummer (str) → Name des Materials (``node_id`` steht als ``nodeId`` am Verweis)
     knoten          Schlüssel → {fundstelle?, abschnitte?, ausstehend?, fach?}
     ohne_texte      gemerkt ohne Beschreibungen/Schlagworte (``strukturentwurf_merken``)
@@ -14,8 +14,8 @@ braucht, steht unter ``metadata.generation.boerdi`` (:data:`BOERDI`, NV-2)::
 Jeder Punkt trägt in ``properties`` die **wirksamen** Vokabularwerte (eigene oder die des
 Rahmens ``generation.frame``) — wie ``finalize`` des Generators.
 
-Gespeicherte Entwürfe ``wlo.sammlungsstruktur@1`` bleiben lesbar: :func:`lesen` wandelt sie beim
-Lesen um (der EINE Lese-Adapter, NV-3, ``umwandlung.v2_aus_entwurf``). Geschrieben wird nur v2.
+TV-6 (Nutzer 15.12.): Entwürfe im alten Format ``wlo.sammlungsstruktur@1`` werden nicht mehr
+verarbeitet — :func:`lesen` nimmt nur einen Baum v2, alles andere ist kein Entwurf (``None``).
 
 Alle Leser gehen über dieses Modul (:func:`lesen`, :func:`punkte`, :func:`boerdi` …) statt die
 Felder selbst zu kennen. Rein und ohne I/O.
@@ -32,8 +32,6 @@ from boerdi.themenbaum_v2 import vokabular
 
 #: TV-3: der Dokumenttyp des Teils ``draft`` (und der Blockdaten).
 TYP: Final = "wlo.themenbaum@2"
-#: Der alte Dokumenttyp — nur noch gelesen (NV-3).
-TYP_ALT: Final = "wlo.sammlungsstruktur@1"
 #: Der Schlüssel der Chatbot-Angaben unter ``metadata.generation`` (NV-2).
 BOERDI: Final = "boerdi"
 #: Felder der Chatbot-Angaben je Punkt (``boerdi.knoten[schluessel]``).
@@ -48,30 +46,16 @@ def ist_v2(daten: Any) -> bool:
     return isinstance(daten, dict) and isinstance(daten.get("collection"), list)
 
 
-def ist_alt(daten: Any) -> bool:
-    return (isinstance(daten, dict) and isinstance(daten.get("knoten"), list)
-            and "collection" not in daten)
-
-
 def lesen(daten: Any) -> dict[str, Any] | None:
-    """Ein Entwurf als Baum v2 — ``None``, wenn es keiner ist. Ein Baum v2 kommt unverändert
-    (dasselbe Objekt) zurück; ein gespeicherter ``wlo.sammlungsstruktur@1`` wird verlustfrei
-    gewandelt (NV-3). Fremdfelder neben dem Baum (etwa ``uebernommen``/``bearbeitet`` einer
-    Antwort) bleiben bei einem Baum v2 stehen; beim alten Format trägt sie der Aufrufer."""
-    if ist_v2(daten):
-        return daten
-    if not ist_alt(daten):
-        return None
-    from boerdi.themenbaum_v2 import umwandlung
-
-    try:
-        return umwandlung.v2_aus_entwurf(umwandlung.vokabular_angleichen(daten))
-    except (KeyError, TypeError, ValueError, AttributeError, RecursionError):  # kaputt
-        return None
+    """Ein Entwurf als Baum v2 — ``None``, wenn es keiner ist (auch ein alter Entwurf
+    ``wlo.sammlungsstruktur@1``, TV-6). Ein Baum v2 kommt unverändert (dasselbe Objekt) zurück;
+    Fremdfelder neben dem Baum (etwa ``uebernommen``/``bearbeitet`` einer Antwort) bleiben
+    stehen."""
+    return daten if ist_v2(daten) else None
 
 
 def ist_entwurf(daten: Any) -> bool:
-    """Ein Entwurf in irgendeinem Format, mit wenigstens einem Punkt?"""
+    """Ein Baum v2 mit wenigstens einem Punkt?"""
     baum = lesen(daten)
     return baum is not None and bool(baum.get("collection"))
 

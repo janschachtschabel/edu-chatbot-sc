@@ -62,8 +62,7 @@ class Ergebnis:
 def eingabe(roh: Any) -> dict[str, Any] | None:
     """Block-Daten oder eine Vormerkung der Shell als Baum v2 — ``None``, wenn sie nicht zum
     Vertrag passen (Grenzen v2 und Vertrag des Moduls). TV-5: die Shell schickt nur noch v2 (das
-    Widget-Modul liest und schreibt v2); ein Stand im alten Format ist hier ungültig — der
-    Lese-Adapter ließe fremde Felder sonst still fallen, statt sie gegen den Vertrag zu prüfen."""
+    Widget-Modul liest und schreibt v2); ein Stand im alten Format ist ungültig."""
     if not b.ist_v2(roh):
         return None
     manifest = katalog.katalog()[STRUKTURENTWURF]

@@ -99,7 +99,7 @@ async def _abdeckung_zaehlen(args: dict[str, Any], _k: Any = None) -> Any:
     from boerdi.services.abdeckung import fuer_entwurf
     from boerdi.themenbaum_v2.baum import ist_entwurf
 
-    # TV-3: ein Baum v2 (ein alter Entwurf über den Lese-Adapter) mit mindestens einem Punkt
+    # TV-3: ein Baum v2 mit mindestens einem Punkt
     entwurf = args.get("entwurf")
     return await fuer_entwurf(entwurf) if ist_entwurf(entwurf) else None
 

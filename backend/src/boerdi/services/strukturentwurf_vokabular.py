@@ -53,7 +53,7 @@ class Angeglichen:
 async def angleichen(daten: dict[str, Any]) -> Angeglichen:
     """Eine Kopie von ``daten`` mit Fach und Stufe aus dem Vokabular (oder ohne sie) und die
     Hinweise zu verworfenen Werten."""
-    neu = copy.deepcopy(b.lesen(daten) or daten)   # TV-3: ein alter Entwurf über den Lese-Adapter
+    neu = copy.deepcopy(daten)
     gemerkt: dict[tuple[str, str], str | None] = {}
     hinweise: list[str] = []
 

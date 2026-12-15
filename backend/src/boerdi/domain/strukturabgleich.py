@@ -158,8 +158,8 @@ def _zuordnen(paare: list[tuple[float, int, str]], frei_e: set[int], frei_w: set
 
 
 def _entwurf_knoten(entwurf: Any, tiefe: int) -> Iterator[tuple[dict[str, Any], int]]:
-    """``{id, titel}`` und Ebene jedes Punkts bis ``tiefe`` (TV-3: Baum v2, ein alter Entwurf
-    über den Lese-Adapter) — ein Teil kommt ungeprüft. Ein Punkt ohne Titel fällt mit allem
+    """``{id, titel}`` und Ebene jedes Punkts bis ``tiefe`` (ein Baum v2) — ein Teil
+    kommt ungeprüft. Ein Punkt ohne Titel fällt mit allem
     darunter weg: Er lässt sich nicht anlegen, und seine Kinder hingen sonst in Abgleich und
     Anzeige am Geschwister davor."""
     baum = b.lesen(entwurf)
