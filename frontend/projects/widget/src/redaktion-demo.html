@@ -1,0 +1,100 @@
+<!doctype html>
+<!--
+  Beispielseite für die Redaktionsumgebung (Plan 2026-12-15, TE-0): Themenbaum aus dem Chat in
+  einer „großen Ansicht“ der Gastseite zeigen, dort ändern und zurückgeben.
+
+  Aufruf:  https://<backend>/widget/redaktion-demo.html   (Asset des Widget-Builds, gleicher Ursprung)
+  Fremdes Backend:  …/redaktion-demo.html?api=https://anderes.backend
+
+  Vertrag: docs/browser-plugin-einbindung.md §6b, Schemas in docs/schemas/collection-tree-*.json.
+  Die große Ansicht hier ist absichtlich schlicht: der Baum als JSON zum Bearbeiten. Keine fremden
+  Schriften, keine Netz-Dienste.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BOERDi — Themenbaum mit der Redaktion abgleichen</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 440px;
+    grid-template-rows: minmax(0, 1fr); overflow: hidden;
+    font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { padding: 1.25rem 1.5rem; overflow: auto; display: flex; flex-direction: column; gap: .75rem; }
+  aside { border-inline-start: 1px solid color-mix(in srgb, currentColor 20%, transparent); min-height: 0; }
+  h1 { font-size: 1.25rem; margin: 0; }
+  .zeile { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  textarea { width: 100%; flex: 1; min-height: 18rem; font: 12px/1.45 ui-monospace, Consolas, monospace; }
+  button { font: inherit; padding: .4rem .9rem; min-height: 2.25rem; cursor: pointer; }
+  #stand, #antwort { margin: 0; }
+  #protokoll { margin: 0; padding-inline-start: 1.2rem; max-height: 9rem; overflow: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Große Ansicht der Redaktion (Beispiel)</h1>
+  <p id="stand" role="status" aria-live="polite">Noch kein Vorschlag. Lass im Chat einen Themenbaum entwerfen.</p>
+  <label for="baum">Baum (Format v2, bearbeitbar)</label>
+  <textarea id="baum" spellcheck="false" disabled></textarea>
+  <div class="zeile">
+    <button id="annehmen" type="button" disabled>Vorschlag ist so angenommen</button>
+    <span id="antwort" role="status" aria-live="polite"></span>
+  </div>
+  <h2 style="font-size:1rem;margin:0">Ereignisse</h2>
+  <ol id="protokoll"></ol>
+</main>
+<aside>
+  <boerdi-chat id="chat" embed-mode="frameless" collection-tree-events="true"></boerdi-chat>
+</aside>
+<script src="/widget/boerdi-widget.js" defer></script>
+<script>
+  const chat = document.getElementById('chat');
+  const api = new URLSearchParams(location.search).get('api');
+  chat.setAttribute('api-url', api || location.origin + '/api');
+
+  const baum = document.getElementById('baum');
+  const knopf = document.getElementById('annehmen');
+  const stand = document.getElementById('stand');
+  const antwort = document.getElementById('antwort');
+  const protokoll = document.getElementById('protokoll');
+  let vorschlag = null;
+
+  function vermerken(text) {
+    const li = document.createElement('li');
+    li.textContent = new Date().toLocaleTimeString() + ' — ' + text;
+    protokoll.prepend(li);
+  }
+
+  // Raus: jeder Stand des Entwurfs. Am Element gefeuert (bubbles, composed) — body hört ihn.
+  document.body.addEventListener('collectionTreeProposed', (e) => {
+    vorschlag = e.detail;
+    baum.value = JSON.stringify(vorschlag.tree, null, 2);
+    baum.disabled = false;
+    knopf.disabled = false;
+    stand.textContent = `Vorschlag ${vorschlag.proposal_id}, Revision ${vorschlag.revision}`
+      + (vorschlag.in_ablauf ? ' (im Ablauf)' : '');
+    vermerken(`collectionTreeProposed (${vorschlag.intent}, Revision ${vorschlag.revision})`);
+    if (vorschlag.intent === 'edit') baum.focus();
+  });
+
+  // Zurück: beliebig oft je Vorschlag. Hier über die Methode, damit das Ergebnis sichtbar wird;
+  // gleichwertig: document.body.dispatchEvent(new CustomEvent('collectionTreeConfirmed', { detail }))
+  knopf.addEventListener('click', async () => {
+    let tree;
+    try {
+      tree = JSON.parse(baum.value);
+    } catch {
+      antwort.textContent = 'Der Baum ist kein gültiges JSON.';
+      return;
+    }
+    const detail = { proposal_id: vorschlag.proposal_id, based_on_revision: vorschlag.revision, tree };
+    const ergebnis = await chat.confirmCollectionTree(detail);
+    antwort.textContent = ergebnis.ok ? 'Im Chat übernommen.' : `Nicht übernommen (${ergebnis.grund}).`;
+    vermerken(`collectionTreeConfirmed → ${ergebnis.ok ? 'ok' : ergebnis.grund}`);
+  });
+</script>
+</body>
+</html>

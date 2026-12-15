@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wirlernenonline.de/schemas/boerdi/collection-tree-proposed.schema.json",
+  "title": "collectionTreeProposed — detail",
+  "description": "Plan 2026-12-15 (TE-0). Das Widget feuert es am Element <boerdi-chat> (bubbles, composed), nur mit collection-tree-events. tree folgt dem Format v2 des Themenbaumgenerators; Grenzen: Tiefe 4, oben 30, je Punkt 15 Kinder, gesamt 250 Punkte.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "version",
+    "proposal_id",
+    "revision",
+    "intent",
+    "in_ablauf",
+    "tree"
+  ],
+  "properties": {
+    "type": {
+      "const": "boerdi.collection-tree"
+    },
+    "version": {
+      "const": 1
+    },
+    "proposal_id": {
+      "type": "string",
+      "description": "Kennung des Vorschlags (= des Entwurfsblocks im Chat). Beim Rückweg mitgeben."
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Zählt je Vorschlag hoch; der höchste ist der aktuelle."
+    },
+    "intent": {
+      "enum": [
+        "update",
+        "edit"
+      ],
+      "description": "update = neuer Stand (entprellt); edit = die Person will in der großen Ansicht bearbeiten."
+    },
+    "in_ablauf": {
+      "type": "boolean",
+      "description": "Der Entwurf gehört zu einem laufenden Ablauf im Chat."
+    },
+    "tree": {
+      "$ref": "#/$defs/baum"
+    }
+  },
+  "$defs": {
+    "baum": {
+      "type": "object",
+      "required": [
+        "collection"
+      ],
+      "properties": {
+        "metadata": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "generation": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Nur im Vorschlag: frame (Vorgaben), vocab_labels, Herkunft."
+            }
+          }
+        },
+        "collection": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/knoten"
+          }
+        },
+        "unassigned": {
+          "type": "array"
+        },
+        "changes": {
+          "type": "array"
+        },
+        "questions": {
+          "type": "array"
+        },
+        "warnings": {
+          "type": "array"
+        }
+      }
+    },
+    "knoten": {
+      "type": "object",
+      "required": [
+        "key",
+        "title"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "description": "Stabile Kennung des Punkts im Entwurf."
+        },
+        "nodeId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Sammlung in WLO, wenn es sie schon gibt."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "shorttitle": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 20
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "unchanged",
+            "changed",
+            "moved",
+            "new",
+            "suggested",
+            null
+          ]
+        },
+        "origin": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "properties": {
+          "type": "object",
+          "description": "edu-sharing-Eigenschaften, jeder Wert eine Liste. Bekannt: cm:description, cclom:general_keyword, ccm:taxonid, ccm:educationalcontext, ccm:educationalintendedenduserrole (URIs aus den OEH-Vokabularen).",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "contents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "nodeId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "subcollections": {
+          "type": "array",
+          "maxItems": 15,
+          "items": {
+            "$ref": "#/$defs/knoten"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 """Plan 2026-12-15, TE-2/TE-3: Brücke zur Bearbeitungsansicht der Redaktion.
 
-``POST /api/ui/strukturentwurf/vorschlag`` (Entwurf → v2) und ``…/redaktion`` (v2 → Entwurf, geprüft)
-sowie die Direktaktion ``apply_collection_tree``. Kein Zug, keine KI, nichts gespeichert.
+``POST /api/ui/strukturentwurf/vorschlag`` (Entwurf → v2) und ``…/redaktion`` (v2 → Entwurf,
+geprüft) sowie die Direktaktion ``apply_collection_tree``. Kein Zug, keine KI, nichts gespeichert.
 """
 
 from __future__ import annotations
@@ -32,7 +32,8 @@ def _entwurf() -> dict:
         "titel": "Bruchrechnung", "quelle": "ordner", "quelle_block": "abcdef1234",
         "fach": "Mathematik",
         "knoten": [
-            {"id": "k1", "titel": "Grundlagen", "inhalte": [{"i": 0, "name": "a.pdf", "node_id": NODE}],
+            {"id": "k1", "titel": "Grundlagen",
+             "inhalte": [{"i": 0, "name": "a.pdf", "node_id": NODE}],
              "kinder": [{"id": "k1-1", "titel": "Zähler"}]},
             {"id": "k2", "titel": "Rechnen"},
         ],
@@ -199,3 +200,25 @@ async def test_direktaktion_lehnt_kaputte_daten_ab(monkeypatch):
     antwort = await redaktion.handle_apply_collection_tree(_DB, req, {"entities": {}})
     assert antwort.ui is None or not antwort.ui.ui_bloecke
     assert "nicht übernommen" in antwort.content
+
+
+# --- Vertrag (TE-0) --------------------------------------------------------------------------
+
+def test_vorschlag_entspricht_dem_veroeffentlichten_schema():
+    import json
+    from pathlib import Path
+
+    import jsonschema
+
+    wurzel = Path(__file__).resolve().parents[2] / "docs" / "schemas"
+
+    def lade(name: str) -> dict:
+        return json.loads((wurzel / f"{name}.schema.json").read_text(encoding="utf-8"))
+
+    vorschlag = lade("collection-tree-proposed")
+    bestaetigt = lade("collection-tree-confirmed")
+    baum = _baum()
+    jsonschema.validate({"type": "boerdi.collection-tree", "version": 1, "proposal_id": "b1",
+                         "revision": 1, "intent": "update", "in_ablauf": False, "tree": baum},
+                        vorschlag)
+    jsonschema.validate({"proposal_id": "b1", "based_on_revision": 1, "tree": baum}, bestaetigt)
