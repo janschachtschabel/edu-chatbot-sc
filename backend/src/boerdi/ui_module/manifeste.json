@@ -1202,6 +1202,53 @@
           "pattern": "^[a-z0-9]{8,32}$",
           "description": "Mit quelle ordner oder aus Materialien: die block_id der Auswahl, aus der der Entwurf stammt (verknuepft inhalte mit der Ablage)."
         },
+        "beschreibung": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Beschreibung des Baums."
+        },
+        "rahmen": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "fach_uri": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^https?://\\S+$"
+              }
+            },
+            "stufe_uri": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^https?://\\S+$"
+              }
+            },
+            "rolle_uri": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^https?://\\S+$"
+              }
+            }
+          },
+          "description": "Vorgaben fuer alle Punkte ohne eigenen Wert (frame im Format v2): Faecher, Bildungsstufen, Zielgruppen als Vokabular-URIs."
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^v[0-9]{1,4}$",
+          "description": "Version des Baums (v1, v2, ...)."
+        },
         "knoten": {
           "type": "array",
           "minItems": 1,
@@ -1317,6 +1364,12 @@
             },
             "node_id": {
               "$ref": "#/$defs/wlo_id"
+            },
+            "konfidenz": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Konfidenz der Zuordnung (fehlt: 1)."
             }
           }
         },
@@ -1329,8 +1382,97 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
               "description": "Stabile Kennung des Punkts im Entwurf."
+            },
+            "kurztitel": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "description": "Kurztitel (ccm:collectionshorttitle); fehlt er, gilt der Titel gekuerzt."
+            },
+            "fach_uri": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^https?://\\S+$"
+              },
+              "description": "Faecher als Vokabular-URIs (ccm:taxonid), nur wenn vom Rahmen abweichend; das Label fach folgt der ersten."
+            },
+            "stufe_uri": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^https?://\\S+$"
+              },
+              "description": "Bildungsstufen als Vokabular-URIs (ccm:educationalcontext), nur wenn vom Rahmen abweichend; das Label bildungsstufe folgt der ersten."
+            },
+            "rolle_uri": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^https?://\\S+$"
+              },
+              "description": "Zielgruppen als Vokabular-URIs (ccm:educationalintendedenduserrole), nur wenn vom Rahmen abweichend."
+            },
+            "status": {
+              "enum": [
+                "unchanged",
+                "changed",
+                "moved",
+                "suggested"
+              ],
+              "description": "Aenderungsstand wie status im Format v2 (fehlt: new)."
+            },
+            "herkunft": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "typ"
+              ],
+              "properties": {
+                "typ": {
+                  "enum": [
+                    "topic",
+                    "document",
+                    "folder",
+                    "cluster",
+                    "feedback"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "section": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "page": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "path": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "description": "Herkunft wie origin im Format v2."
+            },
+            "konfidenz": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Konfidenz eines nur vorgeschlagenen Punkts."
             },
             "titel": {
               "type": "string",
@@ -1494,6 +1636,53 @@
           "pattern": "^[a-z0-9]{8,32}$",
           "description": "Wie in der Eingabe."
         },
+        "beschreibung": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Beschreibung des Baums."
+        },
+        "rahmen": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "fach_uri": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^https?://\\S+$"
+              }
+            },
+            "stufe_uri": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^https?://\\S+$"
+              }
+            },
+            "rolle_uri": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^https?://\\S+$"
+              }
+            }
+          },
+          "description": "Vorgaben fuer alle Punkte ohne eigenen Wert (frame im Format v2): Faecher, Bildungsstufen, Zielgruppen als Vokabular-URIs."
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^v[0-9]{1,4}$",
+          "description": "Version des Baums (v1, v2, ...)."
+        },
         "knoten": {
           "type": "array",
           "maxItems": 30,
@@ -1565,6 +1754,12 @@
             },
             "node_id": {
               "$ref": "#/$defs/wlo_id"
+            },
+            "konfidenz": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Konfidenz der Zuordnung (fehlt: 1)."
             }
           }
         },
@@ -1577,8 +1772,97 @@
           "properties": {
             "id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
               "description": "Kennung des Punkts."
+            },
+            "kurztitel": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "description": "Kurztitel (ccm:collectionshorttitle); fehlt er, gilt der Titel gekuerzt."
+            },
+            "fach_uri": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^https?://\\S+$"
+              },
+              "description": "Faecher als Vokabular-URIs (ccm:taxonid), nur wenn vom Rahmen abweichend; das Label fach folgt der ersten."
+            },
+            "stufe_uri": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^https?://\\S+$"
+              },
+              "description": "Bildungsstufen als Vokabular-URIs (ccm:educationalcontext), nur wenn vom Rahmen abweichend; das Label bildungsstufe folgt der ersten."
+            },
+            "rolle_uri": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^https?://\\S+$"
+              },
+              "description": "Zielgruppen als Vokabular-URIs (ccm:educationalintendedenduserrole), nur wenn vom Rahmen abweichend."
+            },
+            "status": {
+              "enum": [
+                "unchanged",
+                "changed",
+                "moved",
+                "suggested"
+              ],
+              "description": "Aenderungsstand wie status im Format v2 (fehlt: new)."
+            },
+            "herkunft": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "typ"
+              ],
+              "properties": {
+                "typ": {
+                  "enum": [
+                    "topic",
+                    "document",
+                    "folder",
+                    "cluster",
+                    "feedback"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "section": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "page": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "path": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "description": "Herkunft wie origin im Format v2."
+            },
+            "konfidenz": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Konfidenz eines nur vorgeschlagenen Punkts."
             },
             "titel": {
               "type": "string",
