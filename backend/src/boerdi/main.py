@@ -46,6 +46,7 @@ from boerdi.api import (
     ui_ablage,
     ui_auftrag,
     ui_dokumente,
+    ui_strukturentwurf,
     ui_themenbaum,
     ui_vorgaenge,
     usage,
@@ -422,6 +423,7 @@ def create_app() -> FastAPI:
     app.include_router(speech.public_router)
     app.include_router(widget.public_router)
     app.include_router(ui_themenbaum.public_router)
+    app.include_router(ui_strukturentwurf.public_router)
     app.include_router(ui_dokumente.public_router)
     app.include_router(ui_ablage.public_router)
     app.include_router(ui_auftrag.public_router)

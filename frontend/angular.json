@@ -102,6 +102,11 @@
                 "glob": "edu-sharing-demo.html",
                 "input": "projects/widget/src",
                 "output": "."
+              },
+              {
+                "glob": "redaktion-demo.html",
+                "input": "projects/widget/src",
+                "output": "."
               }
             ],
             "styles": [],

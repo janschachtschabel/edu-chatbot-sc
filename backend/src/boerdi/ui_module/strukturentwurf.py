@@ -36,7 +36,7 @@ BESCHREIBUNG_ZEICHEN: Final = 300
 KEYWORDS: Final = 8
 KEYWORD_ZEICHEN: Final = 40
 FACH_ZEICHEN: Final = 60
-KENNUNG: Final = r"^[A-Za-z0-9_-]{1,40}$"
+KENNUNG: Final = r"^[A-Za-z0-9_-]{1,64}$"
 #: TG-3f: Inhalte (Dateiverweise) im ganzen Entwurf — wie ``upload_antwort.MAX_DATEIEN``.
 HOECHSTENS_INHALTE: Final = 500
 #: Paket N3: Feld der Wurzel mit den Inhalten, die keinem Punkt zugeordnet sind.

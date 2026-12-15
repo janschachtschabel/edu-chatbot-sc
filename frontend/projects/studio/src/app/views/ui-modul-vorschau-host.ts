@@ -112,4 +112,13 @@ export class VorschauModulHost implements ModulHost {
   vormerken(): void {
     // In der Vorschau gibt es keine nächste Nachricht.
   }
+
+  /** Plan 2026-12-15 (TE-2): in der Vorschau gibt es keine Gastseite mit großer Ansicht. */
+  grosseAnsichtMoeglich(): boolean {
+    return false;
+  }
+
+  grosseAnsicht(): void {
+    // keine Gastseite
+  }
 }

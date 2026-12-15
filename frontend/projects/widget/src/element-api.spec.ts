@@ -41,6 +41,10 @@ describe('element-api', () => {
     expect(FORWARDED_METHODS).toContain('startAblauf');
   });
 
+  it('reicht den Rückweg der Bearbeitungsansicht durch (TE-3)', () => {
+    expect(FORWARDED_METHODS).toContain('confirmCollectionTree');
+  });
+
   it('reicht die Wiederkehr mit einer Vorgang- oder Auftragskennung durch (AS-4c)', () => {
     expect(FORWARDED_METHODS).toContain('vorgangFortsetzen');
   });

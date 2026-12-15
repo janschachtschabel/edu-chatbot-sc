@@ -54,6 +54,8 @@ export const FORWARDED_METHODS = [
   // und nicht an ein Attribut — er soll je Zug neu gesetzt werden können, und
   // Attribute werden nach dem Start nicht mehr gelesen.
   'setHostInstruction',
+  // TE-3 (Plan 2026-12-15): ein Themenbaum aus der Bearbeitungsansicht der Gastseite zurück.
+  'confirmCollectionTree',
 ] as const;
 
 /** Komponenten-Instanz hinter einem `NgElement`, oder `undefined` solange das

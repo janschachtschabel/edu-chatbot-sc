@@ -84,6 +84,13 @@ FEHLER: Final = {
                    "Schlagworte gemerkt; unverändert zeigen ginge nicht ohne sie. Rufe {name} "
                    "nicht mit erneut_zeigen auf; sag der Person, dass sie ihn aus dem früheren "
                    "Entwurf herunterladen kann, oder biete einen neuen oder vertieften an."),
+    # Plan 2026-12-15, TE-6: ändern per Text
+    "aendern": ("Fehler: aendern gilt nur mit vorlage: true (dem Entwurf aus [ENTWURF DER PERSON] "
+                "oder [DEIN LETZTER ENTWURF]) und nicht zusammen mit vertiefen oder aus_dokument. "
+                "Rufe {name} mit vorlage und aendern auf."),
+    "abweichung": ("Fehler: Das Verfahren ergab keinen gültigen Entwurf. Rufe {name} nicht noch "
+                   "einmal auf; sag der Person, der Entwurf bleibt wie er ist (bei einer Änderung: "
+                   "frag nach einer einfacheren)."),
     "vertiefen": ("Fehler: vertiefen gilt nur mit vorlage: true (dem Entwurf, den die Person "
                   "mitgeschickt hat). Rufe {name} mit vorlage auf oder ohne vertiefen."),
     "nichts_zu_vertiefen": ("Fehler: Im mitgeschickten Entwurf gibt es nichts zu vertiefen: kein "

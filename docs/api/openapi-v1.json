@@ -3277,6 +3277,54 @@
         "title": "RagResult",
         "type": "object"
       },
+      "RedaktionAnfrage": {
+        "properties": {
+          "basis": {
+            "additionalProperties": true,
+            "title": "Basis",
+            "type": "object"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "tree": {
+            "additionalProperties": true,
+            "title": "Tree",
+            "type": "object"
+          }
+        },
+        "required": [
+          "session_id",
+          "basis",
+          "tree"
+        ],
+        "title": "RedaktionAnfrage",
+        "type": "object"
+      },
+      "RedaktionAntwort": {
+        "properties": {
+          "daten": {
+            "additionalProperties": true,
+            "title": "Daten",
+            "type": "object"
+          },
+          "hinweise": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hinweise",
+            "type": "array"
+          }
+        },
+        "required": [
+          "daten",
+          "hinweise"
+        ],
+        "title": "RedaktionAntwort",
+        "type": "object"
+      },
       "SafetyDecision": {
         "description": "Safety layer decision (T-12/19).\n\nRisk-based gating that can block tools or enforce specific patterns\nindependently of pattern selection.",
         "properties": {
@@ -5117,6 +5165,40 @@
           "eintraege"
         ],
         "title": "Vorbereiten",
+        "type": "object"
+      },
+      "VorschlagAnfrage": {
+        "properties": {
+          "daten": {
+            "additionalProperties": true,
+            "title": "Daten",
+            "type": "object"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "daten"
+        ],
+        "title": "VorschlagAnfrage",
+        "type": "object"
+      },
+      "VorschlagAntwort": {
+        "properties": {
+          "tree": {
+            "additionalProperties": true,
+            "title": "Tree",
+            "type": "object"
+          }
+        },
+        "required": [
+          "tree"
+        ],
+        "title": "VorschlagAntwort",
         "type": "object"
       },
       "WebLink": {
@@ -12299,6 +12381,90 @@
           }
         },
         "summary": "Dokument Loeschen",
+        "tags": [
+          "ui"
+        ]
+      }
+    },
+    "/api/ui/strukturentwurf/redaktion": {
+      "post": {
+        "description": "Der Baum aus ``collectionTreeConfirmed`` als Block-Daten — geprüft wie eine Eingabe der\nPerson; geschrieben wird nichts.",
+        "operationId": "strukturentwurf_redaktion_api_ui_strukturentwurf_redaktion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedaktionAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedaktionAntwort"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Strukturentwurf Redaktion",
+        "tags": [
+          "ui"
+        ]
+      }
+    },
+    "/api/ui/strukturentwurf/vorschlag": {
+      "post": {
+        "description": "Ein Entwurf als Baum v2 für ``collectionTreeProposed``.",
+        "operationId": "strukturentwurf_vorschlag_api_ui_strukturentwurf_vorschlag_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VorschlagAnfrage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VorschlagAntwort"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Strukturentwurf Vorschlag",
         "tags": [
           "ui"
         ]

@@ -1,0 +1,12 @@
+{
+  "name": "Hochschule",
+  "description": "Sammlung für Hochschullehre und Studium: Teilgebiete des Fachs, darunter Themen und Fachbegriffe in wissenschaftlicher Fachsprache.",
+  "frame": {
+    "educational_context_uri": ["http://w3id.org/openeduhub/vocabs/educationalContext/hochschule"]
+  },
+  "hints": {
+    "context": "Hochschullehre und Studium: Themen auf wissenschaftlichem Niveau, mit der Fachsprache und den Methoden der Disziplin",
+    "order": "Teilgebiete des Fachs, darunter Themen und Fachbegriffe"
+  },
+  "shape": {"depth": 3, "main_topics": {"min": 5, "max": 15}, "children": {"min": 3, "max": 8}}
+}

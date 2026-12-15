@@ -186,6 +186,9 @@ export {
   maybeDispatchRoutingDebug,
 } from './host-events/host-events';
 export type { GuideSuggestionPayload, HostEventsContext, RoutingDebugPayload } from './host-events/host-events';
+export {
+  COLLECTION_TREE_CONFIRMED, COLLECTION_TREE_PROPOSED, type CollectionTreeErgebnis, type CollectionTreeUmschlag,
+} from './host-events/collection-tree';
 
 // ── Widget-Hülle (8-5): Chat-Shell + die Bausteine, die die Hülle verdrahtet ──
 export {

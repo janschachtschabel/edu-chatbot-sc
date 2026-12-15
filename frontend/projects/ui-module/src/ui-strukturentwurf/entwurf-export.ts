@@ -5,8 +5,13 @@
  * `konfidenz`, `fuellstand` fehlen noch, siehe Plan „Offen“) und Markdown als
  * eingerückte Liste mit Beschreibung und Schlagworten. Die Übergabe an andere Dienste (Kestra,
  * B-API) bleibt offen; bis dahin ist die Datei die Übergabe.
+ *
+ * Plan 2026-12-15, TE-4: der Inhalt folgt dem Format v2 (RE-10a: `beschreibung`, `rahmen`, `version`
+ * an der Wurzel; je Punkt Kurztitel, Vokabular-URIs, Status). Der Dokumenttyp bleibt
+ * `wlo.sammlungsstruktur@1`: das Backend liest ihn als Typ des Vorgangsteils `draft`
+ * (`services/ablauf/typen.py`) und das Studio als Anzeige-Art — die neuen Felder sind optional.
  */
-import type { Baum, EntwurfInhalt } from './entwurf-regeln';
+import type { Baum, EntwurfInhalt, Rahmen } from './entwurf-regeln';
 
 export interface EntwurfDaten {
   readonly titel: string;
@@ -18,12 +23,25 @@ export interface EntwurfDaten {
   readonly gekuerzt?: boolean;
   /** Nachprüfung TG-3d–f, MINOR 2: die block_id der Auswahl (`quelle: ordner`). */
   readonly quelle_block?: string;
+  /** TE-4 (Format v2): Beschreibung des Baums, Vorgaben für alle Punkte, Version. */
+  readonly beschreibung?: string;
+  readonly rahmen?: Rahmen;
+  readonly version?: string;
   readonly knoten: Baum;
   /** Paket N3: Inhalte aus Materialien, die keinem Punkt zugeordnet sind. */
   readonly nicht_zugeordnet?: readonly EntwurfInhalt[];
   /** Plan 2026-11-19, A6: was der Entwurf aus dem Dokument gelesen hat — nur Anzeige, nie in Antwort
    *  oder Download. */
   readonly gelesen?: readonly EntwurfGelesen[];
+  /** Plan 2026-12-15 (TE-3/TE-4): nur das System — der Stand kam aus der Bearbeitungsansicht der
+   *  Redaktion. Steigt `zaehler`, übernimmt das Modul ihn. Nie in Antwort oder Download. */
+  readonly uebernahme?: EntwurfUebernahme;
+}
+
+export interface EntwurfUebernahme {
+  readonly quelle: 'redaktion';
+  readonly zaehler: number;
+  readonly hinweise?: readonly string[];
 }
 
 /** Plan 2026-11-19, A6: je Dokument Name, Zeichen, Weg, Anfang und Abschnittstitel (Manifest). */
@@ -40,9 +58,11 @@ export const DOKUMENTTYP = 'wlo.sammlungsstruktur@1';
 export function alsJson(daten: EntwurfDaten): string {
   // Paket N3: die Verweise (`inhalte` je Punkt mit node_id, `nicht_zugeordnet`) reisen mit — so
   // sind die Inhalte in edu-sharing wiederzufinden
-  const { titel, quelle, thema, fach, bildungsstufe, wurzel_wlo_id, gekuerzt, knoten, nicht_zugeordnet } = daten;
-  const dokument = { typ: DOKUMENTTYP, titel, quelle, thema, fach, bildungsstufe, wurzel_wlo_id, gekuerzt, knoten,
-    nicht_zugeordnet };
+  // TE-4: `uebernahme` und `gelesen` nie — nur die genannten Felder
+  const { titel, quelle, thema, fach, bildungsstufe, wurzel_wlo_id, gekuerzt, beschreibung, rahmen, version, knoten,
+    nicht_zugeordnet } = daten;
+  const dokument = { typ: DOKUMENTTYP, titel, quelle, thema, beschreibung, fach, bildungsstufe, rahmen, version,
+    wurzel_wlo_id, gekuerzt, knoten, nicht_zugeordnet };
   return `${JSON.stringify(dokument, null, 2)}\n`;
 }
 

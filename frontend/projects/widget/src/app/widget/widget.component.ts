@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 
 import {
-  ChatShellComponent, ablaufStartPruefen, wiederkehrKennung, type WiederkehrAusgang, GuideBoot, GuideNav, GuideSuggestionPayload, HeaderNavButton, HostBridges,
+  ChatShellComponent, COLLECTION_TREE_CONFIRMED, type CollectionTreeErgebnis, ablaufStartPruefen, wiederkehrKennung, type WiederkehrAusgang, GuideBoot, GuideNav, GuideSuggestionPayload, HeaderNavButton, HostBridges,
   ICONS, PanelState, RoutingDebugPayload, SafeSvgPipe, TranslationParams, WidgetLanguage,
   _attrEnum,
   _attrIsTrue,
@@ -160,6 +160,10 @@ export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
    *  `queryMeta` dieser Hülle: Angular Elements macht ihn zum DOM-Ereignis am
    *  Element (Review zu N-6). Er kommt über die Shell, nicht über `window`. */
   readonly emitQueryMeta = input<boolean | string>(false);
+  /** Plan 2026-12-15 (TE-2/TE-3): Themenbaum-Entwürfe als `collectionTreeProposed` an die
+   *  Gastseite, `collectionTreeConfirmed` (an `document.body`) und `confirmCollectionTree` zurück.
+   *  Aus, solange das Attribut fehlt. */
+  readonly collectionTreeEvents = input<boolean | string>(false);
   /** `false` = flaches Karten-Grid mit Pagination statt der Ergebnis-Boxen
    *  (8-2i). Hier durchgereicht, weil das Attribut sonst nur an der Shell
    *  existiert und am echten Embed wirkungslos wäre — dieselbe Falle wie das
@@ -593,9 +597,35 @@ export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
     //   bewusst, also muss der Hinweis hier ausgelöst werden (ALT 310).
     if (this.everExpanded()) this.panel.showOwlHintIfDue();
     this.bridges.init();
+    // TE-3: der Rückweg der Redaktion wie in ihrem Beispiel — ein Ereignis an `document.body`
+    document.body?.addEventListener(COLLECTION_TREE_CONFIRMED, this._baumZurueck);
+  }
+
+  private readonly _baumZurueck = (ev: Event): void => {
+    if (!_attrIsTrue(this.collectionTreeEvents())) return;
+    void this.confirmCollectionTree((ev as CustomEvent).detail);
+  };
+
+  /** **Public API** (TE-3) — ein Baum aus der Bearbeitungsansicht der Gastseite zurück.
+   *  `detail = { proposal_id, based_on_revision?, tree: { metadata?, collection } }`. Gilt nur mit
+   *  `collection-tree-events` und nur für einen Vorschlag dieses Widgets; ohne geladene Shell gibt
+   *  es keinen (`unbekannt`). Löst mit `{ ok, grund? }` auf; geschrieben wird nichts. */
+  confirmCollectionTree(detail: unknown): Promise<CollectionTreeErgebnis> {
+    if (!_attrIsTrue(this.collectionTreeEvents())) return Promise.resolve({ ok: false, grund: 'aus' });
+    const shell = this.shell();
+    if (!shell) return Promise.resolve({ ok: false, grund: 'unbekannt' });
+    // JSON-Kopie: keine Funktionen, keine Prototypen, kein späteres Umschreiben durch die Seite
+    let kopie: unknown;
+    try {
+      kopie = JSON.parse(JSON.stringify(detail ?? null));
+    } catch {
+      return Promise.resolve({ ok: false, grund: 'ungueltig' });
+    }
+    return shell.confirmCollectionTree(kopie);
   }
 
   ngOnDestroy(): void {
+    document.body?.removeEventListener(COLLECTION_TREE_CONFIRMED, this._baumZurueck);
     this.bridges.destroy();
     this.panel.destroy();
   }

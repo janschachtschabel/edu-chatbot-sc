@@ -172,6 +172,11 @@ export const HOST_ATTRIBUTES: readonly HostAttribute[] = [
     descKey: 'rw.attr.emitQueryMeta',
   },
   {
+    // Plan 2026-12-15 (TE-2/TE-3): Themenbaum ↔ Bearbeitungsansicht der Redaktion.
+    groupKey: 'rw.group.integration', attr: 'collection-tree-events', fallback: 'false',
+    descKey: 'rw.attr.collectionTreeEvents',
+  },
+  {
     groupKey: 'rw.group.integration', attr: 'ticket', fallback: '—',
     descKey: 'rw.attr.ticket',
   },
@@ -248,6 +253,16 @@ export const HOST_EVENTS: readonly HostEvent[] = [
   {
     name: 'boerdi:agent-result', whenKey: 'rw.when.agentResult',
     payload: '{result, stop_reason} — result ist null, wenn der Zug keins ergab',
+  },
+  {
+    // TE-2: am Element (bubbles, composed), nicht an window — ein Zuhörer an document.body hört es.
+    name: 'collectionTreeProposed', whenKey: 'rw.when.collectionTreeProposed',
+    payload: '{type: "boerdi.collection-tree", version: 1, proposal_id, revision, intent: update|edit, '
+      + 'in_ablauf, tree{metadata, collection[], unassigned[]}}',
+  },
+  {
+    name: 'collectionTreeConfirmed', whenKey: 'rw.when.collectionTreeConfirmed',
+    payload: '{proposal_id, based_on_revision, tree{metadata?, collection[]}}',
   },
 ];
 

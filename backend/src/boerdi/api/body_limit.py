@@ -44,6 +44,10 @@ _OEFFENTLICH_BYTES = 2 * _MIB
 #: Unterthemen im Themenbaum (U1-h): öffentlich, drei kurze Felder.
 _ZWEIG = "/api/ui/themenbaum/zweig"
 _ZWEIG_BYTES = 16 * 1024
+#: Plan 2026-12-15 (Review TE, MAJOR 1): Rundreise zur Bearbeitungsansicht — Entwurf und Baum v2,
+#: je höchstens ``api.ui_strukturentwurf.HOECHSTENS_BYTES``.
+_STRUKTURENTWURF = ("/api/ui/strukturentwurf/vorschlag", "/api/ui/strukturentwurf/redaktion")
+_STRUKTURENTWURF_BYTES = 900 * 1024
 #: Der Stand eines Ablauf-Auftrags (K1b): öffentlich, drei kurze Felder (Review 2026-11-07).
 _AUFTRAG_STAND = "/api/ui/auftrag/stand"
 #: Ein Dokument aus dem Auswahlfeld (U3-2a): die harte Obergrenze des Studio-Felds ``max_mb``
@@ -80,6 +84,8 @@ def body_limit_for(path: str) -> int | None:
         return (max_mb + 1) * _MIB if max_mb > 0 else None
     if path in (_ZWEIG, _DOKUMENT_LOESCHEN, _AUFTRAG_STAND):
         return _ZWEIG_BYTES
+    if path in _STRUKTURENTWURF:
+        return _STRUKTURENTWURF_BYTES
     if path == _DOKUMENT:
         return _DOKUMENT_BYTES
     if path == _ABLAGE_DATEI:

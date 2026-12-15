@@ -1,0 +1,8 @@
+{
+  "name": "Erwachsenen- und Fortbildung",
+  "description": "Sammlung für Erwachsenenbildung und berufliche Fortbildung: flacher Baum, anwendungsbezogen.",
+  "frame": {
+    "educational_context_uri": ["http://w3id.org/openeduhub/vocabs/educationalContext/erwachsenenbildung"]
+  },
+  "shape": {"depth": 2, "main_topics": {"min": 5, "max": 12}, "children": {"min": 3, "max": 8}}
+}

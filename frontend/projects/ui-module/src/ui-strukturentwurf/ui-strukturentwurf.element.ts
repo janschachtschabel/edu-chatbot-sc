@@ -19,6 +19,12 @@
  * bleibt dasselbe Element (sonst sagen Vorleser nichts an). Während ein Feld bearbeitet wird, bleibt
  * das Detailfeld stehen (Cursor, Eingabemethode). Der Fokus findet nach dem Neuzeichnen über `id`
  * bzw. `data-fokus` zurück.
+ *
+ * Plan 2026-12-15, TE-4: Vorgaben-Kopf und Vokabular je Punkt sind Auswahlfelder (`change`), jede
+ * Wahl ein Rückgängig-Schritt mit Ansage. „Übernehmen“ ist gesperrt, solange ein Punkt keinen Titel
+ * hat (Grund sichtbar). Kommt ein neuer Stand aus der Redaktion (`uebernahme.zaehler`), übernimmt
+ * der Zustand ihn, und das Element merkt ihn wie jede Änderung vor. „In großer Ansicht bearbeiten“
+ * gibt den Stand an die Gastseite (`host.grosseAnsicht`), nur wenn es sie gibt.
  */
 import { AnsageKern } from '../_baum/ansage-kern';
 import { tastenAktion } from '../_baum/baum-tasten';
@@ -26,7 +32,8 @@ import type { ElementHost, NachladeElement } from '../_nachladen/element-vertrag
 import type { ModulKontext } from '../_vertrag/ui-block';
 import { alsJson, alsMarkdown, dateiname } from './entwurf-export';
 import { gelesenAbschnitte } from './entwurf-gelesen';
-import { abschluss, BaumZeichner, details, el, nachDemBaum, vorDemBaum } from './entwurf-zeichnen';
+import { abschluss, aktualisiereDetails, BaumZeichner, details, el, nachDemBaum, vorDemBaum } from './entwurf-zeichnen';
+import { VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 import { type Bewegung, EntwurfZustand, type Feld, type Fokus } from './entwurf-zustand';
 import { STIL } from './ui-strukturentwurf.stil.generated';
 
@@ -79,6 +86,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     // Im Einfangen: `focus`/`blur` steigen nicht auf, und ein von Skript ausgelöstes `input` (etwa von
     // einer Eingabehilfe) auch nicht immer — so hört der Abschnitt sie trotzdem.
     section.addEventListener('input', (e) => this.eingabe(e), true);
+    section.addEventListener('change', (e) => this.auswahl(e));
     section.addEventListener('focus', (e) => this.fokus(e), true);
     section.addEventListener('blur', (e) => this.verlassen(e), true);
   }
@@ -104,7 +112,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   set beschaeftigt(b: boolean) {
     this._beschaeftigt = b;
     const haupt = this.wurzel.querySelector('[data-tat="uebernehmen"]');
-    if (b) haupt?.setAttribute('aria-disabled', 'true');
+    if (b || this.zustand.leereTitel.length) haupt?.setAttribute('aria-disabled', 'true');
     else haupt?.removeAttribute('aria-disabled');
   }
   get beschaeftigt(): boolean { return this._beschaeftigt; }
@@ -151,7 +159,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       this.baum.zeichne(z, k);
       this.teile.nach.replaceChildren(...nachDemBaum(z, k));
       this.zeichneDetails(feldStehen);
-      this.teile.ende.replaceChildren(...abschluss(z, this._beschaeftigt));
+      this.teile.ende.replaceChildren(...abschluss(z, this._beschaeftigt, k, this.grossMoeglich()));
       // Ersetzt oder verschoben (auch ein verschobener Eintrag verliert den Fokus): zurückholen.
       if (vorher && this.wurzel.activeElement !== vorher && schluessel) this.wurzel.querySelector<HTMLElement>(schluessel)?.focus();
       this.fokussiere(fokus);
@@ -175,11 +183,17 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     const box = this.teile.details.firstElementChild;
     if (feldStehen && this.feld && fuer === this.detailsFuer && box) {
       if (a) box.setAttribute('aria-label', z.texte.details(a.knoten.titel));
+      aktualisiereDetails(box, z, (t) => this.kennung(t));
       return;
     }
     this.detailsFuer = fuer;
     z.kwText = null;                                       // der Rohtext gälte dem alten Stand
     this.teile.details.replaceChildren(...details(z, (t) => this.kennung(t)));
+  }
+
+  /** Gibt es die große Bearbeitungsansicht? Ältere Hosts kennen die Frage nicht (dann: nein). */
+  private grossMoeglich(): boolean {
+    return this.host?.grosseAnsichtMoeglich?.() === true;
   }
 
   private merkeVor(): void {
@@ -233,6 +247,9 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       case 'loeschen': return this.zeichne(z.loeschen(true));
       case 'rueckgaengig': return this.zeichne(z.rueckgaengig(this.fokusInBaum()));
       case 'uebernehmen': return this.uebernehmen();
+      case 'gross':
+        if (!z.nurLesen && this.grossMoeglich()) this.host.grosseAnsicht(z.antwortDaten(false));
+        return;
       case 'json': case 'md': return this.herunterladen(tat);
     }
   }
@@ -241,6 +258,12 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     const z = this.zustand;
     // Live am Host wie zuvor — der Spiegel `beschaeftigt` kommt erst mit dem Effekt des Platzhalters.
     if (this._beschaeftigt || this.host.beschaeftigt() || z.nurLesen) return;
+    // RE-13a: ein Punkt ohne Titel sperrt — der Grund steht am Knopf und wird angesagt
+    const leer = z.leereTitel.length;
+    if (leer) {
+      this.ansage.sagen(z.texte.gesperrt(leer));
+      return;
+    }
     // Review U2, Befund 4 (wie `ui-entscheidung`): der Knopf verschwindet mit dem neuen Kontext,
     // die Statuszeile erscheint — und bekommt dann den Fokus.
     this.statusFokus = true;
@@ -310,6 +333,19 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     this.feld ??= feld;
     this.zustand.feldAendern(feld, ziel.value);
     this.zeichne(null, true);
+  }
+
+  /** TE-4: ein Auswahlfeld (Vorgabe des Kopfs oder Vokabular des aktiven Punkts) wurde geändert. */
+  private auswahl(e: Event): void {
+    const ziel = e.target as HTMLSelectElement;
+    const vorgabe = ziel.dataset?.['vorgabe'] as VokabularFeld | undefined;
+    const vokabular = ziel.dataset?.['vokabular'] as VokabularFeld | undefined;
+    const feld = vorgabe ?? vokabular;
+    if (!feld || !VOKABULAR_FELDER.includes(feld)) return;
+    const uri = ziel.value || null;
+    if (vorgabe) this.zustand.vorgabeSetzen(feld, uri);
+    else this.zustand.vokabularSetzen(feld, uri);
+    this.zeichne();
   }
 
   private fokus(e: Event): void {

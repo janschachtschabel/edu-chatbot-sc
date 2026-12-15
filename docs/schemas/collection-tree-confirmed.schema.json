@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wirlernenonline.de/schemas/boerdi/collection-tree-confirmed.schema.json",
+  "title": "collectionTreeConfirmed — detail",
+  "description": "Plan 2026-12-15 (TE-0). Die Gastseite feuert es an document.body oder ruft element.confirmCollectionTree(detail). Beliebig oft je Vorschlag; der jüngste gilt. Der Chatbot prüft den Baum wie eine Eingabe der Person und schreibt nichts nach WLO.",
+  "type": "object",
+  "required": [
+    "tree"
+  ],
+  "properties": {
+    "proposal_id": {
+      "type": "string",
+      "description": "Aus dem Vorschlag. Fehlt sie, gilt der jüngste Vorschlag dieses Widgets."
+    },
+    "based_on_revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Revision, auf der die Bearbeitung beruht (heute nur zur Nachverfolgung)."
+    },
+    "tree": {
+      "type": "object",
+      "required": [
+        "collection"
+      ],
+      "properties": {
+        "metadata": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "collection": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/knoten"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "knoten": {
+      "type": "object",
+      "required": [
+        "key",
+        "title"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "description": "Stabile Kennung des Punkts im Entwurf."
+        },
+        "nodeId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Sammlung in WLO, wenn es sie schon gibt."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "shorttitle": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 20
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "unchanged",
+            "changed",
+            "moved",
+            "new",
+            "suggested",
+            null
+          ]
+        },
+        "origin": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "properties": {
+          "type": "object",
+          "description": "edu-sharing-Eigenschaften, jeder Wert eine Liste. Bekannt: cm:description, cclom:general_keyword, ccm:taxonid, ccm:educationalcontext, ccm:educationalintendedenduserrole (URIs aus den OEH-Vokabularen).",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "contents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "nodeId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "subcollections": {
+          "type": "array",
+          "maxItems": 15,
+          "items": {
+            "$ref": "#/$defs/knoten"
+          }
+        }
+      }
+    }
+  }
+}

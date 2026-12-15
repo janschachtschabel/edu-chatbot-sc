@@ -285,6 +285,7 @@ Alle Werte sind HTML-Attribute, also Zeichenketten. Boolesche Attribute nehmen
 | `emit-guide-suggestion` | `false` | `boerdi:guide-suggestion` einschalten (§6) |
 | `emit-routing-debug` | `false` | `boerdi:routing-debug` einschalten (§6) |
 | `emit-query-meta` | `false` | `boerdi:query-meta` einschalten (§6). Bis Paket 19 immer an — wer das Ereignis liest, setzt jetzt `emit-query-meta="true"` |
+| `collection-tree-events` | `false` | Themenbaum-Entwürfe mit einer Bearbeitungsansicht der Gastseite abgleichen: `collectionTreeProposed` raus, `collectionTreeConfirmed` zurück (§6b). Ohne das Attribut geht kein Entwurf an die Seite |
 | `ticket` | — | edu-sharing-Ticket der Gastgeberseite. **Für Plugins nicht nutzbar** (§8) |
 | `ablauf-start` | — | Kennung eines Ablaufs, der beim ersten Öffnen startet (öffnet nicht von selbst). Mit Daten nur Abläufe mit dem Auslöser „Gastseite“; läuft er schon mit denselben Daten, geht es dort weiter (§5, `startAblauf`) |
 | `ablauf-start-daten` | — | Startdaten dazu als JSON-Objekt. Kaputtes JSON startet nichts (eine Warnung in der Konsole, ohne Werte) |
@@ -323,6 +324,7 @@ einer Template-Bindung — die nächste Auswertung nimmt den neuen Wert.
 | `show-cards`, `show-debug-button`, `show-language-buttons`, `inline-result-grouping` | werden beim Rendern gelesen (Getter/`computed` der Shell) |
 | `intercept-edu-sharing-links`, `emit-guide-suggestion`, `emit-routing-debug`, `emit-query-meta` | werden beim Ereignis gelesen |
 | `trusted-domains` | `computed`, mit der Backend-Liste gemergt |
+| `collection-tree-events` | wird bei jedem Ereignis gelesen (Melden eines Entwurfs, `collectionTreeConfirmed`); ohne das Attribut geht kein `collectionTreeProposed` hinaus und Bestätigungen werden abgewiesen. Ein Entwurf, der vor dem Setzen geändert wurde, geht erst mit der nächsten Änderung hinaus |
 | `probe` | Effect → `shell.setProbe()`; `startAblauf()` und der Start aus `ablauf-start` übernehmen es synchron. **Achtung:** die Sitzung bleibt im Backend Probe, auch wenn das Attribut später wegfällt — nur beim Erzeugen setzen (die Studio-Vorschau baut dafür jedes Mal ein neues Element) |
 | `api-key` | Effect → `holdBapiKey()` für die aktuelle `api-url` (BA-4); gilt ab dem nächsten Aufruf. Ändert sich `api-url`, wird der Schlüssel der alten Basis freigegeben; leer nimmt ihn weg |
 | `asset-url` | Template-Bindung an die Shell, beim Nachladen eines Moduls bzw. beim Start der Anmeldung gelesen (BA-4); gilt ab dem nächsten Nachladen bzw. der nächsten Anmeldung — bereits geladene Bündel bleiben |
@@ -1343,6 +1345,88 @@ chat.addEventListener('linkClicked', (e: Event) => {
 `page-action` ist **nicht** dabei — es erreicht eine Gastseite ausschließlich als
 `window`-Ereignis. (Die Tabelle des ALTEN Chatbots führte es fälschlich als
 Output; hier ist es richtiggestellt.)
+
+## 6b. Themenbaum mit einer Bearbeitungsansicht abgleichen (seit 15.12.2026)
+
+Für die Redaktionsumgebung: Sie zeigt einen Themenbaum, der im Chat entsteht, in ihrer eigenen
+großen Ansicht. Dort wird er bearbeitet und an den Chat zurückgegeben. Dafür gibt es zwei Ereignisse.
+Die Schemas liegen unter `docs/schemas/`, eine Beispielseite unter `/widget/redaktion-demo.html`
+(`frontend/projects/widget/src/redaktion-demo.html`). Die Entscheide stehen im Plan
+`docs/plans/2026-12-15-themenbaum-redaktion-events.md`.
+
+```html
+<boerdi-chat api-url="https://api.example.de" collection-tree-events="true"></boerdi-chat>
+<script>
+  let vorschlag = null;
+  document.body.addEventListener('collectionTreeProposed', (e) => {
+    vorschlag = e.detail;              // {type, version, proposal_id, revision, intent, in_ablauf, tree}
+    zeigeBaum(vorschlag.tree, vorschlag.intent === 'edit');
+  });
+  function vorschlagAngenommen(bearbeiteterBaum) {
+    document.body.dispatchEvent(new CustomEvent('collectionTreeConfirmed', {
+      detail: { proposal_id: vorschlag.proposal_id, based_on_revision: vorschlag.revision, tree: bearbeiteterBaum },
+    }));
+  }
+</script>
+```
+
+**Raus: `collectionTreeProposed`.** Das Ereignis wird am Element gefeuert, mit `bubbles` und
+`composed`, also nicht an `window`. Ein Zuhörer an `document.body` oder am Element hört es. Es kommt:
+- sobald ein Strukturentwurf im Chat steht,
+- nach jeder Änderung daran, entprellt um 800 ms (`intent: "update"`). Ein unveränderter Stand geht
+  nicht noch einmal hinaus,
+- sofort, wenn die Person „In großer Ansicht bearbeiten“ drückt (`intent: "edit"`). Den Knopf gibt
+  es nur mit dem Attribut.
+
+`tree` hat das Format v2 des Themenbaumgenerators:
+- `metadata` mit Titel, Beschreibung und `generation.frame` (Fach, Stufe und Zielgruppe für alle
+  Punkte),
+- `collection` mit den Punkten (`key`, `title`, `shorttitle`, `properties` mit edu-sharing-Schlüsseln
+  und Vokabular-URIs, `contents`, `subcollections`),
+- `unassigned`.
+
+Rahmenwerte stehen an jedem Punkt, der keinen eigenen Wert hat. `revision` zählt je Vorschlag hoch;
+es gilt der höchste Wert.
+
+**Zurück: `collectionTreeConfirmed`** an `document.body`, oder gleichwertig
+`element.confirmCollectionTree(detail)`. Die Methode löst mit `{ok, grund?}` auf; `grund` ist einer
+dieser Werte:
+
+| `grund` | Bedeutung |
+|---|---|
+| `aus` | Das Attribut fehlt |
+| `ungueltig` | `detail` oder `tree` ist kein Objekt |
+| `unbekannt` | Dieses Widget kennt keinen solchen Vorschlag |
+| `veraltet` | Die Person hat den Entwurf im Chat inzwischen geändert, oder `based_on_revision` ist älter als der jüngste Vorschlag. Ihr Stand gilt; der neue Vorschlag ist schon unterwegs |
+| `wartet` | Der Chat öffnet den Entwurf gerade neu; danach geht der Baum wieder |
+| `abgelehnt` | Die Prüfung hat den Baum abgewiesen |
+| `fehler` | Netz oder Server |
+
+Zum Rückweg:
+- Das Ereignis geht **beliebig oft je Vorschlag**, und der jüngste Stand gilt. Der Rückweg wirkt also
+  live während der Bearbeitung.
+- Fehlt `proposal_id`, nimmt der Chat seinen jüngsten Vorschlag.
+- Steht der Entwurf im Chat noch offen, übernimmt er den Stand an Ort und Stelle. Das zeigt er mit
+  dem Hinweis „Aus der Bearbeitungsansicht übernommen“ und kann es rückgängig machen. Ist der Entwurf
+  nicht mehr offen, öffnet der Chat ihn einmal neu. Weitere Bäume zum selben Vorschlag gehen dann
+  an diesen neuen Entwurf.
+- Den übernommenen Stand schickt der Chat nicht noch einmal als Vorschlag zurück.
+
+**Was geprüft wird.** Der Baum ist eine Eingabe der Person, keine Anweisung. Das Backend
+(`POST /api/ui/strukturentwurf/redaktion`) prüft ihn gegen:
+- das Format,
+- die Grenzen: Tiefe 4, höchstens 30 Punkte oben, 15 je Punkt und 250 insgesamt, dazu die Längen
+  der Texte,
+- die Kennungen,
+- die Vokabular-URIs (unbekannte fallen mit einem Hinweis weg).
+
+Dabei gilt:
+- Inhalte (`contents`) bleiben nur, wenn sie aus dem Vorschlag stammen. Ihre `nodeId` setzt immer
+  der Chat, nie die Seite.
+- Ein Rückweg schreibt nie nach WLO; übernehmen muss die Person im Chat selbst.
+- Ein Baum, der die Prüfung nicht besteht, ändert nichts.
+
+---
 
 ---
 

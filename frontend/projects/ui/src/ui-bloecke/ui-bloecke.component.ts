@@ -13,7 +13,7 @@ import type { TranslateFn } from '../i18n/i18n';
 import { BlockModulHost } from './block-modul-host';
 import { blockDarstellbar } from './modul-darstellbar';
 import { schriftProzent } from './schrift-skala';
-import { type ShellAntworten, type ShellTreffer, type ShellVormerken, WidgetModulHost } from './widget-modul-host';
+import { type ShellAntworten, type ShellGrosseAnsicht, type ShellTreffer, type ShellVormerken, WidgetModulHost } from './widget-modul-host';
 
 interface Darstellung {
   readonly block: UiBlock;
@@ -79,6 +79,8 @@ export class UiBloeckeComponent {
   readonly antworten = input.required<ShellAntworten>();
   /** U2: Vormerkung für die nächste getippte Nachricht (Strukturentwurf); ohne: keine. */
   readonly vormerken = input<ShellVormerken | null>(null);
+  /** Plan 2026-12-15 (TE-2): Weg zur großen Ansicht der Gastseite; ohne: keine. */
+  readonly grosseAnsicht = input<ShellGrosseAnsicht | null>(null);
   /** U3-0: lädt das Bündel eines nachgeladenen Moduls; ohne: solche Module zeigen die Textfassung. */
   readonly nachladen = input<((modul: string) => Promise<void>) | null>(null);
 

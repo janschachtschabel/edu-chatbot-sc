@@ -1,0 +1,112 @@
+"""``POST /api/ui/strukturentwurf/vorschlag`` und ``…/redaktion`` (Plan 2026-12-15, TE-2/TE-3).
+
+Die Brücke zur großen Bearbeitungsansicht der Gastseite (Events ``collectionTreeProposed`` /
+``collectionTreeConfirmed``, die die Shell feuert bzw. empfängt). Öffentlich wie
+``/api/ui/themenbaum/zweig``: kein Zug, keine KI, nichts gespeichert — nur Umwandlung und
+Prüfung (``services/strukturentwurf_redaktion``). Die Bremsen gelten trotzdem:
+``public_rate_limit``, die Fenster der Redaktion (``check_rate_limit``), die Sitzung muss
+existieren, der Entwurf muss im Studio aktiv sein, und die Anfrage hat eine feste Obergrenze.
+
+Fehler ohne Text des Servers: 403 ``aus``, 404 ``sitzung_unbekannt``, 413 ``zu_gross``,
+422 ``ungueltig`` (Vorschlag) bzw. ``{"fehler": [...]}`` (Rückweg — die Gründe sagen der
+Gastseite, was an ihrem Baum nicht passt; sie stammen aus der Prüfung, nie aus Fremdtext).
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Annotated, Any, Final
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from boerdi.api.deps import get_session
+from boerdi.api.ratelimit import public_rate_limit
+from boerdi.api.schemas import SITZUNGSKENNUNG
+from boerdi.api.turn_auth import pruefe_oeffentliche_kennung
+from boerdi.db.verbindung import verbindung_freigeben
+from boerdi.services import strukturentwurf_redaktion as redaktion
+from boerdi.services.db_sessions import sitzung_vorhanden
+from boerdi.ui_module import schalter
+from boerdi.ui_module.namen import STRUKTURENTWURF
+
+public_router = APIRouter(prefix="/api/ui/strukturentwurf", tags=["ui"])
+
+#: Obergrenze je Teil der Anfrage (JSON). 250 Punkte mit allen Feldern bleiben weit darunter.
+HOECHSTENS_BYTES: Final = 400_000
+
+
+class VorschlagAnfrage(BaseModel):
+    session_id: str = Field(pattern=f"^{SITZUNGSKENNUNG}$")
+    #: Block-Daten oder Vormerkung des Strukturentwurfs.
+    daten: dict[str, Any]
+
+
+class VorschlagAntwort(BaseModel):
+    #: Der Baum im Format v2 (``metadata``, ``collection``, ``unassigned``).
+    tree: dict[str, Any]
+
+
+class RedaktionAnfrage(BaseModel):
+    session_id: str = Field(pattern=f"^{SITZUNGSKENNUNG}$")
+    #: Die Block-Daten, auf die sich der Baum bezieht (aus dem Vorschlag).
+    basis: dict[str, Any]
+    #: Der Baum der Gastseite im Format v2.
+    tree: dict[str, Any]
+
+
+class RedaktionAntwort(BaseModel):
+    #: Der Baum als Block-Daten des Strukturentwurfs.
+    daten: dict[str, Any]
+    hinweise: list[str]
+
+
+def _groesse(*teile: Any) -> None:
+    for teil in teile:
+        if len(json.dumps(teil, ensure_ascii=False).encode()) > HOECHSTENS_BYTES:
+            raise HTTPException(status_code=413, detail="zu_gross")
+
+
+async def _bremsen(request: Request, session: AsyncSession, session_id: str) -> None:
+    """Review TE, MAJOR 2: anders als der Themenbaum-Zweig zählen diese Aufrufe NICHT in die
+    Zugfenster der Sitzung (``check_rate_limit``) — sie folgen jeder Bearbeitung (entprellt) und
+    rechnen nur um (kein Modell, nichts gespeichert); sonst bekäme, wer viel im Entwurf arbeitet,
+    für seine nächste Nachricht ein 429. Die Drossel je Adresse (``public_rate_limit``) bleibt."""
+    pruefe_oeffentliche_kennung(request, session_id)
+    if not await sitzung_vorhanden(session, session_id):
+        raise HTTPException(status_code=404, detail="sitzung_unbekannt")
+    await verbindung_freigeben(session)
+    if not schalter.aktiv(STRUKTURENTWURF):
+        raise HTTPException(status_code=403, detail="aus")
+
+
+@public_router.post("/vorschlag", response_model=VorschlagAntwort)
+@public_rate_limit
+async def strukturentwurf_vorschlag(
+    anfrage: VorschlagAnfrage, request: Request, response: Response,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> VorschlagAntwort:
+    """Ein Entwurf als Baum v2 für ``collectionTreeProposed``."""
+    _groesse(anfrage.daten)
+    await _bremsen(request, session, anfrage.session_id)
+    baum = redaktion.vorschlag(anfrage.daten)
+    if baum is None:
+        raise HTTPException(status_code=422, detail="ungueltig")
+    return VorschlagAntwort(tree=baum)
+
+
+@public_router.post("/redaktion", response_model=RedaktionAntwort)
+@public_rate_limit
+async def strukturentwurf_redaktion(
+    anfrage: RedaktionAnfrage, request: Request, response: Response,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> RedaktionAntwort:
+    """Der Baum aus ``collectionTreeConfirmed`` als Block-Daten — geprüft wie eine Eingabe der
+    Person; geschrieben wird nichts."""
+    _groesse(anfrage.basis, anfrage.tree)
+    await _bremsen(request, session, anfrage.session_id)
+    ergebnis = redaktion.aus_redaktion(anfrage.tree, anfrage.basis)
+    if ergebnis.daten is None:
+        raise HTTPException(status_code=422, detail={"fehler": ergebnis.fehler[:10]})
+    return RedaktionAntwort(daten=ergebnis.daten, hinweise=ergebnis.hinweise)

@@ -1,0 +1,8 @@
+{
+  "name": "Elementarbereich (Kita)",
+  "description": "Pädagogische Sammlung für Kita und Elementarbereich: flacher Baum mit wenigen, alltagsnahen Bereichen.",
+  "frame": {
+    "educational_context_uri": ["http://w3id.org/openeduhub/vocabs/educationalContext/elementarbereich"]
+  },
+  "shape": {"depth": 2, "main_topics": {"min": 5, "max": 10}, "children": {"min": 3, "max": 8}}
+}

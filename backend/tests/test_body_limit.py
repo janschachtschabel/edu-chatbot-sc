@@ -32,6 +32,15 @@ def test_der_zweig_des_themenbaums_braucht_kaum_einen_rumpf():
     assert body_limit_for("/api/ui/auftrag/stand") == 16 * 1024
 
 
+def test_die_rundreise_zur_bearbeitungsansicht_hat_eine_eigene_grenze():
+    # Review TE, MAJOR 1: sonst 16 MiB für einen öffentlichen Endpunkt
+    from boerdi.api.ui_strukturentwurf import HOECHSTENS_BYTES
+
+    for pfad in ("/api/ui/strukturentwurf/vorschlag", "/api/ui/strukturentwurf/redaktion"):
+        grenze = body_limit_for(pfad)
+        assert grenze is not None and 2 * HOECHSTENS_BYTES < grenze <= 1024 * 1024
+
+
 def test_uploads_folgen_ihren_fachlichen_deckeln(monkeypatch):
     assert body_limit_for("/api/speech/transcribe") == MAX_AUDIO_BYTES + MIB
     assert body_limit_for("/api/config/restore") == MAX_CONFIG_UPLOAD_BYTES + MIB

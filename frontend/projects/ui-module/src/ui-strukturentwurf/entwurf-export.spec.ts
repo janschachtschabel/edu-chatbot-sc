@@ -53,3 +53,22 @@ describe('entwurf-export — Review U2 (Befund 7, 13)', () => {
     expect(JSON.parse(alsJson({ ...DATEN, gekuerzt: true })).gekuerzt).toBe(true);
   });
 });
+
+describe('entwurf-export — Format v2 (Plan 2026-12-15, TE-4)', () => {
+  it('JSON trägt beschreibung, rahmen, version und die Punktfelder — nie uebernahme und gelesen', () => {
+    const json = JSON.parse(alsJson({
+      ...DATEN, beschreibung: 'Ein Baum.', version: 'v2',
+      rahmen: { fach_uri: ['http://w3id.org/openeduhub/vocabs/discipline/460'] },
+      knoten: [{ id: 'k1', titel: 'Licht', kurztitel: 'Li', status: 'changed',
+        rolle_uri: ['http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher'] }],
+      uebernahme: { quelle: 'redaktion', zaehler: 4, hinweise: ['x'] },
+      gelesen: [{ name: 'd', zeichen: 1, weg: 'ganz', anfang: '', abschnitte: [] }],
+    }));
+    expect(json).toMatchObject({ beschreibung: 'Ein Baum.', version: 'v2',
+      rahmen: { fach_uri: ['http://w3id.org/openeduhub/vocabs/discipline/460'] } });
+    expect(json.knoten[0]).toMatchObject({ kurztitel: 'Li', status: 'changed' });
+    expect(json).not.toHaveProperty('uebernahme');
+    expect(json).not.toHaveProperty('gelesen');
+    expect(json.typ).toBe('wlo.sammlungsstruktur@1');      // vom Backend als Typ gelesen — bleibt
+  });
+});

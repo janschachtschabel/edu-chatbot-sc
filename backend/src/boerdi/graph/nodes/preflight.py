@@ -91,6 +91,8 @@ from boerdi.services.safety.service import (
     sperrt_ohne_moderation,
 )
 from boerdi.services.strukturentwurf_aktion import handle_edit_collection_as_draft
+from boerdi.services.strukturentwurf_redaktion import AKTION as REDAKTION_AKTION
+from boerdi.services.strukturentwurf_redaktion import handle_apply_collection_tree
 from boerdi.services.themenbaum_aktion import handle_show_collection_tree
 from boerdi.services.turn_quality import log_turn_quality
 from boerdi.services.write_approval import chip_kennung, redeem_write_approval
@@ -107,6 +109,8 @@ _DIRECT_ACTIONS = {
     "show_collection_tree",
     # Paket U2: „Als Entwurf bearbeiten“ im Themenbaum — ohne KI, durch dieselbe Prüfung.
     "edit_collection_as_draft",
+    # Plan 2026-12-15 (TE-3): Themenbaum aus der Bearbeitungsansicht der Redaktion — ohne KI.
+    REDAKTION_AKTION,
     # Paket A1: einen Ablauf aus dem Katalog starten (Knopf, Seite) — ohne KI, gleiche Prüfung.
     ablauf_zug.AKTION,
     # Paket A2b: „Weiter im Ablauf“ am agent-Schritt.
@@ -375,6 +379,8 @@ async def preflight(ctx: TurnContext, session: AsyncSession) -> TurnContext:
     elif req.action == "edit_collection_as_draft":
         ctx.early_response = await handle_edit_collection_as_draft(
             session, req, ctx.session_state, blocked_tools=decision.blocked_tools)
+    elif req.action == REDAKTION_AKTION:
+        ctx.early_response = await handle_apply_collection_tree(session, req, ctx.session_state)
     elif (ablauf := await preflight_ablauf.antwort(ctx, session, a,
                                                    decision.blocked_tools)) is not None:
         # Abläufe, Aufträge und Vorgangs-Aktionen (``preflight_ablauf.antwort``).

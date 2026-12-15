@@ -201,10 +201,17 @@ describe('ui_strukturentwurf (Element)', () => {
     feld.value = '   ';
     feld.dispatchEvent(new Event('input'));
     await f.whenStable();
+    // TE-4 (RE-13a): ein leerer Titel sperrt „Übernehmen“; die Vormerkung bleibt nie leer (Schema)
+    knopf(el, 'Übernehmen').click();
+    expect(h.antworten).not.toHaveBeenCalled();
+    expect(h.vormerken.mock.calls.at(-1)![0].knoten[1].titel).toBe('Neuer Punkt');
+    feld.value = '  Linsen ';
+    feld.dispatchEvent(new Event('input'));
+    await f.whenStable();
     knopf(el, 'Übernehmen').click();
     const [daten, text] = h.antworten.mock.calls[0];
     expect(daten).toMatchObject({ titel: 'Optik in Klasse 8', quelle: 'ki', uebernommen: true, bearbeitet: true });
-    expect(daten.knoten[1].titel).toBe('Neuer Punkt');           // nie leer (Schema)
+    expect(daten.knoten[1].titel).toBe('Linsen');                // ohne Rand
     expect(text).toBe('Entwurf „Optik in Klasse 8“ übernommen (7 Punkte).');
   });
 
@@ -665,5 +672,262 @@ describe('ui_strukturentwurf: Auswahl des Entwurfs (Nachprüfung TG-3d–f, MINO
       { properties: Record<string, { pattern?: string }> }[]) {
       expect(teil.properties['quelle_block'].pattern).toBe('^[a-z0-9]{8,32}$');
     }
+  });
+});
+
+describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', () => {
+  const PHYSIK = 'http://w3id.org/openeduhub/vocabs/discipline/460';
+  const CHEMIE = 'http://w3id.org/openeduhub/vocabs/discipline/100';
+  const SEK1 = 'http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1';
+  const LEHRER = 'http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher';
+  const vorgabe = (el: ShadowRoot, feld: string) => el.querySelector<HTMLSelectElement>(`[data-vorgabe="${feld}"]`)!;
+  const vokabular = (el: ShadowRoot, feld: string) => el.querySelector<HTMLSelectElement>(`[data-vokabular="${feld}"]`)!;
+  const waehle = async (f: { whenStable(): Promise<unknown> }, s: HTMLSelectElement, wert: string) => {
+    s.value = wert;
+    s.dispatchEvent(new Event('change', { bubbles: true }));
+    await f.whenStable();
+  };
+  const tippe = async (f: { whenStable(): Promise<unknown> }, feld: HTMLInputElement, wert: string) => {
+    feld.dispatchEvent(new Event('focus'));
+    feld.value = wert;
+    feld.dispatchEvent(new Event('input'));
+    await f.whenStable();
+  };
+  const vorgemerkt = () => h.vormerken.mock.calls.at(-1)![0] as Record<string, any>;
+
+  it('Vorgaben-Kopf: Fach/Bildungsstufe aus den Labels erschlossen, Zielgruppe „keine Vorgabe“', async () => {
+    const { el } = await render(BEISPIEL);
+    expect(el.querySelector('[role="group"][aria-label="Vorgaben für alle Punkte"]')).not.toBeNull();
+    expect(vorgabe(el, 'fach').value).toBe(PHYSIK);
+    expect(vorgabe(el, 'stufe').value).toBe(SEK1);
+    expect(vorgabe(el, 'rolle').value).toBe('');
+    expect(vorgabe(el, 'rolle').options[0].textContent).toBe('keine Vorgabe');
+    expect(vorgabe(el, 'fach').closest('label')?.textContent).toContain('Fach');
+  });
+
+  it('Vorgabe ändern: Rahmen + Label, angesagt, vorgemerkt, ein Rückgängig-Schritt', async () => {
+    const { f, el } = await render(BEISPIEL);
+    vorgabe(el, 'fach').focus();
+    await waehle(f, vorgabe(el, 'fach'), CHEMIE);
+    expect(ansage(el)).toBe('Vorgabe Fach: Chemie. Gilt für alle Punkte ohne eigenen Wert.');
+    expect(vorgemerkt()).toMatchObject({ fach: 'Chemie', bearbeitet: true, rahmen: { fach_uri: [CHEMIE], stufe_uri: [SEK1] } });
+    expect(el.activeElement).toBe(vorgabe(el, 'fach'));             // der Fokus findet zurück
+    knopf(el, 'Rückgängig').click();
+    await f.whenStable();
+    expect(vorgabe(el, 'fach').value).toBe(PHYSIK);
+    expect(vorgemerkt()).toMatchObject({ fach: 'Physik', bearbeitet: false });
+    await waehle(f, vorgabe(el, 'rolle'), LEHRER);
+    expect(vorgemerkt().rahmen.rolle_uri).toEqual([LEHRER]);
+    await waehle(f, vorgabe(el, 'fach'), '');
+    expect(ansage(el)).toBe('Keine Vorgabe mehr für Fach.');
+    expect(vorgemerkt()).not.toHaveProperty('fach', expect.anything());
+    expect(vorgemerkt().rahmen).not.toHaveProperty('fach_uri');
+  });
+
+  it('mehrere Werte im Rahmen: gezeigt, eine neue Wahl ersetzt sie', async () => {
+    const { f, el } = await render({ ...BEISPIEL, rahmen: { fach_uri: [PHYSIK, CHEMIE] } });
+    const s = vorgabe(el, 'fach');
+    expect(el.querySelector(`#${s.getAttribute('aria-describedby')}`)?.textContent).toBe(
+      'Bisher mehrere Werte: Physik, Chemie. Eine neue Wahl ersetzt sie.');
+    knopf(el, 'Übernehmen').click();
+    expect(h.antworten.mock.calls[0][0].rahmen.fach_uri).toEqual([PHYSIK, CHEMIE]);   // unverändert: bleibt
+    await waehle(f, vorgabe(el, 'fach'), CHEMIE);
+    expect(vorgemerkt().rahmen.fach_uri).toEqual([CHEMIE]);
+    expect(vorgabe(el, 'fach').hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('nur lesend: keine Auswahl, die Vorgaben als Text', async () => {
+    const { el } = await render({ ...BEISPIEL, rahmen: { rolle_uri: [LEHRER] } }, { nurLesen: true });
+    expect(el.querySelector('select')).toBeNull();
+    expect(text(el)).toContain('Fach: Physik');
+    expect(text(el)).toContain('Zielgruppe: Lehrer/in');
+  });
+
+  it('Kurztitel: höchstens 20, Platzhalter folgt dem Titel, geht mit der Antwort', async () => {
+    const { f, el } = await render(BEISPIEL);
+    const kurz = el.querySelector<HTMLInputElement>('[data-feld="kurztitel"]')!;
+    expect(kurz.maxLength).toBe(20);
+    expect(kurz.placeholder).toBe('Ausbreitung des');
+    expect(el.querySelector(`#${kurz.getAttribute('aria-describedby')}`)?.textContent).toContain('Höchstens 20 Zeichen');
+    const titelFeld = el.querySelector<HTMLInputElement>('#se-b0000001-titel')!;
+    await tippe(f, titelFeld, 'Licht');
+    expect(kurz.placeholder).toBe('Licht');
+    titelFeld.dispatchEvent(new Event('blur'));
+    await tippe(f, kurz, 'Lichtweg');
+    expect(vorgemerkt().knoten[0]).toMatchObject({ titel: 'Licht', kurztitel: 'Lichtweg' });
+  });
+
+  it('Vokabular je Punkt: „wie oben (…)“, abweichend wählbar, gleich dem Rahmen = nichts gespeichert', async () => {
+    const { f, el } = await render(BEISPIEL);
+    expect(vokabular(el, 'fach').options[0].textContent).toBe('wie oben (Physik)');
+    expect(vokabular(el, 'rolle').options[0].textContent).toBe('wie oben (keine Vorgabe)');
+    expect(vokabular(el, 'fach').value).toBe('');
+    await waehle(f, vokabular(el, 'fach'), CHEMIE);
+    expect(ansage(el)).toBe('Fach von „Ausbreitung des Lichts“: Chemie.');
+    expect(vorgemerkt().knoten[0]).toMatchObject({ fach_uri: [CHEMIE], fach: 'Chemie' });
+    expect(vokabular(el, 'fach').value).toBe(CHEMIE);
+    await waehle(f, vokabular(el, 'fach'), PHYSIK);              // gleich dem Rahmen
+    expect(vorgemerkt().knoten[0]).not.toHaveProperty('fach_uri');
+    expect(vorgemerkt().knoten[0]).not.toHaveProperty('fach');
+    await waehle(f, vokabular(el, 'rolle'), LEHRER);
+    await waehle(f, vokabular(el, 'rolle'), '');
+    expect(ansage(el)).toBe('Zielgruppe von „Ausbreitung des Lichts“: wie oben.');
+    expect(vorgemerkt().knoten[0]).not.toHaveProperty('rolle_uri');
+  });
+
+  it('ein neuer Rahmen gleich dem Punktwert nimmt den Punktwert zurück (wie das Backend)', async () => {
+    const { f, el } = await render(BEISPIEL);
+    await waehle(f, vokabular(el, 'fach'), CHEMIE);
+    await waehle(f, vorgabe(el, 'fach'), CHEMIE);
+    expect(vorgemerkt().knoten[0]).not.toHaveProperty('fach_uri');
+    expect(vokabular(el, 'fach').options[0].textContent).toBe('wie oben (Chemie)');
+  });
+
+  it('Leseansicht zeigt die wirksamen Werte und den Kurztitel', async () => {
+    const daten = { ...BEISPIEL, rahmen: { rolle_uri: [LEHRER] },
+      knoten: [{ id: 'k1', titel: 'Licht', kurztitel: 'Li', fach_uri: [CHEMIE] }] } as EntwurfDaten;
+    const { el } = await render(daten, { nurLesen: true });
+    const lesen = el.querySelector('.ui-strukturentwurf__details--lesen')?.textContent ?? '';
+    expect(lesen).toContain('Kurztitel: Li');
+    expect(lesen).toContain('Fach: Chemie');
+    expect(lesen).toContain('Bildungsstufe: Sekundarstufe I');
+    expect(lesen).toContain('Zielgruppe: Lehrer/in');
+  });
+
+  it('Titel leer: Feldfehler am Feld, „Übernehmen“ gesperrt mit sichtbarem Grund', async () => {
+    const { f, el } = await render(BEISPIEL);
+    const feld = el.querySelector<HTMLInputElement>('#se-b0000001-titel')!;
+    await tippe(f, feld, ' ');
+    expect(feld.getAttribute('aria-invalid')).toBe('true');
+    expect(el.querySelector(`#${feld.getAttribute('aria-describedby')}`)?.textContent).toBe('Der Titel fehlt.');
+    const haupt = knopf(el, 'Übernehmen');
+    expect(haupt.getAttribute('aria-disabled')).toBe('true');
+    expect(el.querySelector(`#${haupt.getAttribute('aria-describedby')}`)?.textContent).toBe(
+      'Ein Punkt hat keinen Titel. Ergänze ihn, dann kannst du übernehmen.');
+    haupt.click();
+    expect(h.antworten).not.toHaveBeenCalled();
+    expect(ansage(el)).toBe('Ein Punkt hat keinen Titel. Ergänze ihn, dann kannst du übernehmen.');
+    f.knoten.beschaeftigt = false;                                // der Spiegel hebt die Sperre nicht auf
+    expect(knopf(el, 'Übernehmen').getAttribute('aria-disabled')).toBe('true');
+    await tippe(f, feld, 'Licht');
+    expect(feld.hasAttribute('aria-invalid')).toBe(false);
+    expect(knopf(el, 'Übernehmen').hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('Status: Feldänderung macht unchanged → changed, Umsortieren lässt den Status, neue Punkte ohne', async () => {
+    const daten = { titel: 'T', quelle: 'wlo', knoten: [
+      { id: 'a', titel: 'A', status: 'unchanged' }, { id: 'b', titel: 'B', status: 'unchanged' },
+      { id: 'c', titel: 'C', status: 'suggested', konfidenz: 0.3 }] } as EntwurfDaten;
+    const { f, el } = await render(daten);
+    await tippe(f, el.querySelector<HTMLInputElement>('#se-b0000001-titel')!, 'A2');
+    expect(vorgemerkt().knoten[0].status).toBe('changed');
+    items(el)[1].focus();
+    await taste(f, items(el)[1], 'ArrowUp', { altKey: true, shiftKey: true });
+    expect(vorgemerkt().knoten.map((k: { id: string; status?: string }) => [k.id, k.status])).toEqual(
+      [['b', 'unchanged'], ['a', 'changed'], ['c', 'suggested']]);
+    items(el)[2].focus();
+    await waehle(f, vokabular(el, 'fach'), CHEMIE);
+    expect(vorgemerkt().knoten[2]).toMatchObject({ status: 'changed', fach_uri: [CHEMIE] });
+    expect(vorgemerkt().knoten[2]).not.toHaveProperty('konfidenz');
+    knopf(el, 'Punkt danach').click();
+    await f.whenStable();
+    expect(vorgemerkt().knoten[3]).not.toHaveProperty('status');
+  });
+
+  it('Antwort und Download tragen beschreibung, rahmen, version — nie uebernahme und gelesen', async () => {
+    const daten = { ...BEISPIEL, beschreibung: 'Ein Baum.', version: 'v3', rahmen: { rolle_uri: [LEHRER] },
+      uebernahme: { quelle: 'redaktion', zaehler: 1 },
+      gelesen: [{ name: 'd.pdf', zeichen: 1, weg: 'ganz', anfang: 'x', abschnitte: [] }] } as unknown as EntwurfDaten;
+    const { el } = await render(daten);
+    knopf(el, 'Als JSON herunterladen').click();
+    knopf(el, 'Übernehmen').click();
+    const json = JSON.parse(h.herunterladen.mock.calls[0][2]);
+    const [antwort] = h.antworten.mock.calls[0];
+    for (const d of [json, antwort]) {
+      expect(d).toMatchObject({ beschreibung: 'Ein Baum.', version: 'v3', rahmen: { rolle_uri: [LEHRER] } });
+      expect(d).not.toHaveProperty('uebernahme');
+      expect(d).not.toHaveProperty('gelesen');
+    }
+    expect(json.typ).toBe('wlo.sammlungsstruktur@1');
+    // die Antwort hält das Schema ein (keine unbekannten Felder)
+    for (const feld of Object.keys(antwort).filter((k) => antwort[k] !== undefined)) {
+      expect(Object.keys(manifest.antwort.properties)).toContain(feld);
+    }
+  });
+
+  it('Übernahme aus der Redaktion: steigt der Zähler, gilt der neue Stand (Rückgängig, Hinweise, vorgemerkt)', async () => {
+    const { f, el } = await render(BEISPIEL);
+    items(el)[1].focus();                                          // aktiv: Reflexion (k2)
+    const neu = { ...BEISPIEL, titel: 'Optik neu', beschreibung: 'Aus der Redaktion.', rahmen: { fach_uri: [CHEMIE] },
+      fach: 'Chemie', knoten: [{ id: 'k2', titel: 'Reflexion', status: 'unchanged' }, { id: 'x1', titel: 'Neu' }],
+      uebernahme: { quelle: 'redaktion', zaehler: 1, hinweise: ['Titel von „Neu“ auf 120 Zeichen gekürzt.'] } };
+    f.knoten.daten = neu as unknown as Record<string, unknown>;
+    await f.whenStable();
+    expect(titel(el)).toEqual(['Reflexion', 'Neu']);
+    expect(ansage(el)).toBe('Aus der Bearbeitungsansicht übernommen.');
+    expect(el.querySelector('#se-b0000001-titel')).toHaveProperty('value', 'Reflexion');   // aktiver Punkt bleibt
+    expect(text(el)).toContain('Hinweise zur Übernahme');
+    expect([...el.querySelectorAll('.ui-strukturentwurf__hinweis li')].map((li) => li.textContent)).toEqual(
+      ['Titel von „Neu“ auf 120 Zeichen gekürzt.']);
+    expect(vorgabe(el, 'fach').value).toBe(CHEMIE);
+    expect(vorgemerkt()).toMatchObject({ titel: 'Optik neu', beschreibung: 'Aus der Redaktion.', fach: 'Chemie',
+      bearbeitet: true, rahmen: { fach_uri: [CHEMIE] } });
+    expect(vorgemerkt()).not.toHaveProperty('uebernahme');
+    // derselbe Zähler noch einmal (neues Setzen): kein zweites Übernehmen
+    f.knoten.daten = { ...neu, knoten: [{ id: 'y', titel: 'Anders' }] } as unknown as Record<string, unknown>;
+    await f.whenStable();
+    expect(titel(el)).toEqual(['Reflexion', 'Neu']);
+    // die nächste Bearbeitung nimmt die Hinweise weg; Rückgängig holt den Stand davor
+    knopf(el, 'Rückgängig').click();
+    await f.whenStable();
+    expect(text(el)).not.toContain('Hinweise zur Übernahme');
+    expect(titel(el)).toEqual(['Ausbreitung des Lichts', 'Reflexion', 'Brechung']);
+    expect(vorgabe(el, 'fach').value).toBe(PHYSIK);
+    expect(vorgemerkt()).toMatchObject({ titel: 'Optik in Klasse 8' });
+  });
+
+  it('Übernahme: nur lesend nichts, und der erste Stand übernimmt still', async () => {
+    const mit = { ...BEISPIEL, uebernahme: { quelle: 'redaktion', zaehler: 2, hinweise: ['h'] } } as unknown as EntwurfDaten;
+    const { f, el } = await render(mit);
+    expect(text(el)).not.toContain('Hinweise zur Übernahme');
+    expect(vorgemerkt().bearbeitet).toBe(false);
+    f.setzeKontext({ ...KONTEXT, nurLesen: true });
+    f.knoten.daten = { ...mit, knoten: [{ id: 'z', titel: 'Z' }], uebernahme: { quelle: 'redaktion', zaehler: 3 } } as unknown as Record<string, unknown>;
+    await f.whenStable();
+    expect(ansage(el)).not.toBe('Aus der Bearbeitungsansicht übernommen.');
+  });
+
+  it('„In großer Ansicht bearbeiten“ nur mit der Ansicht und nicht nur lesend; gibt den Stand', async () => {
+    const ohne = await render(BEISPIEL);
+    expect(knopf(ohne.el, 'In großer Ansicht bearbeiten')).toBeUndefined();   // älterer Host ohne Frage
+    document.body.innerHTML = '';
+    h = host();
+    definiere();
+    const knoten = document.createElement(ELEMENT) as UiStrukturentwurfElement;
+    const gross = vi.fn();
+    knoten.host = { ...h, grosseAnsichtMoeglich: vi.fn(() => true), grosseAnsicht: gross } as never;
+    knoten.daten = BEISPIEL as unknown as Record<string, unknown>;
+    knoten.kontext = KONTEXT;
+    document.body.appendChild(knoten);
+    const el = knoten.shadowRoot as ShadowRoot;
+    knopf(el, 'Löschen').click();
+    knopf(el, 'In großer Ansicht bearbeiten').click();
+    expect(gross).toHaveBeenCalledTimes(1);
+    expect(gross.mock.calls[0][0]).toMatchObject({ uebernommen: false, bearbeitet: true, titel: 'Optik in Klasse 8' });
+    expect(gross.mock.calls[0][0].knoten).toHaveLength(2);
+    knoten.kontext = { ...KONTEXT, nurLesen: true };
+    expect(knopf(el, 'In großer Ansicht bearbeiten')).toBeUndefined();
+    const nein = await render(BEISPIEL);
+    nein.f.knoten.host = { ...h, grosseAnsichtMoeglich: () => false, grosseAnsicht: vi.fn() } as never;
+    nein.f.knoten.kontext = { ...KONTEXT, sprache: 'en' };
+    expect(knopf(nein.el, 'Edit in large view')).toBeUndefined();
+  });
+
+  it('englisch: Vorgaben und Felder', async () => {
+    const { el } = await render(BEISPIEL, { sprache: 'en' });
+    expect(vorgabe(el, 'rolle').options[0].textContent).toBe('no default');
+    expect(vokabular(el, 'fach').options[0].textContent).toBe('as above (Physik)');
+    expect(text(el)).toContain('Target group');
+    expect(text(el)).toContain('Short title');
   });
 });

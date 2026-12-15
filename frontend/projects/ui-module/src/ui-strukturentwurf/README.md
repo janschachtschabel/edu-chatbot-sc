@@ -56,11 +56,30 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Statuszeile an, ein unmöglicher Schritt seinen Grund. Aus der Leiste bleibt der Fokus am Knopf,
   nach Rückgängig am Punkt (oder seinem Geschwister/Elternpunkt), nach „Übernehmen“ auf der
   Statuszeile. Scheitert der Zug, bleibt der bearbeitete Stand.
+- **Format v2 (Plan 2026-12-15, TE-4):** Wurzel `beschreibung?`, `rahmen{fach_uri,stufe_uri,rolle_uri}?`,
+  `version?`; je Punkt `kurztitel?` (≤ 20), `fach_uri[]?`/`stufe_uri[]?`/`rolle_uri[]?`, `status?`,
+  `herkunft?`, `konfidenz?` — alles geht unverändert mit Antwort, Vormerkung und Download. Semantik wie
+  `backend/src/boerdi/themenbaum_v2/umwandlung.py`: URIs sind die Wahrheit, `fach`/`bildungsstufe`
+  folgen der ersten; ein Punktwert gleich dem Rahmen wird nicht gespeichert („wie oben“); alte
+  Entwürfe mit nur Labels werden über das Label erschlossen. **Vorgaben-Kopf** (RE-13): Auswahl Fach,
+  Bildungsstufe, Zielgruppe („keine Vorgabe“ zuerst) — `rahmen.*_uri = [uri]`, mehrere Werte bleiben,
+  bis neu gewählt wird; Punkte mit eigenem Wert gleich dem neuen Rahmen verlieren ihn, Bestandspunkte
+  (`unchanged`/`moved`) ohne eigenen Wert werden `changed`. **Detailfeld:** Kurztitel (Platzhalter =
+  abgeleiteter Kurztitel) und je Vokabular „wie oben (…)“ oder ein eigener Wert. Die Optionen kommen
+  aus `entwurf-vokabular.generated.ts` (`node scripts/entwurf-vokabular.mjs`, in CI mit `--pruefen`)
+  — nur Werte aus der Liste. **Prüfung** (RE-13a): Titel leer → Feldfehler am Feld (`aria-invalid`)
+  und „Übernehmen“ `aria-disabled` mit sichtbarem Grund; Texte gedeckelt (`entwurf-regeln.ts`, per
+  Spec gegen das Manifest geprüft); Feldänderung an `unchanged`/`moved`/`suggested` → `changed`
+  (Vorschlag ohne `konfidenz`), Bewegen eines `unchanged` → `moved`, neue Punkte ohne Status.
+  **Übernahme aus der Redaktion:** steigt `uebernahme.zaehler` (Systemfeld), gilt der neue Stand als
+  Bearbeitung (Rückgängig-Schritt, Ansage, Hinweise als Liste bis zur nächsten Bearbeitung) und wird
+  vorgemerkt; `uebernahme` und `gelesen` gehen nie hinaus. **„In großer Ansicht bearbeiten“** nur,
+  wenn `host.grosseAnsichtMoeglich()` — gibt den Stand an `host.grosseAnsicht`.
 - **Antwort:** „Übernehmen“ → `host.antworten({…Stand, uebernommen: true, bearbeitet})`, Blase
   „Entwurf „…“ übernommen (N Punkte).“ Außerdem merkt das Modul den Stand bei jeder Änderung vor
   (`host.vormerken`): tippt die Person eine Nachricht, solange der Entwurf offen ist, geht er mit
   (`uebernommen: false`) und der Block wird `beantwortet` statt `veraltet`. Leere Titel werden vor
-  dem Senden „Neuer Punkt“ (das Schema verlangt einen).
+  der Vormerkung „Neuer Punkt“ (das Schema verlangt einen); „Übernehmen“ sperren sie (TE-4).
 - **An die KI:** im Zug, der den Entwurf zeigt, nur eine Quittung (Zahlen und erste Ebene); im
   Folgezug der mitgeschickte Stand **kompakt** (Titel und Einrückung, ≤ 6000 Zeichen), gerahmt
   `[ENTWURF DER PERSON …]`; genau diese Kompaktfassung liest auch die Sicherheitsprüfung, vor der Nachricht. Beschreibungen und Schlagworte der Person gehen an kein Modell (beim Vertiefen nur Titel aus dem sichtbaren Teil).
@@ -75,8 +94,8 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
 - **Nur lesend** (`beantwortet`/`veraltet`): zeigt die Antwort der Person bzw. den ursprünglichen
   Entwurf mit „Übernommen.“, „Mit deiner Nachricht gesendet.“ oder „nicht mehr offen“.
 - **Grenzen / offen:** keine Übergabe an Kestra/B-API (die Datei ist die Übergabe), kein Drag &
-  Drop, kein „Unterthemen vorschlagen“ je Punkt ohne Zug (Sicherheitsprüfung), keine URIs für
-  Fach und Bildungsstufe, Wurzel-Titel nicht bearbeitbar.
+  Drop, kein „Unterthemen vorschlagen“ je Punkt ohne Zug (Sicherheitsprüfung), Wurzel-Titel nicht
+  bearbeitbar (nur über die Übernahme aus der Redaktion), Vokabular-Labels nur deutsch.
 
 Beispiel (Block-Daten):
 
