@@ -3,7 +3,8 @@
 ``ui_strukturentwurf`` mit ``vorlage: true`` und ``aendern: "<Wunsch der Person>"``: der Entwurf
 geht über das Verfahren v2 (``services/strukturentwurf_v2.aendern``). Die Quittung an die KI nennt
 die Änderungen und die Rückfragen des Verfahrens; die KI stellt sie der Person als Frage mit
-Schnellantworten. Neue Entwürfe aus einem Thema über v2: :func:`thema_v2`.
+Schnellantworten. Neue Entwürfe (TV-4: alle Wege) baut ``ui_module/dienst`` selbst über
+``services/strukturentwurf_v2.erzeugen``.
 """
 
 from __future__ import annotations
@@ -72,16 +73,3 @@ async def aendern(manifest: Manifest, wunsch: str, vorlage: dict[str, Any], *,
     if aus.block is None:
         return aus
     return aus._replace(text=_quittung(aus.text, ergebnis))
-
-
-async def thema_v2(args: dict[str, Any], vorgaben: str, *, usage_acc: dict[str, Any] | None,
-                   frist_ende: float) -> v2.Ergebnis:
-    """Ein neuer Entwurf nur aus dem Thema über das Verfahren v2."""
-    rest = _rest(frist_ende)
-    if rest < MINDEST_REST_S:
-        return v2.Ergebnis(grund="frist")
-    return await v2.erzeugen_thema(
-        thema=" ".join(str(args["thema"]).split()), fach=args.get("fach"),
-        bildungsstufe=args.get("bildungsstufe"), anzahl_oben=int(args.get("anzahl_oben", 10)),
-        tiefe=int(args.get("tiefe", 2)), hinweise=str(args.get("hinweise") or ""),
-        vorgaben=vorgaben, usage_acc=usage_acc, frist_s=rest)

@@ -1,22 +1,24 @@
-"""Strukturentwurf über das Verfahren v2 (Plan 2026-12-15, TE-6, RE-11/RE-14).
+"""Strukturentwurf über das Verfahren v2 (Plan 2026-12-15, TE-6, RE-11/RE-14; TV-4).
 
-Zwei Wege führen über ``themenbaum_v2.treiber`` (Nachbau des Themenbaumgenerators oder der
-Generator selbst):
+Jeder Entwurf führt über ``themenbaum_v2.treiber`` (Nachbau des Themenbaumgenerators oder der
+Generator selbst, ``TOPIC_TREE_DRIVER``):
 
+* :func:`erzeugen` (TV-4) — jede Erzeugung von ``ui_strukturentwurf``: eine Anfrage v2 aus
+  ``themenbaum_v2.anfrage_bau`` (Thema, Dokument, Materialien, Ordner, Vertiefen, Ergänzen) in
+  einen Entwurf ``wlo.sammlungsstruktur@1`` (``umwandlung.entwurf_aus_v2``; das Format v2 intern
+  folgt in TV-3). Fundstellen aus ``origin`` kommen an die Punkte, Inhalte über die Basis zurück.
 * :func:`aendern` — „füge X hinzu“, „lege A und B zusammen“: der Entwurf geht als
   ``current_tree`` mit dem Wunsch der Person als ``feedback.text`` in ``mode: refine``. Rückfragen
   des Verfahrens (``questions``) kommen mit zurück.
-* :func:`erzeugen_thema` — ein neuer Entwurf nur aus einem Thema (``use_case: topic``), wenn
-  ``TOPIC_TREE_DRIVER`` nicht ``classic`` ist. Dokument, Materialien, Ordner und Vertiefen bleiben
-  beim bisherigen Dienst (``strukturentwurf_dienst``): dort hängen Moderation und Volltext-Regeln,
-  die das Verfahren v2 nicht kennt.
 
-Invariante (``strukturentwurf_antwort.sicherheit``): an ein Modell geht nur, was die Moderation
-sah —
+Invariante (``strukturentwurf_antwort.sicherheit``): an ein Modell geht von einem Entwurf der
+Person nur, was die Moderation sah —
 die Kompaktfassung (Titel des Entwurfs, Titel der sichtbaren Punkte). Beschreibungen, Schlagworte,
 Kurztitel und Herkunft der Person fallen vor dem Aufruf aus dem Baum, Punkte jenseits der
 Kompaktfassung gehen nur gesperrt und ohne Titel hinaus; danach kommt alles über den Schlüssel
-zurück, und der Status wird gegen die Vorlage neu gerechnet.
+zurück, und der Status wird gegen die Vorlage neu gerechnet. TV-4: das gilt auch für Vertiefen und
+Ergänzen (:func:`_schuetzen`). Alle übrigen Texte der Anfrage (Dokument, Materialien, Ordner)
+moderiert der Aufrufer vorher (``ui_module/dienst_quellen``, NV-8).
 
 TV-1 (Plan 2026-12-15, NV-9): ein Lauf ohne Baum nennt den Grund wie der alte Dienst
 (``ausgelastet``, ``frist``, ``voruebergehend``, sonst ``fehler``; ``themenbaum_v2.fehlergrund``),
@@ -25,12 +27,14 @@ und die Vorgaben des Ablaufs gehen — auch beim Ändern — an den Treiber, nic
 
 from __future__ import annotations
 
+import copy
 import logging
+import re
 from dataclasses import dataclass, field
 from typing import Any, Final
 
 from boerdi.settings import get_settings
-from boerdi.themenbaum_v2 import fehlergrund, pruefung, umwandlung
+from boerdi.themenbaum_v2 import anfrage_bau, fehlergrund, pruefung, umwandlung
 from boerdi.themenbaum_v2 import schema as v2
 from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module import strukturentwurf_text as st
@@ -57,13 +61,8 @@ class Ergebnis:
 
 
 def _treiber() -> str:
-    wahl = get_settings().topic_tree_driver
-    return "generator" if wahl == "generator" else "local"
-
-
-def v2_aktiv() -> bool:
-    """Erzeugt das Verfahren v2 auch neue Entwürfe aus einem Thema?"""
-    return get_settings().topic_tree_driver != "classic"
+    # TV-4 (NV-4): nur noch ``local`` und ``generator`` (``classic`` bildet ``settings`` ab)
+    return "generator" if get_settings().topic_tree_driver == "generator" else "local"
 
 
 #: Steht im Baum an Stelle einer Beschreibung der Person: das Verfahren beschreibt den Punkt dann
@@ -372,27 +371,101 @@ def _als_entwurf(antwort: dict[str, Any], basis: dict[str, Any],
                     nicht_umgesetzt=_nicht_umgesetzt(antwort))
 
 
-async def erzeugen_thema(*, thema: str, fach: str | None, bildungsstufe: str | None,
-                         anzahl_oben: int, tiefe: int, hinweise: str, vorgaben: str,
-                         usage_acc: dict[str, Any] | None, frist_s: float) -> Ergebnis:
-    """Ein neuer Entwurf nur aus einem Thema (``use_case: topic``)."""
-    kopf: dict[str, Any] = {"titel": " ".join(thema.split())[:se.TITEL_ZEICHEN], "quelle": "ki",
-                            "thema": thema[:200], "knoten": []}
-    for feld, roh, form in (("fach", fach, se.fach), ("bildungsstufe", bildungsstufe,
-                                                       se.bildungsstufe)):
-        if wert := form(roh):
-            kopf[feld] = wert
-    # TV-1: nur die Hinweise der Person; die Vorgaben gehen an den Treiber (lokal Systemteil)
-    kontext = hinweise.strip()[:2000]
-    anfrage: dict[str, Any] = {
-        "mode": "create", "use_case": "topic", "topic": " ".join(thema.split())[:2000],
-        "frame": _frame(kopf),
-        "shape": {"depth": max(1, min(tiefe, 4)),
-                  "main_topics": {"max": max(1, min(anzahl_oben, 20))}},
-        "hints": {"context": kontext or None, "description_length": 40},
-    }
-    antwort, grund = await _rufen(anfrage, usage_acc=usage_acc, phase=PHASE_THEMA, frist_s=frist_s,
+# --- TV-4: jede Erzeugung ---------------------------------------------------------------------
+
+def _schuetzen(anfrage: dict[str, Any], vorlage: dict[str, Any]) -> _Vorbereitet:
+    """TV-4: die Vorlage im ``current_tree`` wie beim Ändern vorbereiten (Modulkopf, Invariante) —
+    Texte der Person heraus, Punkte jenseits der Kompaktfassung gesperrt und ohne Titel, Kennungen
+    ersetzt; im Feedback (Vertiefen nennt ``Kennung: Titel``) folgen die Kennungen."""
+    angeglichen = umwandlung.vokabular_angleichen(vorlage)
+    vor = _Vorbereitet(angeglichen=angeglichen)
+    tree = anfrage["current_tree"]
+    _vorbereiten(tree["collection"], st.sichtbare_ids(vorlage), vor)
+    # die Beschreibung des Entwurfs und frühere Erzeugungsangaben sind Text der Person bzw. ohne
+    # Nutzen; ``_als_entwurf`` holt die Beschreibung aus der Basis zurück
+    tree.pop("description", None)
+    tree.pop("generation", None)
+    feedback = anfrage.get("feedback")
+    if isinstance(feedback, dict):
+        if isinstance(feedback.get("text"), str) and vor.alias:
+            muster = re.compile(r"(?<![\w-])(" + "|".join(
+                re.escape(k) for k in sorted(vor.alias, key=len, reverse=True)) + r")(?=: )")
+            feedback["text"] = muster.sub(lambda m: vor.alias[m.group(1)], feedback["text"])
+        feedback["locked"] = [vor.alias[k] for k in vor.verborgen]
+    return vor
+
+
+def _fundstellen(daten: dict[str, Any], antwort: dict[str, Any]) -> None:
+    """TV-4: die Fundstelle je Punkt aus ``origin`` (NV-8) — eine aus der Basis bleibt."""
+    stellen = anfrage_bau.fundstellen(antwort)
+    for k, _ in se.alle(daten.get("knoten") or []):
+        if (stelle := stellen.get(str(k.get("id")))) and not k.get("fundstelle"):
+            k["fundstelle"] = stelle
+
+
+def _inhalte_deckeln(daten: dict[str, Any]) -> None:
+    """Höchstens ``se.HOECHSTENS_INHALTE`` Verweise im Entwurf (ein Material kann an mehreren
+    Punkten stehen) — darüber ``gekuerzt`` (wie die alte Zuordnung)."""
+    platz = se.HOECHSTENS_INHALTE
+    for k, _ in se.alle(daten.get("knoten") or []):
+        if isinstance(k.get("inhalte"), list):
+            if len(k["inhalte"]) > platz:
+                daten["gekuerzt"] = True
+                k["inhalte"] = k["inhalte"][:max(platz, 0)]
+                if not k["inhalte"]:
+                    k.pop("inhalte")
+            platz -= len(k.get("inhalte") or [])
+    if isinstance(daten.get(se.RESTE), list) and len(daten[se.RESTE]) > platz:
+        daten["gekuerzt"] = True
+        daten[se.RESTE] = daten[se.RESTE][:max(platz, 0)]
+        if not daten[se.RESTE]:
+            daten.pop(se.RESTE)
+
+
+async def erzeugen(anfrage: dict[str, Any], *, basis: dict[str, Any],
+                   vorlage: dict[str, Any] | None = None, usage_acc: dict[str, Any] | None = None,
+                   frist_s: float, vorgaben: str = "", phase: str = PHASE_THEMA) -> Ergebnis:
+    """TV-4: ein Entwurf aus einer Anfrage v2 (``anfrage_bau.anfrage_v2``).
+
+    ``basis``: Kopf des Ergebnisses (``titel``, ``quelle``, ``thema``, Fach/Stufe, ``quelle_block``
+    …) mit den Inhalten der Anfrage als ``nicht_zugeordnet`` (``Gebaut.inhalte``) — nur
+    Inhalte, die sie kennt, kommen zurück (``umwandlung.entwurf_aus_v2``). ``vorlage``: der Entwurf
+    der Person bei ``mode: refine`` (wird vor dem Aufruf geschützt, :func:`_schuetzen`)."""
+    anfrage = copy.deepcopy(anfrage)
+    vor = None
+    if vorlage is not None and isinstance(anfrage.get("current_tree"), dict):
+        vor = _schuetzen(anfrage, vorlage)
+    antwort, grund = await _rufen(anfrage, usage_acc=usage_acc, phase=phase, frist_s=frist_s,
                                   vorgaben=vorgaben)
     if antwort is None:
         return Ergebnis(grund=grund)
-    return _als_entwurf(antwort, kopf, None)
+    ergebnis = _als_entwurf(antwort, basis, vor)
+    if ergebnis.daten is not None:
+        _fundstellen(ergebnis.daten, antwort)
+        _inhalte_deckeln(ergebnis.daten)
+    return ergebnis
+
+
+async def erzeugen_thema(*, thema: str, fach: str | None, bildungsstufe: str | None,
+                         anzahl_oben: int, tiefe: int, hinweise: str, vorgaben: str,
+                         usage_acc: dict[str, Any] | None, frist_s: float) -> Ergebnis:
+    """Ein neuer Entwurf nur aus einem Thema (``use_case: topic``) — über :func:`erzeugen`."""
+    gebaut = anfrage_bau.anfrage_v2(anfrage_bau.Eingaben(
+        thema=thema, fach=fach, bildungsstufe=bildungsstufe, anzahl_oben=anzahl_oben,
+        tiefe=tiefe, hinweise=hinweise))
+    if gebaut.anfrage is None:
+        return Ergebnis(grund=gebaut.grund or "argumente")
+    return await erzeugen(gebaut.anfrage, basis=kopf(thema, fach, bildungsstufe, "ki"),
+                          usage_acc=usage_acc, frist_s=frist_s, vorgaben=vorgaben)
+
+
+def kopf(thema: str, fach: str | None, bildungsstufe: str | None, quelle: str
+         ) -> dict[str, Any]:
+    """Der Kopf eines neuen Entwurfs (Basis von :func:`erzeugen`)."""
+    aus: dict[str, Any] = {"titel": " ".join(thema.split())[:se.TITEL_ZEICHEN], "quelle": quelle,
+                           "thema": " ".join(thema.split())[:200], "knoten": []}
+    for feld, roh, form in (("fach", fach, se.fach), ("bildungsstufe", bildungsstufe,
+                                                       se.bildungsstufe)):
+        if wert := form(roh):
+            aus[feld] = wert
+    return aus

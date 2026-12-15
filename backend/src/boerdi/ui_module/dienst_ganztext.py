@@ -27,6 +27,9 @@ UEBERLAPPUNG: Final = 200
 #: Drittes Review A, MAJOR 4: so viel Zeit bleibt nach der Moderation für Ebene 1 (Weg „gliederung“
 #: mit kurzer Aufforderung; gemessen 12–25 s mit dem ganzen Text, deutlich weniger ohne).
 EBENE1_RESERVE_S: Final = 20.0
+#: Was dem Lauf nach der Moderation wenigstens bleiben muss (TV-4: hier statt aus dem alten
+#: ``strukturentwurf_lauf``, gleicher Wert).
+MINDEST_REST_S: Final = 8.0
 #: Ergebnis im Modus ``open``, wenn ein Stück kein Urteil bekam oder die Frist ablief (drittes
 #: Review A, MAJOR 4; viertes, MINOR 7) — der Aufrufer nimmt den Weg „gliederung“.
 OHNE_URTEIL: Final = "ohne_urteil"
@@ -62,7 +65,6 @@ async def in_frist(text: str, pruefe: Pruefe, frist_ende: float) -> str | None:
     ``closed`` ``pruefung_fehlt``, sonst :data:`OHNE_URTEIL` — drittes Review A, MAJOR 4: der
     Aufrufer nimmt dann den Weg „gliederung“ (ungeprüft geht der ganze Text nie ans Modell), und
     für dessen Ebene 1 bleibt die Reserve."""
-    from boerdi.services.strukturentwurf_lauf import MINDEST_REST_S
     from boerdi.settings import get_settings
 
     try:

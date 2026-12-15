@@ -1,12 +1,18 @@
 """Module mit Dienst (Paket U2, Plan 2026-11-04 T-4): das Backend erzeugt die Block-Daten selbst.
 
 Anders als bei der Datenquelle (``ui_module/datenquelle``, ein MCP-Werkzeug liefert die Daten)
-ruft hier ein Dienst des Backends — ``strukturentwurf``
-(``services/strukturentwurf_dienst``) und ``upload_angebot`` (``ui_module/dienst_upload``). Die KI
+ruft hier ein Dienst des Backends — ``strukturentwurf`` (seit TV-4 nur über das Verfahren v2,
+``services/strukturentwurf_v2``) und ``upload_angebot`` (``ui_module/dienst_upload``). Die KI
 sieht nur den Auftrag (``dienst.parameter`` im Manifest); der
 Aufruf wird dagegen geprüft, der Dienst gerufen und sein Ergebnis gegen ``eingabe`` (und die
 Deckel des Moduls) geprüft. Ergebnis wie bei der Datenquelle: Block, Text für die KI,
 ``ToolOutcome``.
+
+Plan 2026-12-15, TV-4 (NV-4…NV-8): jede Erzeugung von ``ui_strukturentwurf`` — Thema, Dokument,
+Materialien, Ordner, beides, Vertiefen, Ergänzen — baut über ``themenbaum_v2.anfrage_bau`` EINE
+Anfrage v2 und ruft das Verfahren (``TOPIC_TREE_DRIVER`` ``local``/``generator``). Was dabei als
+Text an das Modell geht, ist vorher moderiert (``dienst_quellen``). Das Ergebnis bleibt bis TV-3
+ein Entwurf ``wlo.sammlungsstruktur@1`` (``umwandlung.entwurf_aus_v2``).
 
 Ein Fehlertext nennt nie Inhalte des Modells oder Ausnahmetexte — nur die Art.
 """
@@ -27,9 +33,8 @@ from boerdi.domain import ui_bloecke
 from boerdi.domain.ui_bloecke import neuer_block
 from boerdi.services import strukturentwurf_v2 as v2_entwurf
 from boerdi.services import strukturentwurf_vokabular
-from boerdi.services import strukturentwurf_zuordnung as zuordnung
 from boerdi.services.dokumente.stand import OhneVolltext
-from boerdi.services.strukturentwurf_dokument import ganzer_text
+from boerdi.themenbaum_v2 import anfrage_bau
 from boerdi.ui_module import dienst_aendern, dienst_ganztext, dienst_quellen, katalog
 from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module import strukturentwurf_merken as entwurf_merken
@@ -55,6 +60,11 @@ if TYPE_CHECKING:
 #: „frage“, der Begleitsatz steht in derselben Runde); die Reserve braucht nur der Fehlerweg —
 #: dann muss die nächste Runde noch ohne Entwurf antworten können (Review U2, Befund 7).
 RESERVE_S: Final = 15.0
+#: Höchstdauer eines Entwurfs (wie bisher ``strukturentwurf_dienst.GESAMT_FRIST_S``).
+GESAMT_FRIST_S: Final = 90.0
+#: Platzhalter-Thema bei ``aus_inhalten`` (Durchtest r2-1): geht nicht als ``topic`` hinaus.
+_INHALTE_QUELLE: Final = "ki"
+
 
 def name(manifest: Manifest) -> str | None:
     quelle = manifest.get("dienst")
@@ -67,9 +77,8 @@ def _fehlschlag(modul: str, text: str, art: str, latenz_ms: int = 0) -> Ergebnis
 
 
 def _moderation(stufe: str = "strukturentwurf_auszug"):
-    """Querschnitts-Review 2026-11-06: der Auszug des Dokuments für Ebene 2 geht erst nach der
-    Moderation ans Modell (``services/strukturentwurf_auszug``). Zweites Review A, NIT 11: der
-    ganze Text unter ``strukturentwurf_ganztext``."""
+    """Querschnitts-Review 2026-11-06: Texte gehen erst nach der Moderation ans Modell. Zweites
+    Review A, NIT 11: der ganze Text unter ``strukturentwurf_ganztext``."""
     import functools
 
     from boerdi.services.safety.moderation import moderate
@@ -80,10 +89,10 @@ def _moderation(stufe: str = "strukturentwurf_auszug"):
 
 async def _ebene_eins_pruefen(text: str, stufe: str | None = None, *,
                               offen: str | None = None) -> str | None:
-    """Review TB-T1, Befund 1: Übersicht und Anfang der Materialien vor Ebene 1 durch die
-    Moderation — ``abgewiesen``, ``pruefung_fehlt`` (ohne Urteil bei Ausfallmodus ``closed``,
-    wie ``dokumente/aufnahme``) oder ``None``. ``stufe``: eine eigene Stufe der Moderation.
-    ``offen``: das Ergebnis ohne Urteil im Modus ``open`` (sonst ``None`` = weiter)."""
+    """Review TB-T1, Befund 1: ein Text vor dem Modell durch die Moderation — ``abgewiesen``,
+    ``pruefung_fehlt`` (ohne Urteil bei Ausfallmodus ``closed``, wie ``dokumente/aufnahme``) oder
+    ``None``. ``stufe``: eine eigene Stufe der Moderation. ``offen``: das Ergebnis ohne Urteil im
+    Modus ``open`` (sonst ``None`` = weiter)."""
     from boerdi.settings import get_settings
 
     urteil = await (_moderation(stufe) if stufe else _moderation())(text)
@@ -97,31 +106,80 @@ async def _ebene_eins_pruefen(text: str, stufe: str | None = None, *,
 
 
 async def _ganztext_pruefen(text: str) -> str | None:
-    """Ein Stück des ganzen Texts — eigene Stufe ``strukturentwurf_ganztext`` (NIT 11). Ohne Urteil
-    im Modus ``open`` :data:`~dienst_ganztext.OHNE_URTEIL` (viertes Review A, MINOR 7): der ganze
-    Text geht dann nie ungeprüft ans Modell, es gilt der Weg „gliederung“."""
+    """Ein Stück eines langen Texts — eigene Stufe ``strukturentwurf_ganztext`` (NIT 11). Ohne
+    Urteil im Modus ``open`` :data:`~dienst_ganztext.OHNE_URTEIL` (viertes Review A, MINOR 7): ein
+    ganzes Dokument geht dann nie ungeprüft ans Modell, es gelten seine Überschriften."""
     return await _ebene_eins_pruefen(text, stufe="strukturentwurf_ganztext",
                                      offen=dienst_ganztext.OHNE_URTEIL)
 
 
-#: Paket N3: die Einbettungs-Naht der Zuordnung (Tests setzen eine Attrappe).
-_einbetten = zuordnung.einbetten_mit
-
-
 def _frist(umgebung: Umgebung) -> float:
     """Fristende des Dienstes: vor dem Ende des Laufs (Reserve), höchstens die Gesamtfrist."""
-    from boerdi.services.strukturentwurf_dienst import GESAMT_FRIST_S
-
     spaetestens = asyncio.get_running_loop().time() + GESAMT_FRIST_S
     if umgebung.frist_ende is None:
         return spaetestens
     return min(umgebung.frist_ende - RESERVE_S, spaetestens)
 
 
+def _uebersicht(dokument: Any) -> str:
+    """TG-3d: Übersicht und Anfang eines ungeprüften Texts (wie er an Ebene 1 ging)."""
+    from boerdi.services.strukturentwurf_dokument import uebersicht_und_anfang
+
+    return "\n".join(uebersicht_und_anfang(dokument))
+
+
+def _thema(args: dict[str, Any]) -> str:
+    """Das Thema für die Anfrage — ein Platzhalter („Themen aus den Dateien“, Durchtest r2-1) geht
+    bei ``aus_inhalten`` nicht als ``topic`` hinaus."""
+    thema = " ".join(str(args.get("thema") or "").split())
+    if args.get("aus_inhalten") is True:
+        from boerdi.services.strukturentwurf_platzhalter import platzhalter_thema
+
+        if platzhalter_thema(thema):
+            return ""
+    return thema
+
+
+def _basis(args: dict[str, Any], umgebung: Umgebung, quelle: str,
+           gebaut: anfrage_bau.Gebaut, *teile: Any) -> dict[str, Any]:
+    """Der Kopf des Ergebnisses (``strukturentwurf_v2.erzeugen``): neu aus den Argumenten, bei
+    ``vorlage`` die Vorlage (Plan 2026-11-16, Durchtest TG-7, m2: sie bekommt ein Thema, wo sie
+    keins hat). Die Materialien der Anfrage stehen als ``nicht_zugeordnet`` darin, damit sie
+    zurückkommen (``umwandlung.entwurf_aus_v2`` kennt nur Inhalte der Basis)."""
+    if args.get("vorlage") is True:
+        basis = dict(umgebung.vorlage or {})
+        if not str(basis.get("thema") or "").strip() and (thema := _thema(args)):
+            basis["thema"] = thema[:200]
+    else:
+        basis = v2_entwurf.kopf(_thema(args) or str(args["thema"]), args.get("fach"),
+                                args.get("bildungsstufe"), quelle)
+    bekannt = {i.get("i") for k, _ in se.alle(basis.get("knoten") or [])
+               for i in k.get("inhalte") or [] if isinstance(i, dict)}
+    bekannt |= {i.get("i") for i in basis.get(se.RESTE) or [] if isinstance(i, dict)}
+    neu = [v for v in gebaut.inhalte.values() if v["i"] not in bekannt]
+    if neu:
+        basis[se.RESTE] = [*(basis.get(se.RESTE) or []), *neu]
+    if gebaut.inhalte and not basis.get("quelle_block") and (block := _auswahl(teile)):
+        # TV-4: Nachprüfung TG-3d–f, MINOR 2 — der Entwurf nennt seine Auswahl (``arbeitsstand``
+        # nimmt node_ids nur aus Teilen derselben Auswahl), wie bisher die Zuordnung
+        basis["quelle_block"] = block
+    return basis
+
+
+def _auswahl(teile: tuple[Any, ...]) -> str | None:
+    """Die ``block_id`` der Auswahl aus ``metadaten`` oder ``struktur`` (Form wie die Zuordnung
+    sie prüfte)."""
+    import re
+
+    for teil in teile:
+        block = teil.get("block_id") if isinstance(teil, dict) else None
+        if isinstance(block, str) and re.fullmatch(r"[a-z0-9]{8,32}", block):
+            return block
+    return None
+
+
 async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: Umgebung
                            ) -> Ergebnis:
-    from boerdi.services import strukturentwurf_dienst as dienst
-
     modul = manifest["name"]
     if args.get("aus_inhalten") is True and (args.get("vorlage") is True
                                              or args.get("aus_dokument") is True):
@@ -160,18 +218,30 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
             manifest, wunsch, dict(umgebung.vorlage or {}), usage_acc=umgebung.usage_acc,
             frist_ende=frist_ende, block=_block, fehlschlag=_fehlschlag, fehler=_FEHLER,
             fehler_sonst=_FEHLER_SONST, vorgaben=umgebung.vorgaben)
-    dokument = ganz = None
+    if args.get("vorlage") is True and entwurf_merken.ohne_texte(umgebung.vorlage):
+        # TV-4: Vertiefen schickt die Titel der Vorlage an das Verfahren — wie beim Ändern nie
+        # einen gemerkten Stand ohne Texte (Gegenreview U2)
+        return _fehlschlag(modul, _FEHLER["ohne_texte"].format(name=modul), "ohne_texte")
+
+    def ganz_pruefen(text: str) -> Awaitable[str | None]:
+        # Zweites Review A, MINOR 4: an die Frist des Dienstes gebunden
+        return dienst_ganztext.in_frist(text, _ganztext_pruefen, frist_ende)
+
+    dokument = None
+    text: dienst_quellen.DokumentText | None = None
     if args.get("aus_inhalten") is True:
         # TB-T1: die Metadaten der Materialien aus dem Vorgang (Teil ``metadaten``, vom Ablauf-
         # Werkzeug ``metadaten_lesen``) — serverseitig gelesen, nie aus den Argumenten.
         from boerdi.services.ablauf import metadaten
 
         teil = await umgebung.teile(metadaten.TEIL) if umgebung.teile is not None else None
-        dokument = metadaten.als_dokument(teil)
-        if dokument is None:
+        stand = metadaten.als_dokument(teil)
+        if stand is None:
             return _fehlschlag(modul, _FEHLER["keine_inhalte"].format(name=modul),
                                "keine_inhalte")
-        if (abgewiesen := await _ebene_eins_pruefen(metadaten.moderationstext(dokument))):
+        # TV-4 (NV-8): ALLE Angaben der Materialien gehen in die Anfrage — ganz geprüft
+        if abgewiesen := await dienst_quellen.text_pruefen(stand.markdown, _ebene_eins_pruefen,
+                                                           ganz_pruefen):
             return _fehlschlag(modul, _FEHLER[abgewiesen].format(name=modul), abgewiesen)
     elif args.get("aus_dokument") is True:
         # U3-2b: das Dokument der Sitzung, serverseitig gelesen — nie aus den Argumenten.
@@ -184,73 +254,81 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
         if dokument is None:
             satz = _FEHLER["kein_dokument_ablauf" if umgebung.feste_argumente else "kein_dokument"]
             return _fehlschlag(modul, satz.format(name=modul), "kein_dokument")
-        abgewiesen = None
-        if getattr(dokument, "ungeprueft", False):
-            # Plan 2026-11-16, TG-3d: ein Volltext aus WLO sah beim Lesen keine Moderation (anders
-            # als ein im Chat hochgeladenes Dokument) — Übersicht und Anfang vor Ebene 1 prüfen
-            from boerdi.services.strukturentwurf_dokument import uebersicht_und_anfang
-
-            abgewiesen = await _ebene_eins_pruefen("\n".join(uebersicht_und_anfang(dokument)))
-        # Plan 2026-11-19, A4 (E2): was ganz an Ebene 1 geht, ist vorher moderiert — in Stücken
-        if not abgewiesen and (ganz := ganzer_text(dokument)) is not None:
-            # Zweites Review A, MINOR 4: an die Frist des Dienstes gebunden
-            abgewiesen = await dienst_ganztext.in_frist(ganz, _ganztext_pruefen, frist_ende)
-            if abgewiesen == dienst_ganztext.OHNE_URTEIL:
-                # Drittes Review A, MAJOR 4; viertes, MINOR 7: Frist abgelaufen oder Moderation
-                # ohne Urteil im Modus ``open`` — der Weg „gliederung“, nie „ganz“ ungeprüft
-                ganz = abgewiesen = None
-        if abgewiesen:   # Review A: eigene Sätze für ein Dokument (nicht „Materialien“)
-            satz = _FEHLER[f"{abgewiesen}_dokument"]
-            return _fehlschlag(modul, satz.format(name=modul), abgewiesen)
+        # TV-4 (NV-8): das ganze Dokument geht als ``fulltext`` — vorher ganz moderiert (in
+        # Stücken, mit Frist); sonst nur seine Überschriften, nie der Text ungeprüft
+        text = await dienst_quellen.dokument_text(dokument, _ebene_eins_pruefen, ganz_pruefen,
+                                                  _uebersicht, frist_ende)
+        if text.grund:   # Review A: eigene Sätze für ein Dokument (nicht „Materialien“)
+            satz = _FEHLER[f"{text.grund}_dokument"]
+            return _fehlschlag(modul, satz.format(name=modul), text.grund)
     # Plan 2026-11-21, E8: Ordner, Materialien und Ergänzen aus den Teilen derselben Auswahl
-    q = await dienst_quellen.vorbereiten(
-        args, umgebung, _ebene_eins_pruefen,
-        lambda text: dienst_ganztext.in_frist(text, _ganztext_pruefen, frist_ende),
-        dienst_quellen.EBENE1_ZEICHEN - (len(ganz) if ganz else 9500 if dokument else 0),
-        frist_ende)
-    if grund := q.grund:
-        return _fehlschlag(modul, _FEHLER[grund].format(name=modul), grund)
-    auftrag = dienst.Auftrag(
-        thema=" ".join(args["thema"].split()), fach=args.get("fach"),
-        bildungsstufe=args.get("bildungsstufe"), anzahl_oben=args.get("anzahl_oben", 10),
-        tiefe=args.get("tiefe", 2), hinweise=str(args.get("hinweise") or ""),
-        vertiefen=tuple(args.get("vertiefen") or ()), vorgaben=umgebung.vorgaben, zusatz=q.zusatz)
+    q = await dienst_quellen.vorbereiten(args, umgebung, _ebene_eins_pruefen, ganz_pruefen,
+                                         frist_ende, _uebersicht)
+    vorlage = umgebung.vorlage if args.get("vorlage") is True else None
+    eingabe_dokument = text or q.ergaenzen
+    gebaut = anfrage_bau.anfrage_v2(anfrage_bau.Eingaben(
+        thema=_thema(args), fach=args.get("fach"), bildungsstufe=args.get("bildungsstufe"),
+        anzahl_oben=args.get("anzahl_oben", 10), tiefe=args.get("tiefe", 2),
+        hinweise=str(args.get("hinweise") or ""),
+        dokument=eingabe_dokument.als_eingabe() if eingabe_dokument is not None else None,
+        metadaten=q.metadaten, struktur=q.struktur, ablage=q.ablage,
+        aus_inhalten=args.get("aus_inhalten") is True, vorlage=vorlage,
+        vertiefen=tuple(args.get("vertiefen") or ()), texte=q.texte,
+        sichtbar=frozenset(st.sichtbare_ids(vorlage)) if vorlage is not None else None))
+    if gebaut.anfrage is None:
+        grund = gebaut.grund or "argumente"
+        return _fehlschlag(modul, _FEHLER.get(grund, _FEHLER_SONST).format(name=modul), grund)
+    rest = frist_ende - asyncio.get_running_loop().time()
+    if rest < dienst_aendern.MINDEST_REST_S:
+        return _fehlschlag(modul, _FEHLER["frist"].format(name=modul), "frist")
+    quelle = "dokument" if dokument is not None else _INHALTE_QUELLE
     t0 = time.monotonic()
-    if (v2_entwurf.v2_aktiv() and args.get("vorlage") is not True and dokument is None
-            and not q.zusatz and q.ergaenzen is None):
-        # TE-6: ein Entwurf nur aus dem Thema über das Verfahren v2 (``TOPIC_TREE_DRIVER``)
-        aus_v2 = await dienst_aendern.thema_v2(args, umgebung.vorgaben,
-                                               usage_acc=umgebung.usage_acc, frist_ende=frist_ende)
-        erzeugt = dienst.Erzeugt(aus_v2.daten, aus_v2.grund)
-    else:
-        erzeugt = await dienst.erzeugen(
-            auftrag, llm=dienst.llm_json(umgebung.usage_acc), frist_ende=frist_ende,
-            vorlage=umgebung.vorlage if args.get("vorlage") is True else None, dokument=dokument,
-            moderieren=_moderation() if dokument is not None else None,
-            ganz_moderiert=ganz is not None,
-            llm_vorwaermen=dienst.llm_json(umgebung.usage_acc, dienst.PHASE_VORWAERMEN)
-            if ganz is not None else None, ergaenzen=q.ergaenzen)
+    erzeugt = await v2_entwurf.erzeugen(
+        gebaut.anfrage, basis=_basis(args, umgebung, quelle, gebaut, q.metadaten, q.struktur),
+        vorlage=vorlage, usage_acc=umgebung.usage_acc, frist_s=rest, vorgaben=umgebung.vorgaben)
     latenz_ms = int((time.monotonic() - t0) * 1000)
     daten = erzeugt.daten
-    daten = await dienst_quellen.nachher(daten, args, umgebung, frist_ende=frist_ende,
-                                         einbetten=_einbetten(umgebung.usage_acc, frist_ende))
     if daten is None:
         grund = erzeugt.grund or "fehler"
         return _fehlschlag(modul, _FEHLER.get(grund, _FEHLER_SONST).format(name=modul), grund,
                            latenz_ms)
+    daten = _nacharbeit(daten, args, dokument, text)
     # Anschluss N2: Fach und Stufe des Entwurfs auf das WLO-Vokabular (kein Treffer → leer, mit
     # Hinweis an die KI — das Schema hat kein Hinweisfeld; N1/N2-Review, Befund 3)
     angeglichen = await strukturentwurf_vokabular.angleichen(daten)
     ergebnis = _block(manifest, angeglichen.daten, latenz_ms)
-    if angeglichen.hinweise and ergebnis.block is not None:
+    if ergebnis.block is None:
+        return ergebnis
+    saetze = [*angeglichen.hinweise, *gebaut.hinweise, *erzeugt.hinweise[:3]]
+    if saetze:
         ergebnis = ergebnis._replace(text=f"{ergebnis.text}\nHinweis für die Person: "
-                                          + " ".join(angeglichen.hinweise))
+                                          + " ".join(saetze))
     if q.hinweis:   # Review-Runde 1, Befunde 3/4: ohne Ergänzung aus der Gliederung
         ergebnis = ergebnis._replace(text=f"{ergebnis.text}\n{q.hinweis}")
     if fehlend := getattr(dokument, "fehlend", ()):
         # MINOR 3: gemischt — die KI erfährt, welches Dokument noch keinen Volltext hat
         ergebnis = ergebnis._replace(text=f"{ergebnis.text}\n{_ohne_volltext(fehlend)}")
     return ergebnis
+
+
+def _nacharbeit(daten: dict[str, Any], args: dict[str, Any], dokument: Any,
+                text: dienst_quellen.DokumentText | None) -> dict[str, Any]:
+    """Nach dem Verfahren: die Rückkontrolle ``gelesen`` (Plan 2026-11-19, A6, E7: nur Anzeige,
+    nie an die KI) und — bei ``aus_inhalten`` mit Platzhalter-Thema — der Titel als Thema
+    (Durchtest r2-1)."""
+    daten = dict(daten)
+    if dokument is not None and text is not None:
+        from boerdi.services.strukturentwurf_dokument import gelesen
+
+        if eintraege := gelesen(dokument, ganz=text.weg == "ganz"):
+            daten["gelesen"] = eintraege
+    if args.get("aus_inhalten") is True:
+        daten["quelle"] = _INHALTE_QUELLE
+        from boerdi.services.strukturentwurf_platzhalter import platzhalter_thema
+
+        if platzhalter_thema(daten.get("thema")) and str(daten.get("titel") or "").strip():
+            daten["thema"] = str(daten["titel"])[:200]
+    return daten
 
 
 def _block(manifest: Manifest, daten: dict[str, Any], latenz_ms: int) -> Ergebnis:

@@ -44,7 +44,7 @@ VOLLTEXT_ZEICHEN: Final = 2_000_000
 KURZTEXT_ZEICHEN: Final = 200            # ShortText (Ordnertitel, Item-Titel)
 PFAD_ZEICHEN: Final = 1000
 ITEM_ID: Final = "dokument"              # die id des Strukturdokuments (keine Ziffern: kein Inhalt)
-#: Ziellänge der Beschreibungen (wie ``strukturentwurf_v2.erzeugen_thema``).
+#: Ziellänge der Beschreibungen (wie bisher beim Thema).
 BESCHREIBUNG_LAENGE: Final = 40
 #: Wie der alte Dienst: ohne Angabe sieht ein Entwurf zwei Ebenen.
 TIEFE_VORGABE: Final = 2
@@ -80,6 +80,12 @@ class Eingaben:
     vertiefen: tuple[str, ...] = ()
     aendern: str = ""
     einsortieren: bool = True
+    #: TV-4: nur diese Punkte (Kennungen) der Vorlage werden vertieft — die der Kompaktfassung, die
+    #: KI und Moderation sahen (wie der alte Dienst, Gegenreview U2, Befund 3); ``None``: alle.
+    sichtbar: frozenset[str] | None = None
+    #: TV-4: Nummer → moderierter Text eines Materials (lokal gewandelt, ``dienst_quellen``) — geht
+    #: als ``fulltext`` mit (bei ``contents`` lesen die gliedernden Items ihn, ``kontext``).
+    texte: dict[int, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -172,6 +178,31 @@ def _properties(m: dict[str, Any], name: str) -> dict[str, list[str]]:
                 and (u := vokabular.uri_fuer(feld, w))]
         if uris:
             props[schluessel] = list(dict.fromkeys(uris))
+    return props
+
+
+def _gliederung_properties(metadaten: Any, name: str) -> dict[str, list[str]]:
+    """Volltext-Regel des Nutzers (22.11.), TV-4: zum Volltext der Gliederung ihre Metadaten,
+    falls gebildet (in WLO oder hier im Chat) — die Einträge ``rolle: struktur`` des Teils
+    ``metadaten`` (``beides`` geht ohnehin als Material ein). Beschreibungen und Schlagworte
+    zusammen, gedeckelt wie bei einem Material; schon moderiert (``dienst_quellen``)."""
+    from boerdi.ui_module.rollen import STRUKTUR
+
+    props: dict[str, list[str]] = {v2.TITEL: [name]}
+    eintraege = [m for m in (metadaten.get("inhalte") if isinstance(metadaten, dict) else None)
+                 or [] if isinstance(m, dict) and m.get("rolle") == STRUKTUR]
+    def zeile(m: dict[str, Any]) -> str:
+        # wie bisher die Zeile der Angaben: Titel aus den Metadaten — Beschreibung
+        titel = _zeile(m.get("titel"), KURZTEXT_ZEICHEN)
+        text = _zeile(m.get("beschreibung"), se.BESCHREIBUNG_ZEICHEN)
+        return " — ".join(t for t in (titel if titel != name else "", text) if t)
+
+    if beschreibung := _zeile(" / ".join(z for m in eintraege if (z := zeile(m))),
+                              se.BESCHREIBUNG_ZEICHEN):
+        props[v2.BESCHREIBUNG] = [beschreibung]
+    worte = [w for m in eintraege for w in (_properties(m, name).get(v2.SCHLAGWORTE) or [])]
+    if worte := list(dict.fromkeys(worte))[:se.KEYWORDS]:
+        props[v2.SCHLAGWORTE] = worte
     return props
 
 
@@ -271,7 +302,7 @@ def _vertiefen_text(tree: dict[str, Any], e: Eingaben, hinweise: list[str]) -> s
     else:
         ziele = [k for k, n in alle if not k.get("subcollections") and n < tiefe]
     ziele = [k for k in ziele if len(k.get("subcollections") or []) < se.HOECHSTENS_KINDER
-             and k.get("key")]
+             and k.get("key") and (e.sichtbar is None or k["key"] in e.sichtbar)]
     if not ziele:
         return None
     return _VERTIEFEN + "; ".join(f"{k['key']}: {_zeile(k.get('title'), KURZTEXT_ZEICHEN)}"
@@ -303,7 +334,8 @@ def _items(e: Eingaben, wurzel: Any, als_pfad: bool, hinweise: list[str]
                             "ein.")
             text = text[:VOLLTEXT_ZEICHEN]
         name = _zeile(getattr(e.dokument, "name", ""), KURZTEXT_ZEICHEN) or "Dokument"
-        items.append({"id": ITEM_ID, "use": ["structure"], "properties": {v2.TITEL: [name]},
+        items.append({"id": ITEM_ID, "use": ["structure"],
+                      "properties": _gliederung_properties(e.metadaten, name),
                       "fulltext": {"format": "markdown", "text": text}})
     quelle = _Inhalte(e.metadaten, e.ablage)
     je_nummer = quelle.nummern()
@@ -321,6 +353,8 @@ def _items(e: Eingaben, wurzel: Any, als_pfad: bool, hinweise: list[str]
         name = _zeile(m.get("titel"), KURZTEXT_ZEICHEN) or namen.get(i) or f"Material {i}"
         node = m.get("node_id") if isinstance(m.get("node_id"), str) else quelle.node_ids.get(i)
         item: dict[str, Any] = {"id": str(i), "properties": _properties(m, name)}
+        if text := str(e.texte.get(i) or "").strip():
+            item["fulltext"] = {"format": "text", "text": text[:VOLLTEXT_ZEICHEN]}
         if node:
             item["nodeId"] = node
         if e.dokument is not None or e.vorlage is not None:
@@ -400,7 +434,9 @@ def _feedback(tree: dict[str, Any], e: Eingaben, hinweise: list[str]) -> str | N
         return wunsch
     vertiefen = _vertiefen_text(tree, e, hinweise)
     if e.dokument is not None:
-        return _ERGAENZEN + (f"\n{vertiefen}" if vertiefen and e.vertiefen else "")
+        # TV-4: danach vertiefen wie der alte Dienst (Ablauf „entwurf_ordner“: „Vertiefe nach dem
+        # Umfang“), auch ohne genannte Punkte
+        return _ERGAENZEN + (f"\n{vertiefen}" if vertiefen else "")
     return vertiefen
 
 
