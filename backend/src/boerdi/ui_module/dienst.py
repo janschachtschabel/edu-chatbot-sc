@@ -349,7 +349,7 @@ def _ohne_gelesen(daten: dict[str, Any]) -> dict[str, Any]:
 
 
 def _block(manifest: Manifest, daten: dict[str, Any], latenz_ms: int) -> Ergebnis:
-    """Daten prüfen (Grenzen v2 und — bis TV-5 — der Vertrag des Widgets) und als offenen Block
+    """Daten prüfen (Grenzen v2 und der Vertrag des Moduls) und als offenen Block
     mit Quittung liefern."""
     modul = manifest["name"]
     if (not b.ist_entwurf(daten) or baum_bau.fehler(daten)

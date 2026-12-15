@@ -30,7 +30,6 @@ from boerdi.services import strukturentwurf_redaktion as redaktion
 from boerdi.services.db_sessions import sitzung_vorhanden
 from boerdi.ui_module import schalter
 from boerdi.ui_module.namen import STRUKTURENTWURF
-from boerdi.ui_module.strukturentwurf_uebergang import fuer_widget
 
 public_router = APIRouter(prefix="/api/ui/strukturentwurf", tags=["ui"])
 
@@ -58,7 +57,7 @@ class RedaktionAnfrage(BaseModel):
 
 
 class RedaktionAntwort(BaseModel):
-    #: Der Baum als Block-Daten des Strukturentwurfs (bis TV-5 im Format, das das Widget liest).
+    #: Der Baum als Block-Daten des Strukturentwurfs (Baum v2).
     daten: dict[str, Any]
     hinweise: list[str]
 
@@ -110,7 +109,5 @@ async def strukturentwurf_redaktion(
     ergebnis = redaktion.aus_redaktion(anfrage.tree, anfrage.basis)
     if ergebnis.daten is None:
         raise HTTPException(status_code=422, detail={"fehler": ergebnis.fehler[:10]})
-    # ÜBERGANG BIS TV-5 (TV-3): die Shell setzt die Daten in den offenen Block — das Widget-Modul
-    # liest noch das alte Format (``ui_module/strukturentwurf_uebergang``)
-    daten = fuer_widget(STRUKTURENTWURF, ergebnis.daten)
-    return RedaktionAntwort(daten=daten, hinweise=ergebnis.hinweise)
+    # die Shell setzt die Daten (Baum v2) in den offenen Block
+    return RedaktionAntwort(daten=ergebnis.daten, hinweise=ergebnis.hinweise)

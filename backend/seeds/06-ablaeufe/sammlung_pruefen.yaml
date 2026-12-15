@@ -116,6 +116,6 @@ tests:
     werkzeuge:
       luecken: {punkte: [], gezaehlt: 1, luecken: 0, filter_unaufgeloest: false}
     eingaben:
-      - {bei: zeigen, antwort: {titel: Physik, quelle: ordner, knoten: [{id: k1, titel: Optik}], uebernommen: true, bearbeitet: false}}
+      - {bei: zeigen, antwort: {metadata: {title: Physik, generation: {boerdi: {quelle: ordner}}}, collection: [{key: k1, title: Optik}], uebernommen: true, bearbeitet: false}}
       - {bei: abgleich}
     erwartet: {weg: [entwurf, luecken, gezaehlt, zeigen, weiter_zum_abgleich, abgleich, ende], status: fertig}

@@ -15,6 +15,7 @@ from boerdi.themenbaum_v2 import pruefung, umwandlung
 from boerdi.themenbaum_v2.schema_anfrage import AnfrageV2
 from boerdi.themenbaum_v2.verfahren import erzeuge
 from boerdi.ui_module import strukturentwurf as se
+from tests import _entwurf as _e
 from tests.helfer_themenbaum_verfahren import Attrappe, je_titel, plan, titel
 
 N1 = "0b3c1d2e-1111-2222-3333-444455556666"
@@ -174,7 +175,7 @@ async def test_dokument_durchlauf_und_ids_kommen_als_nummern_zurueck():
     assert stellen["k-optik"] == "Optik" and stellen["k-mechanik"] == "Mechanik"
     baum = pruefung.pruefe(r).baum
     basis = {"titel": "Physik", "quelle": "dokument", se.RESTE: list(g.inhalte.values())}
-    entwurf = umwandlung.entwurf_aus_v2(baum, basis=basis)
+    entwurf = _e.entwurf_aus_v2(baum, basis=basis)
     eingeordnet = [i for k, _ in se.alle(entwurf["knoten"]) for i in k.get("inhalte") or []]
     assert {i["i"] for i in eingeordnet} == {0, 1}
     assert {i["name"] for i in eingeordnet} == {"Linsen im Alltag", "Kraftpfeile"}

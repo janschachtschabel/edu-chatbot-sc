@@ -6,6 +6,7 @@ import copy
 
 from boerdi.themenbaum_v2 import pruefung, umwandlung, vokabular
 from boerdi.themenbaum_v2 import schema as v2
+from tests import _entwurf as _e
 
 MATHE = "http://w3id.org/openeduhub/vocabs/discipline/380"
 PRIMAR = "http://w3id.org/openeduhub/vocabs/educationalContext/grundschule"
@@ -80,7 +81,7 @@ def test_rundlauf_ist_verlustfrei():
     vorher["knoten"][0]["kinder"][0]["rolle_uri"] = [LEHRER]
     ergebnis = pruefung.pruefe(umwandlung.v2_aus_entwurf(vorher))
     assert ergebnis.fehler == [] and ergebnis.hinweise == []
-    nachher = umwandlung.entwurf_aus_v2(ergebnis.baum, basis=vorher)
+    nachher = _e.entwurf_aus_v2(ergebnis.baum, basis=vorher)
     vorher.pop("version", None)
     nachher.pop("version", None)
     assert nachher == vorher
@@ -93,7 +94,7 @@ def test_inhalte_nur_aus_der_basis():
         {"id": "0", "nodeId": "ffffffff-ffff-ffff-ffff-ffffffffffff"},   # fremde node_id
         {"id": "7"}, {"id": "x"}]
     hinweise: list[str] = []
-    aus = umwandlung.entwurf_aus_v2(pruefung.pruefe(baum).baum, basis=basis, hinweise=hinweise)
+    aus = _e.entwurf_aus_v2(pruefung.pruefe(baum).baum, basis=basis, hinweise=hinweise)
     assert aus["knoten"][0]["inhalte"] == [{"i": 0, "name": "a.pdf", "node_id": NODE}]
     assert hinweise == ["2 Inhalte sind dem Chat nicht bekannt und wurden nicht übernommen."]
 
@@ -102,7 +103,7 @@ def test_herkunft_bleibt_aus_der_basis():
     basis = umwandlung.vokabular_angleichen(_entwurf())
     baum = umwandlung.v2_aus_entwurf(basis)
     baum["metadata"]["title"] = ""
-    aus = umwandlung.entwurf_aus_v2(pruefung.pruefe(baum).baum, basis=basis)
+    aus = _e.entwurf_aus_v2(pruefung.pruefe(baum).baum, basis=basis)
     assert aus["titel"] == "Bruchrechnung"
     assert aus["quelle"] == "ordner" and aus["quelle_block"] == "abcdef1234"
 
@@ -157,7 +158,8 @@ def test_pruefung_veraendert_die_eingabe_nicht():
 
 # --- Schema des Moduls -----------------------------------------------------------------------
 
-def test_entwurf_aus_v2_passt_zum_modulschema():
+def test_der_gepruefte_baum_passt_zum_modulschema():
+    """TV-5: das Modul nimmt den Baum v2 direkt (keine Rückwandlung mehr)."""
     from boerdi.ui_module import katalog
 
     manifest = katalog.katalog()["ui_strukturentwurf"]
@@ -168,7 +170,7 @@ def test_entwurf_aus_v2_passt_zum_modulschema():
     baum["collection"][0]["confidence"] = 0.8
     baum["collection"][0]["status"] = "suggested"
     baum["collection"][0]["contents"][0]["confidence"] = 0.7
-    aus = umwandlung.entwurf_aus_v2(pruefung.pruefe(baum).baum, basis=basis)
+    aus = pruefung.pruefe(baum).baum.dump()
     assert katalog.daten_fehler(manifest, aus) == []
     antwort = {**aus, "uebernommen": True, "bearbeitet": True}
     assert katalog.antwort_fehler(manifest, antwort) == []
@@ -211,7 +213,7 @@ def test_ein_neuer_rahmen_nimmt_die_punkte_mit_dem_alten_rahmenwert_mit():
     assert baum["collection"][0]["properties"]["ccm:taxonid"] == [_PHYSIK]  # Hinweg: überall
     neu = "http://w3id.org/openeduhub/vocabs/discipline/080"
     baum["metadata"]["generation"]["frame"]["discipline_uri"] = [neu]
-    aus = umwandlung.entwurf_aus_v2(pruefung.pruefe(baum).baum, basis=basis)
+    aus = _e.entwurf_aus_v2(pruefung.pruefe(baum).baum, basis=basis)
     assert aus["rahmen"]["fach_uri"] == [neu]
     a, b = aus["knoten"]
     assert "fach_uri" not in a                   # folgt dem neuen Rahmen
@@ -222,6 +224,6 @@ def test_ein_punkt_den_die_seite_selbst_aendert_behaelt_seinen_wert():
     basis = umwandlung.vokabular_angleichen(_mit_rahmen())
     baum = umwandlung.v2_aus_entwurf(basis)
     baum["collection"][0]["properties"]["ccm:taxonid"] = [_CHEMIE]
-    aus = umwandlung.entwurf_aus_v2(pruefung.pruefe(baum).baum, basis=basis)
+    aus = _e.entwurf_aus_v2(pruefung.pruefe(baum).baum, basis=basis)
     assert aus["knoten"][0]["fach_uri"] == [_CHEMIE]
     assert aus["rahmen"]["fach_uri"] == [_PHYSIK]

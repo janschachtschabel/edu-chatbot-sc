@@ -118,23 +118,49 @@ def rahmen_folgen(baum: dict[str, Any], alter: dict[str, list[str]]) -> None:
 
 # --- Bereinigen --------------------------------------------------------------------------------
 
+def _bekannte(feld: str, werte: list[Any]) -> list[str]:
+    """Nur URIs des Vokabulars, in der Vergleichsform und ohne Doppel."""
+    aus: list[str] = []
+    for w in werte:
+        if isinstance(w, str) and vokabular.kennt(feld, w):  # type: ignore[arg-type]
+            u = vokabular.normalisiert(w)
+            if u not in aus:
+                aus.append(u)
+    return aus
+
+
 def normalisiert(baum: dict[str, Any]) -> dict[str, Any]:
     """Eine Kopie, in der jeder Text eine Zeile ist (Review U2, Befund 4 — eine Rahmen-Startzeile
     ließe sich sonst in einem Titel nachbilden): Titel, Kurztitel, Beschreibungen, Schlagworte,
-    Namen der Inhalte und die Chatbot-Angaben."""
+    Namen der Inhalte und die Chatbot-Angaben. TV-5 (Nutzer 15.12.): in Fach, Stufe und Rolle —
+    am Punkt wie im Rahmen — bleiben nur URIs des Vokabulars (nie Freitext, nie fremde URIs)."""
     aus = copy.deepcopy(baum)
     meta = aus.get("metadata")
     if isinstance(meta, dict):
         for f in ("title", "description"):
             meta[f] = _zeile(meta.get(f)) if f in meta else meta.get(f)
+        rahmen = (meta.get("generation") or {}).get("frame")
+        if isinstance(rahmen, dict):
+            for feld, s in b.FRAME.items():
+                if isinstance(rahmen.get(s), list):
+                    rahmen[s] = _bekannte(feld, rahmen[s])
+    vokabular_props = {s: feld for feld, s in b.PROPERTY.items()}
     for p in b.punkte(aus):
         for f in ("title", "shorttitle"):
             if f in p.knoten:
                 p.knoten[f] = _zeile(p.knoten[f])
         props = p.knoten.get("properties")
         if isinstance(props, dict):
-            for s, werte in props.items():
-                if isinstance(werte, list):
+            for s, werte in list(props.items()):
+                if not isinstance(werte, list):
+                    continue
+                if s in vokabular_props:
+                    bekannt = _bekannte(vokabular_props[s], werte)
+                    if bekannt:
+                        props[s] = bekannt
+                    else:
+                        del props[s]
+                else:
                     props[s] = [_zeile(w) for w in werte]
     angaben = b.boerdi(aus)
     for f, w in list(angaben.items()):

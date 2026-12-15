@@ -8,10 +8,11 @@ selbst steht im gespeicherten Block, und ``entities`` wird jeden Zug gelesen und
 An die KI geht die **Kompaktfassung** (``strukturentwurf_text.kompakt``, Titel und Einrückung),
 gerahmt; Rahmen-Endmarken in Titeln der Person entschärft ``antwort._gerahmt``.
 
-TV-3 (Plan 2026-12-15): die Antwort des Widgets folgt bis TV-5 noch dem alten Format (Schema
-``antwort`` im Manifest). :func:`normalisiert` liest sie über den Lese-Adapter als Baum v2 — alles
-danach (Vormerkung, Teil ``draft``, Rahmen an die KI) arbeitet mit v2. Die Merker ``uebernommen``
-und ``bearbeitet`` der Antwort stehen neben dem Baum.
+TV-3 (Plan 2026-12-15): die Antwort ist ein Baum v2 (seit TV-5 auch im Schema ``antwort`` des
+Manifests). :func:`normalisiert` macht jeden Text zu einer Zeile — alles danach (Vormerkung, Teil
+``draft``, Rahmen an die KI) arbeitet mit v2. Die Merker ``uebernommen`` und ``bearbeitet`` der
+Antwort stehen neben dem Baum. Eine Antwort im alten Format verwirft die Schema-Prüfung (Nutzer
+15.12.: alte Entwürfe @1 werden nicht verarbeitet).
 """
 
 from __future__ import annotations

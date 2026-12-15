@@ -14,12 +14,12 @@ def _o(name: str, *kinder: dict, dateien: int = 1) -> dict:
 
 
 def test_ordner_werden_punkte_und_der_wurzelname_der_titel():
-    daten = alt(aus_ordnern(_o("Physik 7", _o("01_Mechanik", _o("1.2 Hebel")), _o("02_Optik"))))
-    assert daten is not None
+    baum = aus_ordnern(_o("Physik 7", _o("01_Mechanik", _o("1.2 Hebel")), _o("02_Optik")))
+    assert not katalog.daten_fehler(katalog.katalog()[STRUKTURENTWURF], baum)   # TV-5: v2
+    daten = alt(baum)
     assert daten["titel"] == "Physik 7" and daten["quelle"] == "ordner"
     assert [k["titel"] for k in daten["knoten"]] == ["Mechanik", "Optik"]
     assert daten["knoten"][0]["kinder"][0]["titel"] == "Hebel"
-    assert not katalog.daten_fehler(katalog.katalog()[STRUKTURENTWURF], daten)
     assert se.fehler(daten) == []
 
 

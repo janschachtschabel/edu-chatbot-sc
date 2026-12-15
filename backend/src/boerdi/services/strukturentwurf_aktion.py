@@ -91,7 +91,7 @@ async def handle_edit_collection_as_draft(session: AsyncSession, req: ChatReques
                             ersatz_titel=bot_text(lang, "action.draft.ohneTitel")
                             ) if geladen.payload is not None else None
         manifest = katalog.katalog()[STRUKTURENTWURF]
-        # TV-3: ein Baum v2 — geprüft gegen die Grenzen v2 und (bis TV-5) den Vertrag des Widgets
+        # TV-3: ein Baum v2 — geprüft gegen die Grenzen v2 und den Vertrag des Moduls (v2 seit TV-5)
         if daten is not None and (katalog.daten_fehler(manifest, daten) or baum_bau.fehler(daten)):
             logger.info("%s: Umformung passt nicht zum Vertrag", AKTION)
             daten = None

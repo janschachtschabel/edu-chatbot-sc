@@ -14,6 +14,7 @@ from boerdi.services.mcp import vokabular_labels as vl
 from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module.aufruf import Umgebung
 from boerdi.ui_module.katalog import daten_fehler, katalog
+from tests import _entwurf as _e
 from tests._entwurf import alt
 
 _FACH = "http://w3id.org/openeduhub/vocabs/discipline/"
@@ -82,16 +83,15 @@ def test_kein_treffer_macht_leer_auch_an_der_wurzel(vokabular):
 def test_eine_stufe_ausserhalb_der_labels_des_entwurfs_entfaellt(vokabular):
     neu = _angleichen({**_entwurf(), "bildungsstufe": "Allgemeinbildende Schule"})
     assert "bildungsstufe" not in neu
-    assert daten_fehler(katalog()["ui_strukturentwurf"], neu) == []
+    assert daten_fehler(katalog()["ui_strukturentwurf"], b.lesen(neu)) == []    # TV-5: v2
 
 
 def test_ohne_vokabular_bleibt_alles_wie_bisher():
     # wie ``knoten_aus`` ihn baut: ein Punkt trägt kein Fach, das gleich dem der Wurzel ist
     entwurf = _entwurf()
     del entwurf["knoten"][0]["fach"]
-    from boerdi.themenbaum_v2 import umwandlung
 
-    assert _angleichen(entwurf) == umwandlung.entwurf_aus_baum(b.lesen(entwurf))
+    assert _angleichen(entwurf) == _e.entwurf_aus_baum(b.lesen(entwurf))
 
 
 def test_der_dienst_gleicht_den_entwurf_an(monkeypatch, vokabular):
@@ -132,9 +132,8 @@ def test_jedes_label_des_echten_vokabulars_kennt_der_entwurf():
     schnappschuss = json.loads((Path(__file__).parent / "schnappschuss_bildungsstufen.json")
                                .read_text(encoding="utf-8"))
     assert set(schnappschuss["labels"].values()) <= set(se.BILDUNGSSTUFEN)
-    manifest = katalog()["ui_strukturentwurf"]
-    for teil in (manifest["eingabe"], manifest["antwort"]):
-        assert teil["$defs"]["stufe"]["enum"] == list(se.BILDUNGSSTUFEN)
+    # TV-5: das Modul trägt die Stufe als URI des Vokabulars (``ccm:educationalcontext``), keine
+    # Label-Liste mehr im Manifest
 
 
 # ── N1/N2-Review, Befund 3: ein verworfenes Fach ist sichtbar ────────────────────────────────────

@@ -44,11 +44,6 @@ def _fehlerliste(validator: Draft202012Validator, wert: Any) -> list[str]:
 
 def daten_fehler(manifest: Manifest, daten: Any) -> list[str]:
     """Abweichungen der Daten eines Blocks von der Eingabe des Moduls (leer = passt)."""
-    # ÜBERGANG BIS TV-5 (TV-3): ein Baum v2 von ``ui_strukturentwurf`` gegen das Manifest, das
-    # das Widget noch liest — in genau der Form, die es bekommt (``strukturentwurf_uebergang``)
-    from boerdi.ui_module.strukturentwurf_uebergang import fuer_widget
-
-    daten = fuer_widget(manifest.get("name"), daten)
     return _fehlerliste(Draft202012Validator(manifest["eingabe"]), daten)
 
 

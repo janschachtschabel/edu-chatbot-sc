@@ -27,6 +27,7 @@ from boerdi.themenbaum_v2 import baum_bau, treiber, umwandlung
 from boerdi.ui_module import aufruf, katalog
 from boerdi.ui_module.namen import STRUKTURENTWURF
 from boerdi.ui_module.strukturentwurf_bestand import baum_aus_entwurf, faecher_im_entwurf
+from tests import _entwurf as _e
 from tests._entwurf import alt
 
 NODE = "0b3c1d2e-1111-2222-3333-444455556666"
@@ -78,7 +79,7 @@ def test_der_lese_adapter_ist_verlustfrei():
     assert b.ist_v2(baum) and baum_bau.fehler(baum) == []
     assert gespeichert == _alt_voll()                                   # Eingabe unverändert
     # zurück ins alte Format: alles wie im (vokabular-angeglichenen) Original
-    assert _ohne_leere_kinder(umwandlung.entwurf_aus_baum(baum)) == _ohne_leere_kinder(
+    assert _ohne_leere_kinder(_e.entwurf_aus_baum(baum)) == _ohne_leere_kinder(
         umwandlung.vokabular_angleichen(gespeichert))
 
 
@@ -114,26 +115,40 @@ def test_ein_baum_v2_kommt_unveraendert_und_kaputtes_wird_none():
     assert b.lesen({"titel": "T", "knoten": [tief]}) is None              # wirft nicht
 
 
-# ── Übergang bis TV-5: das Widget bekommt das alte Format ──────────────────────────────────────
+# ── TV-5: das Widget bekommt den Baum v2 ────────────────────────────────────────────────────────
 
-def test_das_widget_bekommt_bis_tv5_das_alte_format():
+def test_das_widget_bekommt_den_baum_v2():
     baum = b.lesen(_alt_voll())
-    block = neuer_block(STRUKTURENTWURF, 1, "abfragen", baum, "t")
+    block = neuer_block(STRUKTURENTWURF, katalog.katalog()[STRUKTURENTWURF]["version"],
+                        "abfragen", baum, "t")
     resp = ChatResponse(session_id="s", content="x", ui=UiInfo(ui_bloecke=[block]))
     [entwurf] = publikum.antwort_fuer(resp, intern=False).ui.ui_bloecke
-    assert entwurf.daten == alt(baum) and "collection" not in entwurf.daten
-    # … ebenso im Verlauf (gespeicherte Blöcke)
+    assert entwurf.daten == baum and b.ist_v2(entwurf.daten)
     [nachricht] = publikum.verlauf_fuer([{"role": "assistant", "content": "x", "debug": {
         "_ui_bloecke": [block.model_dump()]}}], intern=False)
     [gespeichert] = nachricht["ui"]["ui_bloecke"]
-    assert gespeichert["daten"] == alt(baum)
-    assert b.ist_v2(block.daten)                                 # die Antwort intern bleibt v2
+    assert gespeichert["daten"] == baum
     manifest = katalog.katalog()[STRUKTURENTWURF]
+    assert manifest["version"] == 2
     assert katalog.daten_fehler(manifest, baum) == []             # gegen den Vertrag des Widgets
 
 
+def test_ein_alter_block_im_verlauf_bleibt_wie_er_ist():
+    """Nutzer 15.12. (TV-5): alte Entwürfe @1 werden nicht verarbeitet. Ein gespeicherter Block
+    von vor TV-5 geht unverändert mit seiner alten Version 1 hinaus — das Widget kennt das Modul
+    nur in Version 2 und zeigt dafür die Textfassung (``modul-darstellbar``), es stürzt nicht ab."""
+    alt_block = {"block_id": "abcdef12", "modul": STRUKTURENTWURF, "version": 1, "art": "abfragen",
+                 "daten": _alt_voll(), "text": "Entwurf als Text", "status": "offen"}
+    [nachricht] = publikum.verlauf_fuer([{"role": "assistant", "content": "x", "debug": {
+        "_ui_bloecke": [copy.deepcopy(alt_block)]}}], intern=False)
+    [gespeichert] = nachricht["ui"]["ui_bloecke"]
+    assert gespeichert["version"] == 1 and gespeichert["text"] == "Entwurf als Text"
+    assert gespeichert["daten"] == alt_block["daten"]
+
+
 def test_der_vorschlag_an_die_redaktion_ohne_chatbot_angaben():
-    baum = redaktion.vorschlag(_alt_voll())
+    baum = redaktion.vorschlag(b.lesen(_alt_voll()))
+    assert redaktion.vorschlag(_alt_voll()) is None          # TV-5: das alte Format nicht
     assert baum is not None and b.BOERDI not in baum["metadata"]["generation"]
     assert "a.pdf" not in str(baum) and "Plan.pdf" not in str(baum)
     assert baum["collection"][0]["contents"] == [{"id": "0", "nodeId": NODE, "confidence": 0.5}]

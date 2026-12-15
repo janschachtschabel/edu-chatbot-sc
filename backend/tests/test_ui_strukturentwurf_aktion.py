@@ -47,7 +47,8 @@ def _payload(**mehr: Any) -> dict:
 # ── Umformung ─────────────────────────────────────────────────────────────
 
 def test_aus_dem_bestand_wird_ein_gueltiger_entwurf():
-    daten = alt(aus_bestand(_payload(), "Mathematik"))
+    baum = aus_bestand(_payload(), "Mathematik")
+    daten = alt(baum)
     assert daten["quelle"] == "wlo" and daten["titel"] == "Mathematik"
     assert daten["wurzel_wlo_id"] == WURZEL and daten["gekuerzt"] is True   # hasMoreChildren
     algebra, geometrie = daten["knoten"]
@@ -57,7 +58,7 @@ def test_aus_dem_bestand_wird_ein_gueltiger_entwurf():
     assert [k["id"] for k in algebra["kinder"]] == ["k1-1", "k1-2"]
     assert geometrie["id"] == "k2" and not geometrie.get("kinder")
     manifest = katalog.katalog()[STRUKTURENTWURF]
-    assert katalog.daten_fehler(manifest, daten) == [] and se.fehler(daten) == []
+    assert katalog.daten_fehler(manifest, baum) == [] and se.fehler(daten) == []     # TV-5: v2
 
 
 def test_ohne_titel_nimmt_der_entwurf_einen_festen():

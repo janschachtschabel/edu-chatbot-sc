@@ -95,7 +95,7 @@ def test_die_materialien_der_auswahl_stehen_an_den_punkten(monkeypatch):
                                                        "Klima"]
     assert len(daten["knoten"][0]["inhalte"]) == 16 and "nicht_zugeordnet" not in daten
     assert daten["quelle"] == "dokument" and daten["quelle_block"] == "blockbsp01"
-    assert daten_fehler(katalog()["ui_strukturentwurf"], daten) == []
+    assert daten_fehler(katalog()["ui_strukturentwurf"], erg.block.daten) == []      # TV-5: v2
 
 
 def test_die_abschnitte_des_dokuments_sind_keine_materialien(monkeypatch):

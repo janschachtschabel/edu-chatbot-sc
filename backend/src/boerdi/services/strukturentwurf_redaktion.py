@@ -60,19 +60,14 @@ class Ergebnis:
 
 
 def eingabe(roh: Any) -> dict[str, Any] | None:
-    """Block-Daten oder eine Vormerkung als Baum v2 (ein alter Stand über den Lese-Adapter) —
-    ``None``, wenn sie nicht zum Vertrag passen (Grenzen v2 und Vertrag des Moduls)."""
-    manifest = katalog.katalog()[STRUKTURENTWURF]
-    if b.ist_alt(roh):
-        # bis TV-5 schickt die Shell die Blockdaten im Format des Widgets — gegen dessen Vertrag
-        # (der Lese-Adapter ließe fremde Felder sonst still fallen)
-        ohne = {f: w for f, w in roh.items() if f not in (*_NICHT_EINGABE, *_NICHT_EINGABE_BOERDI)}
-        if katalog.daten_fehler(manifest, ohne):
-            return None
-    baum = b.lesen(roh)
-    if baum is None:
+    """Block-Daten oder eine Vormerkung der Shell als Baum v2 — ``None``, wenn sie nicht zum
+    Vertrag passen (Grenzen v2 und Vertrag des Moduls). TV-5: die Shell schickt nur noch v2 (das
+    Widget-Modul liest und schreibt v2); ein Stand im alten Format ist hier ungültig — der
+    Lese-Adapter ließe fremde Felder sonst still fallen, statt sie gegen den Vertrag zu prüfen."""
+    if not b.ist_v2(roh):
         return None
-    daten = copy.deepcopy({f: w for f, w in baum.items() if f not in _NICHT_EINGABE})
+    manifest = katalog.katalog()[STRUKTURENTWURF]
+    daten = copy.deepcopy({f: w for f, w in roh.items() if f not in _NICHT_EINGABE})
     angaben = b.boerdi_schreiben(daten)
     for f in _NICHT_EINGABE_BOERDI:
         angaben.pop(f, None)

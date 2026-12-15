@@ -17,6 +17,7 @@ from boerdi.services import strukturentwurf_dienst as dienst
 from boerdi.services import strukturentwurf_dokument as sd
 from boerdi.services.ablauf.metadaten import DOKUMENT_FORMAT
 from boerdi.services.dokumente import stand
+from boerdi.themenbaum_v2 import baum_bau
 from boerdi.ui_module import katalog
 from boerdi.ui_module import strukturentwurf_merken as merken
 from boerdi.ui_module.namen import STRUKTURENTWURF
@@ -84,12 +85,17 @@ async def test_der_dienst_setzt_gelesen_nur_mit_dokument():
 
 def test_das_manifest_kennt_gelesen_nur_fuer_das_system():
     manifest = katalog.katalog()[STRUKTURENTWURF]
-    feld = manifest["eingabe"]["properties"]["gelesen"]
+    # TV-5: ``gelesen`` steht unter ``metadata.generation.boerdi`` (Baum v2)
+    def boerdi(schema: dict) -> dict:
+        return schema["$defs"]["metadata"]["properties"]["generation"]["properties"]["boerdi"]
+
+    feld = boerdi(manifest["eingabe"])["properties"]["gelesen"]
     assert feld["x-nur-system"] is True
-    assert "gelesen" not in _fuer_die_ki(manifest["eingabe"])["properties"]
+    assert "gelesen" not in boerdi(_fuer_die_ki(manifest["eingabe"]))["properties"]
+    assert "gelesen" not in boerdi(manifest["antwort"])["properties"]
     assert "gelesen" not in manifest["dienst"]["parameter"]["properties"]
-    daten = {"titel": "Physik", "quelle": "dokument", "knoten": [{"id": "k1", "titel": "Mechanik"}],
-             "gelesen": sd.gelesen(_dokument())}
+    daten = baum_bau.neuer_baum("Physik", [baum_bau.punkt("k1", "Mechanik")], quelle="dokument",
+                                angaben={"gelesen": sd.gelesen(_dokument())})
     assert katalog.daten_fehler(manifest, daten) == []
 
 
