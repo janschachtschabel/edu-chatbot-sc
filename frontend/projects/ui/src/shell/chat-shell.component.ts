@@ -60,6 +60,7 @@ import { UiBloeckeComponent } from '../ui-bloecke/ui-bloecke.component';
 import { alsBeantwortet, offeneFragenSchliessen, wiederOffen } from '../ui-bloecke/fragen-status';
 import { Vormerkungen } from '../ui-bloecke/vormerkungen';
 import type { ShellGrosseAnsicht } from '../ui-bloecke/widget-modul-host';
+import { CollectionTreeBruecke, type CollectionTreeErgebnis } from '../host-events/collection-tree';
 import { NACHLADE_INDEX } from '../ui-bloecke/nachlade-index';
 import { erzeugeLader, modulApiBasis } from '../ui-bloecke/nachladen';
 import { assetBasis } from './asset-basis';
@@ -267,6 +268,10 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
    *  gingen bis dahin ungefragt an jedes Skript der Gastseite; jetzt wie
    *  `emit-guide-suggestion`/`emit-routing-debug` nur auf Ansage. */
   readonly emitQueryMeta = input<boolean | string>(false);
+  /** `[collection-tree-events]` (Plan 2026-12-15, TE-2/TE-3) — Themenbaum-Entwürfe als
+   *  `collectionTreeProposed` an die Gastseite und `collectionTreeConfirmed` zurück. Ohne das
+   *  Attribut keins von beidem: der Stand eines Entwurfs geht nur an Seiten, die ihn wollen. */
+  readonly collectionTreeEvents = input<boolean | string>(false);
   /** Jede backend-`page_action` (Host- + Widget-Integration). */
   readonly pageAction = output<{ action: string; payload: any }>();
   /** Top-1-Lotsen-Treffer pro Turn (gated durch `emitGuideSuggestion`). */
@@ -502,9 +507,52 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   /** Paket U2 (Plan 2026-11-04, T-10): vorgemerkte Antworten offener Blöcke (Strukturentwurf) —
    *  sie gehen mit der nächsten getippten Nachricht mit (`sendMessage`). */
   private readonly _vormerkungen = new Vormerkungen();
-  protected readonly modulVormerken: ShellVormerken = (auftrag) => this._vormerkungen.setzen(auftrag);
-  /** Plan 2026-12-15 (TE-2): Weg zur großen Ansicht der Gastseite — `null`, solange sie fehlt. */
-  protected readonly modulGrosseAnsicht = (): ShellGrosseAnsicht | null => null;
+  protected readonly modulVormerken: ShellVormerken = (auftrag) => {
+    this._vormerkungen.setzen(auftrag);
+    this._themenbaum.melden(auftrag.nachrichtId, auftrag.blockId, auftrag.daten, 'update');
+  };
+  /** Plan 2026-12-15 (TE-2/TE-3): Themenbaum ↔ Bearbeitungsansicht der Gastseite. */
+  private readonly _themenbaum = new CollectionTreeBruecke({
+    aktiv: () => _attrIsTrue(this.collectionTreeEvents()),
+    element: () => this._element.nativeElement,
+    sessionId: () => this.sessionId,
+    messages: () => this.messages(),
+    vorschlag: (daten, signal) => this._api.strukturVorschlag(this.sessionId, daten, signal),
+    ausRedaktion: (basis, tree, signal) => this._api.strukturAusRedaktion(this.sessionId, basis, tree, signal),
+    blockErsetzen: (nachrichtId, blockId, daten) => this._store.update((msgs) => msgs.map((m) => (
+      m.id !== nachrichtId || !m.ui?.ui_bloecke ? m : {
+        ...m, ui: { ...m.ui, ui_bloecke: m.ui.ui_bloecke.map((b) => (b.block_id === blockId ? { ...b, daten } : b)) },
+      }))),
+    // wie `startAblauf`: als Auftrag der Gastseite, wartet auf einen laufenden Zug
+    neuerEntwurf: (daten, hinweise) => void this._redaktionsEntwurf(daten, hinweise),
+  });
+  /** Neue offene Entwürfe gehen an die Gastseite, sobald sie im Verlauf stehen. */
+  private readonly _themenbaumMelden = effect(() => {
+    const msgs = this.messages();
+    if (!_attrIsTrue(this.collectionTreeEvents())) return;
+    untracked(() => this._themenbaum.neueBloecke(msgs));
+  });
+  /** TE-2: der Knopf „In großer Ansicht bearbeiten“ — nur mit dem Attribut. */
+  protected readonly modulGrosseAnsicht = (): ShellGrosseAnsicht | null => (
+    _attrIsTrue(this.collectionTreeEvents())
+      ? ({ nachrichtId, blockId, daten }) => this._themenbaum.melden(nachrichtId, blockId, daten, 'edit')
+      : null);
+
+  /** **Public API** (TE-3): ein Baum aus der Bearbeitungsansicht zurück — wie das Ereignis
+   *  `collectionTreeConfirmed`. Das Backend prüft ihn wie eine Eingabe der Person; geschrieben wird
+   *  nichts. Löst mit `{ ok, grund? }` auf. */
+  confirmCollectionTree(detail: unknown): Promise<CollectionTreeErgebnis> {
+    return this._themenbaum.bestaetigen(detail);
+  }
+
+  private _redaktionsEntwurf(daten: Record<string, unknown>, hinweise: string[]): Promise<void> {
+    if (this._mussWarten()) {
+      return new Promise((fertig) => this._wartendeAuftraege.push({
+        starte: () => this._redaktionsEntwurf(daten, hinweise), fertig, sid: this.sessionId }));
+    }
+    return this._alsGastgeber(
+      () => this.sendMessage(this.t('chat.hostRedaktion'), 'apply_collection_tree', { daten, hinweise }));
+  }
   /** U3-0: lädt die Bündel nachgeladener Module von der Widget-Adresse des Backends (gelesen beim
    *  Laden, denn `api-url` kommt erst nach dem Start). Einer je Shell: jedes Bündel lädt einmal. */
   protected readonly modulNachladen = erzeugeLader(() => modulApiBasis(this.assetUrl(), this._api.apiBasis()), NACHLADE_INDEX);
@@ -616,6 +664,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     // (der Gruß des alten Gesprächs meldet sich nicht mehr, `sitzungsWache`).
     setSessionId: (id) => {
       this._chipFaellt();
+      if (id !== this.sessionId) this._themenbaum.zuruecksetzen();
       this.sessionId = id;
     },
     resumedViaBsid: () => this._resumedViaBsid,
@@ -2094,6 +2143,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     for (const wartend of this._wartendeAuftraege.splice(0)) wartend.fertig();
     this._scroll.destroy();
     this._speech.destroy();
+    this._themenbaum.beenden();
   }
 
   /** Public API: frische Session + Begrüßung (Header-Restart). */

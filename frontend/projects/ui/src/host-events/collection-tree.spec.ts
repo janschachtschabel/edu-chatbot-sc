@@ -1,0 +1,215 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { ChatMessage } from '../grouping/message-types';
+import {
+  COLLECTION_TREE_PROPOSED, CollectionTreeBruecke, type CollectionTreeDeps, type CollectionTreeUmschlag,
+  ENTPRELLUNG_MS, standDaten,
+} from './collection-tree';
+
+const DATEN = { titel: 'Brüche', quelle: 'ki', knoten: [{ id: 'k1', titel: 'Grundlagen' }] };
+const BAUM = { metadata: { title: 'Brüche' }, collection: [{ key: 'k1', title: 'Grundlagen' }] };
+
+function nachricht(status = 'offen', ablauf: unknown = null): ChatMessage {
+  return {
+    id: 'm1', sender: 'bot', text: '',
+    ui: {
+      ablauf,
+      ui_bloecke: [{ block_id: 'b1', modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status, daten: DATEN }],
+    },
+  } as unknown as ChatMessage;
+}
+
+interface Aufbau {
+  bruecke: CollectionTreeBruecke;
+  deps: CollectionTreeDeps;
+  element: HTMLElement;
+  gefeuert: CollectionTreeUmschlag[];
+  msgs: { wert: ChatMessage[] };
+  aktiv: { wert: boolean };
+}
+
+function aufbau(): Aufbau {
+  const element = document.createElement('div');
+  document.body.appendChild(element);
+  const gefeuert: CollectionTreeUmschlag[] = [];
+  document.body.addEventListener(COLLECTION_TREE_PROPOSED, (e) => gefeuert.push((e as CustomEvent).detail));
+  const msgs = { wert: [nachricht()] };
+  const aktiv = { wert: true };
+  const deps: CollectionTreeDeps = {
+    aktiv: () => aktiv.wert,
+    element: () => element,
+    sessionId: () => 'bb-1',
+    messages: () => msgs.wert,
+    vorschlag: vi.fn(async () => BAUM),
+    ausRedaktion: vi.fn(async () => ({ daten: { ...DATEN, titel: 'Neu' }, hinweise: ['h'] })),
+    blockErsetzen: vi.fn(),
+    neuerEntwurf: vi.fn(),
+  };
+  return { bruecke: new CollectionTreeBruecke(deps), deps, element, gefeuert, msgs, aktiv };
+}
+
+async function warten(ms = ENTPRELLUNG_MS): Promise<void> {
+  await vi.advanceTimersByTimeAsync(ms);
+}
+
+describe('CollectionTreeBruecke', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+  });
+
+  it('meldet einen neuen offenen Entwurf entprellt, und das Ereignis erreicht document.body', async () => {
+    const a = aufbau();
+    a.bruecke.neueBloecke(a.msgs.wert);
+    expect(a.gefeuert).toHaveLength(0);
+    await warten();
+    expect(a.gefeuert).toEqual([{
+      type: 'boerdi.collection-tree', version: 1, proposal_id: 'b1', revision: 1, intent: 'update',
+      in_ablauf: false, tree: BAUM,
+    }]);
+    a.bruecke.neueBloecke(a.msgs.wert);           // derselbe Block nicht zweimal
+    await warten();
+    expect(a.gefeuert).toHaveLength(1);
+  });
+
+  it('feuert aus dem Shadow-DOM bis document.body (composed)', async () => {
+    const a = aufbau();
+    const wirt = document.createElement('div');
+    document.body.appendChild(wirt);
+    const innen = document.createElement('span');
+    wirt.attachShadow({ mode: 'open' }).appendChild(innen);
+    (a.deps as { element: () => HTMLElement }).element = () => innen;
+    a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+    await warten(0);
+    expect(a.gefeuert).toHaveLength(1);
+  });
+
+  it('fasst schnelle Änderungen zusammen; edit geht sofort; die Revision zählt', async () => {
+    const a = aufbau();
+    a.bruecke.melden('m1', 'b1', DATEN, 'update');
+    a.bruecke.melden('m1', 'b1', { ...DATEN, titel: 'B' }, 'update');
+    await warten();
+    expect(a.deps.vorschlag).toHaveBeenCalledTimes(1);
+    expect(a.deps.vorschlag).toHaveBeenCalledWith(expect.objectContaining({ titel: 'B' }), expect.anything());
+    a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+    await warten(0);
+    expect(a.gefeuert.map((u) => [u.revision, u.intent])).toEqual([[1, 'update'], [2, 'edit']]);
+  });
+
+  it('trägt in_ablauf und lässt Antwort- und Systemfelder weg', async () => {
+    const a = aufbau();
+    a.msgs.wert = [nachricht('offen', { id: 'themenbaum', status: 'wartet_person', teile: [] })];
+    a.bruecke.melden('m1', 'b1', { ...DATEN, uebernommen: false, bearbeitet: true, uebernahme: { zaehler: 1 } }, 'edit');
+    await warten(0);
+    expect(a.gefeuert[0].in_ablauf).toBe(true);
+    expect(a.deps.vorschlag).toHaveBeenCalledWith(DATEN, expect.anything());
+  });
+
+  it('ohne Attribut: kein Ereignis, kein Rückweg', async () => {
+    const a = aufbau();
+    a.aktiv.wert = false;
+    a.bruecke.neueBloecke(a.msgs.wert);
+    a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+    await warten();
+    expect(a.deps.vorschlag).not.toHaveBeenCalled();
+    expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: false, grund: 'aus' });
+  });
+
+  it('ein Fehler der Umwandlung bleibt still (nur Warnung, kein Ereignis)', async () => {
+    const a = aufbau();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    (a.deps.vorschlag as ReturnType<typeof vi.fn>).mockRejectedValueOnce(Object.assign(new Error('x'), { status: 422 }));
+    a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+    await warten(0);
+    expect(a.gefeuert).toHaveLength(0);
+    expect(warn).toHaveBeenCalledWith(expect.any(String), 'HTTP 422');
+  });
+
+  describe('Rückweg', () => {
+    it('setzt einen offenen Block an Ort und Stelle, mit wachsendem Zähler — beliebig oft', async () => {
+      const a = aufbau();
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: true });
+      expect(a.deps.ausRedaktion).toHaveBeenCalledWith(DATEN, BAUM, expect.anything());
+      expect(a.deps.blockErsetzen).toHaveBeenLastCalledWith('m1', 'b1', {
+        ...DATEN, titel: 'Neu', uebernahme: { quelle: 'redaktion', zaehler: 1, hinweise: ['h'] },
+      });
+      await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM });
+      const zweiter = (a.deps.blockErsetzen as ReturnType<typeof vi.fn>).mock.calls[1][2];
+      expect(zweiter.uebernahme.zaehler).toBe(2);
+      // Basis des zweiten Rückwegs ist der übernommene Stand
+      expect((a.deps.ausRedaktion as ReturnType<typeof vi.fn>).mock.calls[1][0]).toEqual({ ...DATEN, titel: 'Neu' });
+    });
+
+    it('sendet das Echo des übernommenen Stands nicht zurück', async () => {
+      const a = aufbau();
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM });
+      a.bruecke.melden('m1', 'b1', { ...DATEN, titel: 'Neu', bearbeitet: true }, 'update');
+      await warten();
+      expect(a.gefeuert).toHaveLength(1);
+      a.bruecke.melden('m1', 'b1', { ...DATEN, titel: 'Neuer' }, 'update');
+      await warten();
+      expect(a.gefeuert).toHaveLength(2);
+    });
+
+    it('ist der Block nicht mehr offen, öffnet ein neuer Entwurf', async () => {
+      const a = aufbau();
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      a.msgs.wert = [nachricht('veraltet')];
+      expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: true });
+      expect(a.deps.blockErsetzen).not.toHaveBeenCalled();
+      expect(a.deps.neuerEntwurf).toHaveBeenCalledWith({ ...DATEN, titel: 'Neu' }, ['h']);
+    });
+
+    it('ohne proposal_id gilt der jüngste Vorschlag (RE-8a)', async () => {
+      const a = aufbau();
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      expect(await a.bruecke.bestaetigen({ tree: BAUM })).toEqual({ ok: true });
+    });
+
+    it.each([
+      [{ proposal_id: 'fremd', tree: BAUM }, 'unbekannt'],
+      [{ proposal_id: 'b1' }, 'ungueltig'],
+      [{ proposal_id: 'b1', tree: [] }, 'ungueltig'],
+      ['text', 'ungueltig'],
+      [{ proposal_id: 7, tree: BAUM }, 'unbekannt'],
+    ])('verwirft %j als %s', async (detail, grund) => {
+      const a = aufbau();
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      expect(await a.bruecke.bestaetigen(detail)).toEqual({ ok: false, grund });
+      expect(a.deps.ausRedaktion).not.toHaveBeenCalled();
+    });
+
+    it('meldet eine Ablehnung der Prüfung als abgelehnt', async () => {
+      const a = aufbau();
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      (a.deps.ausRedaktion as ReturnType<typeof vi.fn>).mockRejectedValueOnce(Object.assign(new Error('x'), { status: 422 }));
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: false, grund: 'abgelehnt' });
+      expect(a.deps.blockErsetzen).not.toHaveBeenCalled();
+    });
+
+    it('nach dem Zurücksetzen der Sitzung gilt kein alter Vorschlag', async () => {
+      const a = aufbau();
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      a.bruecke.zuruecksetzen();
+      expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: false, grund: 'unbekannt' });
+    });
+  });
+
+  it('standDaten lässt nur Antwort- und Systemfelder weg', () => {
+    expect(standDaten({ a: 1, uebernommen: true, bearbeitet: true, uebernahme: {}, gelesen: [] })).toEqual({ a: 1 });
+  });
+});

@@ -1,0 +1,232 @@
+/**
+ * Themenbaum ↔ Bearbeitungsansicht der Gastseite (Plan 2026-12-15, TE-2/TE-3, RE-6…RE-9).
+ *
+ * Raus: jeder Stand eines offenen Strukturentwurfs geht als `collectionTreeProposed` an das
+ * Element (`bubbles` + `composed` — er erreicht einen Zuhörer an `document.body`), entprellt nach
+ * jeder Änderung, sofort auf den Knopf „In großer Ansicht bearbeiten“ (`intent: 'edit'`).
+ * Herein: `collectionTreeConfirmed` (oder `confirmCollectionTree(detail)`) bringt einen Baum
+ * zurück; das Backend prüft ihn wie eine Eingabe der Person. Ist der Block noch offen, nimmt er den
+ * Stand an Ort und Stelle an (beliebig oft, der jüngste gilt); sonst öffnet eine Direktaktion einen
+ * neuen Entwurf. Nichts davon schreibt nach WLO.
+ *
+ * Nur mit dem Attribut `collection-tree-events` (die Shell fragt `aktiv()`); ohne es gibt es weder
+ * Ereignisse noch einen Rückweg. Der Server merkt sich nichts: `proposal_id` ist die Kennung des
+ * Blocks, die Revision zählt dieses Widget.
+ */
+import type { UiBlock } from '@boerdi/ui-module';
+
+import type { ChatMessage } from '../grouping/message-types';
+
+export const COLLECTION_TREE_PROPOSED = 'collectionTreeProposed';
+export const COLLECTION_TREE_CONFIRMED = 'collectionTreeConfirmed';
+export const ENTPRELLUNG_MS = 800;
+const MODUL = 'ui_strukturentwurf';
+/** Felder einer Antwort oder Systemfelder — sie gehören nicht zum Stand, den die Gastseite sieht. */
+const NICHT_STAND = new Set(['uebernommen', 'bearbeitet', 'uebernahme', 'gelesen']);
+
+export type Absicht = 'update' | 'edit';
+
+export interface CollectionTreeUmschlag {
+  readonly type: 'boerdi.collection-tree';
+  readonly version: 1;
+  readonly proposal_id: string;
+  readonly revision: number;
+  readonly intent: Absicht;
+  readonly in_ablauf: boolean;
+  readonly tree: Record<string, unknown>;
+}
+
+export interface CollectionTreeErgebnis {
+  readonly ok: boolean;
+  /** `aus`, `ungueltig`, `unbekannt`, `abgelehnt`, `fehler` — nie Text des Servers. */
+  readonly grund?: string;
+}
+
+export interface CollectionTreeDeps {
+  aktiv(): boolean;
+  element(): HTMLElement;
+  sessionId(): string;
+  messages(): readonly ChatMessage[];
+  vorschlag(daten: Record<string, unknown>, signal: AbortSignal): Promise<Record<string, unknown>>;
+  ausRedaktion(basis: Record<string, unknown>, tree: Record<string, unknown>, signal: AbortSignal):
+    Promise<{ daten: Record<string, unknown>; hinweise: string[] }>;
+  /** Den offenen Block an Ort und Stelle durch `daten` ersetzen. */
+  blockErsetzen(nachrichtId: string, blockId: string, daten: Record<string, unknown>): void;
+  /** Ein neuer Entwurf (Direktaktion `apply_collection_tree`), wenn der Block nicht mehr offen ist. */
+  neuerEntwurf(daten: Record<string, unknown>, hinweise: string[]): void;
+  /** Zeit — in Tests ersetzbar. */
+  zeitgeber?: { setTimeout: typeof setTimeout; clearTimeout: typeof clearTimeout };
+}
+
+interface Stand {
+  nachrichtId: string;
+  daten: Record<string, unknown>;
+  revision: number;
+  zaehler: number;
+  /** Der zuletzt aus der Gastseite übernommene Stand — sein Echo geht nicht wieder hinaus. */
+  echo: string | null;
+}
+
+/** Ein Stand ohne Antwort- und Systemfelder. */
+export function standDaten(daten: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(daten).filter(([k]) => !NICHT_STAND.has(k)));
+}
+
+/** JSON mit sortierten Schlüsseln — gleiche Inhalte, gleicher Text. */
+function fest(wert: unknown): string {
+  return JSON.stringify(wert, (_k, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+    : v));
+}
+
+const offenerEntwurf = (b: UiBlock) => b.modul === MODUL && b.art === 'abfragen' && b.status === 'offen';
+
+function reinesObjekt(wert: unknown): wert is Record<string, unknown> {
+  return !!wert && typeof wert === 'object' && !Array.isArray(wert);
+}
+
+export class CollectionTreeBruecke {
+  private readonly staende = new Map<string, Stand>();
+  private readonly gesehen = new Set<string>();
+  private readonly uhren = new Map<string, ReturnType<typeof setTimeout>>();
+  private zuletzt: string | null = null;
+  private kette: Promise<unknown> = Promise.resolve();
+  private abbruch = new AbortController();
+
+  constructor(private readonly deps: CollectionTreeDeps) {}
+
+  private get zeit() {
+    return this.deps.zeitgeber ?? { setTimeout: globalThis.setTimeout.bind(globalThis), clearTimeout: globalThis.clearTimeout.bind(globalThis) };
+  }
+
+  /** Neue offene Entwürfe im Verlauf melden (nach jedem Zug und nach dem Laden des Verlaufs). */
+  neueBloecke(msgs: readonly ChatMessage[]): void {
+    if (!this.deps.aktiv()) return;
+    for (const msg of msgs) {
+      for (const b of msg.ui?.ui_bloecke ?? []) {
+        if (!offenerEntwurf(b) || this.gesehen.has(b.block_id)) continue;
+        this.gesehen.add(b.block_id);
+        this.melden(msg.id, b.block_id, b.daten as Record<string, unknown>, 'update');
+      }
+    }
+  }
+
+  /** Einen Stand melden: `update` entprellt, `edit` sofort. */
+  melden(nachrichtId: string, blockId: string, daten: Record<string, unknown> | null, absicht: Absicht): void {
+    if (!this.deps.aktiv() || !reinesObjekt(daten)) return;
+    const stand = standDaten(daten);
+    const alt = this.staende.get(blockId);
+    if (absicht === 'update' && alt?.echo !== null && alt?.echo === fest(stand)) {
+      alt.echo = null;                       // der eben übernommene Stand kommt vom Modul zurück
+      return;
+    }
+    const eintrag: Stand = alt ?? { nachrichtId, daten: stand, revision: 0, zaehler: 0, echo: null };
+    eintrag.daten = stand;
+    eintrag.nachrichtId = nachrichtId;
+    eintrag.echo = null;
+    this.staende.set(blockId, eintrag);
+    this.zuletzt = blockId;
+    const uhr = this.uhren.get(blockId);
+    if (uhr !== undefined) this.zeit.clearTimeout(uhr);
+    if (absicht === 'edit') {
+      this.uhren.delete(blockId);
+      void this.senden(blockId, absicht);
+      return;
+    }
+    this.uhren.set(blockId, this.zeit.setTimeout(() => {
+      this.uhren.delete(blockId);
+      void this.senden(blockId, absicht);
+    }, ENTPRELLUNG_MS));
+  }
+
+  private async senden(blockId: string, absicht: Absicht): Promise<void> {
+    const stand = this.staende.get(blockId);
+    if (!stand) return;
+    const revision = ++stand.revision;
+    let tree: Record<string, unknown>;
+    try {
+      tree = await this.deps.vorschlag(stand.daten, this.abbruch.signal);
+    } catch (err) {
+      if (!this.abbruch.signal.aborted) console.warn('boerdi: Themenbaum nicht an die Gastseite gegeben —', kurz(err));
+      return;
+    }
+    // ein jüngerer Stand ist schon unterwegs: dieser ist überholt
+    if (stand.revision !== revision || this.abbruch.signal.aborted || !this.deps.aktiv()) return;
+    const umschlag: CollectionTreeUmschlag = {
+      type: 'boerdi.collection-tree', version: 1, proposal_id: blockId, revision, intent: absicht,
+      in_ablauf: this.inAblauf(stand.nachrichtId), tree,
+    };
+    this.deps.element().dispatchEvent(new CustomEvent(COLLECTION_TREE_PROPOSED, {
+      detail: umschlag, bubbles: true, composed: true,
+    }));
+  }
+
+  private inAblauf(nachrichtId: string): boolean {
+    return !!this.deps.messages().find((m) => m.id === nachrichtId)?.ui?.ablauf;
+  }
+
+  private blockOffen(nachrichtId: string, blockId: string): boolean {
+    return this.deps.messages().some((m) => m.id === nachrichtId
+      && (m.ui?.ui_bloecke ?? []).some((b) => b.block_id === blockId && offenerEntwurf(b)));
+  }
+
+  /** Ein Baum von der Gastseite — der Reihe nach, damit der jüngste zuletzt gilt. */
+  bestaetigen(detail: unknown): Promise<CollectionTreeErgebnis> {
+    const lauf = this.kette.then(() => this.uebernehmen(detail));
+    this.kette = lauf.catch(() => undefined);
+    return lauf;
+  }
+
+  private async uebernehmen(detail: unknown): Promise<CollectionTreeErgebnis> {
+    if (!this.deps.aktiv()) return { ok: false, grund: 'aus' };
+    if (!reinesObjekt(detail) || !reinesObjekt(detail['tree'])) return { ok: false, grund: 'ungueltig' };
+    const kennung = detail['proposal_id'];
+    // RE-8a: ob die Redaktion die Kennung zurückgibt, ist offen — ohne sie gilt der jüngste Vorschlag
+    const blockId = typeof kennung === 'string' ? kennung : kennung == null ? this.zuletzt : null;
+    const stand = blockId ? this.staende.get(blockId) : undefined;
+    if (!blockId || !stand) {
+      console.warn('boerdi: collectionTreeConfirmed verworfen — kein Vorschlag dieser Sitzung');
+      return { ok: false, grund: 'unbekannt' };
+    }
+    let ergebnis: { daten: Record<string, unknown>; hinweise: string[] };
+    try {
+      ergebnis = await this.deps.ausRedaktion(stand.daten, detail['tree'], this.abbruch.signal);
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      console.warn('boerdi: Themenbaum der Gastseite nicht übernommen —', kurz(err));
+      return { ok: false, grund: status === 422 ? 'abgelehnt' : 'fehler' };
+    }
+    if (this.abbruch.signal.aborted) return { ok: false, grund: 'fehler' };
+    if (this.blockOffen(stand.nachrichtId, blockId)) {
+      stand.zaehler += 1;
+      stand.daten = standDaten(ergebnis.daten);
+      stand.echo = fest(stand.daten);
+      const uebernahme: Record<string, unknown> = { quelle: 'redaktion', zaehler: stand.zaehler };
+      if (ergebnis.hinweise.length) uebernahme['hinweise'] = ergebnis.hinweise.slice(0, 10);
+      this.deps.blockErsetzen(stand.nachrichtId, blockId, { ...ergebnis.daten, uebernahme });
+    } else {
+      this.deps.neuerEntwurf(ergebnis.daten, ergebnis.hinweise.slice(0, 10));
+    }
+    return { ok: true };
+  }
+
+  /** Neue Sitzung: alte Vorschläge gelten nicht mehr. */
+  zuruecksetzen(): void {
+    this.beenden();
+    this.abbruch = new AbortController();
+  }
+
+  beenden(): void {
+    this.abbruch.abort();
+    for (const uhr of this.uhren.values()) this.zeit.clearTimeout(uhr);
+    this.uhren.clear();
+    this.staende.clear();
+    this.gesehen.clear();
+    this.zuletzt = null;
+  }
+}
+
+function kurz(err: unknown): string {
+  const status = (err as { status?: number })?.status;
+  return typeof status === 'number' ? `HTTP ${status}` : err instanceof Error ? err.name : 'Fehler';
+}

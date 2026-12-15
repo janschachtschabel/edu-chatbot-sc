@@ -160,6 +160,8 @@ export interface HistoryMessage {
 const ZWEIG_FRIST_MS = 75_000;
 /** K1b: eine Standabfrage ist eine kurze b-api-Abfrage — länger wartet das Modul nicht. */
 const AUFTRAG_FRIST_MS = 25_000;
+/** TE-2/TE-3: Umwandlung und Prüfung eines Themenbaums ohne KI — kurz. */
+const STRUKTUR_FRIST_MS = 20_000;
 const AUFTRAG_STAENDE: ReadonlySet<unknown> = new Set(['laeuft', 'fertig', 'fehler']);
 /** Abmelden (RB-2): der Widerruf am MCP-Server ist eine kurze Anfrage — länger wartet niemand. */
 const ABMELDEN_FRIST_MS = 15_000;
@@ -545,6 +547,39 @@ export class ChatApiClient {
     const daten = antwort?.daten;
     if (!daten || typeof daten !== 'object' || Array.isArray(daten)) throw new Error('Themenbaum: Antwort ohne Daten');
     return daten as Record<string, unknown>;
+  }
+
+  /** TE-2 (Plan 2026-12-15): ein Strukturentwurf als Themenbaum v2 (`POST /api/ui/strukturentwurf/vorschlag`)
+   *  für `collectionTreeProposed` — kein Zug, keine KI. Wirft mit `status` wie `themenbaumZweig`. */
+  async strukturVorschlag(sessionId: string, daten: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    await this.bereit();
+    const antwort = await postChat<{ tree?: unknown }>({
+      url: `${this.baseUrl}/ui/strukturentwurf/vorschlag`,
+      body: { session_id: sessionId, daten },
+      fetchImpl: this.fetchImpl, fristMs: STRUKTUR_FRIST_MS, signal,
+    });
+    const baum = antwort?.tree;
+    if (!baum || typeof baum !== 'object' || Array.isArray(baum)) throw new Error('Strukturentwurf: Antwort ohne Baum');
+    return baum as Record<string, unknown>;
+  }
+
+  /** TE-3: der Baum aus `collectionTreeConfirmed` als geprüfte Block-Daten auf `basis`
+   *  (`POST /api/ui/strukturentwurf/redaktion`). Wirft mit `status`; bei 422 trägt der Fehler die
+   *  Gründe der Prüfung nicht — die bleiben im Backend-Log und in der Antwort an die Gastseite. */
+  async strukturAusRedaktion(
+    sessionId: string, basis: Record<string, unknown>, tree: Record<string, unknown>, signal?: AbortSignal,
+  ): Promise<{ daten: Record<string, unknown>; hinweise: string[] }> {
+    await this.bereit();
+    const antwort = await postChat<{ daten?: unknown; hinweise?: unknown }>({
+      url: `${this.baseUrl}/ui/strukturentwurf/redaktion`,
+      body: { session_id: sessionId, basis, tree },
+      fetchImpl: this.fetchImpl, fristMs: STRUKTUR_FRIST_MS, signal,
+    });
+    const daten = antwort?.daten;
+    if (!daten || typeof daten !== 'object' || Array.isArray(daten)) throw new Error('Strukturentwurf: Antwort ohne Daten');
+    const hinweise = Array.isArray(antwort?.hinweise)
+      ? (antwort.hinweise as unknown[]).filter((h): h is string => typeof h === 'string') : [];
+    return { daten: daten as Record<string, unknown>, hinweise };
   }
 
   /** Ein Dokument aus `ui_upload` lesen lassen (U3-2c, `POST /api/ui/dokumente`): kein Zug; der
