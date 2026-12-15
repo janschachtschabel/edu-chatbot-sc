@@ -122,7 +122,29 @@ def einstellungen(monkeypatch):
 
 def test_einstellungen_vorgaben():
     s = get_settings()
-    assert s.topic_tree_driver == "classic" and s.topic_tree_generator_url == ""
+    # TV-4 (NV-4): ``classic`` entfällt, ``local`` ist die Vorgabe
+    assert s.topic_tree_driver == "local" and s.topic_tree_generator_url == ""
+
+
+@pytest.mark.parametrize("wert", ["classic", "CLASSIC", "unbekannt"])
+def test_altes_classic_gilt_als_local_mit_warnung(einstellungen, caplog, wert):
+    """TV-4: ein noch gesetzter alter Wert bricht den Start nicht."""
+    import logging
+
+    with caplog.at_level(logging.WARNING):
+        einstellungen(TOPIC_TREE_DRIVER=wert)
+        assert get_settings().topic_tree_driver == "local"
+    assert "TOPIC_TREE_DRIVER" in caplog.text and "local" in caplog.text
+
+
+@pytest.mark.parametrize("wert", ["local", " Generator ", ""])
+def test_gueltige_werte_ohne_warnung(einstellungen, caplog, wert):
+    import logging
+
+    with caplog.at_level(logging.WARNING):
+        einstellungen(TOPIC_TREE_DRIVER=wert)
+        assert get_settings().topic_tree_driver == (wert.strip().lower() or "local")
+    assert "TOPIC_TREE_DRIVER" not in caplog.text
 
 
 async def test_treiber_local_ist_vorgabe(einstellungen):

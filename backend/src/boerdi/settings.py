@@ -17,6 +17,7 @@ _RAG_DEFAULTS (P6), GUIDE_TRUSTED_DOMAINS -> guide-mode.yaml (P2),
 EMBED_DIM -> derived from embed model (P3).
 """
 
+import logging
 from functools import lru_cache
 from typing import Literal
 
@@ -221,11 +222,12 @@ class Settings(BaseSettings):
     # (``themenbaum_v2/verfahren``), ``generator`` = der Themenbaumgenerator über HTTP
     # (``POST {TOPIC_TREE_GENERATOR_URL}/v2/topic-tree``). Liegt die Adresse auf dem Host der
     # b-api, geht ``B_API_KEY`` als ``X-API-KEY`` mit.
-    #: Plan 2026-12-15 (TE-6): ``classic`` (Vorgabe) lässt neue Entwürfe beim bisherigen Dienst;
-    #: Änderungen per Text laufen dann über ``local``. Erst nach einem Vergleichslauf umstellen.
-    topic_tree_driver: Literal["classic", "local", "generator"] = Field(
-        "classic", validation_alias=_env("TOPIC_TREE_DRIVER"),
-        description="classic | local | generator — who builds topic trees (format v2)",
+    #: Plan 2026-12-15, TV-4 (NV-4): jeder Entwurf läuft über das Verfahren v2; ``classic``
+    #: entfällt. Ein noch gesetztes ``classic`` (oder Unbekanntes) gilt als ``local`` — mit Warnung
+    #: im Log, damit ein alter Wert den Start nicht bricht.
+    topic_tree_driver: Literal["local", "generator"] = Field(
+        "local", validation_alias=_env("TOPIC_TREE_DRIVER"),
+        description="local | generator — who builds topic trees (format v2)",
     )
     topic_tree_generator_url: str = Field(
         "", validation_alias=_env("TOPIC_TREE_GENERATOR_URL"),
@@ -664,6 +666,19 @@ class Settings(BaseSettings):
     def _coerce_document_ocr(cls, v: str) -> str:
         # Notbremse: jedes übliche „aus“ hält; Unbekanntes lässt dem Studio die Wahl
         return "off" if v.strip().lower() in _OCR_AUS else "auto"
+
+    @field_validator("topic_tree_driver", mode="before")
+    @classmethod
+    def _coerce_topic_tree_driver(cls, v: object) -> str:
+        # TV-4 (NV-4): vor der Literal-Prüfung (pydantic prüft den Typ sonst zuerst)
+        wert = str(v or "").strip().lower()
+        if wert in ("local", "generator"):
+            return wert
+        if wert:
+            logging.getLogger(__name__).warning(
+                "TOPIC_TREE_DRIVER=%r gibt es nicht mehr (nur local | generator) — gilt als local",
+                wert[:20])
+        return "local"
 
     @field_validator("llm_provider")
     @classmethod

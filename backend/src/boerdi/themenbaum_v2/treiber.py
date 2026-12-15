@@ -189,5 +189,4 @@ async def erzeuge_baum(anfrage: dict[str, Any] | AnfrageV2, *, treiber: Treiber 
     if wahl == "generator":
         return await _vom_generator(anfrage, frist_s, transport, vorgaben=vorgaben,
                                     usage_acc=usage_acc, phase=phase)
-    # ``classic`` betrifft nur, wer NEUE Entwürfe baut (TE-6) — v2 selbst läuft dann lokal
     return await erzeuge(anfrage, llm=llm, frist_s=frist_s, vorgaben=vorgaben)
