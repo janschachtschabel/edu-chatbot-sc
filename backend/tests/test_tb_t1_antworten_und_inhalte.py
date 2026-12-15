@@ -16,6 +16,7 @@ import asyncio
 from boerdi.domain.config_models.ablauf import AblaufArea
 from boerdi.services.ablauf import metadaten, treiber
 from boerdi.services.ablauf.pruefung import pruefe
+from tests.helfer_baum import kurzform
 
 
 def _ablauf(**frage) -> AblaufArea:
@@ -147,20 +148,8 @@ def test_aus_inhalten_schliesst_vorlage_und_dokument_aus():
     for mehr in ({"aus_dokument": True}, {"vorlage": True}):
         erg = asyncio.run(dienst._strukturentwurf(
             katalog()["ui_strukturentwurf"], {"thema": "Optik", "aus_inhalten": True, **mehr},
-            Umgebung(teile=teile, vorlage={"titel": "x", "knoten": [{"titel": "a"}]})))
+            Umgebung(teile=teile, vorlage=kurzform({"titel": "x", "knoten": [{"titel": "a"}]}))))
         assert erg.block is None and erg.outcome.error == "argumente"
-
-
-def test_die_aufforderung_gruppiert_materialien():
-    from types import SimpleNamespace
-
-    from boerdi.services import strukturentwurf_dokument
-
-    a = SimpleNamespace(thema="Optik", anzahl_oben=5, hinweise="", vorgaben="", zusatz={})
-    nachrichten = strukturentwurf_dokument.aufforderung_oben(
-        a, {}, metadaten.als_dokument(_INHALTE))
-    text = " ".join(str(n.get("content")) for n in nachrichten)
-    assert "AUS DEN MATERIALIEN" in text and "Linsen [a1]" in text
 
 
 # ── Review TB-T1 ──────────────────────────────────────────────────────────────────────────────

@@ -18,7 +18,8 @@ from boerdi.domain.config_models.ablauf import AblaufArea
 from boerdi.services import teil_verweise
 from boerdi.services.ablauf import treiber
 from boerdi.services.ablauf.pruefung import pruefe
-from tests._entwurf import alt
+from boerdi.themenbaum_v2 import baum as b
+from tests.helfer_baum import gueltig
 
 _VOLLTEXT = {"outputs": {"markdown": "# Optik", "seiten": [{"nr": 1, "text": "Licht"}]},
              "dateien": [], "warnungen": []}
@@ -109,7 +110,7 @@ def test_der_treiber_setzt_einen_pfad_in_argumenten_und_in_ganzen_daten_ein():
         {"id": "e", "typ": "ende"}])
     aus = asyncio.run(treiber.starten(ablauf, _umgebung(teile={"paket": {"innen": _STRUKTUR}})))
     [(name, _typ, wert, _zf)] = aus.neue_teile
-    assert name == "draft" and alt(wert)["quelle"] == "ordner"
+    assert name == "draft" and b.quelle(gueltig(wert)) == "ordner"
     # der zweite Schritt liest `huelle.entwurf` — die gibt es nicht: der Lauf endet mit Fehler
     assert aus.lauf["status"] == "fehler"
 

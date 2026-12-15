@@ -16,25 +16,27 @@ from __future__ import annotations
 import json
 
 from boerdi.domain.ui_bloecke import neuer_block
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import strukturentwurf_merken as merken
 from boerdi.ui_module.namen import STRUKTURENTWURF, THEMENBAUM
-from tests._entwurf import alt
+from tests.helfer_baum import gueltig, kurzform
 
-_DATEN = {"titel": "Optik", "quelle": "ki", "knoten": [
+_DATEN = kurzform({"titel": "Optik", "quelle": "ki", "knoten": [
     {"id": "k1", "titel": "Licht", "beschreibung": "B", "keywords": ["K"]},
-    {"id": "k2", "titel": "Farben"}]}
+    {"id": "k2", "titel": "Farben"}]})
 
 
 def _geprueft(daten=None) -> dict:
     return {"block_id": "b1", "modul": STRUKTURENTWURF, "frage": "Entwurf „Optik“",
-            "daten": {**(daten or _DATEN), "uebernommen": True, "bearbeitet": True}, "labels": []}
+            "daten": {**(kurzform(daten) if daten else _DATEN), "uebernommen": True,
+                      "bearbeitet": True}, "labels": []}
 
 
 def test_aus_der_gepruefte_antwort_wird_die_vorlage_spaeterer_zuege():
     entities: dict = {}
     merken.aus_antwort(entities, _geprueft())
-    vorlage = alt(merken.vorlage(entities))
-    assert vorlage["knoten"][0]["titel"] == "Licht"
+    vorlage = gueltig(merken.vorlage(entities))
+    assert b.oben(vorlage)[0].titel == "Licht"
     assert "uebernommen" not in vorlage and "bearbeitet" not in vorlage
 
 
@@ -48,7 +50,7 @@ def test_nur_ein_entwurf_wird_gemerkt_keine_auswahl_und_kein_bestand():
 def test_ein_erzeugter_entwurf_wird_gemerkt():
     entities: dict = {}
     merken.aus_bloecken(entities, [neuer_block(STRUKTURENTWURF, 1, "abfragen", _DATEN, "t")])
-    assert alt(merken.vorlage(entities))["titel"] == "Optik"
+    assert b.titel(gueltig(merken.vorlage(entities))) == "Optik"
 
 
 def test_ein_grosser_entwurf_wird_ohne_beschreibungen_gemerkt():
@@ -58,9 +60,7 @@ def test_ein_grosser_entwurf_wird_ohne_beschreibungen_gemerkt():
     merken.aus_antwort(entities, _geprueft({"titel": "Groß", "quelle": "ki", "knoten": knoten}))
     gemerkt = entities[merken.KEY]
     assert len(json.dumps(gemerkt, ensure_ascii=False)) <= merken.HOECHSTENS_ZEICHEN + 500
-    # TV-3: gemerkt als Baum v2 (250 Punkte oben überschreiten die Grenzen — darum ohne ``alt``)
-    from boerdi.themenbaum_v2 import baum as b
-
+    # TV-3: gemerkt als Baum v2 (250 Punkte oben überschreiten die Grenzen — darum ohne Prüfung)
     punkte = list(b.punkte(gemerkt["daten"]))
     assert not punkte[0].beschreibung and not punkte[0].schlagworte
     assert punkte[249].titel == "T249"

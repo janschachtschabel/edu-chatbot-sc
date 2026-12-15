@@ -1,39 +1,30 @@
-"""Plan 2026-11-19, A4 (E1, E2, Befund S4): Ebene 1 aus dem ganzen Text eines Dokuments.
+"""Plan 2026-11-19, A4 (E2, Befund S4), TV-4/TV-4b: der ganze Text eines Dokuments geht an das
+Verfahren v2 — vorher moderiert.
 
-Hat das Markdown höchstens ``GANZTEXT_ZEICHEN`` Zeichen, sieht Ebene 1 den ganzen Text (``text``)
-statt Gliederung + Anfang — die Lernfelder eines Lehrplans erkennt das Modell im Text, auch wenn
-die Gliederung sie nicht zeigt (E1). Darüber bleibt der bisherige Weg. Was ganz ans Modell geht,
-ist vorher moderiert (E2, Stand nach den Reviews): in Stücken zu ``STUECK_ZEICHEN`` mit
-Überlappung, nacheinander, unter eigener Stufe und an die Frist gebunden; nur mit dieser Zusage
-(``ganz_moderiert``) gilt der Weg „ganz“. Läuft die Moderation im Modus ``open`` ab, gilt der Weg
-„gliederung“ (drittes Review, MAJOR 4).
+Was ganz an das Modell geht (``items[].fulltext``, bis ``GLIEDERUNG_MAX_ZEICHEN``), ist vorher
+geprüft: in Stücken zu ``STUECK_ZEICHEN`` mit Überlappung, nacheinander, unter eigener Stufe und
+an die Frist gebunden. Läuft die Moderation im Modus ``open`` ab oder fehlt ein Urteil, geht nur
+die (geprüfte) Gliederung (Weg „gliederung“, drittes Review A, MAJOR 4).
 
-TV-4: der Dienst erzeugt über das Verfahren v2 — der Weg „ganz“ ist das Dokument als
-``items[].fulltext``, der Weg „gliederung“ nur seine (geprüften) Überschriften. Das Vorwärmen
-entfällt; die Tests von ``strukturentwurf_dienst`` selbst bleiben bis TV-6.
+TV-6: die Tests der Aufforderung des alten Verfahrens (Ebene 1 mit ganzem Text unter 100 000
+Zeichen, Zusage ``ganz_moderiert``, Vorwärmen) sind mit ihm entfallen.
 """
 
 from __future__ import annotations
 
 import asyncio
-import json
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
-from boerdi.domain.dokument_gliederung import gliederung, zusammenfuehren
-from boerdi.services import strukturentwurf_dienst as dienst
-from boerdi.services import strukturentwurf_dokument as sd
-from boerdi.services.ablauf.metadaten import DOKUMENT_FORMAT
+from boerdi.domain.dokument_gliederung import gliederung
 from boerdi.settings import get_settings
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import dienst as modul_dienst
 from boerdi.ui_module import dienst_ganztext, katalog
 from boerdi.ui_module.aufruf import Umgebung
-from tests._entwurf import alt
 from tests.test_strukturentwurf_dokument import _MD
-
-_SATZ = "Die tragende Ordnung (Lernfelder, Themenfelder, Kapitel) steht im Text"
 
 
 def _dokument(md: str = _MD, **mehr: Any):
@@ -45,69 +36,6 @@ def _lang(zeichen: int) -> str:
     absatz = "Lernfeld Kunden beraten und Brillen anpassen. " * 20
     teile = [f"## Lernfeld {i}\n{absatz}\n" for i in range(1, zeichen // len(absatz) + 2)]
     return ("# Rahmenlehrplan\n" + "".join(teile))[:zeichen]
-
-
-def _auftrag_oben(dokument, ganz: bool = True) -> tuple[str, dict]:
-    # ``ganz``: der Aufrufer hat den ganzen Text moderiert (zweites Review A, MINOR 5)
-    text = (sd.ganzer_text(dokument) or "") if ganz else ""
-    nachrichten = sd.aufforderung_oben(dienst.Auftrag(thema="Optik"), {}, dokument, text=text)
-    return nachrichten[0]["content"], json.loads(nachrichten[1]["content"].split("\n", 1)[1])
-
-
-# ── Aufforderung (E1) ────────────────────────────────────────────────────────────────────────────
-
-def test_unter_der_grenze_geht_der_ganze_text_an_ebene_eins():
-    system, auftrag = _auftrag_oben(_dokument())
-    dok = auftrag["dokument"]
-    assert "anfang" not in dok and _SATZ in system
-    assert "Newton." in dok["text"] and "Schall." in dok["text"]     # auch das Ende
-    assert "- 1 Mechanik [a" in dok["gliederung"]                     # Kennungen bleiben
-
-
-def test_ueber_der_grenze_bleiben_gliederung_und_anfang():
-    md = _lang(sd.GANZTEXT_ZEICHEN + 1)
-    system, auftrag = _auftrag_oben(_dokument(md))
-    dok = auftrag["dokument"]
-    assert "text" not in dok and len(dok["anfang"]) == sd.DOKUMENT_ANFANG
-    assert _SATZ not in system
-
-
-def test_an_der_grenze_noch_der_ganze_text():
-    md = _lang(sd.GANZTEXT_ZEICHEN)
-    assert sd.ganzer_text(_dokument(md)) == md
-
-
-def test_mehrere_dokumente_zusammen_unter_der_grenze():
-    abschnitte, md = zusammenfuehren([("A.pdf", gliederung(_MD)[0], _MD),
-                                      ("B.pdf", gliederung(_MD)[0], _MD)])
-    dokument = SimpleNamespace(markdown=md, abschnitte=abschnitte, anfang="# A.pdf", dokumente=2)
-    system, auftrag = _auftrag_oben(dokument)
-    assert auftrag["dokument"]["text"] == md and "MEHREREN DOKUMENTEN" in system and _SATZ in system
-
-
-def test_mehrere_dokumente_zusammen_ueber_der_grenze():
-    eins = _lang(sd.GANZTEXT_ZEICHEN // 2 + 10)
-    abschnitte, md = zusammenfuehren([("A", gliederung(eins)[0], eins),
-                                      ("B", gliederung(eins)[0], eins)])
-    dokument = SimpleNamespace(markdown=md, abschnitte=abschnitte, anfang="# A", dokumente=2)
-    assert sd.ganzer_text(dokument) is None
-    assert _auftrag_oben(dokument)[1]["dokument"]["anfang"] == "# A"
-
-
-def test_die_materialien_der_person_bleiben_beim_anfang():
-    dokument = _dokument(format=DOKUMENT_FORMAT)
-    assert sd.ganzer_text(dokument) is None
-    assert "anfang" in _auftrag_oben(dokument)[1]["dokument"]
-
-
-async def test_der_dienst_schickt_den_ganzen_text():
-    from tests.test_strukturentwurf_dienst import Attrappe, _k
-
-    llm = Attrappe([_k("Mechanik")])
-    ende = asyncio.get_running_loop().time() + 60
-    await dienst.erzeugen(dienst.Auftrag(thema="Physik", tiefe=1), llm=llm, frist_ende=ende,
-                          dokument=_dokument(), ganz_moderiert=True)
-    assert llm.aufrufe[0]["auftrag"]["dokument"]["text"] == _MD
 
 
 # ── Moderation (E2) ──────────────────────────────────────────────────────────────────────────────
@@ -299,30 +227,6 @@ def test_eine_langsame_moderation_haelt_die_frist(monkeypatch, gerufen, modus, f
         assert _nur_ueberschriften(_text(gerufen[0]))
 
 
-async def test_ohne_zusage_der_moderation_bleibt_der_weg_gliederung():
-    """Zweites Review A, MINOR 5: ``erzeugen`` schickt den ganzen Text nur mit
-    ``ganz_moderiert=True`` (der Aufrufer hat ihn geprüft) — ohne die Zusage Gliederung, Anfang und
-    moderierte Auszüge, auch bei einem kurzen Dokument."""
-    from tests.test_strukturentwurf_dienst import Attrappe, _k
-
-    abschnitte = gliederung(_MD)[0]
-    geprueft: list[str] = []
-
-    async def moderieren(text):
-        geprueft.append(text)
-        return {"flagged": False}
-
-    llm = Attrappe([_k("Mechanik", 2, abschnitte=[abschnitte[1].id])],
-                   {"Mechanik": [_k("Kraft"), _k("Energie")]})
-    ende = asyncio.get_running_loop().time() + 60
-    erzeugt = await dienst.erzeugen(dienst.Auftrag(thema="Physik", tiefe=2), llm=llm,
-                                    frist_ende=ende, dokument=_dokument(), moderieren=moderieren)
-    dok = llm.aufrufe[0]["auftrag"]["dokument"]
-    assert "text" not in dok and "anfang" in dok
-    assert geprueft                                           # der Auszug ging durch die Moderation
-    assert erzeugt.daten["gelesen"][0]["weg"] == "gliederung"
-
-
 def test_der_ganze_text_hat_eine_eigene_moderationsstufe(monkeypatch, gerufen):
     """Zweites Review A, NIT 11: gezählt unter ``strukturentwurf_ganztext`` (nicht im Alarm der Züge
     und getrennt von den Auszügen)."""
@@ -385,27 +289,6 @@ def test_im_modus_open_nach_ablauf_ein_entwurf_auf_dem_weg_gliederung(monkeypatc
     if block:
         gesendet = "\n".join(u for _, _, u in llm.aufrufe)
         assert "Mechanik" in gesendet and "Kräfte wirken" not in gesendet   # nie der ganze Text
-        assert alt(erg.block.daten)["gelesen"][0]["weg"] == "gliederung"
+        assert b.boerdi(erg.block.daten)["gelesen"][0]["weg"] == "gliederung"
     else:
         assert erg.outcome.error == "pruefung_fehlt" and llm.aufrufe == []
-
-
-async def test_das_vorwaermen_bucht_unter_eigener_phase(monkeypatch):
-    """Kontroll-Durchgang, MINOR 2: ``llm_json(…, PHASE_VORWAERMEN)`` reicht die Phase an den
-    Transport (``strukturentwurf_vorwaermen``)."""
-    from types import SimpleNamespace
-
-    from boerdi.services import llm
-
-    gesehen: dict = {}
-
-    async def chat_completion(**k):
-        gesehen.update(k)
-        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="{}"))])
-
-    monkeypatch.setattr(llm, "chat_completion", chat_completion)
-    await dienst.llm_json({}, dienst.PHASE_VORWAERMEN)([{"role": "user", "content": "x"}], 8, 1, 1)
-    assert gesehen["phase"] == "strukturentwurf_vorwaermen"
-    await dienst.llm_json({})([{"role": "user", "content": "x"}], 8, 1, 1)
-    assert gesehen["phase"] == dienst.PHASE == "strukturentwurf"
-

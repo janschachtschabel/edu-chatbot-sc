@@ -6,16 +6,17 @@ gibt, Grenzen mit Hinweis, Fundstellen. Durchläufe mit dem Verfahren nur über 
 
 from __future__ import annotations
 
+import copy
 from types import SimpleNamespace
 
 import pytest
 
 from boerdi.themenbaum_v2 import anfrage_bau as ab
-from boerdi.themenbaum_v2 import pruefung, umwandlung
+from boerdi.themenbaum_v2 import baum as b
+from boerdi.themenbaum_v2 import baum_bau
 from boerdi.themenbaum_v2.schema_anfrage import AnfrageV2
 from boerdi.themenbaum_v2.verfahren import erzeuge
 from boerdi.ui_module import strukturentwurf as se
-from tests import _entwurf as _e
 from tests.helfer_themenbaum_verfahren import Attrappe, je_titel, plan, titel
 
 N1 = "0b3c1d2e-1111-2222-3333-444455556666"
@@ -49,11 +50,20 @@ STRUKTUR = {"block_id": "b1", "struktur": {"name": "Auswahl", "kinder": [
 ]}}
 ABLAGE = {"inhalte": [{"stand": "stored", "i": 2, "node_id": N3}]}
 DOKUMENT = SimpleNamespace(markdown=LEHRPLAN, name="Lehrplan  Physik", abschnitte=[])
-VORLAGE = {"titel": "Optik", "quelle": "ki", "thema": "Optik", "fach": "Physik",
-           "knoten": [{"id": "k1", "titel": "Licht", "inhalte": [{"i": 0, "name": "a.pdf",
-                                                                   "node_id": N1}],
-                       "kinder": [{"id": "k1-1", "titel": "Quellen"}]},
-                      {"id": "k2", "titel": "Farben"}]}
+_PHYSIK = {"fach": [PHYSIK_URI]}
+#: TV-6: die Vorlage ist ein Baum v2 (Rahmen Physik, ein Material an „Licht“).
+VORLAGE = baum_bau.neuer_baum("Optik", [
+    baum_bau.punkt("k1", "Licht", uris=_PHYSIK,
+                   contents=[{"id": "0", "nodeId": N1, "confidence": 1.0}],
+                   kinder=[baum_bau.punkt("k1-1", "Quellen", uris=_PHYSIK)]),
+    baum_bau.punkt("k2", "Farben", uris=_PHYSIK)],
+    quelle="ki", rahmen=_PHYSIK, angaben={"thema": "Optik", "inhalte": {"0": "a.pdf"}})
+
+
+def _vorlage(quelle: str = "ki") -> dict:
+    neu = copy.deepcopy(VORLAGE)
+    b.boerdi_schreiben(neu)["quelle"] = quelle
+    return neu
 
 
 def _bau(**mehr) -> ab.Gebaut:
@@ -85,6 +95,17 @@ def test_nur_thema():
 def test_ohne_angaben_keine_form_und_leerer_rahmen():
     a = _bau().anfrage
     assert "shape" not in a and not any(a["frame"].values())
+
+
+def test_rahmen_nur_aus_vokabularwerten():
+    """TV-6: Fach/Stufe gehen über ihre Normalform als URI in den Rahmen (früher über
+    ``umwandlung.rahmen``); ein Wert ohne URI im Vokabular geht nicht hinaus."""
+    a = _bau(fach="Physik", bildungsstufe="Sek I").anfrage
+    assert a["frame"]["discipline_uri"] == [PHYSIK_URI]
+    assert a["frame"]["educational_context_uri"] == [
+        "http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"]
+    frei = _bau(fach="Quantenkochen", bildungsstufe="Klasse 7 bis Mond").anfrage
+    assert frei["frame"]["discipline_uri"] == [] and frei["frame"]["educational_context_uri"] == []
 
 
 def test_form_wird_in_die_grenzen_gelegt():
@@ -173,12 +194,9 @@ async def test_dokument_durchlauf_und_ids_kommen_als_nummern_zurueck():
     assert [k["title"] for k in r["collection"]] == ["Optik", "Mechanik", "Elektrik"]
     stellen = ab.fundstellen(r)
     assert stellen["k-optik"] == "Optik" and stellen["k-mechanik"] == "Mechanik"
-    baum = pruefung.pruefe(r).baum
-    basis = {"titel": "Physik", "quelle": "dokument", se.RESTE: list(g.inhalte.values())}
-    entwurf = _e.entwurf_aus_v2(baum, basis=basis)
-    eingeordnet = [i for k, _ in se.alle(entwurf["knoten"]) for i in k.get("inhalte") or []]
-    assert {i["i"] for i in eingeordnet} == {0, 1}
-    assert {i["name"] for i in eingeordnet} == {"Linsen im Alltag", "Kraftpfeile"}
+    eingeordnet = {r["id"] for p in b.punkte(r) for r in p.verweise}
+    assert eingeordnet == {"0", "1"}
+    assert {g.inhalte[i]["name"] for i in eingeordnet} == {"Linsen im Alltag", "Kraftpfeile"}
 
 
 def test_ueberlanges_dokument_gekuerzt(monkeypatch):
@@ -278,7 +296,8 @@ def test_vertiefen_ohne_titel_nimmt_die_blaetter_oberhalb_der_tiefe():
 
 def test_nichts_zu_vertiefen():
     assert _bau(vorlage=VORLAGE, vertiefen=("Unbekannt",)).grund == "nichts_zu_vertiefen"
-    flach = {**VORLAGE, "knoten": [{"id": "k1", "titel": "Licht"}]}
+    flach = _vorlage()
+    flach["collection"] = [baum_bau.punkt("k1", "Licht", uris=_PHYSIK)]
     assert _bau(vorlage=flach, tiefe=1).grund == "nichts_zu_vertiefen"
 
 
@@ -295,7 +314,7 @@ def test_aendern():
 
 
 def test_ergaenzen_aus_dem_dokument():
-    ordner = {**VORLAGE, "quelle": "ordner"}
+    ordner = _vorlage("ordner")
     a = _bau(vorlage=ordner, dokument=DOKUMENT, vertiefen=("Farben",)).anfrage
     assert a["mode"] == "refine" and a["use_case"] == "document"
     assert a["feedback"]["text"].startswith(ab._ERGAENZEN) and "k2: Farben" in a["feedback"]["text"]
@@ -303,7 +322,7 @@ def test_ergaenzen_aus_dem_dokument():
 
 
 def test_vorlage_aus_ordnern_bleibt_folders():
-    assert _bau(vorlage={**VORLAGE, "quelle": "ordner"}).anfrage["use_case"] == "folders"
+    assert _bau(vorlage=_vorlage("ordner")).anfrage["use_case"] == "folders"
 
 
 def test_vorlage_mit_materialien_sortiert_ein():
@@ -311,15 +330,14 @@ def test_vorlage_mit_materialien_sortiert_ein():
     assert _items(a)["1"]["use"] == ["content"] and a["options"] == {"assign_contents": True}
 
 
-def test_vorlage_schon_als_baum_v2():
-    baum = umwandlung.v2_aus_entwurf(VORLAGE)
-    a = _bau(vorlage=baum, vertiefen=("Farben",)).anfrage
+def test_vorlage_als_baum_v2():
+    a = _bau(vorlage=_vorlage(), vertiefen=("Farben",)).anfrage
     assert [k["key"] for k in a["current_tree"]["collection"]] == ["k1", "k2"]
     assert a["current_tree"]["generation"]["frame"]["discipline_uri"] == [PHYSIK_URI]
 
 
 def test_unpassende_generation_faellt_mit_hinweis_weg():
-    baum = umwandlung.v2_aus_entwurf(VORLAGE)
+    baum = _vorlage()
     baum["metadata"]["generation"] = {"mode": "quatsch"}
     g = _bau(vorlage=baum, vertiefen=("Farben",))
     assert "generation" not in g.anfrage["current_tree"] and g.hinweise

@@ -13,16 +13,20 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 
 from boerdi.api.schemas import ChatRequest, Environment
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import antwort, aufruf, datenquelle
 from boerdi.ui_module import strukturentwurf_merken as merken
 from boerdi.ui_module.namen import STRUKTURENTWURF, THEMENBAUM
-from tests._entwurf import alt
+from tests.helfer_baum import gueltig, kurzform
 from tests.test_preflight_node import _SESSION
 from tests.test_ui_strukturentwurf_aktion import WURZEL, _Rufer, db  # noqa: F401 — Fixture
 
-_ALT = {"titel": "Alter KI-Entwurf", "quelle": "ki", "knoten": [{"id": "k1", "titel": "Alt"}]}
+#: Ein früherer KI-Entwurf (Baum v2, aus der Kurzform).
+_ALT = kurzform({"titel": "Alter KI-Entwurf", "quelle": "ki",
+                 "knoten": [{"id": "k1", "titel": "Alt"}]})
 
 
 def _bruecke(state: dict):
@@ -39,7 +43,7 @@ def test_1_die_bruecke_vergisst_den_aelteren_entwurf(monkeypatch, db):  # noqa: 
     monkeypatch.setattr(datenquelle, "_rufen", _Rufer())
     state = {"entities": {}}
     merken.aus_bloecken(state["entities"], [])
-    merken.aus_antwort(state["entities"], {"modul": STRUKTURENTWURF, "daten": dict(_ALT)})
+    merken.aus_antwort(state["entities"], {"modul": STRUKTURENTWURF, "daten": copy.deepcopy(_ALT)})
     resp = _bruecke(state)
     entities = state["entities"]
     assert merken.vorlage(entities) is None
@@ -50,7 +54,7 @@ def test_1_die_bruecke_vergisst_den_aelteren_entwurf(monkeypatch, db):  # noqa: 
     # Gespeichert ist auch der Debug-Stand ohne den Speicher (Befund 4).
     save, update = db
     assert merken.KEY not in update.calls[0]["entities"]
-    assert alt(resp.ui.ui_bloecke[0].daten)["quelle"] == "wlo"
+    assert b.quelle(gueltig(resp.ui.ui_bloecke[0].daten)) == "wlo"
 
 
 def test_3_gekuerzt_gemerkt_wird_nicht_als_bearbeitbar_gezeigt():
@@ -58,7 +62,8 @@ def test_3_gekuerzt_gemerkt_wird_nicht_als_bearbeitbar_gezeigt():
                "keywords": ["y" * 40] * 8} for i in range(250)]
     entities: dict = {}
     merken.aus_antwort(entities, {"modul": STRUKTURENTWURF,
-                                  "daten": {"titel": "Groß", "quelle": "ki", "knoten": knoten}})
+                                  "daten": kurzform({"titel": "Groß", "quelle": "ki",
+                                                     "knoten": knoten})})
     erg = asyncio.run(aufruf.asynchron(STRUKTURENTWURF, {
         "thema": "Groß", "vorlage": True, "erneut_zeigen": True},
         aufruf.Umgebung(vorlage=merken.vorlage(entities))))
@@ -70,7 +75,7 @@ def test_4_der_debug_block_einer_direktaktion_traegt_keine_internen_schluessel(m
     # ``schemas_debug._ohne_interne_schluessel``) — für jeden Erzeuger, auch die Direktaktionen.
     monkeypatch.setattr(datenquelle, "_rufen", _Rufer())
     state = {"entities": {"fach": "Mathe", "_geheim": "x"}}
-    merken.aus_antwort(state["entities"], {"modul": STRUKTURENTWURF, "daten": dict(_ALT)})
+    merken.aus_antwort(state["entities"], {"modul": STRUKTURENTWURF, "daten": copy.deepcopy(_ALT)})
     resp = _bruecke(state)
     assert resp.debug.entities == {"fach": "Mathe"}
     save, _update = db
@@ -80,7 +85,7 @@ def test_4_der_debug_block_einer_direktaktion_traegt_keine_internen_schluessel(m
 
 def test_5_der_zug_mit_der_antwort_zaehlt_nicht_zu_den_folgezuegen():
     entities: dict = {}
-    geprueft = {"modul": STRUKTURENTWURF, "daten": dict(_ALT)}
+    geprueft = {"modul": STRUKTURENTWURF, "daten": copy.deepcopy(_ALT)}
     assert merken.rahmen_fuer_zug(entities, geprueft) == ""          # Antwort-Zug: kein Rahmen
     folgen = [merken.rahmen_fuer_zug(entities, None) for _ in range(merken.ZUEGE + 1)]
     assert all(folgen[:merken.ZUEGE]) and folgen[merken.ZUEGE] == ""

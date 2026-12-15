@@ -19,7 +19,6 @@ import pytest
 from boerdi.obs import usage as _usage
 from boerdi.services import llm_parallel
 from boerdi.services import strukturentwurf_v2 as sv2
-from boerdi.services import strukturentwurf_wiederholen as alt_wiederholen
 from boerdi.services.llm_parallel import LlmAusgelastet
 from boerdi.settings import get_settings
 from boerdi.themenbaum_v2 import fehlergrund, treiber, verfahren, wiederholen
@@ -34,6 +33,7 @@ from boerdi.themenbaum_v2.verfahren.lauf import VORGABEN_KOPF, Lauf, parallel
 from boerdi.ui_module import aufruf
 from boerdi.ui_module.dienst_fehler import FEHLER
 from boerdi.ui_module.namen import STRUKTURENTWURF
+from tests.helfer_baum import kurzform
 from tests.helfer_themenbaum_verfahren import Attrappe, plan, titel
 
 PHYSIK = plan(*[(t, [f"{t} {i}" for i in range(3)]) for t in ("Optik", "Mechanik", "Wärme",
@@ -105,14 +105,6 @@ async def test_ohne_zeit_fuer_die_pause_keine_wiederholung():
     with pytest.raises(openai.InternalServerError):
         await wiederholen.einmal_wiederholt(a, lambda: 5.0, 4.0, pause_s=2.0)
     assert len(n) == 1
-
-
-async def test_alter_name_bleibt_mit_eigener_pause(monkeypatch):
-    monkeypatch.setattr(alt_wiederholen, "PAUSE_S", 30.0)      # wie die alten Tests
-    a, n = _zaehler(_status(503), "nie")
-    with pytest.raises(openai.InternalServerError):
-        await alt_wiederholen.einmal_wiederholt(a, lambda: 20.0, 1.0)
-    assert len(n) == 1 and alt_wiederholen.voruebergehend is wiederholen.voruebergehend
 
 
 # ── Lauf: Wiederholung, Parallel-Deckel, Systemteil ───────────────────────────────────────────
@@ -410,8 +402,8 @@ async def test_erzeugen_vorgaben_im_systemteil_nicht_in_den_hinweisen(lokal):
     assert any("nur Grundlagen" in u for _, _, u in a.aufrufe)
 
 
-VORLAGE = {"titel": "Optik", "quelle": "ki", "thema": "Optik",
-           "knoten": [{"id": "k1", "titel": "Licht"}, {"id": "k2", "titel": "Farben"}]}
+VORLAGE = kurzform({"titel": "Optik", "quelle": "ki", "thema": "Optik",
+                    "knoten": [{"id": "k1", "titel": "Licht"}, {"id": "k2", "titel": "Farben"}]})
 
 
 async def test_aendern_gibt_die_vorgaben_weiter(lokal):

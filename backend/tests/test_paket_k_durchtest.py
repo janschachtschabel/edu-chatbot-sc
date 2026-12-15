@@ -24,7 +24,8 @@ from boerdi.domain.config_models.kestra_flows import METADATEN_FLOW
 from boerdi.i18n import bot_text
 from boerdi.services.ablauf import treiber, wahl_zug, wendung_zug, werkzeuge, zug, zug_basis
 from boerdi.services.auftraege import client, mcp_starter
-from tests._entwurf import alt
+from boerdi.themenbaum_v2 import baum as b
+from tests.helfer_baum import gueltig
 from tests.test_ablauf_auftrag import _pruefe, _starte, freigeschaltet, im_zug  # noqa: F401
 from tests.test_ablauf_zug import (
     _S,
@@ -309,7 +310,7 @@ def test_der_satz_zum_grund_bleibt_im_dienst():
     ("", False),
 ])
 def test_platzhalter_thema(thema, platzhalter):
-    from boerdi.services.strukturentwurf_dienst import platzhalter_thema
+    from boerdi.services.strukturentwurf_platzhalter import platzhalter_thema
 
     assert platzhalter_thema(thema) is platzhalter
 
@@ -338,7 +339,7 @@ def _aus_inhalten(monkeypatch, thema: str) -> dict:
     assert ergebnis.block is not None
     # ein Platzhalter geht nicht als ``topic`` an das Verfahren (Durchtest r2-1)
     assert ("bereitgestellten" in attrappe.anfrage.get("topic", "")) is False
-    return alt(ergebnis.block.daten)
+    return b.boerdi(gueltig(ergebnis.block.daten))
 
 
 def test_ein_platzhalter_thema_wird_der_titel(monkeypatch):

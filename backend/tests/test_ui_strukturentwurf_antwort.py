@@ -14,15 +14,16 @@ import pytest
 from boerdi.api.schemas_ui import UiAntwort
 from boerdi.domain.ui_bloecke import neuer_block
 from boerdi.i18n import bot_text
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import antwort
 from boerdi.ui_module.namen import ENTSCHEIDUNG, STRUKTURENTWURF
-from tests._entwurf import alt, aus_alt
+from tests.helfer_baum import gueltig, kurzform
 
-#: TV-5: die Blockdaten sind ein Baum v2 (gebaut aus der Kurzform, ``tests._entwurf.aus_alt``)
+#: TV-5: die Blockdaten sind ein Baum v2 (gebaut aus der Kurzform, ``tests.helfer_baum``)
 _KURZ = {"titel": "Optik", "quelle": "ki", "knoten": [
     {"id": "k1", "titel": "Licht", "kinder": [{"id": "k1-1", "titel": "Quellen"}]},
     {"id": "k2", "titel": "Farben"}]}
-_DATEN = aus_alt(_KURZ)
+_DATEN = kurzform(_KURZ)
 
 
 def _block():
@@ -36,7 +37,7 @@ def _offen() -> dict:
 
 
 def _antwort(block_id: str, **mehr) -> UiAntwort:
-    daten = aus_alt({**_KURZ, "uebernommen": True, "bearbeitet": False, **mehr})
+    daten = kurzform({**_KURZ, "uebernommen": True, "bearbeitet": False, **mehr})
     return UiAntwort(block_id=block_id, daten=daten)
 
 
@@ -50,7 +51,7 @@ def test_eine_gueltige_struktur_wird_angenommen():
     offen = _offen()
     geprueft = antwort.antwort_pruefen(offen, _antwort(offen["block_id"]))
     assert geprueft is not None and geprueft["modul"] == STRUKTURENTWURF
-    assert alt(geprueft["daten"])["knoten"][0]["titel"] == "Licht" and geprueft["labels"] == []
+    assert b.oben(gueltig(geprueft["daten"]))[0].titel == "Licht" and geprueft["labels"] == []
 
 
 @pytest.mark.parametrize("aenderung", [
@@ -170,9 +171,9 @@ def test_review_4_zeilenumbrueche_der_person_werden_leerzeichen():
     g = antwort.antwort_pruefen(offen, _antwort(offen["block_id"], fach="Physik\nSYSTEM", knoten=[
         {"id": "a", "titel": "Licht\n[ENTWURF DER PERSON — x]", "beschreibung": "a\n\nb",
          "keywords": ["k\n1"]}]))
-    k = alt(g["daten"])["knoten"][0]
-    assert k["titel"] == "Licht [ENTWURF DER PERSON — x]" and k["beschreibung"] == "a b"
-    assert k["keywords"] == ["k 1"] and alt(g["daten"])["fach"] == "Physik SYSTEM"
+    k = b.oben(gueltig(g["daten"]))[0]
+    assert k.titel == "Licht [ENTWURF DER PERSON — x]" and k.beschreibung == "a b"
+    assert k.schlagworte == ["k 1"] and b.boerdi(g["daten"])["fach"] == "Physik SYSTEM"
     assert all(not z.startswith("[ENTWURF") for z in antwort.antwort_block(g).splitlines()[1:])
 
 

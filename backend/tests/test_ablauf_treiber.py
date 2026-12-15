@@ -11,8 +11,9 @@ import asyncio
 
 from boerdi.domain.config_models.ablauf import AblaufArea
 from boerdi.services.ablauf import treiber
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module.namen import STRUKTURENTWURF
-from tests._entwurf import alt
+from tests.helfer_baum import gueltig, titel_oben
 
 _FRAGE = {"frage": "Wie weiter?", "optionen": [{"id": "ordner", "label": "Aus Ordnern"},
                                                 {"id": "neu", "label": "Neu entwerfen"}]}
@@ -74,9 +75,9 @@ def test_ein_werkzeug_schreibt_einen_teil_den_der_naechste_schritt_liest():
         {"id": "e", "typ": "ende"}])
     aus = _starte(ablauf, teile={"structure": _STRUKTUR})
     [(name, typ, wert, _zf)] = aus.neue_teile
-    assert name == "draft" and alt(wert)["quelle"] == "ordner"
+    assert name == "draft" and b.quelle(gueltig(wert)) == "ordner"
     [block] = aus.bloecke
-    assert block.modul == STRUKTURENTWURF and alt(block.daten)["knoten"][0]["titel"] == "Mechanik"
+    assert block.modul == STRUKTURENTWURF and titel_oben(gueltig(block.daten))[0] == "Mechanik"
     assert aus.lauf["schritt"] == "zeigen"
 
 

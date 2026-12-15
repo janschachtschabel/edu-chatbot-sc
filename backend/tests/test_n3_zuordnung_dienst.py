@@ -5,12 +5,13 @@ from __future__ import annotations
 
 import asyncio
 
-from boerdi.services import strukturentwurf_dienst
+from boerdi.themenbaum_v2 import baum as b
+from boerdi.themenbaum_v2 import baum_bau
 from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module.aufruf import Umgebung
 from boerdi.ui_module.katalog import antwort_fehler, daten_fehler, katalog
 from tests import zuordnung_beispiel as bsp
-from tests._entwurf import alt
+from tests.helfer_baum import gueltig, inhalte_an
 
 _NODE = "22222222-2222-4222-8222-222222222222"
 
@@ -60,21 +61,20 @@ def _rufe(dienst, teile: dict, args: dict | None = None):
 
 
 def _erste_inhalte(daten: dict) -> list[dict]:
-    daten = alt(daten) if "collection" in daten else daten          # TV-3: Baum v2
-    return next(k["inhalte"] for k, _ in se.alle(daten["knoten"]) if k.get("inhalte"))
+    return next(inhalte_an(daten, p.key) for p in b.punkte(daten) if p.verweise)
 
 
 def test_der_entwurf_traegt_inhalte_mit_node_id_und_nicht_zugeordnet(monkeypatch):
     dienst = _vorbereiten(monkeypatch)
     erg = _rufe(dienst, {"metadaten": bsp.teil(mit_node_ids=True)})
     assert erg.block is not None, erg.text
-    daten = alt(erg.block.daten)
+    daten = gueltig(erg.block.daten)
     inhalte = _erste_inhalte(daten)
     assert [e["name"] for e in inhalte] == [
         "Aufbau eines Schichtvulkans", "Der Ausbruch des Vesuv 79 n. Chr."]
     assert inhalte[0]["node_id"] == "00000000-0000-4000-8000-000000000000"
     # was das Verfahren nicht einsortiert, ist nicht zugeordnet — kein Fehler
-    assert len(daten["nicht_zugeordnet"]) == 14 and daten["quelle_block"] == "blockbsp01"
+    assert len(b.reste(daten)) == 14 and b.boerdi(daten)["quelle_block"] == "blockbsp01"
     assert daten_fehler(katalog()["ui_strukturentwurf"], daten) == []
 
 
@@ -100,38 +100,40 @@ def test_ohne_aus_inhalten_keine_zuordnung(monkeypatch):
     attrappe = einsetzen(monkeypatch)
     erg = _rufe(dienst, {"metadaten": bsp.teil()}, {"thema": "Erdkunde"})
     assert "items" not in attrappe.anfrage            # ungebundene Materialien gehen nicht ein
-    assert "inhalte" not in alt(erg.block.daten)["knoten"][0]
-    assert "nicht_zugeordnet" not in alt(erg.block.daten)
+    daten = gueltig(erg.block.daten)
+    assert b.oben(daten)[0].verweise == [] and b.reste(daten) == []
 
 
 def _entwurf_mit_rest() -> dict:
-    return {"titel": "E", "quelle": "ki", "quelle_block": "blockbsp01",
-            "knoten": [{"id": "k1", "titel": "Vulkane",
-                        "inhalte": [{"i": 0, "name": "A", "node_id": _NODE}]}],
-            "nicht_zugeordnet": [{"i": 3, "name": "Bruch\nrechnung", "node_id": _NODE}]}
+    """TV-6: ein Baum v2 mit einem Inhalt am Punkt und einem ohne Punkt (``unassigned``)."""
+    return baum_bau.neuer_baum(
+        "E", [baum_bau.punkt("k1", "Vulkane", contents=[{"id": "0", "nodeId": _NODE}])],
+        quelle="ki", unassigned=[{"id": "3", "nodeId": _NODE, "reason": "no_matching_node"}],
+        angaben={"quelle_block": "blockbsp01", "inhalte": {"0": "A", "3": "Bruch\nrechnung"}})
 
 
 def test_die_antwort_darf_nicht_zugeordnet_zurueckschicken():
     antwort = {**_entwurf_mit_rest(), "uebernommen": True, "bearbeitet": False}
-    antwort["nicht_zugeordnet"][0]["name"] = "Bruchrechnung"
+    b.boerdi_schreiben(antwort)["inhalte"]["3"] = "Bruchrechnung"
     assert antwort_fehler(katalog()["ui_strukturentwurf"], antwort) == []
 
 
 def test_node_ids_auch_der_nicht_zugeordneten_nur_vom_server():
-    neu = se.mit_knoten_ids(_entwurf_mit_rest(), {3: "33333333-3333-4333-8333-333333333333"})
-    assert neu["nicht_zugeordnet"][0]["node_id"] == "33333333-3333-4333-8333-333333333333"
-    assert "node_id" not in neu["knoten"][0]["inhalte"][0]
-    assert se.knoten_ids_im_entwurf(_entwurf_mit_rest()) == {0: _NODE, 3: _NODE}
-    assert se.hat_inhalte({"knoten": [{"id": "k", "titel": "t"}],
-                           "nicht_zugeordnet": [{"i": 1, "name": "x"}]})
-    assert not se.hat_inhalte({"knoten": [{"id": "k", "titel": "t"}]})
+    neu = baum_bau.mit_knoten_ids(_entwurf_mit_rest(), {3: "33333333-3333-4333-8333-333333333333"})
+    assert b.reste(neu)[0]["node_id"] == "33333333-3333-4333-8333-333333333333"
+    assert "node_id" not in inhalte_an(neu, "k1")[0]
+    assert b.knoten_ids(_entwurf_mit_rest()) == {0: _NODE, 3: _NODE}
+    nur_rest = baum_bau.neuer_baum("E", [baum_bau.punkt("k", "t")], quelle="ki",
+                                   unassigned=[{"id": "1", "reason": "no_matching_node"}])
+    assert b.hat_inhalte(nur_rest)
+    assert not b.hat_inhalte(baum_bau.neuer_baum("E", [baum_bau.punkt("k", "t")], quelle="ki"))
 
 
 def test_kuratieren_texte_und_grenzen_kennen_nicht_zugeordnet(monkeypatch):
-    assert "nicht_zugeordnet" not in se.ohne_inhalte(_entwurf_mit_rest())
-    assert se.normalisiert(_entwurf_mit_rest())["nicht_zugeordnet"][0]["name"] == "Bruch rechnung"
+    assert b.reste(baum_bau.ohne_inhalte(_entwurf_mit_rest())) == []
+    assert b.reste(baum_bau.normalisiert(_entwurf_mit_rest()))[0]["name"] == "Bruch rechnung"
     monkeypatch.setattr(se, "HOECHSTENS_INHALTE", 1)
-    assert any("2 Inhalte" in f for f in se.fehler(_entwurf_mit_rest()))
+    assert any("2 Inhalte" in f for f in baum_bau.fehler(_entwurf_mit_rest()))
 
 
 def test_merken_behaelt_nicht_zugeordnet_und_kuerzt_es_mit(monkeypatch):
@@ -139,30 +141,18 @@ def test_merken_behaelt_nicht_zugeordnet_und_kuerzt_es_mit(monkeypatch):
 
     entities: dict = {}
     merken._merken(entities, _entwurf_mit_rest())
-    assert alt(entities[merken.KEY]["daten"])["nicht_zugeordnet"][0]["i"] == 3
+    assert b.reste(entities[merken.KEY]["daten"])[0]["i"] == 3
     monkeypatch.setattr(merken, "HOECHSTENS_ZEICHEN", 10)
     merken._merken(entities, _entwurf_mit_rest())
-    assert "nicht_zugeordnet" not in alt(entities[merken.KEY]["daten"])
-
-
-def test_vertiefen_einer_vorlage_behaelt_die_zuordnung():
-    async def llm(_n, *_a):
-        return {"knoten": [{"titel": "Neu A"}, {"titel": "Neu B"}]}
-
-    vorlage = _entwurf_mit_rest()
-    erzeugt = asyncio.run(strukturentwurf_dienst.erzeugen(
-        strukturentwurf_dienst.Auftrag(thema="E", tiefe=2), llm=llm,
-        frist_ende=asyncio.new_event_loop().time() + 600, vorlage=vorlage))
-    assert erzeugt.daten["nicht_zugeordnet"] == vorlage["nicht_zugeordnet"]
-    assert erzeugt.daten["knoten"][0]["inhalte"] == vorlage["knoten"][0]["inhalte"]
+    assert b.reste(entities[merken.KEY]["daten"]) == []
 
 
 def test_anlegen_der_sammlungen_behaelt_inhalte_mit_node_id():
     from boerdi.ui_module.strukturentwurf_bestand import mit_kennungen
 
     wlo = "44444444-4444-4444-8444-444444444444"
-    neu = alt(mit_kennungen(_entwurf_mit_rest(), {"nodes": [
+    neu = gueltig(mit_kennungen(_entwurf_mit_rest(), {"nodes": [
         {"path": "Vulkane", "nodeId": wlo, "status": "created"}]}))
-    assert neu["knoten"][0]["wlo_id"] == wlo
-    assert neu["knoten"][0]["inhalte"] == [{"i": 0, "name": "A", "node_id": _NODE}]
-    assert neu["nicht_zugeordnet"][0]["node_id"] == _NODE
+    assert b.oben(neu)[0].node_id == wlo
+    assert inhalte_an(neu, "k1") == [{"i": 0, "name": "A", "node_id": _NODE}]
+    assert b.reste(neu)[0]["node_id"] == _NODE

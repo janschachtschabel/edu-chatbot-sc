@@ -21,11 +21,12 @@ from boerdi.services.ablauf import inhalte_aus_dateien, metadaten
 from boerdi.services.dokumente import ablage as dok_ablage
 from boerdi.services.dokumente import metadaten_lokal as ml
 from boerdi.services.dokumente import strukturdokument_teil as sd
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import katalog, upload_antwort, upload_bereitgestellt
 from boerdi.ui_module.namen import UPLOAD
 from boerdi.ui_module.rollen import GLIEDERUNG, MATERIAL, ist_gliederung, ist_material
 from boerdi.ui_module.strukturentwurf_ordner import aus_ordnern
-from tests._entwurf import alt
+from tests.helfer_baum import gueltig, inhalte_an
 from tests.test_ablage_mcp import _ok, mcp  # noqa: F401 — Fixture
 from tests.test_paket_u4_orte import _A, _B, bereitgestellt
 from tests.test_ui_ablage_api import (  # noqa: F401 — Fixtures
@@ -226,8 +227,9 @@ def test_inhalte_aus_dateien_nimmt_beides():
 def test_ordner_entwurf_nimmt_beides_als_inhalt():
     struktur = {"name": "W", "dateien": 0, "alle_dateien": 2, "dateiliste": [], "kinder": [
         {**_beides_struktur(), "name": "Optik"}]}
-    daten = alt(aus_ordnern(struktur))
-    assert [e["i"] for e in daten["knoten"][0]["inhalte"]] == [0, 1]
+    daten = gueltig(aus_ordnern(struktur))
+    oben = b.oben(daten)[0].key
+    assert [e["i"] for e in inhalte_an(daten, oben)] == [0, 1]
 
 
 # --- Review P1, Befund 1: eine reine Gliederung wird nicht einsortiert (WLO-Weg) ----------
@@ -255,15 +257,6 @@ def test_als_dokument_nimmt_keine_reine_gliederung():
     assert dokument is not None
     assert [a.titel for a in dokument.abschnitte] == ["Linsen", "Rahmenplan"]
     assert "Lehrplan" not in dokument.markdown
-
-
-def test_zuordnen_sortiert_keine_reine_gliederung_ein():
-    from boerdi.services import strukturentwurf_zuordnung as sz
-
-    daten = {"titel": "Optik", "knoten": [{"titel": "Linsen", "abschnitte": ["a1", "a2", "a3"]}]}
-    neu = asyncio.run(sz.zuordnen(daten, _metadaten_teil())).daten
-    assert [e["name"] for e in neu["knoten"][0]["inhalte"]] == ["Linsen", "Rahmenplan"]
-    assert [e["node_id"] for e in neu["knoten"][0]["inhalte"]] == [_NODE_I, _NODE_B]
 
 
 def test_alte_teile_ohne_rolle_zaehlen_weiter_alle():

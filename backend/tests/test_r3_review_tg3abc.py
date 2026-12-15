@@ -23,6 +23,7 @@ from boerdi.graph.nodes import preflight as pf_mod
 from boerdi.services.safety import service as safety_service
 from boerdi.ui_module import antwort
 from boerdi.ui_module.namen import STRUKTURENTWURF, UPLOAD
+from tests.helfer_baum import kurzform
 
 _KRISE_DATEI = "Suizid-Prävention.pdf"
 
@@ -62,8 +63,8 @@ def test_r31_ohne_auswahl_bleibt_alles_freier_text():
 def test_r31_ein_bearbeiteter_entwurf_bleibt_freier_text_ein_unbearbeiteter_nicht():
     """Titel, die die Person bearbeitet hat, können ihr eigener Satz sein — dann alle Stufen; ein
     unbearbeiteter Entwurf trägt nur Titel aus Ordnern, WLO oder der KI."""
-    entwurf = {"titel": "Ethik", "quelle": "ordner", "uebernommen": True,
-               "knoten": [{"id": "k1", "titel": "Suizid-Prävention"}]}
+    entwurf = kurzform({"titel": "Ethik", "quelle": "ordner", "uebernommen": True,
+                        "knoten": [{"id": "k1", "titel": "Suizid-Prävention"}]})
     bearbeitet = antwort.sicherheits_teile("x", _geprueft({**entwurf, "bearbeitet": True},
                                                           STRUKTURENTWURF))
     assert bearbeitet.namen == "" and "Suizid-Prävention" in bearbeitet.frei

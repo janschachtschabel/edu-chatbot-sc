@@ -4,8 +4,8 @@
   Das ist redaktioneller Text, keine Eingabe der Person.
 - Wartet ein Lauf an diesem Schritt, bekommt die Umgebung der Module die Vorgaben, auf beiden
   Wegen (Agent und Muster).
-- ``ui_strukturentwurf`` hängt sie an den Systemteil des Generators. Die Daten der Person (Thema,
-  Hinweise) bleiben im Nutzerteil.
+- ``ui_strukturentwurf`` gibt sie an das Verfahren v2 weiter; dort stehen sie im Systemteil
+  (``test_themenbaum_v2_tv1``). Die Daten der Person (Thema, Hinweise) bleiben im Nutzerteil.
 """
 
 from __future__ import annotations
@@ -16,7 +16,6 @@ import pytest
 from pydantic import ValidationError
 
 from boerdi.domain.config_models.ablauf import AblaufArea
-from boerdi.services import strukturentwurf_prompt as prompt
 from boerdi.services.ablauf import ki_schritt
 
 
@@ -35,29 +34,6 @@ def test_das_feld_am_ki_schritt_und_seine_grenze():
     assert ki_schritt.vorgaben(_ablauf().schritte[0], "de") == ""
     with pytest.raises(ValidationError):
         _ablauf(vorgaben={"de": "x" * 2001})
-
-
-def test_die_vorgaben_stehen_im_systemteil_nicht_bei_den_daten():
-    nachrichten = prompt.oben(thema="Karate", fach=None, bildungsstufe=None, anzahl_oben=8,
-                              hinweise="Kata zuerst", vorgaben="Ebene 1 nach Graduierung.")
-    system, nutzer = nachrichten[0]["content"], nachrichten[1]["content"]
-    assert "Vorgaben der Redaktion" in system and "Ebene 1 nach Graduierung." in system
-    assert "Graduierung" not in nutzer and "Kata zuerst" in nutzer
-    ohne = prompt.oben(thema="Karate", fach=None, bildungsstufe=None, anzahl_oben=8,
-                       hinweise="")
-    assert "Vorgaben der Redaktion" not in ohne[0]["content"]
-
-
-def test_auch_unterthemen_und_dokument_tragen_sie():
-    for nachrichten in (
-        prompt.unterthemen(entwurf="K", thema="K", fach=None, bildungsstufe=None, hinweise="",
-                           pfad=["K"], knoten={"titel": "Kata"}, geschwister=[], anzahl=3,
-                           letzte_ebene=True, vorgaben="V1"),
-        prompt.oben_aus_dokument(thema="L", fach=None, bildungsstufe=None, anzahl_oben=8,
-                                 hinweise="", gliederung="- A [a1]", anfang="", vorgaben="V1"),
-        prompt.oben_aus_inhalten(thema="L", fach=None, bildungsstufe=None, anzahl_oben=8,
-                                 hinweise="", gliederung="- A [a1]", anfang="", vorgaben="V1")):
-        assert "V1" in nachrichten[0]["content"]
 
 
 def test_der_dienst_gibt_die_vorgaben_der_umgebung_weiter(monkeypatch):
@@ -102,31 +78,3 @@ def test_review_1_geleerte_vorgaben_sind_nicht_gesetzt():
     leer = _ablauf(vorgaben={"de": " "}, startknopf={"de": ""})
     assert leer.schritte[0].agent.vorgaben is None and leer.schritte[0].agent.startknopf is None
     assert treiber.fassung(leer) == treiber.fassung(_ablauf())
-
-
-def test_review_2_jeder_aufruf_des_entwurfs_traegt_die_vorgaben():
-    """Ebene 1, Ebene 2 und das Dokument — fehlt ``vorgaben=`` an einer Stelle, fällt es auf."""
-    from boerdi.services import strukturentwurf_dienst as dienst
-    from tests.test_strukturentwurf_dienst import Attrappe, _k
-    from tests.test_strukturentwurf_dokument import _dokument
-
-    class Mitschrift(Attrappe):
-        def __init__(self, *a, **k):
-            super().__init__(*a, **k)
-            self.systeme: list[str] = []
-
-        async def __call__(self, nachrichten, *a, **k):
-            self.systeme.append(nachrichten[0]["content"])
-            return await super().__call__(nachrichten, *a, **k)
-
-    for dokument in (None, _dokument()):
-        llm = Mitschrift([_k("Kata", 2), _k("Kumite")], {"Kata": [_k("Heian"), _k("Tekki")]})
-
-        async def los(llm=llm, dokument=dokument):
-            ende = asyncio.get_running_loop().time() + 60
-            return await dienst.erzeugen(dienst.Auftrag(thema="Karate", tiefe=2, vorgaben="VVV"),
-                                         llm=llm, frist_ende=ende, dokument=dokument)
-
-        asyncio.run(los())
-        assert len(llm.systeme) >= 2 and all("VVV" in s for s in llm.systeme)
-

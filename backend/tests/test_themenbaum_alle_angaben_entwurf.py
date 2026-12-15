@@ -10,27 +10,17 @@ bleibt der Entwurf, wie er war.
 from __future__ import annotations
 
 import asyncio
-import copy
 
 from boerdi.domain.dokument_gliederung import gliederung
-from boerdi.services import strukturentwurf_zuordnung as zuordnung
 from boerdi.services.dokumente import stand
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module.aufruf import Umgebung
 from boerdi.ui_module.katalog import daten_fehler, katalog
 from tests import zuordnung_beispiel as bsp
-from tests._entwurf import alt
+from tests.helfer_baum import gueltig, titel_oben
 
 _MD = "# Vulkane\nMagma.\n# Plattentektonik\nPlatten.\n# Erdbeben\nWellen.\n# Klima\nZonen.\n"
 _NODE = "22222222-2222-4222-8222-222222222222"
-
-
-def _roh() -> dict:
-    """Ein Dokument-Entwurf der bisherigen Form: ``abschnitte`` nennen Abschnitte des DOKUMENTS —
-    dieselbe Form ``aN`` wie die Kennungen der Materialien (für ``zuordnung`` direkt)."""
-    knoten = copy.deepcopy(bsp.PUNKTE)
-    for n, k in enumerate(knoten, 1):
-        k["abschnitte"] = [f"a{n}"]
-    return {"titel": "Erdkunde", "quelle": "dokument", "thema": "Erdkunde", "knoten": knoten}
 
 
 def _mapping(user: str) -> dict:
@@ -90,11 +80,10 @@ def test_die_materialien_der_auswahl_stehen_an_den_punkten(monkeypatch):
     dienst = _vorbereiten(monkeypatch, ordne_erstem_zu)      # alles an den ersten Punkt
     erg = _rufe(dienst, _gebunden())
     assert erg.block is not None, erg.text
-    daten = alt(erg.block.daten)
-    assert [k["titel"] for k in daten["knoten"]] == ["Vulkane", "Plattentektonik", "Erdbeben",
-                                                       "Klima"]
-    assert len(daten["knoten"][0]["inhalte"]) == 16 and "nicht_zugeordnet" not in daten
-    assert daten["quelle"] == "dokument" and daten["quelle_block"] == "blockbsp01"
+    daten = gueltig(erg.block.daten)
+    assert titel_oben(daten) == ["Vulkane", "Plattentektonik", "Erdbeben", "Klima"]
+    assert len(b.oben(daten)[0].verweise) == 16 and b.reste(daten) == []
+    assert b.quelle(daten) == "dokument" and b.boerdi(daten)["quelle_block"] == "blockbsp01"
     assert daten_fehler(katalog()["ui_strukturentwurf"], erg.block.daten) == []      # TV-5: v2
 
 
@@ -103,24 +92,24 @@ def test_die_abschnitte_des_dokuments_sind_keine_materialien(monkeypatch):
     am Punkt (``section_ids``) sind keine Materialien. Kein Material geht verloren
     (``nicht_zugeordnet``)."""
     dienst = _vorbereiten(monkeypatch)
-    daten = alt(_rufe(dienst, _gebunden()).block.daten)
-    assert not any("inhalte" in k for k in daten["knoten"])
-    assert len(daten["nicht_zugeordnet"]) == 16
+    daten = gueltig(_rufe(dienst, _gebunden()).block.daten)
+    assert not any(p.verweise for p in b.punkte(daten))
+    assert len(b.reste(daten)) == 16
 
 
 def test_node_ids_der_gebundenen_ablage(monkeypatch):
     dienst = _vorbereiten(monkeypatch)
     ablage = {"block_id": "blockbsp01", "inhalte": [{"i": 0, "stand": "stored", "node_id": _NODE}]}
-    daten = alt(_rufe(dienst, {**_gebunden(), "ablage": ablage}).block.daten)
-    assert daten["nicht_zugeordnet"][0] == {"i": 0, "name": "Aufbau eines Schichtvulkans",
+    daten = gueltig(_rufe(dienst, {**_gebunden(), "ablage": ablage}).block.daten)
+    assert b.reste(daten)[0] == {"i": 0, "name": "Aufbau eines Schichtvulkans",
                                             "node_id": _NODE}
 
 
 def test_ohne_materialien_bleibt_der_entwurf(monkeypatch):
     dienst = _vorbereiten(monkeypatch)
-    daten = alt(_rufe(dienst, {"struktur": {"block_id": "blockbsp01"}}).block.daten)
-    assert not any("inhalte" in k for k in daten["knoten"])
-    assert "nicht_zugeordnet" not in daten and "quelle_block" not in daten
+    daten = gueltig(_rufe(dienst, {"struktur": {"block_id": "blockbsp01"}}).block.daten)
+    assert not any(p.verweise for p in b.punkte(daten))
+    assert b.reste(daten) == [] and "quelle_block" not in b.boerdi(daten)
 
 
 def test_materialien_einer_anderen_auswahl_zaehlen_nicht(monkeypatch):
@@ -130,18 +119,9 @@ def test_materialien_einer_anderen_auswahl_zaehlen_nicht(monkeypatch):
     for teile in ({"metadaten": bsp.teil(), "struktur": {"block_id": "anderes01"}},
                   {"metadaten": bsp.teil()},                       # keine Auswahl
                   {"metadaten": bsp.teil(block_id=""), "struktur": {"block_id": ""}}):
-        daten = alt(_rufe(dienst, teile).block.daten)
-        assert "nicht_zugeordnet" not in daten, teile
-        assert not any("inhalte" in k for k in daten["knoten"]), teile
-
-
-def test_zuordnen_ohne_modell_kennungen_nimmt_nur_die_einbettung():
-    """Die Naht in ``zuordnen``: ``abschnitte_sind_materialien=False`` übergeht ``abschnitte``."""
-    daten = _roh()
-    ohne = asyncio.run(zuordnung.zuordnen(daten, bsp.teil(), abschnitte_sind_materialien=False))
-    assert ohne.modell == 0 and ohne.uebrig == 16
-    mit = asyncio.run(zuordnung.zuordnen(daten, bsp.teil()))
-    assert mit.modell == 4                 # Gegenprobe: so läse ``aus_inhalten`` die Kennungen
+        daten = gueltig(_rufe(dienst, teile).block.daten)
+        assert b.reste(daten) == [], teile
+        assert not any(p.verweise for p in b.punkte(daten)), teile
 
 
 # ── Nachtrag: das vorbelegte Thema bei Gliederung + Material ────────────────────────────────────

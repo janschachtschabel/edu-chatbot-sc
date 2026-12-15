@@ -13,8 +13,9 @@ import pytest
 
 from boerdi.services import arbeitsstand
 from boerdi.services.vorgaenge import VorgangKonflikt
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module.namen import STRUKTURENTWURF, UPLOAD
-from tests._entwurf import alt
+from tests.helfer_baum import gueltig, kurzform
 
 _STRUKTUR = {"name": "Physik 7", "dateien": 1, "alle_dateien": 12, "kinder": [
     {"name": "Mechanik", "dateien": 6, "alle_dateien": 6, "kinder": []}]}
@@ -29,9 +30,10 @@ def _upload(aktion="erfasst", **mehr):
 
 def _entwurf():
     return {"modul": STRUKTURENTWURF, "block_id": "b0000002",
-            "daten": {"titel": "Optik", "quelle": "ki", "uebernommen": True, "bearbeitet": True,
-                      "knoten": [{"id": "k1", "titel": "Licht", "kinder": [
-                          {"id": "k1-1", "titel": "Quellen"}]}]}}
+            "daten": kurzform({"titel": "Optik", "quelle": "ki", "uebernommen": True,
+                               "bearbeitet": True, "knoten": [{"id": "k1", "titel": "Licht",
+                                                               "kinder": [{"id": "k1-1",
+                                                                           "titel": "Quellen"}]}]})}
 
 
 def test_teile_aus_dem_ordner_ohne_dateinamen():
@@ -57,7 +59,8 @@ def test_ein_gelesenes_dokument_wird_ein_eigener_teil():
 def test_der_entwurf_ohne_antwort_merker():
     [(name, typ, wert, zf)] = arbeitsstand.teile_aus_antwort(_entwurf())
     assert (name, typ) == ("draft", "wlo.themenbaum@2")          # TV-3: Baum v2
-    assert "uebernommen" not in wert and "bearbeitet" not in wert and alt(wert)["titel"] == "Optik"
+    assert "uebernommen" not in wert and "bearbeitet" not in wert
+    assert b.titel(gueltig(wert)) == "Optik"
     assert zf == "„Optik“, 2 Punkte"
 
 
@@ -244,7 +247,7 @@ def test_der_teil_lader_liest_per_name(ablage, monkeypatch):
     entities: dict = {}
     asyncio.run(arbeitsstand.uebernehmen(_S(), "sitzung-1", entities, _entwurf()))
     teil = arbeitsstand.teil_lader(_S(), "sitzung-1", entities)
-    assert alt(asyncio.run(teil("draft")))["titel"] == "Optik"
+    assert b.titel(gueltig(asyncio.run(teil("draft")))) == "Optik"
     assert asyncio.run(teil("structure")) is None
 
 

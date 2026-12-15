@@ -21,11 +21,12 @@ from boerdi.services import arbeitsstand_teile
 from boerdi.services.ablage import vorgang_teil
 from boerdi.services.ablauf import freigabe_ergebnis, simulation, typen, werkzeuge
 from boerdi.services.ablauf.pruefung import pruefe, warnungen
+from tests.helfer_baum import kurzform
 
 _ID = "{:08x}-0000-4000-8000-000000000000"
-_ENTWURF = {"titel": "Physik", "quelle": "ki", "knoten": [
+_ENTWURF = kurzform({"titel": "Physik", "quelle": "ki", "knoten": [
     {"id": "mech", "titel": "Mechanik", "kinder": [{"id": "kin", "titel": "Kinematik"}]},
-    {"id": "opt", "titel": "Optik"}]}
+    {"id": "opt", "titel": "Optik"}]})
 
 
 def _ablauf(*schritte, tests=()):

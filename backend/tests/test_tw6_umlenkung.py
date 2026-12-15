@@ -15,6 +15,7 @@ import pytest
 from boerdi.domain.config_models.ablauf import AblaufArea
 from boerdi.services.ablauf import ausloeser, vorschlag
 from boerdi.ui_module import datenquelle, strukturentwurf_merken
+from tests.helfer_baum import kurzform
 from tests.test_agent_loop import _lauf, _resp_text, _resp_tools, _tool_call
 from tests.test_tool_loop import _run_loop
 
@@ -93,7 +94,8 @@ def test_muster_umlenkung_verwirft_die_antwort_derselben_runde(ablauf_mit_upload
 
 def test_mit_arbeitsgrundlage_wird_nicht_umgelenkt(ablauf_mit_upload):
     """Zweites Review TW-6, Befund 5: der gemerkte Entwurf ist eine Grundlage."""
-    entities = {strukturentwurf_merken.KEY: {"daten": {"knoten": []}, "zuege": 3}}
+    entities = {strukturentwurf_merken.KEY: {"daten": kurzform({"titel": "T", "knoten": []}),
+                                             "zuege": 3}}
     assert vorschlag.arbeitsgrundlage(entities, "a") is True
     zustand = {"entities": entities, vorschlag.GRUNDLAGE_KEY: True}
     assert vorschlag.umlenkung(UPLOAD, {}, {UPLOAD, ABLAUF}, zustand) is None

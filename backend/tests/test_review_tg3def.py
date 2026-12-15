@@ -27,8 +27,9 @@ from boerdi.services.dokumente import stand
 from boerdi.services.dokumente import strukturdokument as leser
 from boerdi.services.dokumente import strukturdokument_teil as sd
 from boerdi.services.safety.service import NAMEN_DROHUNG, NAMEN_KRISE, namen_pruefung
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module.namen import UPLOAD
-from tests._entwurf import alt
+from tests.helfer_baum import gueltig, inhalte_an, kurzform
 
 _KNOTEN = "33333333-3333-3333-3333-333333333333"
 _KNOTEN_2 = "44444444-4444-4444-4444-444444444444"
@@ -312,9 +313,9 @@ def test_m7_draft_an_kuratierende_werkzeuge_ohne_inhalte():
     from boerdi.domain.write_confirm import CURATION_TOOLS
     from boerdi.services import teil_verweise
 
-    draft = {"titel": "T", "quelle": "ordner", "knoten": [
+    draft = kurzform({"titel": "T", "quelle": "ordner", "knoten": [
         {"id": "k1", "titel": "A", "inhalte": [{"i": 0, "name": "Zeugnis.pdf"}],
-         "kinder": [{"id": "k1-1", "titel": "B", "inhalte": [{"i": 1, "name": "x.pdf"}]}]}]}
+         "kinder": [{"id": "k1-1", "titel": "B", "inhalte": [{"i": 1, "name": "x.pdf"}]}]}]})
 
     async def teile(name):
         return draft if name == "draft" else None
@@ -323,7 +324,9 @@ def test_m7_draft_an_kuratierende_werkzeuge_ohne_inhalte():
     args, fehlt = asyncio.run(teil_verweise.einsetzen({"e": {"x": {"$teil": "draft"}}}, teile,
                                                       schreibend))
     assert fehlt == [] and "Zeugnis" not in str(args)
-    assert alt(args["e"]["x"])["knoten"][0]["kinder"][0]["titel"] == "B"
+    ohne = gueltig(args["e"]["x"])
+    assert [(p.key, p.titel) for p in b.punkte(ohne)] == [("k1", "A"), ("k1-1", "B")]
+    assert b.alle_verweise(ohne) == [] and "inhalte" not in b.boerdi(ohne)
     args, _ = asyncio.run(teil_verweise.einsetzen({"e": {"x": {"$teil": "draft"}}}, teile,
                                                   "ui_strukturentwurf"))
     assert "Zeugnis" in str(args)                          # ein Modul mit ``liest: draft``
@@ -332,15 +335,15 @@ def test_m7_draft_an_kuratierende_werkzeuge_ohne_inhalte():
 # ── MINOR 8 ──────────────────────────────────────────────────────────────────────────────────────
 
 def test_m8_node_ids_nur_aus_der_gebundenen_ablage():
-    from boerdi.ui_module.strukturentwurf import mit_knoten_ids
+    from boerdi.themenbaum_v2.baum_bau import mit_knoten_ids
 
-    daten = {"titel": "T", "quelle": "ordner", "knoten": [
+    daten = kurzform({"titel": "T", "quelle": "ordner", "knoten": [
         {"id": "k1", "titel": "A", "inhalte": [{"i": 0, "name": "a.pdf", "node_id": _KNOTEN_2},
-                                               {"i": 1, "name": "b.pdf"}]}]}
+                                               {"i": 1, "name": "b.pdf"}]}]})
     neu = mit_knoten_ids(daten, {1: _KNOTEN})
-    assert neu["knoten"][0]["inhalte"] == [{"i": 0, "name": "a.pdf"},
-                                           {"i": 1, "name": "b.pdf", "node_id": _KNOTEN}]
-    assert daten["knoten"][0]["inhalte"][0]["node_id"] == _KNOTEN_2   # Kopie
+    assert inhalte_an(neu, "k1") == [{"i": 0, "name": "a.pdf"},
+                                     {"i": 1, "name": "b.pdf", "node_id": _KNOTEN}]
+    assert inhalte_an(daten, "k1")[0]["node_id"] == _KNOTEN_2   # Kopie
 
 
 def test_m8_beim_speichern_verwirft_der_server_die_node_id_des_clients(monkeypatch):
@@ -356,12 +359,12 @@ def test_m8_beim_speichern_verwirft_der_server_die_node_id_des_clients(monkeypat
 
     monkeypatch.setattr(arbeitsstand.vorgaenge, "teil_wert", teil_wert)
     # Nachprüfung, MINOR 2: der Entwurf nennt seine Auswahl
-    entwurf = {"titel": "T", "quelle": "ordner", "quelle_block": "b1", "knoten": [
+    entwurf = kurzform({"titel": "T", "quelle": "ordner", "quelle_block": "b1", "knoten": [
         {"id": "k1", "titel": "A", "inhalte": [{"i": 0, "name": "a.pdf", "node_id": _KNOTEN_2},
-                                               {"i": 1, "name": "b.pdf"}]}]}
-    neu = alt(asyncio.run(arbeitsstand._entwurf_mit_knoten(None, None, entwurf)))
-    assert neu["knoten"][0]["inhalte"] == [{"i": 0, "name": "a.pdf"},
-                                           {"i": 1, "name": "b.pdf", "node_id": _KNOTEN}]
+                                               {"i": 1, "name": "b.pdf"}]}]})
+    neu = gueltig(asyncio.run(arbeitsstand._entwurf_mit_knoten(None, None, entwurf)))
+    assert inhalte_an(neu, "k1") == [{"i": 0, "name": "a.pdf"},
+                                     {"i": 1, "name": "b.pdf", "node_id": _KNOTEN}]
     teile_im_vorgang["ablage"]["block_id"] = "b2"          # nicht gebunden: keine node_id
-    neu = alt(asyncio.run(arbeitsstand._entwurf_mit_knoten(None, None, entwurf)))
-    assert all("node_id" not in i for i in neu["knoten"][0]["inhalte"])
+    neu = gueltig(asyncio.run(arbeitsstand._entwurf_mit_knoten(None, None, entwurf)))
+    assert all("node_id" not in i for i in inhalte_an(neu, "k1"))

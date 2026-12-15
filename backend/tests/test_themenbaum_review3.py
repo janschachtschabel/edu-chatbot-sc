@@ -10,17 +10,14 @@ from typing import Any
 import pytest
 
 from boerdi.domain.config_models.ablauf import AblaufTest
-from boerdi.services import strukturentwurf_dienst
-from boerdi.services import strukturentwurf_quellen as quellen
 from boerdi.services.ablauf import pruefung, simulation
 from boerdi.services.dokumente import strukturdokument_teil as sd
+from boerdi.ui_module.dienst_dokument import gliederung_angaben
 from tests import pg_utils
 from tests import zuordnung_beispiel as bsp
 from tests.test_themenbaum_alle_angaben import _ablauf, _antwort, _datei, _flach
 from tests.test_themenbaum_kombiniert import (
     _STRUKTUR,
-    _VORLAGE,
-    _dokument,
     _vorbereiten,
     dokument_item,
     materialien,
@@ -82,7 +79,7 @@ def test_m2_beides_aus_wlo_bringt_seine_metadaten_an_ebene_eins(monkeypatch):
 def test_m2_beides_lokal_bringt_seine_kurzangaben():
     teil = bsp.teil()
     teil["inhalte"][0]["rolle"] = "beides"
-    assert "Aufbau eines Schichtvulkans" in quellen.gliederung_angaben(teil)
+    assert "Aufbau eines Schichtvulkans" in gliederung_angaben(teil)
 
 
 # ── MINOR 3: Gliederung + Material ohne Angaben aus WLO ─────────────────────────────────────────
@@ -105,15 +102,6 @@ def test_3_gliederung_allein_ohne_angaben_geht_zu_den_fragen():
     """Ohne Material keine Dateinamen (P4, UO-6) — gleich zu den Fragen."""
     weg = _ab("nach_lesen", _wlo_gliederung_und_material(False), []).weg
     assert weg[:2] == ["nach_lesen", "fragen_da"], weg
-
-
-# ── MINOR 4: beim Ergänzen gehen die Angaben der Gliederung mit ─────────────────────────────────
-
-def test_4_ergaenzen_sieht_die_angaben_der_gliederung():
-    nachrichten = quellen._aufforderung(
-        dict(_VORLAGE), _dokument(),
-        strukturentwurf_dienst.Auftrag(thema="Physik", zusatz={"angaben": "- LP Physik Sek I"}))
-    assert "LP Physik Sek I" in nachrichten[-1]["content"]
 
 
 # ── MINOR 5 und Beobachtung: im Dokument-Weg keine Gliederung doppelt ─────────────────────────

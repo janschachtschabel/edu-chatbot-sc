@@ -18,10 +18,11 @@ import yaml
 from boerdi.api.schemas_debug import ToolOutcome
 from boerdi.domain.config_models.ablauf import AblaufArea
 from boerdi.services.ablauf import pruefung, treiber
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import aufruf
 from boerdi.ui_module.datenquelle import Ergebnis
 from boerdi.ui_module.namen import STRUKTURENTWURF
-from tests._entwurf import alt
+from tests.helfer_baum import gueltig, kurzform
 
 _SEEDS = Path(__file__).resolve().parents[1] / "seeds" / "06-ablaeufe"
 
@@ -189,8 +190,8 @@ def test_scan_im_wlo_weg_kein_freier_entwurf_sondern_kein_lesbarer_text():
 
 # ── Review Paket A, MAJOR 1: feste Argumente gelten nur für neue Entwürfe ──────────────────────
 
-_VORLAGE = {"titel": "Physik", "quelle": "dokument", "thema": "Physik",
-            "knoten": [{"id": "k1", "titel": "Optik"}, {"id": "k2", "titel": "Mechanik"}]}
+_VORLAGE = kurzform({"titel": "Physik", "quelle": "dokument", "thema": "Physik",
+                     "knoten": [{"id": "k1", "titel": "Optik"}, {"id": "k2", "titel": "Mechanik"}]})
 
 
 def test_mit_vorlage_wird_vertieft_statt_neu_entworfen(monkeypatch):
@@ -201,8 +202,10 @@ def test_mit_vorlage_wird_vertieft_statt_neu_entworfen(monkeypatch):
                 feste_argumente={STRUKTURENTWURF: {"aus_dokument": True}})
     assert erg.outcome.error == "test"                     # nicht ``dokument_vorlage``
     # TV-4: refine mit der Vorlage, ohne Dokument; vertieft wird „Optik“
-    # TV-3: die Vorlage kommt als Baum v2 (der alte Entwurf über den Lese-Adapter)
-    assert alt(attrappe.letzter["vorlage"])["knoten"] == _VORLAGE["knoten"]
+    # TV-3: die Vorlage kommt als Baum v2
+    vorlage = gueltig(attrappe.letzter["vorlage"])
+    assert [(p.key, p.titel, p.ebene) for p in b.punkte(vorlage)] == [
+        ("k1", "Optik", 1), ("k2", "Mechanik", 1)]
     assert "items" not in attrappe.anfrage
     assert attrappe.anfrage["feedback"]["text"].endswith("k1: Optik")
 

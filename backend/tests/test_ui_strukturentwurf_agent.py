@@ -18,6 +18,7 @@ import pytest
 from boerdi.ui_module.antwort import ZWEITE_FRAGE
 from boerdi.ui_module.datenquelle import ANTWORT_VERWORFEN
 from boerdi.ui_module.namen import ENTSCHEIDUNG, STRUKTURENTWURF
+from tests.helfer_baum import kurzform
 from tests.helfer_strukturentwurf_v2 import einsetzen
 from tests.test_agent_loop import _lauf, _resp_text, _resp_tools, _tool_call
 
@@ -94,9 +95,8 @@ def test_der_dienst_endet_vor_der_frist_des_laufs(monkeypatch, gesehen):
 
 def test_die_vorlage_der_person_geht_an_den_dienst(monkeypatch, gesehen):
     # TV-3: eine Vorlage v2 geht unverändert (dasselbe Objekt) an den Dienst
-    from boerdi.themenbaum_v2 import baum as b
 
-    vorlage = {**b.lesen(_DATEN), "uebernommen": False, "bearbeitet": True}
+    vorlage = {**kurzform(_DATEN), "uebernommen": False, "bearbeitet": True}
     _lauf(monkeypatch, [_resp_tools([_tool_call(STRUKTURENTWURF, {
         "thema": "Optik", "vorlage": True, "vertiefen": ["Licht"]})])], modul_vorlage=vorlage)
     assert gesehen[0][0]["vorlage"] is vorlage

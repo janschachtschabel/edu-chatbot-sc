@@ -23,8 +23,9 @@ from boerdi.i18n import bot_text
 from boerdi.services import arbeitsstand, vorgaenge
 from boerdi.services.ablauf import ausloeser, wahl_zug, zug, zug_basis
 from boerdi.services.ablauf.pruefung import pruefe
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module.namen import STRUKTURENTWURF, UPLOAD
-from tests._entwurf import alt
+from tests.helfer_baum import gueltig
 
 #: Plan 2026-11-20, G1: der kleine Ordner-Ablauf ist kein Werks-Seed mehr — die Tests der
 #: Ablauf-Maschine nehmen ihn als eingefrorenes Beispiel (``tests/ablauf_beispiele``).
@@ -221,7 +222,7 @@ def test_die_antwort_auf_den_offenen_block_setzt_bis_zum_entwurf_fort(umgebung):
     assert asyncio.run(zug.wartet_auf(_S(), "sitzung-0123456789", state, geprueft)) is True
     antwort = asyncio.run(zug.fortsetzen(_S(), _req(), state, geprueft))
     [entwurf] = antwort.ui.ui_bloecke
-    assert entwurf.modul == STRUKTURENTWURF and alt(entwurf.daten)["quelle"] == "ordner"
+    assert entwurf.modul == STRUKTURENTWURF and b.quelle(gueltig(entwurf.daten)) == "ordner"
     [v] = umgebung.speicher.v.values()
     # ``bereit``: was zu Beginn nutzbar bereitlag (zweites Review TG-2)
     assert set(v.akte["teile"]) == {"bereit", "structure", "draft"}

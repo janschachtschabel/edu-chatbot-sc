@@ -1,11 +1,11 @@
 """Plan 2026-12-15, TV-3: die Blockdaten des Strukturentwurfs sind ein Baum v2.
 
-- Der EINE Lese-Adapter (``themenbaum_v2.baum.lesen``) liest gespeicherte Entwürfe
-  ``wlo.sammlungsstruktur@1`` verlustfrei für alles, was v2 und ``generation.boerdi`` tragen (NV-3).
-- Der Übergang bis TV-5 (``strukturentwurf_uebergang``) gibt dem Widget das alte Format.
+- Was v2 nicht trägt, steht unter ``generation.boerdi`` (NV-2); das Widget bekommt den Baum v2.
 - ``wlo_create_collection_tree`` bekommt für denselben Baum dieselben Argumente wie vor TV-3
   (NV-10).
-- Ein Vorgang mit gespeichertem altem Entwurf: öffnen, ändern, speichern → v2.
+- Ein Vorgang mit gespeichertem Entwurf: öffnen, ändern, speichern → v2.
+- TV-6 (Nutzer 15.12.): ein alter Entwurf ``wlo.sammlungsstruktur@1`` wird nicht verarbeitet —
+  er gilt als kein Entwurf, nichts stürzt daran ab.
 """
 
 from __future__ import annotations
@@ -23,19 +23,48 @@ from boerdi.domain.ui_bloecke import neuer_block
 from boerdi.services import arbeitsstand
 from boerdi.services import strukturentwurf_redaktion as redaktion
 from boerdi.themenbaum_v2 import baum as b
-from boerdi.themenbaum_v2 import baum_bau, treiber, umwandlung
+from boerdi.themenbaum_v2 import baum_bau, treiber
 from boerdi.ui_module import aufruf, katalog
+from boerdi.ui_module import strukturentwurf_text as st
 from boerdi.ui_module.namen import STRUKTURENTWURF
 from boerdi.ui_module.strukturentwurf_bestand import baum_aus_entwurf, faecher_im_entwurf
-from tests import _entwurf as _e
-from tests._entwurf import alt
 
 NODE = "0b3c1d2e-1111-2222-3333-444455556666"
 WLO = "aaaa1111-0000-4000-8000-000000000001"
+MATHE = "http://w3id.org/openeduhub/vocabs/discipline/380"
+PRIMAR = "http://w3id.org/openeduhub/vocabs/educationalContext/grundschule"
+SEK1 = "http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"
+
+
+def _voll() -> dict[str, Any]:
+    """Ein Baum v2 mit jedem Feld, das ein Entwurf trägt — v2 selbst und ``boerdi`` (NV-2)."""
+    rahmen = {"fach": [MATHE], "stufe": [PRIMAR]}
+    k1 = baum_bau.punkt(
+        "k1", "Grundlagen der Bruchrechnung", beschreibung="Was ein Bruch ist.",
+        schlagworte=["Bruch", "Nenner"], node_id=NODE, uris=rahmen,
+        contents=[{"id": "0", "nodeId": NODE, "confidence": 0.5}],
+        kinder=[baum_bau.punkt("k1-1", "Zähler", uris={"fach": [MATHE], "stufe": [SEK1]})])
+    k1.update({"shorttitle": "Grundlagen", "status": "changed", "confidence": 0.7,
+               "origin": {"type": "document", "id": "dokument", "section": "Kap. 1"}})
+    k1["properties"]["ccm:collectionshorttitle"] = ["Grundlagen"]
+    baum = baum_bau.neuer_baum(
+        "Bruchrechnung", [k1, baum_bau.punkt("k2", "Rechnen", uris=rahmen)], quelle="ordner",
+        beschreibung="Ein Entwurf zur Bruchrechnung.", rahmen=rahmen,
+        unassigned=[{"id": "1", "reason": "no_matching_node"}],
+        angaben={"quelle_block": "abcdef1234", "thema": "Brüche", "gekuerzt": True,
+                 "wurzel_wlo_id": WLO,
+                 "gelesen": [{"name": "Plan.pdf", "zeichen": 10, "weg": "ganz", "anfang": "x",
+                              "abschnitte": ["A"]}],
+                 "uebernahme": {"quelle": "redaktion", "zaehler": 2, "hinweise": ["h"]},
+                 "inhalte": {"0": "a.pdf", "1": "b.pdf"},
+                 "knoten": {"k1": {"fundstelle": "Kap. 1", "abschnitte": ["a1"]},
+                            "k2": {"ausstehend": True, "fach": "Wirtschaftslehre XY"}}})
+    baum["metadata"]["version"] = "v3"
+    return baum
 
 
 def _alt_voll() -> dict[str, Any]:
-    """Ein gespeicherter Entwurf ``@1`` mit jedem Feld, das das alte Format kannte."""
+    """Ein gespeicherter Entwurf ``@1`` (altes Format) — seit TV-6 nicht mehr verarbeitet."""
     return {
         "titel": "Bruchrechnung", "quelle": "ordner", "quelle_block": "abcdef1234",
         "thema": "Brüche", "gekuerzt": True, "wurzel_wlo_id": WLO, "version": "v3",
@@ -58,67 +87,49 @@ def _alt_voll() -> dict[str, Any]:
     }
 
 
-def _ohne_leere_kinder(daten: dict[str, Any]) -> dict[str, Any]:
-    aus = copy.deepcopy(daten)
+# ── Ein alter Entwurf @1 wird nicht verarbeitet (TV-6) ─────────────────────────────────────────
 
-    def gehe(knoten: list[dict[str, Any]]) -> None:
-        for k in knoten:
-            if k.get("kinder") == []:
-                k.pop("kinder")
-            gehe(k.get("kinder") or [])
-
-    gehe(aus["knoten"])
-    return aus
-
-
-# ── Lese-Adapter (NV-3) ────────────────────────────────────────────────────────────────────────
-
-def test_der_lese_adapter_ist_verlustfrei():
-    gespeichert = _alt_voll()
-    baum = b.lesen(gespeichert)
-    assert b.ist_v2(baum) and baum_bau.fehler(baum) == []
-    assert gespeichert == _alt_voll()                                   # Eingabe unverändert
-    # zurück ins alte Format: alles wie im (vokabular-angeglichenen) Original
-    assert _ohne_leere_kinder(_e.entwurf_aus_baum(baum)) == _ohne_leere_kinder(
-        umwandlung.vokabular_angleichen(gespeichert))
+def test_ein_alter_entwurf_ist_kein_entwurf_und_nichts_stuerzt_ab():
+    alt_entwurf = _alt_voll()
+    assert b.lesen(alt_entwurf) is None and not b.ist_entwurf(alt_entwurf)
+    assert b.anzahl(alt_entwurf) == 0 and b.punkte(alt_entwurf) is not None
+    assert st.textfassung(alt_entwurf).startswith("**Entwurf (KI): **")
+    assert st.kompakt(alt_entwurf) == "" or "Grundlagen" not in st.kompakt(alt_entwurf)
+    assert st.sichtbare_ids(alt_entwurf) == set()
+    assert redaktion.eingabe(alt_entwurf) is None and redaktion.vorschlag(alt_entwurf) is None
+    assert alt_entwurf == _alt_voll()                                   # Eingabe unverändert
 
 
-def test_was_v2_nicht_traegt_steht_unter_boerdi():
-    baum = b.lesen(_alt_voll())
-    angaben = b.boerdi(baum)
-    assert {f: angaben[f] for f in ("quelle", "quelle_block", "thema", "gekuerzt",
-                                    "wurzel_wlo_id")} == {
-        "quelle": "ordner", "quelle_block": "abcdef1234", "thema": "Brüche", "gekuerzt": True,
-        "wurzel_wlo_id": WLO}
-    assert angaben["inhalte"] == {"0": "a.pdf", "1": "b.pdf"}
-    assert angaben["knoten"]["k1"] == {"fundstelle": "Kap. 1", "abschnitte": ["a1"]}
-    # ein Fach ohne Vokabular bleibt Freitext; ``ausstehend`` am Punkt
-    assert angaben["knoten"]["k2"] == {"ausstehend": True, "fach": "Wirtschaftslehre XY"}
-    assert angaben["gelesen"][0]["name"] == "Plan.pdf" and angaben["uebernahme"]["zaehler"] == 2
-    # v2 selbst: Kennungen, Kurztitel, Status, Vertrauen, Verweise mit nodeId
-    k1 = baum["collection"][0]
-    assert (k1["key"], k1["shorttitle"], k1["nodeId"], k1["status"], k1["confidence"]) == (
-        "k1", "Grundlagen", NODE, "changed", 0.7)
-    assert k1["contents"] == [{"id": "0", "nodeId": NODE, "confidence": 0.5}]
-    assert baum["unassigned"][0]["id"] == "1"
-    assert baum["metadata"]["version"] == "v3" and b.beschreibung(baum).startswith("Ein Entwurf")
+async def test_eine_alte_vorlage_im_vorgang_gilt_als_keine():
+    async def teile(name):
+        return _alt_voll() if name == "draft" else None
+
+    erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Brüche", "vorlage": True,
+                                                   "aendern": "ergänze Kürzen"},
+                                 aufruf.Umgebung(teile=teile))
+    assert erg.block is None and erg.outcome.error == "vorlage"
+    erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Brüche", "vorlage": True},
+                                 aufruf.Umgebung(vorlage=_alt_voll()))
+    # mitgeschickt: ebenso keine Vorlage
+    assert erg.block is None and erg.outcome.error == "vorlage"
 
 
 def test_ein_baum_v2_kommt_unveraendert_und_kaputtes_wird_none():
-    baum = b.lesen(_alt_voll())
-    assert b.lesen(baum) is baum
-    for kaputt in (None, "x", {}, {"knoten": "x"}, {"titel": "T", "knoten": [{"titel": "o"}]}):
+    baum = _voll()
+    assert b.lesen(baum) is baum and baum_bau.fehler(baum) == []
+    for kaputt in (None, "x", {}, {"knoten": "x"}, {"titel": "T", "knoten": [{"titel": "o"}]},
+                   _alt_voll()):
         assert b.lesen(kaputt) is None
-    tief: dict[str, Any] = {"id": "t", "titel": "T"}
+    tief: dict[str, Any] = {"key": "t", "title": "T"}
     for i in range(3000):
-        tief = {"id": f"t{i}", "titel": "T", "kinder": [tief]}
-    assert b.lesen({"titel": "T", "knoten": [tief]}) is None              # wirft nicht
+        tief = {"key": f"t{i}", "title": "T", "subcollections": [tief]}
+    assert b.anzahl({"collection": [tief]}) == 3001                       # wirft nicht
 
 
 # ── TV-5: das Widget bekommt den Baum v2 ────────────────────────────────────────────────────────
 
 def test_das_widget_bekommt_den_baum_v2():
-    baum = b.lesen(_alt_voll())
+    baum = _voll()
     block = neuer_block(STRUKTURENTWURF, katalog.katalog()[STRUKTURENTWURF]["version"],
                         "abfragen", baum, "t")
     resp = ChatResponse(session_id="s", content="x", ui=UiInfo(ui_bloecke=[block]))
@@ -147,7 +158,7 @@ def test_ein_alter_block_im_verlauf_bleibt_wie_er_ist():
 
 
 def test_der_vorschlag_an_die_redaktion_ohne_chatbot_angaben():
-    baum = redaktion.vorschlag(b.lesen(_alt_voll()))
+    baum = redaktion.vorschlag(_voll())
     assert redaktion.vorschlag(_alt_voll()) is None          # TV-5: das alte Format nicht
     assert baum is not None and b.BOERDI not in baum["metadata"]["generation"]
     assert "a.pdf" not in str(baum) and "Plan.pdf" not in str(baum)
@@ -155,7 +166,7 @@ def test_der_vorschlag_an_die_redaktion_ohne_chatbot_angaben():
 
 
 def test_der_rueckweg_der_redaktion_nimmt_den_baum_direkt():
-    basis = b.lesen(_alt_voll())
+    basis = _voll()
     vorschlag = redaktion.vorschlag(basis)
     vorschlag["collection"][1]["title"] = "Rechnen mit Brüchen"
     vorschlag["collection"][0]["contents"].append({"id": "99"})            # unbekannt
@@ -166,13 +177,13 @@ def test_der_rueckweg_der_redaktion_nimmt_den_baum_direkt():
     assert b.namen(daten) == {"0": "a.pdf", "1": "b.pdf"}                  # Namen aus dem Chat
     assert [r["id"] for r in daten["collection"][0]["contents"]] == ["0"]
     assert any("nicht bekannt" in h for h in ergebnis.hinweise)
-    assert alt(daten)["knoten"][1]["titel"] == "Rechnen mit Brüchen"
+    assert b.oben(daten)[1].titel == "Rechnen mit Brüchen"
     assert b.boerdi(daten)["knoten"]["k1"]["fundstelle"] == "Kap. 1"
 
 
 # ── NV-10: wlo_create_collection_tree bekommt dieselben Argumente wie vor TV-3 ────────────────
 
-#: Die Ausgabe von ``baum_aus_entwurf`` VOR TV-3 für ``_alt_voll()`` (Fach „Mathematik“ bekannt).
+#: Die Ausgabe von ``baum_aus_entwurf`` VOR TV-3 für denselben Entwurf (Fach „Mathematik“ bekannt).
 _VOR_TV3: list[dict[str, Any]] = [
     {"title": "Grundlagen der Bruchrechnung", "description": "Was ein Bruch ist.",
      "discipline": "Mathematik", "educationalContext": "Primarstufe",
@@ -184,15 +195,13 @@ _VOR_TV3: list[dict[str, Any]] = [
 
 
 def test_baum_aus_entwurf_wie_vor_tv3():
-    gespeichert = _alt_voll()
+    gespeichert = _voll()
     faecher = faecher_im_entwurf(gespeichert) & {"Mathematik"}
     assert faecher == {"Mathematik"}
-    aus_alt = baum_aus_entwurf(gespeichert, faecher=faecher)
-    aus_v2 = baum_aus_entwurf(b.lesen(gespeichert), faecher=faecher)
-    assert aus_alt == aus_v2 == _VOR_TV3
+    assert baum_aus_entwurf(gespeichert, faecher=faecher) == _VOR_TV3
 
 
-# ── Ein Vorgang mit gespeichertem altem Entwurf: öffnen, ändern, speichern → v2 ────────────────
+# ── Ein Vorgang mit gespeichertem Entwurf: öffnen, ändern, speichern ───────────────────────────
 
 @pytest.fixture
 def verfahren(monkeypatch):
@@ -210,13 +219,13 @@ def verfahren(monkeypatch):
     return gesehen
 
 
-async def test_vorgang_mit_altem_entwurf_oeffnen_aendern_speichern(verfahren):
-    gespeichert = _alt_voll()
+async def test_vorgang_mit_entwurf_oeffnen_aendern_speichern(verfahren):
+    gespeichert = _voll()
 
     async def teile(name):
         return copy.deepcopy(gespeichert) if name == "draft" else None
 
-    # öffnen + ändern: die Vorlage kommt aus dem Teil ``draft`` (altes Format)
+    # öffnen + ändern: die Vorlage kommt aus dem Teil ``draft``
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Brüche", "vorlage": True,
                                                    "aendern": "ergänze Kürzen"},
                                  aufruf.Umgebung(teile=teile))
@@ -229,8 +238,8 @@ async def test_vorgang_mit_altem_entwurf_oeffnen_aendern_speichern(verfahren):
     assert "Was ein Bruch ist." not in str(verfahren["anfrage"])
     assert b.oben(daten)[0].beschreibung == "Was ein Bruch ist."
     assert b.namen(daten)["0"] == "a.pdf" and b.quelle(daten) == "ordner"
-    # speichern: die Antwort des Widgets (bis TV-5 im alten Format) wird als v2 gespeichert
-    widget = {**alt(daten), "uebernommen": True, "bearbeitet": False}
+    # speichern: die Antwort des Widgets (ein Baum v2 mit Merkern) wird als v2 gespeichert
+    widget = {**daten, "uebernommen": True, "bearbeitet": False}
     from boerdi.ui_module import strukturentwurf_antwort as sa
 
     assert sa.grund(widget) is None
@@ -240,16 +249,16 @@ async def test_vorgang_mit_altem_entwurf_oeffnen_aendern_speichern(verfahren):
     assert zusammenfassung.startswith("„Bruchrechnung“")
 
 
-def test_node_ids_aus_einem_alten_gespeicherten_entwurf(monkeypatch):
-    """Der zuletzt gespeicherte Entwurf derselben Auswahl ist noch im alten Format — seine
-    node_ids gelten weiter (über den Lese-Adapter), die des Clients nie."""
-    gespeichert = _alt_voll()
+def test_node_ids_aus_dem_gespeicherten_entwurf(monkeypatch):
+    """Die node_ids des zuletzt gespeicherten Entwurfs derselben Auswahl gelten weiter, die des
+    Clients nie."""
+    gespeichert = _voll()
 
     async def teil_wert(_s, _v, name):
         return copy.deepcopy(gespeichert) if name == "draft" else None
 
     monkeypatch.setattr(arbeitsstand.vorgaenge, "teil_wert", teil_wert)
-    neu = b.lesen(_alt_voll())
+    neu = _voll()
     neu["collection"][0]["contents"][0]["nodeId"] = "55555555-5555-5555-5555-555555555555"
     wert = asyncio.run(arbeitsstand._entwurf_mit_knoten(None, None, neu))
     assert b.ist_v2(wert) and wert["collection"][0]["contents"][0]["nodeId"] == NODE

@@ -17,12 +17,13 @@ from boerdi.domain.dokument_gliederung import gliederung
 from boerdi.services.dokumente import stand
 from boerdi.services.dokumente import strukturdokument_teil as sd
 from boerdi.settings import get_settings
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.themenbaum_v2 import verfahren
 from boerdi.ui_module import dienst, dienst_ganztext, dienst_quellen
 from boerdi.ui_module.aufruf import Umgebung
 from boerdi.ui_module.katalog import katalog
 from tests import zuordnung_beispiel as bsp
-from tests._entwurf import alt
+from tests.helfer_baum import gueltig, inhalte_an, kurzform
 from tests.helfer_themenbaum_verfahren import Attrappe, plan
 
 _MD = ("# Lehrplan Erdkunde\n\n## Vulkane\nMagma steigt auf.\n\n## Erdbeben\nWellen laufen.\n\n"
@@ -110,28 +111,12 @@ def lauf(monkeypatch):
 
 
 def _titel(daten: dict) -> list[str]:
-    aus: list[str] = []
-
-    def gehe(knoten: list[dict]) -> None:
-        for k in knoten:
-            aus.append(k["titel"])
-            gehe(k.get("kinder") or [])
-
-    gehe((daten if "knoten" in daten else alt(daten))["knoten"])
-    return aus
+    return [p.titel for p in b.punkte(daten)]
 
 
 def _inhalte(daten: dict) -> dict[str, list[int]]:
-    aus: dict[str, list[int]] = {}
-
-    def gehe(knoten: list[dict]) -> None:
-        for k in knoten:
-            if k.get("inhalte"):
-                aus[k["titel"]] = [i["i"] for i in k["inhalte"]]
-            gehe(k.get("kinder") or [])
-
-    gehe((daten if "knoten" in daten else alt(daten))["knoten"])
-    return aus
+    return {p.titel: [i["i"] for i in b.inhalte(daten, p.verweise)]
+            for p in b.punkte(daten) if p.verweise}
 
 
 # ── Thema ───────────────────────────────────────────────────────────────────────────────────────
@@ -142,13 +127,13 @@ def test_thema_ueber_das_verfahren(lauf):
                                      ("Klima", ["Zonen", "Wandel"])))
     erg = rufe({"fach": "Geografie", "tiefe": 2}, attrappe=a, vorgaben="Regel der Redaktion")
     assert erg.block is not None, erg.text
-    daten = alt(erg.block.daten)
-    assert daten["quelle"] == "ki" and daten["thema"] == "Erdkunde"
+    daten = gueltig(erg.block.daten)
+    assert b.quelle(daten) == "ki" and b.boerdi(daten)["thema"] == "Erdkunde"
     assert _titel(daten) == ["Vulkane", "Aufbau", "Ausbruch", "Klima", "Zonen", "Wandel"]
     assert a.zahl("plan_structure") == 1
     # TV-1: die Vorgaben des Ablaufs im Systemteil, nicht in der Anfrage
     assert any("Regel der Redaktion" in s for _, s, _ in a.aufrufe)
-    assert "gelesen" not in daten
+    assert "gelesen" not in b.boerdi(daten)
 
 
 def test_ausfall_des_modells_nennt_den_grund(lauf):
@@ -164,11 +149,12 @@ def test_dokument_ganz_moderiert_mit_fundstellen_und_rueckkontrolle(lauf):
     a = Attrappe(map_outline=_mapping)
     erg = rufe({"aus_dokument": True}, dokument=_dokument(), attrappe=a)
     assert erg.block is not None, erg.text
-    daten = alt(erg.block.daten)
-    assert daten["quelle"] == "dokument"
-    assert [k["titel"] for k in daten["knoten"]] == ["Vulkane", "Erdbeben", "Klima"]
-    assert daten["knoten"][0]["fundstelle"] == "Vulkane"
-    assert daten["gelesen"][0]["weg"] == "ganz"
+    daten = gueltig(erg.block.daten)
+    assert b.quelle(daten) == "dokument"
+    assert [p.titel for p in b.oben(daten)] == ["Vulkane", "Erdbeben", "Klima"]
+    k1 = b.oben(daten)[0].key
+    assert b.boerdi(daten)["knoten"][k1]["fundstelle"] == "Vulkane"
+    assert b.boerdi(daten)["gelesen"][0]["weg"] == "ganz"
     # NV-8: der ganze Text war vorher in der Moderation; erst dann das Modell
     assert z["moderation"].sah("Magma steigt auf.")
     assert "Magma steigt auf." in a.users("describe_nodes")[0]       # Abschnittstext als Auszug
@@ -192,7 +178,7 @@ def test_dokument_ohne_urteil_geht_nur_mit_ueberschriften(lauf, monkeypatch):
     erg = rufe({"aus_dokument": True}, dokument=_dokument(), attrappe=a,
                moderation=_Moderation(ohne_urteil=True))
     assert erg.block is not None, erg.text
-    assert alt(erg.block.daten)["gelesen"][0]["weg"] == "gliederung"
+    assert b.boerdi(gueltig(erg.block.daten))["gelesen"][0]["weg"] == "gliederung"
     gesendet = "\n".join(u for _, _, u in a.aufrufe)
     assert "Magma steigt auf." not in gesendet and "Vulkane" in gesendet
 
@@ -218,7 +204,7 @@ def test_langes_dokument_bis_zur_grenze_ganz(lauf, monkeypatch):
     a = Attrappe(map_outline=_mapping)
     erg = rufe({"aus_dokument": True}, dokument=_dokument(), attrappe=a)
     assert erg.block is not None, erg.text
-    assert alt(erg.block.daten)["gelesen"][0]["weg"] == "ganz"
+    assert b.boerdi(gueltig(erg.block.daten))["gelesen"][0]["weg"] == "ganz"
     gesendet = "\n".join(u for _, _, u in a.aufrufe)
     assert z["moderation"].sah("Magma steigt auf.") and "Magma steigt auf." in gesendet
     assert not z["moderation"].sah("Wellen laufen.") and "Wellen laufen." not in gesendet
@@ -233,18 +219,18 @@ def test_aus_inhalten_gruppiert_und_sortiert_ein(lauf):
     erg = rufe({"aus_inhalten": True, "thema": "Themen aus den bereitgestellten Dateien"},
                teile={"metadaten": bsp.teil(mit_node_ids=True)}, attrappe=a)
     assert erg.block is not None, erg.text
-    daten = alt(erg.block.daten)
-    assert daten["quelle"] == "ki"
-    assert [k["titel"] for k in daten["knoten"]] == ["Vulkane", "Erdbeben", "Klima"]
+    daten = gueltig(erg.block.daten)
+    assert b.quelle(daten) == "ki"
+    assert [p.titel for p in b.oben(daten)] == ["Vulkane", "Erdbeben", "Klima"]
     # alle 16 Materialien zurück (die Attrappe sortiert alle zum ersten Punkt), mit node_id
-    vulkane = daten["knoten"][0]["inhalte"]
+    vulkane = inhalte_an(daten, b.oben(daten)[0].key)
     assert sorted(i["i"] for i in vulkane) == list(range(16))
     assert vulkane[0]["node_id"].startswith("00000000-") and vulkane[0]["name"]
     # NV-8: alle Angaben (auch die letzten) sah die Moderation vor dem Modell
     assert z["moderation"].sah("Present Perfect üben") and z["moderation"].sah("Lückentext")
     # Platzhalter-Thema: nicht als topic, das Thema wird der Titel (Durchtest r2-1)
     assert "bereitgestellten Dateien" not in a.users("group_contents")[0]
-    assert daten["thema"] == daten["titel"]
+    assert b.boerdi(daten)["thema"] == b.titel(daten)
 
 
 def test_aus_inhalten_abgewiesen(lauf):
@@ -278,10 +264,10 @@ def test_aus_inhalten_mit_ordnern_ohne_volltexte(lauf):
 
 # ── Vorlage vertiefen ───────────────────────────────────────────────────────────────────────────
 
-_VORLAGE = {"titel": "Erdkunde", "quelle": "ki", "thema": "Erdkunde", "knoten": [
+_VORLAGE = kurzform({"titel": "Erdkunde", "quelle": "ki", "thema": "Erdkunde", "knoten": [
     {"id": "k1", "titel": "Vulkane", "beschreibung": "Geheimer Text der Person."},
     {"id": "k2", "titel": "Klima", "kinder": [{"id": "k2-1", "titel": "Zonen"},
-                                              {"id": "k2-2", "titel": "Wandel"}]}]}
+                                              {"id": "k2-2", "titel": "Wandel"}]}]})
 
 
 def _rueckmeldung_vertiefen(user: str) -> dict:
@@ -297,16 +283,17 @@ def test_vorlage_vertiefen_ueber_refine_ohne_texte_der_person(lauf):
     a = Attrappe(interpret_feedback=_rueckmeldung_vertiefen)
     erg = rufe({"vorlage": True}, vorlage=_VORLAGE, attrappe=a)
     assert erg.block is not None, erg.text
-    daten = alt(erg.block.daten)
-    k1 = daten["knoten"][0]
-    assert k1["id"] == "k1" and len(k1["kinder"]) == 2
-    assert k1["beschreibung"] == "Geheimer Text der Person."       # kommt zurück …
+    daten = gueltig(erg.block.daten)
+    k1 = b.oben(daten)[0]
+    assert k1.key == "k1" and len(k1.kinder) == 2
+    assert k1.beschreibung == "Geheimer Text der Person."          # kommt zurück …
     gesendet = "\n".join(u for _, _, u in a.aufrufe)
     assert "Geheimer Text" not in gesendet                         # … ging aber nie hinaus
     assert "k1:" not in gesendet and "k2-1" not in gesendet         # Ersatzkennungen
-    # die Punkte der Vorlage bleiben (Kennung); neue tragen keinen Status (``new``)
-    assert [k["id"] for k in daten["knoten"][1]["kinder"]] == ["k2-1", "k2-2"]
-    assert all("status" not in k for k in k1["kinder"])
+    # die Punkte der Vorlage bleiben (Kennung); neue tragen den Status ``new``
+    assert [k["key"] for k in b.oben(daten)[1].kinder] == ["k2-1", "k2-2"]
+    assert all(k["status"] == "new" for k in k1.kinder)
+    assert all(p.status != "new" for p in b.oben(daten))
 
 
 # ── Kombinationen ───────────────────────────────────────────────────────────────────────────────
@@ -319,8 +306,8 @@ def test_dokument_und_material_einsortieren(lauf):
     erg = rufe({"aus_dokument": True}, dokument=_dokument(),
                teile={"struktur": _STRUKTUR, "metadaten": bsp.teil()}, attrappe=a)
     assert erg.block is not None, erg.text
-    daten = alt(erg.block.daten)
-    assert daten["quelle"] == "dokument"
+    daten = gueltig(erg.block.daten)
+    assert b.quelle(daten) == "dokument"
     assert sorted(_inhalte(daten)["Vulkane"]) == list(range(16))
     assert a.zahl("assign_contents") == 1
     assert z["moderation"].sah("Schichtvulkans")                    # Angaben vorher geprüft
@@ -359,13 +346,14 @@ def test_beides_ordner_abgewiesen_gehen_nicht_hinaus(lauf):
     assert "klimazonen.pdf" not in "\n".join(u for _, _, u in a.aufrufe)
 
 
-_ORDNER_VORLAGE = {"titel": "Erdkunde", "quelle": "ordner", "quelle_block": _BLOCK,
-                   "knoten": [
-                       {"id": "k1", "titel": "Vulkane", "inhalte": [{"i": 0, "name": "a.pdf"}],
-                        "kinder": [{"id": "k1-1", "titel": "Aufbau"},
-                                   {"id": "k1-2", "titel": "Ausbruch"}]},
-                       {"id": "k2", "titel": "Klima", "kinder": [
-                           {"id": "k2-1", "titel": "Zonen"}, {"id": "k2-2", "titel": "Wandel"}]}]}
+_ORDNER_KURZ = {"titel": "Erdkunde", "quelle": "ordner", "quelle_block": _BLOCK,
+                "knoten": [
+                    {"id": "k1", "titel": "Vulkane", "inhalte": [{"i": 0, "name": "a.pdf"}],
+                     "kinder": [{"id": "k1-1", "titel": "Aufbau"},
+                                {"id": "k1-2", "titel": "Ausbruch"}]},
+                    {"id": "k2", "titel": "Klima", "kinder": [
+                        {"id": "k2-1", "titel": "Zonen"}, {"id": "k2-2", "titel": "Wandel"}]}]}
+_ORDNER_VORLAGE = kurzform(_ORDNER_KURZ)
 
 
 def _rueckmeldung_ergaenzen(user: str) -> dict:
@@ -391,12 +379,12 @@ def test_ordner_und_dokument_ergaenzen(lauf):
                dokument=_dokument(), attrappe=a,
                teile={"struktur": _STRUKTUR, "metadaten": bsp.teil(), sd.TEIL: _LEHRPLAN})
     assert erg.block is not None, erg.text
-    daten = alt(erg.block.daten)
-    assert daten["quelle"] == "ordner" and daten["quelle_block"] == _BLOCK
+    daten = gueltig(erg.block.daten)
+    assert b.quelle(daten) == "ordner" and b.boerdi(daten)["quelle_block"] == _BLOCK
     titel = _titel(daten)
     assert titel[:3] == ["Vulkane", "Aufbau", "Ausbruch"] and "Erdbeben" in titel
-    erdbeben = next(k for k in daten["knoten"] if k["titel"] == "Erdbeben")
-    assert [k["titel"] for k in erdbeben["kinder"]] == ["Wellen", "Messung"]
+    erdbeben = next(p for p in b.oben(daten) if p.titel == "Erdbeben")
+    assert [k["title"] for k in erdbeben.kinder] == ["Wellen", "Messung"]
     assert 0 in _inhalte(daten)["Vulkane"]                          # Inhalt der Ordner bleibt
     assert z["moderation"].sah("Magma steigt auf.")                 # Dokument ganz geprüft
     # TV-4b (Nutzer 15.12.): mit der Gliederung geht der ganze Text an die Rückmeldung
@@ -406,7 +394,8 @@ def test_ordner_und_dokument_ergaenzen(lauf):
 def test_ordner_und_dokument_abgewiesen_bleibt_bei_den_ordnern(lauf):
     rufe, _ = lauf
     a = Attrappe(interpret_feedback=_rueckmeldung_vertiefen)
-    flach = {**_ORDNER_VORLAGE, "knoten": [{**k, "kinder": []} for k in _ORDNER_VORLAGE["knoten"]]}
+    flach = kurzform({**_ORDNER_KURZ, "knoten": [{**k, "kinder": []}
+                                                 for k in _ORDNER_KURZ["knoten"]]})
     erg = rufe({"vorlage": True, "ordnung": "ordner"}, vorlage=flach,
                dokument=_dokument(), attrappe=a, moderation=_Moderation(weise_ab="Magma"),
                teile={"struktur": _STRUKTUR, "metadaten": bsp.teil(), sd.TEIL: _LEHRPLAN})

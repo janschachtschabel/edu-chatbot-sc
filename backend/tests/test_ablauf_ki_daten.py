@@ -228,24 +228,6 @@ def test_beantwortet_liest_die_namen_aus_dem_verweis(monkeypatch):
     assert ki_schritt.beantwortet({"entities": {}}, "sitzung-0123456789") == []
 
 
-# ── Der Generator ──────────────────────────────────────────────────────────────────────────────
-
-def test_rueckmeldung_13_11_eine_dritte_ebene_wird_dem_modell_gesagt():
-    """„Ausführlich (3 Ebenen)“ ergab 2 Ebenen: der Auftrag für Ebene 2 nannte nur „0 bis 6
-    Unterthemen“, und das Modell setzte fast überall 0. Ist eine weitere Ebene gewünscht, sagt es
-    der Auftrag; auf der letzten Ebene bleibt es bei 0."""
-    from boerdi.services import strukturentwurf_prompt as sp
-
-    def system(letzte: bool) -> str:
-        return sp.unterthemen(entwurf="Karate", thema="Karate", fach="Sport", bildungsstufe=None,
-                              hinweise="", pfad=["Kata"], knoten={"titel": "Kata"},
-                              geschwister=[], anzahl=4, letzte_ebene=letzte)[0]["content"]
-
-    assert "weitere Ebene ist gewünscht" in system(False)
-    assert "weitere Ebene ist gewünscht" not in system(True)
-    assert "0 (es ist die letzte Ebene)" in system(True)
-
-
 # ── Rückfragen am KI-Schritt ───────────────────────────────────────────────────────────────────
 
 def test_eine_rueckfrage_der_person_steht_in_der_schritt_zeile():

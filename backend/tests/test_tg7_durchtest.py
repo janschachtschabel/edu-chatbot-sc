@@ -15,8 +15,9 @@ import yaml
 from boerdi.domain.config_models.ablauf import AblaufArea
 from boerdi.services import arbeitsstand
 from boerdi.services.ablauf import ki_schritt, zug
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module.namen import STRUKTURENTWURF, UPLOAD
-from tests._entwurf import alt
+from tests.helfer_baum import gueltig, kurzform
 from tests.test_ablauf_zug import _S, _geprueft, _katalog, _req, _start, umgebung  # noqa: F401
 
 _SEEDS = pathlib.Path(__file__).parents[1] / "seeds" / "06-ablaeufe"
@@ -38,10 +39,8 @@ _KI_KATALOG = {"schritte": [
 
 def _entwurf(uebernommen: bool | None = True) -> dict:
     # TV-3: eine geprüfte Antwort trägt einen Baum v2 (``strukturentwurf_antwort.normalisiert``)
-    from boerdi.themenbaum_v2 import baum as b
-
-    daten = dict(b.lesen({"titel": "Optik", "quelle": "ki", "knoten": [
-        {"id": "k1", "titel": "Linsen"}, {"id": "k2", "titel": "Licht"}]}))
+    daten = kurzform({"titel": "Optik", "quelle": "ki", "knoten": [
+        {"id": "k1", "titel": "Linsen"}, {"id": "k2", "titel": "Licht"}]})
     if uebernommen is not None:
         daten["uebernommen"] = uebernommen
     return {"modul": STRUKTURENTWURF, "block_id": "entwurf0001", "daten": daten}
@@ -62,7 +61,7 @@ def test_m1b_uebernehmen_beendet_den_ki_schritt_ohne_ki(umgebung):  # noqa: F811
     assert antwort is not None and antwort.content == "Gespeichert."
     [v] = umgebung.speicher.v.values()
     assert v.akte["lauf"]["status"] == "fertig"
-    assert alt(v.akte["teile"]["draft"]["wert"])["titel"] == "Optik"
+    assert b.titel(gueltig(v.akte["teile"]["draft"]["wert"])) == "Optik"
     assert "uebernommen" not in v.akte["teile"]["draft"]["wert"]
 
 
@@ -195,21 +194,34 @@ def test_r2_1_die_vorgaben_verbieten_platzhalter_als_thema():
 
 # ── m2: der verfeinerte Ordner-Entwurf trägt Stufe und Thema ──────────────────────────────────
 
-async def test_m2_die_vorlage_bekommt_stufe_und_thema_aus_dem_auftrag():
-    from boerdi.services import strukturentwurf_dienst as dienst
-    from tests.test_strukturentwurf_dienst import Attrappe, _erzeugen, _k
+def test_m2_die_vorlage_bekommt_stufe_und_thema_aus_dem_auftrag(monkeypatch):
+    """TV-6: über den Dienst v2 — die Basis (Vorlage) bekommt das Thema des Auftrags, wo sie
+    keins hat, die Stufe geht als Rahmen in die Anfrage; ein Thema der Vorlage bleibt."""
+    from boerdi.themenbaum_v2 import vokabular
+    from boerdi.ui_module import dienst as modul_dienst
+    from boerdi.ui_module.aufruf import Umgebung
+    from boerdi.ui_module.katalog import katalog
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
     vorlage = {"titel": "Physik", "quelle": "ordner", "knoten": [
         {"id": "k1", "titel": "Optik"}, {"id": "k2", "titel": "Mechanik"}]}
-    llm = Attrappe([], {"Optik": [_k("Licht")], "Mechanik": [_k("Kraft")]})
-    erg = await _erzeugen(dienst.Auftrag(thema="Physik", bildungsstufe="Sekundarstufe I",
-                                         tiefe=2), llm, vorlage=vorlage)
-    assert erg.daten["bildungsstufe"] == "Sekundarstufe I" and erg.daten["thema"] == "Physik"
-    assert erg.daten["titel"] == "Physik" and erg.daten["quelle"] == "ordner"
+    attrappe = einsetzen(monkeypatch)
+
+    def rufe(args, roh):
+        return asyncio.run(modul_dienst.aufruf(katalog()["ui_strukturentwurf"],
+                                               {"vorlage": True, **args},
+                                               Umgebung(vorlage=kurzform(roh))))
+
+    rufe({"thema": "Physik", "bildungsstufe": "Sekundarstufe I"}, vorlage)
+    basis = attrappe.letzter["basis"]
+    assert b.boerdi(basis)["thema"] == "Physik"
+    assert b.titel(basis) == "Physik" and b.quelle(basis) == "ordner"
+    assert attrappe.anfrage["frame"]["educational_context_uri"] == [
+        vokabular.uri_fuer("stufe", "Sekundarstufe I")]
     # ein Thema der Vorlage bleibt
-    erg = await _erzeugen(dienst.Auftrag(thema="Anderes", tiefe=2), llm,
-                          vorlage={**vorlage, "thema": "Physik 7"})
-    assert erg.daten["thema"] == "Physik 7" and "bildungsstufe" not in erg.daten
+    rufe({"thema": "Anderes"}, {**vorlage, "thema": "Physik 7"})
+    assert b.boerdi(attrappe.letzter["basis"])["thema"] == "Physik 7"
+    assert attrappe.anfrage["frame"]["educational_context_uri"] == []
 
 
 # ── NIT: ein Entwurf aus losen Dateien ist kein Dokument-Entwurf ──────────────────────────────
@@ -234,7 +246,7 @@ def test_nit_quelle_aus_inhalten_ist_ki(monkeypatch):
     ergebnis = asyncio.run(modul_dienst.aufruf(
         katalog()["ui_strukturentwurf"], {"thema": "Zahlen", "aus_inhalten": True},
         Umgebung(teile=teile)))
-    assert ergebnis.block is not None and alt(ergebnis.block.daten)["quelle"] == "ki"
+    assert ergebnis.block is not None and b.quelle(gueltig(ergebnis.block.daten)) == "ki"
 
 
 # ── m3: eine Datei ohne Text ist nicht „in einigen Minuten“ lesbar ─────────────────────────────
@@ -366,24 +378,6 @@ def test_m5_die_person_erfaehrt_den_grund(monkeypatch, code, satz):
     aus = asyncio.run(treiber.starten(ablauf, umg, ab=1))
     assert aus.texte[0].startswith("Der Dienst hat den Auftrag abgelehnt")
     assert aus.texte[-1] == "Ohne Auftrag weiter."
-
-
-# ── NIT: dieselbe Fundstelle an jedem Punkt ist keine ───────────────────────────────────────────
-
-def test_nit_eine_fundstelle_fuer_alle_punkte_entfaellt():
-    from boerdi.services import strukturentwurf_dokument as sdok
-
-    alle_gleich = [{"titel": "A", "fundstelle": "Teil 1", "abschnitte": ["a1"]},
-                   {"titel": "B", "fundstelle": "Teil 1", "abschnitte": ["a1"]}]
-    sdok.ohne_gleiche_fundstelle(alle_gleich)
-    assert all("fundstelle" not in k for k in alle_gleich)
-    assert all(k["abschnitte"] == ["a1"] for k in alle_gleich)
-    verschieden = [{"titel": "A", "fundstelle": "LF 1"}, {"titel": "B", "fundstelle": "LF 2"}]
-    sdok.ohne_gleiche_fundstelle(verschieden)
-    assert [k["fundstelle"] for k in verschieden] == ["LF 1", "LF 2"]
-    einer = [{"titel": "A", "fundstelle": "Teil 1"}]
-    sdok.ohne_gleiche_fundstelle(einer)
-    assert einer[0]["fundstelle"] == "Teil 1"
 
 
 # ── Review der Behebung ───────────────────────────────────────────────────────────────────────

@@ -154,6 +154,9 @@ def _basis(args: dict[str, Any], umgebung: Umgebung, quelle: str,
     if args.get("vorlage") is True:
         basis = copy.deepcopy(b.lesen(umgebung.vorlage) or {})
         angaben = b.boerdi_schreiben(basis)
+        # die Rückkontrolle gilt dem Lauf, der sie las — eine Vertiefung trägt sie nicht weiter
+        # (wie im alten Verfahren; TV-6)
+        angaben.pop("gelesen", None)
         if not str(angaben.get("thema") or "").strip() and (thema := _thema(args)):
             angaben["thema"] = thema[:200]
     else:
@@ -194,6 +197,9 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
                                              or args.get("aus_dokument") is True):
         # Review TB-T1, Befund 13: vor dem Lesen der Vorlage
         return _fehlschlag(modul, _FEHLER["inhalte_ausschluss"].format(name=modul), "argumente")
+    if isinstance(umgebung.vorlage, dict) and not b.ist_v2(umgebung.vorlage):
+        # TV-6: eine mitgeschickte Vorlage im alten Format gilt als keine (wie im Teil ``draft``)
+        umgebung = dataclasses.replace(umgebung, vorlage=None)
     if args.get("vorlage") is True and not isinstance(umgebung.vorlage, dict) and umgebung.teile:
         # Paket V1: ohne mitgeschickten oder gemerkten Entwurf den übernommenen aus dem Vorgang —
         # auch Tage später (nach „Fortsetzen“ im Gespräch des Vorgangs, Entscheid E-F).
