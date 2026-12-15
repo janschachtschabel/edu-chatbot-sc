@@ -86,8 +86,12 @@ try {
  * `/{asset_name}`; angeboten in docs/browser-plugin-einbindung.md). Die Datei
  * kam mit der Probierseite dazu und ließ diese Gate stumm auflaufen, weil sie
  * nur in CI läuft.
+ *
+ * `redaktion-demo.html` ebenso (Plan 2026-12-15, TE-0): die Beispielseite zur Rundreise
+ * `collectionTreeProposed` / `collectionTreeConfirmed`, aufgerufen unter
+ * `/widget/redaktion-demo.html` (docs/browser-plugin-einbindung.md §6b).
  */
-const ERLAUBTE_BEIGABEN = new Set(['oauth-callback.html', 'edu-sharing-demo.html']);
+const ERLAUBTE_BEIGABEN = new Set(['oauth-callback.html', 'edu-sharing-demo.html', 'redaktion-demo.html']);
 
 const chunks = readdirSync(dirname(bundle));
 const embed = chunks.filter((f) => !ERLAUBTE_BEIGABEN.has(f));

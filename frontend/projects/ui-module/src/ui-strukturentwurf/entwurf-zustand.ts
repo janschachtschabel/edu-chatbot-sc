@@ -118,6 +118,10 @@ export class EntwurfZustand {
     this.merkeSchritt(this.stand());
     this.struktur = this.daten.knoten;
     this.wurzel = wurzelAus(this.daten);
+    // Review TE, NIT: ein offenes Feld beginnt beim übernommenen Stand — sonst legte das nächste
+    // Tippen den Stand vor der Übernahme ein zweites Mal ab, und Rückgängig übersprünge ihn
+    if (this.vorFeld) this.vorFeld = this.stand();
+    if (this.kwText !== null) this.kwText = this.aktiv?.knoten.keywords?.join(', ') ?? '';
     if (this.aktivId && !finde(this.struktur, this.aktivId)) this.aktivId = null;
     this.uebernahmeHinweise = [...(this.daten.uebernahme?.hinweise ?? [])];
     this.sagen(this.texte.getan.uebernahmeRedaktion);

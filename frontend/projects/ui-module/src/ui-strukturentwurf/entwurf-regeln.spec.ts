@@ -180,28 +180,28 @@ describe('entwurf-regeln — Kurztitel, Deckel, Status (TE-4)', () => {
     expect(leereTitel(BAUM)).toEqual([]);
   });
 
-  it('Feldänderung: unchanged/moved → changed, suggested → changed ohne Konfidenz, neu bleibt ohne', () => {
+  it('Feldänderung: unchanged → changed, moved bleibt, suggested → changed ohne Konfidenz, neu bleibt ohne', () => {
     const baum: Baum = [
       { id: 'u', titel: 'U', status: 'unchanged' }, { id: 'm', titel: 'M', status: 'moved' },
       { id: 's', titel: 'S', status: 'suggested', konfidenz: 0.4 }, { id: 'n', titel: 'N' },
     ];
     let neu = baum;
     for (const id of ['u', 'm', 's', 'n']) neu = ok(setzeFelder(neu, id, { beschreibung: 'neu' }));
-    expect(neu.map((k) => k.status)).toEqual(['changed', 'changed', 'changed', undefined]);
+    expect(neu.map((k) => k.status)).toEqual(['changed', 'moved', 'changed', undefined]);
     expect(finde(neu, 's')!.knoten).not.toHaveProperty('konfidenz');
   });
 
-  it('Verschieben, Ein- und Ausrücken: unchanged → moved, changed bleibt', () => {
+  it('Umsortieren lässt den Status; Ein- und Ausrücken: unchanged/changed → moved (Vorrang)', () => {
     const baum: Baum = [
       { id: 'a', titel: 'A', status: 'unchanged' }, { id: 'b', titel: 'B', status: 'unchanged' },
       { id: 'c', titel: 'C', status: 'changed' },
     ];
-    expect(finde(ok(verschieben(baum, 'b', -1)), 'b')!.knoten.status).toBe('moved');
+    expect(finde(ok(verschieben(baum, 'b', -1)), 'b')!.knoten.status).toBe('unchanged');
     expect(finde(ok(verschieben(baum, 'b', -1)), 'a')!.knoten.status).toBe('unchanged');
     const ein = ok(einruecken(baum, 'b'));
     expect(finde(ein, 'b')).toMatchObject({ ebene: 2, knoten: { status: 'moved' } });
     expect(finde(ok(ausruecken(ein, 'b')), 'b')!.knoten.status).toBe('moved');
-    expect(finde(ok(einruecken(baum, 'c')), 'c')!.knoten.status).toBe('changed');
+    expect(finde(ok(einruecken(baum, 'c')), 'c')!.knoten.status).toBe('moved');
   });
 
   it('bereinigt trimmt den Kurztitel und lässt leere weg', () => {

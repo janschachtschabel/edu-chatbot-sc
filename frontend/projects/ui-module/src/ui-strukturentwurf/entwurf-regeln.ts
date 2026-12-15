@@ -13,7 +13,7 @@
  * Vorschlag macht ihn `changed`, ein bewegter unveränderter Punkt wird `moved`.
  */
 import {
-  LABEL_FELD, label as vokabularLabel, normalisiert, uriFuer, URI_FELD, VOKABULAR_FELDER, type VokabularFeld,
+  kennt, LABEL_FELD, label as vokabularLabel, normalisiert, uriFuer, URI_FELD, VOKABULAR_FELDER, type VokabularFeld,
 } from './entwurf-vokabular';
 
 /** Plan 2026-11-16, TG-3f: eine Datei des Ordners als Verweis — `i` ist ihre feste Nummer in der
@@ -144,19 +144,22 @@ const ersetzt = (liste: Baum, i: number, ...neu: EntwurfKnoten[]): Baum =>
   [...liste.slice(0, i), ...neu, ...liste.slice(i + 1)];
 
 /** TE-4 (RE-13a): eine Feldänderung an einem Punkt aus dem Bestand oder einem Vorschlag macht ihn
- *  `changed`; ein Vorschlag verliert dabei seine Konfidenz. Neue Punkte bleiben ohne Status. */
+ *  `changed`; ein Vorschlag verliert dabei seine Konfidenz. Neue Punkte bleiben ohne Status, ein
+ *  bewegter bleibt `moved` — wie im Format v2 hat „Eltern geändert“ Vorrang (`status.py`). */
 function geaendert(k: Record<string, unknown>): void {
   const status = k['status'];
-  if (status === 'unchanged' || status === 'moved' || status === 'suggested') {
+  if (status === 'unchanged' || status === 'suggested') {
     k['status'] = 'changed';
     if (status === 'suggested') delete k['konfidenz'];
   }
 }
 
-/** Ein bewegter Punkt aus dem Bestand (`unchanged`) wird `moved`; alles andere bleibt. */
+/** Ein Punkt aus dem Bestand mit neuem Elternpunkt wird `moved` (Format v2: „Eltern geändert“, mit
+ *  Vorrang vor `changed`). Umsortieren unter Geschwistern ändert den Status nicht (Review TE). */
 function bewegt(baum: Baum, id: string): Baum {
   return inListe(baum, id, (liste, i) =>
-    liste[i].status === 'unchanged' ? ersetzt(liste, i, { ...liste[i], status: 'moved' }) : liste) ?? baum;
+    liste[i].status === 'unchanged' || liste[i].status === 'changed'
+      ? ersetzt(liste, i, { ...liste[i], status: 'moved' }) : liste) ?? baum;
 }
 
 export interface Felder {
@@ -218,7 +221,8 @@ const gleich = (a: readonly string[], b: readonly string[]): boolean =>
 /** Die URIs an einem Ort (Wurzel: `rahmen` samt Labels, Punkt: eigene Felder); aus einem alten
  *  Entwurf, der nur das Label trägt, aus dem Label erschlossen — wie `umwandlung._uris`. */
 function uris(uriListe: readonly string[] | undefined, labelText: string | undefined, feld: VokabularFeld): string[] {
-  if (Array.isArray(uriListe)) return [...new Set(uriListe.filter((u) => typeof u === 'string').map(normalisiert))];
+  // nur bekannte Werte, wie `umwandlung._uris` (Review TE, MINOR 7)
+  if (Array.isArray(uriListe)) return [...new Set(uriListe.filter((u) => typeof u === 'string' && kennt(feld, u)).map(normalisiert))];
   const uri = LABEL_FELD[feld] ? uriFuer(feld, labelText) : null;
   return uri ? [uri] : [];
 }
@@ -298,7 +302,7 @@ export function setzeRahmen(
       const o: Record<string, unknown> = { ...k };
       setzeOrt(o, feld, []);
       neu = o as unknown as EntwurfKnoten;
-    } else if (!eigene.length && !gleich(vorher, liste) && (k.status === 'unchanged' || k.status === 'moved')) {
+    } else if (!eigene.length && !gleich(vorher, liste) && k.status === 'unchanged') {
       neu = { ...k, status: 'changed' };
     }
     const kinder = k.kinder?.map(punkt);
@@ -364,11 +368,11 @@ export function verschieben(baum: Baum, id: string, richtung: -1 | 1): Baum | Ab
   const ziel = fund.index + richtung;
   if (ziel < 0) return { grund: 'oben' };
   if (ziel >= fund.geschwister.length) return { grund: 'unten' };
-  return bewegt(inListe(baum, id, (liste, i) => {
+  return inListe(baum, id, (liste, i) => {
     const neu = [...liste];
     [neu[i], neu[ziel]] = [neu[ziel], neu[i]];
     return neu;
-  }) ?? baum, id);
+  }) ?? baum;
 }
 
 /** Zum letzten Unterpunkt des Punkts davor machen — der ganze Zweig muss in die Tiefe passen. */

@@ -6,7 +6,7 @@
  * Dieselbe Regel wie `themenbaum_v2/vokabular.py`: URIs sind die Wahrheit, verglichen in der Form
  * `http://w3id.org/…` ohne `/` am Ende; Labels folgen der URI.
  */
-import { FACH, ROLLE, STUFE } from './entwurf-vokabular.generated';
+import { ALT, FACH, ROLLE, STUFE } from './entwurf-vokabular.generated';
 
 export interface VokabularOption {
   readonly uri: string;
@@ -35,9 +35,13 @@ export function normalisiert(uri: string): string {
   return u.startsWith('https://w3id.org/') ? `http://${u.slice('https://'.length)}` : u;
 }
 
+/** Das Backend kennt beim Fach auch die Hochschulfächersystematik (`vokabular._SCHEMATA`); ihre
+ *  Labels reisen nicht mit (zu groß fürs Modul) — solche Werte bleiben, das Modul zeigt die URI. */
+const HOCHSCHULFACH = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/';
+
 export function kennt(feld: VokabularFeld, uri: string): boolean {
   const n = normalisiert(uri);
-  return LISTEN[feld].some((o) => o.uri === n);
+  return LISTEN[feld].some((o) => o.uri === n) || (feld === 'fach' && n.startsWith(HOCHSCHULFACH) && n.length > HOCHSCHULFACH.length);
 }
 
 export function label(feld: VokabularFeld, uri: string): string | null {
@@ -45,8 +49,11 @@ export function label(feld: VokabularFeld, uri: string): string | null {
   return LISTEN[feld].find((o) => o.uri === n)?.label ?? null;
 }
 
-/** Die URI zu einem Label (ohne Groß-/Kleinschreibung) — für alte Entwürfe, die nur Labels tragen. */
+/** Die URI zu einem Label oder Alternativlabel (ohne Groß-/Kleinschreibung) — für alte Entwürfe, die
+ *  nur Labels tragen; wie `vokabular.uri_fuer` (die Auswahlliste gewinnt). */
 export function uriFuer(feld: VokabularFeld, text: string | undefined): string | null {
   const t = (text ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
-  return t ? LISTEN[feld].find((o) => o.label.toLowerCase() === t)?.uri ?? null : null;
+  if (!t) return null;
+  return LISTEN[feld].find((o) => o.label.toLowerCase() === t)?.uri
+    ?? ALT[feld]?.find(([a]) => a === t)?.[1] ?? null;
 }

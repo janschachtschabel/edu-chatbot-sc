@@ -157,6 +157,39 @@ describe('CollectionTreeBruecke', () => {
       expect(a.gefeuert).toHaveLength(2);
     });
 
+    it('Review MAJOR 2: ohne Änderung (Neuzeichnen, Echo mit leeren kinder) geht nichts hinaus', async () => {
+      const a = aufbau();
+      a.bruecke.melden('m1', 'b1', DATEN, 'update');
+      await warten();
+      a.bruecke.melden('m1', 'b1', { ...DATEN, bearbeitet: true }, 'update');
+      await warten();
+      expect(a.gefeuert).toHaveLength(1);
+      (a.deps.ausRedaktion as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+        daten: { ...DATEN, titel: 'Neu', knoten: [{ id: 'k1', titel: 'Grundlagen', kinder: [] }] }, hinweise: [] });
+      await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM });
+      a.bruecke.melden('m1', 'b1', { ...DATEN, titel: 'Neu' }, 'update');
+      await warten();
+      expect(a.gefeuert).toHaveLength(1);
+      expect(a.deps.vorschlag).toHaveBeenCalledTimes(1);
+    });
+
+    it('eine laufende Entprell-Uhr endet mit der Übernahme', async () => {
+      const a = aufbau();
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      a.bruecke.melden('m1', 'b1', { ...DATEN, titel: 'Zwischen' }, 'update');
+      await a.bruecke.bestaetigen({ proposal_id: 'b1', based_on_revision: 1, tree: BAUM });
+      await warten();
+      expect(a.gefeuert).toHaveLength(1);
+    });
+
+    it('meldet nur Blöcke des Strukturentwurfs', async () => {
+      const a = aufbau();
+      a.bruecke.melden('m1', 'anderer', DATEN, 'edit');
+      await warten(0);
+      expect(a.gefeuert).toHaveLength(0);
+    });
+
     it('ist der Block nicht mehr offen, öffnet ein neuer Entwurf', async () => {
       const a = aufbau();
       a.bruecke.melden('m1', 'b1', DATEN, 'edit');
@@ -164,7 +197,53 @@ describe('CollectionTreeBruecke', () => {
       a.msgs.wert = [nachricht('veraltet')];
       expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: true });
       expect(a.deps.blockErsetzen).not.toHaveBeenCalled();
-      expect(a.deps.neuerEntwurf).toHaveBeenCalledWith({ ...DATEN, titel: 'Neu' }, ['h']);
+      expect(a.deps.neuerEntwurf).toHaveBeenCalledWith({ ...DATEN, titel: 'Neu' });
+    });
+
+    it('Review MAJOR 4: weitere Bäume zum geschlossenen Vorschlag gehen an den Nachfolger', async () => {
+      const a = aufbau();
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      a.msgs.wert = [nachricht('veraltet')];
+      await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM });
+      // solange der neue Entwurf entsteht, kein zweiter Zug
+      expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: false, grund: 'wartet' });
+      expect(a.deps.neuerEntwurf).toHaveBeenCalledTimes(1);
+      const neu = { id: 'm2', sender: 'bot', text: '', ui: { ablauf: null, ui_bloecke: [
+        { block_id: 'b2', modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status: 'offen', daten: DATEN }] } } as unknown as ChatMessage;
+      a.msgs.wert = [nachricht('veraltet'), neu];
+      a.bruecke.neueBloecke(a.msgs.wert);
+      expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: true });
+      expect(a.deps.neuerEntwurf).toHaveBeenCalledTimes(1);
+      expect(a.deps.blockErsetzen).toHaveBeenCalledWith('m2', 'b2', expect.objectContaining({ titel: 'Neu' }));
+    });
+
+    it('Review MINOR 7: bearbeitet die Person währenddessen, ist der Baum veraltet', async () => {
+      const a = aufbau();
+      let freigeben!: () => void;
+      (a.deps.ausRedaktion as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise((ok) => {
+        freigeben = () => ok({ daten: { ...DATEN, titel: 'Neu' }, hinweise: [] });
+      }));
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      const lauf = a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM });
+      await warten(0);
+      a.bruecke.melden('m1', 'b1', { ...DATEN, titel: 'Eigene Änderung' }, 'update');
+      freigeben();
+      expect(await lauf).toEqual({ ok: false, grund: 'veraltet' });
+      expect(a.deps.blockErsetzen).not.toHaveBeenCalled();
+    });
+
+    it('based_on_revision älter als der jüngste Vorschlag ist veraltet', async () => {
+      const a = aufbau();
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      a.bruecke.melden('m1', 'b1', { ...DATEN, titel: 'Zwei' }, 'edit');
+      await warten(0);
+      expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', based_on_revision: 1, tree: BAUM }))
+        .toEqual({ ok: false, grund: 'veraltet' });
+      expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', based_on_revision: 2, tree: BAUM }))
+        .toEqual({ ok: true });
     });
 
     it('ohne proposal_id gilt der jüngste Vorschlag (RE-8a)', async () => {

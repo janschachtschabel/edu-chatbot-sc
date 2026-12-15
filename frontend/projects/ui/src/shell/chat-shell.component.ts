@@ -524,7 +524,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
         ...m, ui: { ...m.ui, ui_bloecke: m.ui.ui_bloecke.map((b) => (b.block_id === blockId ? { ...b, daten } : b)) },
       }))),
     // wie `startAblauf`: als Auftrag der Gastseite, wartet auf einen laufenden Zug
-    neuerEntwurf: (daten, hinweise) => void this._redaktionsEntwurf(daten, hinweise),
+    neuerEntwurf: (daten) => void this._redaktionsEntwurf(daten),
   });
   /** Neue offene Entwürfe gehen an die Gastseite, sobald sie im Verlauf stehen. */
   private readonly _themenbaumMelden = effect(() => {
@@ -545,13 +545,13 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     return this._themenbaum.bestaetigen(detail);
   }
 
-  private _redaktionsEntwurf(daten: Record<string, unknown>, hinweise: string[]): Promise<void> {
+  private _redaktionsEntwurf(daten: Record<string, unknown>): Promise<void> {
     if (this._mussWarten()) {
       return new Promise((fertig) => this._wartendeAuftraege.push({
-        starte: () => this._redaktionsEntwurf(daten, hinweise), fertig, sid: this.sessionId }));
+        starte: () => this._redaktionsEntwurf(daten), fertig, sid: this.sessionId }));
     }
     return this._alsGastgeber(
-      () => this.sendMessage(this.t('chat.hostRedaktion'), 'apply_collection_tree', { daten, hinweise }));
+      () => this.sendMessage(this.t('chat.hostRedaktion'), 'apply_collection_tree', { daten }));
   }
   /** U3-0: lädt die Bündel nachgeladener Module von der Widget-Adresse des Backends (gelesen beim
    *  Laden, denn `api-url` kommt erst nach dem Start). Einer je Shell: jedes Bündel lädt einmal. */

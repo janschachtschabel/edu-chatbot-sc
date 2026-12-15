@@ -814,7 +814,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(knopf(el, 'Übernehmen').hasAttribute('aria-disabled')).toBe(false);
   });
 
-  it('Status: Feldänderung macht unchanged → changed, Verschieben unchanged → moved, neue Punkte ohne', async () => {
+  it('Status: Feldänderung macht unchanged → changed, Umsortieren lässt den Status, neue Punkte ohne', async () => {
     const daten = { titel: 'T', quelle: 'wlo', knoten: [
       { id: 'a', titel: 'A', status: 'unchanged' }, { id: 'b', titel: 'B', status: 'unchanged' },
       { id: 'c', titel: 'C', status: 'suggested', konfidenz: 0.3 }] } as EntwurfDaten;
@@ -824,7 +824,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     items(el)[1].focus();
     await taste(f, items(el)[1], 'ArrowUp', { altKey: true, shiftKey: true });
     expect(vorgemerkt().knoten.map((k: { id: string; status?: string }) => [k.id, k.status])).toEqual(
-      [['b', 'moved'], ['a', 'changed'], ['c', 'suggested']]);
+      [['b', 'unchanged'], ['a', 'changed'], ['c', 'suggested']]);
     items(el)[2].focus();
     await waehle(f, vokabular(el, 'fach'), CHEMIE);
     expect(vorgemerkt().knoten[2]).toMatchObject({ status: 'changed', fach_uri: [CHEMIE] });

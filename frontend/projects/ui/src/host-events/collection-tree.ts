@@ -38,7 +38,9 @@ export interface CollectionTreeUmschlag {
 
 export interface CollectionTreeErgebnis {
   readonly ok: boolean;
-  /** `aus`, `ungueltig`, `unbekannt`, `abgelehnt`, `fehler` — nie Text des Servers. */
+  /** `aus`, `ungueltig`, `unbekannt`, `veraltet`, `wartet`, `abgelehnt`, `fehler` — nie Text des
+   *  Servers. `veraltet`: die Person hat den Entwurf inzwischen geändert (oder `based_on_revision` ist
+   *  älter als der jüngste Vorschlag); `wartet`: der neue Entwurf aus dem letzten Baum entsteht noch. */
   readonly grund?: string;
 }
 
@@ -53,7 +55,7 @@ export interface CollectionTreeDeps {
   /** Den offenen Block an Ort und Stelle durch `daten` ersetzen. */
   blockErsetzen(nachrichtId: string, blockId: string, daten: Record<string, unknown>): void;
   /** Ein neuer Entwurf (Direktaktion `apply_collection_tree`), wenn der Block nicht mehr offen ist. */
-  neuerEntwurf(daten: Record<string, unknown>, hinweise: string[]): void;
+  neuerEntwurf(daten: Record<string, unknown>): void;
   /** Zeit — in Tests ersetzbar. */
   zeitgeber?: { setTimeout: typeof setTimeout; clearTimeout: typeof clearTimeout };
 }
@@ -63,8 +65,12 @@ interface Stand {
   daten: Record<string, unknown>;
   revision: number;
   zaehler: number;
-  /** Der zuletzt aus der Gastseite übernommene Stand — sein Echo geht nicht wieder hinaus. */
-  echo: string | null;
+  /** Der zuletzt hinausgegebene oder übernommene Stand (:func:`schluessel`) — derselbe Stand geht
+   *  nicht noch einmal hinaus: weder beim Neuzeichnen ohne Änderung noch als Echo einer Übernahme
+   *  (Review TE, MAJOR 2). */
+  zuletztGesehen: string | null;
+  /** Zählt jede Änderung der Person — eine Übernahme danach wäre veraltet (Review TE, MINOR 7). */
+  aenderungen: number;
 }
 
 /** Ein Stand ohne Antwort- und Systemfelder. */
@@ -72,11 +78,15 @@ export function standDaten(daten: Record<string, unknown>): Record<string, unkno
   return Object.fromEntries(Object.entries(daten).filter(([k]) => !NICHT_STAND.has(k)));
 }
 
-/** JSON mit sortierten Schlüsseln — gleiche Inhalte, gleicher Text. */
-function fest(wert: unknown): string {
-  return JSON.stringify(wert, (_k, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v)
-    ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-    : v));
+/** Ein Stand als Text zum Vergleichen: sortierte Schlüssel, ohne leere Listen und leere Werte —
+ *  der Server liefert `kinder: []` an jedem Blatt, das Modul lässt sie weg. */
+export function schluessel(wert: unknown): string {
+  return JSON.stringify(wert, (_k, v: unknown) => {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
+    return Object.fromEntries(Object.entries(v as Record<string, unknown>)
+      .filter(([, w]) => w !== undefined && w !== null && !(Array.isArray(w) && w.length === 0))
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  });
 }
 
 const offenerEntwurf = (b: UiBlock) => b.modul === MODUL && b.art === 'abfragen' && b.status === 'offen';
@@ -90,6 +100,10 @@ export class CollectionTreeBruecke {
   private readonly gesehen = new Set<string>();
   private readonly uhren = new Map<string, ReturnType<typeof setTimeout>>();
   private zuletzt: string | null = null;
+  /** Review TE, MAJOR 4: ein Vorschlag, dessen Block nicht mehr offen war, lebt im neuen Entwurf
+   *  weiter — weitere Bäume dazu gehen dorthin, statt je einen neuen Zug auszulösen. */
+  private readonly nachfolger = new Map<string, string>();
+  private wartetAufNachfolger: string | null = null;
   private kette: Promise<unknown> = Promise.resolve();
   private abbruch = new AbortController();
 
@@ -106,6 +120,10 @@ export class CollectionTreeBruecke {
       for (const b of msg.ui?.ui_bloecke ?? []) {
         if (!offenerEntwurf(b) || this.gesehen.has(b.block_id)) continue;
         this.gesehen.add(b.block_id);
+        if (this.wartetAufNachfolger) {
+          this.nachfolger.set(this.wartetAufNachfolger, b.block_id);
+          this.wartetAufNachfolger = null;
+        }
         this.melden(msg.id, b.block_id, b.daten as Record<string, unknown>, 'update');
       }
     }
@@ -113,17 +131,16 @@ export class CollectionTreeBruecke {
 
   /** Einen Stand melden: `update` entprellt, `edit` sofort. */
   melden(nachrichtId: string, blockId: string, daten: Record<string, unknown> | null, absicht: Absicht): void {
-    if (!this.deps.aktiv() || !reinesObjekt(daten)) return;
+    if (!this.deps.aktiv() || !reinesObjekt(daten) || !this.istEntwurf(nachrichtId, blockId)) return;
     const stand = standDaten(daten);
+    const neu = schluessel(stand);
     const alt = this.staende.get(blockId);
-    if (absicht === 'update' && alt?.echo !== null && alt?.echo === fest(stand)) {
-      alt.echo = null;                       // der eben übernommene Stand kommt vom Modul zurück
-      return;
-    }
-    const eintrag: Stand = alt ?? { nachrichtId, daten: stand, revision: 0, zaehler: 0, echo: null };
+    if (absicht === 'update' && alt && alt.zuletztGesehen === neu) return;
+    const eintrag: Stand = alt ?? { nachrichtId, daten: stand, revision: 0, zaehler: 0, zuletztGesehen: null, aenderungen: 0 };
+    if (alt && alt.zuletztGesehen !== neu) eintrag.aenderungen += 1;
     eintrag.daten = stand;
     eintrag.nachrichtId = nachrichtId;
-    eintrag.echo = null;
+    eintrag.zuletztGesehen = neu;
     this.staende.set(blockId, eintrag);
     this.zuletzt = blockId;
     const uhr = this.uhren.get(blockId);
@@ -143,15 +160,17 @@ export class CollectionTreeBruecke {
     const stand = this.staende.get(blockId);
     if (!stand) return;
     const revision = ++stand.revision;
+    // vor dem Warten festhalten: nach `zuruecksetzen` gilt ein neuer Abbruch (Review TE, NIT 10)
+    const signal = this.abbruch.signal;
     let tree: Record<string, unknown>;
     try {
-      tree = await this.deps.vorschlag(stand.daten, this.abbruch.signal);
+      tree = await this.deps.vorschlag(stand.daten, signal);
     } catch (err) {
-      if (!this.abbruch.signal.aborted) console.warn('boerdi: Themenbaum nicht an die Gastseite gegeben —', kurz(err));
+      if (!signal.aborted) console.warn('boerdi: Themenbaum nicht an die Gastseite gegeben —', kurz(err));
       return;
     }
     // ein jüngerer Stand ist schon unterwegs: dieser ist überholt
-    if (stand.revision !== revision || this.abbruch.signal.aborted || !this.deps.aktiv()) return;
+    if (stand.revision !== revision || signal.aborted || !this.deps.aktiv()) return;
     const umschlag: CollectionTreeUmschlag = {
       type: 'boerdi.collection-tree', version: 1, proposal_id: blockId, revision, intent: absicht,
       in_ablauf: this.inAblauf(stand.nachrichtId), tree,
@@ -163,6 +182,11 @@ export class CollectionTreeBruecke {
 
   private inAblauf(nachrichtId: string): boolean {
     return !!this.deps.messages().find((m) => m.id === nachrichtId)?.ui?.ablauf;
+  }
+
+  private istEntwurf(nachrichtId: string, blockId: string): boolean {
+    return this.deps.messages().some((m) => m.id === nachrichtId
+      && (m.ui?.ui_bloecke ?? []).some((b) => b.block_id === blockId && b.modul === MODUL));
   }
 
   private blockOffen(nachrichtId: string, blockId: string): boolean {
@@ -182,30 +206,47 @@ export class CollectionTreeBruecke {
     if (!reinesObjekt(detail) || !reinesObjekt(detail['tree'])) return { ok: false, grund: 'ungueltig' };
     const kennung = detail['proposal_id'];
     // RE-8a: ob die Redaktion die Kennung zurückgibt, ist offen — ohne sie gilt der jüngste Vorschlag
-    const blockId = typeof kennung === 'string' ? kennung : kennung == null ? this.zuletzt : null;
+    let blockId = typeof kennung === 'string' ? kennung : kennung == null ? this.zuletzt : null;
+    if (blockId && this.wartetAufNachfolger === blockId) return { ok: false, grund: 'wartet' };
+    for (let n = 0; blockId && this.nachfolger.has(blockId) && n < 50; n += 1) blockId = this.nachfolger.get(blockId) ?? null;
     const stand = blockId ? this.staende.get(blockId) : undefined;
     if (!blockId || !stand) {
       console.warn('boerdi: collectionTreeConfirmed verworfen — kein Vorschlag dieser Sitzung');
       return { ok: false, grund: 'unbekannt' };
     }
+    const basis = detail['based_on_revision'];
+    if (typeof basis === 'number' && kennung === blockId && basis < stand.revision) {
+      return { ok: false, grund: 'veraltet' };
+    }
+    const signal = this.abbruch.signal;
+    const aenderungen = stand.aenderungen;
     let ergebnis: { daten: Record<string, unknown>; hinweise: string[] };
     try {
-      ergebnis = await this.deps.ausRedaktion(stand.daten, detail['tree'], this.abbruch.signal);
+      ergebnis = await this.deps.ausRedaktion(stand.daten, detail['tree'], signal);
     } catch (err) {
       const status = (err as { status?: number })?.status;
       console.warn('boerdi: Themenbaum der Gastseite nicht übernommen —', kurz(err));
       return { ok: false, grund: status === 422 ? 'abgelehnt' : 'fehler' };
     }
-    if (this.abbruch.signal.aborted) return { ok: false, grund: 'fehler' };
+    if (signal.aborted) return { ok: false, grund: 'fehler' };
+    // die Person hat währenddessen weiter bearbeitet: ihr Stand gilt (Review TE, MINOR 7)
+    if (stand.aenderungen !== aenderungen) return { ok: false, grund: 'veraltet' };
     if (this.blockOffen(stand.nachrichtId, blockId)) {
       stand.zaehler += 1;
       stand.daten = standDaten(ergebnis.daten);
-      stand.echo = fest(stand.daten);
+      stand.zuletztGesehen = schluessel(stand.daten);
+      const uhr = this.uhren.get(blockId);
+      if (uhr !== undefined) {
+        this.zeit.clearTimeout(uhr);
+        this.uhren.delete(blockId);
+      }
       const uebernahme: Record<string, unknown> = { quelle: 'redaktion', zaehler: stand.zaehler };
       if (ergebnis.hinweise.length) uebernahme['hinweise'] = ergebnis.hinweise.slice(0, 10);
       this.deps.blockErsetzen(stand.nachrichtId, blockId, { ...ergebnis.daten, uebernahme });
     } else {
-      this.deps.neuerEntwurf(ergebnis.daten, ergebnis.hinweise.slice(0, 10));
+      if (this.wartetAufNachfolger) return { ok: false, grund: 'wartet' };
+      this.wartetAufNachfolger = blockId;
+      this.deps.neuerEntwurf(ergebnis.daten);
     }
     return { ok: true };
   }
@@ -222,6 +263,8 @@ export class CollectionTreeBruecke {
     this.uhren.clear();
     this.staende.clear();
     this.gesehen.clear();
+    this.nachfolger.clear();
+    this.wartetAufNachfolger = null;
     this.zuletzt = null;
   }
 }

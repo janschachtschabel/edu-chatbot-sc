@@ -6,7 +6,8 @@
  * (Schnappschuss des Themenbaumgenerators, `entries`). Ausgabe (erzeugt, nie von Hand ändern):
  *   projects/ui-module/src/ui-strukturentwurf/entwurf-vokabular.generated.ts — je Feld (fach, stufe,
  *   rolle) die Optionen `{uri, label}`, nach Label sortiert (casefold, wie `vokabular.optionen` im
- *   Backend). So wählt das Modul ohne Netz aus genau den Werten, die das Backend prüft.
+ *   Backend). So wählt das Modul ohne Netz aus genau den Werten, die das Backend prüft. Dazu
+ *   `ALT`: Alternativlabels je Feld als `[label, uri]` (wie `vokabular.uri_fuer` im Backend).
  *
  * Aufruf: node scripts/entwurf-vokabular.mjs [--pruefen]
  *   --pruefen schreibt nichts und endet mit 1, wenn die Ausgabe veraltet ist (CI).
@@ -44,6 +45,13 @@ export function erzeugeText(daten) {
     for (const o of optionen(schema.entries ?? [])) zeilen.push(`  ${JSON.stringify(o)},`);
     zeilen.push('];', '');
   }
+  zeilen.push('/** Alternativlabels (klein) → URI, wie `vokabular.uri_fuer`. */',
+    'export const ALT: Readonly<Record<string, readonly (readonly [string, string])[]>> = {');
+  for (const [feld, name] of Object.entries(FELDER)) {
+    const paare = (daten[name].entries ?? []).flatMap((e) => (e.alt ?? []).map((a) => [a.toLowerCase(), e.uri]));
+    zeilen.push(`  ${feld}: [`, ...paare.map((x) => `    ${JSON.stringify(x)},`), '  ],');
+  }
+  zeilen.push('};', '');
   zeilen.push(`/** Ältestes \`generated_at\` der Schnappschüsse. */`, `export const STAND = ${JSON.stringify(staende.sort()[0])};`, '');
   return zeilen.join('\n');
 }
