@@ -128,10 +128,19 @@ def _ohne_alias(antwort: dict[str, Any], vor: _Vorbereitet) -> None:
     rueck = {a: o for o, a in vor.alias.items()}
     belegt = set(vor.alias)
 
+    def sammeln(liste: Any) -> None:     # alle Kennungen der Antwort, damit ein Zusatz frei ist
+        for k in liste if isinstance(liste, list) else []:
+            if isinstance(k, dict):
+                if isinstance(k.get("key"), str) and k["key"] not in rueck:
+                    belegt.add(k["key"])
+                sammeln(k.get("subcollections"))
+
+    sammeln(antwort.get("collection"))
+
     def neu(kennung: Any) -> Any:
         if not isinstance(kennung, str):
             return kennung
-        if kennung not in rueck and kennung in belegt:
+        if kennung not in rueck and kennung in vor.alias:      # gleicht einer alten Kennung
             frei = next(f"{kennung[:58]}-n{i}" for i in range(1, 10_000)
                         if f"{kennung[:58]}-n{i}" not in belegt)
             rueck[kennung] = frei
@@ -160,16 +169,27 @@ def _ohne_alias(antwort: dict[str, Any], vor: _Vorbereitet) -> None:
 def _verloren(antwort: dict[str, Any], vorlage: dict[str, Any], daten: dict[str, Any]) -> int:
     """Punkte der Vorlage, die fehlen, ohne dass eine Änderung sie (oder einen Vorfahren)
     entfernte — der Deckel des Verfahrens kennt gesperrte Punkte nicht (Nach-Review TE, MAJOR 1)."""
-    erklaert: set[str] = set()
+    # Nur ``remove`` nimmt den Ast mit; ``split`` und ``merge`` (ohne ``keys[0]``, der bleibt)
+    # nehmen nur den Punkt selbst, seine Kinder hängen sie um (drittes Review TE, MAJOR)
+    mit_ast: set[str] = set()
+    nur_punkt: set[str] = set()
     for c in antwort.get("changes") or []:
-        if isinstance(c, dict) and c.get("op") in ("remove", "merge", "split"):
-            erklaert.update(str(x) for x in [c.get("key"), *(c.get("keys") or [])] if x)
+        if not isinstance(c, dict):
+            continue
+        if c.get("op") == "remove" and c.get("key"):
+            mit_ast.add(str(c["key"]))
+        elif c.get("op") == "split" and c.get("key"):
+            nur_punkt.add(str(c["key"]))
+        elif c.get("op") == "merge":
+            nur_punkt.update(str(x) for x in (c.get("keys") or [])[1:] if x)
     eltern = _eltern(vorlage.get("knoten") or [])
     da = {str(k.get("id")) for k, _ in se.alle(daten.get("knoten") or [])}
 
     def erklaerbar(kennung: str | None) -> bool:
+        if kennung in nur_punkt:
+            return True
         while kennung is not None:
-            if kennung in erklaert:
+            if kennung in mit_ast:
                 return True
             kennung = eltern.get(kennung)
         return False

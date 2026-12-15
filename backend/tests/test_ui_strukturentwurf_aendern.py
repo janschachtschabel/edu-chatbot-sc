@@ -365,3 +365,38 @@ async def test_nach_review_eine_beschreibung_wie_der_platzhalter_bleibt(v2_ruf):
                                                    "aendern": "x"},
                                  aufruf.Umgebung(vorlage=vorlage))
     assert erg.block.daten["knoten"][0]["beschreibung"] == "Beschreibung liegt vor."
+
+
+async def test_drittes_review_ein_merge_erklaert_den_ast_des_behaltenen_punkts_nicht(v2_ruf):
+    _, antwort = v2_ruf
+    # k1 (p1) nimmt k2 (p4) auf; die Kinder von k1 fehlen ohne eigene Änderung → verloren
+    antwort["wert"] = _antwort([{"key": "p1", "title": "Licht"}],
+                               changes=[{"op": "merge", "keys": ["p1", "p4"],
+                                         "from": "feedback_text"}])
+    erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
+                                                   "aendern": "x"},
+                                 aufruf.Umgebung(vorlage=VORLAGE))
+    assert erg.block is None and erg.outcome.error == "abweichung"
+
+
+async def test_drittes_review_ein_merge_mit_erhaltenen_kindern_gilt(v2_ruf):
+    _, antwort = v2_ruf
+    antwort["wert"] = _antwort([{"key": "p1", "title": "Licht", "subcollections": _KINDER}],
+                               changes=[{"op": "merge", "keys": ["p1", "p4"],
+                                         "from": "feedback_text"}])
+    erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
+                                                   "aendern": "x"},
+                                 aufruf.Umgebung(vorlage=VORLAGE))
+    assert [k["id"] for k in erg.block.daten["knoten"]] == ["k1"]
+
+
+async def test_drittes_review_der_zusatz_trifft_keine_kennung_der_antwort(v2_ruf):
+    _, antwort = v2_ruf
+    antwort["wert"] = _antwort([{"key": "p1", "title": "Licht", "subcollections": _KINDER},
+                                {"key": "p4", "title": "Farben"},
+                                {"key": "k2-n1", "title": "Prismen"},
+                                {"key": "k2", "title": "Linsen"}])
+    erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
+                                                   "aendern": "x"},
+                                 aufruf.Umgebung(vorlage=VORLAGE))
+    assert [k["id"] for k in erg.block.daten["knoten"]] == ["k1", "k2", "k2-n1", "k2-n2"]
