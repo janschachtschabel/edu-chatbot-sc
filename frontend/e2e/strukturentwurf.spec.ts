@@ -51,7 +51,7 @@ test('bearbeiten per Tastatur, dann übernehmen: der Stand geht als ui_antwort m
   await expect(page.getByRole('status').filter({ hasText: 'nach unten verschoben' })).toHaveCount(1);
   await expect(baum.getByRole('treeitem', { name: 'Ausbreitung des Lichts' })).toBeFocused();
   await page.keyboard.press('F2');
-  const titelFeld = page.getByRole('textbox', { name: 'Titel' });
+  const titelFeld = page.getByRole('textbox', { name: 'Titel', exact: true });
   await expect(titelFeld).toBeFocused();
   // Review BU-2, Befund 5: Taste für Taste mit dem Cursor in der Mitte — das Element zeichnet bei jeder
   // Eingabe neu; Feld, Wert und Cursor müssen stehen bleiben.
@@ -101,7 +101,7 @@ test('Esc im Titelfeld führt in den Baum und schließt das Chat-Fenster nicht (
   const reflexion = page.getByRole('treeitem', { name: 'Reflexion' });
   await reflexion.focus();
   await page.keyboard.press('F2');
-  await expect(page.getByRole('textbox', { name: 'Titel' })).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Titel', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(reflexion).toBeFocused();
   await expect(page.locator('.chat-input')).toBeVisible();
@@ -153,6 +153,6 @@ test('320 px: kein waagerechtes Scrollen, Felder und Knöpfe bleiben erreichbar'
   expect(ueber).toBeLessThanOrEqual(1);
   const seite = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(seite).toBeLessThanOrEqual(1);
-  await expect(page.getByRole('textbox', { name: 'Titel' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Titel', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
 });
