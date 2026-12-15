@@ -1,0 +1,145 @@
+"""Themenbaum ↔ Bearbeitungsansicht der Redaktion (Plan 2026-12-15, TE-2/TE-3, RE-6…RE-9).
+
+Drei Wege, alle ohne KI:
+
+* :func:`vorschlag` — ein Entwurf (Block-Daten oder Vormerkung) als Baum v2 für
+  ``collectionTreeProposed``. Die Shell feuert das Event; der Server merkt sich nichts.
+* :func:`aus_redaktion` — der Baum aus ``collectionTreeConfirmed``, geprüft (``pruefung``) und
+  als Entwurf auf Basis des Blocks, auf den er sich bezieht. Ist der Block noch offen, setzt
+  die Shell ihn dort ein (live, beliebig oft); die Antwort der Person geht danach den normalen
+  Weg (``ui_antwort``) samt allen Prüfungen dort.
+* :func:`handle_apply_collection_tree` — Direktaktion, wenn der Block nicht mehr offen ist: ein
+  neuer, offener Entwurfsblock (wie „Als Entwurf bearbeiten“ im Themenbaum).
+
+Daten von der Gastseite sind fremd (Befund N-6, Paket 19): Sie gehen nur durch Schema, Deckel
+und Vokabular; ``node_id`` der Inhalte kommt nie von außen; Text erreicht die KI nur in der
+Kompaktfassung einer Antwort der Person. Kein Weg hier schreibt nach WLO.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any, Final
+
+from boerdi.themenbaum_v2 import pruefung, umwandlung
+from boerdi.ui_module import katalog
+from boerdi.ui_module import strukturentwurf as se
+from boerdi.ui_module.namen import STRUKTURENTWURF
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from boerdi.api.schemas import ChatRequest, ChatResponse
+
+logger = logging.getLogger(__name__)
+
+AKTION: Final = "apply_collection_tree"
+#: Felder einer Antwort oder Systemfelder, die nicht zu den Eingabe-Daten eines Blocks gehören.
+_NICHT_EINGABE: Final = ("uebernommen", "bearbeitet", "uebernahme", "gelesen")
+#: So viele Hinweise zeigt das Modul höchstens (Manifest, ``uebernahme.hinweise``).
+HOECHSTENS_HINWEISE: Final = 10
+
+
+@dataclass
+class Ergebnis:
+    daten: dict[str, Any] | None = None
+    fehler: list[str] = field(default_factory=list)
+    hinweise: list[str] = field(default_factory=list)
+
+
+def eingabe(roh: Any) -> dict[str, Any] | None:
+    """Block-Daten oder eine Vormerkung als Eingabe-Daten des Moduls — ``None``, wenn sie nicht zum
+    Vertrag passen (Schema des Manifests und Deckel)."""
+    if not isinstance(roh, dict):
+        return None
+    daten = {f: w for f, w in roh.items() if f not in _NICHT_EINGABE}
+    manifest = katalog.katalog()[STRUKTURENTWURF]
+    if katalog.daten_fehler(manifest, daten) or se.fehler(daten):
+        return None
+    return daten
+
+
+def vorschlag(roh: Any) -> dict[str, Any] | None:
+    """Der Entwurf als Baum v2 — ``None``, wenn er nicht zum Vertrag passt."""
+    daten = eingabe(roh)
+    if daten is None:
+        return None
+    return umwandlung.v2_aus_entwurf(umwandlung.vokabular_angleichen(daten))
+
+
+def aus_redaktion(baum: Any, basis: Any) -> Ergebnis:
+    """Der Baum der Redaktion als Entwurf auf ``basis`` (Daten seines Blocks)."""
+    grund = eingabe(basis)
+    if grund is None:
+        return Ergebnis(fehler=["Der Entwurf, auf den sich der Baum bezieht, ist ungültig."])
+    geprueft = pruefung.pruefe(baum)
+    if geprueft.baum is None:
+        return Ergebnis(fehler=geprueft.fehler)
+    hinweise = list(geprueft.hinweise)
+    # node_id der Inhalte nur aus dem Block (wie ``se.mit_knoten_ids``); von außen nie.
+    daten = umwandlung.entwurf_aus_v2(geprueft.baum, basis=grund, hinweise=hinweise)
+    manifest = katalog.katalog()[STRUKTURENTWURF]
+    if fehler := katalog.daten_fehler(manifest, daten) + se.fehler(daten):
+        logger.info("Baum der Redaktion passt nach der Umwandlung nicht: %d Abweichungen",
+                    len(fehler))
+        return Ergebnis(fehler=["Der Baum passt nicht zum Entwurf."])
+    return Ergebnis(daten=se.normalisiert(daten), hinweise=hinweise[:HOECHSTENS_HINWEISE])
+
+
+def mit_uebernahme(daten: dict[str, Any], zaehler: int, hinweise: list[str]) -> dict[str, Any]:
+    """Block-Daten mit dem Systemfeld ``uebernahme`` — das Modul nimmt den Stand dann an."""
+    eintrag: dict[str, Any] = {"quelle": "redaktion", "zaehler": max(1, zaehler)}
+    if hinweise:
+        eintrag["hinweise"] = [h[:300] for h in hinweise[:HOECHSTENS_HINWEISE]]
+    return {**daten, "uebernahme": eintrag}
+
+
+async def handle_apply_collection_tree(session: AsyncSession, req: ChatRequest,
+                                       session_state: dict) -> ChatResponse:
+    """Direktaktion: ``action_params.daten`` (der schon geprüfte Entwurf aus :func:`aus_redaktion`,
+    von der Shell zurückgereicht) als neuer, offener Entwurfsblock. Er wird hier erneut geprüft —
+    die Shell ist so fremd wie die Gastseite."""
+    from boerdi.api.schemas import ChatResponse, DebugInfo
+    from boerdi.api.schemas_ui import UiInfo
+    from boerdi.domain.ui_bloecke import DEBUG_KEY, fuer_den_debug_block, neuer_block
+    from boerdi.i18n import bot_text, resolve_locale
+    from boerdi.services.db_sessions import save_message, update_session
+    from boerdi.ui_module import schalter
+    from boerdi.ui_module import strukturentwurf_merken as entwurf_merken
+    from boerdi.ui_module import strukturentwurf_text as st
+    from boerdi.ui_module.antwort import merke_frage
+
+    lang = resolve_locale(req.environment.locale)
+    params = req.action_params or {}
+    debug = DebugInfo(persona=session_state.get("persona_id", ""), intent="I03", state="S3",
+                      pattern=f"ACTION: {AKTION}", tools_called=[],
+                      entities=session_state.get("entities", {}))
+    gemeldet = STRUKTURENTWURF in (req.environment.ui_module or [])
+    daten = eingabe(params.get("daten"))
+    if not (gemeldet and schalter.aktiv(STRUKTURENTWURF)):
+        text = bot_text(lang, "action.redaktion.inactive")
+    elif daten is None:
+        text = bot_text(lang, "action.redaktion.invalid")
+    else:
+        text = ""
+    if text:
+        await save_message(session, req.session_id, "assistant", text, debug=debug.model_dump())
+        return ChatResponse(session_id=req.session_id, content=text, debug=debug)
+
+    assert daten is not None
+    hinweise = [h for h in params.get("hinweise") or [] if isinstance(h, str)]
+    daten = se.mit_knoten_ids(umwandlung.vokabular_angleichen(daten), {})
+    manifest = katalog.katalog()[STRUKTURENTWURF]
+    block = neuer_block(STRUKTURENTWURF, manifest["version"], manifest["art"],
+                        mit_uebernahme(daten, 1, hinweise), st.textfassung(daten))
+    entities = session_state.setdefault("entities", {})
+    merke_frage(entities, block)
+    entities.pop(entwurf_merken.KEY, None)      # wie edit_collection_as_draft: dieser gilt jetzt
+    await update_session(session, req.session_id, entities=entities)
+    debug.tools_called = [STRUKTURENTWURF]
+    text = bot_text(lang, "action.redaktion.header", title=daten["titel"])
+    await save_message(session, req.session_id, "assistant", text,
+                       debug={**debug.model_dump(), DEBUG_KEY: fuer_den_debug_block([block])})
+    return ChatResponse(session_id=req.session_id, content=text, debug=debug, quick_replies=[],
+                        ui=UiInfo(ui_bloecke=[block]))

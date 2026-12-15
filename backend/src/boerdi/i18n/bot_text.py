@@ -142,6 +142,19 @@ BOT_TEXT: Final[Catalogue] = {
             'Entwürfe sind hier abgeschaltet — die Gliederung von "{title}" kann ich nicht als '
             "Entwurf öffnen."
         ),
+        # Plan 2026-12-15 (TE-3): Themenbaum aus der Bearbeitungsansicht der Redaktion.
+        "action.redaktion.header": (
+            'Der Themenbaum "{title}" aus der Bearbeitungsansicht — unten weiter bearbeiten, '
+            "herunterladen oder übernehmen."
+        ),
+        "action.redaktion.invalid": (
+            "Der Themenbaum aus der Bearbeitungsansicht passt nicht zum Entwurf und wurde nicht "
+            "übernommen."
+        ),
+        "action.redaktion.inactive": (
+            "Entwürfe sind hier abgeschaltet — den Themenbaum aus der Bearbeitungsansicht kann ich "
+            "nicht öffnen."
+        ),
         # Paket A1: Abläufe aus dem Katalog (``services/ablauf/zug``).
         "action.ablauf.unbekannt": "Diesen Ablauf gibt es hier nicht oder er ist ausgeschaltet.",
         "action.ablauf.wahlVeraltet": (
@@ -1022,6 +1035,16 @@ BOT_TEXT: Final[Catalogue] = {
         "action.draft.ohneTitel": "Structure from WLO",
         "action.draft.inactive": (
             'Drafts are switched off here — I cannot open the structure of "{title}" as a draft.'
+        ),
+        "action.redaktion.header": (
+            'The topic tree "{title}" from the editing view — keep editing below, download or '
+            "apply it."
+        ),
+        "action.redaktion.invalid": (
+            "The topic tree from the editing view does not fit the draft and was not applied."
+        ),
+        "action.redaktion.inactive": (
+            "Drafts are switched off here — I cannot open the topic tree from the editing view."
         ),
         "action.ablauf.unbekannt": "This workflow does not exist here or is switched off.",
         "action.ablauf.wahlVeraltet": "This choice no longer applies — the workflow has moved on.",
