@@ -236,7 +236,8 @@ async def test_ohne_dokument_ein_ehrlicher_satz_statt_eines_entwurfs(erzeugt, la
 async def test_aus_dokument_und_vorlage_schliessen_sich_aus(erzeugt):
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "aus_dokument": True,
                                                    "vorlage": True},
-                                 _umgebung(vorlage={"titel": "x"}))
+                                 _umgebung(vorlage=kurzform({"titel": "x", "knoten": [
+                                     {"id": "k1", "titel": "A"}]})))
     assert erg.block is None and erg.outcome.error == "argumente" and not erzeugt[0].aufrufe
 
 
