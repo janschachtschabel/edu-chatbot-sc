@@ -324,6 +324,7 @@ einer Template-Bindung — die nächste Auswertung nimmt den neuen Wert.
 | `show-cards`, `show-debug-button`, `show-language-buttons`, `inline-result-grouping` | werden beim Rendern gelesen (Getter/`computed` der Shell) |
 | `intercept-edu-sharing-links`, `emit-guide-suggestion`, `emit-routing-debug`, `emit-query-meta` | werden beim Ereignis gelesen |
 | `trusted-domains` | `computed`, mit der Backend-Liste gemergt |
+| `collection-tree-events` | wird bei jedem Ereignis gelesen (Melden eines Entwurfs, `collectionTreeConfirmed`); ohne das Attribut geht kein `collectionTreeProposed` hinaus und Bestätigungen werden abgewiesen. Ein Entwurf, der vor dem Setzen geändert wurde, geht erst mit der nächsten Änderung hinaus |
 | `probe` | Effect → `shell.setProbe()`; `startAblauf()` und der Start aus `ablauf-start` übernehmen es synchron. **Achtung:** die Sitzung bleibt im Backend Probe, auch wenn das Attribut später wegfällt — nur beim Erzeugen setzen (die Studio-Vorschau baut dafür jedes Mal ein neues Element) |
 | `api-key` | Effect → `holdBapiKey()` für die aktuelle `api-url` (BA-4); gilt ab dem nächsten Aufruf. Ändert sich `api-url`, wird der Schlüssel der alten Basis freigegeben; leer nimmt ihn weg |
 | `asset-url` | Template-Bindung an die Shell, beim Nachladen eines Moduls bzw. beim Start der Anmeldung gelesen (BA-4); gilt ab dem nächsten Nachladen bzw. der nächsten Anmeldung — bereits geladene Bündel bleiben |
