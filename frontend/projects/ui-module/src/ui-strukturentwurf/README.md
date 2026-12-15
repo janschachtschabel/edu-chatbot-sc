@@ -19,10 +19,11 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
 - **Art:** abfragend (`antworten`, `herunterladen`). Erstes Modul mit **Dienst**
   (`dienst: {name: strukturentwurf, parameter}`): die KI nennt nur den Auftrag — `thema`, `fach?`,
   `bildungsstufe?`, `anzahl_oben` (5–20, sonst 10), `tiefe` (1–3, sonst 2), `hinweise?`,
-  `vorlage?`, `vertiefen?`, `erneut_zeigen?` —, das Backend erzeugt die Ebenen von oben nach unten
-  (`backend/src/boerdi/services/strukturentwurf_dienst.py`): Ebene 1 in einem Aufruf, Ebene 2 je
-  Punkt parallel (höchstens die Hälfte des Anbieter-Deckels, höchstens 5 zugleich), Ebene 3 nur bei `tiefe: 3` und nur, wo das Modell sie
-  vorsieht. Was die Frist nicht schafft, steht als `ausstehend` („Unterthemen fehlen noch“).
+  `vorlage?`, `vertiefen?`, `erneut_zeigen?` —, das Backend erzeugt den Baum über das Verfahren v2
+  (`backend/src/boerdi/services/strukturentwurf_v2.py`, Anfrage aus
+  `backend/src/boerdi/themenbaum_v2/anfrage_bau.py`; seit TV-6 gibt es kein anderes Verfahren).
+  `ausstehend` („Unterthemen fehlen noch“) setzte nur das alte Verfahren; das Feld wird noch
+  angezeigt, aber nicht mehr erzeugt.
 - **Eingabe — Baum v2** (`wlo.themenbaum@2`, Manifest-Version 2; Plan 2026-12-15, TV-5/NV-1):
   `metadata{title, description?, version?, vocab_labels?, generation{frame{discipline_uri[],
   educational_context_uri[], intended_end_user_role_uri[]}, boerdi{…}}}`, `collection[]`,

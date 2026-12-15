@@ -687,9 +687,8 @@ nicht erreichbar, gilt die bisherige Prüfung, Abgleich am Entwurf in
 Themenbaum-Entwurf aus Materialien (`aus_inhalten`) hängt sie als `inhalte` an die Punkte, mit
 `node_id` (aus `metadaten`, sonst aus der Ablage über die Nummer `i`; ohne Kennung nur `i`); seit
 TV-4 (Plan 2026-12-15) ordnet das Verfahren v2 zu (`assign_contents`, jeder Entwurf läuft über
-`services/strukturentwurf_v2.py`, `TOPIC_TREE_DRIVER` `local`/`generator`) — vorher per
-Einbettung (`services/strukturentwurf_zuordnung.py`, `strukturentwurf_naehe.py`, bis TV-6 noch im
-Code); der Rest steht unter `nicht_zugeordnet`. Vertrag und Bedienung:
+`services/strukturentwurf_v2.py`, `TOPIC_TREE_DRIVER` `local`/`generator`; die frühere
+Zuordnung per Einbettung ist seit TV-6 entfernt); der Rest steht im Baum v2 unter `unassigned`. Vertrag und Bedienung:
 [`ui-module.md`](ui-module.md) §6 „Ein Upload-Weg“; Grafik:
 [Datenstrom (PNG)](architektur-grafiken/png/datenstrom-upload-kestra.png).
 

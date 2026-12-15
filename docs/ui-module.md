@@ -282,52 +282,35 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
 - Asynchron wie die Datenquelle: die Schleifen fragen `werkzeuge.ist_asynchron` und rufen
   `aufruf.asynchron(name, args, Umgebung)`. Die `Umgebung` trägt den Token-Zähler des Zugs, das
   Fristende des Laufs und den mitgeschickten Entwurf der Person (`vorlage`).
-- Heute ein Dienst: `strukturentwurf` — **seit Plan 2026-12-15, TV-4, nur über das Verfahren v2**
-  (Nachbau des Themenbaum-Generators, `services/strukturentwurf_v2.py`, Treiber
+- Heute ein Dienst: `strukturentwurf` — **nur über das Verfahren v2** (Plan 2026-12-15, TV-4;
+  Nachbau des Themenbaum-Generators, `services/strukturentwurf_v2.py`, Treiber
   `TOPIC_TREE_DRIVER` = `local` (Vorgabe) oder `generator`; ein alter Wert `classic` gilt als
   `local`, mit Warnung im Log). Jeder Fall — Thema, Dokument, Materialien, Ordner, beides,
   Vertiefen, Ergänzen, Ändern — wird über `themenbaum_v2/anfrage_bau.py` zu EINER Anfrage v2
-  (Dokument als `items[].fulltext` mit `use: structure`, Materialien als Items mit `use: content`
-  und `options.assign_contents`, Ordner als `folders` bzw. `Item.path`, eine Vorlage als
-  `current_tree` mit `mode: refine`). Was als Text ans Modell geht, ist vorher moderiert
-  (`ui_module/dienst_quellen.py`): ein Dokument bis 100 000 Zeichen ganz in Stücken
-  (`dienst_ganztext`), darüber oder ohne Urteil im Modus `open` nur seine Überschriften; Ordner-
-  und Dateinamen, die Angaben der Materialien und ihre lokal gelesenen Texte (höchstens 5 zu je
-  1500 Zeichen) je für sich — ein abgewiesener Zusatz fällt allein weg. Danach: Fundstellen,
-  `gelesen` (nur Anzeige), Inhalte zurück aus der Anfrage, Vokabular, Schema und Deckel. Das
-  Ergebnis bleibt bis TV-3 ein Entwurf `wlo.sammlungsstruktur@1` (`umwandlung.entwurf_aus_v2`).
-  Die Zuordnung der Materialien macht das Verfahren (`assign_contents`), keine Einbettung mehr;
-  `ausstehend`, das Ganztext-Fenster für Ebene 2 und das Vorwärmen entfallen. Die Beschreibung
-  unten (bis „Ohne erreichbares Vokabular …“) ist der Stand **vor TV-4**; die alten Module bleiben
-  bis TV-6 im Code, werden aber nicht mehr gerufen.
-- (Stand vor TV-4) `services/strukturentwurf_dienst.py` — top-down, Ebene 1 in
-  einem Aufruf, Ebene 2 je Punkt parallel (höchstens 5 zugleich und höchstens die Hälfte des
-  Anbieter-Deckels `LLM_MAX_CONCURRENCY`, eigene Platz-Frist bis zum Fristende), Ebene 3 nur bei
-  `tiefe: 3`; was die Frist nicht schafft, wird `ausstehend`. Eine reine Funktion Auftrag → Struktur mit ersetzbarer LLM-Naht — später als Job
-  hinter der B-API denkbar.
-- Aus Materialien (`aus_inhalten`, Paket N3) hängt der Dienst die Materialien als `inhalte`
-  (`i`, `name`, `node_id?`) an die oberen Punkte: erst die Kennungen des Modells, dann per
-  Einbettung (`services/strukturentwurf_zuordnung.py`, `strukturentwurf_naehe.py`, Schwelle je
-  Modell, `text-embedding-3-small` 0,36); der Rest steht in der Wurzel unter `nicht_zugeordnet`.
-  Fällt die Einbettung aus, bleibt es ohne Nachziehen. Seit Plan 2026-11-21 (E3) ordnet er nach
-  `aus_dokument` die Materialien derselben Auswahl (Teil `metadaten`, `block_id` wie `struktur`)
-  genauso zu — nur per Einbettung, denn dort nennen `abschnitte` Abschnitte des Dokuments. Dazu
-  (E8) der Parameter `ordnung`, den nur `agent.feste_argumente` eines Ablaufs setzt: `beides` (mit
-  `aus_dokument`) gibt Ebene 1 den Umriss der Ordner und eine Übersicht der Materialien
-  derselben Auswahl mit (Titel, Beschreibung, Schlagworte; Inhalte aus WLO nur mit Metadaten, hier im Chat gelesene auch mit ihrem lokal gewandelten Text, Gliederungen mit Volltext und Metadaten; vorher moderiert);
-  `ordner` (gilt auch mit `vorlage`) ergänzt die Vorlage um Themen einer gelesenen Gliederung, die
-  in keinem Punkt vorkommen (neue, leere Punkte; ohne Text oder abgewiesen bleibt sie, mit einem
-  Satz dazu), und gibt die Übersicht der Materialien als Daten an jede Vertiefung. Beim
-  Einsortieren nach `aus_dokument` zählt auch der Ordnerpfad einer Datei. Volltext-Regel (Nutzer 22.11.): Inhalte
-  aus WLO gehen nur mit Metadaten ein; hier im Chat gelesene bei `aus_inhalten` und `beides` an
-  Ebene 1 auch mit ihrem lokal gewandelten Text (nur die Sitzungsdokumente der Auswahl über
-  `upload_id`, Umgebung `inhalt_texte`, zusammen höchstens 40 000 Zeichen, moderiert wie ein ganzer
-  Text); eine Gliederung mit Volltext und ihren Metadaten (`angaben`), falls gebildet. Bei `aus_inhalten` geht der Umriss der Ordner als
-  Hinweis mit, wenn die Auswahl Unterordner hat (`services/strukturentwurf_quellen.py`,
-  `ui_module/dienst_quellen.py`). Fach und Stufe jedes Entwurfs gleicht der
-  Dienst mit dem WLO-Vokabular ab (`services/strukturentwurf_vokabular.py` über
-  `services/mcp/vokabular_labels.py`, Paket N2); Unbekanntes verwirft er mit Hinweis. Ohne
-  erreichbares Vokabular gilt die bisherige Prüfung.
+  (Gliederungsdokumente als `items[].fulltext` mit `use: structure`, höchstens drei, je bis
+  300 000 Zeichen; Materialien nur mit Metadaten als Items mit `use: content` und
+  `options.assign_contents`; Ordner als `folders` bzw. `Item.path`; eine Vorlage als
+  `current_tree` mit `mode: refine`). Der Parameter `ordnung` (nur über `agent.feste_argumente`
+  eines Ablaufs): `beides` kombiniert Dokument, Ordner und Materialien; `ordner` (auch mit
+  `vorlage`) ergänzt die Vorlage aus den Ordnern um Themen der Gliederung (`refine` mit dem
+  Strukturdokument als Eingang). Was als Text ans Modell geht, ist vorher moderiert
+  (`ui_module/dienst_quellen.py`): genau die Dokumenttexte der Anfrage ganz in Stücken
+  (`dienst_ganztext`), ohne Urteil im Modus `open` nur ihre Überschriften; Ordner- und
+  Dateinamen, die Angaben der Materialien und die Metadaten der Gliederungsdateien
+  (`ui_module/dienst_dokument.gliederung_angaben`) je für sich — ein abgewiesener Zusatz fällt
+  allein weg. Danach: Fundstellen (aus `origin`), `gelesen` (nur Anzeige,
+  `ui_module/dienst_dokument.gelesen`; eine Vertiefung trägt es nicht weiter), Inhalte zurück aus
+  der Anfrage, Vokabular, Schema und Deckel. Das Ergebnis ist ein Baum v2 (`wlo.themenbaum@2`,
+  `themenbaum_v2/baum.py` liest, `baum_bau.py` baut); Chatbot-Angaben stehen unter
+  `metadata.generation.boerdi`. Die Zuordnung der Materialien macht das Verfahren
+  (`assign_contents`); was keinem Punkt zugeordnet ist, steht in `unassigned`. Fach und Stufe
+  gleicht der Dienst mit dem WLO-Vokabular ab (`services/strukturentwurf_vokabular.py` über
+  `services/mcp/vokabular_labels.py`, Paket N2); Unbekanntes verwirft er mit Hinweis.
+- **Seit TV-6 entfernt:** das alte Erzeugungsverfahren (Ebenen 1–3 mit eigenen Prompts,
+  `ausstehend`-Runde, Ganztext-Fenster, Vorwärmen, Zuordnung per Einbettung) und das alte Format
+  `wlo.sammlungsstruktur@1` samt Lese-Adapter. Ein Entwurf im alten Format (Teil `draft`,
+  mitgeschickte Vorlage, gemerkter Entwurf) gilt als keiner; das Widget zeigt alte Blöcke im
+  Verlauf als Text.
 - Den letzten Entwurf merkt sich die Sitzung (`ui_module/strukturentwurf_merken.py`, nach der
   Sicherheitsprüfung, die 5 Züge nach dem Antwort-Zug): als `vorlage` späterer Züge und als Rahmen
   `[DEIN LETZTER ENTWURF]`. Die Brücke „Als Entwurf bearbeiten“ vergisst ihn; über 60 000 Zeichen
@@ -472,27 +455,18 @@ den Text je Quelle. Mehrere werden für den Entwurf ein Dokument mit einem Absch
 Dokument (Kennungen `d1-a3`, Fundstelle „Dokument › Abschnitt“), alle Deckel gelten insgesamt. Will die Person einen Themenbaum
 daraus, ruft ein Ablauf oder die KI `ui_strukturentwurf` mit `aus_dokument: true`. Der
 Dienst liest das Dokument serverseitig über einen Lader in der Umgebung (`services/dokumente/stand`).
-Seit TV-4 (Plan 2026-12-15) geht es ganz moderiert als `fulltext` an das Verfahren v2 (über
-100 000 Zeichen oder ohne Urteil nur seine Überschriften, siehe „Dienst“ oben); der folgende
-Absatz beschreibt den Stand vor TV-4. Ebene 1 sieht Gliederung (≤ 8000) und Anfang (≤ 1500), Ebene 2 den Text der zugeordneten Abschnitte
-(≤ 6000) — jeder solche Auszug geht vorher einmal durch die Moderation (beanstandet oder ohne Urteil
-bei `MODERATION_FAILURE_MODE=closed` → kein Auszug; `services/strukturentwurf_auszug`); jeder Punkt trägt `abschnitte` und `fundstelle`, der Entwurf `quelle: dokument`.
-**Weg „ganz“ (Plan 2026-11-19, Paket A):** Hat das Markdown höchstens `GANZTEXT_ZEICHEN` (100 000)
-Zeichen (mehrere Dokumente zusammen), sieht Ebene 1 statt des Anfangs den **ganzen Text** (die
-Lernfelder erkennt das Modell im Text, auch wo die Gliederung sie nicht zeigt). Vorher geht der
-ganze Text durch die Moderation — in Stücken, die die Moderation in einem Aufruf ganz prüft
-(≈ 30 600 Zeichen, 200 Überlappung), **nacheinander** (ein Platz je Entwurf); beanstandet →
-`abgewiesen`, ohne Urteil oder nur teilweise geprüft bei `closed` → `pruefung_fehlt`
-(`ui_module/dienst_ganztext`, an die Frist gebunden; läuft sie im Modus `open` ab oder fehlt
-das Urteil, gilt der Weg „gliederung“). Auf diesem Weg (nur mit `erzeugen(ganz_moderiert=True)`)
-bekommt auch **jeder Aufruf für Ebene 2 den ganzen Text** statt eines Auszugs; das Modell findet
-den Abschnitt seines Punkts selbst (Plan E1c, `services/strukturentwurf_ganz`). Für das
-Prompt-Caching beginnen die Nachrichten aller Punkte byte-gleich (Systemteil, dann das Dokument);
-ein Vorwärm-Aufruf nur mit diesem Anfang füllt den Cache, danach laufen alle Punkte parallel
-(gemessen 86–92 % der Eingabe-Token gecacht). Darüber bleibt der Weg über Gliederung, Anfang und
-moderierte Auszüge. `unterthemen: 0` an einem Punkt mit Text heißt „nicht
-angegeben“ (8). Der Entwurf trägt `gelesen` (`x-nur-system`, nur Anzeige: je Dokument Name, Zeichen,
-Weg, Anfang, Abschnittstitel; nie an die KI, nicht gemerkt, nicht in Antwort oder Download).
+Seit TV-4 (Plan 2026-12-15) geht es ganz moderiert als `fulltext` an das Verfahren v2 (TV-4b:
+bis zu drei Dokumente, je bis 300 000 Zeichen; ohne Urteil im Modus `open` nur seine
+Überschriften, siehe „Dienst“ oben). Moderiert wird in Stücken, die die Moderation in einem Aufruf
+ganz prüft (≈ 30 600 Zeichen, 200 Überlappung), **nacheinander** (ein Platz je Entwurf);
+beanstandet → `abgewiesen`, ohne Urteil oder nur teilweise geprüft bei `closed` →
+`pruefung_fehlt` (`ui_module/dienst_ganztext`, an die Frist gebunden). Ein ungeprüfter Text (aus
+WLO) zeigt vorher Gliederung (≤ 8000) und Anfang (≤ 1500) der Moderation
+(`ui_module/dienst_dokument.uebersicht_und_anfang`). Fundstellen kommen aus `origin` des
+Verfahrens, der Entwurf trägt `quelle: dokument`. Er trägt `gelesen` (`x-nur-system`, nur
+Anzeige: je Dokument Name, Zeichen, Weg `ganz`/`gliederung`, Anfang, Abschnittstitel; nie an die
+KI, nicht gemerkt, nicht in Antwort, Download oder Vertiefung). Das alte Verfahren (Ebenen,
+Auszüge, Weg „ganz“ mit Vorwärmen) ist seit TV-6 entfernt.
 
 **Ein Upload-Weg — „Wo verarbeiten?“ (Plan 2026-11-17, Paket U; Vertrag Teil a, Oberfläche Teil b):** Statt
 „Senden“, „Lesen lassen“ und „Übertragen“ wählt die Person nach der Auswahl einen **Ort** und klickt
