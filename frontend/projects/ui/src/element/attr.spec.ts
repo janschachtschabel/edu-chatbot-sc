@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
-  _attrEnum, _attrIsTrue, _attrJsonObject, _attrJsonStringArray, _attrPositiveInt,
+  _attrEnum, _attrIsTrue, _attrJsonObject, _attrNichtAus, _attrJsonStringArray, _attrPositiveInt,
   resolveTheme,
 } from './attr';
 
@@ -194,5 +194,18 @@ describe('_attrPositiveInt', () => {
     expect(_attrPositiveInt('-2')).toBeNull();
     expect(_attrPositiveInt('4.7')).toBeNull();
     expect(_attrPositiveInt('abc')).toBeNull();
+  });
+});
+
+describe('_attrNichtAus (Schalter, der ohne Attribut an ist)', () => {
+  it('fehlt, leer, true → an', () => {
+    expect(_attrNichtAus(undefined)).toBe(true);
+    expect(_attrNichtAus('')).toBe(true);
+    expect(_attrNichtAus('true')).toBe(true);
+    expect(_attrNichtAus(true)).toBe(true);
+  });
+  it('false, 0, no, off → aus', () => {
+    for (const v of ['false', ' FALSE ', '0', 'no', 'off']) expect(_attrNichtAus(v)).toBe(false);
+    expect(_attrNichtAus(false)).toBe(false);
   });
 });

@@ -10,7 +10,7 @@ import { TREFFERLISTE } from '@boerdi/ui-module/_vertrag/modul-namen';
 import { CardListComponent } from '../cards/card-list.component';
 import { resolveCardsVisible, SHOW_CARDS_MODES } from '../cards/cards-visible';
 import { DebugPanelHuelleComponent } from '../debug/debug-panel-huelle.component';
-import { _attrEnum, _attrIsTrue, PanelSizeStep } from '../element/attr';
+import { _attrEnum, _attrIsTrue, _attrNichtAus, PanelSizeStep } from '../element/attr';
 import { type AblaufStand, ChatMessage, ChatResponse, DebugInfo, PreparedWriteOut, QueryMetaEntry, UiInfo } from '../grouping/message-types';
 import { ResultGroupsComponent } from '../grouping/result-groups.component';
 import { WebLinksComponent } from '../grouping/web-links.component';
@@ -269,9 +269,11 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
    *  `emit-guide-suggestion`/`emit-routing-debug` nur auf Ansage. */
   readonly emitQueryMeta = input<boolean | string>(false);
   /** `[collection-tree-events]` (Plan 2026-12-15, TE-2/TE-3) — Themenbaum-Entwürfe als
-   *  `collectionTreeProposed` an die Gastseite und `collectionTreeConfirmed` zurück. Ohne das
-   *  Attribut keins von beidem: der Stand eines Entwurfs geht nur an Seiten, die ihn wollen. */
-  readonly collectionTreeEvents = input<boolean | string>(false);
+   *  `collectionTreeProposed` an die Gastseite und `collectionTreeConfirmed` zurück. Seit dem
+   *  Nutzer-Entscheid vom 15.12. immer an; nur `"false"` schaltet aus (eine Verwaltung der
+   *  Ereignisse folgt später). Den Knopf „In großer Ansicht bearbeiten“ gibt es nur mit
+   *  ausdrücklichem `"true"` — ohne eine Seite, die zuhört, wäre er ein toter Knopf. */
+  readonly collectionTreeEvents = input<boolean | string | undefined>(undefined);
   /** Jede backend-`page_action` (Host- + Widget-Integration). */
   readonly pageAction = output<{ action: string; payload: any }>();
   /** Top-1-Lotsen-Treffer pro Turn (gated durch `emitGuideSuggestion`). */
@@ -513,7 +515,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   };
   /** Plan 2026-12-15 (TE-2/TE-3): Themenbaum ↔ Bearbeitungsansicht der Gastseite. */
   private readonly _themenbaum = new CollectionTreeBruecke({
-    aktiv: () => _attrIsTrue(this.collectionTreeEvents()),
+    aktiv: () => _attrNichtAus(this.collectionTreeEvents()),
     element: () => this._element.nativeElement,
     sessionId: () => this.sessionId,
     messages: () => this.messages(),
@@ -533,12 +535,12 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   /** Neue offene Entwürfe gehen an die Gastseite, sobald sie im Verlauf stehen. */
   private readonly _themenbaumMelden = effect(() => {
     const msgs = this.messages();
-    if (!_attrIsTrue(this.collectionTreeEvents())) return;
+    if (!_attrNichtAus(this.collectionTreeEvents())) return;
     untracked(() => this._themenbaum.neueBloecke(msgs));
   });
-  /** TE-2: der Knopf „In großer Ansicht bearbeiten“ — nur mit dem Attribut. */
+  /** TE-2: der Knopf „In großer Ansicht bearbeiten“ — nur mit ausdrücklichem Attribut. */
   protected readonly modulGrosseAnsicht = (): ShellGrosseAnsicht | null => (
-    _attrIsTrue(this.collectionTreeEvents())
+    this.collectionTreeEvents() !== undefined && _attrIsTrue(this.collectionTreeEvents())
       ? ({ nachrichtId, blockId, daten }) => this._themenbaum.melden(nachrichtId, blockId, daten, 'edit')
       : null);
 

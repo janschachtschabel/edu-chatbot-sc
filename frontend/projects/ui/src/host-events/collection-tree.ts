@@ -9,7 +9,7 @@
  * Stand an Ort und Stelle an (beliebig oft, der jüngste gilt); sonst öffnet eine Direktaktion einen
  * neuen Entwurf. Nichts davon schreibt nach WLO.
  *
- * Nur mit dem Attribut `collection-tree-events` (die Shell fragt `aktiv()`); ohne es gibt es weder
+ * Immer an, außer mit `collection-tree-events="false"` (die Shell fragt `aktiv()`); dann gibt es weder
  * Ereignisse noch einen Rückweg. Der Server merkt sich nichts: `proposal_id` ist die Kennung des
  * Blocks, die Revision zählt dieses Widget.
  */

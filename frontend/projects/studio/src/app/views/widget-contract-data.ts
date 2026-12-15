@@ -173,7 +173,7 @@ export const HOST_ATTRIBUTES: readonly HostAttribute[] = [
   },
   {
     // Plan 2026-12-15 (TE-2/TE-3): Themenbaum ↔ Bearbeitungsansicht der Redaktion.
-    groupKey: 'rw.group.integration', attr: 'collection-tree-events', fallback: 'false',
+    groupKey: 'rw.group.integration', attr: 'collection-tree-events', fallback: 'true',
     descKey: 'rw.attr.collectionTreeEvents',
   },
   {

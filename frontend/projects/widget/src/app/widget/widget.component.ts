@@ -162,8 +162,9 @@ export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly emitQueryMeta = input<boolean | string>(false);
   /** Plan 2026-12-15 (TE-2/TE-3): Themenbaum-Entwürfe als `collectionTreeProposed` an die
    *  Gastseite, `collectionTreeConfirmed` (an `document.body`) und `confirmCollectionTree` zurück.
-   *  Aus, solange das Attribut fehlt. */
-  readonly collectionTreeEvents = input<boolean | string>(false);
+   *  Immer an, `"false"` schaltet aus; `"true"` zeigt zusätzlich „In großer Ansicht bearbeiten“.
+   *  `undefined` als Vorgabe, damit die Shell „fehlt“ von „true“ unterscheidet. */
+  readonly collectionTreeEvents = input<boolean | string | undefined>(undefined);
   /** `false` = flaches Karten-Grid mit Pagination statt der Ergebnis-Boxen
    *  (8-2i). Hier durchgereicht, weil das Attribut sonst nur an der Shell
    *  existiert und am echten Embed wirkungslos wäre — dieselbe Falle wie das

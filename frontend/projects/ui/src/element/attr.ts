@@ -21,6 +21,14 @@ export function _attrIsTrue(v: boolean | string | undefined): boolean {
   return false;
 }
 
+/** Ein Schalter, der ohne Attribut AN ist: nur `false`/`0`/`no`/`off` schalten ihn aus. */
+export function _attrNichtAus(v: boolean | string | undefined): boolean {
+  if (v === undefined || v === null || v === true) return true;
+  if (v === false) return false;
+  const s = String(v).trim().toLowerCase();
+  return !(s === 'false' || s === '0' || s === 'no' || s === 'off');
+}
+
 /**
  * Aufzählungs-Attribut auf einen erlaubten Wert normalisieren (U1/U2/U4:
  * `embed-mode`, `size`, `show-cards`, `theme`).
