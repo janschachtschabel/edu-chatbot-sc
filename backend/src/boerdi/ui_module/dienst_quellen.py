@@ -6,12 +6,10 @@ höchstens ``ordnung`` — und das setzt ein Ablauf über ``agent.feste_argument
 als ``themenbaum_v2.anfrage_bau.Eingaben`` in EINE Anfrage v2 (NV-5):
 
 - ``aus_inhalten``: die Materialien (Teil ``metadaten``; vom Aufrufer schon ganz moderiert), dazu
-  die Ordner DERSELBEN Auswahl als Pfad-Hinweis und die lokal gewandelten Texte (Volltext-Regel
-  22.11., gekürzt auf das, was das Verfahren liest);
+  die Ordner DERSELBEN Auswahl als Pfad-Hinweis;
 - ``aus_dokument``: die Materialien derselben Auswahl zum Einsortieren (früher E3 per Einbettung,
-  jetzt ``options.assign_contents``, NV-7), ihre lokal gelesenen Texte (ohne die Gliederungsdatei)
-  und die Angaben der Gliederung (``rolle: struktur``, an das Strukturdokument); mit ``ordnung:
-  beides`` auch die Ordner (``folders``);
+  jetzt ``options.assign_contents``, NV-7) und die Angaben der Gliederung (``rolle: struktur``, an
+  das Strukturdokument); mit ``ordnung: beides`` auch die Ordner (``folders``);
 - ``vorlage`` + ``ordnung: ordner``: die Materialien derselben Auswahl, ihre Ordnerpfade und — mit
   einer gelesenen Gliederung — das Dokument zum Ergänzen (``refine`` mit Strukturdokument).
 
@@ -19,9 +17,14 @@ Die Ordner kommen aus dem in ``ordner_pruefen`` geprüften Ordner-Entwurf dersel
 aus dem rohen Ordnerbaum (Review-Runde 1, Befund 5).
 
 **Moderation (NV-8):** Jeder Text, der so an das Modell geht, ist vorher geprüft — die Ordner- und
-Dateinamen, die Angaben der Materialien, ihre Texte und das ganze Dokument (:func:`dokument_text`).
+Dateinamen, die Angaben der Materialien und die Gliederungsdokumente (:func:`dokument_text`).
 Ein abgewiesener Zusatz fällt allein weg (der Entwurf bleibt, mit Satz); nur das Dokument selbst
 ist hart.
+
+**TV-4b (Nutzer 15.12., Abweichung vom Generator):** Materialien gehen nur mit ihren Metadaten an
+das Modell — die lokal gewandelten Texte (Volltext-Regel 22.11.) werden nicht mehr gelesen, also
+auch nicht moderiert. Gliederungsdokumente gehen ganz (bis 300 000 Zeichen, bis zu drei) und
+werden ganz in Stücken moderiert.
 """
 
 from __future__ import annotations
@@ -29,7 +32,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Final
 
@@ -38,8 +41,9 @@ from boerdi.services.ablauf.vergleich import zahl
 from boerdi.services.arbeitsstand_teile import gebunden as ablage_gebunden
 from boerdi.services.dokumente import strukturdokument_teil as sd
 from boerdi.services.teil_verweise import stelle
+from boerdi.themenbaum_v2 import anfrage_bau
 from boerdi.ui_module import dienst_ganztext
-from boerdi.ui_module.rollen import ist_gliederung, ist_material
+from boerdi.ui_module.rollen import ist_material
 from boerdi.ui_module.strukturentwurf_ordner import sauberer_name
 
 if TYPE_CHECKING:
@@ -48,22 +52,10 @@ if TYPE_CHECKING:
 Pruefen = Callable[[str], Awaitable[str | None]]
 logger = logging.getLogger(__name__)
 
-#: Bis zu so vielen Zeichen geht ein Dokument ganz (als ``items[].fulltext``) — vorher ganz
-#: moderiert. Darüber, oder ohne Urteil, nur seine Überschriften (Weg „gliederung“). Wie bisher
-#: ``strukturentwurf_dokument.GANZTEXT_ZEICHEN`` (A7, gemessen an Rahmenlehrplänen).
-DOKUMENT_GANZ_ZEICHEN: Final = 100_000
 #: TV-4: was nach der Prüfung der Überschriften bis zum Ende des Dienstes bleiben muss — der
 #: Mindestrest für den Aufruf des Verfahrens (``dienst_aendern.MINDEST_REST_S``, 15 s) und 2 s
 #: Spiel. Läuft die Prüfung länger, gilt der Ausfallmodus (wie ohne Urteil).
 UEBERSCHRIFTEN_REST_S: Final = 17.0
-#: Texte von Materialien: das Verfahren liest höchstens so viele (``verfahren/kontext``,
-#: ``MAX_FULLTEXT``), je so viele Zeichen (``EXCERPT``) — mehr geht nicht hinaus.
-TEXTE_HOECHSTENS: Final = 5
-TEXT_ZEICHEN: Final = 1500
-#: Review 4 (MINOR 4): Materialtexte nur, wenn bis zum Fristende noch so viel Zeit bleibt.
-TEXTE_REST_S: Final = 35.0
-TEXTE_ZEIT: Final = ("Hinweis für die Person: Für die Texte deiner Materialien reichte die Zeit "
-                     "nicht; es gelten ihre Kurzangaben.")
 #: Review-Runde 2 (NIT 16): die Gliederung kam nur mit ihrem Namen.
 NUR_NAME: Final = ("Hinweis für die Person: Die Gliederung kam nur mit ihrem Namen und ging nicht "
                    "ein; lass sie hier im Chat lesen, wenn sie den Entwurf ergänzen soll.")
@@ -73,21 +65,6 @@ OHNE_ERGAENZEN: Final = ("Hinweis für die Person: Die Gliederung ging nicht in 
                          "ein (die Prüfung ließ sie nicht zu); er bleibt bei deinen Ordnern.")
 _ZUSATZ_NAMEN: Final = {"ordner": "Deine Ordner", "materialien": "Deine Materialien",
                          "angaben": "Die Angaben zur Gliederung"}
-
-
-def texte_weg(grund: str) -> str:
-    """NIT 11: der Satz, wenn die Texte der Materialien nicht eingehen — nach dem Grund."""
-    warum = ("die Prüfung ließ sie nicht zu" if grund == "abgewiesen"
-             else "die Prüfung kam nicht rechtzeitig zu einem Urteil")
-    return f"Hinweis für die Person: Die Texte deiner Materialien gingen nicht ein ({warum}); es " \
-           "gelten ihre Kurzangaben."
-
-
-def kuerzungssatz(n: int) -> str:
-    """NIT 11: Singular und Plural; nur Dateien mit Text zählen."""
-    wer = "1 Material ging" if n == 1 else f"{n} Materialien gingen"
-    return (f"Hinweis für die Person: Von {wer} nur ein Teil des Texts ein (Platz im Entwurf); "
-            "für den Rest gelten die Kurzangaben.")
 
 
 def _gebunden(teil: Any, struktur: Any) -> bool:
@@ -112,16 +89,19 @@ async def text_pruefen(text: str, pruefen: Pruefen, ganz_pruefen: Pruefen | None
 class DokumentText:
     """Was vom Dokument an das Modell geht: ``markdown`` (ganz oder nur Überschriften), ``weg``
     (``ganz`` | ``gliederung``, für die Rückkontrolle ``gelesen``) — oder ``grund`` (``abgewiesen``,
-    ``pruefung_fehlt``)."""
+    ``pruefung_fehlt``). ``einzeln`` (TV-4b): die Dokumente eines vereinten Stands je für sich —
+    ``anfrage_bau.gliederungsteile`` macht daraus dieselben Texte, die hier geprüft wurden."""
 
     markdown: str = ""
     name: str = ""
     weg: str = "ganz"
     grund: str | None = None
+    einzeln: tuple[tuple[str, str], ...] = ()
 
     def als_eingabe(self) -> SimpleNamespace:
-        """Für ``anfrage_bau.Eingaben.dokument`` (gelesen werden ``markdown`` und ``name``)."""
-        return SimpleNamespace(markdown=self.markdown, name=self.name)
+        """Für ``anfrage_bau.Eingaben.dokument`` (gelesen werden ``markdown``, ``name`` und
+        ``einzeln``)."""
+        return SimpleNamespace(markdown=self.markdown, name=self.name, einzeln=self.einzeln)
 
 
 def ueberschriften(dokument: Any) -> str:
@@ -135,25 +115,28 @@ def ueberschriften(dokument: Any) -> str:
 async def dokument_text(dokument: Any, pruefen: Pruefen, ganz_pruefen: Pruefen,
                         uebersicht: Callable[[Any], str] | None = None,
                         frist_ende: float | None = None) -> DokumentText:
-    """NV-8: das Dokument vor dem Modell moderiert. Bis :data:`DOKUMENT_GANZ_ZEICHEN` der ganze
-    Text in Stücken (``ganz_pruefen``); läuft die Frist ab oder fehlt im Modus ``open`` ein Urteil
-    (``OHNE_URTEIL``), oder ist es länger, gehen nur die Überschriften — auch sie geprüft, nie der
-    ganze Text ungeprüft (wie bisher der Weg „gliederung“). Ein ``ungeprueft``-er Text (Volltext
-    aus WLO, TG-3d) zeigt vorher seine Übersicht (``uebersicht``). ``frist_ende`` (Zeit der
-    Schleife): die Überschriften sind spätestens :data:`UEBERSCHRIFTEN_REST_S` davor geprüft —
-    sonst ``pruefung_fehlt`` im Modus ``closed``, im Modus ``open`` gehen sie (wie jeder kurze
-    Text ohne Urteil, ``_ebene_eins_pruefen``)."""
+    """NV-8: das Dokument vor dem Modell moderiert. TV-4b (Nutzer 15.12., Abweichung vom
+    Generator): GENAU die Texte, die an das Modell gehen (``anfrage_bau.gliederungsteile``: bis zu
+    drei Dokumente, je bis 300 000 Zeichen), werden ganz in Stücken geprüft (``ganz_pruefen``) —
+    früher nur bis 100 000 Zeichen, darüber nur die Überschriften. Läuft die Frist ab oder fehlt
+    im Modus ``open`` ein Urteil (``OHNE_URTEIL``), gehen nur die Überschriften — auch sie
+    geprüft, nie der ganze Text ungeprüft (wie bisher der Weg „gliederung“). Ein ``ungeprueft``-er
+    Text (Volltext aus WLO, TG-3d) zeigt vorher seine Übersicht (``uebersicht``). ``frist_ende``
+    (Zeit der Schleife): die Überschriften sind spätestens :data:`UEBERSCHRIFTEN_REST_S` davor
+    geprüft — sonst ``pruefung_fehlt`` im Modus ``closed``, im Modus ``open`` gehen sie (wie
+    jeder kurze Text ohne Urteil, ``_ebene_eins_pruefen``)."""
     name = str(getattr(dokument, "name", "") or "")
     if getattr(dokument, "ungeprueft", False) and uebersicht is not None:
         if grund := await pruefen(uebersicht(dokument)):
             return DokumentText(name=name, grund=grund)
     markdown = str(getattr(dokument, "markdown", "") or "")
-    if len(markdown) <= DOKUMENT_GANZ_ZEICHEN:
-        grund = await ganz_pruefen(markdown)
-        if grund is None:
-            return DokumentText(markdown, name, "ganz")
-        if grund != dienst_ganztext.OHNE_URTEIL:
-            return DokumentText(name=name, grund=grund)
+    einzeln = tuple(getattr(dokument, "einzeln", None) or ())
+    teile, _ = anfrage_bau.gliederungsteile(dokument)
+    grund = await ganz_pruefen("\n\n".join(text for _, text in teile))
+    if grund is None:
+        return DokumentText(markdown, name, "ganz", einzeln=einzeln)
+    if grund != dienst_ganztext.OHNE_URTEIL:
+        return DokumentText(name=name, grund=grund)
     nur = ueberschriften(dokument)
     if not nur.strip():
         # ohne Überschriften gäbe es nur den ungeprüften Text — er geht nie hinaus
@@ -202,14 +185,13 @@ def ordner_text(struktur: Any) -> str:
 
 @dataclass(frozen=True, slots=True)
 class Quellen:
-    """Die Eingänge für ``anfrage_bau.Eingaben`` (``metadaten``, ``struktur``, ``ablage``,
-    ``texte``), das Dokument zum Ergänzen (``ergaenzen``) und ein Satz an den Text des Ergebnisses
+    """Die Eingänge für ``anfrage_bau.Eingaben`` (``metadaten``, ``struktur``, ``ablage``), das
+    Dokument zum Ergänzen (``ergaenzen``) und ein Satz an den Text des Ergebnisses
     (``hinweis``)."""
 
     metadaten: Any = None
     struktur: Any = None
     ablage: Any = None
-    texte: dict[int, str] = field(default_factory=dict)
     ergaenzen: DokumentText | None = None
     hinweis: str = ""
 
@@ -238,47 +220,6 @@ async def _ergaenzen(umgebung: Umgebung, teile: Any, struktur: Any, pruefen: Pru
     if text.grund:
         return None, OHNE_ERGAENZEN
     return text, ""
-
-
-async def lokale_texte(umgebung: Umgebung, teil: Any, ganz_pruefen: Pruefen, *,
-                       frist_ende: float | None = None, ohne_gliederung: bool = False
-                       ) -> tuple[dict[int, str], str]:
-    """Volltext-Regel (22.11.): hier im Chat gelesene Inhalte bringen ihren lokal gewandelten Text
-    — nur die Sitzungsdokumente, deren ``upload_id`` im Teil ``metadaten`` dieser Auswahl steht
-    (``quelle: chatbot``; ein Inhalt aus WLO trägt keine und bekommt nie Text). TV-4: je Material
-    höchstens :data:`TEXT_ZEICHEN`, höchstens :data:`TEXTE_HOECHSTENS` — mehr liest das Verfahren
-    nicht. Zusammen geprüft wie ein langer Text (``ganz_pruefen``); abgewiesen oder ohne Urteil
-    gehen keine Texte (mit Satz). ``ohne_gliederung`` (Dokument-Weg, Review-Runde 3, MINOR 5):
-    ohne die Dateien, die auch Gliederung sind — ihr Text ist das Dokument. Ergebnis: Nummer
-    ``i`` → Text, Satz."""
-    if umgebung.inhalt_texte is None or not isinstance(teil, dict) or teil.get("quelle") != (
-            "chatbot"):
-        return {}, ""
-    eintraege = [e for e in metadaten.materialien(teil) or []
-                 if e.get("lesbar") and isinstance(e.get("upload_id"), str)
-                 and not (ohne_gliederung and ist_gliederung(e.get("rolle")))
-                 and isinstance(e.get("i"), int) and not isinstance(e.get("i"), bool)]
-    if not eintraege:
-        return {}, ""
-    if frist_ende is not None and asyncio.get_running_loop().time() > frist_ende - TEXTE_REST_S:
-        return {}, TEXTE_ZEIT
-    roh = await umgebung.inhalt_texte([e["upload_id"] for e in eintraege])
-    texte: dict[int, str] = {}
-    gekuerzt = 0
-    for e in eintraege:
-        if not (text := " ".join(str(roh.get(e["upload_id"]) or "").split())):
-            continue
-        if len(texte) >= TEXTE_HOECHSTENS:
-            gekuerzt += 1
-            continue
-        texte[e["i"]] = text[:TEXT_ZEICHEN]
-        gekuerzt += len(text) > TEXT_ZEICHEN
-    # Durchtest 22.11. (B-6): nur Zahlen, nie Inhalte
-    anzahl, zeichen = len(texte), sum(len(t) for t in texte.values())
-    logger.info("Strukturentwurf: %d lokale Texte, %d Zeichen", anzahl, zeichen)
-    if texte and (grund := await ganz_pruefen("\n\n".join(texte.values()))):
-        return {}, texte_weg(grund)
-    return texte, kuerzungssatz(gekuerzt) if gekuerzt else ""
 
 
 async def _material_gepruefte(teil: dict[str, Any], pruefen: Pruefen, ganz_pruefen: Pruefen,
@@ -375,12 +316,7 @@ async def vorbereiten(args: dict[str, Any], umgebung: Umgebung, pruefen: Pruefen
     if weg:   # Review-Runde 2 (MINOR 6): ein abgewiesener Zusatz fällt allein weg
         saetze.append(f"Hinweis für die Person: {' und '.join(weg)} gingen nicht in den Entwurf "
                       "ein (die Prüfung ließ sie nicht zu).")
-    texte: dict[int, str] = {}
-    if (inhalte or (dokument and material is not None)) and bindung:
-        # Volltext-Regel (22.11.): gebunden an die Auswahl (``struktur`` derselben ``block_id``);
-        # Review-Runde 3 (Beobachtung): auch im Dokument-Weg, dort ohne die Gliederungsdateien
-        texte, satz = await lokale_texte(umgebung, material if dokument else teil, ganz_pruefen,
-                                         frist_ende=frist_ende, ohne_gliederung=dokument)
-        saetze.append(satz)
-    return Quellen(metadaten=material, struktur=ordnerbaum, ablage=ablage, texte=texte,
+    # TV-4b (Nutzer 15.12., Abweichung vom Generator): Materialien nur mit Metadaten — die lokal
+    # gewandelten Texte (Volltext-Regel 22.11.) werden nicht mehr gelesen
+    return Quellen(metadaten=material, struktur=ordnerbaum, ablage=ablage,
                    ergaenzen=ergaenzen, hinweis="\n".join(s for s in saetze if s))

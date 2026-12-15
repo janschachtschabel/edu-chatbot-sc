@@ -1,16 +1,17 @@
 """Volltext-Regel des Nutzers (22.11.) — je Zeile ein Test.
 
 - Inhalt, in WLO verarbeitet → nur Metadaten (Titel, Beschreibung, Schlagworte), nie der Volltext.
-- Inhalt, hier im Chat (lokal) verarbeitet → der lokal gewandelte Volltext, gebunden an die Auswahl
-  und gedeckelt, dazu die Kurzangaben (TV-4: als ``fulltext`` des Materials in der Anfrage v2).
+- Inhalt, hier im Chat (lokal) verarbeitet → TV-4b (Nutzer 15.12.): ebenfalls nur Metadaten; der
+  lokal gewandelte Text wird nicht mehr gelesen (früher: als ``fulltext`` des Materials).
 - Gliederung / beides → Volltext und die Metadaten der Datei, falls gebildet (auch in WLO).
 """
 
 from __future__ import annotations
 
+import pytest
+
 from boerdi.services.ablauf import metadaten
 from boerdi.services.dokumente import strukturdokument_teil as sd
-from boerdi.ui_module import dienst_quellen
 from tests import zuordnung_beispiel as bsp
 from tests.test_themenbaum_kombiniert import _STRUKTUR, _vorbereiten, dokument_item
 from tests.test_themenbaum_review1 import _rufe
@@ -51,50 +52,20 @@ def test_inhalt_aus_wlo_bekommt_nie_einen_volltext(monkeypatch):
     assert sd.aus_ablage(ablage) == []
 
 
-# ── Inhalt hier im Chat: der lokale Volltext, gebunden und gedeckelt ────────────────────────────
+# ── Inhalt hier im Chat: TV-4b (Nutzer 15.12.) nur Metadaten ────────────────────────────────────
 
-def test_inhalt_lokal_bekommt_seinen_text_gebunden(monkeypatch):
+@pytest.mark.parametrize("args", [{"aus_inhalten": True}, {"aus_dokument": True}])
+def test_inhalt_lokal_geht_nur_mit_metadaten(monkeypatch, args):
+    """Früher ging der lokal gewandelte Text als ``fulltext`` am Material (gedeckelt, geprüft);
+    jetzt wird er gar nicht erst gelesen — weder geprüft noch gesendet."""
     dienst, gesehen = _vorbereiten(monkeypatch)
-    gefragt = _mit_texten(monkeypatch, {"up0000": "Schichtvulkan: Magma steigt auf.",
-                                        "fremd": "GEHÖRT NICHT ZUR AUSWAHL"})
-    _rufe(dienst, {"aus_inhalten": True}, {"struktur": _STRUKTUR, "metadaten": bsp.teil()})
-    assert gefragt and set(gefragt[0]) == {f"up{n:04d}" for n in range(16)}
-    texte = {i["id"]: i["fulltext"]["text"] for i in gesehen["anfrage"]["items"]
-             if "fulltext" in i}
-    assert texte == {"0": "Schichtvulkan: Magma steigt auf."}     # an seinem Material
-    assert any("Magma steigt auf" in t for t in gesehen["geprueft"])
-    # eine andere Auswahl: kein Text
-    gefragt.clear()
-    _rufe(dienst, {"aus_inhalten": True},
-          {"struktur": _STRUKTUR, "metadaten": bsp.teil(block_id="anderes01")})
+    gefragt = _mit_texten(monkeypatch, {f"up{n:04d}": "Schichtvulkan: Magma steigt auf."
+                                        for n in range(16)})
+    _rufe(dienst, args, {"struktur": _STRUKTUR, "metadaten": bsp.teil()})
     assert gefragt == []
-
-
-def test_inhalt_lokal_ist_gedeckelt_und_sagt_es(monkeypatch):
-    dienst, gesehen = _vorbereiten(monkeypatch)
-    _mit_texten(monkeypatch, {f"up{n:04d}": "x" * 30_000 for n in range(16)})
-    erg = _rufe(dienst, {"aus_inhalten": True}, {"struktur": _STRUKTUR, "metadaten": bsp.teil()})
-    texte = [i["fulltext"]["text"] for i in gesehen["anfrage"]["items"] if "fulltext" in i]
-    # TV-4: höchstens TEXTE_HOECHSTENS Texte, je höchstens TEXT_ZEICHEN
-    assert len(texte) == dienst_quellen.TEXTE_HOECHSTENS
-    assert all(len(t) == dienst_quellen.TEXT_ZEICHEN for t in texte)
-    assert "Kurzangaben" in erg.text
-
-
-def test_inhalt_lokal_abgewiesen_bleibt_bei_den_kurzangaben(monkeypatch):
-    from boerdi.ui_module import dienst as modul
-
-    dienst, gesehen = _vorbereiten(monkeypatch)
-    _mit_texten(monkeypatch, {"up0000": "VERBOTEN"})
-
-    async def text_abweisen(text, *_a, **_k):
-        return "abgewiesen" if "VERBOTEN" in text else None
-
-    monkeypatch.setattr(modul, "_ganztext_pruefen", text_abweisen)
-    erg = _rufe(dienst, {"aus_inhalten": True}, {"struktur": _STRUKTUR, "metadaten": bsp.teil()})
-    assert erg.block is not None
-    assert all("fulltext" not in i for i in gesehen["anfrage"]["items"])
-    assert dienst_quellen.texte_weg("abgewiesen") in erg.text
+    materialien = [i for i in gesehen["anfrage"]["items"] if i.get("use") != ["structure"]]
+    assert len(materialien) == 16 and all("fulltext" not in i for i in materialien)
+    assert not any("Magma steigt auf" in t for t in gesehen["geprueft"])
 
 
 # ── Gliederung / beides: Volltext und Metadaten ─────────────────────────────────────────────────

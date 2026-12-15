@@ -273,7 +273,7 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
         dokument=eingabe_dokument.als_eingabe() if eingabe_dokument is not None else None,
         metadaten=q.metadaten, struktur=q.struktur, ablage=q.ablage,
         aus_inhalten=args.get("aus_inhalten") is True, vorlage=vorlage,
-        vertiefen=tuple(args.get("vertiefen") or ()), texte=q.texte,
+        vertiefen=tuple(args.get("vertiefen") or ()),
         sichtbar=frozenset(st.sichtbare_ids(vorlage)) if vorlage is not None else None))
     if gebaut.anfrage is None:
         grund = gebaut.grund or "argumente"

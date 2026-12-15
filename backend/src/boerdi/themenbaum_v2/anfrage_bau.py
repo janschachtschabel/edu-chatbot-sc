@@ -5,11 +5,15 @@ der Anwendungsfall ist der führende Eingang — Dokument vor Ordner vor Inhalte
 ``aus_inhalten`` sind die Materialien ausdrücklich die Hauptquelle (``use_case: contents``); ihre
 Ordner gehen dann nur als Pfad-Hinweis (``Item.path``) mit, wie bisher der Ordner-Umriss.
 
-* **Dokument** (``aus_dokument``): ``items[{use:[structure], fulltext:{markdown}}]``. Die
-  Moderation des ganzen Texts läuft VORHER im Chatbot (``dienst_ganztext.in_frist``, NV-8) — hier
-  geht nur hin, was der Aufrufer übergibt.
+* **Dokument** (``aus_dokument``): ``items[{use:[structure], fulltext:{markdown}}]`` — je
+  Gliederungsdokument ein Eintrag (:func:`gliederungsteile`). Abweichung vom Generator (Nutzer
+  15.12., TV-4b): höchstens :data:`MAX_GLIEDERUNGSDOKUMENTE`, je bis
+  :data:`GLIEDERUNG_MAX_ZEICHEN` Zeichen, und der GANZE Text geht in die Planung. Die Moderation
+  genau dieser Texte läuft VORHER im Chatbot (``dienst_quellen.dokument_text`` über dieselbe
+  :func:`gliederungsteile`, NV-8) — hier geht nur hin, was der Aufrufer übergibt.
 * **Materialien** (Teil ``metadaten``): je Material ``{id, nodeId, properties}``; die ``id`` ist
   die feste Nummer ``i`` der Auswahl (``umwandlung.entwurf_aus_v2`` liest nur Ziffern als Nummer).
+  Abweichung vom Generator (Nutzer 15.12., TV-4b): NUR Metadaten, nie ein Volltext.
 * **Ordner** (Teil ``struktur``): ``folders``, Dateien darin als Items mit ihrer Nummer.
 * **Vorlage** (vertiefen, ergänzen, ändern; NV-6): ``mode: refine`` mit ``current_tree``.
   Vertiefen ist ein Feedback „Unterpunkte ergänzen zu …“ mit den Schlüsseln der Punkte.
@@ -30,6 +34,7 @@ from boerdi.themenbaum_v2 import schema as v2
 from boerdi.themenbaum_v2 import umwandlung, vokabular
 from boerdi.themenbaum_v2.schema_anfrage import AnfrageV2, GenerationIn
 from boerdi.themenbaum_v2.verfahren import eingabe
+from boerdi.themenbaum_v2.verfahren.eingabe import GLIEDERUNG_MAX_ZEICHEN, MAX_GLIEDERUNGSDOKUMENTE
 from boerdi.themenbaum_v2.verfahren.lauf import ITEMS_INLINE_MAX, MAX_EINGABE_KNOTEN, MAX_TIEFE
 from boerdi.themenbaum_v2.verfahren.status import ORDNER_TRENNER
 from boerdi.ui_module import strukturentwurf as se
@@ -40,10 +45,12 @@ from boerdi.ui_module.strukturentwurf_ordner import knoten_ids, sauberer_name
 THEMA_ZEICHEN: Final = 2000
 KONTEXT_ZEICHEN: Final = 2000
 FEEDBACK_ZEICHEN: Final = 8000
-VOLLTEXT_ZEICHEN: Final = 2_000_000
 KURZTEXT_ZEICHEN: Final = 200            # ShortText (Ordnertitel, Item-Titel)
 PFAD_ZEICHEN: Final = 1000
-ITEM_ID: Final = "dokument"              # die id des Strukturdokuments (keine Ziffern: kein Inhalt)
+#: die id des (ersten) Strukturdokuments; weitere ``dokument-b``, ``dokument-c`` (keine Ziffern:
+#: kein Inhalt, ``umwandlung.entwurf_aus_v2``)
+ITEM_ID: Final = "dokument"
+_WEITERE_IDS: Final = "bcdefghij"
 #: Ziellänge der Beschreibungen (wie bisher beim Thema).
 BESCHREIBUNG_LAENGE: Final = 40
 #: Wie der alte Dienst: ohne Angabe sieht ein Entwurf zwei Ebenen.
@@ -83,9 +90,6 @@ class Eingaben:
     #: TV-4: nur diese Punkte (Kennungen) der Vorlage werden vertieft — die der Kompaktfassung, die
     #: KI und Moderation sahen (wie der alte Dienst, Gegenreview U2, Befund 3); ``None``: alle.
     sichtbar: frozenset[str] | None = None
-    #: TV-4: Nummer → moderierter Text eines Materials (lokal gewandelt, ``dienst_quellen``) — geht
-    #: als ``fulltext`` mit (bei ``contents`` lesen die gliedernden Items ihn, ``kontext``).
-    texte: dict[int, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -179,6 +183,43 @@ def _properties(m: dict[str, Any], name: str) -> dict[str, list[str]]:
         if uris:
             props[schluessel] = list(dict.fromkeys(uris))
     return props
+
+
+def _dokument_id(n: int) -> str:
+    return ITEM_ID if n == 0 else f"{ITEM_ID}-{_WEITERE_IDS[n - 1]}"
+
+
+def _tausend(zahl: int) -> str:
+    return f"{zahl:,}".replace(",", ".")
+
+
+def gliederungsteile(dokument: Any) -> tuple[list[tuple[str, str]], list[str]]:
+    """Abweichung vom Generator (Nutzer 15.12., TV-4b): die Gliederungsdokumente, die an das
+    Modell gehen — ``(Name, Text)`` je Dokument (``einzeln`` eines vereinten Stands, sonst das
+    eine), höchstens :data:`MAX_GLIEDERUNGSDOKUMENTE`, je auf :data:`GLIEDERUNG_MAX_ZEICHEN`
+    gekürzt — und die Sätze dazu für die Person. Dieselbe Funktion bestimmt, was die Moderation
+    prüft (``dienst_quellen.dokument_text``): kein Text geht ungeprüft hinaus."""
+    einzeln = [(str(n or ""), str(t or "")) for n, t in getattr(dokument, "einzeln", None) or ()]
+    if not einzeln:
+        einzeln = [(str(getattr(dokument, "name", "") or ""),
+                    str(getattr(dokument, "markdown", "") or ""))]
+    einzeln = [(n, t) for n, t in einzeln if t.strip()]
+    hinweise: list[str] = []
+    if len(einzeln) > MAX_GLIEDERUNGSDOKUMENTE:
+        weg = ", ".join(_zeile(n, KURZTEXT_ZEICHEN) or "ohne Namen"
+                        for n, _ in einzeln[MAX_GLIEDERUNGSDOKUMENTE:])
+        hinweise.append(f"Nur die ersten {MAX_GLIEDERUNGSDOKUMENTE} Gliederungsdokumente "
+                        f"gingen in den Entwurf ein; nicht berücksichtigt: {weg}.")
+        einzeln = einzeln[:MAX_GLIEDERUNGSDOKUMENTE]
+    aus: list[tuple[str, str]] = []
+    for name, text in einzeln:
+        if len(text) > GLIEDERUNG_MAX_ZEICHEN:
+            hinweise.append(f"Das Gliederungsdokument „{_zeile(name, KURZTEXT_ZEICHEN)}“ war "
+                            f"länger als {_tausend(GLIEDERUNG_MAX_ZEICHEN)} Zeichen und ging "
+                            "gekürzt ein (nur bis dahin).")
+            text = text[:GLIEDERUNG_MAX_ZEICHEN]
+        aus.append((name, text))
+    return aus, hinweise
 
 
 def _gliederung_properties(metadaten: Any, name: str) -> dict[str, list[str]]:
@@ -328,15 +369,14 @@ def _items(e: Eingaben, wurzel: Any, als_pfad: bool, hinweise: list[str]
            ) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
     items: list[dict[str, Any]] = []
     if e.dokument is not None:
-        text = str(getattr(e.dokument, "markdown", "") or "")
-        if len(text) > VOLLTEXT_ZEICHEN:
-            hinweise.append("Das Dokument war länger als das Verfahren annimmt und ging gekürzt "
-                            "ein.")
-            text = text[:VOLLTEXT_ZEICHEN]
-        name = _zeile(getattr(e.dokument, "name", ""), KURZTEXT_ZEICHEN) or "Dokument"
-        items.append({"id": ITEM_ID, "use": ["structure"],
-                      "properties": _gliederung_properties(e.metadaten, name),
-                      "fulltext": {"format": "markdown", "text": text}})
+        teile, saetze = gliederungsteile(e.dokument)
+        hinweise.extend(saetze)
+        for n, (name, text) in enumerate(teile):
+            name = _zeile(name, KURZTEXT_ZEICHEN) or "Dokument"
+            # die Angaben der Gliederungsdateien (``rolle: struktur``) wie bisher am ersten
+            props = _gliederung_properties(e.metadaten, name) if n == 0 else {v2.TITEL: [name]}
+            items.append({"id": _dokument_id(n), "use": ["structure"], "properties": props,
+                          "fulltext": {"format": "markdown", "text": text}})
     quelle = _Inhalte(e.metadaten, e.ablage)
     je_nummer = quelle.nummern()
     namen = _dateinamen(wurzel) if wurzel is not None else {}
@@ -352,9 +392,8 @@ def _items(e: Eingaben, wurzel: Any, als_pfad: bool, hinweise: list[str]
         m = je_nummer.get(i, {})
         name = _zeile(m.get("titel"), KURZTEXT_ZEICHEN) or namen.get(i) or f"Material {i}"
         node = m.get("node_id") if isinstance(m.get("node_id"), str) else quelle.node_ids.get(i)
+        # Abweichung vom Generator (Nutzer 15.12., TV-4b): nur Metadaten, kein ``fulltext``
         item: dict[str, Any] = {"id": str(i), "properties": _properties(m, name)}
-        if text := str(e.texte.get(i) or "").strip():
-            item["fulltext"] = {"format": "text", "text": text[:VOLLTEXT_ZEICHEN]}
         if node:
             item["nodeId"] = node
         if e.dokument is not None or e.vorlage is not None:
@@ -375,7 +414,7 @@ def anfrage_v2(e: Eingaben) -> Gebaut:
     hat_material = bool(_Inhalte(e.metadaten, e.ablage).nummern())
     if e.aus_inhalten and not hat_material:
         return Gebaut(grund="keine_inhalte")
-    if e.dokument is not None and not str(getattr(e.dokument, "markdown", "") or "").strip():
+    if e.dokument is not None and not gliederungsteile(e.dokument)[0]:
         return Gebaut(grund="kein_dokument")
     use_case = _use_case(e, wurzel, hat_material)
     refine = isinstance(e.vorlage, dict)
@@ -405,8 +444,7 @@ def anfrage_v2(e: Eingaben) -> Gebaut:
             hinweise.append("Die Hinweise gingen gekürzt ein.")
         hint["context"] = kontext[:KONTEXT_ZEICHEN]
     anfrage["hints"] = hint
-    mit_inhalten = any("content" in (i.get("use") or ["content"]) and i["id"] != ITEM_ID
-                       for i in items)
+    mit_inhalten = any("content" in (i.get("use") or ["content"]) for i in items)
     anfrage["options"] = {"assign_contents": bool(e.einsortieren and mit_inhalten)}
     if refine:
         assert e.vorlage is not None

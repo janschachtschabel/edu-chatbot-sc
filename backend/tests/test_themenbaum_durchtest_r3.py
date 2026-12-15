@@ -113,12 +113,12 @@ def test_b5_ohne_dokumenttext_neutral():
         assert "kein Entwurf entstanden" not in je[sid].text["de"], sid
 
 
-# ── B-6: wie viele lokale Texte an Ebene 1 gingen (nur Zahlen) ──────────────────────────────────
+# ── B-6: lokale Texte (TV-4b, Nutzer 15.12.: werden nicht mehr gelesen) ───────────────────────
 
-def test_b6_das_log_nennt_zahl_und_zeichen(monkeypatch, caplog):
+def test_b6_lokale_texte_werden_nicht_gelesen_und_nie_geloggt(monkeypatch, caplog):
     dienst, _gesehen = _vorbereiten(monkeypatch)
-    _mit_texten(monkeypatch, {"up0000": "Magma " * 10, "up0001": "Vesuv " * 10})
+    gefragt = _mit_texten(monkeypatch, {"up0000": "Magma " * 10, "up0001": "Vesuv " * 10})
     with caplog.at_level(logging.INFO):
         _rufe(dienst, {"aus_inhalten": True}, {"struktur": _STRUKTUR, "metadaten": bsp.teil()})
-    zeilen = [r.getMessage() for r in caplog.records if "lokale Texte" in r.getMessage()]
-    assert zeilen and "2 lokale Texte" in zeilen[0] and "Magma" not in zeilen[0]
+    assert gefragt == []
+    assert not any("Magma" in r.getMessage() for r in caplog.records)
