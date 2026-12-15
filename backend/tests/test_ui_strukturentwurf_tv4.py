@@ -22,6 +22,7 @@ from boerdi.ui_module import dienst, dienst_ganztext, dienst_quellen
 from boerdi.ui_module.aufruf import Umgebung
 from boerdi.ui_module.katalog import katalog
 from tests import zuordnung_beispiel as bsp
+from tests._entwurf import alt
 from tests.helfer_themenbaum_verfahren import Attrappe, plan
 
 _MD = ("# Lehrplan Erdkunde\n\n## Vulkane\nMagma steigt auf.\n\n## Erdbeben\nWellen laufen.\n\n"
@@ -116,7 +117,7 @@ def _titel(daten: dict) -> list[str]:
             aus.append(k["titel"])
             gehe(k.get("kinder") or [])
 
-    gehe(daten["knoten"])
+    gehe((daten if "knoten" in daten else alt(daten))["knoten"])
     return aus
 
 
@@ -129,7 +130,7 @@ def _inhalte(daten: dict) -> dict[str, list[int]]:
                 aus[k["titel"]] = [i["i"] for i in k["inhalte"]]
             gehe(k.get("kinder") or [])
 
-    gehe(daten["knoten"])
+    gehe((daten if "knoten" in daten else alt(daten))["knoten"])
     return aus
 
 
@@ -141,7 +142,7 @@ def test_thema_ueber_das_verfahren(lauf):
                                      ("Klima", ["Zonen", "Wandel"])))
     erg = rufe({"fach": "Geografie", "tiefe": 2}, attrappe=a, vorgaben="Regel der Redaktion")
     assert erg.block is not None, erg.text
-    daten = erg.block.daten
+    daten = alt(erg.block.daten)
     assert daten["quelle"] == "ki" and daten["thema"] == "Erdkunde"
     assert _titel(daten) == ["Vulkane", "Aufbau", "Ausbruch", "Klima", "Zonen", "Wandel"]
     assert a.zahl("plan_structure") == 1
@@ -163,7 +164,7 @@ def test_dokument_ganz_moderiert_mit_fundstellen_und_rueckkontrolle(lauf):
     a = Attrappe(map_outline=_mapping)
     erg = rufe({"aus_dokument": True}, dokument=_dokument(), attrappe=a)
     assert erg.block is not None, erg.text
-    daten = erg.block.daten
+    daten = alt(erg.block.daten)
     assert daten["quelle"] == "dokument"
     assert [k["titel"] for k in daten["knoten"]] == ["Vulkane", "Erdbeben", "Klima"]
     assert daten["knoten"][0]["fundstelle"] == "Vulkane"
@@ -191,7 +192,7 @@ def test_dokument_ohne_urteil_geht_nur_mit_ueberschriften(lauf, monkeypatch):
     erg = rufe({"aus_dokument": True}, dokument=_dokument(), attrappe=a,
                moderation=_Moderation(ohne_urteil=True))
     assert erg.block is not None, erg.text
-    assert erg.block.daten["gelesen"][0]["weg"] == "gliederung"
+    assert alt(erg.block.daten)["gelesen"][0]["weg"] == "gliederung"
     gesendet = "\n".join(u for _, _, u in a.aufrufe)
     assert "Magma steigt auf." not in gesendet and "Vulkane" in gesendet
 
@@ -213,7 +214,7 @@ def test_langes_dokument_nur_mit_ueberschriften(lauf, monkeypatch):
     a = Attrappe(map_outline=_mapping)
     erg = rufe({"aus_dokument": True}, dokument=_dokument(), attrappe=a)
     assert erg.block is not None, erg.text
-    assert erg.block.daten["gelesen"][0]["weg"] == "gliederung"
+    assert alt(erg.block.daten)["gelesen"][0]["weg"] == "gliederung"
     assert not z["moderation"].sah("Magma steigt auf.")
     assert "Magma" not in "\n".join(u for _, _, u in a.aufrufe)
 
@@ -226,7 +227,7 @@ def test_aus_inhalten_gruppiert_und_sortiert_ein(lauf):
     erg = rufe({"aus_inhalten": True, "thema": "Themen aus den bereitgestellten Dateien"},
                teile={"metadaten": bsp.teil(mit_node_ids=True)}, attrappe=a)
     assert erg.block is not None, erg.text
-    daten = erg.block.daten
+    daten = alt(erg.block.daten)
     assert daten["quelle"] == "ki"
     assert [k["titel"] for k in daten["knoten"]] == ["Vulkane", "Erdbeben", "Klima"]
     # alle 16 Materialien zurück (die Attrappe sortiert alle zum ersten Punkt), mit node_id
@@ -300,7 +301,7 @@ def test_vorlage_vertiefen_ueber_refine_ohne_texte_der_person(lauf):
     a = Attrappe(interpret_feedback=_rueckmeldung_vertiefen)
     erg = rufe({"vorlage": True}, vorlage=_VORLAGE, attrappe=a)
     assert erg.block is not None, erg.text
-    daten = erg.block.daten
+    daten = alt(erg.block.daten)
     k1 = daten["knoten"][0]
     assert k1["id"] == "k1" and len(k1["kinder"]) == 2
     assert k1["beschreibung"] == "Geheimer Text der Person."       # kommt zurück …
@@ -322,7 +323,7 @@ def test_dokument_und_material_einsortieren(lauf):
     erg = rufe({"aus_dokument": True}, dokument=_dokument(),
                teile={"struktur": _STRUKTUR, "metadaten": bsp.teil()}, attrappe=a)
     assert erg.block is not None, erg.text
-    daten = erg.block.daten
+    daten = alt(erg.block.daten)
     assert daten["quelle"] == "dokument"
     assert sorted(_inhalte(daten)["Vulkane"]) == list(range(16))
     assert a.zahl("assign_contents") == 1
@@ -394,7 +395,7 @@ def test_ordner_und_dokument_ergaenzen(lauf):
                dokument=_dokument(), attrappe=a,
                teile={"struktur": _STRUKTUR, "metadaten": bsp.teil(), sd.TEIL: _LEHRPLAN})
     assert erg.block is not None, erg.text
-    daten = erg.block.daten
+    daten = alt(erg.block.daten)
     assert daten["quelle"] == "ordner" and daten["quelle_block"] == _BLOCK
     titel = _titel(daten)
     assert titel[:3] == ["Vulkane", "Aufbau", "Ausbruch"] and "Erdbeben" in titel

@@ -11,8 +11,9 @@ Deckel des Moduls) geprüft. Ergebnis wie bei der Datenquelle: Block, Text für 
 Plan 2026-12-15, TV-4 (NV-4…NV-8): jede Erzeugung von ``ui_strukturentwurf`` — Thema, Dokument,
 Materialien, Ordner, beides, Vertiefen, Ergänzen — baut über ``themenbaum_v2.anfrage_bau`` EINE
 Anfrage v2 und ruft das Verfahren (``TOPIC_TREE_DRIVER`` ``local``/``generator``). Was dabei als
-Text an das Modell geht, ist vorher moderiert (``dienst_quellen``). Das Ergebnis bleibt bis TV-3
-ein Entwurf ``wlo.sammlungsstruktur@1`` (``umwandlung.entwurf_aus_v2``).
+Text an das Modell geht, ist vorher moderiert (``dienst_quellen``). TV-3 (NV-1): das Ergebnis ist
+ein Baum v2 (``themenbaum_v2.baum``); eine gemerkte oder gespeicherte Vorlage im alten Format liest
+der Lese-Adapter.
 
 Ein Fehlertext nennt nie Inhalte des Modells oder Ausnahmetexte — nur die Art.
 """
@@ -20,6 +21,7 @@ Ein Fehlertext nennt nie Inhalte des Modells oder Ausnahmetexte — nur die Art.
 from __future__ import annotations
 
 import asyncio
+import copy
 import dataclasses
 import json
 import time
@@ -34,9 +36,9 @@ from boerdi.domain.ui_bloecke import neuer_block
 from boerdi.services import strukturentwurf_v2 as v2_entwurf
 from boerdi.services import strukturentwurf_vokabular
 from boerdi.services.dokumente.stand import OhneVolltext
-from boerdi.themenbaum_v2 import anfrage_bau
+from boerdi.themenbaum_v2 import anfrage_bau, baum_bau
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import dienst_aendern, dienst_ganztext, dienst_quellen, katalog
-from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module import strukturentwurf_merken as entwurf_merken
 from boerdi.ui_module import strukturentwurf_text as st
 from boerdi.ui_module.datenquelle import Ergebnis
@@ -142,27 +144,31 @@ def _thema(args: dict[str, Any]) -> str:
 
 def _basis(args: dict[str, Any], umgebung: Umgebung, quelle: str,
            gebaut: anfrage_bau.Gebaut, *teile: Any) -> dict[str, Any]:
-    """Der Kopf des Ergebnisses (``strukturentwurf_v2.erzeugen``): neu aus den Argumenten, bei
-    ``vorlage`` die Vorlage (Plan 2026-11-16, Durchtest TG-7, m2: sie bekommt ein Thema, wo sie
-    keins hat). Die Materialien der Anfrage stehen als ``nicht_zugeordnet`` darin, damit sie
-    zurückkommen (``umwandlung.entwurf_aus_v2`` kennt nur Inhalte der Basis)."""
+    """Der Kopf des Ergebnisses (``strukturentwurf_v2.erzeugen``, ein Baum v2): neu aus den
+    Argumenten, bei ``vorlage`` die Vorlage (Plan 2026-11-16, Durchtest TG-7, m2: sie bekommt ein
+    Thema, wo sie keins hat). Die Materialien der Anfrage stehen als ``unassigned`` darin (Namen
+    unter ``boerdi.inhalte``), damit sie zurückkommen — nur Inhalte der Basis kommen zurück."""
     if args.get("vorlage") is True:
-        basis = dict(umgebung.vorlage or {})
-        if not str(basis.get("thema") or "").strip() and (thema := _thema(args)):
-            basis["thema"] = thema[:200]
+        basis = copy.deepcopy(b.lesen(umgebung.vorlage) or {})
+        angaben = b.boerdi_schreiben(basis)
+        if not str(angaben.get("thema") or "").strip() and (thema := _thema(args)):
+            angaben["thema"] = thema[:200]
     else:
         basis = v2_entwurf.kopf(_thema(args) or str(args["thema"]), args.get("fach"),
                                 args.get("bildungsstufe"), quelle)
-    bekannt = {i.get("i") for k, _ in se.alle(basis.get("knoten") or [])
-               for i in k.get("inhalte") or [] if isinstance(i, dict)}
-    bekannt |= {i.get("i") for i in basis.get(se.RESTE) or [] if isinstance(i, dict)}
-    neu = [v for v in gebaut.inhalte.values() if v["i"] not in bekannt]
+    bekannt = set(b.namen(basis))
+    neu = [v for v in gebaut.inhalte.values() if str(v["i"]) not in bekannt]
     if neu:
-        basis[se.RESTE] = [*(basis.get(se.RESTE) or []), *neu]
-    if gebaut.inhalte and not basis.get("quelle_block") and (block := _auswahl(teile)):
+        angaben = b.boerdi_schreiben(basis)
+        angaben["inhalte"] = {**b.namen(basis), **{str(v["i"]): v["name"] for v in neu}}
+        basis.setdefault("unassigned", []).extend(
+            {"id": str(v["i"]), **({"nodeId": v["node_id"]} if v.get("node_id") else {}),
+             "reason": "no_matching_node"} for v in neu)
+    if (gebaut.inhalte and not b.boerdi(basis).get("quelle_block")
+            and (block := _auswahl(teile))):
         # TV-4: Nachprüfung TG-3d–f, MINOR 2 — der Entwurf nennt seine Auswahl (``arbeitsstand``
         # nimmt node_ids nur aus Teilen derselben Auswahl), wie bisher die Zuordnung
-        basis["quelle_block"] = block
+        b.boerdi_schreiben(basis)["quelle_block"] = block
     return basis
 
 
@@ -188,11 +194,15 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
     if args.get("vorlage") is True and not isinstance(umgebung.vorlage, dict) and umgebung.teile:
         # Paket V1: ohne mitgeschickten oder gemerkten Entwurf den übernommenen aus dem Vorgang —
         # auch Tage später (nach „Fortsetzen“ im Gespräch des Vorgangs, Entscheid E-F).
-        if isinstance(entwurf := await umgebung.teile("draft"), dict) and entwurf.get("knoten"):
-            umgebung = dataclasses.replace(umgebung, vorlage=entwurf)
+        if b.ist_entwurf(entwurf := await umgebung.teile("draft")):
+            umgebung = dataclasses.replace(umgebung, vorlage=b.lesen(entwurf))
+    if isinstance(umgebung.vorlage, dict) and (gelesen := b.lesen(umgebung.vorlage)) is not None:
+        # TV-3: eine Vorlage im alten Format (früher gemerkt oder gespeichert) über den
+        # Lese-Adapter; eine unlesbare bleibt stehen und scheitert an den Prüfungen danach
+        umgebung = dataclasses.replace(umgebung, vorlage=gelesen)
     if args.get("vorlage") is True and not isinstance(umgebung.vorlage, dict):
         return _fehlschlag(modul, _FEHLER["vorlage"].format(name=modul), "vorlage")
-    if (args.get("vorlage") is True and umgebung.vorlage.get("quelle") == "ordner"
+    if (args.get("vorlage") is True and b.quelle(umgebung.vorlage) == "ordner"
             and ((umgebung.feste_argumente or {}).get(modul) or {}).get("aus_dokument")):
         # Review-Runde 2 (MINOR 7): ein Dokument-Schritt vertieft nie den Ordner-Entwurf — die
         # Gliederung fiele still weg (den eigenen Entwurf vertiefen bleibt, Review A, MAJOR 1)
@@ -204,7 +214,7 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
             return _fehlschlag(modul, _FEHLER["erneut"].format(name=modul), "argumente")
         if entwurf_merken.ohne_texte(umgebung.vorlage):
             return _fehlschlag(modul, _FEHLER["ohne_texte"].format(name=modul), "ohne_texte")
-        return _block(manifest, dict(umgebung.vorlage or {}), 0)
+        return _block(manifest, copy.deepcopy(umgebung.vorlage or {}), 0)
     if args.get("vertiefen") and args.get("vorlage") is not True:
         return _fehlschlag(modul, _FEHLER["vertiefen"].format(name=modul), "argumente")
     frist_ende = _frist(umgebung)
@@ -215,7 +225,7 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
         if entwurf_merken.ohne_texte(umgebung.vorlage):
             return _fehlschlag(modul, _FEHLER["ohne_texte"].format(name=modul), "ohne_texte")
         return await dienst_aendern.aendern(
-            manifest, wunsch, dict(umgebung.vorlage or {}), usage_acc=umgebung.usage_acc,
+            manifest, wunsch, copy.deepcopy(umgebung.vorlage or {}), usage_acc=umgebung.usage_acc,
             frist_ende=frist_ende, block=_block, fehlschlag=_fehlschlag, fehler=_FEHLER,
             fehler_sonst=_FEHLER_SONST, vorgaben=umgebung.vorgaben)
     if args.get("vorlage") is True and entwurf_merken.ohne_texte(umgebung.vorlage):
@@ -312,39 +322,47 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
 
 
 def _nacharbeit(daten: dict[str, Any], args: dict[str, Any], dokument: Any,
-                text: dienst_quellen.DokumentText | None) -> dict[str, Any]:
+               text: dienst_quellen.DokumentText | None) -> dict[str, Any]:
     """Nach dem Verfahren: die Rückkontrolle ``gelesen`` (Plan 2026-11-19, A6, E7: nur Anzeige,
     nie an die KI) und — bei ``aus_inhalten`` mit Platzhalter-Thema — der Titel als Thema
-    (Durchtest r2-1)."""
-    daten = dict(daten)
+    (Durchtest r2-1). TV-3: beides unter ``boerdi``."""
+    daten = copy.deepcopy(daten)
+    angaben = b.boerdi_schreiben(daten)
     if dokument is not None and text is not None:
         from boerdi.services.strukturentwurf_dokument import gelesen
 
         if eintraege := gelesen(dokument, ganz=text.weg == "ganz"):
-            daten["gelesen"] = eintraege
+            angaben["gelesen"] = eintraege
     if args.get("aus_inhalten") is True:
-        daten["quelle"] = _INHALTE_QUELLE
+        angaben["quelle"] = _INHALTE_QUELLE
         from boerdi.services.strukturentwurf_platzhalter import platzhalter_thema
 
-        if platzhalter_thema(daten.get("thema")) and str(daten.get("titel") or "").strip():
-            daten["thema"] = str(daten["titel"])[:200]
+        if platzhalter_thema(angaben.get("thema")) and b.titel(daten).strip():
+            angaben["thema"] = b.titel(daten)[:200]
     return daten
 
 
+def _ohne_gelesen(daten: dict[str, Any]) -> dict[str, Any]:
+    aus = copy.deepcopy(daten)
+    b.boerdi_schreiben(aus).pop("gelesen", None)
+    return aus
+
+
 def _block(manifest: Manifest, daten: dict[str, Any], latenz_ms: int) -> Ergebnis:
-    """Daten prüfen (Eingabe und Deckel) und als offenen Block mit Quittung liefern."""
+    """Daten prüfen (Grenzen v2 und — bis TV-5 — der Vertrag des Widgets) und als offenen Block
+    mit Quittung liefern."""
     modul = manifest["name"]
-    if not daten.get("knoten") or katalog.daten_fehler(manifest, daten) or se.fehler(daten):
+    if (not b.ist_entwurf(daten) or baum_bau.fehler(daten)
+            or katalog.daten_fehler(manifest, daten)):
         return _fehlschlag(modul, _FEHLER_SONST.format(name=modul), "abweichung", latenz_ms)
-    if "gelesen" in daten and len(json.dumps(daten, ensure_ascii=False)) > (
+    if "gelesen" in b.boerdi(daten) and len(json.dumps(daten, ensure_ascii=False)) > (
             ui_bloecke.DATEN_DECKEL_ZEICHEN):
         # Review A, NIT 16: die Rückkontrolle ist nur Anzeige — sie hebt den Entwurf nie über den
         # Deckel der Blockdaten (der Block ginge sonst nicht in Antwort und Verlauf)
-        daten = {k: v for k, v in daten.items() if k != "gelesen"}
+        daten = _ohne_gelesen(daten)
     block = neuer_block(modul, manifest["version"], manifest["art"], daten, st.textfassung(daten))
     return Ergebnis(block, st.quittung(daten), ToolOutcome(
-        tool=modul, status="success", item_count=se.anzahl(daten["knoten"]),
-        latency_ms=latenz_ms))
+        tool=modul, status="success", item_count=b.anzahl(daten), latency_ms=latenz_ms))
 
 
 _Dienst = Callable[[Manifest, dict[str, Any], "Umgebung"], Awaitable[Ergebnis]]

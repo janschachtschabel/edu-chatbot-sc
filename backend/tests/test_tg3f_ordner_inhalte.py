@@ -14,6 +14,7 @@ from boerdi.ui_module import strukturentwurf_text as st
 from boerdi.ui_module.namen import STRUKTURENTWURF
 from boerdi.ui_module.strukturentwurf_ordner import aus_ordnern
 from boerdi.ui_module.upload_antwort import ohne_dateien
+from tests._entwurf import alt
 
 _NODE = "11111111-2222-3333-4444-555555555555"
 
@@ -36,7 +37,7 @@ _BAUM = _o("Physik 7",
 
 
 def test_jeder_punkt_merkt_die_inhalte_seines_ordners():
-    daten = aus_ordnern(_BAUM)
+    daten = alt(aus_ordnern(_BAUM))
     assert daten is not None
     mechanik, optik = daten["knoten"]
     assert mechanik["inhalte"] == [{"i": 0, "name": "kraft.pdf"}]       # ignorierte nicht
@@ -52,7 +53,7 @@ def test_nach_der_ablage_sind_die_inhalte_erschlossen():
         {"index": 0, "i": 3, "stand": "stored", "node_id": _NODE},
         {"index": 1, "i": 0, "stand": "failed"},
         {"index": 2, "stand": "stored", "node_id": _NODE}]}            # ohne ``i``: keine Zuordnung
-    daten = aus_ordnern(_BAUM, ablage=ablage)
+    daten = alt(aus_ordnern(_BAUM, ablage=ablage))
     mechanik, optik = daten["knoten"]
     assert optik["inhalte"] == [{"i": 3, "name": "linsen.pdf", "node_id": _NODE}]
     assert mechanik["inhalte"] == [{"i": 0, "name": "kraft.pdf"}]
@@ -60,14 +61,14 @@ def test_nach_der_ablage_sind_die_inhalte_erschlossen():
 
 
 def test_ohne_dateiliste_wie_vorher_ohne_inhalte():
-    daten = aus_ordnern(ohne_dateien(_BAUM))
+    daten = alt(aus_ordnern(ohne_dateien(_BAUM)))
     assert daten is not None and "inhalte" not in str(daten)
 
 
 def test_dateien_tieferer_ordner_gehoeren_zum_tiefsten_punkt():
     tief = _o("W", _o("a", _o("b", _o("c", _o("d", dateien=[_d(9, "tief.pdf")]),
                                        dateien=[_d(8, "c.pdf")]))))
-    daten = aus_ordnern(tief)
+    daten = alt(aus_ordnern(tief))
     ebene3 = daten["knoten"][0]["kinder"][0]["kinder"][0]
     assert ebene3["titel"] == "c" and "kinder" not in ebene3
     assert [i["name"] for i in ebene3["inhalte"]] == ["c.pdf", "tief.pdf"]
@@ -77,7 +78,7 @@ def test_dateien_tieferer_ordner_gehoeren_zum_tiefsten_punkt():
 def test_hoechstens_500_inhalte_im_entwurf():
     viele = _o("W", *[_o(f"o{n}", dateien=[_d(n * 100 + k, f"f{n}-{k}.pdf") for k in range(100)])
                       for n in range(6)])
-    daten = aus_ordnern(viele)
+    daten = alt(aus_ordnern(viele))
     assert sum(se.inhalte_zahl(k) for k, _ in se.alle(daten["knoten"])) == se.HOECHSTENS_INHALTE
     assert daten.get("gekuerzt") is True and se.fehler(daten) == []
     zu_viel = {**daten, "knoten": [{**daten["knoten"][0],
@@ -86,7 +87,7 @@ def test_hoechstens_500_inhalte_im_entwurf():
 
 
 def test_die_ki_sieht_nur_die_zahl_nie_einen_dateinamen():
-    daten = aus_ordnern(_BAUM)
+    daten = alt(aus_ordnern(_BAUM))
     kompakt = st.kompakt(daten)
     assert "- Mechanik (1 Datei)" in kompakt and "  - Hebel (1 Datei)" in kompakt
     assert "kraft.pdf" not in kompakt and "linsen.pdf" not in kompakt
@@ -112,7 +113,9 @@ def test_ein_zu_grosser_gemerkter_entwurf_verliert_auch_die_inhalte():
     entities: dict = {}
     merken._merken(entities, daten)
     gemerkt = entities[merken.KEY]["daten"]
-    assert gemerkt[merken.OHNE_TEXTE] is True and "inhalte" not in str(gemerkt)
+    # TV-3: Merker unter ``boerdi``, ohne Verweise und Namen der Inhalte
+    assert merken.ohne_texte(gemerkt) and "inhalte" not in str(gemerkt)
+    assert ".pdf" not in str(gemerkt) and "'id'" not in str(gemerkt)
 
 
 # ── Der Dienst liest den Teil ``struktur``, sonst ``structure`` ───────────────────────────────────
@@ -122,8 +125,9 @@ def _dienst(teile: dict, struktur_arg: dict):
         return teile.get(name)
 
     k = werkzeuge.DienstKontext(teile=lader)
-    return asyncio.run(werkzeuge.DIENSTE["strukturentwurf_aus_ordnern"](
-        {"struktur": struktur_arg}, k))
+    # TV-3: ein Baum v2 — in der Sicht des alten Formats geprüft
+    return alt(asyncio.run(werkzeuge.DIENSTE["strukturentwurf_aus_ordnern"](
+        {"struktur": struktur_arg}, k)))
 
 
 def test_der_dienst_nimmt_die_auswahl_mit_dateien_und_die_ablage():
@@ -149,6 +153,6 @@ def test_eine_andere_auswahl_im_teil_struktur_zaehlt_nicht():
 
 
 def test_ohne_kontext_wie_vorher():
-    daten = asyncio.run(werkzeuge.DIENSTE["strukturentwurf_aus_ordnern"](
-        {"struktur": {"struktur": _BAUM}}))
+    daten = alt(asyncio.run(werkzeuge.DIENSTE["strukturentwurf_aus_ordnern"](
+        {"struktur": {"struktur": _BAUM}})))
     assert daten["knoten"][0]["inhalte"] == [{"i": 0, "name": "kraft.pdf"}]

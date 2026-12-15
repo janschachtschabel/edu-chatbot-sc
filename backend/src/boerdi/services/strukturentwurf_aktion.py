@@ -30,8 +30,8 @@ from boerdi.i18n import bot_text, resolve_locale
 from boerdi.services.agent_tools import angebotene_mcp_werkzeuge
 from boerdi.services.db_sessions import save_message, update_session
 from boerdi.services.direct_actions import _wiederholen_chip
+from boerdi.themenbaum_v2 import baum_bau
 from boerdi.ui_module import datenquelle, katalog, schalter
-from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module import strukturentwurf_merken as entwurf_merken
 from boerdi.ui_module import strukturentwurf_text as st
 from boerdi.ui_module.antwort import merke_frage
@@ -91,7 +91,8 @@ async def handle_edit_collection_as_draft(session: AsyncSession, req: ChatReques
                             ersatz_titel=bot_text(lang, "action.draft.ohneTitel")
                             ) if geladen.payload is not None else None
         manifest = katalog.katalog()[STRUKTURENTWURF]
-        if daten is not None and (katalog.daten_fehler(manifest, daten) or se.fehler(daten)):
+        # TV-3: ein Baum v2 — geprüft gegen die Grenzen v2 und (bis TV-5) den Vertrag des Widgets
+        if daten is not None and (katalog.daten_fehler(manifest, daten) or baum_bau.fehler(daten)):
             logger.info("%s: Umformung passt nicht zum Vertrag", AKTION)
             daten = None
     else:

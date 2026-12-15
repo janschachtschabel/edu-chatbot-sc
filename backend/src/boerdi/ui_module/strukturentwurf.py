@@ -1,5 +1,9 @@
 """Daten des Strukturentwurfs (Paket U2, Plan 2026-11-04 T-3/T-8) — ``wlo.sammlungsstruktur@1``.
 
+TV-3 (Plan 2026-12-15): Die Blockdaten sind jetzt ein Baum v2 (``themenbaum_v2.baum``/
+``baum_bau``). Das alte Format braucht es weiter für den Vertrag des Widgets (bis TV-5), den
+Lese-Adapter und die alte Erzeugung (bis TV-6); die Grenzen hier gelten für beide Formate.
+
 Der Entwurf ist eine NEUE Gliederung (von der KI erzeugt oder aus einer WLO-Sammlung übernommen
 und bearbeitbar), anders als der Themenbaum (``ui_module/themenbaum``), der nur Bestand zeigt.
 Schema: ``frontend/projects/ui-module/src/ui-strukturentwurf/manifest.json`` (``eingabe``); die

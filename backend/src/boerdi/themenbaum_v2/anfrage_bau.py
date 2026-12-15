@@ -9,7 +9,7 @@ Ordner gehen dann nur als Pfad-Hinweis (``Item.path``) mit, wie bisher der Ordne
   Moderation des ganzen Texts läuft VORHER im Chatbot (``dienst_ganztext.in_frist``, NV-8) — hier
   geht nur hin, was der Aufrufer übergibt.
 * **Materialien** (Teil ``metadaten``): je Material ``{id, nodeId, properties}``; die ``id`` ist
-  die feste Nummer ``i`` der Auswahl (``umwandlung.entwurf_aus_v2`` liest nur Ziffern als Nummer).
+  die feste Nummer ``i`` der Auswahl (nur Ziffern gelten als Nummer).
 * **Ordner** (Teil ``struktur``): ``folders``, Dateien darin als Items mit ihrer Nummer.
 * **Vorlage** (vertiefen, ergänzen, ändern; NV-6): ``mode: refine`` mit ``current_tree``.
   Vertiefen ist ein Feedback „Unterpunkte ergänzen zu …“ mit den Schlüsseln der Punkte.
@@ -26,8 +26,8 @@ import copy
 from dataclasses import dataclass, field
 from typing import Any, Final
 
+from boerdi.themenbaum_v2 import baum, umwandlung, vokabular
 from boerdi.themenbaum_v2 import schema as v2
-from boerdi.themenbaum_v2 import umwandlung, vokabular
 from boerdi.themenbaum_v2.schema_anfrage import AnfrageV2, GenerationIn
 from boerdi.themenbaum_v2.verfahren import eingabe
 from boerdi.themenbaum_v2.verfahren.lauf import ITEMS_INLINE_MAX, MAX_EINGABE_KNOTEN, MAX_TIEFE
@@ -62,7 +62,7 @@ class Eingaben:
     ``name``), schon moderiert. ``metadaten``/``struktur``/``ablage``: die Teile des Vorgangs
     (``wlo.metadaten@1``, ``wlo.auswahl@1``, ``wlo.ablage@1``) derselben Auswahl — die Bindung
     (``block_id``) prüft der Aufrufer. ``vorlage``: der bisherige Entwurf
-    (``wlo.sammlungsstruktur@1`` mit ``knoten``) oder schon ein Baum v2 (mit ``collection``).
+    (TV-3: ein Baum v2; ein alter ``wlo.sammlungsstruktur@1`` geht durch den Lese-Adapter).
     ``vertiefen``: Titel der Punkte (leer: alle Blätter oberhalb von ``tiefe``)."""
 
     thema: str = ""
@@ -93,8 +93,8 @@ class Gebaut:
     """``anfrage`` (dict nach ``schema_anfrage``) — oder ``None`` mit ``grund`` (die Gründe von
     ``dienst_fehler.FEHLER``: ``keine_inhalte``, ``kein_dokument``, ``nichts_zu_vertiefen``,
     ``argumente``).
-    ``inhalte``: id → ``{i, name, node_id?}`` je Material (NV-2 ``inhalte``; als
-    ``nicht_zugeordnet`` einer Basis lesbar für ``umwandlung.entwurf_aus_v2``)."""
+    ``inhalte``: id → ``{i, name, node_id?}`` je Material (NV-2 ``inhalte``; kommt
+    als ``unassigned`` einer Basis, ``strukturentwurf_v2_ergebnis``)."""
 
     anfrage: dict[str, Any] | None = None
     grund: str | None = None
@@ -120,8 +120,9 @@ def _frame(e: Eingaben) -> dict[str, list[str]]:
     if wert := se.bildungsstufe(e.bildungsstufe):
         kopf["bildungsstufe"] = wert
     oben = umwandlung.rahmen(kopf)
-    if isinstance(e.vorlage, dict) and "knoten" in e.vorlage:
-        vorher = umwandlung.rahmen(e.vorlage)
+    if (vorlage := baum.lesen(e.vorlage)) is not None:
+        # TV-3: der Rahmen der Vorlage (Baum v2; eine alte über den Lese-Adapter)
+        vorher = baum.rahmen(vorlage)
         oben = {f: oben[f] or vorher[f] for f in oben}
     return {"discipline_uri": oben["fach"], "educational_context_uri": oben["stufe"],
             "intended_end_user_role_uri": oben["rolle"]}
@@ -260,15 +261,14 @@ def _dateinamen(wurzel: Any, aus: dict[int, str] | None = None) -> dict[int, str
 # --- Vorlage ------------------------------------------------------------------------------------
 
 def _current_tree(vorlage: dict[str, Any], hinweise: list[str]) -> dict[str, Any]:
-    """Der bisherige Entwurf als ``current_tree`` (aus @1 über ``umwandlung.v2_aus_entwurf``)."""
-    if "collection" in vorlage:
-        baum = copy.deepcopy(vorlage)
-    else:
-        baum = umwandlung.v2_aus_entwurf(umwandlung.vokabular_angleichen(vorlage))
-    meta = baum.get("metadata") if isinstance(baum.get("metadata"), dict) else {}
-    tree: dict[str, Any] = {"title": _zeile(meta.get("title") or vorlage.get("titel"),
-                                            THEMA_ZEICHEN),
-                            "collection": baum.get("collection") or []}
+    """Der bisherige Entwurf als ``current_tree`` (TV-3: Baum v2; ein alter über den
+    Lese-Adapter). Die Chatbot-Angaben (``boerdi``) gehen nie an das Verfahren."""
+    gelesen = copy.deepcopy(baum.lesen(vorlage) or {"collection": []})
+    meta = gelesen.get("metadata") if isinstance(gelesen.get("metadata"), dict) else {}
+    if isinstance(meta.get("generation"), dict):
+        meta["generation"].pop(baum.BOERDI, None)
+    tree: dict[str, Any] = {"title": _zeile(meta.get("title"), THEMA_ZEICHEN),
+                            "collection": gelesen.get("collection") or []}
     if beschreibung := str(meta.get("description") or "").strip():
         tree["description"] = beschreibung[:8000]
     if version := _zeile(meta.get("version"), 50):
@@ -319,7 +319,8 @@ def _use_case(e: Eingaben, wurzel: Any, materialien: bool) -> str:
         return "document"
     if e.aus_inhalten:
         return "contents"
-    if wurzel is not None or (isinstance(e.vorlage, dict) and e.vorlage.get("quelle") == "ordner"):
+    if wurzel is not None or (isinstance(e.vorlage, dict) and baum.quelle(baum.lesen(e.vorlage))
+                              == "ordner"):
         return "folders"
     return "contents" if materialien else "topic"
 

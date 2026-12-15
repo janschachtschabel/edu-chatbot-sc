@@ -311,25 +311,30 @@ async def _gepruefter_baum(teile: Any, struktur: dict[str, Any]) -> dict[str, An
     (und vielleicht bearbeitete) Ordner-Entwurf dieser Auswahl (``quelle: ordner``,
     ``quelle_block``) geht vor dem rohen Ordnerbaum — TV-4: als Baum in der Form von ``struktur``
     (Punkte = Ordner, ``inhalte`` = Dateien mit ihrer Nummer), damit ``anfrage_bau`` daraus
-    ``folders`` bzw. Pfade macht."""
-    entwurf = await teile("draft")
-    if not (isinstance(entwurf, dict) and entwurf.get("quelle") == "ordner"
-            and entwurf.get("quelle_block") == struktur.get("block_id")
-            and isinstance(entwurf.get("knoten"), list) and entwurf["knoten"]):
+    ``folders`` bzw. Pfade macht. TV-3: der Entwurf ist ein Baum v2 (ein alter über den
+    Lese-Adapter)."""
+    from boerdi.themenbaum_v2 import baum as b
+
+    entwurf = b.lesen(await teile("draft"))
+    if not (b.ist_entwurf(entwurf) and b.quelle(entwurf) == "ordner"
+            and b.boerdi(entwurf).get("quelle_block") == struktur.get("block_id")):
         return struktur
 
-    def dateien(liste: Any) -> list[dict[str, Any]]:
-        return [{"i": e["i"], "name": str(e.get("name") or ""), "rolle": "inhalt"}
-                for e in liste or [] if isinstance(e, dict) and isinstance(e.get("i"), int)]
+    def dateien(eintraege: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [{"i": e["i"], "name": e["name"], "rolle": "inhalt"} for e in eintraege]
 
-    def ordner(knoten: list[Any]) -> list[dict[str, Any]]:
-        return [{"name": str(k.get("titel") or ""), "kinder": ordner(k.get("kinder") or []),
-                 "dateiliste": dateien(k.get("inhalte"))}
-                for k in knoten if isinstance(k, dict) and str(k.get("titel") or "").strip()]
+    def ordner(knoten: list[dict[str, Any]], ebene: int) -> list[dict[str, Any]]:
+        aus = []
+        for k in knoten:
+            p = b.Punkt(k, ebene, None, {})
+            if p.titel.strip():
+                aus.append({"name": p.titel, "kinder": ordner(p.kinder, ebene + 1),
+                            "dateiliste": dateien(b.inhalte(entwurf, p.verweise))})
+        return aus
 
     return {**struktur, "struktur": {
-        "name": str(entwurf.get("titel") or ""), "kinder": ordner(entwurf["knoten"]),
-        "dateiliste": dateien(entwurf.get("nicht_zugeordnet"))}}
+        "name": b.titel(entwurf), "kinder": ordner(entwurf["collection"], 1),
+        "dateiliste": dateien(b.reste(entwurf))}}
 
 
 async def vorbereiten(args: dict[str, Any], umgebung: Umgebung, pruefen: Pruefen,

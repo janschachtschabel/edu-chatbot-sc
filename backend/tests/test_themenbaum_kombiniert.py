@@ -21,6 +21,7 @@ from boerdi.services.dokumente import strukturdokument_teil as sd
 from boerdi.ui_module.aufruf import Umgebung
 from boerdi.ui_module.katalog import katalog
 from tests import zuordnung_beispiel as bsp
+from tests._entwurf import alt
 
 _MD = "# Mechanik\nKräfte.\n# Optik\nLicht.\n# Akustik\nSchall.\n"
 _BLOCK = "blockbsp01"
@@ -216,7 +217,7 @@ def test_ordner_mit_gliederung_ergaenzt_die_vorlage(monkeypatch):
     # Gliederung an das Modell)
     assert anfrage["mode"] == "refine" and dokument_item(anfrage)["use"] == ["structure"]
     assert anfrage["feedback"]["text"].startswith("Ergänze aus dem Strukturdokument")
-    assert gesehen["vorlage"] == _VORLAGE
+    assert alt(gesehen["vorlage"])["knoten"] == _VORLAGE["knoten"]        # TV-3: als Baum v2
     assert _MD in gesehen["geprueft"], "die Gliederung geht moderiert an das Modell"
 
 

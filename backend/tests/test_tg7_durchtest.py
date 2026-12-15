@@ -16,6 +16,7 @@ from boerdi.domain.config_models.ablauf import AblaufArea
 from boerdi.services import arbeitsstand
 from boerdi.services.ablauf import ki_schritt, zug
 from boerdi.ui_module.namen import STRUKTURENTWURF, UPLOAD
+from tests._entwurf import alt
 from tests.test_ablauf_zug import _S, _geprueft, _katalog, _req, _start, umgebung  # noqa: F401
 
 _SEEDS = pathlib.Path(__file__).parents[1] / "seeds" / "06-ablaeufe"
@@ -36,7 +37,11 @@ _KI_KATALOG = {"schritte": [
 
 
 def _entwurf(uebernommen: bool | None = True) -> dict:
-    daten = {"titel": "Optik", "quelle": "ki", "knoten": [{"titel": "Linsen"}, {"titel": "Licht"}]}
+    # TV-3: eine geprüfte Antwort trägt einen Baum v2 (``strukturentwurf_antwort.normalisiert``)
+    from boerdi.themenbaum_v2 import baum as b
+
+    daten = dict(b.lesen({"titel": "Optik", "quelle": "ki", "knoten": [
+        {"id": "k1", "titel": "Linsen"}, {"id": "k2", "titel": "Licht"}]}))
     if uebernommen is not None:
         daten["uebernommen"] = uebernommen
     return {"modul": STRUKTURENTWURF, "block_id": "entwurf0001", "daten": daten}
@@ -57,7 +62,7 @@ def test_m1b_uebernehmen_beendet_den_ki_schritt_ohne_ki(umgebung):  # noqa: F811
     assert antwort is not None and antwort.content == "Gespeichert."
     [v] = umgebung.speicher.v.values()
     assert v.akte["lauf"]["status"] == "fertig"
-    assert v.akte["teile"]["draft"]["wert"]["titel"] == "Optik"
+    assert alt(v.akte["teile"]["draft"]["wert"])["titel"] == "Optik"
     assert "uebernommen" not in v.akte["teile"]["draft"]["wert"]
 
 
@@ -229,7 +234,7 @@ def test_nit_quelle_aus_inhalten_ist_ki(monkeypatch):
     ergebnis = asyncio.run(modul_dienst.aufruf(
         katalog()["ui_strukturentwurf"], {"thema": "Zahlen", "aus_inhalten": True},
         Umgebung(teile=teile)))
-    assert ergebnis.block is not None and ergebnis.block.daten["quelle"] == "ki"
+    assert ergebnis.block is not None and alt(ergebnis.block.daten)["quelle"] == "ki"
 
 
 # ── m3: eine Datei ohne Text ist nicht „in einigen Minuten“ lesbar ─────────────────────────────
@@ -397,7 +402,7 @@ def test_r6_ein_leerer_entwurf_ist_keine_uebernahme(umgebung):  # noqa: F811 —
     state: dict = {"entities": {}}
     _bis_zur_ki(umgebung, state)
     leer = _entwurf()
-    leer["daten"]["knoten"] = []
+    leer["daten"]["collection"] = []                    # TV-3: Baum v2 ohne Punkt
     assert ki_schritt.uebernimmt(state, "sitzung-0123456789", leer) is None
 
 

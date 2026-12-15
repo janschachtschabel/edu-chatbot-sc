@@ -18,6 +18,7 @@ from boerdi.domain.prepared_write import VERLAUF_SCHLUESSEL
 from boerdi.services.agent_zugblock import DOKUMENTE_DEBUG_KEY
 from boerdi.services.db_sessions import FESTER_TEXT_KEY, VOM_GASTGEBER_KEY
 from boerdi.ui_module import abgeleitet, antwort
+from boerdi.ui_module.strukturentwurf_uebergang import bloecke_fuer_widget
 
 _LIVE = {"pattern", "intent", "state", "tools_called", "phase3_modulations"}
 #: Aus ``phase3_modulations`` nur, was das Gastgeber-Ereignis liest (``host-events.ts``) — der
@@ -67,12 +68,13 @@ def ui_aus_gespeichert(debug: Any, cards: Any = None,
         fester_text=d.get(FESTER_TEXT_KEY) is True,
         # Paket U1-c: die abgeleiteten Blöcke (Linkbox) stehen nicht im Debug-Block — sie
         # entstehen hier wie live aus den gespeicherten Links, mit derselben Kennung.
-        ui_bloecke=abgeleitet.ergaenzt(
+        # ÜBERGANG BIS TV-5 (TV-3): der Strukturentwurf im Format, das das Widget noch liest
+        ui_bloecke=bloecke_fuer_widget(abgeleitet.ergaenzt(
             ui_bloecke.aus_gespeichert(d.get(ui_bloecke.DEBUG_KEY)),
             pattern=_text(d.get("pattern")), web_links=web_links,
             type_focus=_text(d.get("_type_focus")),
             cards=cards if isinstance(cards, list) else (),
-            query_metas=_objekte(d.get("_query_metas")), muster=muster),
+            query_metas=_objekte(d.get("_query_metas")), muster=muster)),
     )
 
 
@@ -93,6 +95,8 @@ def antwort_fuer(resp: ChatResponse, intern: bool) -> ChatResponse:
                                   web_links=resp.web_links, type_focus=resp.ui.type_focus,
                                   cards=resp.cards, query_metas=resp.query_metas,
                                   pagination=resp.pagination)
+    # ÜBERGANG BIS TV-5 (TV-3): der Strukturentwurf im Format, das das Widget noch liest
+    bloecke = bloecke_fuer_widget(bloecke)
     # Paket AS-Ua: Stand und Merker stehen live an ``ui`` (``api/chat``, ``zug_basis``).
     resp.ui = ui.model_copy(update={"type_focus": resp.ui.type_focus, "ui_bloecke": bloecke,
                                     "ablauf": resp.ui.ablauf,

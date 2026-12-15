@@ -15,6 +15,7 @@ from boerdi.services import llm, llm_einbettungen, llm_parallel
 from boerdi.services import strukturentwurf_zuordnung as zu
 from boerdi.settings import get_settings
 from tests import zuordnung_beispiel as bsp
+from tests._entwurf import alt
 
 _NODE = "33333333-3333-4333-8333-333333333333"
 
@@ -218,7 +219,7 @@ def _entwurf_mit(node_id: str | None = None) -> dict:
 def test_node_ids_kommen_auch_aus_metadaten_derselben_auswahl(monkeypatch):
     metadaten = {"format": "wlo.metadaten@1", "block_id": "blockbsp01", "inhalte": [
         {"i": 4, "node_id": _NODE, "titel": "Tsunami"}, {"i": 5, "node_id": "kaputt"}]}
-    neu = _speichern(monkeypatch, {"metadaten": metadaten}, _entwurf_mit())
+    neu = alt(_speichern(monkeypatch, {"metadaten": metadaten}, _entwurf_mit()))
     assert neu["knoten"][0]["inhalte"][0]["node_id"] == _NODE
     # die des Clients gilt nie, eine ungültige aus ``metadaten`` auch nicht
     assert "node_id" not in neu["nicht_zugeordnet"][0]
@@ -227,7 +228,7 @@ def test_node_ids_kommen_auch_aus_metadaten_derselben_auswahl(monkeypatch):
 def test_metadaten_einer_anderen_auswahl_zaehlen_nicht(monkeypatch):
     metadaten = {"format": "wlo.metadaten@1", "block_id": "anderes01", "inhalte": [
         {"i": 4, "node_id": _NODE}]}
-    neu = _speichern(monkeypatch, {"metadaten": metadaten}, _entwurf_mit(_NODE))
+    neu = alt(_speichern(monkeypatch, {"metadaten": metadaten}, _entwurf_mit(_NODE)))
     assert "node_id" not in neu["knoten"][0]["inhalte"][0]
 
 

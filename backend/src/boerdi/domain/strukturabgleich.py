@@ -27,6 +27,8 @@ import unicodedata
 from collections.abc import Iterator
 from typing import Any, Final
 
+from boerdi.themenbaum_v2 import baum as b
+
 AEHNLICH_AB: Final = 0.5
 #: So tief reicht der Abgleich je Quelle: ``browse_collection_tree`` liefert hier zwei Ebenen,
 #: ``list_collection_tree`` bis vier (so tief legt ``wlo_create_collection_tree`` an).
@@ -155,23 +157,25 @@ def _zuordnen(paare: list[tuple[float, int, str]], frei_e: set[int], frei_w: set
     return zu
 
 
-def _entwurf_knoten(knoten: Any, tiefe: int, ebene: int = 1
-                    ) -> Iterator[tuple[dict[str, Any], int]]:
-    """Nur Objekte mit Titel, nur Listen als ``kinder``, nur bis ``tiefe`` — ein Teil kommt
-    ungeprüft. Ein Punkt ohne Titel fällt mit allem darunter weg: Er lässt sich nicht anlegen,
-    und seine Kinder hingen sonst in Abgleich und Anzeige am Geschwister davor."""
-    if ebene > tiefe or not isinstance(knoten, list):
+def _entwurf_knoten(entwurf: Any, tiefe: int) -> Iterator[tuple[dict[str, Any], int]]:
+    """``{id, titel}`` und Ebene jedes Punkts bis ``tiefe`` (TV-3: Baum v2, ein alter Entwurf
+    über den Lese-Adapter) — ein Teil kommt ungeprüft. Ein Punkt ohne Titel fällt mit allem
+    darunter weg: Er lässt sich nicht anlegen, und seine Kinder hingen sonst in Abgleich und
+    Anzeige am Geschwister davor."""
+    baum = b.lesen(entwurf)
+    if baum is None:
         return
-    for k in knoten:
-        if isinstance(k, dict) and _text(k.get("titel")):
-            yield k, ebene
-            yield from _entwurf_knoten(k.get("kinder"), tiefe, ebene + 1)
+    weg: set[int] = set()                    # nach Knoten, nicht Schlüssel (der kann fehlen)
+    for p in b.punkte(baum):
+        if p.ebene > tiefe or (p.oben is not None and id(p.oben) in weg) or not _text(p.titel):
+            weg.add(id(p.knoten))
+            continue
+        yield {"id": p.key, "titel": p.titel}, p.ebene
 
 
 def tiefe_von(entwurf: Any) -> int:
     """So viele Ebenen hat der Entwurf (0 ohne Punkte, höchstens :data:`TIEFE_LISTE`)."""
-    knoten = entwurf.get("knoten") if isinstance(entwurf, dict) else None
-    return max((ebene for _, ebene in _entwurf_knoten(knoten, TIEFE_LISTE)), default=0)
+    return max((ebene for _, ebene in _entwurf_knoten(entwurf, TIEFE_LISTE)), default=0)
 
 
 def _wert(a: tuple[str, ...], b: tuple[str, ...]) -> float:
@@ -188,12 +192,11 @@ def abgleichen(entwurf: Any, wlo: list[dict[str, Any]], *, gekuerzt: bool = Fals
     - ``unvollstaendig_ab``: ab dieser Ebene ist der Bestand nicht sicher vollständig (die Liste
       liest Ebene für Ebene und brach dort ab) — dort ist „neu“ nur „nicht gefunden“. Darüber
       bleibt „neu“ verbindlich."""
-    knoten = entwurf.get("knoten") if isinstance(entwurf, dict) else None
     punkte: list[dict[str, Any]] = []
     eltern_von: dict[int, int | None] = {}
     letzter: dict[int, int] = {}                 # Ebene → der letzte Punkt dieser Ebene
     zu_viele = False
-    for k, ebene in _entwurf_knoten(knoten, tiefe):
+    for k, ebene in _entwurf_knoten(entwurf, tiefe):
         if len(punkte) >= HOECHSTENS_PUNKTE:
             zu_viele = True
             break

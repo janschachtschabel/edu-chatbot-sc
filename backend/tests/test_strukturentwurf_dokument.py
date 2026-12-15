@@ -17,6 +17,7 @@ import pytest
 from boerdi.domain.dokument_gliederung import gliederung, mit_unterabschnitten
 from boerdi.services import strukturentwurf_dienst as dienst
 from boerdi.services import strukturentwurf_lauf as lauf_teil
+from tests._entwurf import alt
 from tests.test_strukturentwurf_dienst import Attrappe, _k
 
 _MD = ("# Lehrplan Physik\nVorwort zum Plan.\n"
@@ -119,7 +120,7 @@ async def test_der_ganze_weg_ergibt_einen_gueltigen_block_mit_fundstellen(monkey
                                                    "aus_dokument": True},
                                  aufruf.Umgebung(dokument=lader))
     assert erg.block is not None, erg.text
-    d = erg.block.daten
+    d = alt(erg.block.daten)
     assert d["quelle"] == "dokument" and d["knoten"][0]["fundstelle"] == "1 Mechanik"
     assert erg.block.text.startswith("**Entwurf (aus Dokument):")
 

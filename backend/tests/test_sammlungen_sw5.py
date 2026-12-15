@@ -22,6 +22,7 @@ import pytest
 
 from boerdi.services.mcp import angebot, baum_lesen, faehigkeiten, tool_args
 from boerdi.ui_module import datenquelle, katalog, themenbaum
+from tests._entwurf import alt
 from tests.test_strukturabgleich_sw4 import (
     _LISTE,
     _NEU,
@@ -174,7 +175,7 @@ def test_der_entwurf_aus_dem_baum_steht_in_derselben_reihenfolge():
     vom_server = ("Farben", "Wellenoptik", "Kompendium_Fachinhalte")
     roh = _baum(*vom_server, childrenPositioned=False, kinder={
         "Farben": (("Spektrum", "Additiv"), False), "Wellenoptik": (("Beugung", "Abbe"), True)})
-    entwurf = strukturentwurf_bestand.aus_bestand(roh, "Optik")
+    entwurf = alt(strukturentwurf_bestand.aus_bestand(roh, "Optik"))
     baum = themenbaum.daten_aus(roh)
     assert _titel(entwurf["knoten"]) == _titel(baum["knoten"]) == [
         "Farben", "Kompendium_Fachinhalte", "Wellenoptik"]

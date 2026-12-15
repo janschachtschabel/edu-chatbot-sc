@@ -13,9 +13,12 @@ Entwurf hier an — Wurzel und jeden Punkt:
   die Hinweise an den Text an die KI, die sie der Person nennt. So hält es auch die Vorbelegung
   (N2: nur ein Treffer belegt vor), und ein unbekanntes Fach reiste ohnehin nicht zum MCP mit
   (``werkzeuge._baum_aus_entwurf``, SW-2).
-- Ein Punkt mit demselben Wert wie die Wurzel verliert ihn (Regel von ``knoten_aus``).
-- **Ohne Vokabular** gelten die Prüfer des Entwurfs — die Werte sind schon geprüft, es ändert sich
-  nichts, und es gibt keinen Hinweis.
+- TV-3 (Plan 2026-12-15): der Entwurf ist ein Baum v2 — Rahmen und Punkte tragen URIs, die das
+  Verfahren schon gegen das Vokabular prüft. Anzugleichen bleibt nur Freitext unter
+  ``metadata.generation.boerdi`` (``fach``/``bildungsstufe`` der Wurzel, ``knoten.<key>.fach``):
+  ein Treffer wird URI im Rahmen bzw. am Punkt (Punkte ohne eigenen Wert erben ihn, „wie oben“),
+  sonst fällt der Freitext mit Hinweis weg.
+- **Ohne Vokabular** gelten die Prüfer des Entwurfs — es ändert sich nichts, kein Hinweis.
 """
 
 from __future__ import annotations
@@ -26,6 +29,8 @@ from dataclasses import dataclass, field
 from typing import Any, Final
 
 from boerdi.services.mcp import vokabular_labels
+from boerdi.themenbaum_v2 import baum as b
+from boerdi.themenbaum_v2 import baum_bau, vokabular
 from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module.rahmen import name_fuer_ki
 
@@ -33,6 +38,8 @@ logger = logging.getLogger(__name__)
 
 _FELDER: Final = ("fach", "bildungsstufe")
 _NAME: Final = {"fach": "Fach", "bildungsstufe": "Bildungsstufe"}
+#: Feld des Entwurfs → Feld des Vokabulars (``themenbaum_v2.vokabular``).
+_VOKABULAR: Final = {"fach": "fach", "bildungsstufe": "stufe"}
 _HINWEIS: Final = "{name} „{wert}“ ist nicht im WLO-Vokabular – deshalb leer."
 
 
@@ -46,7 +53,7 @@ class Angeglichen:
 async def angleichen(daten: dict[str, Any]) -> Angeglichen:
     """Eine Kopie von ``daten`` mit Fach und Stufe aus dem Vokabular (oder ohne sie) und die
     Hinweise zu verworfenen Werten."""
-    neu = copy.deepcopy(daten)
+    neu = copy.deepcopy(b.lesen(daten) or daten)   # TV-3: ein alter Entwurf über den Lese-Adapter
     gemerkt: dict[tuple[str, str], str | None] = {}
     hinweise: list[str] = []
 
@@ -74,18 +81,39 @@ async def angleichen(daten: dict[str, Any]) -> Angeglichen:
         gemerkt[(feld, wert)] = ergebnis
         return ergebnis
 
+    angaben = b.boerdi(neu)
     for feld in _FELDER:
-        if feld in neu:
-            if wert := await label(feld, neu[feld]):
-                neu[feld] = wert
-            else:
-                neu.pop(feld)
-    for k, _ in se.alle(neu.get("knoten") or []):
-        for feld in _FELDER:
-            if feld in k:
-                wert = await label(feld, k[feld])
-                if wert and wert != neu.get(feld):
-                    k[feld] = wert
-                else:
-                    k.pop(feld)
+        if feld not in angaben:
+            continue
+        wert = await label(feld, angaben[feld])
+        b.boerdi_schreiben(neu).pop(feld, None)
+        if wert and (uri := vokabular.uri_fuer(_VOKABULAR[feld], wert)):
+            _in_rahmen(neu, _VOKABULAR[feld], uri)
+        elif wert:                       # ohne Vokabular (oder ohne URI): Freitext bleibt
+            b.boerdi_schreiben(neu)[feld] = wert
+    for p in list(b.punkte(neu)):
+        if "fach" not in p.extras:
+            continue
+        wert = await label("fach", p.extras["fach"])
+        if wert and (uri := vokabular.uri_fuer("fach", wert)):
+            baum_bau.knoten_extra(neu, p.key, "fach", None)
+            p.knoten.setdefault("properties", {})[b.PROPERTY["fach"]] = [uri]
+        else:
+            baum_bau.knoten_extra(neu, p.key, "fach", wert or None)
+    if neu.get("metadata"):
+        neu["metadata"]["vocab_labels"] = baum_bau.vocab_labels(neu)
     return Angeglichen(neu, hinweise)
+
+
+def _in_rahmen(baum: dict[str, Any], feld: str, uri: str) -> None:
+    """Die URI in den Rahmen; Punkte ohne eigenen Wert erben sie (wie „wie oben“ im alten
+    Format)."""
+    meta = baum.setdefault("metadata", {})
+    if not isinstance(meta.get("generation"), dict):
+        meta["generation"] = {}
+    frame = meta["generation"].setdefault("frame", {})
+    frame[b.FRAME[feld]] = [uri]
+    for p in b.punkte(baum):
+        props = p.knoten.setdefault("properties", {})
+        if not p.uris(feld):
+            props[b.PROPERTY[feld]] = [uri]

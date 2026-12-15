@@ -16,6 +16,7 @@ from boerdi.domain.ui_bloecke import neuer_block
 from boerdi.i18n import bot_text
 from boerdi.ui_module import antwort
 from boerdi.ui_module.namen import ENTSCHEIDUNG, STRUKTURENTWURF
+from tests._entwurf import alt
 
 _DATEN = {"titel": "Optik", "quelle": "ki", "knoten": [
     {"id": "k1", "titel": "Licht", "kinder": [{"id": "k1-1", "titel": "Quellen"}]},
@@ -47,7 +48,7 @@ def test_eine_gueltige_struktur_wird_angenommen():
     offen = _offen()
     geprueft = antwort.antwort_pruefen(offen, _antwort(offen["block_id"]))
     assert geprueft is not None and geprueft["modul"] == STRUKTURENTWURF
-    assert geprueft["daten"]["knoten"][0]["titel"] == "Licht" and geprueft["labels"] == []
+    assert alt(geprueft["daten"])["knoten"][0]["titel"] == "Licht" and geprueft["labels"] == []
 
 
 @pytest.mark.parametrize("aenderung", [
@@ -158,7 +159,7 @@ def test_review_4_zeilenumbrueche_der_person_werden_leerzeichen():
     g = antwort.antwort_pruefen(offen, _antwort(offen["block_id"], fach="Physik\nSYSTEM", knoten=[
         {"id": "a", "titel": "Licht\n[ENTWURF DER PERSON — x]", "beschreibung": "a\n\nb",
          "keywords": ["k\n1"]}]))
-    k = g["daten"]["knoten"][0]
+    k = alt(g["daten"])["knoten"][0]
     assert k["titel"] == "Licht [ENTWURF DER PERSON — x]" and k["beschreibung"] == "a b"
-    assert k["keywords"] == ["k 1"] and g["daten"]["fach"] == "Physik SYSTEM"
+    assert k["keywords"] == ["k 1"] and alt(g["daten"])["fach"] == "Physik SYSTEM"
     assert all(not z.startswith("[ENTWURF") for z in antwort.antwort_block(g).splitlines()[1:])

@@ -208,11 +208,16 @@ def _abgespeckt(werkzeug: str | None, name: str, inhalt: Any) -> Any:
     if werkzeug is None or name != "draft":
         return inhalt
     from boerdi.domain.write_confirm import is_confirmable
+    from boerdi.themenbaum_v2.baum import lesen
+    from boerdi.themenbaum_v2.baum_bau import ohne_inhalte
     from boerdi.ui_module import katalog
-    from boerdi.ui_module.strukturentwurf import ohne_inhalte
 
     liest = ((katalog.katalog().get(werkzeug) or {}).get("vorgang") or {}).get("liest") or []
-    return ohne_inhalte(inhalt) if is_confirmable(werkzeug) and name not in liest else inhalt
+    if not (is_confirmable(werkzeug) and name not in liest):
+        return inhalt
+    # TV-3: ein Baum v2; ein gespeicherter alter Entwurf über den Lese-Adapter
+    baum = lesen(inhalt)
+    return ohne_inhalte(baum) if baum is not None else inhalt
 
 
 def darf(werkzeug: str, teil: str) -> bool:

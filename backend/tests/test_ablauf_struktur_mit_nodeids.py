@@ -15,6 +15,7 @@ import asyncio
 from boerdi.domain.config_models.ablauf import AblaufArea
 from boerdi.services.ablauf import typen, werkzeuge
 from boerdi.services.ablauf.pruefung import pruefe
+from tests._entwurf import alt
 
 _ID = "{:08x}-0000-4000-8000-000000000000"
 _ENTWURF = {"titel": "Physik", "quelle": "ki", "knoten": [
@@ -30,8 +31,10 @@ _ANGELEGT = {"complete": True, "nodes": [
 ]}
 
 
-def _rufen(args):
-    return asyncio.run(werkzeuge.DIENSTE["struktur_mit_nodeids"](args))
+def _rufen(args, *, roh=False):
+    """TV-3: das Ergebnis ist ein Baum v2 — hier in der Sicht des alten Formats (``alt``)."""
+    neu = asyncio.run(werkzeuge.DIENSTE["struktur_mit_nodeids"](args))
+    return neu if roh or neu is None else alt(neu)
 
 
 def test_jeder_angelegte_punkt_traegt_seine_kennung():
@@ -164,10 +167,17 @@ def test_mehrdeutige_pfade_bekommen_keine_kennung():
 
 
 def test_kaputte_punkte_brechen_nichts():
-    entwurf = {"titel": "P", "knoten": ["kein punkt", {"id": "a"}, {"id": "b", "titel": "B",
-                                                               "kinder": "keine liste"}]}
-    neu = _rufen({"entwurf": entwurf, "angelegt": [{"path": "B", "nodeId": _ID.format(2)}, 7]})
-    assert neu["knoten"][2]["wlo_id"] == _ID.format(2)
+    # TV-3: ein kaputter alter Entwurf ist nicht lesbar — nichts entsteht, nichts bricht
+    alt_kaputt = {"titel": "P", "knoten": ["kein punkt", {"id": "a"}, {"id": "b", "titel": "B",
+                                                                  "kinder": "keine liste"}]}
+    assert _rufen({"entwurf": alt_kaputt, "angelegt": [{"path": "B", "nodeId": _ID.format(2)}]}
+                  ) is None
+    # … ein kaputter Baum v2: kaputte Punkte bleiben liegen, der heile bekommt seine Kennung
+    entwurf = {"metadata": {"title": "P"}, "collection": [
+        "kein punkt", {"key": "a"}, {"key": "b", "title": "B", "subcollections": "keine liste"}]}
+    neu = _rufen({"entwurf": entwurf, "angelegt": [{"path": "B", "nodeId": _ID.format(2)}, 7]},
+                 roh=True)
+    assert neu["collection"][2]["nodeId"] == _ID.format(2)
 
 
 # ── Review AS-Dd, Befund 5: der Baum für ``wlo_create_collection_tree`` aus dem Entwurf ──────

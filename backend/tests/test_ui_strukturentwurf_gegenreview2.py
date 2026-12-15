@@ -18,6 +18,7 @@ from boerdi.api.schemas import ChatRequest, Environment
 from boerdi.ui_module import antwort, aufruf, datenquelle
 from boerdi.ui_module import strukturentwurf_merken as merken
 from boerdi.ui_module.namen import STRUKTURENTWURF, THEMENBAUM
+from tests._entwurf import alt
 from tests.test_preflight_node import _SESSION
 from tests.test_ui_strukturentwurf_aktion import WURZEL, _Rufer, db  # noqa: F401 — Fixture
 
@@ -49,7 +50,7 @@ def test_1_die_bruecke_vergisst_den_aelteren_entwurf(monkeypatch, db):  # noqa: 
     # Gespeichert ist auch der Debug-Stand ohne den Speicher (Befund 4).
     save, update = db
     assert merken.KEY not in update.calls[0]["entities"]
-    assert resp.ui.ui_bloecke[0].daten["quelle"] == "wlo"
+    assert alt(resp.ui.ui_bloecke[0].daten)["quelle"] == "wlo"
 
 
 def test_3_gekuerzt_gemerkt_wird_nicht_als_bearbeitbar_gezeigt():

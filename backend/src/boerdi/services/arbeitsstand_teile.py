@@ -10,6 +10,7 @@ from typing import Any, Final
 from boerdi.services.ablauf import metadaten
 from boerdi.services.dokumente import metadaten_lokal
 from boerdi.services.dokumente import strukturdokument_teil as sd
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import katalog
 from boerdi.ui_module import upload_antwort as upload
 from boerdi.ui_module import upload_bereitgestellt as bereit
@@ -30,12 +31,6 @@ BEREITSTELLUNG: Final[tuple[str, ...]] = ("structure", "struktur", "document", s
 AUSWAHL: Final = "wlo.auswahl@1"
 
 Teil = tuple[str, str, Any, str]   # (Name, Typ, Wert, Kurzbeschreibung)
-
-
-def _punkte(knoten: Any) -> int:
-    if not isinstance(knoten, list):
-        return 0
-    return sum(1 + _punkte(k.get("kinder")) for k in knoten if isinstance(k, dict))
 
 
 def _schreibt(modul: Any) -> list[str]:
@@ -96,10 +91,11 @@ def _teile(geprueft: dict[str, Any]) -> list[Teil]:
         if bereit.gelesene(daten):
             teile += _hier_gelesen(daten, geprueft.get("block_id"))
         return teile
-    if geprueft.get("modul") == STRUKTURENTWURF and isinstance(daten.get("knoten"), list):
-        wert = {k: v for k, v in daten.items() if k not in _ANTWORT_MERKER}
-        return [("draft", "wlo.sammlungsstruktur@1", wert,
-                 f"„{zeile(daten.get('titel'), 60)}“, {_punkte(daten['knoten'])} Punkte")]
+    if geprueft.get("modul") == STRUKTURENTWURF and (baum := b.lesen(daten)) is not None:
+        # TV-3: der Teil ``draft`` ist ein Baum v2 (``wlo.themenbaum@2``) ohne die Merker
+        wert = {k: v for k, v in baum.items() if k not in _ANTWORT_MERKER}
+        return [("draft", b.TYP, wert,
+                 f"„{zeile(b.titel(baum), 60)}“, {b.anzahl(baum)} Punkte")]
     return []
 
 
@@ -135,7 +131,7 @@ def _titel(teile: list[Teil]) -> str:
     for name, _typ, wert, _z in teile:
         kandidat = {"structure": (wert.get("struktur") or {}).get("name"),
                     "struktur": (wert.get("struktur") or {}).get("name"),
-                    "document": wert.get("name"), "draft": wert.get("titel"),
+                    "document": wert.get("name"), "draft": b.titel(b.lesen(wert) or {}),
                     sd.TEIL: next(iter(sd.eintraege(wert)), {}).get("name")}.get(name)
         if kandidat := zeile(kandidat, 120):
             return kandidat

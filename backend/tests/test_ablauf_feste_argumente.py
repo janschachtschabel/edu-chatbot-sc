@@ -21,6 +21,7 @@ from boerdi.services.ablauf import pruefung, treiber
 from boerdi.ui_module import aufruf
 from boerdi.ui_module.datenquelle import Ergebnis
 from boerdi.ui_module.namen import STRUKTURENTWURF
+from tests._entwurf import alt
 
 _SEEDS = Path(__file__).resolve().parents[1] / "seeds" / "06-ablaeufe"
 
@@ -200,7 +201,9 @@ def test_mit_vorlage_wird_vertieft_statt_neu_entworfen(monkeypatch):
                 feste_argumente={STRUKTURENTWURF: {"aus_dokument": True}})
     assert erg.outcome.error == "test"                     # nicht ``dokument_vorlage``
     # TV-4: refine mit der Vorlage, ohne Dokument; vertieft wird „Optik“
-    assert attrappe.letzter["vorlage"] == _VORLAGE and "items" not in attrappe.anfrage
+    # TV-3: die Vorlage kommt als Baum v2 (der alte Entwurf über den Lese-Adapter)
+    assert alt(attrappe.letzter["vorlage"])["knoten"] == _VORLAGE["knoten"]
+    assert "items" not in attrappe.anfrage
     assert attrappe.anfrage["feedback"]["text"].endswith("k1: Optik")
 
 

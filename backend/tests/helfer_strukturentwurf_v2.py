@@ -1,6 +1,8 @@
 """TV-4 (Plan 2026-12-15): Attrappe für ``services/strukturentwurf_v2.erzeugen`` — die Naht, über
 die ``ui_module/dienst`` jeden Entwurf erzeugt. Sie merkt sich Anfrage v2, Basis, Vorlage, Frist
-und Vorgaben und gibt feste Daten (``wlo.sammlungsstruktur@1``) oder einen Grund zurück.
+und Vorgaben und gibt feste Daten oder einen Grund zurück. TV-3: wie der echte Dienst als Baum v2
+— Daten im alten Format (``wlo.sammlungsstruktur@1``, lesbarer für Tests) wandelt die Attrappe
+über den Lese-Adapter.
 
 Für Tests, die nur den Dienst drumherum prüfen; das Verfahren selbst prüft
 ``test_ui_strukturentwurf_tv4`` mit der LLM-Attrappe (``helfer_themenbaum_verfahren``).
@@ -14,6 +16,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from boerdi.services import strukturentwurf_v2
+from boerdi.themenbaum_v2 import baum
 
 STANDARD: dict[str, Any] = {
     "titel": "Optik", "quelle": "ki", "thema": "Optik",
@@ -37,7 +40,7 @@ class V2Attrappe:
             "frist_ende": asyncio.get_running_loop().time() + frist_s})
         if self.daten is None:
             return strukturentwurf_v2.Ergebnis(grund=self.grund)
-        return strukturentwurf_v2.Ergebnis(daten=copy.deepcopy(self.daten))
+        return strukturentwurf_v2.Ergebnis(daten=copy.deepcopy(baum.lesen(self.daten)))
 
     @property
     def letzter(self) -> dict[str, Any]:

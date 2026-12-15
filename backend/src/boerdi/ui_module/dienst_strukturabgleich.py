@@ -400,8 +400,11 @@ async def _zaehlung_abwarten(zaehlung: asyncio.Task | str | None, umgebung: Umge
 
 
 def _entwurf_von(wert: Any) -> dict[str, Any] | None:
-    return wert if isinstance(wert, dict) and isinstance(wert.get("knoten"), list) and \
-        wert["knoten"] else None
+    """TV-3: der Entwurf als Baum v2 (ein alter über den Lese-Adapter), nur mit Punkten."""
+    from boerdi.themenbaum_v2 import baum as b
+
+    entwurf = b.lesen(wert)
+    return entwurf if entwurf is not None and entwurf["collection"] else None
 
 
 async def strukturabgleich(manifest: Manifest, args: dict[str, Any], umgebung: Umgebung
@@ -462,7 +465,7 @@ async def _abgleich(manifest: Manifest, args: dict[str, Any], umgebung: Umgebung
     nur = erg["nur_in_wlo"]
     zeilen = erg["zeilen"]
     daten: dict[str, Any] = {
-        "titel": " ".join(str(entwurf.get("titel") or "").split())[:120],
+        "titel": " ".join(str((entwurf.get("metadata") or {}).get("title") or "").split())[:120],
         "sammlung": {"nodeId": kennung, "titel": titel},
         "zeilen": zeilen, "nur_in_wlo": nur[:NUR_IN_WLO], "zahlen": erg["zahlen"],
         # ``gekuerzt`` heißt im Modul: „nicht gefunden“ ist nicht sicher neu. Aus der Baumliste

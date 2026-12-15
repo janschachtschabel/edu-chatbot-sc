@@ -62,8 +62,10 @@ def test_punkte_aus_dem_entwurf():
     viele = abdeckung.punkte_aus_entwurf(_entwurf(n_oben=30, kinder=3))
     assert len(viele) == abdeckung.HOECHSTENS
     # ohne Kennung oder Titel nicht, doppelte Kennung nur einmal
-    roh = {"knoten": [{"id": "a", "titel": ""}, {"titel": "ohne"}, {"id": "b", "titel": "B"},
-                      {"id": "b", "titel": "B2"}]}
+    # TV-3: ein Baum v2 (der Lese-Adapter nimmt nur gültige alte Entwürfe)
+    roh = {"metadata": {"title": "R"}, "collection": [
+        {"key": "a", "title": ""}, {"title": "ohne"}, {"key": "b", "title": "B"},
+        {"key": "b", "title": "B2"}]}
     assert [p.id for p in abdeckung.punkte_aus_entwurf(roh)] == ["b"]
 
 
@@ -145,7 +147,13 @@ def test_review_ein_kaputter_entwurf_wirft_nicht():
     tief: dict = {"id": "t", "titel": "T"}
     for i in range(5000):
         tief = {"id": f"t{i}", "titel": "T", "kinder": [tief]}
-    assert len(abdeckung.punkte_aus_entwurf({"knoten": [tief]})) == 2
+    # TV-3: ein zu tiefer alter Entwurf ist ungültig — der Lese-Adapter wirft nicht, liefert nichts
+    assert abdeckung.punkte_aus_entwurf({"knoten": [tief]}) == []
+    tief = {"key": "t", "title": "T"}
+    for i in range(5000):
+        tief = {"key": f"t{i}", "title": "T", "subcollections": [tief]}
+    assert len(abdeckung.punkte_aus_entwurf({"metadata": {"title": "X"},
+                                             "collection": [tief]})) == 2
     [p] = abdeckung.punkte_aus_entwurf({"knoten": [{"id": "a", "titel": "A",
                                                     "keywords": "Licht"}]})
     assert p.anfrage == "A"                      # ein String ist keine Liste von Schlagwörtern
@@ -154,10 +162,19 @@ def test_review_ein_kaputter_entwurf_wirft_nicht():
 
 
 def test_review_filter_je_punkt_geerbt():
-    entwurf = {"fach": "Mathematik", "bildungsstufe": "Primarstufe", "knoten": [
-        {"id": "a", "titel": "Zahlen", "kinder": [{"id": "a1", "titel": "Brueche"}]},
-        {"id": "b", "titel": "Licht", "fach": "Physik", "kinder": [
-            {"id": "b1", "titel": "Linsen", "bildungsstufe": "Sekundarstufe II"}]}]}
+    # TV-3: Baum v2 — ein Punkt ohne eigenen Wert erbt den seines Elternpunkts
+    from boerdi.themenbaum_v2 import vokabular
+
+    def uri(feld, label):
+        return [vokabular.uri_fuer(feld, label)]
+
+    entwurf = {"metadata": {"title": "M", "generation": {"frame": {
+        "discipline_uri": uri("fach", "Mathematik"),
+        "educational_context_uri": uri("stufe", "Primarstufe")}}}, "collection": [
+        {"key": "a", "title": "Zahlen", "subcollections": [{"key": "a1", "title": "Brueche"}]},
+        {"key": "b", "title": "Licht", "properties": {"ccm:taxonid": uri("fach", "Physik")},
+         "subcollections": [{"key": "b1", "title": "Linsen", "properties": {
+             "ccm:educationalcontext": uri("stufe", "Sekundarstufe II")}}]}]}
     f = {p.id: p.filter_ for p in abdeckung.punkte_aus_entwurf(entwurf)}
     assert f["a1"] == {"discipline": "Mathematik", "educationalContext": "Primarstufe"}
     assert f["b"] == {"discipline": "Physik", "educationalContext": "Primarstufe"}

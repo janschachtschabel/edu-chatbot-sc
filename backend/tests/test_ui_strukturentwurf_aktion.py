@@ -22,6 +22,7 @@ from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module.antwort import OFFENE_FRAGE
 from boerdi.ui_module.namen import STRUKTURENTWURF, THEMENBAUM
 from boerdi.ui_module.strukturentwurf_bestand import aus_bestand
+from tests._entwurf import alt
 from tests.test_preflight_node import _SESSION
 
 WURZEL = "aaaa1111-0000-4000-8000-000000000000"
@@ -46,7 +47,7 @@ def _payload(**mehr: Any) -> dict:
 # ── Umformung ─────────────────────────────────────────────────────────────
 
 def test_aus_dem_bestand_wird_ein_gueltiger_entwurf():
-    daten = aus_bestand(_payload(), "Mathematik")
+    daten = alt(aus_bestand(_payload(), "Mathematik"))
     assert daten["quelle"] == "wlo" and daten["titel"] == "Mathematik"
     assert daten["wurzel_wlo_id"] == WURZEL and daten["gekuerzt"] is True   # hasMoreChildren
     algebra, geometrie = daten["knoten"]
@@ -54,13 +55,13 @@ def test_aus_dem_bestand_wird_ein_gueltiger_entwurf():
     assert len(algebra["beschreibung"]) == se.BESCHREIBUNG_ZEICHEN
     assert algebra["keywords"] == ["Algebra", "WLO"]
     assert [k["id"] for k in algebra["kinder"]] == ["k1-1", "k1-2"]
-    assert geometrie["id"] == "k2" and "kinder" not in geometrie
+    assert geometrie["id"] == "k2" and not geometrie.get("kinder")
     manifest = katalog.katalog()[STRUKTURENTWURF]
     assert katalog.daten_fehler(manifest, daten) == [] and se.fehler(daten) == []
 
 
 def test_ohne_titel_nimmt_der_entwurf_einen_festen():
-    assert aus_bestand(_payload(), "")["titel"] == "Gliederung aus WLO"
+    assert alt(aus_bestand(_payload(), ""))["titel"] == "Gliederung aus WLO"
 
 
 def _viele(oben: int, kinder: int) -> dict:
@@ -70,12 +71,12 @@ def _viele(oben: int, kinder: int) -> dict:
 
 
 def test_mehr_als_der_deckel_oben_wird_gekappt_und_gekuerzt_gemeldet():
-    daten = aus_bestand(_viele(31, 5), "Viel")
+    daten = alt(aus_bestand(_viele(31, 5), "Viel"))
     assert len(daten["knoten"]) == se.HOECHSTENS_OBEN and daten["gekuerzt"] is True
 
 
 def test_der_gesamtdeckel_gilt_auch_fuer_den_bestand():
-    daten = aus_bestand(_viele(31, 12), "Viel")
+    daten = alt(aus_bestand(_viele(31, 12), "Viel"))
     assert se.anzahl(daten["knoten"]) == se.HOECHSTENS_KNOTEN and daten["gekuerzt"] is True
     assert se.fehler(daten) == []
 
@@ -87,7 +88,7 @@ def test_ohne_brauchbare_knoten_gibt_es_keinen_entwurf(payload):
 
 def test_unbrauchbare_kennungen_werden_kein_wlo_verweis():
     p = {"parent": "-userhome-", "results": [{"nodeId": "Mathematik", "title": "Algebra"}]}
-    daten = aus_bestand(p, "x")
+    daten = alt(aus_bestand(p, "x"))
     assert "wurzel_wlo_id" not in daten and "wlo_id" not in daten["knoten"][0]
 
 
@@ -139,7 +140,7 @@ def test_die_aktion_zeigt_den_entwurf_als_offene_frage(monkeypatch, db):
                             {"nodeId": WURZEL, "depth": 2, "maxResults": 31})]
     [block] = resp.ui.ui_bloecke
     assert block.modul == STRUKTURENTWURF and block.art == "abfragen" and block.status == "offen"
-    assert block.daten["quelle"] == "wlo" and resp.quick_replies == []
+    assert alt(block.daten)["quelle"] == "wlo" and resp.quick_replies == []
     assert state["entities"][OFFENE_FRAGE]["block_id"] == block.block_id
     save, update = db
     assert update.calls[0]["entities"][OFFENE_FRAGE]["modul"] == STRUKTURENTWURF
@@ -250,5 +251,5 @@ def test_drittes_review_8_ohne_titel_ein_ersatz_in_der_sprache_der_person(monkey
     req = _req(collection_id=WURZEL)
     req.environment.locale = "en"
     resp, _ = _laufen(req)
-    assert resp.ui.ui_bloecke[0].daten["titel"] == bot_text("en", "action.draft.ohneTitel")
-    assert aus_bestand(_payload(), "", ersatz_titel="X")["titel"] == "X"
+    assert alt(resp.ui.ui_bloecke[0].daten)["titel"] == bot_text("en", "action.draft.ohneTitel")
+    assert alt(aus_bestand(_payload(), "", ersatz_titel="X"))["titel"] == "X"

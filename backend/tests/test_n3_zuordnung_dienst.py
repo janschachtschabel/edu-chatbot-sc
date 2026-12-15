@@ -10,6 +10,7 @@ from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module.aufruf import Umgebung
 from boerdi.ui_module.katalog import antwort_fehler, daten_fehler, katalog
 from tests import zuordnung_beispiel as bsp
+from tests._entwurf import alt
 
 _NODE = "22222222-2222-4222-8222-222222222222"
 
@@ -59,6 +60,7 @@ def _rufe(dienst, teile: dict, args: dict | None = None):
 
 
 def _erste_inhalte(daten: dict) -> list[dict]:
+    daten = alt(daten) if "collection" in daten else daten          # TV-3: Baum v2
     return next(k["inhalte"] for k, _ in se.alle(daten["knoten"]) if k.get("inhalte"))
 
 
@@ -66,7 +68,7 @@ def test_der_entwurf_traegt_inhalte_mit_node_id_und_nicht_zugeordnet(monkeypatch
     dienst = _vorbereiten(monkeypatch)
     erg = _rufe(dienst, {"metadaten": bsp.teil(mit_node_ids=True)})
     assert erg.block is not None, erg.text
-    daten = erg.block.daten
+    daten = alt(erg.block.daten)
     inhalte = _erste_inhalte(daten)
     assert [e["name"] for e in inhalte] == [
         "Aufbau eines Schichtvulkans", "Der Ausbruch des Vesuv 79 n. Chr."]
@@ -98,8 +100,8 @@ def test_ohne_aus_inhalten_keine_zuordnung(monkeypatch):
     attrappe = einsetzen(monkeypatch)
     erg = _rufe(dienst, {"metadaten": bsp.teil()}, {"thema": "Erdkunde"})
     assert "items" not in attrappe.anfrage            # ungebundene Materialien gehen nicht ein
-    assert "inhalte" not in erg.block.daten["knoten"][0]
-    assert "nicht_zugeordnet" not in erg.block.daten
+    assert "inhalte" not in alt(erg.block.daten)["knoten"][0]
+    assert "nicht_zugeordnet" not in alt(erg.block.daten)
 
 
 def _entwurf_mit_rest() -> dict:
@@ -137,10 +139,10 @@ def test_merken_behaelt_nicht_zugeordnet_und_kuerzt_es_mit(monkeypatch):
 
     entities: dict = {}
     merken._merken(entities, _entwurf_mit_rest())
-    assert entities[merken.KEY]["daten"]["nicht_zugeordnet"][0]["i"] == 3
+    assert alt(entities[merken.KEY]["daten"])["nicht_zugeordnet"][0]["i"] == 3
     monkeypatch.setattr(merken, "HOECHSTENS_ZEICHEN", 10)
     merken._merken(entities, _entwurf_mit_rest())
-    assert "nicht_zugeordnet" not in entities[merken.KEY]["daten"]
+    assert "nicht_zugeordnet" not in alt(entities[merken.KEY]["daten"])
 
 
 def test_vertiefen_einer_vorlage_behaelt_die_zuordnung():
@@ -159,8 +161,8 @@ def test_anlegen_der_sammlungen_behaelt_inhalte_mit_node_id():
     from boerdi.ui_module.strukturentwurf_bestand import mit_kennungen
 
     wlo = "44444444-4444-4444-8444-444444444444"
-    neu = mit_kennungen(_entwurf_mit_rest(), {"nodes": [
-        {"path": "Vulkane", "nodeId": wlo, "status": "created"}]})
+    neu = alt(mit_kennungen(_entwurf_mit_rest(), {"nodes": [
+        {"path": "Vulkane", "nodeId": wlo, "status": "created"}]}))
     assert neu["knoten"][0]["wlo_id"] == wlo
     assert neu["knoten"][0]["inhalte"] == [{"i": 0, "name": "A", "node_id": _NODE}]
     assert neu["nicht_zugeordnet"][0]["node_id"] == _NODE

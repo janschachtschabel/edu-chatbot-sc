@@ -25,6 +25,7 @@ from boerdi.services.dokumente import strukturdokument_teil as sd
 from boerdi.services.safety.service import NAMEN_KRISE
 from boerdi.ui_module import antwort
 from boerdi.ui_module.namen import STRUKTURENTWURF, UPLOAD
+from tests._entwurf import alt
 
 _KNOTEN = "33333333-3333-3333-3333-333333333333"
 _KNOTEN_2 = "44444444-4444-4444-4444-444444444444"
@@ -144,13 +145,13 @@ def test_minor2_ein_neuer_ordner_im_selben_vorgang_laesst_den_alten_entwurf_unve
              "ablage": {"block_id": "bauswahl2", "inhalte": [
                  {"index": 0, "i": 0, "stand": "stored", "node_id": _KNOTEN_2}]}}
     # … der alte Entwurf kommt zurück (der Client schickt eine fremde node_id mit)
-    neu = _speichern_entwurf(monkeypatch, teile, _mit("55555555-5555-5555-5555-555555555555"))
+    neu = alt(_speichern_entwurf(monkeypatch, teile, _mit("55555555-5555-5555-5555-555555555555")))
     assert neu["knoten"][0]["inhalte"] == [{"i": 0, "name": "a.pdf", "node_id": _KNOTEN}]
 
 
 def test_minor2_ohne_neue_ablage_bleiben_die_node_ids(monkeypatch):
     teile = {"draft": _mit(_KNOTEN), "struktur": {"block_id": "bauswahl1"}}
-    neu = _speichern_entwurf(monkeypatch, teile, _mit(None))
+    neu = alt(_speichern_entwurf(monkeypatch, teile, _mit(None)))
     assert neu["knoten"][0]["inhalte"][0]["node_id"] == _KNOTEN
 
 
@@ -158,7 +159,7 @@ def test_minor2_mit_gebundener_ablage_derselben_auswahl_neu_abgeleitet(monkeypat
     teile = {"draft": _mit(_KNOTEN), "struktur": {"block_id": "bauswahl1"},
              "ablage": {"block_id": "bauswahl1", "inhalte": [
                  {"index": 0, "i": 0, "stand": "stored", "node_id": _KNOTEN_2}]}}
-    neu = _speichern_entwurf(monkeypatch, teile, _mit(None))
+    neu = alt(_speichern_entwurf(monkeypatch, teile, _mit(None)))
     assert neu["knoten"][0]["inhalte"][0]["node_id"] == _KNOTEN_2
 
 
@@ -174,8 +175,8 @@ def test_minor2_der_dienst_schreibt_die_auswahl_in_den_entwurf():
     async def teile(name):
         return {"struktur": {"struktur": baum, "block_id": "bauswahl1"}}.get(name)
 
-    daten = asyncio.run(werkzeuge.DIENSTE["strukturentwurf_aus_ordnern"](
-        {"struktur": {"struktur": ohne_dateien(baum)}}, werkzeuge.DienstKontext(teile=teile)))
+    daten = alt(asyncio.run(werkzeuge.DIENSTE["strukturentwurf_aus_ordnern"](
+        {"struktur": {"struktur": ohne_dateien(baum)}}, werkzeuge.DienstKontext(teile=teile))))
     assert daten["quelle_block"] == "bauswahl1"
     from boerdi.ui_module import katalog
 

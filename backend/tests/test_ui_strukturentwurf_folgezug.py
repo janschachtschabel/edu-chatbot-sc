@@ -18,6 +18,7 @@ from boerdi.services.agent_loop import AgentRun
 from boerdi.ui_module import antwort, aufruf
 from boerdi.ui_module import strukturentwurf_merken as merken
 from boerdi.ui_module.namen import STRUKTURENTWURF
+from tests._entwurf import alt
 from tests.test_respond_agent import _ctx, _patch
 
 _DATEN = {"titel": "Optik", "quelle": "ki", "knoten": [
@@ -33,7 +34,7 @@ async def test_ein_spaeterer_zug_bekommt_den_gemerkten_entwurf_als_vorlage_und_r
         "modul": STRUKTURENTWURF, "daten": {**_DATEN, "uebernommen": True, "bearbeitet": False}})
     await respond_agent(ctx)
     lauf = seen["run_agent_loop"]
-    assert lauf["modul_vorlage"]["knoten"][0]["titel"] == "Licht"
+    assert alt(lauf["modul_vorlage"])["knoten"][0]["titel"] == "Licht"
     letzte = lauf["messages"][-1]["content"]
     assert "[DEIN LETZTER ENTWURF" in letzte and letzte.endswith("Vertiefe bitte Licht")
 
@@ -46,7 +47,7 @@ async def test_ein_erzeugter_entwurf_wird_nach_dem_lauf_gemerkt(monkeypatch):
                                              ui_bloecke=[block]))
     ctx = _ctx(message="Entwirf Optik")
     await respond_agent(ctx)
-    assert merken.vorlage(ctx.session_state["entities"])["titel"] == "Optik"
+    assert alt(merken.vorlage(ctx.session_state["entities"]))["titel"] == "Optik"
 
 
 def test_mit_antwort_auf_den_entwurf_steht_kein_zweiter_rahmen():
@@ -73,7 +74,7 @@ async def test_erneut_zeigen_ergibt_den_entwurf_unveraendert_ohne_llm(monkeypatc
                                                    "erneut_zeigen": True},
                                  aufruf.Umgebung(vorlage=dict(_DATEN)))
     assert erg.block is not None and erg.block.status == "offen"
-    assert [k["titel"] for k in erg.block.daten["knoten"]] == ["Licht", "Farben"]
+    assert [k["titel"] for k in alt(erg.block.daten)["knoten"]] == ["Licht", "Farben"]
 
 
 async def test_erneut_zeigen_ohne_vorlage_ist_ein_fehler():
@@ -100,4 +101,4 @@ def test_der_muster_weg_nimmt_den_gemerkten_entwurf(monkeypatch):
     asyncio.run(tool_loop_module.nimm_module_an(
         _aufrufe(_tool_call(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True})),
         [STRUKTURENTWURF], state, [], tools_called=[], outcomes=[]))
-    assert gesehen["vorlage"]["titel"] == "Optik"
+    assert alt(gesehen["vorlage"])["titel"] == "Optik"

@@ -11,8 +11,10 @@ import pytest
 
 from boerdi.services import strukturentwurf_vokabular
 from boerdi.services.mcp import vokabular_labels as vl
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module.aufruf import Umgebung
 from boerdi.ui_module.katalog import daten_fehler, katalog
+from tests._entwurf import alt
 
 _FACH = "http://w3id.org/openeduhub/vocabs/discipline/"
 _STUFE = "http://w3id.org/openeduhub/vocabs/educationalContext/"
@@ -46,7 +48,17 @@ def _entwurf() -> dict:
 
 
 def _angleichen(daten: dict) -> dict:
-    return asyncio.run(strukturentwurf_vokabular.angleichen(daten)).daten
+    """TV-3: ``angleichen`` arbeitet auf dem Baum v2 (ein alter Entwurf über den Lese-Adapter) —
+    geprüft in der Sicht des alten Formats."""
+    return alt(asyncio.run(strukturentwurf_vokabular.angleichen(daten)).daten)
+
+
+def _mit_freitext(**angaben) -> dict:
+    """Ein Baum v2, dessen Wurzel Freitext unter ``boerdi`` trägt (``strukturentwurf_v2.kopf``:
+    ein Wert ohne URI im Schnappschuss) — nur der geht seit TV-3 an das Vokabular des MCP."""
+    baum = b.lesen({k: v for k, v in _entwurf().items() if k not in ("fach", "bildungsstufe")})
+    b.boerdi_schreiben(baum).update(angaben)
+    return baum
 
 
 def test_erdkunde_wird_geografie_und_punkte_wie_die_wurzel_entfallen(vokabular):
@@ -61,7 +73,8 @@ def test_erdkunde_wird_geografie_und_punkte_wie_die_wurzel_entfallen(vokabular):
 
 def test_kein_treffer_macht_leer_auch_an_der_wurzel(vokabular):
     neu = _angleichen({**_entwurf(), "fach": "Quatschfach 123", "bildungsstufe": "Hochschule"})
-    assert "fach" not in neu and "bildungsstufe" not in neu
+    # TV-3: „Hochschule“ kennt der Schnappschuss (URI im Rahmen) — es bleibt
+    assert "fach" not in neu and neu["bildungsstufe"] == "Hochschule"
     # der Punkt „Erdkunde“ unterscheidet sich jetzt von der (leeren) Wurzel und bleibt
     assert neu["knoten"][0]["fach"] == "Geografie"
 
@@ -76,7 +89,9 @@ def test_ohne_vokabular_bleibt_alles_wie_bisher():
     # wie ``knoten_aus`` ihn baut: ein Punkt trägt kein Fach, das gleich dem der Wurzel ist
     entwurf = _entwurf()
     del entwurf["knoten"][0]["fach"]
-    assert _angleichen(entwurf) == entwurf
+    from boerdi.themenbaum_v2 import umwandlung
+
+    assert _angleichen(entwurf) == umwandlung.entwurf_aus_baum(b.lesen(entwurf))
 
 
 def test_der_dienst_gleicht_den_entwurf_an(monkeypatch, vokabular):
@@ -90,8 +105,8 @@ def test_der_dienst_gleicht_den_entwurf_an(monkeypatch, vokabular):
 
     erg = asyncio.run(dienst._strukturentwurf(
         katalog()["ui_strukturentwurf"], {"thema": "Erde"}, Umgebung(teile=lese)))
-    assert erg.block.daten["fach"] == "Geografie"
-    assert erg.block.daten["knoten"][1]["fach"] == "Mathematik"
+    assert alt(erg.block.daten)["fach"] == "Geografie"
+    assert alt(erg.block.daten)["knoten"][1]["fach"] == "Mathematik"
     # N1/N2-Review, Befund 3: das verworfene Fach des Punkts steht als Hinweis im Text an die KI
     assert "„Quatschfach 123“ ist nicht im WLO-Vokabular" in erg.text
 
@@ -102,7 +117,7 @@ def test_eine_verworfene_stufe_steht_im_log(vokabular, caplog):
     import logging
 
     with caplog.at_level(logging.INFO, logger=strukturentwurf_vokabular.__name__):
-        _angleichen({**_entwurf(), "bildungsstufe": "Allgemeinbildende Schule"})
+        _angleichen(_mit_freitext(bildungsstufe="Allgemeinbildende Schule"))
     assert any("Allgemeinbildende Schule" in r.getMessage() for r in caplog.records)
 
 
@@ -126,8 +141,9 @@ def test_jedes_label_des_echten_vokabulars_kennt_der_entwurf():
 
 def test_wirtschaft_wird_leer_mit_hinweis(vokabular):
     erg = asyncio.run(strukturentwurf_vokabular.angleichen(
-        {**_entwurf(), "fach": "Wirtschaft", "bildungsstufe": "Allgemeinbildende Schule"}))
-    assert "fach" not in erg.daten and "bildungsstufe" not in erg.daten
+        _mit_freitext(fach="Wirtschaft", bildungsstufe="Allgemeinbildende Schule")))
+    sicht = alt(erg.daten)
+    assert "fach" not in sicht and "bildungsstufe" not in sicht
     assert "Fach „Wirtschaft“ ist nicht im WLO-Vokabular – deshalb leer." in erg.hinweise
     assert any(h.startswith("Bildungsstufe „Allgemeinbildende Schule“") for h in erg.hinweise)
     # je Wert ein Hinweis, auch wenn er an mehreren Stellen steht
@@ -137,9 +153,9 @@ def test_wirtschaft_wird_leer_mit_hinweis(vokabular):
 def test_nur_genau_oder_alias_unscharfes_zaehlt_nicht(vokabular):
     erg = asyncio.run(strukturentwurf_vokabular.angleichen(
         {**_entwurf(), "fach": "Erdkundeunterricht"}))
-    assert "fach" not in erg.daten and erg.hinweise
+    assert "fach" not in alt(erg.daten) and erg.hinweise
 
 
 def test_ohne_vokabular_keine_hinweise():
     erg = asyncio.run(strukturentwurf_vokabular.angleichen({**_entwurf(), "fach": "Wirtschaft"}))
-    assert erg.daten["fach"] == "Wirtschaft" and erg.hinweise == []
+    assert alt(erg.daten)["fach"] == "Wirtschaft" and erg.hinweise == []

@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import aufruf, katalog, werkzeuge
 from boerdi.ui_module import dienst as modul_dienst
 from boerdi.ui_module.namen import STRUKTURENTWURF, THEMENBAUM
@@ -108,6 +109,12 @@ async def test_vorlage_ohne_mitgeschickten_entwurf_ist_ein_fehler(erzeugt):
     assert erg.block is None and "mitgeschickt" in erg.text
 
 
+def _gelesen(gegeben: dict, alt_entwurf: dict) -> bool:
+    """TV-3: die Vorlage kommt als Baum v2 an (ein alter Entwurf über den Lese-Adapter)."""
+    return (b.ist_v2(gegeben) and gegeben["collection"] == b.lesen(alt_entwurf)["collection"]
+            and b.titel(gegeben) == alt_entwurf["titel"])
+
+
 async def test_vorlage_und_vertiefen_gehen_an_den_dienst(erzeugt):
     attrappe, _ = erzeugt
     vorlage = {"titel": "Optik", "quelle": "ki", "knoten": [{"id": "k1", "titel": "Licht"}],
@@ -115,7 +122,8 @@ async def test_vorlage_und_vertiefen_gehen_an_den_dienst(erzeugt):
     await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
                                              "vertiefen": ["Licht"]}, _umgebung(vorlage=vorlage))
     # TV-4 (NV-6): refine mit current_tree, Vertiefen als Feedback mit den Schlüsseln
-    assert attrappe.letzter["vorlage"] is vorlage and attrappe.anfrage["mode"] == "refine"
+    assert _gelesen(attrappe.letzter["vorlage"], vorlage)
+    assert attrappe.anfrage["mode"] == "refine"
     assert attrappe.anfrage["feedback"]["text"].endswith("k1: Licht")
 
 
@@ -198,7 +206,7 @@ async def test_aus_dokument_laedt_das_dokument_und_gibt_es_dem_dienst(erzeugt):
     dok = attrappe.items()["dokument"]
     assert dok["use"] == ["structure"] and dok["fulltext"]["text"] == _Stand.markdown
     assert attrappe.anfrage["use_case"] == "document"
-    assert attrappe.letzter["basis"]["quelle"] == "dokument"
+    assert b.quelle(attrappe.letzter["basis"]) == "dokument"
 
 
 async def test_ohne_aus_dokument_wird_nichts_geladen(erzeugt):
@@ -242,7 +250,7 @@ async def test_vorlage_ohne_mitgeschickten_entwurf_kommt_aus_dem_vorgang(erzeugt
 
     await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True},
                            _umgebung(teile=teile))
-    assert attrappe.letzter["vorlage"] is entwurf and gefragt == ["draft"]
+    assert _gelesen(attrappe.letzter["vorlage"], entwurf) and gefragt == ["draft"]
 
 
 async def test_ein_mitgeschickter_entwurf_geht_dem_vorgang_vor(erzeugt):
@@ -254,7 +262,7 @@ async def test_ein_mitgeschickter_entwurf_geht_dem_vorgang_vor(erzeugt):
 
     await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True},
                            _umgebung(vorlage=mitgeschickt, teile=teile))
-    assert attrappe.letzter["vorlage"] is mitgeschickt
+    assert _gelesen(attrappe.letzter["vorlage"], mitgeschickt)
 
 
 async def test_querschnitt_mit_dokument_geht_die_moderation_vorher(erzeugt):

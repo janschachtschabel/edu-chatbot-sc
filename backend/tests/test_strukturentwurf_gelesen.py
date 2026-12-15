@@ -21,6 +21,7 @@ from boerdi.ui_module import katalog
 from boerdi.ui_module import strukturentwurf_merken as merken
 from boerdi.ui_module.namen import STRUKTURENTWURF
 from boerdi.ui_module.werkzeuge import _fuer_die_ki
+from tests._entwurf import alt
 from tests.test_strukturentwurf_dienst import Attrappe, _k
 from tests.test_strukturentwurf_dokument import _MD
 
@@ -110,12 +111,20 @@ async def test_der_block_traegt_gelesen_die_quittung_nicht(monkeypatch):
     ende = asyncio.get_running_loop().time() + 60
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Physik", "aus_dokument": True},
                                  aufruf.Umgebung(frist_ende=ende, dokument=lader))
-    assert erg.block is not None and erg.block.daten["gelesen"][0]["anfang"] == _MD
+    assert erg.block is not None and alt(erg.block.daten)["gelesen"][0]["anfang"] == _MD
     assert "Newton" not in erg.text and "Newton" not in erg.block.text
 
 
 def test_merken_und_vertiefen_behalten_gelesen_nicht():
-    assert "gelesen" not in merken._FELDER and "gelesen" not in dienst._WURZEL_FELDER
+    # TV-3: gemerkt wird der Baum v2 — ohne die Rückkontrolle unter ``boerdi``
+    from boerdi.themenbaum_v2 import baum as b
+
+    entities: dict = {}
+    merken._merken(entities, {"titel": "Physik", "quelle": "dokument", "knoten": [
+        {"id": "k1", "titel": "Optik"}], "gelesen": [{"name": "A", "zeichen": 1, "weg": "ganz",
+                                                      "anfang": "x", "abschnitte": []}]})
+    assert "gelesen" not in b.boerdi(merken.vorlage(entities))
+    assert "gelesen" not in dienst._WURZEL_FELDER
 
 
 async def test_eine_vertiefung_traegt_gelesen_nicht():
@@ -141,7 +150,11 @@ def test_ueber_dem_deckel_faellt_gelesen_weg_der_entwurf_bleibt(monkeypatch):
              "gelesen": sd.gelesen(_dokument())}
     groesse = len(json.dumps(daten, ensure_ascii=False))
     monkeypatch.setattr(ui_bloecke, "DATEN_DECKEL_ZEICHEN", groesse - 10)
+    # TV-3: Blockdaten sind ein Baum v2, ``gelesen`` steht unter ``boerdi``
+    from boerdi.themenbaum_v2 import baum as b
+
+    daten = b.lesen(daten)
     erg = modul_dienst._block(manifest, daten, 0)
-    assert erg.block is not None and "gelesen" not in erg.block.daten
+    assert erg.block is not None and "gelesen" not in b.boerdi(erg.block.daten)
     monkeypatch.setattr(ui_bloecke, "DATEN_DECKEL_ZEICHEN", 256_000)
-    assert "gelesen" in modul_dienst._block(manifest, daten, 0).block.daten
+    assert "gelesen" in b.boerdi(modul_dienst._block(manifest, daten, 0).block.daten)

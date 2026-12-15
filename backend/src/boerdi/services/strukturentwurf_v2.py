@@ -4,9 +4,10 @@ Jeder Entwurf führt über ``themenbaum_v2.treiber`` (Nachbau des Themenbaumgene
 Generator selbst, ``TOPIC_TREE_DRIVER``):
 
 * :func:`erzeugen` (TV-4) — jede Erzeugung von ``ui_strukturentwurf``: eine Anfrage v2 aus
-  ``themenbaum_v2.anfrage_bau`` (Thema, Dokument, Materialien, Ordner, Vertiefen, Ergänzen) in
-  einen Entwurf ``wlo.sammlungsstruktur@1`` (``umwandlung.entwurf_aus_v2``; das Format v2 intern
-  folgt in TV-3). Fundstellen aus ``origin`` kommen an die Punkte, Inhalte über die Basis zurück.
+  ``themenbaum_v2.anfrage_bau`` (Thema, Dokument, Materialien, Ordner, Vertiefen, Ergänzen).
+  TV-3: das Ergebnis IST der Baum v2 der Blockdaten (``strukturentwurf_v2_ergebnis``) — ohne
+  Umweg über das alte Format. Fundstellen aus ``origin`` und die Namen der Inhalte stehen unter
+  ``metadata.generation.boerdi``.
 * :func:`aendern` — „füge X hinzu“, „lege A und B zusammen“: der Entwurf geht als
   ``current_tree`` mit dem Wunsch der Person als ``feedback.text`` in ``mode: refine``. Rückfragen
   des Verfahrens (``questions``) kommen mit zurück.
@@ -33,8 +34,10 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Final
 
+from boerdi.services import strukturentwurf_v2_ergebnis as ergebnis_baum
 from boerdi.settings import get_settings
-from boerdi.themenbaum_v2 import anfrage_bau, fehlergrund, pruefung, umwandlung
+from boerdi.themenbaum_v2 import anfrage_bau, baum_bau, fehlergrund, pruefung, umwandlung, vokabular
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.themenbaum_v2 import schema as v2
 from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module import strukturentwurf_text as st
@@ -100,7 +103,7 @@ def _vorbereiten(knoten: list[dict[str, Any]], sichtbar: set[str], vor: _Vorbere
             k["title"] = f"Punkt {len(vor.verborgen)}"
         vor.alias[original] = k["key"] = f"p{len(vor.alias) + 1}"
         # Kurztitel und Herkunft der Person sah die Moderation nicht; die Herkunft kommt über die
-        # Basis zurück (``umwandlung.entwurf_aus_v2``), der Kurztitel unten
+        # Basis zurück (``strukturentwurf_v2_ergebnis``), der Kurztitel unten
         k["shorttitle"] = umwandlung.kurztitel(k["title"])
         for schluessel, wert in ((v2.TITEL, k["title"]), (v2.KURZTITEL, k["shorttitle"])):
             if schluessel in props:
@@ -109,17 +112,14 @@ def _vorbereiten(knoten: list[dict[str, Any]], sichtbar: set[str], vor: _Vorbere
         _vorbereiten(k.get("subcollections") or [], sichtbar, vor)
 
 
-_VERGLICHEN: Final = ("titel", "kurztitel", "beschreibung", "keywords",
-                      *umwandlung.URI_FELDER.values())
+def _vergleich(p: b.Punkt) -> tuple[Any, ...]:
+    """Was den Status ``changed`` ausmacht: Titel, Kurztitel, Texte und Vokabular."""
+    return (p.titel, p.kurztitel, p.beschreibung, p.schlagworte,
+            *(sorted(p.uris(f)) for f in b.PROPERTY))
 
 
-def _eltern(knoten: list[dict[str, Any]], oben: str | None = None,
-            aus: dict[str, str | None] | None = None) -> dict[str, str | None]:
-    aus = {} if aus is None else aus
-    for k in knoten:
-        aus[str(k.get("id"))] = oben
-        _eltern(k.get("kinder") or [], str(k.get("id")), aus)
-    return aus
+def _eltern(baum: dict[str, Any]) -> dict[str, str | None]:
+    return {p.key: p.eltern for p in b.punkte(baum)}
 
 
 _KENNUNGEN_JE_AENDERUNG: Final = ("key", "parent", "to")
@@ -185,8 +185,8 @@ def _verloren(antwort: dict[str, Any], vorlage: dict[str, Any], daten: dict[str,
             nur_punkt.add(str(c["key"]))
         elif c.get("op") == "merge":
             nur_punkt.update(str(x) for x in (c.get("keys") or [])[1:] if x)
-    eltern = _eltern(vorlage.get("knoten") or [])
-    da = {str(k.get("id")) for k, _ in se.alle(daten.get("knoten") or [])}
+    eltern = _eltern(vorlage)
+    da = {p.key for p in b.punkte(daten)}
 
     def erklaerbar(kennung: str | None) -> bool:
         if kennung in nur_punkt:
@@ -204,36 +204,40 @@ def _zurueck(daten: dict[str, Any], vorlage: dict[str, Any], vor: _Vorbereitet,
              neu_beschrieben: set[str]) -> None:
     """Texte der Person, verborgene Titel und Kurztitel zurück; danach den Status neu gegen die
     Vorlage — das Verfahren verglich gegen einen Baum ohne diese Texte (Review TE, MAJOR 1)."""
-    alt = {str(k.get("id")): k for k, _ in se.alle(vorlage.get("knoten") or [])}
-    alte_eltern, neue_eltern = _eltern(vorlage.get("knoten") or []), _eltern(daten["knoten"])
-    for k, _ in se.alle(daten["knoten"]):
-        kennung = str(k.get("id"))
+    alt = {p.key: p for p in b.punkte(vorlage)}
+    alte_eltern, neue_eltern = _eltern(vorlage), _eltern(daten)
+    for p in b.punkte(daten):
+        k, kennung = p.knoten, p.key
+        props = k.setdefault("properties", {})
         if kennung in vor.verborgen:
-            k["titel"] = vor.verborgen[kennung]
-        if k.get("beschreibung") == _PLATZHALTER:
-            k.pop("beschreibung")
+            k["title"] = vor.verborgen[kennung]
+            props[v2.TITEL] = [k["title"]]
+        if props.get(v2.BESCHREIBUNG) == [_PLATZHALTER]:
+            props.pop(v2.BESCHREIBUNG)
         gemerkt = vor.personentext.get(kennung)
         if gemerkt and kennung not in neu_beschrieben:
-            if b := gemerkt.get(v2.BESCHREIBUNG):
-                k["beschreibung"] = b[0][:se.BESCHREIBUNG_ZEICHEN]
-            if w := gemerkt.get(v2.SCHLAGWORTE):
-                k["keywords"] = list(w)
+            if text := gemerkt.get(v2.BESCHREIBUNG):
+                props[v2.BESCHREIBUNG] = [text[0][:se.BESCHREIBUNG_ZEICHEN]]
+            if worte := gemerkt.get(v2.SCHLAGWORTE):
+                props[v2.SCHLAGWORTE] = list(worte)
         vorher = alt.get(kennung)
-        k.pop("kurztitel", None)
-        if vorher is not None and vorher.get("titel") == k["titel"] and vorher.get("kurztitel"):
-            k["kurztitel"] = vorher["kurztitel"]
+        k["shorttitle"] = umwandlung.kurztitel(k["title"])
+        if vorher is not None and vorher.titel == k["title"] and vorher.kurztitel:
+            k["shorttitle"] = vorher.kurztitel
+        props[v2.KURZTITEL] = [k["shorttitle"]]
+        jetzt = b.Punkt(k, p.ebene, p.eltern, p.extras)
         if vorher is None:
-            k.pop("status", None)                       # neu
+            k["status"] = "new"
         elif alte_eltern.get(kennung) != neue_eltern.get(kennung):
             k["status"] = "moved"
-        elif any(k.get(f) != vorher.get(f) for f in _VERGLICHEN):
+        elif _vergleich(jetzt) != _vergleich(vorher):
             k["status"] = "changed"
-            if vorher.get("status") == "suggested":
-                k.pop("konfidenz", None)
-        elif vorher.get("status") == "suggested":     # ein unberührter Vorschlag bleibt einer
+            if vorher.status == "suggested":
+                k.pop("confidence", None)
+        elif vorher.status == "suggested":           # ein unberührter Vorschlag bleibt einer
             k["status"] = "suggested"
-            if "konfidenz" in vorher:
-                k["konfidenz"] = vorher["konfidenz"]
+            if "confidence" in vorher.knoten:
+                k["confidence"] = vorher.knoten["confidence"]
         else:
             k["status"] = "unchanged"
 
@@ -243,10 +247,8 @@ def _neu_beschrieben(antwort: dict[str, Any]) -> set[str]:
             if isinstance(c, dict) and c.get("op") == "describe" and c.get("key")}
 
 
-def _frame(daten: dict[str, Any]) -> dict[str, list[str]]:
-    oben = umwandlung.rahmen(daten)
-    return {"discipline_uri": oben["fach"], "educational_context_uri": oben["stufe"],
-            "intended_end_user_role_uri": oben["rolle"]}
+def _frame(baum: dict[str, Any]) -> dict[str, list[str]]:
+    return {schluessel: b.rahmen(baum)[feld] for feld, schluessel in b.FRAME.items()}
 
 
 def _fragen(antwort: dict[str, Any]) -> list[dict[str, Any]]:
@@ -277,8 +279,8 @@ def _im_ergebnis(c: dict[str, Any], ids: set[str], titel: set[str]) -> bool:
 
 
 def _aenderungen(antwort: dict[str, Any], daten: dict[str, Any]) -> list[str]:
-    knoten = [k for k, _ in se.alle(daten.get("knoten") or [])]
-    ids, titel = {str(k.get("id")) for k in knoten}, {k.get("titel") for k in knoten}
+    punkte = list(b.punkte(daten))
+    ids, titel = {p.key for p in punkte}, {p.titel for p in punkte}
     aus = []
     for c in antwort.get("changes") or []:
         if isinstance(c, dict) and isinstance(c.get("op"), str) and _im_ergebnis(c, ids, titel):
@@ -323,20 +325,19 @@ async def aendern(vorlage: dict[str, Any], wunsch: str, *, usage_acc: dict[str, 
                   frist_s: float = FRIST_AENDERN_S, vorgaben: str = "") -> Ergebnis:
     """Den Entwurf ``vorlage`` nach dem Wunsch der Person ändern. ``vorgaben`` (TV-1): Text der
     Redaktion aus dem Ablauf, wie beim Erzeugen."""
-    angeglichen = umwandlung.vokabular_angleichen(vorlage)
-    try:
-        baum = umwandlung.v2_aus_entwurf(angeglichen)
-    except ValueError:                                 # pydantic.ValidationError
+    angeglichen = b.lesen(vorlage)
+    if angeglichen is None:
         return Ergebnis(grund="abweichung")
+    baum = copy.deepcopy(angeglichen)
     vor = _Vorbereitet(angeglichen=angeglichen)
-    _vorbereiten(baum["collection"], st.sichtbare_ids(vorlage), vor)
-    titel = " ".join(str(vorlage.get("titel") or "").split())[:2000]
+    _vorbereiten(baum["collection"], st.sichtbare_ids(angeglichen), vor)
+    titel = " ".join(b.titel(angeglichen).split())[:2000]
+    version = str((angeglichen.get("metadata") or {}).get("version") or "")
     anfrage: dict[str, Any] = {
         # nur der Titel als Thema: ihn sah die Moderation (``thema`` steht nicht im Rahmen)
         "mode": "refine", "use_case": "topic", "topic": titel or None,
         "current_tree": {"title": titel, "collection": baum["collection"],
-                         **({"version": str(vorlage["version"])[:50]}
-                            if vorlage.get("version") else {})},
+                         **({"version": version[:50]} if version else {})},
         "feedback": {"text": " ".join(wunsch.split())[:8000],
                      "locked": [vor.alias[k] for k in vor.verborgen]},
         "frame": _frame(angeglichen),
@@ -346,7 +347,7 @@ async def aendern(vorlage: dict[str, Any], wunsch: str, *, usage_acc: dict[str, 
                                   frist_s=frist_s, vorgaben=vorgaben)
     if antwort is None:
         return Ergebnis(grund=grund)
-    return _als_entwurf(antwort, vorlage, vor)
+    return _als_entwurf(antwort, angeglichen, vor)
 
 
 def _als_entwurf(antwort: dict[str, Any], basis: dict[str, Any],
@@ -358,15 +359,16 @@ def _als_entwurf(antwort: dict[str, Any], basis: dict[str, Any],
         logger.warning("Verfahren v2: Baum passt nicht (%d Abweichungen)", len(geprueft.fehler))
         return Ergebnis(grund="abweichung")
     hinweise = list(geprueft.hinweise)
-    daten = umwandlung.entwurf_aus_v2(geprueft.baum, basis=basis, hinweise=hinweise)
+    # TV-3: das Ergebnis ist der Baum v2 der Blockdaten (kein Umweg über das alte Format)
+    daten = ergebnis_baum.aus_verfahren(geprueft.baum, basis, hinweise)
     if vor is not None:
         if verloren := _verloren(antwort, vor.angeglichen, daten):
             logger.warning("Verfahren v2: %d Punkte der Vorlage ohne Änderung verloren", verloren)
             return Ergebnis(grund="abweichung")
         _zurueck(daten, vor.angeglichen, vor, _neu_beschrieben(antwort))
-        if basis.get("beschreibung") and "beschreibung" not in daten:
-            daten["beschreibung"] = basis["beschreibung"]
-    return Ergebnis(daten=se.normalisiert(daten), fragen=_fragen(antwort),
+        if b.beschreibung(basis) and not b.beschreibung(daten):
+            daten["metadata"]["description"] = b.beschreibung(basis)
+    return Ergebnis(daten=baum_bau.normalisiert(daten), fragen=_fragen(antwort),
                     aenderungen=_aenderungen(antwort, daten), hinweise=hinweise,
                     nicht_umgesetzt=_nicht_umgesetzt(antwort))
 
@@ -377,10 +379,10 @@ def _schuetzen(anfrage: dict[str, Any], vorlage: dict[str, Any]) -> _Vorbereitet
     """TV-4: die Vorlage im ``current_tree`` wie beim Ändern vorbereiten (Modulkopf, Invariante) —
     Texte der Person heraus, Punkte jenseits der Kompaktfassung gesperrt und ohne Titel, Kennungen
     ersetzt; im Feedback (Vertiefen nennt ``Kennung: Titel``) folgen die Kennungen."""
-    angeglichen = umwandlung.vokabular_angleichen(vorlage)
+    angeglichen = b.lesen(vorlage) or {"collection": []}
     vor = _Vorbereitet(angeglichen=angeglichen)
     tree = anfrage["current_tree"]
-    _vorbereiten(tree["collection"], st.sichtbare_ids(vorlage), vor)
+    _vorbereiten(tree["collection"], st.sichtbare_ids(angeglichen), vor)
     # die Beschreibung des Entwurfs und frühere Erzeugungsangaben sind Text der Person bzw. ohne
     # Nutzen; ``_als_entwurf`` holt die Beschreibung aus der Basis zurück
     tree.pop("description", None)
@@ -395,42 +397,15 @@ def _schuetzen(anfrage: dict[str, Any], vorlage: dict[str, Any]) -> _Vorbereitet
     return vor
 
 
-def _fundstellen(daten: dict[str, Any], antwort: dict[str, Any]) -> None:
-    """TV-4: die Fundstelle je Punkt aus ``origin`` (NV-8) — eine aus der Basis bleibt."""
-    stellen = anfrage_bau.fundstellen(antwort)
-    for k, _ in se.alle(daten.get("knoten") or []):
-        if (stelle := stellen.get(str(k.get("id")))) and not k.get("fundstelle"):
-            k["fundstelle"] = stelle
-
-
-def _inhalte_deckeln(daten: dict[str, Any]) -> None:
-    """Höchstens ``se.HOECHSTENS_INHALTE`` Verweise im Entwurf (ein Material kann an mehreren
-    Punkten stehen) — darüber ``gekuerzt`` (wie die alte Zuordnung)."""
-    platz = se.HOECHSTENS_INHALTE
-    for k, _ in se.alle(daten.get("knoten") or []):
-        if isinstance(k.get("inhalte"), list):
-            if len(k["inhalte"]) > platz:
-                daten["gekuerzt"] = True
-                k["inhalte"] = k["inhalte"][:max(platz, 0)]
-                if not k["inhalte"]:
-                    k.pop("inhalte")
-            platz -= len(k.get("inhalte") or [])
-    if isinstance(daten.get(se.RESTE), list) and len(daten[se.RESTE]) > platz:
-        daten["gekuerzt"] = True
-        daten[se.RESTE] = daten[se.RESTE][:max(platz, 0)]
-        if not daten[se.RESTE]:
-            daten.pop(se.RESTE)
-
-
 async def erzeugen(anfrage: dict[str, Any], *, basis: dict[str, Any],
                    vorlage: dict[str, Any] | None = None, usage_acc: dict[str, Any] | None = None,
                    frist_s: float, vorgaben: str = "", phase: str = PHASE_THEMA) -> Ergebnis:
     """TV-4: ein Entwurf aus einer Anfrage v2 (``anfrage_bau.anfrage_v2``).
 
-    ``basis``: Kopf des Ergebnisses (``titel``, ``quelle``, ``thema``, Fach/Stufe, ``quelle_block``
-    …) mit den Inhalten der Anfrage als ``nicht_zugeordnet`` (``Gebaut.inhalte``) — nur
-    Inhalte, die sie kennt, kommen zurück (``umwandlung.entwurf_aus_v2``). ``vorlage``: der Entwurf
-    der Person bei ``mode: refine`` (wird vor dem Aufruf geschützt, :func:`_schuetzen`)."""
+    ``basis``: Kopf des Ergebnisses als Baum v2 (:func:`kopf` oder die Vorlage; Chatbot-Angaben
+    unter ``boerdi``) mit den Inhalten der Anfrage als ``unassigned`` (``Gebaut.inhalte``) — nur
+    Inhalte, die sie kennt, kommen zurück (``strukturentwurf_v2_ergebnis``). ``vorlage``: der
+    Entwurf der Person bei ``mode: refine`` (wird vor dem Aufruf geschützt, :func:`_schuetzen`)."""
     anfrage = copy.deepcopy(anfrage)
     vor = None
     if vorlage is not None and isinstance(anfrage.get("current_tree"), dict):
@@ -439,10 +414,11 @@ async def erzeugen(anfrage: dict[str, Any], *, basis: dict[str, Any],
                                   vorgaben=vorgaben)
     if antwort is None:
         return Ergebnis(grund=grund)
+    basis = b.lesen(basis) or kopf("", None, None, "ki")
     ergebnis = _als_entwurf(antwort, basis, vor)
     if ergebnis.daten is not None:
-        _fundstellen(ergebnis.daten, antwort)
-        _inhalte_deckeln(ergebnis.daten)
+        ergebnis_baum.fundstellen(ergebnis.daten, antwort)
+        ergebnis_baum.inhalte_deckeln(ergebnis.daten)
     return ergebnis
 
 
@@ -461,11 +437,22 @@ async def erzeugen_thema(*, thema: str, fach: str | None, bildungsstufe: str | N
 
 def kopf(thema: str, fach: str | None, bildungsstufe: str | None, quelle: str
          ) -> dict[str, Any]:
-    """Der Kopf eines neuen Entwurfs (Basis von :func:`erzeugen`)."""
-    aus: dict[str, Any] = {"titel": " ".join(thema.split())[:se.TITEL_ZEICHEN], "quelle": quelle,
-                           "thema": " ".join(thema.split())[:200], "knoten": []}
-    for feld, roh, form in (("fach", fach, se.fach), ("bildungsstufe", bildungsstufe,
-                                                       se.bildungsstufe)):
-        if wert := form(roh):
-            aus[feld] = wert
-    return aus
+    """Der Kopf eines neuen Entwurfs (Basis von :func:`erzeugen`) — ein Baum v2 ohne Punkte.
+    Fach und Stufe als URIs im Rahmen; ein Wert ohne Vokabular-URI bleibt als Freitext unter
+    ``boerdi.fach``/``boerdi.bildungsstufe`` (``strukturentwurf_vokabular`` gleicht ihn an oder
+    nimmt ihn mit Hinweis weg)."""
+    zeile = " ".join(thema.split())
+    rahmen: dict[str, list[str]] = {}
+    angaben: dict[str, Any] = {"thema": zeile[:200]}
+    if wert := se.fach(fach):
+        if uri := vokabular.uri_fuer("fach", wert):
+            rahmen["fach"] = [uri]
+        else:
+            angaben["fach"] = wert
+    if wert := se.bildungsstufe(bildungsstufe):
+        if uri := vokabular.uri_fuer("stufe", wert):
+            rahmen["stufe"] = [uri]
+        else:
+            angaben["bildungsstufe"] = wert
+    return baum_bau.neuer_baum(zeile[:se.TITEL_ZEICHEN], [], quelle=quelle, rahmen=rahmen,
+                               angaben=angaben)

@@ -17,6 +17,7 @@ from boerdi.settings import get_settings
 from boerdi.themenbaum_v2 import treiber
 from boerdi.ui_module import aufruf
 from boerdi.ui_module.namen import STRUKTURENTWURF
+from tests._entwurf import alt
 
 VORLAGE = {
     "titel": "Optik", "quelle": "ki", "thema": "Optik", "uebernommen": False, "bearbeitet": True,
@@ -80,9 +81,9 @@ async def test_aendern_geht_als_refine_und_ergibt_einen_block(v2_ruf, kein_klass
     assert "k1" not in repr(anfrage["current_tree"]) and "k2" not in repr(anfrage["current_tree"])
     assert gesehen["treiber"] == "local"                 # Vorgabe (TV-4)
     assert erg.block is not None
-    titel = [k["titel"] for k in erg.block.daten["knoten"]]
+    titel = [k["titel"] for k in alt(erg.block.daten)["knoten"]]
     assert titel == ["Licht", "Farben", "Linsen"]
-    assert erg.block.daten["quelle"] == "ki" and erg.block.daten["thema"] == "Optik"
+    assert alt(erg.block.daten)["quelle"] == "ki" and alt(erg.block.daten)["thema"] == "Optik"
     assert "Linsen" in erg.text and "Auch Brillen?" in erg.text and "Ja | Nein" in erg.text
 
 
@@ -93,7 +94,7 @@ async def test_beschreibungen_und_schlagworte_der_person_gehen_an_kein_modell(v2
                                  aufruf.Umgebung(vorlage=VORLAGE))
     assert "geheime Notiz" not in repr(gesehen["anfrage"]) and "privat" not in repr(
         gesehen["anfrage"])
-    licht = erg.block.daten["knoten"][0]
+    licht = alt(erg.block.daten)["knoten"][0]
     assert licht["beschreibung"] == "Meine geheime Notiz" and licht["keywords"] == ["privat"]
 
 
@@ -106,7 +107,7 @@ async def test_ohne_describe_bleibt_der_text_der_person(v2_ruf):
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
                                                    "aendern": "füge Linsen hinzu"},
                                  aufruf.Umgebung(vorlage=VORLAGE))
-    assert erg.block.daten["knoten"][0]["beschreibung"] == "Meine geheime Notiz"
+    assert alt(erg.block.daten)["knoten"][0]["beschreibung"] == "Meine geheime Notiz"
 
 
 async def test_eine_neue_beschreibung_des_verfahrens_gilt(v2_ruf):
@@ -119,7 +120,7 @@ async def test_eine_neue_beschreibung_des_verfahrens_gilt(v2_ruf):
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
                                                    "aendern": "beschreibe Licht neu"},
                                  aufruf.Umgebung(vorlage=VORLAGE))
-    assert erg.block.daten["knoten"][0]["beschreibung"] == "Neu beschrieben"
+    assert alt(erg.block.daten)["knoten"][0]["beschreibung"] == "Neu beschrieben"
 
 
 @pytest.mark.parametrize("args", [
@@ -172,7 +173,7 @@ async def test_mit_v2_baut_das_verfahren_den_entwurf_zum_thema(v2_ruf, kein_klas
     assert gesehen["vorgaben"] == "Regeln der Redaktion"
     assert "Regeln der Redaktion" not in str(anfrage["hints"].get("context"))
     assert anfrage["frame"]["discipline_uri"]            # Physik → URI
-    assert erg.block is not None and erg.block.daten["quelle"] == "ki"
+    assert erg.block is not None and alt(erg.block.daten)["quelle"] == "ki"
 
 
 async def test_auch_ohne_gesetzten_treiber_baut_das_verfahren(monkeypatch, v2_ruf,
@@ -207,9 +208,9 @@ async def test_durchlauf_lokal_mit_materialien(monkeypatch):
     monkeypatch.setattr(verfahren, "llm_json_dienst", lambda **_k: attrappe)
     erg = await strukturentwurf_v2.aendern(vorlage, "Farben heißt Farbenlehre, Linsen dazu")
     assert erg.daten is not None, erg.grund
-    titel = [k["titel"] for k in erg.daten["knoten"]]
+    titel = [k["titel"] for k in alt(erg.daten)["knoten"]]
     assert "Farbenlehre" in titel and "Linsen" in titel
-    licht = erg.daten["knoten"][0]
+    licht = alt(erg.daten)["knoten"][0]
     assert licht["inhalte"] == [{"i": 0, "name": "a.pdf", "node_id": node}]
     assert licht["beschreibung"] == "Meine geheime Notiz"
     prompts = " ".join(u for _, _, u in attrappe.aufrufe)
@@ -236,11 +237,11 @@ async def test_review_der_lauf_beschreibt_nicht_alles_neu_und_status_stimmt(monk
                                                        fromlist=["x"]).keys_im_paket(u)}
     assert "p1" not in keys and "p4" not in keys          # nur neue / textlose Punkte
     status = {k["titel"]: k.get("status") for k, _ in __import__(
-        "boerdi.ui_module.strukturentwurf", fromlist=["x"]).alle(erg.daten["knoten"])}
+        "boerdi.ui_module.strukturentwurf", fromlist=["x"]).alle(alt(erg.daten)["knoten"])}
     assert status["Licht"] == "unchanged" and status["Farben"] == "unchanged"
     assert status["Linsen"] is None                        # neu
-    assert erg.daten["beschreibung"] == "Wurzeltext der Person"
-    assert erg.daten.get("version") == "v4"
+    assert alt(erg.daten)["beschreibung"] == "Wurzeltext der Person"
+    assert alt(erg.daten).get("version") == "v4"
     assert "Beschreibung liegt vor" not in repr(erg.daten)
 
 
@@ -261,7 +262,7 @@ async def test_review_verborgene_punkte_gehen_gesperrt_und_ohne_titel(v2_ruf, mo
     assert set(gesehen["anfrage"]["feedback"]["locked"]) == {"p2", "p3", "p4"}
     assert gesehen["anfrage"]["topic"] == "Optik"
     titel = [k["titel"] for k, _ in __import__("boerdi.ui_module.strukturentwurf",
-                                                fromlist=["x"]).alle(erg.block.daten["knoten"])]
+                                                fromlist=["x"]).alle(alt(erg.block.daten)["knoten"])]
     assert titel == ["Licht", "Quellen", "Ausbreitung", "Farben"]
 
 
@@ -292,15 +293,22 @@ async def test_review_rahmen_und_dokumentfelder_bleiben(v2_ruf):
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
                                                    "aendern": "x"},
                                  aufruf.Umgebung(vorlage=vorlage))
-    licht, farben = erg.block.daten["knoten"]
+    licht, farben = alt(erg.block.daten)["knoten"]
     assert licht["fundstelle"] == "S. 3" and licht["abschnitte"] == ["a1"]
     assert farben.get("ausstehend") is True
 
 
 def test_review_merken_behaelt_rahmen_version_und_beschreibung():
+    # TV-3: gemerkt wird der ganze Baum v2 — Rahmen, Version und Beschreibung inklusive
+    from boerdi.themenbaum_v2 import baum as b
     from boerdi.ui_module import strukturentwurf_merken as merken
 
-    assert {"rahmen", "version", "beschreibung"} <= set(merken._FELDER)
+    entities: dict[str, Any] = {}
+    merken._merken(entities, {**VORLAGE, "fach": "Physik", "version": "v3",
+                              "beschreibung": "Wurzeltext"})
+    gemerkt = merken.vorlage(entities)
+    assert b.rahmen(gemerkt)["fach"] and b.beschreibung(gemerkt) == "Wurzeltext"
+    assert gemerkt["metadata"]["version"] == "v3"
 
 
 # ── Nach-Review TE (MAJOR 1, MINOR 1–3, NIT 1) ───────────────────────────────────────────────
@@ -342,7 +350,7 @@ async def test_nach_review_status_gegen_die_angeglichene_vorlage_und_vorschlaege
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
                                                    "aendern": "x"},
                                  aufruf.Umgebung(vorlage=vorlage))
-    licht, farben = erg.block.daten["knoten"]
+    licht, farben = alt(erg.block.daten)["knoten"]
     assert licht["status"] == "unchanged"
     assert farben["status"] == "suggested" and farben["konfidenz"] == 0.4
 
@@ -355,7 +363,7 @@ async def test_nach_review_neue_kennung_gleich_einer_alten_bekommt_einen_zusatz(
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
                                                    "aendern": "x"},
                                  aufruf.Umgebung(vorlage=VORLAGE))
-    ids = [k["id"] for k in erg.block.daten["knoten"]]
+    ids = [k["id"] for k in alt(erg.block.daten)["knoten"]]
     assert ids == ["k1", "k2", "k2-n1"]
 
 
@@ -369,7 +377,7 @@ async def test_nach_review_eine_beschreibung_wie_der_platzhalter_bleibt(v2_ruf):
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
                                                    "aendern": "x"},
                                  aufruf.Umgebung(vorlage=vorlage))
-    assert erg.block.daten["knoten"][0]["beschreibung"] == "Beschreibung liegt vor."
+    assert alt(erg.block.daten)["knoten"][0]["beschreibung"] == "Beschreibung liegt vor."
 
 
 async def test_drittes_review_ein_merge_erklaert_den_ast_des_behaltenen_punkts_nicht(v2_ruf):
@@ -392,7 +400,7 @@ async def test_drittes_review_ein_merge_mit_erhaltenen_kindern_gilt(v2_ruf):
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
                                                    "aendern": "x"},
                                  aufruf.Umgebung(vorlage=VORLAGE))
-    assert [k["id"] for k in erg.block.daten["knoten"]] == ["k1"]
+    assert [k["id"] for k in alt(erg.block.daten)["knoten"]] == ["k1"]
 
 
 async def test_drittes_review_der_zusatz_trifft_keine_kennung_der_antwort(v2_ruf):
@@ -404,4 +412,4 @@ async def test_drittes_review_der_zusatz_trifft_keine_kennung_der_antwort(v2_ruf
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
                                                    "aendern": "x"},
                                  aufruf.Umgebung(vorlage=VORLAGE))
-    assert [k["id"] for k in erg.block.daten["knoten"]] == ["k1", "k2", "k2-n1", "k2-n2"]
+    assert [k["id"] for k in alt(erg.block.daten)["knoten"]] == ["k1", "k2", "k2-n1", "k2-n2"]

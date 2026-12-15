@@ -14,17 +14,26 @@ Drei Wege, alle ohne KI:
 Daten von der Gastseite sind fremd (Befund N-6, Paket 19): Sie gehen nur durch Schema, Deckel
 und Vokabular; ``node_id`` der Inhalte kommt nie von außen; Text erreicht die KI nur in der
 Kompaktfassung einer Antwort der Person. Kein Weg hier schreibt nach WLO.
+
+TV-3 (Plan 2026-12-15, NV-1): die Blockdaten SIND ein Baum v2. Der Vorschlag ist derselbe Baum
+ohne Umrechnung — nur die Chatbot-Angaben (``metadata.generation.boerdi``: Namen der Materialien,
+Rückkontrolle, interne Herkunft) bleiben im Chat; ``generation`` trägt nur den Rahmen. Der Rückweg
+übernimmt den geprüften Baum direkt und ergänzt nur, was der Chatbot weiß
+(``strukturentwurf_v2_ergebnis.aus_verfahren``). Der Vertrag der Events
+(``docs/schemas/collection-tree-*.schema.json``) bleibt unverändert.
 """
 
 from __future__ import annotations
 
+import copy
 import logging
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
-from boerdi.themenbaum_v2 import pruefung, umwandlung
+from boerdi.services.strukturentwurf_v2_ergebnis import aus_verfahren
+from boerdi.themenbaum_v2 import baum as b
+from boerdi.themenbaum_v2 import baum_bau, pruefung
 from boerdi.ui_module import katalog
-from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module.namen import STRUKTURENTWURF
 
 if TYPE_CHECKING:
@@ -35,8 +44,10 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 AKTION: Final = "apply_collection_tree"
-#: Felder einer Antwort oder Systemfelder, die nicht zu den Eingabe-Daten eines Blocks gehören.
-_NICHT_EINGABE: Final = ("uebernommen", "bearbeitet", "uebernahme", "gelesen")
+#: Felder einer Antwort, die nicht zu den Eingabe-Daten eines Blocks gehören.
+_NICHT_EINGABE: Final = ("uebernommen", "bearbeitet")
+#: Systemangaben unter ``boerdi``, die nicht zu den Eingabe-Daten gehören.
+_NICHT_EINGABE_BOERDI: Final = ("uebernahme", "gelesen")
 #: So viele Hinweise zeigt das Modul höchstens (Manifest, ``uebernahme.hinweise``).
 HOECHSTENS_HINWEISE: Final = 10
 
@@ -49,27 +60,40 @@ class Ergebnis:
 
 
 def eingabe(roh: Any) -> dict[str, Any] | None:
-    """Block-Daten oder eine Vormerkung als Eingabe-Daten des Moduls — ``None``, wenn sie nicht zum
-    Vertrag passen (Schema des Manifests und Deckel)."""
-    if not isinstance(roh, dict):
-        return None
-    daten = {f: w for f, w in roh.items() if f not in _NICHT_EINGABE}
+    """Block-Daten oder eine Vormerkung als Baum v2 (ein alter Stand über den Lese-Adapter) —
+    ``None``, wenn sie nicht zum Vertrag passen (Grenzen v2 und Vertrag des Moduls)."""
     manifest = katalog.katalog()[STRUKTURENTWURF]
-    if katalog.daten_fehler(manifest, daten) or se.fehler(daten):
+    if b.ist_alt(roh):
+        # bis TV-5 schickt die Shell die Blockdaten im Format des Widgets — gegen dessen Vertrag
+        # (der Lese-Adapter ließe fremde Felder sonst still fallen)
+        ohne = {f: w for f, w in roh.items() if f not in (*_NICHT_EINGABE, *_NICHT_EINGABE_BOERDI)}
+        if katalog.daten_fehler(manifest, ohne):
+            return None
+    baum = b.lesen(roh)
+    if baum is None:
+        return None
+    daten = copy.deepcopy({f: w for f, w in baum.items() if f not in _NICHT_EINGABE})
+    angaben = b.boerdi_schreiben(daten)
+    for f in _NICHT_EINGABE_BOERDI:
+        angaben.pop(f, None)
+    if baum_bau.fehler(daten) or katalog.daten_fehler(manifest, daten):
         return None
     return daten
 
 
 def vorschlag(roh: Any) -> dict[str, Any] | None:
-    """Der Entwurf als Baum v2 — ``None``, wenn er nicht zum Vertrag passt."""
+    """Der Entwurf als Baum v2 für ``collectionTreeProposed`` — ``None``, wenn er nicht zum
+    Vertrag passt. TV-3: derselbe Baum, nur ohne die Chatbot-Angaben."""
     daten = eingabe(roh)
     if daten is None:
         return None
-    return umwandlung.v2_aus_entwurf(umwandlung.vokabular_angleichen(daten))
+    gen = b.generation(daten)
+    daten["metadata"]["generation"] = {"frame": copy.deepcopy(gen.get("frame") or {})}
+    return daten
 
 
 def aus_redaktion(baum: Any, basis: Any) -> Ergebnis:
-    """Der Baum der Redaktion als Entwurf auf ``basis`` (Daten seines Blocks)."""
+    """Der Baum der Redaktion als Blockdaten (Baum v2) auf ``basis`` (Daten seines Blocks)."""
     grund = eingabe(basis)
     if grund is None:
         return Ergebnis(fehler=["Der Entwurf, auf den sich der Baum bezieht, ist ungültig."])
@@ -77,22 +101,25 @@ def aus_redaktion(baum: Any, basis: Any) -> Ergebnis:
     if geprueft.baum is None:
         return Ergebnis(fehler=geprueft.fehler)
     hinweise = list(geprueft.hinweise)
-    # node_id der Inhalte nur aus dem Block (wie ``se.mit_knoten_ids``); von außen nie.
-    daten = umwandlung.entwurf_aus_v2(geprueft.baum, basis=grund, hinweise=hinweise)
+    # node_id der Inhalte nur aus dem Block (wie ``baum_bau.mit_knoten_ids``); von außen nie.
+    daten = aus_verfahren(geprueft.baum, grund, hinweise)
     manifest = katalog.katalog()[STRUKTURENTWURF]
-    if fehler := katalog.daten_fehler(manifest, daten) + se.fehler(daten):
-        logger.info("Baum der Redaktion passt nach der Umwandlung nicht: %d Abweichungen",
+    if fehler := baum_bau.fehler(daten) + katalog.daten_fehler(manifest, daten):
+        logger.info("Baum der Redaktion passt nach der Übernahme nicht: %d Abweichungen",
                     len(fehler))
         return Ergebnis(fehler=["Der Baum passt nicht zum Entwurf."])
-    return Ergebnis(daten=se.normalisiert(daten), hinweise=hinweise[:HOECHSTENS_HINWEISE])
+    return Ergebnis(daten=baum_bau.normalisiert(daten), hinweise=hinweise[:HOECHSTENS_HINWEISE])
 
 
 def mit_uebernahme(daten: dict[str, Any], zaehler: int, hinweise: list[str]) -> dict[str, Any]:
-    """Block-Daten mit dem Systemfeld ``uebernahme`` — das Modul nimmt den Stand dann an."""
+    """Block-Daten mit dem Systemfeld ``uebernahme`` (TV-3: unter ``boerdi``) — das Modul nimmt
+    den Stand dann an."""
     eintrag: dict[str, Any] = {"quelle": "redaktion", "zaehler": max(1, zaehler)}
     if hinweise:
         eintrag["hinweise"] = [h[:300] for h in hinweise[:HOECHSTENS_HINWEISE]]
-    return {**daten, "uebernahme": eintrag}
+    aus = copy.deepcopy(daten)
+    b.boerdi_schreiben(aus)["uebernahme"] = eintrag
+    return aus
 
 
 async def handle_apply_collection_tree(session: AsyncSession, req: ChatRequest,
@@ -130,7 +157,7 @@ async def handle_apply_collection_tree(session: AsyncSession, req: ChatRequest,
     assert daten is not None
     # Review TE, MINOR 6: Hinweise nie vom Client (sie stünden ungeprüft im Modul), jeder Text eine
     # Zeile; der Titel steht nicht im Kopf — die gespeicherte Nachricht geht in den Verlauf
-    daten = se.normalisiert(se.mit_knoten_ids(umwandlung.vokabular_angleichen(daten), {}))
+    daten = baum_bau.normalisiert(baum_bau.mit_knoten_ids(daten, {}))
     manifest = katalog.katalog()[STRUKTURENTWURF]
     block = neuer_block(STRUKTURENTWURF, manifest["version"], manifest["art"],
                         mit_uebernahme(daten, 1, []), st.textfassung(daten))

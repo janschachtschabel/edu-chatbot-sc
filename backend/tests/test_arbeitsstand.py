@@ -14,6 +14,7 @@ import pytest
 from boerdi.services import arbeitsstand
 from boerdi.services.vorgaenge import VorgangKonflikt
 from boerdi.ui_module.namen import STRUKTURENTWURF, UPLOAD
+from tests._entwurf import alt
 
 _STRUKTUR = {"name": "Physik 7", "dateien": 1, "alle_dateien": 12, "kinder": [
     {"name": "Mechanik", "dateien": 6, "alle_dateien": 6, "kinder": []}]}
@@ -55,8 +56,8 @@ def test_ein_gelesenes_dokument_wird_ein_eigener_teil():
 
 def test_der_entwurf_ohne_antwort_merker():
     [(name, typ, wert, zf)] = arbeitsstand.teile_aus_antwort(_entwurf())
-    assert (name, typ) == ("draft", "wlo.sammlungsstruktur@1")
-    assert "uebernommen" not in wert and "bearbeitet" not in wert and wert["titel"] == "Optik"
+    assert (name, typ) == ("draft", "wlo.themenbaum@2")          # TV-3: Baum v2
+    assert "uebernommen" not in wert and "bearbeitet" not in wert and alt(wert)["titel"] == "Optik"
     assert zf == "„Optik“, 2 Punkte"
 
 
@@ -243,7 +244,7 @@ def test_der_teil_lader_liest_per_name(ablage, monkeypatch):
     entities: dict = {}
     asyncio.run(arbeitsstand.uebernehmen(_S(), "sitzung-1", entities, _entwurf()))
     teil = arbeitsstand.teil_lader(_S(), "sitzung-1", entities)
-    assert asyncio.run(teil("draft"))["titel"] == "Optik"
+    assert alt(asyncio.run(teil("draft")))["titel"] == "Optik"
     assert asyncio.run(teil("structure")) is None
 
 

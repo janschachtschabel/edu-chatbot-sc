@@ -1,0 +1,144 @@
+"""Die Antwort des Verfahrens v2 als Blockdaten (Plan 2026-12-15, TV-3, NV-1/NV-2).
+
+Bis TV-3 ging das Ergebnis über ``umwandlung.entwurf_aus_v2`` in das alte Format. Jetzt ist es
+selbst der Baum v2 der Blockdaten — hier kommt nur dazu, was der Chatbot weiß und das Verfahren
+nicht: die Chatbot-Angaben der Basis (``metadata.generation.boerdi``), die Namen und ``node_id``
+der Inhalte (nie von außen), Fundstellen und Herkunft je Punkt.
+
+``basis`` ist ein Baum v2 (der Kopf eines neuen Entwurfs, ``strukturentwurf_v2.kopf``, oder die
+Vorlage). Rein und ohne I/O.
+"""
+
+from __future__ import annotations
+
+import copy
+from typing import Any, Final
+
+from boerdi.themenbaum_v2 import anfrage_bau, baum_bau
+from boerdi.themenbaum_v2 import baum as b
+from boerdi.themenbaum_v2 import schema as v2
+from boerdi.themenbaum_v2.umwandlung import UUID
+from boerdi.ui_module import strukturentwurf as se
+
+#: Angaben je Punkt, die über den Schlüssel aus der Basis zurückkommen (Review TE, MINOR 9).
+_AUS_DER_BASIS: Final = ("fundstelle", "abschnitte")
+
+
+def _verweis(ref: dict[str, Any], ids: dict[str, str], *, rest: bool) -> dict[str, Any]:
+    konfidenz = ref.get("confidence", 1.0)
+    neu: dict[str, Any] = {"id": ref["id"],
+                           "confidence": round(konfidenz, 3) if konfidenz < 1.0 else 1.0}
+    if ref["id"] in ids:
+        neu["nodeId"] = ids[ref["id"]]
+    if rest:
+        neu = {"id": neu["id"], **({"nodeId": neu["nodeId"]} if "nodeId" in neu else {}),
+               "reason": ref.get("reason") or "no_matching_node"}
+    return neu
+
+
+def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
+                  ) -> dict[str, Any]:
+    """Ein geprüfter Baum (``pruefung.pruefe``) als Blockdaten auf ``basis``.
+
+    Inhalte, die die Basis nicht kennt (kein Name), fallen mit Hinweis weg; ``nodeId`` eines
+    Inhalts kommt nur aus der Basis. Ein Punkt trägt ``nodeId`` nur in UUID-Form. Ändert sich der
+    Rahmen, folgen ihm die Punkte, die genau den alten trugen."""
+    daten = tree.dump()
+    namen = b.namen(basis)
+    ids = {r["id"]: r["nodeId"] for r in b.alle_verweise(basis)
+           if isinstance(r.get("id"), str) and isinstance(r.get("nodeId"), str)}
+    unbekannt = 0
+
+    def refs(liste: list[dict[str, Any]], *, rest: bool = False) -> list[dict[str, Any]]:
+        nonlocal unbekannt
+        aus = []
+        for ref in liste:
+            if not (isinstance(ref.get("id"), str) and ref["id"] in namen):
+                unbekannt += 1
+                continue
+            aus.append(_verweis(ref, ids, rest=rest))
+        return aus
+
+    vorher = {p.key: p for p in b.punkte(basis)}
+    angaben = copy.deepcopy(b.boerdi(basis))
+    angaben.setdefault("quelle", "ki")
+    knoten_angaben: dict[str, dict[str, Any]] = {}
+    for p in b.punkte(daten):
+        k = p.knoten
+        k["contents"] = refs(p.verweise)
+        if k.get("nodeId") is not None and not UUID.fullmatch(str(k["nodeId"])):
+            k.pop("nodeId")
+        if (alt := vorher.get(p.key)) is not None:
+            if "origin" not in k and isinstance(alt.knoten.get("origin"), dict):
+                k["origin"] = copy.deepcopy(alt.knoten["origin"])
+            eintrag = {f: copy.deepcopy(w) for f, w in alt.extras.items()
+                       if f in (*_AUS_DER_BASIS, "fach")}
+            if alt.extras.get("ausstehend") is True and not p.kinder:
+                eintrag["ausstehend"] = True
+            if eintrag:
+                knoten_angaben[p.key] = eintrag
+    daten["unassigned"] = refs(daten.get("unassigned") or [], rest=True)
+    if unbekannt:
+        hinweise.append(f"{unbekannt} Inhalte sind dem Chat nicht bekannt und wurden "
+                        "nicht übernommen.")
+    genutzt = {str(r["id"]) for r in b.alle_verweise(daten)}
+    angaben.pop("knoten", None)
+    angaben.pop("inhalte", None)
+    if knoten_angaben:
+        angaben["knoten"] = knoten_angaben
+    if namen_genutzt := {n: w for n, w in namen.items() if n in genutzt}:
+        angaben["inhalte"] = namen_genutzt
+    meta = daten["metadata"]
+    oben = (tree.metadata.generation or {}).get("frame")
+    frame = (oben if isinstance(oben, dict) and any(oben.get(s) for s in b.FRAME.values())
+             else (b.generation(basis).get("frame") or {}))
+    # TV-3: von ``generation`` bleiben nur Rahmen und Chatbot-Angaben — Verlauf, Hinweise und
+    # Zählungen eines Laufs gehören nicht in den Entwurf (sie gingen sonst an die Gastseite)
+    meta["generation"] = {"frame": {s: list(frame.get(s) or []) for s in b.FRAME.values()},
+                          b.BOERDI: angaben}
+    meta["title"] = (tree.metadata.title or b.titel(basis)
+                     or (daten["collection"][0]["title"] if daten["collection"] else ""))
+    # Punkte tragen die wirksamen Werte (v2): ohne eigenen Wert gilt der Rahmen („wie oben“)
+    _rahmen_fuellen(daten)
+    if b.rahmen(basis) and any(b.rahmen(basis).values()):
+        baum_bau.rahmen_folgen(daten, b.rahmen(basis))
+    meta["vocab_labels"] = baum_bau.vocab_labels(daten)
+    return daten
+
+
+def _rahmen_fuellen(daten: dict[str, Any]) -> None:
+    oben = b.rahmen(daten)
+    for p in b.punkte(daten):
+        for feld, schluessel in b.PROPERTY.items():
+            if oben[feld] and not p.uris(feld):
+                p.knoten.setdefault("properties", {})[schluessel] = list(oben[feld])
+
+
+def fundstellen(daten: dict[str, Any], antwort: dict[str, Any]) -> None:
+    """TV-4: die Fundstelle je Punkt aus ``origin`` (NV-8) — eine aus der Basis bleibt."""
+    stellen = anfrage_bau.fundstellen(antwort)
+    for p in b.punkte(daten):
+        if (stelle := stellen.get(p.key)) and not p.extras.get("fundstelle"):
+            baum_bau.knoten_extra(daten, p.key, "fundstelle", stelle)
+
+
+def inhalte_deckeln(daten: dict[str, Any]) -> None:
+    """Höchstens ``se.HOECHSTENS_INHALTE`` Verweise im Entwurf (ein Material kann an mehreren
+    Punkten stehen) — darüber ``gekuerzt`` (wie die alte Zuordnung)."""
+    platz = se.HOECHSTENS_INHALTE
+    gekuerzt = False
+    for p in b.punkte(daten):
+        if len(p.verweise) > platz:
+            gekuerzt = True
+            p.knoten["contents"] = p.verweise[:max(platz, 0)]
+        platz -= len(p.knoten.get("contents") or [])
+    rest = daten.get("unassigned") or []
+    if len(rest) > platz:
+        gekuerzt = True
+        daten["unassigned"] = rest[:max(platz, 0)]
+    if gekuerzt:
+        b.boerdi_schreiben(daten)["gekuerzt"] = True
+        genutzt = {str(r.get("id")) for r in b.alle_verweise(daten)}
+        angaben = b.boerdi_schreiben(daten)
+        if isinstance(angaben.get("inhalte"), dict):
+            angaben["inhalte"] = {n: w for n, w in angaben["inhalte"].items() if n in genutzt}

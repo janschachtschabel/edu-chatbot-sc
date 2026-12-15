@@ -28,6 +28,7 @@ from boerdi.services.dokumente import strukturdokument as leser
 from boerdi.services.dokumente import strukturdokument_teil as sd
 from boerdi.services.safety.service import NAMEN_DROHUNG, NAMEN_KRISE, namen_pruefung
 from boerdi.ui_module.namen import UPLOAD
+from tests._entwurf import alt
 
 _KNOTEN = "33333333-3333-3333-3333-333333333333"
 _KNOTEN_2 = "44444444-4444-4444-4444-444444444444"
@@ -322,7 +323,7 @@ def test_m7_draft_an_kuratierende_werkzeuge_ohne_inhalte():
     args, fehlt = asyncio.run(teil_verweise.einsetzen({"e": {"x": {"$teil": "draft"}}}, teile,
                                                       schreibend))
     assert fehlt == [] and "Zeugnis" not in str(args)
-    assert args["e"]["x"]["knoten"][0]["kinder"][0]["titel"] == "B"
+    assert alt(args["e"]["x"])["knoten"][0]["kinder"][0]["titel"] == "B"
     args, _ = asyncio.run(teil_verweise.einsetzen({"e": {"x": {"$teil": "draft"}}}, teile,
                                                   "ui_strukturentwurf"))
     assert "Zeugnis" in str(args)                          # ein Modul mit ``liest: draft``
@@ -358,9 +359,9 @@ def test_m8_beim_speichern_verwirft_der_server_die_node_id_des_clients(monkeypat
     entwurf = {"titel": "T", "quelle": "ordner", "quelle_block": "b1", "knoten": [
         {"id": "k1", "titel": "A", "inhalte": [{"i": 0, "name": "a.pdf", "node_id": _KNOTEN_2},
                                                {"i": 1, "name": "b.pdf"}]}]}
-    neu = asyncio.run(arbeitsstand._entwurf_mit_knoten(None, None, entwurf))
+    neu = alt(asyncio.run(arbeitsstand._entwurf_mit_knoten(None, None, entwurf)))
     assert neu["knoten"][0]["inhalte"] == [{"i": 0, "name": "a.pdf"},
                                            {"i": 1, "name": "b.pdf", "node_id": _KNOTEN}]
     teile_im_vorgang["ablage"]["block_id"] = "b2"          # nicht gebunden: keine node_id
-    neu = asyncio.run(arbeitsstand._entwurf_mit_knoten(None, None, entwurf))
+    neu = alt(asyncio.run(arbeitsstand._entwurf_mit_knoten(None, None, entwurf)))
     assert all("node_id" not in i for i in neu["knoten"][0]["inhalte"])

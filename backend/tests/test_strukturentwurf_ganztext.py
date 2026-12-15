@@ -30,6 +30,7 @@ from boerdi.settings import get_settings
 from boerdi.ui_module import dienst as modul_dienst
 from boerdi.ui_module import dienst_ganztext, katalog
 from boerdi.ui_module.aufruf import Umgebung
+from tests._entwurf import alt
 from tests.test_strukturentwurf_dokument import _MD
 
 _SATZ = "Die tragende Ordnung (Lernfelder, Themenfelder, Kapitel) steht im Text"
@@ -380,7 +381,7 @@ def test_im_modus_open_nach_ablauf_ein_entwurf_auf_dem_weg_gliederung(monkeypatc
     if block:
         gesendet = "\n".join(u for _, _, u in llm.aufrufe)
         assert "Mechanik" in gesendet and "Kräfte wirken" not in gesendet   # nie der ganze Text
-        assert erg.block.daten["gelesen"][0]["weg"] == "gliederung"
+        assert alt(erg.block.daten)["gelesen"][0]["weg"] == "gliederung"
     else:
         assert erg.outcome.error == "pruefung_fehlt" and llm.aufrufe == []
 

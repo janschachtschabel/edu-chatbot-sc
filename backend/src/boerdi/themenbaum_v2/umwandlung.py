@@ -18,6 +18,16 @@ Die Labels ``fach``/``bildungsstufe`` folgen immer den URIs (:func:`vokabular_an
 gibt es nur eine Wahrheit. ``node_id`` eines Inhalts und Namen kommen nur aus dem gespeicherten
 Entwurf, nie von außen (wie ``strukturentwurf.mit_knoten_ids``).
 
+TV-3 (Plan 2026-12-15, NV-1…NV-3): der Baum v2 ist das Format der Blockdaten. Hier bleiben nur
+zwei Richtungen:
+
+* :func:`v2_aus_entwurf` — der EINE Lese-Adapter für gespeicherte ``wlo.sammlungsstruktur@1``
+  (über ``baum.lesen``). Was v2 nicht trägt, geht verlustfrei nach ``metadata.generation.boerdi``
+  (:func:`boerdi_aus_entwurf`).
+* :func:`entwurf_aus_baum` — ÜBERGANG BIS TV-5: das Widget-Modul ``ui_strukturentwurf`` liest noch
+  das alte Format. Nur die Ausgabegrenze zum Widget (``api/publikum``, ``katalog.daten_fehler``,
+  Rückweg der Redaktion) ruft sie; TV-5 entfernt sie samt :func:`entwurf_aus_v2`.
+
 Rein und ohne I/O.
 """
 
@@ -30,6 +40,7 @@ from typing import Any, Final
 
 from boerdi.themenbaum_v2 import schema as v2
 from boerdi.themenbaum_v2 import vokabular
+from boerdi.themenbaum_v2.baum import BOERDI
 from boerdi.themenbaum_v2.pruefung import KURZTITEL_ZEICHEN, SCHLUESSEL
 from boerdi.ui_module import strukturentwurf as se
 
@@ -37,7 +48,7 @@ from boerdi.ui_module import strukturentwurf as se
 URI_FELDER: Final = {"fach": "fach_uri", "stufe": "stufe_uri", "rolle": "rolle_uri"}
 LABEL_FELDER: Final = {"fach": "fach", "stufe": "bildungsstufe"}
 _PROPERTY: Final = {"fach": v2.FACH, "stufe": v2.STUFE, "rolle": v2.ROLLE}
-_UUID: Final = re.compile(
+UUID: Final = re.compile(
     r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 
@@ -66,6 +77,13 @@ def _uris(ort: dict[str, Any], feld: str) -> list[str]:
     label_feld = LABEL_FELDER.get(feld)
     if label_feld and isinstance(ort.get(label_feld), str):
         uri = vokabular.uri_fuer(feld, ort[label_feld])  # type: ignore[arg-type]
+        if uri is None:
+            # TV-3: Kurzformen, die die Prüfer des alten Formats annahmen („Sek I“), über deren
+            # Normalform — sonst verlöre der Lese-Adapter sie
+            from boerdi.ui_module import strukturentwurf as se
+
+            norm = (se.bildungsstufe if feld == "stufe" else se.fach)(ort[label_feld])
+            uri = vokabular.uri_fuer(feld, norm) if norm else None  # type: ignore[arg-type]
         return [uri] if uri else []
     return []
 
@@ -138,8 +156,8 @@ def _properties(k: dict[str, Any], oben: dict[str, list[str]]) -> dict[str, list
                                    v2.KURZTITEL: [k.get("kurztitel") or kurztitel(k["titel"])]}
     if k.get("beschreibung"):
         props[v2.BESCHREIBUNG] = [k["beschreibung"]]
-    if k.get("keywords"):
-        props[v2.SCHLAGWORTE] = list(k["keywords"])
+    if isinstance(k.get("keywords"), list) and k["keywords"]:  # TV-3: ein String ist keine Liste
+        props[v2.SCHLAGWORTE] = [w for w in k["keywords"] if isinstance(w, str)]
     for feld, schluessel in _PROPERTY.items():
         if werte := (_uris(k, feld) or oben[feld]):
             props[schluessel] = werte
@@ -187,6 +205,7 @@ def v2_aus_entwurf(daten: dict[str, Any], *, version: str = "v1",
     labels(collection)
     frame = {"discipline_uri": oben["fach"], "educational_context_uri": oben["stufe"],
              "intended_end_user_role_uri": oben["rolle"]}
+    angaben = boerdi_aus_entwurf(daten)
     metadata = {
         "title": daten.get("titel") or "",
         "description": daten.get("beschreibung") or "",
@@ -194,7 +213,8 @@ def v2_aus_entwurf(daten: dict[str, Any], *, version: str = "v1",
         "author": "BOERDi", "schema_version": v2.SCHEMA_VERSION,
         "version": daten.get("version") or version,
         "vocab_labels": genutzt,
-        "generation": {**(generation or {}), "frame": frame},
+        "generation": {**(generation or {}), "frame": frame,
+                       **({BOERDI: angaben} if angaben else {})},
     }
     unassigned = [{"id": str(i["i"]), **({"nodeId": i["node_id"]} if i.get("node_id") else {}),
                    "reason": "no_matching_node"}
@@ -203,8 +223,46 @@ def v2_aus_entwurf(daten: dict[str, Any], *, version: str = "v1",
         {"metadata": metadata, "collection": collection, "unassigned": unassigned}).dump()
 
 
+#: TV-3 (NV-2): Kopffelder des alten Formats, die unverändert unter ``boerdi`` stehen.
+KOPF_FELDER: Final = ("quelle", "quelle_block", "thema", "wurzel_wlo_id", "gekuerzt", "gelesen",
+                      "uebernahme")
+#: Felder eines alten Punkts, die unter ``boerdi.knoten[id]`` stehen.
+PUNKT_FELDER: Final = ("fundstelle", "abschnitte", "ausstehend")
+#: Die Marke eines gekürzt gemerkten Entwurfs (``strukturentwurf_merken.OHNE_TEXTE``).
+OHNE_TEXTE_ALT: Final = "_ohne_texte"
+
+
+def boerdi_aus_entwurf(daten: dict[str, Any]) -> dict[str, Any]:
+    """TV-3: was ein alter Entwurf trägt und v2 nicht — Kopf, Freitext-Fach, Namen der Inhalte,
+    Angaben je Punkt (NV-2). Erwartet einen angeglichenen Entwurf (:func:`vokabular_angleichen`)."""
+    aus: dict[str, Any] = {f: copy.deepcopy(daten[f]) for f in KOPF_FELDER if f in daten}
+    aus.setdefault("quelle", "ki")
+    if daten.get(OHNE_TEXTE_ALT) is True:
+        aus["ohne_texte"] = True
+    if isinstance(daten.get("fach"), str) and daten["fach"] and not rahmen(daten)["fach"]:
+        aus["fach"] = daten["fach"]                       # Freitext ohne Vokabular-URI
+    namen: dict[str, str] = {}
+    knoten: dict[str, dict[str, Any]] = {}
+    verweise = list(daten.get(se.RESTE) or [])
+    for k, _ in se.alle(daten.get("knoten") or []):
+        verweise += k.get("inhalte") or []
+        eintrag = {f: copy.deepcopy(k[f]) for f in PUNKT_FELDER if f in k}
+        if isinstance(k.get("fach"), str) and k["fach"] and not k.get("fach_uri"):
+            eintrag["fach"] = k["fach"]
+        if eintrag:
+            knoten[str(k["id"])] = eintrag
+    for i in verweise:
+        if isinstance(i, dict) and isinstance(i.get("i"), int) and isinstance(i.get("name"), str):
+            namen.setdefault(str(i["i"]), i["name"])
+    if namen:
+        aus["inhalte"] = namen
+    if knoten:
+        aus["knoten"] = knoten
+    return aus
+
+
 # ---------------------------------------------------------------------------------------------
-# v2 → Entwurf
+# v2 → Entwurf (ÜBERGANG BIS TV-5: nur für das Widget-Modul, das noch das alte Format liest)
 
 
 def _inhalte_nach_nummer(basis: dict[str, Any] | None) -> dict[int, dict[str, Any]]:
@@ -289,7 +347,7 @@ def entwurf_aus_v2(baum: v2.TopicTree, *, basis: dict[str, Any] | None = None,
                 continue                          # folgt dem neuen Rahmen
             if werte:
                 aus[URI_FELDER[feld]] = werte
-        if k.node_id and _UUID.fullmatch(k.node_id):
+        if k.node_id and UUID.fullmatch(k.node_id):
             aus["wlo_id"] = k.node_id
         if k.status is not v2.NodeStatus.new:
             aus["status"] = k.status.value
@@ -328,3 +386,43 @@ def entwurf_aus_v2(baum: v2.TopicTree, *, basis: dict[str, Any] | None = None,
         if not SCHLUESSEL.fullmatch(k["id"]):    # von pruefung ausgeschlossen; nur zur Sicherheit
             raise ValueError("ungültiger Schlüssel")
     return vokabular_angleichen(daten)
+
+
+def entwurf_aus_baum(baum: dict[str, Any]) -> dict[str, Any]:
+    """ÜBERGANG BIS TV-5 (TV-3): ein Baum v2 der Blockdaten im alten Format, wie es das Widget-
+    Modul ``ui_strukturentwurf`` heute noch liest — die Chatbot-Angaben (``boerdi``) liefern, was
+    :func:`entwurf_aus_v2` sonst aus der Basis nahm. Umkehrung von :func:`v2_aus_entwurf`.
+    Wirft ``ValueError`` bei einem Baum, der nicht dem Format entspricht."""
+    from boerdi.themenbaum_v2 import baum as b
+
+    tree = v2.TopicTree.model_validate(baum)
+    angaben = b.boerdi(baum)
+    knoten_ids = {str(r.get("id")): r["nodeId"] for r in b.alle_verweise(baum)
+                  if isinstance(r.get("nodeId"), str)}
+    oben = b.rahmen(baum)
+    basis: dict[str, Any] = {
+        "titel": tree.metadata.title, "quelle": angaben.get("quelle") or "ki",
+        **{f: angaben[f] for f in ("thema", "wurzel_wlo_id", "quelle_block", "gekuerzt")
+           if f in angaben},
+        "rahmen": {URI_FELDER[f]: u for f, u in oben.items() if u},
+        "knoten": [{"id": p.key, "titel": p.titel, **{f: w for f, w in p.extras.items()
+                                                     if f in PUNKT_FELDER}}
+                   for p in b.punkte(baum)],
+        se.RESTE: [{"i": int(n), "name": name, **({"node_id": knoten_ids[n]}
+                                                  if n in knoten_ids else {})}
+                   for n, name in b.namen(baum).items() if n.isdigit()],
+    }
+    daten = entwurf_aus_v2(tree, basis=basis, hinweise=[])
+    for f in ("gelesen", "uebernahme"):
+        if f in angaben:
+            daten[f] = copy.deepcopy(angaben[f])
+    if angaben.get("ohne_texte") is True:
+        daten[OHNE_TEXTE_ALT] = True
+    if isinstance(angaben.get("fach"), str) and "fach" not in daten:
+        daten["fach"] = angaben["fach"]
+    for k, _ in se.alle(daten["knoten"]):
+        if "fach" not in k and isinstance(frei := b.extras(baum, k["id"]).get("fach"), str):
+            k["fach"] = frei
+        if k.get("kinder") == []:               # wie die alten Erzeuger: ein Blatt ohne ``kinder``
+            k.pop("kinder")
+    return daten

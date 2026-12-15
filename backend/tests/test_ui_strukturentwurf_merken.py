@@ -18,6 +18,7 @@ import json
 from boerdi.domain.ui_bloecke import neuer_block
 from boerdi.ui_module import strukturentwurf_merken as merken
 from boerdi.ui_module.namen import STRUKTURENTWURF, THEMENBAUM
+from tests._entwurf import alt
 
 _DATEN = {"titel": "Optik", "quelle": "ki", "knoten": [
     {"id": "k1", "titel": "Licht", "beschreibung": "B", "keywords": ["K"]},
@@ -32,7 +33,7 @@ def _geprueft(daten=None) -> dict:
 def test_aus_der_gepruefte_antwort_wird_die_vorlage_spaeterer_zuege():
     entities: dict = {}
     merken.aus_antwort(entities, _geprueft())
-    vorlage = merken.vorlage(entities)
+    vorlage = alt(merken.vorlage(entities))
     assert vorlage["knoten"][0]["titel"] == "Licht"
     assert "uebernommen" not in vorlage and "bearbeitet" not in vorlage
 
@@ -47,7 +48,7 @@ def test_nur_ein_entwurf_wird_gemerkt_keine_auswahl_und_kein_bestand():
 def test_ein_erzeugter_entwurf_wird_gemerkt():
     entities: dict = {}
     merken.aus_bloecken(entities, [neuer_block(STRUKTURENTWURF, 1, "abfragen", _DATEN, "t")])
-    assert merken.vorlage(entities)["titel"] == "Optik"
+    assert alt(merken.vorlage(entities))["titel"] == "Optik"
 
 
 def test_ein_grosser_entwurf_wird_ohne_beschreibungen_gemerkt():
@@ -57,8 +58,12 @@ def test_ein_grosser_entwurf_wird_ohne_beschreibungen_gemerkt():
     merken.aus_antwort(entities, _geprueft({"titel": "Groß", "quelle": "ki", "knoten": knoten}))
     gemerkt = entities[merken.KEY]
     assert len(json.dumps(gemerkt, ensure_ascii=False)) <= merken.HOECHSTENS_ZEICHEN + 500
-    assert "beschreibung" not in gemerkt["daten"]["knoten"][0]
-    assert gemerkt["daten"]["knoten"][249]["titel"] == "T249"
+    # TV-3: gemerkt als Baum v2 (250 Punkte oben überschreiten die Grenzen — darum ohne ``alt``)
+    from boerdi.themenbaum_v2 import baum as b
+
+    punkte = list(b.punkte(gemerkt["daten"]))
+    assert not punkte[0].beschreibung and not punkte[0].schlagworte
+    assert punkte[249].titel == "T249"
 
 
 def test_der_rahmen_nennt_den_stand_und_vergeht_nach_einigen_zuegen():
