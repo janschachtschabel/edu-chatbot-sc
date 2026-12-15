@@ -119,9 +119,10 @@ export const REFERENCE_WIDGET: CataloguePart = {
     'rw.attr.emitQueryMeta':
       'true: Suchmetadaten je Zug (Suchbegriff, Such-URL) als boerdi:query-meta an window',
     'rw.attr.collectionTreeEvents':
-      'true: Themenbaum-Entwürfe als collectionTreeProposed an das Element; collectionTreeConfirmed '
-      + 'an document.body (oder confirmCollectionTree) bringt einen bearbeiteten Baum zurück — '
-      + 'geprüft, nie geschrieben',
+      'Immer an (false schaltet aus): Themenbaum-Entwürfe als collectionTreeProposed an das '
+      + 'Element; collectionTreeConfirmed an document.body (oder confirmCollectionTree) bringt einen '
+      + 'bearbeiteten Baum zurück — geprüft, nie geschrieben. Ausdrücklich true zeigt zusätzlich '
+      + '„In großer Ansicht bearbeiten“',
     'rw.attr.ticket':
       'edu-sharing-Ticket der Gastgeberseite (Betriebsform „das Repository '
       + 'bettet ein"): einmal gelesen, sofort aus dem DOM entfernt und beim '
@@ -159,8 +160,8 @@ export const REFERENCE_WIDGET: CataloguePart = {
     'rw.when.routingDebug': 'emit-routing-debug="true"',
     'rw.when.agentResult': 'result-schema gesetzt + engine="agent"',
     'rw.when.collectionTreeProposed':
-      'collection-tree-events gesetzt: ein Strukturentwurf entsteht oder ändert sich (entprellt), '
-      + 'sofort bei „In großer Ansicht bearbeiten“',
+      'außer bei collection-tree-events="false": ein Strukturentwurf entsteht oder ändert sich '
+      + '(entprellt), sofort bei „In großer Ansicht bearbeiten“',
     'rw.when.collectionTreeConfirmed':
       'herein, von der Gastseite an document.body: der bearbeitete Baum zu einem Vorschlag',
     /** Paket 18C/D: ohne Debug-Block bleiben diese beiden Felder leer. */
@@ -259,9 +260,10 @@ export const REFERENCE_WIDGET: CataloguePart = {
     'rw.attr.emitQueryMeta':
       'true: search metadata per turn (search term, search URL) as boerdi:query-meta on window',
     'rw.attr.collectionTreeEvents':
-      'true: topic tree drafts as collectionTreeProposed on the element; collectionTreeConfirmed '
-      + 'on document.body (or confirmCollectionTree) brings an edited tree back — checked, never '
-      + 'written',
+      'Always on (false switches off): topic tree drafts as collectionTreeProposed on the '
+      + 'element; collectionTreeConfirmed on document.body (or confirmCollectionTree) brings an '
+      + 'edited tree back — checked, never written. An explicit true also shows "Edit in the large '
+      + 'view"',
     'rw.attr.ticket':
       'edu-sharing ticket of the host page (the "repository embeds the chat" '
       + 'mode): read once, removed from the DOM right away and exchanged at the '
@@ -298,8 +300,8 @@ export const REFERENCE_WIDGET: CataloguePart = {
     'rw.when.routingDebug': 'emit-routing-debug="true"',
     'rw.when.agentResult': 'result-schema set + engine="agent"',
     'rw.when.collectionTreeProposed':
-      'collection-tree-events set: a structure draft appears or changes (debounced), at once on '
-      + '"Edit in the large view"',
+      'unless collection-tree-events="false": a structure draft appears or changes (debounced), '
+      + 'at once on "Edit in the large view"',
     'rw.when.collectionTreeConfirmed':
       'inbound, from the host page on document.body: the edited tree for a proposal',
     'rw.note.routingDebug': 'persona and signals only with clearance (Studio), otherwise empty.',

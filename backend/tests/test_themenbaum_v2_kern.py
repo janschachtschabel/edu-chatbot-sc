@@ -191,3 +191,37 @@ def test_collection_tree_body():
     assert oben["properties"]["ccm:taxonid"] == [MATHE]
     assert oben["properties"]["ccm:collectionshorttitle"] == ["Grundlagen der"]
     assert oben["children"][0]["properties"]["ccm:educationalcontext"] == [SEK1]
+
+
+# ── Rahmen beim Rückweg (Doku Redaktion, 15.12.) ──────────────────────────────────────────────
+
+_PHYSIK = "http://w3id.org/openeduhub/vocabs/discipline/460"
+_CHEMIE = "http://w3id.org/openeduhub/vocabs/discipline/100"
+
+
+def _mit_rahmen() -> dict:
+    return {"titel": "Optik", "rahmen": {"fach_uri": [_PHYSIK]},
+            "knoten": [{"id": "a", "titel": "Licht"},
+                       {"id": "b", "titel": "Farben", "fach_uri": [_CHEMIE]}]}
+
+
+def test_ein_neuer_rahmen_nimmt_die_punkte_mit_dem_alten_rahmenwert_mit():
+    basis = umwandlung.vokabular_angleichen(_mit_rahmen())
+    baum = umwandlung.v2_aus_entwurf(basis)
+    assert baum["collection"][0]["properties"]["ccm:taxonid"] == [_PHYSIK]  # Hinweg: überall
+    neu = "http://w3id.org/openeduhub/vocabs/discipline/080"
+    baum["metadata"]["generation"]["frame"]["discipline_uri"] = [neu]
+    aus = umwandlung.entwurf_aus_v2(pruefung.pruefe(baum).baum, basis=basis)
+    assert aus["rahmen"]["fach_uri"] == [neu]
+    a, b = aus["knoten"]
+    assert "fach_uri" not in a                   # folgt dem neuen Rahmen
+    assert b["fach_uri"] == [_CHEMIE]            # ein eigener Wert bleibt
+
+
+def test_ein_punkt_den_die_seite_selbst_aendert_behaelt_seinen_wert():
+    basis = umwandlung.vokabular_angleichen(_mit_rahmen())
+    baum = umwandlung.v2_aus_entwurf(basis)
+    baum["collection"][0]["properties"]["ccm:taxonid"] = [_CHEMIE]
+    aus = umwandlung.entwurf_aus_v2(pruefung.pruefe(baum).baum, basis=basis)
+    assert aus["knoten"][0]["fach_uri"] == [_CHEMIE]
+    assert aus["rahmen"]["fach_uri"] == [_PHYSIK]

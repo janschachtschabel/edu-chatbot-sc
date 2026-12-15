@@ -1,0 +1,332 @@
+# Themenbaum-Entwürfe in der Redaktionsumgebung: die Anbindung
+
+Für die Entwicklung der Redaktionsumgebung. Stand: 15.12.2026, `main` ab `412b026`.
+
+## Worum es geht
+
+Im Chat (BOERDi-Widget) entstehen Themenbäume als Entwurf. Die Redaktionsumgebung soll einen
+solchen Entwurf in ihrer eigenen, großen Ansicht zeigen und bearbeiten lassen. Den bearbeiteten
+Stand gibt sie an den Chat zurück.
+
+Der Austausch läuft im Browser über zwei CustomEvents am Widget-Element:
+
+| Richtung | Ereignis | Wann |
+|---|---|---|
+| Chat → Redaktion | `collectionTreeProposed` | Ein Entwurf steht im Chat, wurde geändert oder soll groß bearbeitet werden |
+| Redaktion → Chat | `collectionTreeConfirmed` | Die Redaktion gibt einen (bearbeiteten) Baum zurück |
+
+Die Redaktion ruft **keine** Server-Schnittstelle des Chatbots selbst auf. Das Widget erledigt
+Umrechnung und Prüfung mit seinem Backend.
+
+**Schreiben nach WLO gehört nicht dazu.** Der Chat legt über diese Anbindung nichts im Repository
+an. Ob und wie die Redaktion den Baum später anlegt, entscheidet sie selbst. Im Chat geht das nur,
+wenn die Person dort ausdrücklich übernimmt.
+
+## 1. Einbinden
+
+```html
+<script src="https://<chatbot-host>/widget/boerdi-widget.js" defer></script>
+
+<boerdi-chat
+  api-url="https://<chatbot-host>"
+  collection-tree-events="true">
+</boerdi-chat>
+```
+
+Voraussetzungen:
+- **Die Ereignisse sind immer an.** Jedes eingebettete Widget feuert sie; ein Attribut braucht es
+  dafür nicht.
+- **`collection-tree-events="true"` für die Redaktion.** Ausdrücklich gesetzt, zeigt der Entwurf
+  im Chat zusätzlich den Knopf **„In großer Ansicht bearbeiten“**. Er feuert sofort einen
+  Vorschlag mit `intent: "edit"`.
+  - Ohne das Attribut fehlt nur der Knopf. Auf Seiten, die nicht zuhören, wäre er wirkungslos.
+- **`collection-tree-events="false"` schaltet alles aus.** Dann geht kein Vorschlag hinaus, und
+  jede Rückgabe wird mit `aus` abgewiesen.
+  - Das Widget liest das Attribut bei jedem Ereignis neu; ein späteres `setAttribute` wirkt sofort.
+  - Eine Verwaltung der Ereignisse im Studio ist für später vorgesehen.
+- **Das UI-Modul „Strukturentwurf“** (`ui_strukturentwurf`) ist im Studio eingeschaltet. Ab Werk ist
+  es an.
+
+**Zum Ausprobieren** gibt es eine Beispielseite ohne Redaktionsumgebung:
+`https://<chatbot-host>/widget/redaktion-demo.html`. Im Quelltext liegt sie unter
+`frontend/projects/widget/src/redaktion-demo.html`. Sie zeigt jeden Vorschlag als JSON, und man
+kann ihn bearbeitet zurückschicken.
+
+**Wie ein Entwurf im Chat entsteht:**
+- über den Ablauf „Themenbaum erstellen“ (aus einem Thema, einem Dokument, einer Gliederung oder
+  einem Ordner),
+- auf Bitte an die KI („Mach mir einen Themenbaum zu …“),
+- über „Als Entwurf bearbeiten“ an einer bestehenden Sammlung.
+
+## 2. Raus: `collectionTreeProposed`
+
+Das Widget feuert das Ereignis am Element `<boerdi-chat>`, mit `bubbles: true` und
+`composed: true`. Ein Zuhörer an `document.body` (oder am Element) hört es. An `window` geht es
+nicht.
+
+```js
+document.body.addEventListener('collectionTreeProposed', (e) => {
+  const v = e.detail;
+  // v.proposal_id und v.revision merken — sie gehören in die Rückgabe
+  zeigeBaum(v.tree, { bearbeiten: v.intent === 'edit' });
+});
+```
+
+### `detail`
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `type` | `"boerdi.collection-tree"` | fest |
+| `version` | `1` | Version dieses Ereignisformats |
+| `proposal_id` | string | Kennung des Vorschlags, also des Entwurfs im Chat. Gehört in die Rückgabe |
+| `revision` | integer ≥ 1 | Zählt je Vorschlag hoch; der höchste Wert ist der aktuelle |
+| `intent` | `"update"` \| `"edit"` | `update`: neuer Stand, entprellt. `edit`: die Person hat „In großer Ansicht bearbeiten“ gedrückt; die Ansicht sollte sich öffnen bzw. in den Vordergrund kommen |
+| `in_ablauf` | boolean | Der Entwurf gehört zu einem laufenden Ablauf im Chat |
+| `tree` | object | Der Baum im Format v2 (Abschnitt 4) |
+
+**Wann es kommt:**
+- sobald ein Entwurf im Chat erscheint,
+- nach jeder Änderung daran, 800 ms entprellt. Ein unveränderter Stand geht nicht noch einmal
+  hinaus,
+- sofort bei „In großer Ansicht bearbeiten“.
+
+Der Stand, den die Redaktion selbst zurückgegeben hat, kommt nicht als Echo zurück.
+
+Pro Chat kann es mehrere Vorschläge geben, je Entwurf einen. Unterscheiden lassen sie sich über
+`proposal_id`.
+
+## 3. Zurück: `collectionTreeConfirmed`
+
+Die Rückgabe geht auf zwei gleichwertigen Wegen:
+
+```js
+// a) Ereignis an document.body
+document.body.dispatchEvent(new CustomEvent('collectionTreeConfirmed', {
+  detail: { proposal_id: v.proposal_id, based_on_revision: v.revision, tree: bearbeiteterBaum },
+}));
+
+// b) Methode am Element. Sie meldet das Ergebnis zurück, das Ereignis nicht.
+const erg = await document.querySelector('boerdi-chat')
+  .confirmCollectionTree({ proposal_id: v.proposal_id, based_on_revision: v.revision, tree: bearbeiteterBaum });
+// erg = { ok: true }  oder  { ok: false, grund: 'veraltet' }
+```
+
+Weg b ist zu empfehlen, weil nur er sagt, ob der Baum angekommen ist.
+
+### `detail`
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `tree` | ja | Der Baum im Format v2. Am einfachsten: der empfangene `tree`, bearbeitet |
+| `proposal_id` | nein | Aus dem Vorschlag. Fehlt sie, gilt der jüngste Vorschlag dieses Widgets |
+| `based_on_revision` | empfohlen | `revision` des Vorschlags, auf dem die Bearbeitung beruht |
+
+### Verhalten
+
+Die Rückgabe darf **beliebig oft je Vorschlag** gehen, zum Beispiel live während der Bearbeitung.
+Es gilt der jüngste Stand.
+
+Was mit dem Baum geschieht, hängt vom Entwurf im Chat ab:
+- **Der Entwurf ist noch offen:** Der Chat übernimmt den Baum an Ort und Stelle. Er zeigt dazu
+  „Aus der Bearbeitungsansicht übernommen“, und die Person kann das rückgängig machen.
+- **Der Entwurf ist nicht mehr offen** (beantwortet oder übernommen): Der Chat legt einmal einen
+  neuen Entwurf mit diesem Baum an. Das erscheint im Chat als neuer Schritt.
+  - Weitere Bäume mit derselben `proposal_id` gehen an diesen neuen Entwurf.
+  - Der neue Entwurf meldet sich danach mit einer eigenen `proposal_id`.
+
+### Ergebnis (`grund` bei `ok: false`)
+
+| `grund` | Bedeutung | Was tun |
+|---|---|---|
+| `aus` | Die Seite hat `collection-tree-events="false"` gesetzt | Attribut entfernen oder auf `true` setzen |
+| `ungueltig` | `detail` oder `tree` ist kein Objekt | Aufruf prüfen |
+| `unbekannt` | Dieses Widget kennt den Vorschlag nicht, etwa nach einem Gesprächswechsel | Auf den nächsten Vorschlag warten |
+| `veraltet` | Die Person hat den Entwurf im Chat inzwischen selbst geändert, oder `based_on_revision` ist älter als der jüngste Vorschlag. Ihr Stand gilt | Den neuen Vorschlag abwarten (er ist schon unterwegs) und dort weiterarbeiten |
+| `wartet` | Der Chat legt den Entwurf gerade neu an | Kurz warten und erneut senden |
+| `abgelehnt` | Der Baum hat die Prüfung nicht bestanden (Abschnitt 5) | Baum korrigieren |
+| `fehler` | Netz oder Server | Später erneut senden |
+
+## 4. Das Format: Themenbaum v2
+
+`tree` folgt dem Format v2 des Themenbaumgenerators (`topic-tree-generator`, `schema_version`
+`"2.0"`). Formale Schemas für beide Ereignisse:
+- `docs/schemas/collection-tree-proposed.schema.json`
+- `docs/schemas/collection-tree-confirmed.schema.json`
+
+### Beispiel (so erzeugt es der Chat)
+
+```json
+{
+  "metadata": {
+    "title": "Optik",
+    "description": "Licht und seine Ausbreitung",
+    "schema_version": "2.0",
+    "version": "v1",
+    "author": "BOERDi",
+    "created_at": "2026-12-15T17:32:00+00:00",
+    "vocab_labels": {
+      "http://w3id.org/openeduhub/vocabs/discipline/460": "Physik",
+      "http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1": "Sekundarstufe I"
+    },
+    "generation": {
+      "frame": {
+        "discipline_uri": ["http://w3id.org/openeduhub/vocabs/discipline/460"],
+        "educational_context_uri": ["http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"],
+        "intended_end_user_role_uri": []
+      }
+    }
+  },
+  "collection": [
+    {
+      "key": "k1",
+      "title": "Ausbreitung des Lichts",
+      "shorttitle": "Ausbreitung des",
+      "status": "unchanged",
+      "properties": {
+        "cm:title": ["Ausbreitung des Lichts"],
+        "ccm:collectionshorttitle": ["Ausbreitung des"],
+        "cm:description": ["Geradlinige Ausbreitung, Schatten"],
+        "cclom:general_keyword": ["Licht", "Schatten"],
+        "ccm:taxonid": ["http://w3id.org/openeduhub/vocabs/discipline/460"],
+        "ccm:educationalcontext": ["http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"]
+      },
+      "contents": [],
+      "subcollections": [
+        {
+          "key": "k1-1",
+          "title": "Lichtquellen",
+          "shorttitle": "Lichtquellen",
+          "status": "new",
+          "properties": {
+            "cm:title": ["Lichtquellen"],
+            "ccm:collectionshorttitle": ["Lichtquellen"],
+            "ccm:taxonid": ["http://w3id.org/openeduhub/vocabs/discipline/460"],
+            "ccm:educationalcontext": ["http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"]
+          },
+          "contents": [],
+          "subcollections": []
+        }
+      ]
+    },
+    {
+      "key": "k2",
+      "title": "Farben",
+      "shorttitle": "Farben",
+      "status": "suggested",
+      "confidence": 0.7,
+      "properties": {
+        "cm:title": ["Farben"],
+        "ccm:collectionshorttitle": ["Farben"],
+        "ccm:taxonid": ["http://w3id.org/openeduhub/vocabs/discipline/460"],
+        "ccm:educationalcontext": ["http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"]
+      },
+      "contents": [],
+      "subcollections": []
+    }
+  ],
+  "unassigned": []
+}
+```
+
+### `metadata`
+
+| Feld | Bedeutung |
+|---|---|
+| `title` | Titel des ganzen Baums (bis 120 Zeichen). Er wird zur Wurzelsammlung |
+| `description` | Beschreibung des Baums (bis 300 Zeichen) oder fehlt |
+| `version` | Fassung des Entwurfs |
+| `vocab_labels` | Anzeigenamen der vorkommenden Vokabular-URIs. Nur zur Anzeige; zählen tun die URIs |
+| `generation.frame` | Die **einmaligen Vorgaben für alle Punkte**: Fach (`discipline_uri`), Bildungsstufe (`educational_context_uri`), Zielgruppe (`intended_end_user_role_uri`), je eine Liste von URIs |
+
+Zum Rahmen (`generation.frame`):
+- Der Chat schreibt die Rahmenwerte zusätzlich an jeden Punkt, der keinen eigenen Wert hat. Wer nur
+  die Punkte liest, sieht also schon die vollständigen Werte.
+- Ändert die Redaktion den Rahmen, folgen ihm alle Punkte, die noch genau den alten Rahmenwert
+  tragen. Ein Punkt mit eigenem, anderem Wert behält ihn. Wer also das Fach für alle Punkte ändern
+  will, ändert es nur in `generation.frame`.
+- Ändert die Redaktion den Wert an einem einzelnen Punkt, gilt er nur dort.
+
+### Ein Punkt (`collection[]`, `subcollections[]`)
+
+| Feld | Bedeutung |
+|---|---|
+| `key` | Kennung des Punkts, `^[A-Za-z0-9_-]{1,64}$`, eindeutig im Baum. **Bitte beim Bearbeiten behalten**: Daran erkennt der Chat einen Punkt wieder, auch wenn er umbenannt oder verschoben wurde. Neue Punkte bekommen eine neue, freie Kennung |
+| `nodeId` | UUID der Sammlung in WLO, falls es sie schon gibt; sonst fehlt das Feld |
+| `title` | Titel (bis 120 Zeichen). Wird im Repository zu `cm:title` |
+| `shorttitle` | Kurztitel (bis 20 Zeichen). Ohne Angabe bildet der Chat ihn aus dem Titel. Wird zu `ccm:collectionshorttitle` |
+| `status` | Bearbeitungsstand gegenüber dem Ausgangsbaum: `new`, `unchanged`, `changed`, `moved` (anderer Elternpunkt), `suggested` (Vorschlag der KI, noch nicht bestätigt) |
+| `confidence` | 0–1, nur bei `suggested`: wie sicher die KI ist |
+| `origin` | Herkunft des Punkts (z. B. aus welcher Gliederung), wenn bekannt |
+| `properties` | edu-sharing-Eigenschaften, **jeder Wert eine Liste von Strings** (unten) |
+| `contents` | Zugeordnete Materialien (unten) |
+| `subcollections` | Unterpunkte, gleiche Form |
+
+`properties`, die der Chat setzt und liest:
+
+| Schlüssel | Inhalt | Grenzen |
+|---|---|---|
+| `cm:title` | gleich `title` | – |
+| `ccm:collectionshorttitle` | gleich `shorttitle` | – |
+| `cm:description` | Beschreibung, ein Eintrag | 300 Zeichen |
+| `cclom:general_keyword` | Schlagworte | 8 Stück à 40 Zeichen |
+| `ccm:taxonid` | Fach: URIs aus `discipline` oder der Hochschulfächersystematik | 20 Werte |
+| `ccm:educationalcontext` | Bildungsstufe: URIs aus `educationalContext` | 20 Werte |
+| `ccm:educationalintendedenduserrole` | Zielgruppe: URIs aus `intendedEndUserRole` | 20 Werte |
+
+Zu den `properties`:
+- Weitere Schlüssel dürfen im Baum stehen. Der Chat übernimmt sie aber nicht in seinen Entwurf.
+- Die URIs stammen aus den OEH-Vokabularen (`http://w3id.org/openeduhub/vocabs/...`).
+
+Zu `contents`:
+- Einträge haben die Form `{ "id": "3", "nodeId": "…", "confidence": 0.8 }`.
+- `id` ist die Nummer, unter der der Chat das Material kennt. Die Redaktion kann Einträge zwischen
+  Punkten **verschieben oder entfernen**, aber keine neuen anlegen: Einträge, deren `id` der Chat
+  nicht kennt, fallen mit einem Hinweis weg.
+- `nodeId` setzt immer der Chat aus seinem eigenen Stand. Ein Wert aus der Redaktion zählt nicht.
+
+`unassigned` enthält Materialien ohne Punkt, in derselben Form wie `contents`.
+
+`changes`, `questions` und `warnings` kann der Generator liefern. Beim Rückweg liest der Chat sie
+nicht.
+
+## 5. Was der Chat beim Rückweg prüft
+
+Der zurückgegebene Baum gilt als Eingabe der Person, nicht als Anweisung. Das Backend prüft ihn:
+
+| Prüfung | Folge bei Verstoß |
+|---|---|
+| Form v2 (Pflichtfelder, Typen) | `abgelehnt` |
+| Tiefe höchstens 4 Ebenen, oben höchstens 30 Punkte, je Punkt höchstens 15 Unterpunkte, insgesamt höchstens 250 | `abgelehnt` |
+| `key` nach Muster und eindeutig | `abgelehnt` |
+| Größe des ganzen Baums (rund 400 kB) | `abgelehnt` |
+| Texte zu lang (Titel, Kurztitel, Beschreibung, Schlagworte) | gekürzt, mit Hinweis |
+| Vokabular-URIs, die der Chat nicht kennt | fallen weg, mit Hinweis |
+| Materialien, die der Chat nicht kennt | fallen weg, mit Hinweis |
+
+Ein abgelehnter Baum ändert nichts am Entwurf im Chat.
+
+## 6. Ablauf an einem Beispiel
+
+1. Die Person lässt im Chat einen Themenbaum „Optik“ entwerfen. Die Redaktion bekommt
+   `collectionTreeProposed` mit `proposal_id: "b-123"`, `revision: 1` und `intent: "update"`.
+2. Die Person drückt „In großer Ansicht bearbeiten“. Es kommt ein Ereignis mit `revision: 2` und
+   `intent: "edit"`, und die Redaktion öffnet ihre Ansicht.
+3. In der Ansicht benennt jemand „Farben“ in „Farben und Spektrum“ um. Die Redaktion ruft
+   `confirmCollectionTree({proposal_id: "b-123", based_on_revision: 2, tree})` und bekommt
+   `{ok: true}`. Der Entwurf im Chat zeigt den neuen Titel.
+4. Die Person ändert parallel im Chat einen anderen Punkt. Die nächste Rückgabe der Redaktion mit
+   `based_on_revision: 2` bekommt deshalb `{ok: false, grund: "veraltet"}`. Kurz darauf kommt
+   `revision: 3` mit dem Stand aus dem Chat, und die Redaktion arbeitet auf ihm weiter.
+
+## 7. Grenzen und offene Punkte
+
+- **Kein Schreiben nach WLO** über diese Anbindung (siehe oben).
+- **Nur im selben Browserfenster.** Die Ereignisse laufen im DOM. Die Redaktion muss das Widget
+  selbst einbetten; ein Chat in einem anderen Tab oder Fenster erreicht sie nicht.
+- **Ein Vorschlag pro Entwurf.** Ein neuer Entwurf im Chat bekommt eine neue `proposal_id`. Die
+  Redaktion entscheidet selbst, ob sie mehrere zugleich zeigt.
+- **Ereignisse verwalten** (welche Seite welche Ereignisse bekommt, einstellbar im Studio) ist
+  angedacht, aber noch nicht gebaut.
+
+Fragen und Wünsche bitte an das Chatbot-Team. Die Entscheidungen hinter dieser Anbindung stehen im
+Plan `docs/plans/2026-12-15-themenbaum-redaktion-events.md`.

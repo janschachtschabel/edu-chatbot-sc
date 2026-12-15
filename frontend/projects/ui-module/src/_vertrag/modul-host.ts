@@ -79,7 +79,7 @@ export interface ModulHost {
    *  (Inhaltsrahmen mit `freigabe`), gebunden an deren Kennung — gleiche Auflösung. */
   auftrag(schritt: AuftragSchritt): Promise<Record<string, unknown>>;
   /** Plan 2026-12-15 (TE-2): Gibt es eine große Bearbeitungsansicht der Gastseite (Attribut
-   *  `collection-tree-events`)? Nur dann zeigt der Strukturentwurf „In großer Ansicht bearbeiten“. */
+   *  `collection-tree-events="true"`)? Nur dann zeigt der Strukturentwurf „In großer Ansicht bearbeiten“. */
   grosseAnsichtMoeglich(): boolean;
   /** Plan 2026-12-15 (TE-2): den Stand (`daten` wie `vormerken`) an die große Ansicht geben — die
    *  Shell feuert `collectionTreeProposed` mit `intent: "edit"`. Ohne die Ansicht passiert nichts. */
