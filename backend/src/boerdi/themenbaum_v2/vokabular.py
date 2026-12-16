@@ -4,7 +4,11 @@ Der Schnappschuss (``daten/*.json``) ist der des Themenbaumgenerators (Stand sie
 ``generated_at``, OEH/SkoHub-Vokabulare). Kein Netz zur Laufzeit: das Modul wählt aus genau
 diesen Werten, und die Prüfung der Rückwege der Redaktion kennt sie ohne MCP-Aufruf.
 
-Erneuern: die vier Dateien aus ``app/vocab/data/`` des Generators kopieren.
+Erneuern: die vier Dateien aus ``app/vocab/data/`` des Generators kopieren, danach die Kopie des
+Widgets neu erzeugen (``cd frontend && node scripts/entwurf-vokabular.mjs``). Zuletzt geprüft am
+16.12.2026 (TV-7): Schnappschuss ``2026-11-24`` gleich dem Generator und gleich SkoHub
+(``vocabs.openeduhub.de/w3id.org/openeduhub/vocabs/<name>/index.json``) — 70 Fächer, 12 Stufen,
+7 Rollen, 344 Hochschulfächer.
 """
 
 from __future__ import annotations
