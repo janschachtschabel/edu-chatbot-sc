@@ -57,6 +57,7 @@ $ast-mitte: max(16px, calc(2px + .5lh));
     &::after {
       content: '';
       position: absolute;
+      inset-block-start: 16px;              // Rückfall ohne `lh` (TV-8, Review 2, NIT 12)
       inset-block-start: $ast-mitte;
       inset-inline-end: 100%;
       inline-size: 20px;
