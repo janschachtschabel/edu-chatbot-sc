@@ -40,14 +40,17 @@ def _verweis(ref: dict[str, Any], ids: dict[str, str], *, rest: bool) -> dict[st
 
 
 def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str],
-                  lang: Locale = "de", *, rest_aus_basis: bool = True) -> dict[str, Any]:
+                  lang: Locale = "de", *, rest_aus_basis: bool = True,
+                  rahmen_wie_geliefert: bool = False) -> dict[str, Any]:
     """Ein geprüfter Baum (``pruefung.pruefe``) als Blockdaten auf ``basis``.
 
     Inhalte, die die Basis nicht kennt (kein Name), fallen mit Hinweis weg; ``nodeId`` eines
     Inhalts kommt nur aus der Basis. Ein Punkt trägt ``nodeId`` nur in UUID-Form. Ändert sich der
     Rahmen, folgen ihm die Punkte, die genau den alten trugen. ``rest_aus_basis``: nicht
     einsortierte Inhalte der Basis kommen dazu (:func:`_rest`) — nur auf dem Weg des Verfahrens;
-    die Redaktion sieht ``unassigned`` und darf daraus entfernen (Backend-Review 2, B1)."""
+    die Redaktion sieht ``unassigned`` und darf daraus entfernen (Backend-Review 2, B1).
+    ``rahmen_wie_geliefert`` (Redaktion): ein vorhandener ``frame`` gilt auch leer — ohne gilt ein
+    leerer Rahmen des Verfahrens als „nicht geliefert“, dann der Rahmen der Basis."""
     daten = tree.dump()
     namen = b.namen(basis)
     ids = {r["id"]: r["nodeId"] for r in b.alle_verweise(basis)
@@ -93,11 +96,15 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
         angaben["inhalte"] = namen_genutzt
     meta = daten["metadata"]
     oben = (tree.metadata.generation or {}).get("frame")
-    frame = (oben if isinstance(oben, dict) and any(oben.get(s) for s in b.FRAME.values())
-             else (b.generation(basis).get("frame") or {}))
+    # MS-Fix2 BE, P: in der Redaktion gilt ein vorhandener Rahmen auch leer — sonst kämen gelöschte
+    # Vorgaben aus der Basis zurück
+    geliefert = isinstance(oben, dict) and (
+        rahmen_wie_geliefert or any(oben.get(s) for s in b.FRAME.values()))
+    frame = oben if geliefert else (b.generation(basis).get("frame") or {})
     # TV-3: von ``generation`` bleiben nur Rahmen und Chatbot-Angaben — Verlauf, Hinweise und
     # Zählungen eines Laufs gehören nicht in den Entwurf (sie gingen sonst an die Gastseite)
-    meta["generation"] = {"frame": {s: list(frame.get(s) or []) for s in b.FRAME.values()},
+    meta["generation"] = {"frame": _rahmen(frame, hinweise, lang, tree.metadata.title
+                                           or b.titel(basis) or ""),
                           b.BOERDI: angaben}
     meta["title"] = (tree.metadata.title or b.titel(basis)
                      or (daten["collection"][0]["title"] if daten["collection"] else ""))
@@ -107,6 +114,26 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
         baum_bau.rahmen_folgen(daten, b.rahmen(basis))
     meta["vocab_labels"] = baum_bau.vocab_labels(daten)
     return daten
+
+
+def _rahmen(frame: dict[str, Any], hinweise: list[str], lang: Locale,
+            titel: str) -> dict[str, list[str]]:
+    """MS-Fix BE, Befund 12: der Rahmen (aus der Redaktion oder der Basis) vor der Schemaprüfung —
+    nur bekannte URIs des Vokabulars, ohne Doppel, höchstens :data:`se.RAHMEN_WERTE` je Feld (wie
+    die Properties, ``baum_bau.normalisiert``). Sonst schlüge die Prüfung (``$defs/uris``) fehl, und
+    die Person bekäme „Der Baum passt nicht zum Entwurf“ statt einer Kürzung mit Hinweis."""
+    aus: dict[str, list[str]] = {}
+    for feld, s in b.FRAME.items():
+        roh = frame.get(s)
+        roh = roh if isinstance(roh, list) else []
+        bekannt = baum_bau.bekannte(feld, roh)
+        if any(not baum_bau.bekannte(feld, [w]) for w in roh):      # fremd oder kein Text
+            hinweise.append(bot_text(lang, "redaktion.hinweis.werte", titel=titel, schluessel=s))
+        if len(bekannt) > se.RAHMEN_WERTE:
+            hinweise.append(bot_text(lang, "redaktion.hinweis.rahmen", schluessel=s,
+                                     anzahl=se.RAHMEN_WERTE))
+        aus[s] = bekannt[:se.RAHMEN_WERTE]
+    return aus
 
 
 def _rest(rest: list[dict[str, Any]], daten: dict[str, Any], basis: dict[str, Any],

@@ -39,7 +39,7 @@ from typing import Any, Final
 from boerdi.domain.werte import zeile
 from boerdi.themenbaum_v2 import anfrage_quellen as q
 from boerdi.themenbaum_v2 import anfrage_vorlage as vl
-from boerdi.themenbaum_v2 import baum, vokabular
+from boerdi.themenbaum_v2 import baum
 from boerdi.themenbaum_v2 import schema as v2
 from boerdi.themenbaum_v2.schema_anfrage import KONTEXT_ZEICHEN, AnfrageV2
 from boerdi.themenbaum_v2.verfahren import eingabe
@@ -62,8 +62,10 @@ class Eingaben:
     ``vertiefen``: Titel der Punkte (leer: alle Blätter oberhalb von ``tiefe``)."""
 
     thema: str = ""
-    fach: str | None = None
-    bildungsstufe: str | None = None
+    #: Plan 2026-12-16 (MS-E3): je ein Text oder eine Liste von Texten (Labels oder URIs).
+    fach: str | list[str] | None = None
+    bildungsstufe: str | list[str] | None = None
+    zielgruppe: str | list[str] | None = None
     anzahl_oben: int | None = None
     tiefe: int | None = None
     hinweise: str = ""
@@ -97,14 +99,17 @@ class Gebaut:
 
 # --- Rahmen und Form ----------------------------------------------------------------------------
 
-def _frame(e: Eingaben) -> dict[str, list[str]]:
-    """Fach/Stufe der Argumente als URIs (nur Vokabularwerte); ohne Angabe der Rahmen der
-    Vorlage."""
-    oben: dict[str, list[str]] = {"fach": [], "stufe": [], "rolle": []}
-    if (wert := se.fach(e.fach)) and (uri := vokabular.uri_fuer("fach", wert)):
-        oben["fach"] = [uri]
-    if (wert := se.bildungsstufe(e.bildungsstufe)) and (uri := vokabular.uri_fuer("stufe", wert)):
-        oben["stufe"] = [uri]
+def _frame(e: Eingaben, hinweise: list[str]) -> dict[str, list[str]]:
+    """Fach/Stufe/Zielgruppe der Argumente als URIs — jeder Wert einzeln, nur Vokabularwerte
+    (MS-E3, ``strukturentwurf.abbilden``); ohne Angabe der Rahmen der Vorlage. Mehr als
+    ``se.RAHMEN_WERTE`` Werte werden gekürzt — mit Satz in ``hinweise`` (MS-Fix2 BE, Befund 9)."""
+    oben: dict[str, list[str]] = {}
+    for a, w in (("fach", e.fach), ("bildungsstufe", e.bildungsstufe),
+                 ("zielgruppe", e.zielgruppe)):
+        uris, _frei, gekuerzt = se.abbildung(a, w)
+        oben[se.RAHMEN_FELDER[a]] = uris
+        if gekuerzt:
+            hinweise.append(se.gekuerzt_satz(a))
     if (vorlage := baum.lesen(e.vorlage)) is not None:
         vorher = baum.rahmen(vorlage)
         oben = {f: oben[f] or vorher[f] for f in oben}
@@ -211,7 +216,7 @@ def anfrage_v2(e: Eingaben) -> Gebaut:
         q.nur_bekannte(anfrage["folders"], bekannt)
     if items:
         anfrage["items"] = items
-    anfrage["frame"] = _frame(e)
+    anfrage["frame"] = _frame(e, hinweise)
     if shape := _shape(e, use_case):
         anfrage["shape"] = shape
     hint: dict[str, Any] = {"description_length": BESCHREIBUNG_LAENGE}

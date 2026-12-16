@@ -15,6 +15,7 @@ Rein und ohne I/O.
 
 from __future__ import annotations
 
+import re
 from typing import Any, Final
 
 HOECHSTENS_OBEN: Final = 30
@@ -61,6 +62,99 @@ def fach(wert: Any) -> str | None:
     """Ein Fach als kurzes Label (≤ 60 Zeichen) — oder ``None``."""
     text = _text(wert, FACH_ZEICHEN + 1)
     return text if text and len(text) <= FACH_ZEICHEN else None
+
+
+#: Plan 2026-12-16 (MS-E1): höchstens so viele Werte je Feld (wie ``frame`` und der MCP).
+RAHMEN_WERTE: Final = 20
+#: MS-E3: Argument des Werkzeugs → Feld des Vokabulars (``themenbaum_v2.vokabular``).
+RAHMEN_FELDER: Final = {"fach": "fach", "bildungsstufe": "stufe", "zielgruppe": "rolle"}
+#: MS-Fix BE, Befund 6: so trennt ein Text mehrere Werte („Sekundarstufe I, Sekundarstufe II“).
+_LISTE: Final = re.compile(r"[,;]")
+#: Schreibweisen für Zielgruppen, die das Vokabular ``intendedEndUserRole`` nicht als Alternativ-
+#: label führt.
+_ROLLEN: Final = {
+    "lehrkraft": "Lehrer/in", "lehrkräfte": "Lehrer/in", "lehrer/innen": "Lehrer/in",
+    "lehrerinnen und lehrer": "Lehrer/in", "schüler/in": "Lerner/in",
+    "schüler/innen": "Lerner/in", "schülerinnen und schüler": "Lerner/in",
+    "lerner": "Lerner/in", "lernerin": "Lerner/in",
+}
+
+
+def werte(wert: Any, hoechstens: int | None = RAHMEN_WERTE) -> list[str]:
+    """MS-E3: ein Text oder eine Liste von Texten → Liste (Leerraum zusammengezogen, ohne Leere und
+    Doppel, höchstens ``hoechstens``; ``None``: alle). Anderes zählt nicht."""
+    roh = [wert] if isinstance(wert, str) else wert if isinstance(wert, (list, tuple)) else []
+    aus: list[str] = []
+    for w in roh:
+        text = _text(w, 300)
+        if text and text.casefold() not in {a.casefold() for a in aus}:
+            aus.append(text)
+    return aus[:hoechstens]
+
+
+#: MS-Fix2 BE, Befund 9: der Hinweis an die Person, wenn ein Feld gekürzt wurde (auch
+#: ``strukturentwurf_vokabular``).
+NAME: Final = {"fach": "Fach", "bildungsstufe": "Bildungsstufe", "zielgruppe": "Zielgruppe"}
+GEKUERZT: Final = "{name}: mehr als {n} Werte – nur die ersten {n} übernommen."
+
+
+def gekuerzt_satz(argument: str) -> str:
+    return GEKUERZT.format(name=NAME[argument], n=RAHMEN_WERTE)
+
+
+def abbilden(argument: str, wert: Any) -> tuple[list[str], list[str]]:
+    """MS-E3: jeden Wert von ``fach``/``bildungsstufe``/``zielgruppe`` (Label, Alternativlabel
+    oder URI) einzeln auf das Vokabular → (URIs ohne Doppel, Freitext ohne Treffer), je höchstens
+    :data:`RAHMEN_WERTE` (ob gekürzt wurde, sagt :func:`abbildung`)."""
+    uris, frei, _gekuerzt = abbildung(argument, wert)
+    return uris, frei
+
+
+def abbildung(argument: str, wert: Any) -> tuple[list[str], list[str], bool]:
+    """Wie :func:`abbilden`, dazu ob die URIs über :data:`RAHMEN_WERTE` hinausgingen (MS-Fix2
+    BE, Befund 9: nie still gekürzt; MS-Fix3, Befund 3: nur die URIs — Freitext geht nicht in
+    den Rahmen). Freitext nur bis :data:`FACH_ZEICHEN`; eine
+    Bildungsstufe zuerst über die WLO-Labels (:func:`bildungsstufe`)."""
+    from boerdi.themenbaum_v2 import vokabular
+
+    feld: Any = RAHMEN_FELDER[argument]
+
+    def eine(text: str) -> str | None:
+        if text.startswith(("http://", "https://")) and vokabular.kennt(feld, text):
+            return vokabular.normalisiert(text)
+        if feld == "stufe":
+            return vokabular.uri_fuer(feld, bildungsstufe(text) or text)
+        if feld == "rolle":
+            return vokabular.uri_fuer(feld, _ROLLEN.get(text.casefold(), text))
+        return vokabular.uri_fuer(feld, text)
+
+    uris: list[str] = []
+    frei: list[str] = []
+    for text in werte(wert, None):
+        # MS-Fix BE, Befund 6: zuerst der ganze Text (Fach-Labels tragen Kommas: „Arbeit,
+        # Wirtschaft, Technik“); ohne Treffer die Teile an „,“/„;“ einzeln — trifft keiner, bleibt
+        # der Text ganz Freitext
+        teile = [t for t in (" ".join(t.split()) for t in _LISTE.split(text)) if t]
+        if (uri := eine(text)) is not None:
+            treffer = [(text, uri)]
+        elif len(teile) > 1 and any(eine(t) for t in teile):
+            treffer = [(t, eine(t)) for t in teile]
+        else:
+            treffer = [(text, None)]
+        for stueck, gefunden in treffer:
+            if gefunden:
+                if gefunden not in uris:
+                    uris.append(gefunden)
+            elif len(stueck) <= FACH_ZEICHEN and stueck not in frei:
+                frei.append(stueck)
+    return uris[:RAHMEN_WERTE], frei[:RAHMEN_WERTE], len(uris) > RAHMEN_WERTE
+
+
+def als_angabe(werte_: list[str]) -> str | list[str] | None:
+    """Freitext unter ``boerdi``: ein Wert als Text (Form wie bisher), mehrere als Liste."""
+    if not werte_:
+        return None
+    return werte_[0] if len(werte_) == 1 else list(werte_[:RAHMEN_WERTE])
 
 
 def _keywords(wert: Any) -> list[str]:

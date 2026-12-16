@@ -251,6 +251,13 @@ def beantwortet(session_state: dict[str, Any], session_id: str) -> list[str]:
     return [n for n in namen if isinstance(n, str)] if isinstance(namen, list) else []
 
 
+def _als_text(wert: Any) -> Any:
+    """MS-3: eine Mehrfachauswahl (Liste von Texten) als ein Text, verbunden mit Komma."""
+    if isinstance(wert, list) and wert and all(isinstance(w, str) for w in wert):
+        return ", ".join(w.strip() for w in wert if w.strip())
+    return wert
+
+
 def _wert(roh: str, grenze: int) -> str:
     """Eine Antwort als einzeiliger Text für die Zeile: ohne Steuer- und Formatzeichen, ohne
     Anführungszeichen und eckige Klammern (auch deren Doppelgänger), gekürzt mit „…“."""
@@ -286,7 +293,7 @@ async def daten_zeile(ablauf: AblaufArea, teile: Any, in_diesem_lauf: Iterable[s
 
     try:
         gefunden = [(n, w) for n in namen
-                    if isinstance(w := await teile(n), str) and w.strip()
+                    if isinstance(w := _als_text(await teile(n)), str) and w.strip()
                     # Plan 2026-12-01 (zweites Review TK, NIT 9): eine verworfene Absage ist kein
                     # Thema — sonst widerspräche die Zeile [VORBELEGT]
                     and not (n == vorbelegung.THEMA and vorbelegung.nur_absage(w))]

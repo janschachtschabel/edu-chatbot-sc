@@ -53,7 +53,7 @@ Typ gehören, lässt du weg.
 
 | `typ` | Was er tut | Wichtige Felder |
 |---|---|---|
-| `nachricht` | Zeigt einen Text, auf Wunsch mit Schnellantworten oder Freitext; dann wartet er. | `text`, `optionen`, `freitext`, `schreibt`, `text_antworten`, `kein_treffer`, `synonyme_im_satz`, `weiter` |
+| `nachricht` | Zeigt einen Text, auf Wunsch mit Schnellantworten oder Freitext; dann wartet er. | `text`, `optionen`, `freitext`, `schreibt`, `mehrfach`, `text_antworten`, `kein_treffer`, `synonyme_im_satz`, `weiter` |
 | `modul` | Zeigt ein UI-Modul im Chat (Formular, Auswahl, Upload, Entwurf …); wartet auf die Antwort, wenn das Modul fragt („wartet auf die Antwort“ im Katalog). | `modul`, `daten`, `text`, `optionen`/`freitext` (nur bei Modulen, die nur anzeigen), `weiter`, `bei_fehler` |
 | `werkzeug` | Ruft einen Dienst (ohne Sprachmodell) oder ein lesendes WLO-Werkzeug; das Ergebnis wird ein Teil. Ein schreibendes WLO-Werkzeug nur mit `freigabe`. | `werkzeug`, `argumente`, `schreibt`, `freigabe`, `weiter`, `bei_fehler` |
 | `verzweigung` | Wählt den nächsten Schritt nach Regeln. Zeigt nichts. | `weiter` (Liste von Regeln) |
@@ -92,6 +92,8 @@ Alle Felder eines Schritts:
   (außer mit `synonyme_im_satz`).
 - `synonyme_im_satz` (`true`) — `synonyme` treffen auch als ganzes Wort mitten im Satz (nicht hinter
   einer Verneinung). Für Fragen, die einen Satz einer Option zuordnen.
+- `mehrfach` (`true`) — Mehrfachauswahl an einer `nachricht` (Abschnitt 4): die Person wählt
+  eine oder mehrere Optionen; `schreibt` wird eine Liste der Beschriftungen.
 - `agent` — der Rahmen des KI-Abschnitts (Abschnitt 6).
 - `flow`, `warten`, `repo_schreibt`, `zustimmung`, `dateien_holen`, `aufteilen` — Aufträge
   (Abschnitt 7).
@@ -159,6 +161,15 @@ optionen:
 
 Beschrifte Knöpfe mit der Folge („In WLO ablegen und erschließen“), nicht mit „OK“ oder „Weiter“ —
 vor einem Schritt, der in WLO schreibt, ist das sonst ein Befund.
+
+**Mehrfachauswahl** (`mehrfach: true`, nur an `nachricht`): der Schritt fragt mit dem Auswahlfeld
+`ui_entscheidung` (Kästchen, „Eigene Antwort“ mit `freitext`, Knopf „Antworten“) statt mit Chips.
+Der `text` ist die Frage des Felds (höchstens 300 Zeichen), 2 bis 8 Optionen, **alle mit demselben
+`ziel`**, ohne `verwirft`, und nicht direkt vor einem Schritt, der in WLO schreibt. `schreibt` wird
+eine Liste der deutschen Beschriftungen (die eigene Antwort hinten dran, wenn `freitext` denselben
+Teil schreibt). Getippter Text nennt auch mehrere („Grundschule und Sekundarstufe I“). Vergleiche
+eine Liste in `wenn_wert` mit `enthaelt`, nicht mit `gleich`. Ist das Modul aus, kommen Chips
+(eine Wahl).
 
 ## 5. Teile, Verweise und Platzhalter
 
@@ -274,8 +285,8 @@ tests:
   `pfad` in seinem Teil findet also nichts); `start` (Startdaten); `quelle`
   (`gastseite` oder `ki`); `angemeldet` (Vorgabe `true`); `ab` (ab diesem Schritt) und
   `gewaehlt`; `seite` (Seite beim Start).
-- `eingaben` je wartendem Schritt (`bei`): `option`, `text`, `antwort` (Antwort eines Moduls,
-  etwa `{gewaehlt: [a]}`), `ergebnis` (eines Auftrags oder einer Freigabe), `fehler: true`,
+- `eingaben` je wartendem Schritt (`bei`): `option`, `optionen` (mehrere, an `mehrfach`), `text`,
+  `antwort` (Antwort eines Moduls, etwa `{gewaehlt: [a]}`; an `mehrfach` auch mit `freitext`), `ergebnis` (eines Auftrags oder einer Freigabe), `fehler: true`,
   `freigabe: ja|nein`, `teile` (was die KI an einem `agent`-Schritt hinterlässt), `seite`.
 - `erwartet`: `weg` (die besuchten Schritte), `status` (`fertig`, `fehler`, `wartet_person`,
   `wartet_ki`, `wartet_auftrag`, `wartet_freigabe`, `wartet_wahl`, `wartet_seite`,

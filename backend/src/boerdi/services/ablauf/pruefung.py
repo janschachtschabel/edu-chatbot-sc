@@ -300,6 +300,10 @@ def _erwartet(schema: dict[str, Any], lang: str) -> str:
     """Was ein Parameter erwartet, kurz: die erlaubten Werte (auch die einer Liste), sonst der Typ
     (mit der Höchstlänge eines Texts). Eine Liste nennt dazu ihre Länge und ob Doppelte erlaubt
     sind (Review P5/P6, NIT 7) — etwa „Liste: chat, wlo, namen; 1–3 Einträge; ohne Doppelte“."""
+    # MS-Nachzug: anyOf/oneOf als Vereinigung, etwa „Text ≤ 60 Zeichen oder Liste: Text“
+    varianten = schema.get("anyOf") or schema.get("oneOf") or []
+    if varianten := [v for v in varianten if isinstance(v, dict)]:
+        return f" {_t(lang, 'erwartet_oder')} ".join(_erwartet(v, lang) for v in varianten)
     items = schema.get("items")
     werte = schema.get("enum") or (items.get("enum") if isinstance(items, dict) else None)
     if werte:
@@ -307,7 +311,9 @@ def _erwartet(schema: dict[str, Any], lang: str) -> str:
     elif schema.get("type") == "string" and "maxLength" in schema:
         kern = _t(lang, "erwartet_text_max", n=schema["maxLength"])
     else:
-        roh = schema.get("type") or "?"
+        liste = isinstance(items, dict) and schema.get("type") == "array"
+        innen = items.get("type") if liste else None
+        roh = innen or schema.get("type") or "?"
         kern = "/".join(_typ_wort(x, lang) for x in (roh if isinstance(roh, list) else [roh]))
     if schema.get("type") != "array":
         return kern
@@ -570,6 +576,8 @@ def _wahl(s: Schritt, module: dict[str, Any], lang: str) -> list[str]:
         b.append(_t(lang, "kein_treffer_platzhalter", s=s.id))
     if s.text_antworten is not None:
         b += _text_antworten(s, lang)
+    if s.mehrfach:
+        b += _mehrfach(s, lang)
     if not mit_wahl(s):
         return b
     optionen = s.optionen or []
@@ -590,6 +598,31 @@ def _wahl(s: Schritt, module: dict[str, Any], lang: str) -> list[str]:
         b.append(_t(lang, "wahl_weiter", s=s.id))
     if s.typ == "modul" and (module.get(s.modul or "") or {}).get("art") == "abfragen":
         b.append(_t(lang, "wahl_abfragend", s=s.id, m=s.modul))
+    return b
+
+
+#: MS-3: die Grenzen des Auswahlfelds ``ui_entscheidung`` (Manifest: 2 bis 8 Möglichkeiten, die
+#: Frage höchstens 300 Zeichen) — eine Mehrfachauswahl fragt mit ihm.
+MEHRFACH_OPTIONEN: Final = (2, 8)
+MEHRFACH_TEXT: Final = 300
+
+
+def _mehrfach(s: Schritt, lang: str) -> list[str]:
+    """MS-3 (Plan 2026-12-16, MS-E4): eine Mehrfachauswahl gibt es nur an einer ``nachricht`` mit
+    2 bis 8 Optionen und einem Text bis 300 Zeichen (sie fragt mit ``ui_entscheidung``); alle
+    Optionen führen zum selben Ziel (der Knopf „Antworten“ schließt für alle ab) und keine verwirft
+    Teile (was eine von mehreren Wahlen verwürfe, wäre nicht vorhersehbar)."""
+    optionen = s.optionen or []
+    unten, oben = MEHRFACH_OPTIONEN
+    if s.typ != "nachricht" or not unten <= len(optionen) <= oben:
+        return [_t(lang, "mehrfach_optionen", s=s.id, min=unten, max=oben)]
+    b: list[str] = []
+    if any(len(t) > MEHRFACH_TEXT for t in (s.text or {}).values()):
+        b.append(_t(lang, "mehrfach_text", s=s.id, max=MEHRFACH_TEXT))
+    if len({o.ziel for o in optionen}) > 1:
+        b.append(_t(lang, "mehrfach_ziel", s=s.id))
+    if any(o.verwirft for o in optionen):
+        b.append(_t(lang, "mehrfach_verwirft", s=s.id))
     return b
 
 
@@ -664,14 +697,26 @@ def _nichtssagende_knoepfe(ablauf: AblaufArea, ziel: str, lang: str) -> list[Bef
         schreibend = {o.id for o in optionen}
         knoepfe = [(o.id, o.label) for o in optionen]
         knoepfe += [("text_antworten", a.label) for a in v.text_antworten or []
-                    if any(wahl_aus_text(v, t, sprache) in schreibend
+                    if any(_trifft(wahl_aus_text(v, t, sprache), schreibend)
                            for sprache, t in a.label.items())]
+        if v.mehrfach:
+            # MS-3: der Knopf des Auswahlfelds heißt „Antworten“ — er sagt nie, was geschieht, und
+            # darf darum nicht vor einem schreibenden Schritt stehen
+            befunde.append((j, _t(lang, "mehrfach_schreibend", s=v.id, z=ziel)))
+            continue
         for kennung, label in knoepfe:
             leer = next((x for x in label.values() if _kern(x) in NICHTSSAGEND), None)
             if leer is not None:
                 befunde.append((j, _t(lang, "knopf_nichtssagend", s=v.id, o=kennung,
                                       l=leer.strip()[:60], z=ziel)))
     return befunde
+
+
+def _trifft(wahl: str | list[str] | None, kennungen: set[str]) -> bool:
+    """Trifft eine Wahl (eine Kennung oder, MS-3, eine Liste) eine der ``kennungen``?"""
+    if isinstance(wahl, list):
+        return bool(kennungen.intersection(wahl))
+    return wahl in kennungen
 
 
 def _schreibt_je_schritt(ablauf: AblaufArea, module: dict[str, Any], i: int) -> set[str]:

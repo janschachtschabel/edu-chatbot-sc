@@ -39,6 +39,28 @@ _T: Final[dict[str, dict[str, str]]] = {
                              "sie treffen keine Option",
                        "en": "Step {s}: text_antworten need quick replies, no free text, the "
                              "kein_treffer hint and a German text, and they match no option"},
+    # MS-3 (Plan 2026-12-16): Mehrfachauswahl
+    "mehrfach_optionen": {"de": "Schritt {s}: Mehrfachauswahl gibt es nur an einer nachricht mit "
+                                "{min} bis {max} Schnellantworten (sie fragt mit ui_entscheidung)",
+                          "en": "Step {s}: multiple choice only works on a nachricht with {min} to "
+                                "{max} quick replies (it asks with ui_entscheidung)"},
+    "mehrfach_text": {"de": "Schritt {s}: bei Mehrfachauswahl ist der Text die Frage des "
+                            "Auswahlfelds — höchstens {max} Zeichen",
+                      "en": "Step {s}: with multiple choice the text is the question of the "
+                            "choice field — at most {max} characters"},
+    "mehrfach_ziel": {"de": "Schritt {s}: bei Mehrfachauswahl führen alle Schnellantworten zum "
+                            "selben Ziel (der Knopf „Antworten“ schließt für alle ab)",
+                      "en": "Step {s}: with multiple choice all quick replies lead to the same "
+                            "target (the “Answer” button completes them all)"},
+    "mehrfach_schreibend": {"de": "Schritt {s}: eine Mehrfachauswahl führt ohne Halt zu {z}, der "
+                                  "ins Repositorium schreibt — ihr Knopf „Antworten“ ist keine "
+                                  "Zustimmung; setze eine Frage mit klarer Folge dazwischen",
+                            "en": "Step {s}: a multiple choice leads straight to {z}, which writes "
+                                  "to the repository — its “Answer” button is no consent; put a "
+                                  "question with a clear outcome in between"},
+    "mehrfach_verwirft": {"de": "Schritt {s}: bei Mehrfachauswahl verwirft keine Schnellantwort "
+                                "Teile",
+                          "en": "Step {s}: with multiple choice no quick reply discards parts"},
     "kein_treffer": {"de": "Schritt {s}: kein_treffer braucht Schnellantworten, keinen Freitext "
                            "(außer mit synonyme_im_satz) und einen deutschen Text",
                      "en": "Step {s}: kein_treffer needs quick replies, no free text (unless "
@@ -260,6 +282,7 @@ _T: Final[dict[str, dict[str, str]]] = {
     "typ_array": {"de": "Liste", "en": "list"},
     "typ_null": {"de": "leer (null)", "en": "empty (null)"},
     "erwartet_ohne_doppelte": {"de": "ohne Doppelte", "en": "no duplicates"},
+    "erwartet_oder": {"de": "oder", "en": "or"},
     "schreibend": {"de": "Schritt {s}: Werkzeug {w} ist schreibend — das geht nur in einem "
                          "werkzeug-Schritt mit Freigabe, mit einem bestätigbaren WLO-Werkzeug, das "
                          "nicht löscht",

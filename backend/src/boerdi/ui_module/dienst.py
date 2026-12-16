@@ -188,7 +188,8 @@ def _basis(args: dict[str, Any], umgebung: Umgebung, quelle: str,
             angaben["thema"] = thema[:200]
     else:
         basis = v2_entwurf.kopf(_thema(args) or str(args["thema"]), args.get("fach"),
-                                args.get("bildungsstufe"), quelle)
+                                args.get("bildungsstufe"), quelle,
+                                zielgruppe=args.get("zielgruppe"))
     bekannt = set(b.namen(basis))
     neu = [v for v in gebaut.inhalte.values() if str(v["i"]) not in bekannt]
     if neu:
@@ -321,6 +322,7 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
     eingabe_dokument = text or q.ergaenzen
     gebaut = anfrage_bau.anfrage_v2(anfrage_bau.Eingaben(
         thema=_thema(args), fach=args.get("fach"), bildungsstufe=args.get("bildungsstufe"),
+        zielgruppe=args.get("zielgruppe"),
         anzahl_oben=args.get("anzahl_oben", 10), tiefe=args.get("tiefe", 2),
         hinweise=str(args.get("hinweise") or ""),
         dokument=eingabe_dokument.als_eingabe() if eingabe_dokument is not None else None,
@@ -352,8 +354,9 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
     ergebnis = _block(manifest, angeglichen.daten, latenz_ms)
     if ergebnis.block is None:
         return ergebnis
-    saetze = [*angeglichen.hinweise, *gebaut.hinweise, *erzeugt.hinweise[:3],
-              *([text.hinweis] if text is not None and text.hinweis else [])]
+    # ohne Doppel: eine Kürzung melden Anfrage und Angleichen mit demselben Satz (Befund 9)
+    saetze = list(dict.fromkeys([*angeglichen.hinweise, *gebaut.hinweise, *erzeugt.hinweise[:3],
+                                 *([text.hinweis] if text is not None and text.hinweis else [])]))
     if saetze:
         ergebnis = ergebnis._replace(text=f"{ergebnis.text}\nHinweis für die Person: "
                                           + " ".join(saetze))

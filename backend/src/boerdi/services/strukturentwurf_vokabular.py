@@ -15,9 +15,11 @@ Entwurf hier an — Wurzel und jeden Punkt:
   (``werkzeuge._baum_aus_entwurf``, SW-2).
 - TV-3 (Plan 2026-12-15): der Entwurf ist ein Baum v2 — Rahmen und Punkte tragen URIs, die das
   Verfahren schon gegen das Vokabular prüft. Anzugleichen bleibt nur Freitext unter
-  ``metadata.generation.boerdi`` (``fach``/``bildungsstufe`` der Wurzel, ``knoten.<key>.fach``):
-  ein Treffer wird URI im Rahmen bzw. am Punkt (Punkte ohne eigenen Wert erben ihn, „wie oben“),
-  sonst fällt der Freitext mit Hinweis weg.
+  ``metadata.generation.boerdi`` (``fach``/``bildungsstufe``/``zielgruppe`` der Wurzel — je ein
+  Text oder eine Liste, Plan 2026-12-16 MS-E1 —, ``knoten.<key>.fach``): jeder Wert einzeln; ein
+  Treffer kommt als URI zum Rahmen bzw. an den Punkt (Punkte ohne eigenen Wert erben ihn, „wie
+  oben“), sonst fällt der Wert mit Hinweis weg. Zielgruppen prüft nur der Schnappschuss
+  (``intendedEndUserRole``), kein MCP.
 - **Ohne Vokabular** gelten die Prüfer des Entwurfs — es ändert sich nichts, kein Hinweis.
 """
 
@@ -36,11 +38,12 @@ from boerdi.ui_module.rahmen import name_fuer_ki
 
 logger = logging.getLogger(__name__)
 
-_FELDER: Final = ("fach", "bildungsstufe")
-_NAME: Final = {"fach": "Fach", "bildungsstufe": "Bildungsstufe"}
+_FELDER: Final = ("fach", "bildungsstufe", "zielgruppe")
+_NAME: Final = se.NAME
 #: Feld des Entwurfs → Feld des Vokabulars (``themenbaum_v2.vokabular``).
-_VOKABULAR: Final = {"fach": "fach", "bildungsstufe": "stufe"}
+_VOKABULAR: Final = se.RAHMEN_FELDER
 _HINWEIS: Final = "{name} „{wert}“ ist nicht im WLO-Vokabular – deshalb leer."
+#: MS-Fix BE, Befund 11: mehr Werte, als der Rahmen trägt.
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +70,15 @@ async def angleichen(daten: dict[str, Any]) -> Angeglichen:
             return None
         if (feld, wert) in gemerkt:
             return gemerkt[(feld, wert)]
+        if feld == "zielgruppe":
+            # MS-E3: für Zielgruppen gibt es kein Vokabular über den MCP — der Schnappschuss
+            # (``themenbaum_v2/daten/intendedEndUserRole.json``) entscheidet
+            uris, _ = se.abbilden(feld, wert)
+            rolle = vokabular.label("rolle", uris[0]) if uris else None
+            if rolle is None:
+                verworfen(feld, wert)
+            gemerkt[(feld, wert)] = rolle
+            return rolle
         pruefen = (vokabular_labels.fach_geprueft if feld == "fach"
                    else vokabular_labels.stufe_geprueft)
         abbildung = await pruefen(wert)
@@ -85,12 +97,25 @@ async def angleichen(daten: dict[str, Any]) -> Angeglichen:
     for feld in _FELDER:
         if feld not in angaben:
             continue
-        wert = await label(feld, angaben[feld])
+        # MS-E3: ein Text oder eine Liste — jeder Wert einzeln
+        treffer: list[str] = []
+        bleibt: list[str] = []
+        for text in se.werte(angaben[feld]):
+            wert = await label(feld, text)
+            if wert and (uri := vokabular.uri_fuer(_VOKABULAR[feld], wert)):  # type: ignore[arg-type]
+                treffer.append(uri)
+            elif wert:                   # ohne Vokabular (oder ohne URI): Freitext bleibt
+                bleibt.append(wert)
+        # MS-Fix BE, Befund 11: nie still gekürzt — weder die Werte (``se.werte``) noch der Rahmen
+        roh = angaben[feld] if isinstance(angaben[feld], list) else []
+        gekuerzt = len({w.casefold() for w in roh if isinstance(w, str)}) > se.RAHMEN_WERTE
         b.boerdi_schreiben(neu).pop(feld, None)
-        if wert and (uri := vokabular.uri_fuer(_VOKABULAR[feld], wert)):
-            _in_rahmen(neu, _VOKABULAR[feld], uri)
-        elif wert:                       # ohne Vokabular (oder ohne URI): Freitext bleibt
-            b.boerdi_schreiben(neu)[feld] = wert
+        if treffer:
+            gekuerzt = _in_rahmen(neu, _VOKABULAR[feld], treffer) or gekuerzt
+        if gekuerzt:
+            hinweise.append(se.gekuerzt_satz(feld))
+        if (frei := se.als_angabe(list(dict.fromkeys(bleibt)))) is not None:
+            b.boerdi_schreiben(neu)[feld] = frei
     for p in list(b.punkte(neu)):
         if "fach" not in p.extras:
             continue
@@ -105,15 +130,20 @@ async def angleichen(daten: dict[str, Any]) -> Angeglichen:
     return Angeglichen(neu, hinweise)
 
 
-def _in_rahmen(baum: dict[str, Any], feld: str, uri: str) -> None:
-    """Die URI in den Rahmen; Punkte ohne eigenen Wert erben sie (wie „wie oben“ im alten
-    Format)."""
+def _in_rahmen(baum: dict[str, Any], feld: str, uris: list[str]) -> bool:
+    """Die URIs zum Rahmen dazu (ohne Doppel, höchstens 20, MS-E1); Punkte ohne eigenen Wert oder
+    mit genau dem alten Rahmen folgen ihm (wie „wie oben“ im alten Format). ``True``, wenn Werte
+    über die Grenze wegfielen."""
+    alter = b.rahmen(baum)[feld]
     meta = baum.setdefault("metadata", {})
     if not isinstance(meta.get("generation"), dict):
         meta["generation"] = {}
     frame = meta["generation"].setdefault("frame", {})
-    frame[b.FRAME[feld]] = [uri]
+    alle = list(dict.fromkeys([*alter, *uris]))
+    liste = alle[:se.RAHMEN_WERTE]
+    frame[b.FRAME[feld]] = liste
     for p in b.punkte(baum):
         props = p.knoten.setdefault("properties", {})
-        if not p.uris(feld):
-            props[b.PROPERTY[feld]] = [uri]
+        if not p.uris(feld) or sorted(p.uris(feld)) == sorted(alter):
+            props[b.PROPERTY[feld]] = list(liste)
+    return len(alle) > len(liste)

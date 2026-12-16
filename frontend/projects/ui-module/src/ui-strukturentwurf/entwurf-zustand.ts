@@ -22,12 +22,12 @@ import type { ModulKontext } from '../_vertrag/ui-block';
 import { alleMitKindern, ansicht, type EntwurfEintrag, schlagworte, vorfahren } from './entwurf-ansicht';
 import { angaben, type EntwurfDaten, type EntwurfMetadaten, type PunktAngaben } from './entwurf-export';
 import {
-  type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, eigenerKurztitel, einruecken, type EntwurfRest, finde, hinzufuegen,
-  KEYWORD_ZEICHEN, KEYWORDS, kinder, leereTitel, loeschen, neueKennung, neuerPunkt, punktWerte, rahmenWerte,
-  schlagwortListe, setzeFelder, setzeRahmen, setzeVokabular, verschieben, verwaisteInhalte, type Wurzel,
+  type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, eigeneWerte, eigenerKurztitel, einruecken, type EntwurfRest,
+  finde, gleich, hinzufuegen, KEYWORD_ZEICHEN, KEYWORDS, kinder, leereTitel, loeschen, neueKennung, neuerPunkt, punktWerte, rahmenWerte,
+  schlagwortListe, setzeFelder, setzeRahmen, setzeVokabular, verschieben, verwaisteInhalte, wirksameWerte, type Wurzel,
 } from './entwurf-regeln';
 import { TEXTE } from './entwurf-texte';
-import { FRAME, label as vokabularLabel, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
+import { FRAME, label as vokabularLabel, optionen, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 
 /** So viele Schritte nimmt „Rückgängig“ zurück. */
 const RUECK_HOECHSTENS = 20;
@@ -50,6 +50,19 @@ function wurzelAus(d: EntwurfDaten): Wurzel {
 /** Ist es ein Baum v2? (Alte Entwürfe @1 verarbeitet das Modul nicht — Nutzer 15.12.) */
 const istV2 = (d: Record<string, unknown> | null | undefined): boolean =>
   !!d && Array.isArray(d['collection']) && typeof d['metadata'] === 'object' && d['metadata'] !== null;
+
+/** MS-Fix2 (Review NIT 10): die Fächer der Wurzeln und Punkte, die nicht in der Liste stehen. */
+function fremdeFaecher(staende: readonly Stand[]): Set<string> {
+  const liste = new Set(optionen('fach').map((o) => o.uri));
+  const aus = new Set<string>();
+  const nimm = (werte: readonly string[]): void => { for (const u of werte) if (!liste.has(u)) aus.add(u); };
+  const durch = (baum: Baum): void => { for (const k of baum) { nimm(punktWerte(k, 'fach')); durch(kinder(k)); } };
+  for (const s of staende) {
+    nimm(rahmenWerte(s.wurzel, 'fach'));
+    durch(s.struktur);
+  }
+  return aus;
+}
 
 /** Alle Kennungen eines Baums samt der Punkte ohne Unterpunkte. */
 function kennungen(baum: Baum, aus = new Map<string, boolean>()): Map<string, boolean> {
@@ -77,6 +90,13 @@ export class EntwurfZustand {
   offen: ReadonlySet<string> = new Set();
   /** R4: ist der Abschnitt „Hinweise zur Struktur“ aufgeklappt? (das Element zeichnet neu) */
   hinweiseOffen = false;
+  /** MS-1: welche Mehrfachauswahl aufgeklappt ist und was im Filter steht (je `vorgabe-fach` …) — das
+   *  Element zeichnet neu. */
+  auswahlOffen: ReadonlySet<string> = new Set();
+  readonly auswahlFilter = new Map<string, string>();
+  /** MS-Fix (Review MINOR 5): Fächer außerhalb der Liste (Hochschulfächer, nur aus den Daten) — abgewählt
+   *  bleiben sie wählbar. MS-Fix2 (Review NIT 10): je `eingaben()` neu aus den Daten gebildet. */
+  fremdeFaecher: ReadonlySet<string> = new Set();
   /** Paket N3: sind die Inhalte des Punkts bzw. die nicht zugeordneten aufgeklappt? */
   inhalteOffen = false;
   resteOffen = false;
@@ -104,7 +124,7 @@ export class EntwurfZustand {
   private _ungueltig = false;
 
   /** `sagen`: die Statuszeile (eine Ansage je Bearbeitung, eine unmögliche mit ihrem Grund). */
-  constructor(private readonly sagen: (text: string) => void) {}
+  constructor(readonly sagen: (text: string) => void) {}
 
   get texte(): (typeof TEXTE)[keyof typeof TEXTE] {
     return TEXTE[this.kontext?.sprache === 'en' ? 'en' : 'de'];
@@ -140,6 +160,8 @@ export class EntwurfZustand {
     } else if (neueUebernahme) {
       this.uebernehmeRedaktion();
     }
+    const q = this.quelle();
+    this.fremdeFaecher = fremdeFaecher([{ struktur: q.collection, wurzel: wurzelAus(q) }, this.stand()]);
     this.bereit = true;
   }
 
@@ -347,32 +369,40 @@ export class EntwurfZustand {
     if (this.uebernahmeHinweise.length) this.uebernahmeHinweise = [];
   }
 
-  /** TE-4 (RE-13): eine Vorgabe des Kopfs setzen (`uri: null` = keine Vorgabe) — ein
-   *  Rückgängig-Schritt, angesagt. Derselbe Wert wie bisher ändert nichts. */
-  vorgabeSetzen(feld: VokabularFeld, uri: string | null): void {
+  /** TE-4 (RE-13), MS-1: die Vorgaben eines Felds setzen (leer = keine Vorgabe) — ein Rückgängig-Schritt,
+   *  angesagt. Dieselben Werte wie bisher ändern nichts. */
+  vorgabeSetzen(feld: VokabularFeld, uris: readonly string[]): void {
     if (this.nurLesen) return;
-    const bisher = rahmenWerte(this.wurzel, feld);
-    if (uri === null ? !bisher.length : bisher.length === 1 && bisher[0] === uri) return;
-    const r = setzeRahmen(this.struktur, this.wurzel, feld, uri);
+    const r = setzeRahmen(this.struktur, this.wurzel, feld, uris);
     if ('grund' in r) {
       this.sagen(this.texte.grund[r.grund]);
       return;
     }
+    const neu = rahmenWerte(r.wurzel, feld);
+    if (gleich(neu, rahmenWerte(this.wurzel, feld))) return;
     this.merkeSchritt(this.stand());
     this.struktur = r.baum;
     this.wurzel = r.wurzel;
     const t = this.texte;
-    this.sagen(uri === null ? t.getan.vorgabeLeer(t.vokabular[feld]) : t.getan.vorgabe(t.vokabular[feld], this.labels(feld, [uri])[0]));
+    this.sagen(neu.length ? t.getan.vorgabe(t.vokabular[feld], this.labels(feld, neu).join(', '))
+      : t.getan.vorgabeLeer(t.vokabular[feld]));
   }
 
-  /** TE-4: den eigenen Wert des aktiven Punkts setzen (`uri: null` = „wie oben“). */
-  vokabularSetzen(feld: VokabularFeld, uri: string | null): void {
+  /** TE-4, MS-1: die eigenen Werte des aktiven Punkts setzen (leer = „wie oben“). Bleiben die Werte des
+   *  Punkts gleich, ist es kein Schritt (der Status bliebe sonst grundlos `changed`). */
+  vokabularSetzen(feld: VokabularFeld, uris: readonly string[]): void {
     const a = this.aktiv;
     if (!a || this.nurLesen) return;
     const t = this.texte;
-    const wert = uri === null ? t.wieOben : this.labels(feld, [uri])[0];
-    const neu = setzeVokabular(this.struktur, a.knoten.key, feld, uri, this.wurzel);
-    this.uebernehmeStand(neu, t.getan.vokabular(a.knoten.title, t.vokabular[feld], wert));
+    const neu = setzeVokabular(this.struktur, a.knoten.key, feld, uris, this.wurzel);
+    const k = 'grund' in neu ? null : finde(neu, a.knoten.key)?.knoten;
+    const eigen = k ? eigeneWerte(k, this.wurzel, feld) : [];
+    const meldung = t.getan.vokabular(a.knoten.title, t.vokabular[feld], eigen.length ? this.labels(feld, eigen).join(', ') : t.wieOben);
+    // MS-Fix (Review MINOR 2/3): verglichen wird, was gilt — [] und der Rahmen sind dasselbe „wie oben“
+    if (k && gleich(wirksameWerte(k, this.wurzel, feld), wirksameWerte(a.knoten, this.wurzel, feld))) {
+      return this.sagen(t.getan.vorgabeGilt(this.labels(feld, rahmenWerte(this.wurzel, feld)).join(', ')));
+    }
+    this.uebernehmeStand(neu, meldung);
   }
 
   hinzufuegen(wo: 'kind' | 'danach'): Fokus {

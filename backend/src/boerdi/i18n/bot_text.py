@@ -174,6 +174,7 @@ BOT_TEXT: Final[Catalogue] = {
             "„{titel}“: Schlagworte auf {anzahl} × {zeichen} Zeichen begrenzt."
         ),
         "redaktion.hinweis.werte": "„{titel}“: unbekannte Werte bei {schluessel} entfernt.",
+        "redaktion.hinweis.rahmen": "Rahmen: {schluessel} auf {anzahl} Werte gekürzt.",
         "redaktion.hinweis.inhalte": (
             "{anzahl} Inhalte sind dem Chat nicht bekannt und wurden nicht übernommen."
         ),
@@ -181,6 +182,7 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.unbekannt": "Diesen Ablauf gibt es hier nicht oder er ist ausgeschaltet.",
         "action.ablauf.wahlVeraltet": (
             "Diese Wahl gilt nicht mehr — der Ablauf steht inzwischen woanders."),
+        # MS-Fix BE, Befund 10: „Antworten“ ohne Kästchen und ohne eigene Antwort
         "action.ablauf.anmeldung": "Für diesen Ablauf melde dich bitte bei WLO an.",
         "action.ablauf.server": (
             "Diesen Ablauf kann ich gerade nicht starten: der angebundene WLO-Dienst bietet ein "
@@ -1089,6 +1091,7 @@ BOT_TEXT: Final[Catalogue] = {
             '"{titel}": keywords limited to {anzahl} × {zeichen} characters.'
         ),
         "redaktion.hinweis.werte": '"{titel}": unknown values removed from {schluessel}.',
+        "redaktion.hinweis.rahmen": "Frame: {schluessel} limited to {anzahl} values.",
         "redaktion.hinweis.inhalte": (
             "{anzahl} materials are not known to the chat and were not taken over."
         ),

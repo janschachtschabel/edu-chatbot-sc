@@ -77,6 +77,12 @@ def test_der_typ_heisst_auf_englisch_menschlich(feld, wert, erwartet):
      "Eintrag;"),
     ({"type": "integer"}, "de", "ganze Zahl", "integer"),
     ({"type": "integer"}, "en", "whole number", "integer"),
+    # MS-Nachzug: Text oder Liste (anyOf/oneOf) als Vereinigung, nicht „?“
+    ({"anyOf": [{"type": "string", "maxLength": 60},
+                {"type": "array", "maxItems": 20, "items": {"type": "string"}}]}, "de",
+     "Text ≤ 60 Zeichen oder Liste: Text; höchstens 20 Einträge", "?"),
+    ({"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}, "en",
+     "text or list: text", "?"),
 ])
 def test_erwartet_in_menschlichen_worten_und_mit_einzahl(schema, lang, soll, nicht):
     text = pruefung._erwartet(schema, lang)

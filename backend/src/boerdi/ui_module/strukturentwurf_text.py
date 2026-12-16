@@ -46,7 +46,8 @@ def textfassung(daten: dict[str, Any]) -> str:
 
 
 def _zeilen(baum: dict[str, Any]) -> list[tuple[str | None, str]]:
-    angaben = [a for a in (b.fach(baum), b.bildungsstufe(baum)) if a]
+    # MS-E1: alle Fächer, Stufen und Zielgruppen
+    angaben = [a for feld in b.PROPERTY for a in b.angaben(baum, feld)]
     zeilen: list[tuple[str | None, str]] = [
         (None, f"{b.titel(baum)}{' (' + ', '.join(angaben) + ')' if angaben else ''}")]
     for p in b.punkte(baum):

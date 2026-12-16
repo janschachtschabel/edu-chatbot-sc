@@ -73,7 +73,14 @@ def umgebung(session: Any, req: ChatRequest, entities: dict[str, Any],
                             # Durchtest Paket K (19.11.): warum es „gründlich“ nicht gibt
                             nach_anmeldung=gruendlich_nach_anmeldung,
                             # Review Paket U, MAJOR 3: „Hier im Chat“ kennt die volle Sitzung
-                            belegung=_belegung(session, req.session_id))
+                            belegung=_belegung(session, req.session_id),
+                            # MS-Fix2 BE, Befund 4: ein Auswahlfeld nur, wenn der Client es kennt
+                            ui_module=gemeldete_module(req))
+
+
+def gemeldete_module(req: ChatRequest) -> frozenset[str]:
+    """Die UI-Module, die der Client meldet — ``None`` (älteres Widget, API, Eval) heißt keins."""
+    return frozenset(req.environment.ui_module or ())
 
 
 def _belegung(session: Any, session_id: str) -> Any:

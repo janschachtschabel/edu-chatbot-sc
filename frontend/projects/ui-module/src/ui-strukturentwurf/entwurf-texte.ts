@@ -73,7 +73,13 @@ export const TEXTE = {
     keineVorgabe: 'keine Vorgabe',
     wieOben: 'wie oben',
     wieObenMit: (l: string) => `wie oben (${l})`,
-    mehrere: (l: string) => `Bisher mehrere Werte: ${l}. Eine neue Wahl ersetzt sie.`,
+    // MS-1: Mehrfachauswahl je Feld; am Punkt „wie oben“ = ohne eigene Wahl
+    wieDieVorgaben: 'Wie die Vorgaben',
+    wieObenHinweis: 'Ohne eigene Wahl gilt die Vorgabe.',
+    filter: (f: string) => `${f} filtern`,
+    // MS-Fix (Review NIT 8): der Filter trifft nichts
+    keineTreffer: 'Keine Treffer',
+    treffer: (n: number) => `${n} Treffer`,
     kurztitel: 'Kurztitel',
     kurztitelHinweis: 'Höchstens 20 Zeichen. Leer: der Titel, gekürzt (steht grau im Feld).',
     titelFehlt: 'Der Titel fehlt.',
@@ -113,6 +119,8 @@ export const TEXTE = {
       vorgabe: (f: string, l: string) => `Vorgabe ${f}: ${l}. Gilt für alle Punkte ohne eigenen Wert.`,
       vorgabeLeer: (f: string) => `Keine Vorgabe mehr für ${f}.`,
       vokabular: (t: string, f: string, w: string) => `${f} von „${t}“: ${w}.`,
+      // MS-Fix (Review MINOR 3): die geerbte Vorgabe abgewählt — sie bleibt, und warum
+      vorgabeGilt: (l: string) => `„${l}“ ist die Vorgabe. Ohne eigene Wahl gilt sie; wähle andere Werte, um sie zu ersetzen.`,
     },
     grund: {
       tiefe: 'Tiefer als vier Ebenen geht nicht.',
@@ -124,6 +132,7 @@ export const TEXTE = {
       oberste: 'Schon auf der obersten Ebene.',
       fehlt: 'Dieser Punkt fehlt.',
       wert: 'Diesen Wert gibt es in der Liste nicht.',
+      werte: 'Höchstens 20 Werte je Feld.',
     } satisfies Record<Grund, string>,
   },
   en: {
@@ -184,7 +193,11 @@ export const TEXTE = {
     keineVorgabe: 'no default',
     wieOben: 'as above',
     wieObenMit: (l: string) => `as above (${l})`,
-    mehrere: (l: string) => `Several values so far: ${l}. A new choice replaces them.`,
+    wieDieVorgaben: 'Same as defaults',
+    wieObenHinweis: 'Without a choice of its own, the default applies.',
+    filter: (f: string) => `Filter: ${f}`,
+    keineTreffer: 'No matches',
+    treffer: (n: number) => (n === 1 ? '1 match' : `${n} matches`),
     kurztitel: 'Short title',
     kurztitelHinweis: 'At most 20 characters. Empty: the title, shortened (shown greyed out in the field).',
     titelFehlt: 'The title is missing.',
@@ -223,6 +236,7 @@ export const TEXTE = {
       vorgabe: (f: string, l: string) => `Default ${f}: ${l}. Applies to all items without their own value.`,
       vorgabeLeer: (f: string) => `No default for ${f} any more.`,
       vokabular: (t: string, f: string, w: string) => `${f} of “${t}”: ${w}.`,
+      vorgabeGilt: (l: string) => `“${l}” is the default. Without a choice of its own it applies; pick other values to replace it.`,
     },
     grund: {
       tiefe: 'No deeper than four levels.',
@@ -234,6 +248,7 @@ export const TEXTE = {
       oberste: 'Already on the top level.',
       fehlt: 'This item is missing.',
       wert: 'This value is not in the list.',
+      werte: 'At most 20 values per field.',
     } satisfies Record<Grund, string>,
   },
 } as const;

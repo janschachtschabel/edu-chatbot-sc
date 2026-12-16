@@ -249,6 +249,10 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.Schritt.synonyme_im_satz.label': 'Synonyme im Satz',
     'feld.Schritt.synonyme_im_satz.hint':
       'Nur mit Freitext: An: ein Synonym trifft auch als ganzes Wort mitten im Satz („aus meinem Lehrplan“) — nicht verneint im selben Satzteil („kein Lehrplan“, „Lehrplan nicht“). Trifft der Satz mehrere Optionen, ist er weder Wahl noch Freitext: es erscheint der Hinweis ohne Treffer. Aus: ein Synonym trifft nur, wenn der ganze Text gleich ist.',
+    // MS-3 (Plan 2026-12-16)
+    'feld.Schritt.mehrfach.label': 'Mehrfachauswahl',
+    'feld.Schritt.mehrfach.hint':
+      'An: die Person wählt eine oder mehrere Schnellantworten im Auswahlfeld (Kästchen, „Eigene Antwort“ mit Freitext, Knopf „Antworten“) statt per Chip. Der Text ist die Frage des Felds (höchstens 300 Zeichen); 2 bis 8 Schnellantworten, alle mit demselben Ziel, ohne „Verwirft Teile“. „Schreibt“ wird eine Liste der Beschriftungen. Ist das Modul „Entscheidung“ aus, kommen Chips (eine Wahl).',
     'feld.Schnellantwort.id.label': 'Kennung',
     'feld.Schnellantwort.id.hint': 'Kleinbuchstaben, Ziffern, Unterstrich — eine folgende Verzweigung prüft sie mit „gewählt ist“.',
     'feld.Schnellantwort.label.label': 'Beschriftung',
@@ -318,6 +322,8 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.TestEingabe.freigabe.wahl.nein': 'Nein',
     'feld.TestEingabe.option.label': 'Schnellantwort',
     'feld.TestEingabe.option.hint': 'Die Kennung der Schnellantwort, die die Person wählt.',
+    'feld.TestEingabe.optionen.label': 'Mehrere Schnellantworten',
+    'feld.TestEingabe.optionen.hint': 'Die Kennungen, die die Person an einer Mehrfachauswahl wählt.',
     'feld.TestEingabe.text.label': 'Getippter Text',
     'feld.TestEingabe.text.hint': 'Was die Person tippt — gleich einer Beschriftung ist es diese Wahl, sonst Freitext.',
     'feld.TestEingabe.seite.label': 'Seite',
@@ -572,6 +578,10 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.Schritt.synonyme_im_satz.label': 'Synonyms within a sentence',
     'feld.Schritt.synonyme_im_satz.hint':
       'Only with free text: On: a synonym also matches as a whole word within a sentence (“from my curriculum”) — not negated in the same clause (“no curriculum”, “curriculum not”). If the sentence matches several options it is neither a choice nor free text: the hint without a hit appears. Off: a synonym only matches if the whole text is equal.',
+    // MS-3 (Plan 2026-12-16)
+    'feld.Schritt.mehrfach.label': 'Multiple choice',
+    'feld.Schritt.mehrfach.hint':
+      'On: the person picks one or more quick replies in the choice field (checkboxes, “Own answer” with free text, “Answer” button) instead of a chip. The text is the field\'s question (at most 300 characters); 2 to 8 quick replies, all with the same target, without “Discards parts”. “Writes” becomes a list of the labels. If the “Choice” module is off, chips are shown (one choice).',
     'feld.Schnellantwort.id.label': 'Id',
     'feld.Schnellantwort.id.hint': 'Lowercase letters, digits, underscore — a later branch checks it with “chosen is”.',
     'feld.Schnellantwort.label.label': 'Label',
@@ -639,6 +649,8 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.TestEingabe.freigabe.wahl.nein': 'No',
     'feld.TestEingabe.option.label': 'Quick reply',
     'feld.TestEingabe.option.hint': 'The id of the quick reply the person picks.',
+    'feld.TestEingabe.optionen.label': 'Several quick replies',
+    'feld.TestEingabe.optionen.hint': 'The ids the person picks at a multiple choice.',
     'feld.TestEingabe.text.label': 'Typed text',
     'feld.TestEingabe.text.hint': 'What the person types — equal to a label it is that choice, otherwise free text.',
     'feld.TestEingabe.seite.label': 'Page',

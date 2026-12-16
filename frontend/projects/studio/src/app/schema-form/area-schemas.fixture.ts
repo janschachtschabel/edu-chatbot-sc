@@ -883,6 +883,24 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
               ]
             }
           },
+          "mehrfach": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mehrfach",
+            "x-nur-bei": {
+              "feld": "typ",
+              "werte": [
+                "nachricht"
+              ]
+            }
+          },
           "kein_treffer": {
             "anyOf": [
               {
@@ -1191,6 +1209,23 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
             ],
             "default": null,
             "title": "Option"
+          },
+          "optionen": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Optionen"
           },
           "text": {
             "anyOf": [

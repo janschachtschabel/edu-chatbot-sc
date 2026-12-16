@@ -309,6 +309,11 @@ dann der Entwurf.
    nur meine Dateien“, Durchtest TG-7, m4). Auf dem Ordner-Weg nur nach „verbessern“, „neu“ und
    nach E6.
    Freitext nur, wo die Antwort frei ist (Grundlage, wofür, Stufe, Umfang, Hinweise).
+   Seit MS-3 (Plan 2026-12-16) ist die Stufe eine **Mehrfachauswahl** (`mehrfach: true`, siehe
+   „Mehrfachauswahl“ unten): acht Stufen als Kästchen im Auswahlfeld, dazu „Eigene Antwort“. Der
+   Teil `stufe` ist dann eine Liste der Labels; die Vorbelegung gibt eine Stufe als Text, mehrere
+   als Liste an `bildungsstufe` (auch getippt: „Sek I und Sek II“). „Für alle“ ist kein Kästchen
+   mehr — getippt („für alle“, „allgemein“) setzt es wie bisher keine Stufe.
    **Knopf-Fragen** (Ja/Nein, Entweder-oder: Einstieg, E6, E7, Soll oder Ist, die
    Auswege wie `ohne_metadaten`) nehmen keinen Freitext und tragen keine Synonyme — „Passt so“
    oder „Ja, erzeugen“ träfen sonst den falschen Knopf. Ohne
@@ -382,7 +387,8 @@ dem Lesen gerechnet). Strukturdokumente aus `ablage` liest der Leser nur, wenn d
 **Kestra im Ablauf (Paket K):** Der Schritt `metadaten` (`repo_schreibt: true`, `warten: gesperrt`)
 nimmt alle abgelegten Einträge der Ablage, Inhalte **und** Strukturdokumente (E14): So liefern auch
 Strukturdokumente Fach, Stufe und Thema für die Vorbelegung (`vorbelegung._aus_strukturdokumenten`;
-Vorrang: Argument der KI vor Antwort der Person vor Strukturdokument). Markdown- und Textdateien gehen
+Vorrang: Argument der KI vor Antwort der Person vor Strukturdokument). Seit MS-3 alle bekannten
+Fächer und Stufen der Strukturdokumente (bis 20 je Feld): einer als Text, mehrere als Liste. Markdown- und Textdateien gehen
 nicht an `node-metadata-write` (der Flow scheitert dort); fiel etwas weg, sagt es
 `metadatenOhneText` vor dem Start, bleibt nichts, nimmt der Schritt `bei_fehler`
 (`ohne_metadaten`). Den Volltext eines md-Strukturdokuments liest der MCP selbst. Seit Plan
@@ -679,6 +685,32 @@ auf der die Person ankommt (Eingabe `seite`). „Tests ausführen“ spielt den 
   Schritt braucht dafür `kein_treffer` (die Prüfung meldet es sonst). Die Beschriftung darf keine
   Schnellantwort treffen. Ein alter Knopf beantwortet nie die Frage eines
   anderen Ablaufs („gilt nicht mehr“).
+- **`mehrfach`** (Plan 2026-12-16, MS-3; am Schritt `nachricht` mit 2 bis 8 Schnellantworten):
+  **Mehrfachauswahl**. Der Schritt fragt nicht mit Chips, sondern mit dem vorhandenen Auswahlfeld
+  `ui_entscheidung` (Kästchen in `fieldset`/`legend`, „Eigene Antwort“ mit Textfeld, wenn der
+  Schritt `freitext` hat, Knopf „Antworten“; Tastatur, Bildschirmleser, 320 px wie dort). Der Text
+  des Schritts ist die Frage des Felds (höchstens 300 Zeichen) und steht nicht noch einmal darüber.
+  Die Antwort kommt wie die eines abfragenden Moduls zurück (`ui_antwort` → `zug.fortsetzen` →
+  `treiber.weiter`): gebunden an den Block des Laufs, nur angebotene Kennungen, nur aus dem
+  Gespräch, in dem der Lauf wartet. `schreibt` wird eine **Liste** der deutschen Labels in der
+  Reihenfolge der Optionen; schreibt der Freitext denselben Teil, kommt die eigene Antwort hinten
+  dran, sonst wird sie sein eigener Teil; nur eine eigene Antwort ist Freitext (ein Text). Getippter
+  Text im Chat bleibt eine Antwort wie an Chips: nennt er Labels (getrennt mit Komma, „und“, „/“
+  …), sind es alle, sonst Freitext. Regeln der Prüfung: alle Optionen haben **dasselbe Ziel**,
+  keine `verwirft`, und eine Mehrfachauswahl führt nie ohne Halt zu einem Schritt, der in WLO
+  schreibt („Antworten“ ist keine Zustimmung). Eine Liste prüft `wenn_wert` mit `enthaelt`;
+  `{teil.…}` und `{wahl.…}` zeigen sie mit Komma verbunden, `[ABLAUFDATEN]` ebenso. Ist das Modul
+  „Entscheidung“ im Studio aus, fragt der Schritt mit Chips (eine Wahl, gespeichert als Liste aus
+  einem). Testfälle: `optionen: [a, b]` (oder `option`, `text`, `antwort: {gewaehlt: [...],
+  freitext: ...}`); eine `antwort` gilt auch, wenn das Modul aus ist (die Simulation macht daraus
+  `optionen` und `text`). Zeigt der Ablauf die Frage erneut („Hier weitermachen“, „Du bist schon
+  mitten in …“, Hinweis `kein_treffer`), kommt ein **neues Auswahlfeld**, an den Lauf gebunden
+  (das alte ist mit dem Zug geschlossen). Unter jeder anderen Antwort, solange der Lauf im Feld
+  wartet, steht „Hier weitermachen“. In einer Führung zeigt ein Seitenwechsel ein neues Feld nur
+  nach dem Neuladen mit unbestimmtem Stand; sonst bleibt das Feld offen.
+  Das Feld kommt nur, wenn der Client `ui_entscheidung` meldet (`environment.ui_module`), sonst
+  Chips. „Antworten“ ohne Wahl und ohne eigene Antwort sperrt das Feld; das Backend verwirft eine
+  solche Antwort.
 - **Start-Chips** (Plan 2026-12-11, Tour-Rückbau): ein Ablauf startet per Chip, wenn ihn die
   Begrüßung (Studio „Begrüßung“, Start-Chip der Art „Ablauf“) oder eine Seiten-Pill der
   Kontext-Aktionen (Art `ablauf`) anbietet. Der Chip ist die Direktaktion `ablauf_starten` mit

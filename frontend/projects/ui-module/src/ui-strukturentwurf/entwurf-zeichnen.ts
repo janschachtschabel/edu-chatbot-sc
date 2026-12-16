@@ -12,11 +12,13 @@
  * und der folgende Klick fiele ins Leere; Vorleser sagten den Eintrag nach jedem Aufklappen neu an.
  *
  * Plan 2026-12-15, TE-4: Auswahlfelder tragen `data-vorgabe` (Kopf, RE-13) bzw. `data-vokabular`
- * (Punkt) und nur Werte aus der Vokabular-Kopie (RE-12). Feldfehler stehen am Feld
+ * (Punkt) und nur Werte aus der Vokabular-Kopie (RE-12). Seit MS-1 (Plan 2026-12-16) ist jedes eine
+ * Mehrfachauswahl: `<details>` mit der Zusammenfassung als `<summary>`, darin ein `<fieldset>` mit
+ * Kästchen (bei langer Liste ein Filterfeld). Feldfehler stehen am Feld
  * (`aria-invalid` + `aria-describedby`), eine gesperrte Aktion sagt ihren Grund sichtbar (RE-13a).
  */
 import type { EntwurfEintrag } from './entwurf-ansicht';
-import { angaben as angabenVon } from './entwurf-export';
+import { angaben as angabenVon, freitext } from './entwurf-export';
 import { inhalteDesPunkts, nichtZugeordnet } from './entwurf-inhalte';
 import { strukturHinweise } from './entwurf-pruefung';
 import {
@@ -60,62 +62,118 @@ function symbol(zeichen: Zeichen): HTMLSpanElement {
   return s;
 }
 
-/** Nur lesend: die Vorgaben der Wurzel als Text (ein Fach ohne bekannte URI als sein Label). */
+/** Nur lesend: die Vorgaben der Wurzel als Text (ohne bekannte URI die Freitexte, Listen verbunden). */
 function vorgabenText(z: EntwurfZustand): HTMLSpanElement[] {
   const t = z.texte;
   return VOKABULAR_FELDER.flatMap((feld) => {
     const werte = rahmenWerte(z.wurzel, feld);
-    const a = angabenVon(z.daten);
-    const frei = feld === 'fach' ? a.fach : feld === 'stufe' ? a.bildungsstufe : undefined;
-    const text = werte.length ? z.labels(feld, werte).join(', ') : frei;
+    const text = werte.length ? z.labels(feld, werte).join(', ') : freitext(angabenVon(z.daten), feld);
     return text ? [el('span', '', `${t.vokabular[feld]}: ${text}`)] : [];
   });
 }
 
-/** Ein Auswahlfeld für ein Vokabular: erste Option `erste` (Wert leer), dann die Liste. Nur Werte aus der
- *  Vokabular-Kopie (Nutzer 15.12., TV-5) — die Werte des Punkts sind schon auf bekannte gefiltert. Ein
- *  bekannter Wert außerhalb der Liste (ein Hochschulfach) steht als eigene Option, sonst zeigte das
- *  Feld leer (TV-8, Review MINOR 4). */
-function auswahl(z: EntwurfZustand, feld: VokabularFeld, werte: readonly string[], erste: string): HTMLSelectElement {
-  const s = el('select');
-  const option = (wert: string, text: string): HTMLOptionElement => {
-    const o = el('option', '', text);
-    o.value = wert;
-    return o;
-  };
-  s.append(option('', erste));
-  const jetzt = werte[0];
-  const liste = optionen(feld);
-  if (jetzt && !liste.some((o) => o.uri === jetzt)) s.append(option(jetzt, z.labels(feld, [jetzt])[0]));
-  for (const o of liste) s.append(option(o.uri, o.label));
-  s.value = jetzt ?? '';
-  return s;
-}
+/** Ab so vielen Einträgen bekommt eine Mehrfachauswahl ein Filterfeld (Fach: rund 70). */
+const FILTER_AB = 20;
 
-/** Ein Auswahlfeld samt Beschriftung und — bei mehreren Werten — dem Hinweis darauf. */
-function auswahlFeld(z: EntwurfZustand, k: Kennung, feld: VokabularFeld, werte: readonly string[], erste: string,
-                     art: 'vorgabe' | 'vokabular'): HTMLLabelElement {
-  const s = auswahl(z, feld, werte, erste);
-  s.dataset[art] = feld;
-  s.dataset['fokus'] = `${art}-${feld}`;
-  const mehr: Node[] = [];
-  if (werte.length > 1) {
-    const hinweis = el('span', `${P}__neben`, z.texte.mehrere(z.labels(feld, werte).join(', ')));
-    hinweis.id = k(`${art}-${feld}-mehrere`);
-    s.setAttribute('aria-describedby', hinweis.id);
-    mehr.push(hinweis);
+/** MS-1: eine Mehrfachauswahl für ein Vokabular — aufklappbar (`<details>`, die Zusammenfassung `kurz`
+ *  sichtbar), darin Kästchen. Nur Werte aus der Vokabular-Kopie (Nutzer 15.12., TV-5); ein bekannter
+ *  gewählter Wert außerhalb der Liste (ein Hochschulfach) steht als eigener Eintrag vorn (TV-8, Review
+ *  MINOR 4) und bleibt es auch abgewählt (der Zustand merkt ihn). Ob sie offen ist und was im Filter
+ *  steht, merkt sich der Zustand (das Element zeichnet neu); Esc klappt sie zu und schließt nicht das
+ *  Chat-Fenster. `hinweis`: am Punkt ohne eigene Wahl die Kennung des Hinweises „wie oben“ — die
+ *  gewählten Kästchen sind die Vorgabe und sagen es. */
+function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: VokabularFeld, werte: readonly string[],
+                  kurz: string, hinweis = '', ...zusatz: Node[]): HTMLDetailsElement {
+  const t = z.texte;
+  const name = t.vokabular[feld];
+  // MS-Fix (Review NIT 8): am Punkt je Punkt — Aufklappen und Filter wandern nicht zum nächsten
+  const schluessel = `${art}-${feld}${art === 'vokabular' ? z.aktiv?.knoten.key : ''}`;
+  const auf = el('details', `${P}__mehrfach`);
+  auf.open = z.auswahlOffen.has(schluessel);
+  auf.addEventListener('toggle', () => {
+    const neu = new Set(z.auswahlOffen);
+    if (auf.open) neu.add(schluessel);
+    else neu.delete(schluessel);
+    z.auswahlOffen = neu;
+  });
+  const kopf = el('summary', '', `${name}: ${kurz}`);
+  kopf.dataset['fokus'] = schluessel;
+  const gruppe = el('fieldset');
+  gruppe.dataset[art] = feld;
+  // MS-Fix (Review MAJOR 1): das Element rollt die neu gebaute Liste dorthin zurück, wo sie stand
+  gruppe.dataset['rollen'] = schluessel;
+  if (hinweis) gruppe.setAttribute('aria-describedby', hinweis);    // MS-Fix (Review MINOR 4)
+  gruppe.append(el('legend', `${P}__ansage`, name), ...zusatz);
+  const liste = optionen(feld);
+  // MS-Fix (Review MINOR 5): fremde Fächer aus den Daten bleiben auch abgewählt stehen (MS-Fix2: ohne den
+  // Zustand zu verändern — `eingaben()` bildet sie)
+  const neben = new Set<string>(feld === 'fach' ? z.fremdeFaecher : []);
+  for (const u of werte) if (!liste.some((o) => o.uri === u)) neben.add(u);
+  const fremde = [...neben];
+  const namen = z.labels(feld, fremde);
+  const eintraege = [...fremde.map((uri, i) => ({ uri, label: namen[i] })), ...liste];
+  const wahl = eintraege.map(({ uri, label }) => {
+    const zeile = el('label', `${P}__wahl`);
+    const kaestchen = el('input');
+    kaestchen.type = 'checkbox';
+    kaestchen.value = uri;
+    kaestchen.checked = werte.includes(uri);
+    kaestchen.dataset['fokus'] = `${schluessel}-${uri}`;
+    // MS-Fix (Review MINOR 3): ohne eigene Wahl sind die gewählten die Vorgabe
+    zeile.append(kaestchen, hinweis && kaestchen.checked ? `${label} (${t.wieOben})` : label);
+    return zeile;
+  });
+  if (liste.length > FILTER_AB) {
+    const filter = el('input', `${P}__filter`);
+    filter.type = 'search';
+    filter.dir = 'auto';
+    filter.setAttribute('aria-label', t.filter(name));
+    // MS-Fix2 (Review MINOR 6): sichtbarer Hinweis; Treffer sagt die Statuszeile an — nur beim Tippen,
+    // nicht beim Neuzeichnen (sonst doppelt)
+    filter.placeholder = t.filter(name);
+    filter.dataset['fokus'] = `${schluessel}-filter`;
+    filter.value = z.auswahlFilter.get(schluessel) ?? '';
+    const keine = el('p', '', t.keineTreffer);
+    let zuletzt = -1;
+    const filtern = (): number => {
+      z.auswahlFilter.set(schluessel, filter.value);
+      const suche = filter.value.trim().toLocaleLowerCase();
+      for (const w of wahl) w.hidden = !!suche && !(w.textContent ?? '').toLocaleLowerCase().includes(suche);
+      const treffer = wahl.filter((w) => !w.hidden).length;
+      keine.hidden = treffer > 0;
+      return treffer;
+    };
+    filter.addEventListener('input', () => {
+      const treffer = filtern();
+      if (treffer === zuletzt) return;
+      zuletzt = treffer;
+      z.sagen(treffer ? t.treffer(treffer) : t.keineTreffer);
+    });
+    zuletzt = filtern();
+    gruppe.append(filter, keine);
   }
-  return feld_(z.texte.vokabular[feld], s, ...mehr);
+  gruppe.append(...wahl);
+  auf.append(kopf, gruppe);
+  auf.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !auf.open) return;
+    e.preventDefault();
+    e.stopPropagation();
+    auf.open = false;
+    kopf.focus();
+  });
+  return auf;
 }
 
 /** RE-13: der Vorgaben-Kopf — Fach, Bildungsstufe, Zielgruppe für alle Punkte ohne eigenen Wert. */
-function vorgaben(z: EntwurfZustand, k: Kennung): HTMLElement {
+function vorgaben(z: EntwurfZustand): HTMLElement {
   const t = z.texte;
   const box = el('div', `${P}__vorgaben`);
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', t.vorgaben);
-  box.append(el('span', `${P}__neben`, t.vorgaben),
-    ...VOKABULAR_FELDER.map((feld) => auswahlFeld(z, k, feld, rahmenWerte(z.wurzel, feld), t.keineVorgabe, 'vorgabe')));
+  box.append(el('span', `${P}__neben`, t.vorgaben), ...VOKABULAR_FELDER.map((feld) => {
+    const werte = rahmenWerte(z.wurzel, feld);
+    return mehrfach(z, 'vorgabe', feld, werte, werte.length ? z.labels(feld, werte).join(', ') : t.keineVorgabe);
+  }));
   return box;
 }
 
@@ -161,7 +219,7 @@ export function vorDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
   if (z.nurLesen) angaben.append(...vorgabenText(z));
   angaben.append(el('span', '', t.punkte(z.zahl)));
   const teile: Node[] = [kopf, angaben];
-  if (!z.nurLesen) teile.push(vorgaben(z, k));
+  if (!z.nurLesen) teile.push(vorgaben(z));
   if (z.uebernahmeHinweise.length) teile.push(uebernahmeHinweise(z));
   // Review N3, NIT 10: aus Materialien (`ki`) kürzt nur die Zahl der Inhalte
   const gekuerzt = d.quelle === 'ordner' ? t.gekuerztOrdner : d.quelle === 'ki' ? t.gekuerztInhalte : t.gekuerzt;
@@ -236,7 +294,7 @@ export function nachDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
   return teile;
 }
 
-function feld_(beschriftung: string, eingabe: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
+function feld_(beschriftung: string, eingabe: HTMLInputElement | HTMLTextAreaElement,
                 ...mehr: Node[]): HTMLLabelElement {
   const l = el('label', `${P}__feld`);
   l.append(el('span', '', beschriftung), eingabe, ...mehr);
@@ -289,10 +347,22 @@ export function details(z: EntwurfZustand, k: Kennung): Node[] {
   kurz.dataset['fokus'] = 'kurztitel';
   const kurzHinweis = el('span', `${P}__neben`, t.kurztitelHinweis);
   kurzHinweis.id = k('kurztitel-hinweis');
+  // MS-1: „wie oben“ (keine eigene Wahl) zeigt die Vorgaben gewählt und sagt es; eigene Werte setzt
+  // „Wie die Vorgaben“ zurück
   const vokabular = VOKABULAR_FELDER.map((f) => {
     const oben = rahmenWerte(z.wurzel, f);
-    const erste = oben.length ? t.wieObenMit(z.labels(f, oben).join(', ')) : t.wieObenMit(t.keineVorgabe);
-    return auswahlFeld(z, k, f, eigeneWerte(a.knoten, z.wurzel, f), erste, 'vokabular');
+    const eigene = eigeneWerte(a.knoten, z.wurzel, f);
+    const kurz = eigene.length ? z.labels(f, eigene).join(', ')
+      : t.wieObenMit(oben.length ? z.labels(f, oben).join(', ') : t.keineVorgabe);
+    const hinweis = eigene.length ? '' : k(`wie-oben-${f}`);
+    let zusatz: HTMLElement = el('p', `${P}__neben`, t.wieObenHinweis);
+    zusatz.id = hinweis;
+    if (eigene.length) {
+      zusatz = knopf(t.wieDieVorgaben, 'wie-oben');
+      zusatz.dataset['wieoben'] = f;
+      zusatz.dataset['fokus'] = `wie-oben-${f}`;
+    }
+    return mehrfach(z, 'vokabular', f, wirksameWerte(a.knoten, z.wurzel, f), kurz, hinweis, zusatz);
   });
   box.append(feld_(t.titel, titel, fehler), feld_(t.beschreibung, beschreibung), feld_(t.keywords, kw, hinweis),
     feld_(t.kurztitel, kurz, kurzHinweis), ...vokabular, ...inhalteDesPunkts(z, a.knoten));

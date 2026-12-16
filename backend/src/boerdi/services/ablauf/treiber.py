@@ -50,6 +50,7 @@ from boerdi.services.ablauf import (
     werkzeuge,
 )
 from boerdi.services.ablauf.pruefung import (
+    MAX_OPTIONEN,
     RECHENSCHRITTE,
     mit_wahl,
     nachfolger,
@@ -60,6 +61,7 @@ from boerdi.services.ablauf.treiber_bloecke import fortschritt as _fortschritt
 from boerdi.services.ablauf.treiber_bloecke import modul_block as _modul_block
 from boerdi.services.arbeitsstand_teile import Teil  # R2-h: eine Definition
 from boerdi.themenbaum_v2 import baum as baum_v2
+from boerdi.ui_module.namen import ENTSCHEIDUNG
 from boerdi.ui_module.namen import UPLOAD as UPLOAD_MODUL  # "ui_upload" (NIT 6)
 
 logger = logging.getLogger(__name__)
@@ -155,6 +157,10 @@ class Umgebung:
     #: Review Paket U (19.11.), MAJOR 3: die Belegung der Sitzung für das Upload-Feld
     #: (``ui_module/aufruf.Umgebung.belegung``); ``None`` = nicht gezählt (Simulation, Probe).
     belegung: Callable[[], Awaitable[tuple[int, int]]] | None = None
+    #: MS-Fix2 BE, Befund 4: die UI-Module, die der Client dieses Zugs meldet
+    #: (``environment.ui_module``; dort ``None`` = keins, hier eine leere Menge). ``None`` hier:
+    #: kein Client (Simulation, Tests) — dann zählt nur der Studio-Schalter.
+    ui_module: frozenset[str] | None = None
 
 
 @dataclass
@@ -332,6 +338,18 @@ async def wahl_einsetzen(text: str, ablauf: AblaufArea, sprache: str,
     ersatz: dict[str, str] = {}
     for name in namen:
         wert = await teile(name)
+        if isinstance(wert, list) and wert and all(isinstance(w, str) for w in wert):
+            # MS-3: eine Mehrfachauswahl — jede Beschriftung in der Sprache, verbunden
+            teil_ersatz, teil_fremd = [], False
+            for w in wert:
+                o = next((o for s in ablauf.schritte if s.schreibt == name
+                          for o in s.optionen or [] if wahl_wert(o) == w), None)
+                teil_fremd = teil_fremd or o is None
+                teil_ersatz.append(" ".join(_label(o, sprache).split()) if o is not None
+                                   else platzhalter.entschaerft(w))
+            fremd = fremd or teil_fremd
+            ersatz[name] = ", ".join(teil_ersatz)
+            continue
         option = next((o for s in ablauf.schritte if s.schreibt == name
                        for o in s.optionen or [] if wahl_wert(o) == wert), None)
         if option is not None:
@@ -628,6 +646,13 @@ async def _rechne_schritte(ablauf: AblaufArea, lauf: dict[str, Any], start: int,
                 return aus
             # Querschnitts-Review AS-7, Befund 2: schon dort — ein Chip zur eigenen Seite stünde
             # vor dem eigentlichen nächsten Weg und lüde nur neu
+        if not fehler and mehrfach_als_block(s, umgebung.ui_module) and (
+                block := await mehrfach_block(s, aus, umgebung)) is not None:
+            # MS-3: die Mehrfachauswahl im Auswahlfeld — die Antwort kommt wie die eines
+            # abfragenden Moduls (``zug.fortsetzen`` → :func:`weiter`), gebunden an den Block
+            aus.bloecke.append(block)
+            lauf.update(status=WARTET, offener_block=block.block_id)
+            return aus
         if not fehler and mit_wahl(s):
             # AS-3a: Text und Block stehen da — jetzt entscheidet die Person
             lauf["status"] = WARTET_WAHL
@@ -721,10 +746,13 @@ def _label(o: Any, sprache: str) -> str:
 
 
 def wahl_angebot(s: Schritt, sprache: str) -> dict[str, Any]:
-    """Die Wahl eines Schritts mit Schnellantworten — Label in der Sprache, sonst Deutsch. ``texte``
-    (G2a, nur wenn der Schritt welche hat): die Chips, die wie getippter Text zählen."""
+    """Die Wahl eines Schritts als Chips — Label in der Sprache, sonst Deutsch. ``texte`` (G2a, nur
+    wenn der Schritt welche hat): die Chips, die wie getippter Text zählen. An einer
+    Mehrfachauswahl ist das die Einfachwahl (Modul aus oder nicht gemeldet, Rückfall); wartet der
+    Lauf im Auswahlfeld, zeigt ``wahl_zug.aktuelle_knoepfe`` statt Chips „Hier weitermachen“."""
+    optionen = s.optionen or []
     wahl: dict[str, Any] = {"schritt": s.id, "freitext": s.freitext is not None,
-                            "optionen": [(o.id, _label(o, sprache)) for o in s.optionen or []]}
+                            "optionen": [(o.id, _label(o, sprache)) for o in optionen]}
     if texte := [t for t in ((a.label.get(sprache) or "").strip()
                              or (a.label.get("de") or "").strip()
                              for a in s.text_antworten or []) if t]:
@@ -732,7 +760,8 @@ def wahl_angebot(s: Schritt, sprache: str) -> dict[str, Any]:
     return wahl
 
 
-def wahl_aus_text(schritt: Schritt, text: str | None, sprache: str | None = None) -> str | None:
+def wahl_aus_text(schritt: Schritt, text: str | None,
+                  sprache: str | None = None) -> str | list[str] | None:
     """Die Kennung der Schnellantwort, deren Label (in einer Sprache) der getippte Text ist — wie
     eine Wendung verglichen (klein, Leerraum zusammengezogen). D2: Text, der einer Option
     entspricht, ist diese Wahl. Hier und nicht im Zug, damit die Simulation dasselbe tut
@@ -745,7 +774,12 @@ def wahl_aus_text(schritt: Schritt, text: str | None, sprache: str | None = None
     Review 16.11. (Führung wie Tour, m1): Mit ``sprache`` sieht eine Option mit ``synonyme`` nur
     ihre Beschriftung in dieser Sprache (dazu die Synonyme) — wie die Tour, die nur die Beschriftung
     der Zugsprache kennt; sonst traf „Impressum“ über das englische „Press“. Optionen ohne
-    Synonyme treffen weiter genau in jeder Sprache."""
+    Synonyme treffen weiter genau in jeder Sprache.
+
+    MS-3 (Plan 2026-12-16): an einem Schritt mit ``mehrfach`` eine Liste — alle Optionen, die der
+    Text nennt (:func:`mehrere_aus_text`)."""
+    if schritt.mehrfach:
+        return mehrere_aus_text(schritt, text, sprache)
     getippt = wendung(text or "")
     if not getippt:
         return None
@@ -773,13 +807,62 @@ def _labels(o: Any, sprache: str | None) -> list[str]:
     return [o.label.get(sprache) or o.label.get("de") or ""]
 
 
+#: MS-3: Trenner zwischen mehreren getippten Optionen („Grundschule, Sek I und Sek II“).
+TRENNER: Final = re.compile(r"\s*(?:[,;/&+]|\b(?:und|and|sowie|plus)\b)\s*")
+
+
+def _genau(o: Any, stueck: str, sprache: str | None) -> bool:
+    """Ist ``stueck`` (Vergleichsform) eine Beschriftung oder ein ganzes Synonym der Option?"""
+    kern = _ganz(stueck)
+    return bool(kern) and any(_ganz(w) == kern
+                              for w in (*_labels(o, sprache), *(o.synonyme or ())) if w)
+
+
+def mehrere_aus_text(schritt: Schritt, text: str | None,
+                     sprache: str | None = None) -> list[str] | None:
+    """MS-3 (Plan 2026-12-16, MS-E4): die Optionen einer Mehrfachauswahl, die getippter Text nennt —
+    in der Reihenfolge der Optionen, jede einmal; ``None`` ohne Treffer.
+
+    Erst der ganze Text, dann die Stücke zwischen Trennern (Komma, „und“ …, :data:`TRENNER`):
+    trifft JEDES genau eine Beschriftung oder ein Synonym, gelten alle. Sonst wie an einer
+    Einfachwahl: mit
+    ``synonyme_im_satz`` jede Option, deren Synonym als ganzes Wort im Satz steht (mehrere sind hier
+    nicht mehrdeutig, sondern alle gemeint); ohne Freitext jede Option mit ``synonyme``, deren
+    Beschriftung oder Synonym als Teilwort vorkommt (WF-2). Mit Freitext und ohne
+    ``synonyme_im_satz`` ist ein anderer Satz eine freie Antwort."""
+    getippt = wendung(text or "")
+    if not getippt:
+        return None
+    optionen = schritt.optionen or []
+    # ein Label mit Trenner („Lesen und Schreiben“) trifft zuerst als Ganzes
+    if ganz := next((o.id for o in optionen if _genau(o, getippt, sprache)), None):
+        return [ganz]
+    stuecke = [st for st in TRENNER.split(getippt) if st.strip()]
+    treffer: set[str] = set()
+    for stueck in stuecke:
+        o = next((o for o in optionen if _genau(o, stueck, sprache)), None)
+        if o is None:
+            treffer = set()
+            break
+        treffer.add(o.id)
+    if not treffer:
+        if schritt.synonyme_im_satz:
+            treffer = set(_satz_treffer(schritt, getippt, sprache))
+        elif schritt.freitext is None:
+            treffer = {o.id for o in optionen if o.synonyme and any(
+                len(k) >= _TEILWORT_MIN and k in getippt
+                for k in (wendung(w) for w in (*_labels(o, sprache), *o.synonyme)))}
+    return [o.id for o in optionen if o.id in treffer] or None
+
+
 def mehrdeutig(schritt: Schritt, text: str | None, sprache: str | None = None) -> bool:
     """Plan 2026-11-16, Nachprüfung TG-4–6 (MINOR 3): trifft der Satz an einer Frage mit
     ``synonyme_im_satz`` mehrere Optionen („Dateien aus meinem Ordner“, „meine PDF-Dateien“)? Dann
     ist er weder Wahl noch Freitext — die Frage zeigt ihren Hinweis ``kein_treffer`` und wartet
     weiter (``wahl_zug.getippt``; ``wahl_gilt`` lehnt den Text ab, die Simulation wartet)."""
     getippt = wendung(text or "")
-    if not getippt or not schritt.synonyme_im_satz:
+    if not getippt or not schritt.synonyme_im_satz or schritt.mehrfach:
+        # MS-3: an einer Mehrfachauswahl wählt ein Satz mit mehreren Treffern alle
         return False
     if any(wendung(label) == getippt
            for o in schritt.optionen or [] for label in _labels(o, sprache)):
@@ -847,42 +930,110 @@ def _im_satz(k: str, getippt: str) -> bool:
     return False
 
 
-def wahl_gilt(ablauf: AblaufArea, lauf: dict[str, Any], wahl: str | None,
+def wahl_gilt(ablauf: AblaufArea, lauf: dict[str, Any], wahl: str | list[str] | None,
               text: str | None) -> bool:
     """Wartet der Lauf hier auf eine Wahl, und bietet der Schritt diese an (bzw. nimmt er Text)?
-    Rein — der Zug unterscheidet so „passt nicht“ von einem Fehler beim Rechnen."""
-    if lauf.get("status") != WARTET_WAHL or lauf.get("fassung") != fassung(ablauf):
+    Rein — der Zug unterscheidet so „passt nicht“ von einem Fehler beim Rechnen.
+
+    MS-3: eine Liste nur an einem Schritt mit ``mehrfach`` — nicht leer, höchstens
+    :data:`MAX_OPTIONEN` Kennungen, jede eine angebotene Option (nichts sonst gilt)."""
+    if lauf.get("fassung") != fassung(ablauf):
         return False
     s = next((x for x in ablauf.schritte if x.id == lauf.get("schritt")), None)
-    if s is None or not mit_wahl(s):
+    if s is None or not mit_wahl(s) or not wartet_auf_wahl(lauf, s):
         return False
     if wahl is not None:
-        return any(o.id == wahl for o in s.optionen or [])
+        return bool(_gewaehlte(s, wahl))
     # Nachprüfung TG-4–6, MINOR 3: ein mehrdeutiger Satz ist kein Freitext
     return (s.freitext is not None and bool((text or "").strip())
             and not mehrdeutig(s, text))
 
 
-async def weiter_wahl(ablauf: AblaufArea, lauf: dict[str, Any], wahl: str | None,
-                      text: str | None, umgebung: Umgebung) -> Ausgabe | None:
+def mehrfach_als_block(s: Schritt, ui_module: frozenset[str] | None = None) -> bool:
+    """MS-3 (Plan 2026-12-16, MS-E4): fragt dieser Schritt mit dem Auswahlfeld ``ui_entscheidung``
+    (Kästchen, „Eigene Antwort“, Knopf „Antworten“)? Nur eine ``nachricht`` mit ``mehrfach`` und
+    Optionen, solange das Modul im Studio an ist und der Client es meldet (``ui_module``, MS-Fix2
+    BE, Befund 4; ``None`` = kein Client, :class:`Umgebung`) — sonst bleibt es bei den Chips
+    (Einfachwahl)."""
+    from boerdi.ui_module import schalter
+
+    return (s.typ == "nachricht" and bool(s.mehrfach) and bool(s.optionen)
+            and (ui_module is None or ENTSCHEIDUNG in ui_module)
+            and schalter.aktiv(ENTSCHEIDUNG))
+
+
+def wartet_auf_wahl(lauf: dict[str, Any], s: Schritt | None) -> bool:
+    """Wartet der Lauf an ``s`` auf eine Wahl — als Chips (``wartet_wahl``) oder, MS-3, im
+    Auswahlfeld einer Mehrfachauswahl (``wartet`` an einer ``nachricht`` mit ``mehrfach``)? Dort
+    nimmt der Schritt auch getippten Text wie eine Frage mit Chips."""
+    status = lauf.get("status")
+    return status == WARTET_WAHL or (status == WARTET and s is not None
+                                     and s.typ == "nachricht" and bool(s.mehrfach))
+
+
+async def mehrfach_block(s: Schritt, aus: Ausgabe, umgebung: Umgebung) -> UiBlock | None:
+    """MS-3: das Auswahlfeld ``ui_entscheidung`` für eine Mehrfachauswahl — der Text des Schritts
+    (schon eingesetzt, der letzte in ``aus.texte``) wird die Frage des Felds und steht nicht noch
+    einmal darüber. Beschriftungen in der Sprache des Zugs; die Antwort trägt Kennungen."""
+    hatte_text = bool(_text(s, umgebung.sprache)) and bool(aus.texte)
+    # MS-Fix2 BE, Befund 5: das Feld zeigt reinen Text — ohne die Markdown-Escapes der Platzhalter
+    frage = platzhalter.klartext(aus.texte[-1] if hatte_text else "", _FRAGE_ZEICHEN)
+    daten = {"frage": frage or "?",
+             "optionen": [{"id": o.id, "label": _label(o, umgebung.sprache)}
+                          for o in s.optionen or []],
+             "mehrfach": True, "freitext": s.freitext is not None}
+    block = await _modul_block(ENTSCHEIDUNG, daten, simulation=umgebung.simulation,
+                               belegung=umgebung.belegung)
+    if block is not None and hatte_text:
+        aus.texte.pop()
+    return block
+
+
+#: Wie das Manifest von ``ui_entscheidung`` (``frage``, höchstens 300 Zeichen).
+_FRAGE_ZEICHEN: Final = 300
+
+
+def _gewaehlte(s: Schritt, wahl: Any) -> list[Any]:
+    """Die gewählten Optionen in der Reihenfolge des Schritts — leer, wenn ``wahl`` nicht gilt (eine
+    Kennung, an einer Mehrfachauswahl auch eine Liste von Kennungen, :func:`wahl_gilt`)."""
+    optionen = s.optionen or []
+    if isinstance(wahl, str):
+        return [o for o in optionen if o.id == wahl][:1]
+    if (not s.mehrfach or not isinstance(wahl, list) or not 0 < len(wahl) <= MAX_OPTIONEN
+            or not all(isinstance(w, str) for w in wahl)):
+        return []
+    gewaehlt = [o for o in optionen if o.id in wahl]
+    return gewaehlt if len(gewaehlt) == len(set(wahl)) else []
+
+
+async def weiter_wahl(ablauf: AblaufArea, lauf: dict[str, Any], wahl: str | list[str] | None,
+                      text: str | None, umgebung: Umgebung, *,
+                      zusatz: str | None = None) -> Ausgabe | None:
     """AS-3a: mit der Wahl (Kennung einer Schnellantwort) oder dem getippten Freitext fortsetzen.
 
     ``None``, wenn der Lauf hier nicht auf eine Wahl wartet (anderer Status, geänderte Fassung,
     Schritt weg) oder der Schritt sie nicht anbietet — der Aufrufer entscheidet dann (Hinweis,
     Abweichung). Freitext wird der Teil ``freitext.schreibt`` (Text, gekürzt) und gilt schon für die
-    Schritte dieses Zugs."""
+    Schritte dieses Zugs.
+
+    ``zusatz`` (MS-3): die „Eigene Antwort“ aus dem Auswahlfeld neben gewählten Optionen. Schreibt
+    der Freitext denselben Teil wie die Wahl, kommt sie als letzter Eintrag in die Liste; sonst wird
+    sie der Teil des Freitexts."""
     if not wahl_gilt(ablauf, lauf, wahl, text):
         return None
     index = {s.id: i for i, s in enumerate(ablauf.schritte)}
     s = ablauf.schritte[index[str(lauf.get("schritt"))]]
-    neu = {**lauf, "status": "laeuft"}
+    neu = {**lauf, "status": "laeuft", "offener_block": None}
+    zusatz = (zusatz or "").strip()[:FREITEXT_ZEICHEN] if s.freitext is not None else ""
     neue_teile: list[Teil] = []
-    option = next((o for o in s.optionen or [] if o.id == wahl), None)
+    gewaehlte = _gewaehlte(s, wahl) if wahl is not None else []
+    option = gewaehlte[0] if gewaehlte else None
     # TB-T1: nur an einer ``nachricht`` schreibt die Wahl ihr Label (Review TB-T1, Befund 5)
     wahl_teil = s.schreibt if s.typ == "nachricht" else None
     verworfen: list[str] = []
     if option is not None:
-        ziel, neu["gewaehlt"] = option.ziel, [option.id]
+        # MS-3: an einer Mehrfachauswahl haben alle Optionen dasselbe Ziel (``pruefung``)
+        ziel, neu["gewaehlt"] = option.ziel, [o.id for o in gewaehlte]
         if option.verwirft:
             # Zweites Review TG-2, MAJOR 1: die verworfenen Teile gibt es ab hier nicht mehr — auch
             # nicht für die Schritte dieses Zugs (``wenn_teil`` sähe sonst das abgelehnte Dokument)
@@ -895,7 +1046,17 @@ async def weiter_wahl(ablauf: AblaufArea, lauf: dict[str, Any], wahl: str | None
                 return None if teil in verworfen else await lader_vorher(teil)
 
             umgebung = replace(umgebung, teile=ohne_verworfene)
-        if (s.freitext is not None and s.freitext.schreibt != wahl_teil
+        if zusatz and s.freitext is not None and s.freitext.schreibt != wahl_teil:
+            # MS-3: Wahl und eigene Antwort zusammen — der Freitext wird sein eigener Teil
+            name_zusatz = s.freitext.schreibt
+            neue_teile.append((name_zusatz, typen.TEXT, zusatz, f"Text: {name_zusatz}"))
+            lader_zusatz = umgebung.teile
+
+            async def mit_zusatz(teil: str) -> Any:
+                return zusatz if teil == name_zusatz else await lader_zusatz(teil)
+
+            umgebung = replace(umgebung, teile=mit_zusatz)
+        elif (s.freitext is not None and s.freitext.schreibt != wahl_teil
                 and await umgebung.teile(s.freitext.schreibt) not in (None, "")):
             # Querschnitts-Review AS-3, Befund 3: ein Freitext aus einem früheren Durchgang gilt
             # nach einer Wahl nicht mehr — der Teil wird leer (``vorhanden`` greift nicht, ein
@@ -912,8 +1073,15 @@ async def weiter_wahl(ablauf: AblaufArea, lauf: dict[str, Any], wahl: str | None
             # TB-T1: das Label (Text der Redaktion, nie Eingabe der Person) wird ein Teil — mit dem
             # Namen des Freitexts ergibt Wahl oder Tippen denselben Teil. Immer das deutsche Label
             # (Review TB-T1, Befund 2): sprachfest für ``wenn_wert`` und die Simulation
-            label, name_wahl = wahl_wert(option), wahl_teil
-            neue_teile.append((name_wahl, typen.TEXT, label, f"Wahl: {label}"[:80]))
+            # MS-3: an einer Mehrfachauswahl eine Liste der Labels (auch bei nur einer Wahl)
+            label: str | list[str] = ([wahl_wert(o) for o in gewaehlte] if s.mehrfach
+                                      else wahl_wert(option))
+            if (isinstance(label, list) and zusatz and s.freitext
+                    and s.freitext.schreibt == wahl_teil):
+                label = [*label, zusatz]
+            name_wahl = wahl_teil
+            kurz = ", ".join(label) if isinstance(label, list) else label
+            neue_teile.append((name_wahl, typen.TEXT, label, f"Wahl: {kurz}"[:80]))
             lader_label = umgebung.teile
 
             async def mit_label(teil: str) -> Any:
@@ -987,6 +1155,15 @@ async def weiter(ablauf: AblaufArea, lauf: dict[str, Any], antwort: dict[str, An
         return None
     index = {s.id: i for i, s in enumerate(ablauf.schritte)}
     i = index[str(lauf.get("schritt"))]
+    if ablauf.schritte[i].typ == "nachricht" and ablauf.schritte[i].mehrfach:
+        # MS-3: die Antwort aus dem Auswahlfeld (geprüft gegen die Frage, ``ui_module/antwort``)
+        # geht denselben Weg wie eine Wahl — nur angebotene Kennungen (:func:`wahl_gilt`)
+        gewaehlt = gewaehlt_aus(antwort)
+        eigene = (antwort or {}).get("freitext")
+        eigene = eigene.strip() if isinstance(eigene, str) else ""
+        if gewaehlt:
+            return await weiter_wahl(ablauf, lauf, gewaehlt, None, umgebung, zusatz=eigene)
+        return await weiter_wahl(ablauf, lauf, None, eigene or None, umgebung)
     neu = {**lauf, "status": "laeuft", "gewaehlt": gewaehlt_aus(antwort)}
     neue_teile: list[Teil] = []
     if ablauf.schritte[i].modul == UPLOAD_MODUL:

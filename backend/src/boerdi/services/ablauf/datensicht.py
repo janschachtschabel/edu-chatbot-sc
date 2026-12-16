@@ -60,15 +60,43 @@ def _werte(ablauf: AblaufArea, test: Any) -> dict[str, Any]:
             continue
         if e.text and s.freitext:
             werte.setdefault(s.freitext.schreibt, e.text)
+        if e.optionen and s.typ == "nachricht" and s.schreibt and s.mehrfach:   # MS-3
+            from boerdi.services.ablauf.treiber import wahl_wert
+
+            werte.setdefault(s.schreibt, [wahl_wert(o) for o in s.optionen or []
+                                          if o.id in e.optionen])
         if e.option and s.typ == "nachricht" and s.schreibt:   # TB-T1
             option = next((o for o in s.optionen or [] if o.id == e.option), None)
             if option is not None:
                 from boerdi.services.ablauf.treiber import wahl_wert
 
-                werte.setdefault(s.schreibt, wahl_wert(option))
+                # MS-Fix BE, Befund 8: an einer Mehrfachauswahl immer eine Liste (wie der Treiber)
+                werte.setdefault(s.schreibt, [wahl_wert(option)] if s.mehrfach
+                                 else wahl_wert(option))
+        if e.antwort is not None and s.typ == "nachricht" and s.mehrfach:
+            _aus_feld(werte, s, e.antwort)
         if e.ergebnis is not None and s.schreibt:
             werte.setdefault(s.schreibt, e.ergebnis)
     return werte
+
+
+def _aus_feld(werte: dict[str, Any], s: Any, antwort: dict[str, Any]) -> None:
+    """MS-Fix BE, Befund 8: die Antwort aus dem Auswahlfeld wie ``treiber.weiter`` — die Labels der
+    gewählten Optionen als Liste (die eigene Antwort als letzter Eintrag, schreibt sie denselben
+    Teil), sonst die eigene Antwort als Text des Freitexts."""
+    from boerdi.services.ablauf.treiber import gewaehlt_aus, wahl_wert
+
+    gewaehlt = gewaehlt_aus(antwort)
+    eigene = antwort.get("freitext")
+    eigene = eigene.strip() if isinstance(eigene, str) else ""
+    labels = [wahl_wert(o) for o in s.optionen or [] if o.id in gewaehlt]
+    frei = s.freitext.schreibt if s.freitext is not None and eigene else None
+    if labels and s.schreibt:
+        werte.setdefault(s.schreibt, [*labels, eigene] if frei == s.schreibt else labels)
+        if frei and frei != s.schreibt:
+            werte.setdefault(frei, eigene)
+    elif frei and not gewaehlt:
+        werte.setdefault(frei, eigene)
 
 
 def _beispiel(ablauf: AblaufArea, name: str) -> str | None:

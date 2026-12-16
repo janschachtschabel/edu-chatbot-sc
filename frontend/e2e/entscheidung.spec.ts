@@ -146,6 +146,47 @@ test('bei 320 px Breite passt die Frage ohne waagerechtes Scrollen', async ({ pa
   expect(breiten.innen).toBeLessThanOrEqual(breiten.aussen);
 });
 
+// MS-3 (Plan 2026-12-16): die Frage „Für wen – welche Stufen?“ des Ablaufs „Themenbaum erstellen“
+// kommt als dieses Feld (Mehrfachauswahl, acht Stufen, „Eigene Antwort“) — so, wie der Treiber es
+// baut (`treiber._mehrfach_block`): ohne Textblase darüber, die Frage ist die Legende.
+const STUFEN = {
+  frage: 'Für wen ist er – welche Stufen? Wähle eine oder mehrere oder schreib es mir.',
+  optionen: [
+    { id: 'elementar', label: 'Elementarbereich' }, { id: 'grundschule', label: 'Grundschule' },
+    { id: 'sek1', label: 'Sekundarstufe I' }, { id: 'sek2', label: 'Sekundarstufe II' },
+    { id: 'beruf', label: 'Berufliche Bildung' }, { id: 'hochschule', label: 'Hochschule' },
+    { id: 'erwachsene', label: 'Erwachsenenbildung' }, { id: 'fortbildung', label: 'Fortbildung' },
+  ],
+  mehrfach: true,
+  freitext: true,
+};
+
+for (const breite of [1280, 320]) {
+  test(`Ablauf-Mehrfachauswahl (${breite} px): mehrere Stufen und eine eigene Antwort gehen als ui_antwort`, async ({ page }) => {
+    await page.setViewportSize({ width: breite, height: 900 });
+    const w = await frageStellen(page, STUFEN);
+    const gruppe = page.getByRole('group', { name: STUFEN.frage });
+    await expect(gruppe.getByRole('checkbox')).toHaveCount(9);          // acht Stufen + „Eigene Antwort“
+    const antworten = page.getByRole('button', { name: 'Antworten' });
+    await expect(antworten).toBeDisabled();
+    await gruppe.getByRole('checkbox', { name: 'Grundschule' }).check();
+    // Tastatur: Leertaste schaltet das nächste Kästchen um
+    await gruppe.getByRole('checkbox', { name: 'Sekundarstufe I', exact: true }).focus();
+    await page.keyboard.press('Space');
+    await page.locator('ui-entscheidung textarea').fill('Förderschule');
+    await antworten.click();
+    await w.waitForTurns(2);
+    expect(w.turnRequests()[1].ui_antwort).toEqual({
+      block_id: 'a1b2c3d4e5f60718',
+      daten: { gewaehlt: ['grundschule', 'sek1'], freitext: 'Förderschule' },
+    });
+    await expect(page.getByRole('button', { name: 'Antworten' })).toHaveCount(0);
+    const box = page.locator('ui-entscheidung .ui-entscheidung');
+    const b = await box.evaluate((el) => ({ innen: el.scrollWidth, aussen: el.clientWidth }));
+    expect(b.innen).toBeLessThanOrEqual(b.aussen);
+  });
+}
+
 // ── Senkrechter Rhythmus (2026-11-03) ────────────────────────────────────────────────────────────
 // Rückmeldung: „der Abstand vom Text (Frage) zur ersten Option etwa so groß wie von Option 1 zu
 // Option 2“. Gemessen am sichtbaren Weißraum zwischen den Textzeilen (fixtures/abstaende.ts), in

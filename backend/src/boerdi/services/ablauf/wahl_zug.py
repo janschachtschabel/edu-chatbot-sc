@@ -69,13 +69,15 @@ def _wartend(session_id: str, session_state: dict[str, Any]
     vw = arbeitsstand.verweis(session_state.get("entities") or {},
                               arbeitsstand.aufrufer_fuer(session_id))
     lauf = (vw or {}).get("lauf")
-    if not isinstance(lauf, dict) or lauf.get("status") != treiber.WARTET_WAHL:
+    # MS-3: auch eine Mehrfachauswahl im Auswahlfeld (``wartet``) nimmt getippten Text
+    if not isinstance(lauf, dict) or lauf.get("status") not in (treiber.WARTET_WAHL,
+                                                                treiber.WARTET):
         return None
     ablauf = laden(lauf.get("ablauf"))
     if not treiber.gilt(ablauf, lauf):
         return None
     schritt = next((s for s in ablauf.schritte if s.id == lauf.get("schritt")), None)
-    if schritt is None or not mit_wahl(schritt):
+    if schritt is None or not mit_wahl(schritt) or not treiber.wartet_auf_wahl(lauf, schritt):
         return None
     return lauf, ablauf, schritt
 
@@ -111,10 +113,16 @@ def platz_fuer_vorschlag(session_id: str, session_state: dict[str, Any], lang: s
 
 
 def aktuelle_knoepfe(session_id: str, session_state: dict[str, Any], lang: str) -> list[str]:
-    """Die Chips, solange ein Lauf dieser Person auf eine Wahl wartet — sonst leer."""
+    """Die Chips, solange ein Lauf dieser Person auf eine Wahl wartet — sonst leer. Wartet er im
+    Auswahlfeld einer Mehrfachauswahl (``wartet``), ist es „Hier weitermachen“: jeder Zug schließt
+    das alte Feld, der Knopf zeigt ein neues (MS-Fix2 BE, Befund 1)."""
     if (treffer := _wartend(session_id, session_state)) is None:
         return []
-    _lauf, ablauf, schritt = treffer
+    lauf, ablauf, schritt = treffer
+    if lauf.get("status") == treiber.WARTET:
+        from boerdi.services.ablauf import wendung_zug  # zyklenfrei erst zur Laufzeit
+
+        return [wendung_zug.hier_knopf(lang, ablauf.id, schritt.id)]
     return knoepfe(ablauf.id, treiber.wahl_angebot(schritt, lang))
 
 
@@ -156,16 +164,15 @@ async def still_beenden(session: Any, session_id: str, session_state: dict[str, 
     aufrufer = arbeitsstand.aufrufer_fuer(session_id)
     vw = arbeitsstand.verweis(entities, aufrufer)
     lauf = (vw or {}).get("lauf")
-    wartend = (treiber.WARTET_WAHL, treiber.WARTET_SEITE)
-    if not isinstance(lauf, dict) or lauf.get("status") not in wartend:
+    if not isinstance(lauf, dict):
         return False
     ablauf = laden(lauf.get("ablauf"))
-    if ablauf is None or not ablauf.endet_bei_text:
+    if ablauf is None or not ablauf.endet_bei_text or not _wartet_still(ablauf, lauf):
         return False
     try:
         v = await vorgaenge.lesen(session, vw["id"], aufrufer)
         echt = (v.akte or {}).get("lauf") if v is not None else None
-        if not isinstance(echt, dict) or echt.get("status") not in wartend:
+        if not isinstance(echt, dict) or not _wartet_still(ablauf, echt):
             basis.verweis_auffrischen(entities, v, aufrufer)
             return False
         if not await basis.abbrechen(session, v, echt, entities, aufrufer):
@@ -177,10 +184,21 @@ async def still_beenden(session: Any, session_id: str, session_state: dict[str, 
     return True
 
 
+def _wartet_still(ablauf: AblaufArea, lauf: dict[str, Any]) -> bool:
+    """Wartet ``lauf`` an einer Wahl, einer Seite oder (MS-Fix2 BE, Befund 1) im Auswahlfeld einer
+    Mehrfachauswahl — dort, wo getippter Text einen Ablauf mit ``endet_bei_text`` beendet?"""
+    if lauf.get("status") in (treiber.WARTET_WAHL, treiber.WARTET_SEITE):
+        return True
+    schritt = next((s for s in ablauf.schritte if s.id == lauf.get("schritt")), None)
+    return lauf.get("status") == treiber.WARTET and treiber.wartet_auf_wahl(lauf, schritt)
+
+
 async def aufraeumen(session: Any, session_id: str, session_state: dict[str, Any]) -> None:
     """Review AS-3a, Befund 3: ein Lauf, der auf eine Wahl wartet, aber nicht mehr kann (Ablauf
-    aus, Schritte geändert), wird abgebrochen. Nur, wenn der Verweis so aussieht — sonst kein
-    Lesen. Fehler beim Lesen lassen den Zug den gewöhnlichen Weg gehen."""
+    aus, Schritte geändert), wird abgebrochen — auch (MS-Fix3, Befund 1) ein Lauf im Auswahlfeld
+    einer Mehrfachauswahl (``wartet`` an einer ``nachricht`` mit ``mehrfach``). Andere Läufe im
+    Status ``wartet`` (Upload, Entwurf) bleiben unangetastet. Nur, wenn der Verweis so aussieht —
+    sonst kein Lesen. Fehler beim Lesen lassen den Zug den gewöhnlichen Weg gehen."""
     entities = session_state.setdefault("entities", {})
     aufrufer = arbeitsstand.aufrufer_fuer(session_id)
     vw = arbeitsstand.verweis(entities, aufrufer)
@@ -194,6 +212,13 @@ async def aufraeumen(session: Any, session_id: str, session_state: dict[str, Any
         from boerdi.services.ablauf import seite_zug
 
         noch_gut = seite_zug.wartend(session_id, session_state) is not None
+    elif status == treiber.WARTET:
+        ablauf = laden(lauf.get("ablauf"))
+        schritt = (next((s for s in ablauf.schritte if s.id == lauf.get("schritt")), None)
+                   if ablauf is not None else None)
+        if ablauf is None or not treiber.wartet_auf_wahl(lauf, schritt):
+            return
+        noch_gut = treiber.gilt(ablauf, lauf)
     else:
         return
     if noch_gut:
@@ -208,8 +233,15 @@ async def aufraeumen(session: Any, session_id: str, session_state: dict[str, Any
         ablauf = laden(echt.get("ablauf"))
         schritt = (next((s for s in ablauf.schritte if s.id == echt.get("schritt")), None)
                    if ablauf is not None else None)
-        passt = schritt is not None and (
-            mit_wahl(schritt) if status == treiber.WARTET_WAHL else schritt.typ == "seite")
+        if status == treiber.WARTET:
+            # nur im Auswahlfeld — ein Lauf, der inzwischen am Upload/Entwurf wartet, bleibt
+            if ablauf is None or not treiber.wartet_auf_wahl(echt, schritt):
+                basis.verweis_auffrischen(entities, v, aufrufer)
+                return
+            passt = True
+        else:
+            passt = schritt is not None and (
+                mit_wahl(schritt) if status == treiber.WARTET_WAHL else schritt.typ == "seite")
         if (not treiber.gilt(ablauf, echt) or not passt):
             await basis.abbrechen(session, v, echt, entities, aufrufer)
     except Exception as fehler:  # noqa: BLE001 — ohne Lesen geht der Zug den gewöhnlichen Weg
@@ -264,8 +296,13 @@ async def getippt(session: Any, req: ChatRequest, session_state: dict, *,
             entities[KEIN_TREFFER_KEY] = marke
         text =((schritt.kein_treffer or {}).get(lang) or (schritt.kein_treffer or {}).get("de")
                 or "").strip()
-        return await basis.fester_text(session, req, text, entities,
-                                       knoepfe(ablauf.id, treiber.wahl_angebot(schritt, lang)))
+        # MS-Fix BE, Befund 2: an einer Mehrfachauswahl darunter ein neues Auswahlfeld
+        from boerdi.services.ablauf import frage_erneut, wendung_zug  # zyklenfrei zur Laufzeit
+
+        frage = (await wendung_zug.frage_text(session, req, entities, ablauf, schritt)
+                 if frage_erneut.als_feld(req, schritt) else "")
+        return await frage_erneut.zeigen(session, req, session_state, ablauf, schritt,
+                                         vorspann=text, frage=frage, frage_im_text=False)
     return await _fortsetzen(session, req, session_state, blocked_tools, ablauf_id=ablauf.id,
                              schritt_id=schritt.id, wahl=wahl,
                              text=None if wahl else (req.message or ""))
@@ -273,7 +310,7 @@ async def getippt(session: Any, req: ChatRequest, session_state: dict, *,
 
 async def _fortsetzen(session: Any, req: ChatRequest, session_state: dict,
                       blocked_tools: Iterable[str], *, ablauf_id: Any, schritt_id: Any,
-                      wahl: str | None, text: str | None) -> ChatResponse | None:
+                      wahl: str | list[str] | None, text: str | None) -> ChatResponse | None:
     """Wie ``zug.weiter_nach_ki``: den Lauf aus dem Vorgang lesen (nicht aus dem Verweis), prüfen,
     rechnen, festhalten. ``None``, wenn der Lauf nicht an diesem Schritt wartet oder die Eingabe
     nicht passt — dann ist noch nichts gespeichert."""
@@ -282,7 +319,8 @@ async def _fortsetzen(session: Any, req: ChatRequest, session_state: dict,
     vw = arbeitsstand.verweis(entities, aufrufer)
     v = await vorgaenge.lesen(session, vw["id"], aufrufer) if vw else None
     lauf = (v.akte or {}).get("lauf") if v is not None else None
-    if (not isinstance(lauf, dict) or lauf.get("status") != treiber.WARTET_WAHL
+    if (not isinstance(lauf, dict)
+            or lauf.get("status") not in (treiber.WARTET_WAHL, treiber.WARTET)
             or lauf.get("ablauf") != ablauf_id or lauf.get("schritt") != schritt_id):
         # Querschnitts-Review M5: der Verweis folgt dem Vorgang (zweite Sitzung, verdrängt).
         basis.verweis_auffrischen(entities, v, aufrufer)

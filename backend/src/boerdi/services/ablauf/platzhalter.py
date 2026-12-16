@@ -71,6 +71,8 @@ def _als_text(wert: Any) -> str:
         return "ja" if wert else "nein"
     if isinstance(wert, int | float):
         return str(wert)
+    if isinstance(wert, list) and wert and all(isinstance(w, str) for w in wert):
+        return ", ".join(wert)               # MS-3: eine Mehrfachauswahl
     if baum_v2.ist_v2(wert):                 # TV-8 (Review 3, B): ein Entwurf ist ein Baum v2
         return baum_v2.titel(wert)
     if isinstance(wert, dict) and isinstance(wert.get("titel"), str):
@@ -88,6 +90,20 @@ def entschaerft(wert: Any) -> str:
         text = text[:MAX_ZEICHEN - 1] + "…"
     return _MARKDOWN.sub(lambda m: _ENTITAETEN.get(m.group(1), "\\" + m.group(1)),
                          text) if text else FEHLT
+
+
+#: Was :func:`entschaerft` einsetzt — :func:`klartext` nimmt es zurück.
+_ESCAPE: Final = re.compile(r"\\([!-/:-@\[-`{-~])|&#(40|41|91|93|36);")
+
+
+def klartext(text: str, deckel: int) -> str:
+    """MS-Fix2 BE, Befund 5: ein eingesetzter Text für ein Feld, das reinen Text zeigt (die Frage
+    von ``ui_entscheidung``) — ohne die Markdown-Escapes von :func:`entschaerft`, eine Zeile, ohne
+    Steuer- und Formatzeichen, höchstens ``deckel`` Zeichen."""
+    roh = _ESCAPE.sub(lambda m: m.group(1) or chr(int(m.group(2))), text or "")
+    zeile = " ".join("".join(z for z in roh if unicodedata.category(z) not in ("Cc", "Cf")
+                             or z in "\n\t").split())
+    return zeile if len(zeile) <= deckel else zeile[:deckel - 1].rstrip() + "…"
 
 
 def herkuenfte(text: str) -> frozenset[str]:

@@ -10,8 +10,15 @@
   Fremdes Backend:  …/redaktion-baum-demo.html?api=https://anderes.backend
 
   Bearbeitbar: Titel, Kurztitel, Beschreibung, Schlagworte; Punkte hinzufügen, löschen,
-  verschieben, ein- und ausrücken. Fach, Stufe und Rolle (Vokabular-URIs) bleiben unverändert
-  erhalten. Keine fremden Schriften, keine Netz-Dienste.
+  verschieben, ein- und ausrücken; Fach, Bildungsstufe und Zielgruppe (Vokabular-URIs, je mehrere)
+  als Vorgaben für alle Punkte (metadata.generation.frame) und je Punkt. Punkte, die genau die alten
+  Vorgaben tragen oder keinen eigenen Wert haben, folgen geänderten Vorgaben.
+  Auswahl je Feld als zugeklappte Zeile mit den gewählten Werten; aufgeklappt Suchfeld und
+  scrollbare Kästchenliste (Gewähltes oben). Eingebettet sind die vollständigen Listen aus
+  backend/src/boerdi/themenbaum_v2/daten/*.json (Fächer, Bildungsstufen, Zielgruppen; die
+  Hochschulfächer erscheinen erst beim Suchen oder wenn sie gewählt sind bzw. im Baum vorkommen).
+  URIs aus dem Vorschlag, die in keiner Liste stehen, bleiben wählbar.
+  Keine fremden Schriften, keine Netz-Dienste.
 -->
 <html lang="de">
 <head>
@@ -51,6 +58,24 @@
   .felder .breit { grid-column: 1 / -1; }
   details.mehr > summary { cursor: pointer; font-size: .8rem; margin-top: .25rem; }
   .knoepfe { display: flex; gap: .25rem; flex-wrap: wrap; margin-top: .4rem; }
+  fieldset.vokabel { border: 1px solid var(--linie); border-radius: 4px; margin: 0; padding: .3rem .5rem .4rem; min-width: 0; }
+  fieldset.vokabel legend { font-size: .8rem; font-weight: 600; padding: 0 .25rem; }
+  details.auswahl { border: 1px solid var(--linie); border-radius: 4px; }
+  details.auswahl > summary { cursor: pointer; padding: .2rem .5rem; font-size: .85rem; min-height: 1.75rem; }
+  details.auswahl > summary:focus-visible { outline: 2px solid; outline-offset: 2px; }
+  details.auswahl fieldset.vokabel { border: 0; border-top: 1px solid var(--linie); border-radius: 0; }
+  .filter { display: flex; gap: .4rem; align-items: center; margin: .15rem 0 .3rem; }
+  .filter label { white-space: nowrap; }
+  .liste { max-height: 12rem; overflow: auto; border: 1px solid var(--linie); border-radius: 4px; padding: .1rem .35rem; }
+  .liste label { font-size: .85rem; opacity: 1; display: flex; gap: .4rem; align-items: center; min-height: 1.6rem; cursor: pointer; }
+  .liste label[hidden] { display: none; }
+  .liste label:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+  .liste input { width: auto; margin: 0; flex: none; }
+  .liste input:focus-visible { outline: 2px solid; outline-offset: 2px; }
+  .liste .gruppe { font-size: .75rem; opacity: .85; }
+  .treffer { font-size: .8rem; margin: .2rem 0 0; min-height: 1.2em; }
+  .vokabeln { display: grid; gap: .4rem; }
+  .klein-text { font-size: .8rem; opacity: .85; margin: 0; }
   pre { margin: 0; max-height: 20rem; overflow: auto; font: 12px/1.45 ui-monospace, Consolas, monospace; }
   #protokoll { margin: 0; padding-inline-start: 1.2rem; max-height: 9rem; overflow: auto; }
   @media (max-width: 900px) { body { grid-template-columns: 1fr; grid-template-rows: auto 70vh; overflow: auto; height: auto; } }
@@ -78,6 +103,13 @@
     </div>
   </div>
 
+  <section id="rahmenbereich" hidden aria-labelledby="rahmen-titel">
+    <h2 id="rahmen-titel">Vorgaben für alle Punkte</h2>
+    <p class="klein-text">Je Feld sind mehrere Werte möglich. Punkte, die genau die bisherigen Vorgaben tragen
+      oder keinen eigenen Wert haben, folgen einer Änderung hier; Punkte mit eigenen Werten behalten sie.</p>
+    <div class="vokabeln" id="rahmen"></div>
+  </section>
+
   <ul class="baum" id="baum" aria-label="Themenbaum"></ul>
 
   <details>
@@ -101,6 +133,29 @@
   const MAX_OBEN = 30, MAX_KINDER = 15, MAX_TIEFE = 4;
   const BESCHREIBUNG = 'cm:description', SCHLAGWORTE = 'cclom:general_keyword';
   const FACH = 'ccm:taxonid', STUFE = 'ccm:educationalcontext', ROLLE = 'ccm:educationalintendedenduserrole';
+  const MAX_WERTE = 20;
+  const OEH = 'http://w3id.org/openeduhub/vocabs/';
+  // Vollständige Listen, per Skript erzeugt aus backend/src/boerdi/themenbaum_v2/daten/*.json
+  // (Stand der Dateien 2026-11-24; Reihenfolge wie dort): [URI-Ende, deutsches Label] bzw. bei den
+  // Hochschulfächern [URI-Ende, Label, Tiefe]. Nicht von Hand ändern, sondern neu erzeugen.
+  const LISTEN = {
+    discipline: [["720","Allgemein"],["20003","Alt-Griechisch"],["04001","Agrarwirtschaft"],["oeh01","Arbeit, Ernährung, Soziales"],["020","Arbeitslehre"],["04014","Arbeitssicherheit"],["46014","Astronomie"],["04002","Bautechnik"],["040","Berufliche Bildung"],["080","Biologie"],["100","Chemie"],["20041","Chinesisch"],["12002","Darstellendes Spiel"],["120","Deutsch"],["28002","Deutsch als Zweitsprache"],["04005","Elektrotechnik"],["04006","Ernährung und Hauswirtschaft"],["20001","Englisch"],["440","Pädagogik"],["20090","Esperanto"],["160","Ethik"],["04007","Farbtechnik und Raumgestaltung"],["20002","Französisch"],["220","Geografie"],["240","Geschichte"],["48005","Gesellschaftskunde"],["260","Gesundheit"],["50001","Hauswirtschaft"],["04009","Holztechnik"],["320","Informatik"],["340","Interkulturelle Bildung"],["20004","Italienisch"],["060","Kunst"],["04010","Körperpflege"],["20005","Latein"],["380","Mathematik"],["oeh04010","Mechatronik"],["900","Medienbildung"],["400","Mediendidaktik"],["04011","Metalltechnik"],["04003","MINT"],["420","Musik"],["64018","Nachhaltigkeit"],["niederdeutsch","Niederdeutsch"],["44099","Open Educational Resources"],["450","Philosophie"],["460","Physik"],["480","Politik"],["510","Psychologie"],["520","Religion"],["20006","Russisch"],["28010","Sachunterricht"],["560","Sexualerziehung"],["44006","Sonderpädagogik"],["20009","Sorbisch"],["44007","Sozialpädagogik"],["20007","Spanisch"],["600","Sport"],["04012","Textiltechnik und Bekleidung"],["20008","Türkisch"],["04013","Wirtschaft und Verwaltung"],["700","Wirtschaftskunde"],["640","Umweltgefährdung, Umweltschutz"],["660","Verkehrserziehung"],["680","Weiterbildung"],["50005","Werken"],["72001","Zeitgemäße Bildung"],["72002","Projektmanagement"],["72003","Evidenzbasierte Medizin"],["999","Sonstiges"]],
+    hochschulfaechersystematik: [["n0","Fachübergreifend",1],["n1","Geisteswissenschaften",1],["n01","Geisteswissenschaften allgemein",2],["n004","Interdisziplinäre Studien (Schwerpunkt Geisteswissenschaften)",3],["n090","Lernbereich Geisteswissenschaften",3],["n02","Evang. Theologie, -Religionslehre",2],["n161","Diakoniewissenschaft",3],["n544","Evang. Religionspädagogik, kirchliche Bildungsarbeit",3],["n053","Evang. Theologie, -Religionslehre",3],["n03","Kath. Theologie, -Religionslehre",2],["n162","Caritaswissenschaft",3],["n545","Kath. Religionspädagogik, kirchliche Bildungsarbeit",3],["n086","Kath. Theologie, -Religionslehre",3],["n04","Studienbereich Philosophie",2],["n169","Ethik",3],["n127","Philosophie",3],["n136","Religionswissenschaft",3],["n05","Studienbereich Geschichte",2],["n272","Alte Geschichte",3],["n012","Archäologie",3],["n068","Geschichte",3],["n273","Mittlere und neuere Geschichte",3],["n548","Ur- und Frühgeschichte",3],["n183","Wirtschafts-/Sozialgeschichte",3],["n275","Wissenschaftsgeschichte/Technikgeschichte",3],["n06","Informations- und Bibliothekswissenschaften",2],["n022","Informations- und Bibliothekswissenschaften (nicht für Verwaltungsfachhochschulen)",3],["n037","Archiv- und Dokumentationswissenschaft",3],["n07","Allgemeine und vergleichende Literatur- und Sprachwissenschaft",2],["n188","Allgemeine Literaturwissenschaft",3],["n152","Allgemeine Sprachwissenschaft/Indogermanistik",3],["n284","Angewandte Sprachwissenschaft",3],["n018","Berufsbezogene Fremdsprachenausbildung",3],["n160","Computerlinguistik",3],["n08","Altphilologie (klass. Philologie), Neugriechisch",2],["n031","Byzantinistik",3],["n070","Griechisch",3],["n005","Klassische Philologie",3],["n095","Latein",3],["n043","Neugriechisch",3],["n09","Germanistik (Deutsch, germanische Sprachen ohne Anglistik)",2],["n034","Dänisch",3],["n271","Deutsch als Fremdsprache oder als Zweitsprache",3],["n067","Germanistik/Deutsch",3],["n189","Niederdeutsch",3],["n119","Niederländisch",3],["n120","Nordistik/Skandinavistik (Nordische Philologie, Einzelsprachen a.n.g.)",3],["n10","Anglistik, Amerikanistik",2],["n006","Amerikanistik/Amerikakunde",3],["n008","Anglistik/Englisch",3],["n11","Romanistik",2],["n059","Französisch",3],["n084","Italienisch",3],["n131","Portugiesisch",3],["n137","Romanistik (Roman. Philologie, Einzelsprachen a.n.g.)",3],["n150","Spanisch",3],["n12","Slawistik, Baltistik, Finno-Ugristik",2],["n016","Baltistik",3],["n056","Finno-Ugristik",3],["n206","Polnisch",3],["n139","Russisch",3],["n146","Slawistik (Slaw. Philologie)",3],["n207","Sorabistik",3],["n153","Südslawisch (Bulgarisch, Serbokroatisch Slowenisch usw.)",3],["n209","Tschechisch",3],["n130","Westslawisch (allgemein und a.n.g.)",3],["n13","Sonstige Sprach- und Kulturwissenschaften",2],["n002","Afrikanistik",3],["n001","Ägyptologie",3],["n010","Arabisch/Arabistik",3],["n187","Asiatische Sprachen und Kulturen/Asienwissenschaften",3],["n015","Außereuropäische Sprachen und Kulturen in Ozeanien und Amerika",3],["n073","Judaistik/Hebräisch",3],["n078","Indologie",3],["n081","Iranistik",3],["n083","Islamwissenschaft",3],["n085","Japanologie",3],["n180","Kaukasistik",3],["n122","Orientalistik/Altorientalistik",3],["n145","Sinologie/Koreanistik",3],["n158","Turkologie",3],["n14","Kulturwissenschaften i.e.S.",2],["n173","Ethnologie",3],["n024","Europäische Ethnologie und Kulturwissenschaft",3],["n174","Volkskunde",3],["n18","Islamische Studien/Islamische Theologie",2],["n292","Islamische Studien/Islamische Theologie",3],["n19","Medienwissenschaft",2],["n302","Medienwissenschaft",3],["n2","Sport",1],["n22","Sport, Sportwissenschaft",2],["n098","Sportpädagogik/Sportpsychologie",3],["n029","Sportwissenschaft",3],["n3","Rechts-, Wirtschafts- und Sozialwissenschaften",1],["n23","Rechts-, Wirtschafts- und Sozialwissenschaften allgemein",2],["n030","Interdisziplinäre Studien (Schwerpunkt Rechts-, Wirtschafts- und Sozialwissenschaften)",3],["n154","Lernbereich Gesellschaftslehre",3],["n055","Orientierungsstudium Gesellschaftswissenschaften",3],["n24","Regionalwissenschaften",2],["n038","Lateinamerika-Studien",3],["n044","Ost- und Südosteuropa-Studien",3],["n036","Sonstige Regionalwissenschaften",3],["n25","Politikwissenschaft",2],["n129","Politikwissenschaft/Politologie",3],["n26","Sozialwissenschaften/Soziologie",2],["n147","Sozialkunde",3],["n148","Sozialwissenschaften",3],["n149","Soziologie",3],["n27","Studienbereich Sozialwesen",2],["n208","Soziale Arbeit",3],["n245","Sozialpädagogik",3],["n253","Sozialwesen",3],["n28","Rechtswissenschaften",2],["n135","Rechtswissenschaft",3],["n042","Wirtschaftsrecht",3],["n29","Verwaltungswissenschaften",2],["n257","Arbeits- und Berufsberatung",3],["n258","Arbeitsverwaltung",3],["n255","Archivwesen",3],["n259","Auswärtige Angelegenheiten",3],["n265","Bankwesen",3],["n262","Bibliothekswesen",3],["n260","Bundeswehrverwaltung",3],["n266","Finanzverwaltung",3],["n261","Innere Verwaltung",3],["n168","Justizvollzug",3],["n263","Polizei/Verfassungsschutz",3],["n256","Rechtspflege",3],["n264","Sozialversicherung",3],["n268","Verkehrswesen",3],["n172","Verwaltungswissenschaft/-wesen",3],["n269","Zoll- und Steuerverwaltung",3],["n30","Studienbereich Wirtschaftswissenschaften",2],["n011","Arbeitslehre/Wirtschaftslehre",3],["n021","Betriebswirtschaftslehre",3],["n167","Europäische Wirtschaft",3],["n182","Internationale Betriebswirtschaft/Management",3],["n304","Medienwirtschaft/Medienmanagement",3],["n166","Sportmanagement/Sportökonomie",3],["n274","Tourismuswirtschaft",3],["n210","Verkehrswirtschaft",3],["n175","Volkswirtschaftslehre",3],["n181","Wirtschaftspädagogik",3],["n184","Wirtschaftswissenschaften",3],["n31","Studienbereich Wirtschaftsingenieurwesen mit wirtschaftswissenschaftlichem Schwerpunkt",2],["n464","Facility Management",3],["n179","Wirtschaftsingenieurwesen mit wirtschaftswissenschaftlichem Schwerpunkt",3],["n32","Studienbereich Psychologie",2],["n132","Psychologie",3],["n33","Erziehungswissenschaften",2],["n117","Ausländerpädagogik",3],["n270","Berufs- und Wirtschaftspädagogik",3],["n321","Erwachsenenbildung und außerschulische Jugendbildung",3],["n052","Erziehungswissenschaft (Pädagogik)",3],["n115","Grundschul-/Primarstufenpädagogik",3],["n365","Pädagogik der frühen Kindheit",3],["n254","Sachunterricht (einschl. Schulgarten)",3],["n361","Schulpädagogik",3],["n190","Sonderpädagogik",3],["n34","Kommunikationswissenschaft/Publizistik",2],["n303","Kommunikationswissenschaft/Publizistik",3],["n4","Mathematik, Naturwissenschaften",1],["n36","Mathematik, Naturwissenschaften allgemein",2],["n049","Interdisziplinäre Studien (Schwerpunkt Naturwissenschaften)",3],["n186","Lernbereich Naturwissenschaften/Sachunterricht",3],["n019","Orientierungsstudium MINT",3],["n312","Statistik",3],["n37","Mathematik",2],["n105","Mathematik",3],["n118","Technomathematik",3],["n276","Wirtschaftsmathematik",3],["n39","Physik, Astronomie",2],["n014","Astrophysik und Astronomie",3],["n0128","Physik",3],["n40","Studienbereich Chemie",2],["n025","Biochemie",3],["n032","Chemie",3],["n096","Lebensmittelchemie",3],["n41","Studienbereich Pharmazie",2],["n126","Pharmazie",3],["n42","Studienbereich Biologie",2],["n009","Anthropologie (Humanbiologie)",3],["n026","Biologie",3],["n300","Biomedizin",3],["n282","Biotechnologie",3],["n43","Geowissenschaften (ohne Geographie)",2],["n065","Geologie/Paläontologie",3],["n385","Geoökologie",3],["n066","Geophysik",3],["n039","Geowissenschaften allgemein",3],["n110","Meteorologie",3],["n111","Mineralogie",3],["n124","Ozeanographie",3],["n44","Geographie",2],["n283","Landschaftsökologie/Biogeographie",3],["n050","Geographie/Erdkunde",3],["n178","Wirtschafts-/Sozialgeographie",3],["n5","Humanmedizin/Gesundheitswissenschaften",1],["n48","Gesundheitswissenschaften allgemein",2],["n195","Gesundheitspädagogik",3],["n232","Gesundheitswissenschaft/-management",3],["n233","Nichtärztliche Heilberufe/Therapien",3],["n234","Pflegewissenschaft/-management",3],["n49","Humanmedizin (ohne Zahnmedizin)",2],["n107","Medizin (Allgemein-Medizin)",3],["n50","Studienbereich Zahnmedizin",2],["n185","Zahnmedizin",3],["n7","Agrar-, Forst- und Ernährungswissenschaften, Veterinärmedizin",1],["n51","Veterinärmedizin",2],["n156","Tiermedizin/Veterinärmedizin",3],["n57","Landespflege, Umweltgestaltung",2],["n093","Landespflege/Landschaftsgestaltung",3],["n061","Meliorationswesen",3],["n064","Naturschutz",3],["n58","Agrarwissenschaften, Lebensmittel- und Getränketechnologie",2],["n138","Agrarbiologie",3],["n125","Agrarökonomie",3],["n003","Agrarwissenschaft/Landwirtschaft",3],["n028","Brauwesen/Getränketechnologie",3],["n060","Gartenbau",3],["n097","Lebensmitteltechnologie",3],["n220","Milch- und Molkereiwirtschaft",3],["n353","Pflanzenproduktion",3],["n371","Tierproduktion",3],["n227","Weinbau und Kellerwirtschaft",3],["n59","Forstwissenschaft, Holzwirtschaft",2],["n058","Forstwissenschaft, -wirtschaft",3],["n075","Holzwirtschaft",3],["n60","Ernährungs- und Haushaltswissenschaften",2],["n320","Ernährungswissenschaft",3],["n071","Haushalts- und Ernährungswissenschaft",3],["n333","Haushaltswissenschaft",3],["n8","Ingenieurwissenschaften",1],["n61","Ingenieurwesen allgemein",2],["n140","Angewandte Systemwissenschaften",3],["n072","Interdisziplinäre Studien (Schwerpunkt Ingenieurwissenschaften)",3],["n199","Lernbereich Technik",3],["n380","Mechatronik",3],["n305","Medientechnik",3],["n310","Regenerative Energien",3],["n201","Werken (technisch)/Technologie",3],["n62","Bergbau, Hüttenwesen",2],["n390","Archäometrie (Ingenieurarchäologie)",3],["n020","Bergbau/Bergtechnik",3],["n076","Hütten- und Gießereiwesen",3],["n103","Markscheidewesen",3],["n63","Maschinenbau/Verfahrenstechnik",2],["n141","Abfallwirtschaft",3],["n143","Augenoptik",3],["n033","Chemie-Ingenieurwesen/Chemieverfahrenstechnik",3],["n231","Druck- und Reproduktionstechnik",3],["n211","Energieverfahrenstechnik",3],["n212","Feinwerktechnik",3],["n202","Fertigungs-/Produktionstechnik",3],["n215","Gesundheitstechnik",3],["n216","Glastechnik/Keramik",3],["n082","Holz-/Fasertechnik",3],["n219","Kunststofftechnik",3],["n104","Maschinenbau/-wesen",3],["n108","Metalltechnik",3],["n224","Physikalische Technik/Mechanische Verfahrenstechnik",3],["n144","Technische Kybernetik",3],["n225","Textil- und Bekleidungstechnik/-gewerbe",3],["n074","Transport-/Fördertechnik",3],["n457","Umwelttechnik (einschl. Recycling)",3],["n226","Verfahrenstechnik",3],["n213","Versorgungstechnik",3],["n64","Elektrotechnik und Informationstechnik",2],["n316","Elektrische Energietechnik",3],["n048","Elektrotechnik/Elektronik",3],["n222","Kommunikations- und Informationstechnik",3],["n157","Mikroelektronik",3],["n286","Mikrosystemtechnik",3],["n088","Optoelektronik",3],["n65","Verkehrstechnik, Nautik",2],["n235","Fahrzeugtechnik",3],["n057","Luft- und Raumfahrttechnik",3],["n223","Nautik/Seefahrt",3],["n142","Schiffbau/Schiffstechnik",3],["n089","Verkehrsingenieurwesen",3],["n66","Architektur, Innenarchitektur",2],["n013","Architektur",3],["n242","Innenarchitektur",3],["n67","Studienbereich Raumplanung",2],["n134","Raumplanung",3],["n458","Umweltschutz",3],["n68","Bauingenieurwesen",2],["n017","Bauingenieurwesen/Ingenieurbau",3],["n197","Holzbau",3],["n429","Stahlbau",3],["n094","Wasserbau",3],["n077","Wasserwirtschaft",3],["n69","Vermessungswesen",2],["n280","Kartographie",3],["n171","Vermessungswesen (Geodäsie)",3],["n70","Studienbereich Wirtschaftsingenieurwesen mit ingenieurwissenschaftlichem Schwerpunkt",2],["n370","Wirtschaftsingenieurwesen mit ingenieurwissenschaftlichem Schwerpunkt",3],["n71","Studienbereich Informatik",2],["n221","Bioinformatik",3],["n200","Computer- und Kommunikationstechniken",3],["n079","Informatik",3],["n123","Ingenieurinformatik/Technische Informatik",3],["n121","Medieninformatik",3],["n247","Medizinische Informatik",3],["n277","Wirtschaftsinformatik",3],["n72","Materialwissenschaft und Werkstofftechnik",2],["n294","Materialwissenschaft",3],["n177","Werkstofftechnik",3],["n9","Kunst, Kunstwissenschaft",1],["n74","Kunst, Kunstwissenschaft allgemein",2],["n040","Interdisziplinäre Studien (Schwerpunkt Kunst, Kunstwissenschaft)",3],["n091","Kunsterziehung",3],["n092","Kunstgeschichte, Kunstwissenschaft",3],["n101","Restaurierungskunde",3],["n75","Studienbereich Bildende Kunst",2],["n023","Bildende Kunst/Graphik",3],["n205","Bildhauerei/Plastik",3],["n204","Malerei",3],["n287","Neue Medien",3],["n76","Gestaltung",2],["n007","Angewandte Kunst",3],["n159","Edelstein- und Schmuckdesign",3],["n069","Graphikdesign/Kommunikationsgestaltung",3],["n203","Industriedesign/Produktgestaltung",3],["n116","Textilgestaltung",3],["n176","Werkerziehung",3],["n77","Darstellende Kunst, Film und Fernsehen, Theaterwissenschaft",2],["n035","Darstellende Kunst/Bühnenkunst/Regie",3],["n054","Film und Fernsehen",3],["n102","Schauspiel",3],["n106","Tanzpädagogik",3],["n155","Theaterwissenschaft",3],["n78","Musik, Musikwissenschaft",2],["n192","Dirigieren",3],["n230","Gesang",3],["n080","Instrumentalmusik",3],["n164","Jazz und Popularmusik",3],["n193","Kirchenmusik",3],["n191","Komposition",3],["n113","Musikerziehung",3],["n114","Musikwissenschaft/-geschichte",3],["n165","Orchestermusik",3],["n163","Rhythmik",3],["n194","Tonmeister",3]],
+    educationalContext: [["elementarbereich","Elementarbereich"],["schule","Schule"],["grundschule","Primarstufe"],["sekundarstufe_1","Sekundarstufe I"],["sekundarstufe_2","Sekundarstufe II"],["hochschule","Hochschule"],["berufliche_bildung","Berufliche Bildung"],["fortbildung","Fortbildung"],["erwachsenenbildung","Erwachsenenbildung"],["foerderschule","Förderschule"],["fernunterricht","Fernunterricht"],["informelles_lernen","Informelles Lernen"]],
+    intendedEndUserRole: [["author","Autor/in"],["counsellor","Berater/in"],["learner","Lerner/in"],["manager","Verwaltung"],["parent","Eltern"],["teacher","Lehrer/in"],["other","andere"]],
+  };
+  const listeAus = (name, gruppe) => LISTEN[name].map(([n, label, tiefe]) =>
+    ({ uri: OEH + name + '/' + n, label, tiefe: tiefe || 1, gruppe }));
+  const VOKABELN = [
+    { prop: FACH, rahmen: 'discipline_uri', name: 'Fach', keins: 'keins',
+      praefixe: ['/vocabs/discipline/', '/hochschulfaechersystematik/'],
+      eintraege: [...listeAus('discipline'), ...listeAus('hochschulfaechersystematik', 'Hochschulfach')] },
+    { prop: STUFE, rahmen: 'educational_context_uri', name: 'Bildungsstufe', keins: 'keine',
+      praefixe: ['/vocabs/educationalContext/'], eintraege: listeAus('educationalContext') },
+    { prop: ROLLE, rahmen: 'intended_end_user_role_uri', name: 'Zielgruppe', keins: 'keine',
+      praefixe: ['/vocabs/intendedEndUserRole/'], eintraege: listeAus('intendedEndUserRole') },
+  ];
+  const EINTRAG = new Map(VOKABELN.flatMap((v) => v.eintraege.map((e) => [e.uri, e])));
 
   let vorschlag = null;      // letzter collectionTreeProposed
   let baum = null;           // Arbeitskopie von vorschlag.tree
@@ -117,8 +172,13 @@
   function letzteSilbe(uri) { return String(uri).replace(/\/+$/, '').split('/').pop(); }
   function bezeichnung(uri) {
     const l = baum?.metadata?.vocab_labels?.[uri];
-    if (!l) return letzteSilbe(uri);
+    if (!l) return EINTRAG.get(uri)?.label || letzteSilbe(uri);
     return typeof l === 'string' ? l : (l.de || l.en || Object.values(l)[0] || letzteSilbe(uri));
+  }
+  // Für die Anzeige: Hochschulfächer tragen den Zusatz (z. B. „Mathematik“ gibt es in beiden Listen).
+  function anzeige(uri) {
+    const g = EINTRAG.get(uri)?.gruppe;
+    return bezeichnung(uri) + (g ? ` (${g})` : '');
   }
 
   function neuerSchluessel() { return 'neu-' + Math.random().toString(36).slice(2, 10); }
@@ -223,6 +283,227 @@
 
   function melden(text) { $('antwort').textContent = text; }
 
+  // ---- Fach, Bildungsstufe, Zielgruppe (mehrere Werte) -----------------
+  function rahmenListe(v) { return baum.metadata?.generation?.frame?.[v.rahmen] || []; }
+  function gleicheMenge(a, b) {
+    const x = new Set(a), y = new Set(b);
+    return x.size === y.size && [...x].every((u) => y.has(u));
+  }
+  function allePunkte(liste = baum.collection, aus = []) {
+    for (const p of liste) { aus.push(p); allePunkte(p.subcollections || [], aus); }
+    return aus;
+  }
+  function labelsNachtragen(uris) {
+    baum.metadata = baum.metadata || {};
+    const labels = baum.metadata.vocab_labels = baum.metadata.vocab_labels || {};
+    for (const u of uris) if (!labels[u]) labels[u] = bezeichnung(u);
+  }
+  // URIs aus dem Eingangsbaum, die in keiner Liste stehen (vocab_labels, Vorgaben, Punkte): bleiben
+  // wählbar, auch nachdem man sie abgehakt hat. Je Feld URI → Label; neu bei jedem neuen Stand.
+  function fremdeMerken() {
+    const labels = baum.metadata?.vocab_labels || {};
+    for (const v of VOKABELN) {
+      v.fremd = new Map();
+      const uris = [...Object.keys(labels).filter((u) => v.praefixe.some((pr) => u.includes(pr))),
+        ...rahmenListe(v), ...allePunkte().flatMap((p) => p.properties?.[v.prop] || [])];
+      for (const u of uris) if (!EINTRAG.has(u) && !v.fremd.has(u)) v.fremd.set(u, bezeichnung(u));
+    }
+  }
+
+  // Ändert die Vorgaben. Es folgen: Punkte ohne eigenen Wert (von selbst) und Punkte, die genau die
+  // alte Menge tragen (werden umgeschrieben).
+  function rahmenSetzen(v, neu) {
+    const alt = rahmenListe(v);
+    baum.metadata = baum.metadata || {};
+    const gen = baum.metadata.generation = baum.metadata.generation || {};
+    const frame = gen.frame = gen.frame || {};
+    frame[v.rahmen] = neu;
+    labelsNachtragen(neu);
+    let n = 0;
+    for (const p of allePunkte()) {
+      const w = p.properties?.[v.prop] || [];
+      if (!w.length) { n++; continue; }
+      if (!alt.length || !gleicheMenge(w, alt)) continue;
+      if (neu.length) p.properties[v.prop] = [...neu]; else delete p.properties[v.prop];
+      markieren(p, 'changed');
+      n++;
+    }
+    zeichnen();
+    geaendertSetzen();
+    melden(`${v.name} der Vorgaben geändert; ${n} Punkt${n === 1 ? '' : 'e'} folg${n === 1 ? 't' : 'en'} mit.`);
+  }
+
+  // Wirksam ist der eigene Wert, ohne ihn der Rahmen. Nur eine geänderte wirksame Menge zählt als Änderung.
+  function punktSetzen(p, v, neu) {
+    const rahmen = rahmenListe(v);
+    const eigen = p.properties?.[v.prop] || [];
+    if (gleicheMenge(eigen.length ? eigen : rahmen, neu.length ? neu : rahmen)) {
+      return melden('Ohne eigenen Wert gelten die Vorgaben für alle Punkte.');
+    }
+    p.properties = p.properties || {};
+    if (neu.length) p.properties[v.prop] = neu; else delete p.properties[v.prop];
+    labelsNachtragen(neu);
+    markieren(p, 'changed');
+    const marke = document.querySelector(`[data-marke="${p.key}"]`);
+    if (marke) marke.textContent = p.status;
+    geaendertSetzen();
+  }
+
+  // Zustand je Feld und Bereich ('rahmen' oder Punkt-Schlüssel): aufgeklappt, Filtertext, Scrollposition.
+  // Überlebt das Neuzeichnen; ein neuer Stand vom Chat setzt ihn zurück.
+  const auswahlZustand = new Map();
+  function zustand(schluessel) {
+    if (!auswahlZustand.has(schluessel)) auswahlZustand.set(schluessel, { offen: false, filter: '', scroll: 0 });
+    return auswahlZustand.get(schluessel);
+  }
+  function scrollWiederherstellen(wurzel) {
+    for (const d of wurzel.querySelectorAll('details.auswahl[open]')) {
+      const l = d.querySelector('.liste');
+      if (l) l.scrollTop = zustand(d.dataset.zustand).scroll;
+    }
+  }
+
+  // Ein Feld als zugeklappte Zeile mit den gewählten Werten; aufgeklappt Suchfeld und Kästchenliste.
+  // lesen() liefert die gezeigte (wirksame) Liste, folgt() ob sie den Vorgaben entspricht,
+  // schreiben(neu) übernimmt eine neue Liste. Nach einer Änderung wird das Feld an Ort und Stelle
+  // aktualisiert (Fokus und Scrollposition bleiben); die Reihenfolge „Gewähltes oben“ gilt ab dem
+  // nächsten Neuzeichnen.
+  let gruppenNr = 0;
+  function auswahl(bereich, v, lesen, folgt, schreiben) {
+    const schluessel = bereich + '|' + v.prop;
+    const z = zustand(schluessel);
+    const nr = ++gruppenNr;
+    const gewaehlt = lesen();
+    const imBaum = baum.metadata?.vocab_labels || {};
+
+    const auf = document.createElement('details');
+    auf.className = 'auswahl';
+    auf.dataset.zustand = schluessel;
+    auf.open = z.offen;
+    const kopf = document.createElement('summary');
+    const zusammenfassen = () => {
+      const w = lesen(), namen = w.map(anzeige).join(', ');
+      kopf.textContent = `${v.name}: ` + (!w.length ? v.keins : folgt() ? `wie die Vorgaben (${namen})` : namen);
+    };
+    zusammenfassen();
+
+    const fs = document.createElement('fieldset');
+    fs.className = 'vokabel';
+    const lg = document.createElement('legend');
+    lg.textContent = `${v.name} wählen (mehrere möglich)`;
+    const filterZeile = document.createElement('div');
+    filterZeile.className = 'filter';
+    const filterLabel = document.createElement('label');
+    const filter = document.createElement('input');
+    filter.type = 'search'; filter.dir = 'auto'; filter.autocomplete = 'off';
+    filter.id = `v${nr}-filter`; filterLabel.htmlFor = filter.id;
+    filterLabel.textContent = `${v.name} suchen`;
+    filter.value = z.filter;
+    filterZeile.append(filterLabel, filter);
+    const box = document.createElement('div');
+    box.className = 'liste';
+    const treffer = document.createElement('p');
+    treffer.className = 'treffer';
+    treffer.setAttribute('role', 'status');
+    treffer.setAttribute('aria-live', 'polite');
+
+    // Reihenfolge: Gewähltes, dann URIs außerhalb der Listen, dann die Listen in Dateireihenfolge.
+    const eintraege = new Map();
+    for (const u of gewaehlt) eintraege.set(u, EINTRAG.get(u) || { uri: u, label: bezeichnung(u), tiefe: 1 });
+    for (const [u, label] of v.fremd || []) if (!eintraege.has(u)) eintraege.set(u, { uri: u, label, tiefe: 1 });
+    for (const e of v.eintraege) if (!eintraege.has(e.uri)) eintraege.set(e.uri, e);
+
+    const zeilen = [...eintraege.values()].map((e, i) => {
+      const label = document.createElement('label');
+      const k = document.createElement('input');
+      k.type = 'checkbox'; k.value = e.uri; k.checked = gewaehlt.includes(e.uri);
+      k.id = `v${nr}-${i}`; label.htmlFor = k.id; label.title = e.uri;
+      const text = document.createElement('span');
+      text.textContent = e.label;
+      label.append(k, text);
+      if (e.gruppe) {
+        const g = document.createElement('span');
+        g.className = 'gruppe'; g.textContent = e.gruppe;
+        label.append(g);
+        if (!k.checked && e.tiefe > 1) label.style.paddingInlineStart = (e.tiefe - 1) * .9 + 'rem';
+      }
+      label.dataset.suche = (e.label + ' ' + (e.gruppe || '')).toLocaleLowerCase('de');
+      // Hochschulfächer nur beim Suchen, außer gewählt oder im Baum genannt.
+      label.dataset.nurSuche = e.gruppe && !k.checked && !(e.uri in imBaum) ? '1' : '';
+      k.addEventListener('change', () => {
+        const alt = lesen();
+        let neu;
+        if (k.checked) {
+          if (alt.length >= MAX_WERTE) { k.checked = false; return melden(`Höchstens ${MAX_WERTE} Werte je Feld.`); }
+          neu = alt.includes(e.uri) ? [...alt] : [...alt, e.uri];
+          label.dataset.nurSuche = '';
+        } else {
+          neu = alt.filter((u) => u !== e.uri);
+        }
+        schreiben(neu);
+        if (!auf.isConnected) return;
+        const jetzt = lesen();
+        for (const kk of box.querySelectorAll('input')) kk.checked = jetzt.includes(kk.value);
+        zusammenfassen();
+      });
+      box.append(label);
+      return label;
+    });
+
+    const filtern = () => {
+      z.filter = filter.value;
+      const suche = filter.value.trim().toLocaleLowerCase('de');
+      let n = 0;
+      for (const l of zeilen) {
+        l.hidden = suche ? !l.dataset.suche.includes(suche) : l.dataset.nurSuche === '1';
+        if (!l.hidden) n++;
+      }
+      treffer.textContent = n ? (suche ? `${n} Treffer` : '') : 'Keine Treffer';
+    };
+    filter.addEventListener('input', filtern);
+    filtern();
+
+    box.addEventListener('scroll', () => { z.scroll = box.scrollTop; });
+    auf.addEventListener('toggle', () => {
+      z.offen = auf.open;
+      if (auf.open) box.scrollTop = z.scroll;
+    });
+    auf.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape' || !auf.open) return;
+      if (ev.target === filter && filter.value) return; // erst leert Escape das Suchfeld
+      ev.preventDefault();
+      auf.open = false;
+      kopf.focus();
+    });
+
+    fs.append(lg, filterZeile, box, treffer);
+    auf.append(kopf, fs);
+    return auf;
+  }
+
+  function rahmenZeichnen() {
+    $('rahmen').replaceChildren(...VOKABELN.map((v) =>
+      auswahl('rahmen', v, () => rahmenListe(v), () => false, (neu) => rahmenSetzen(v, neu))));
+    $('rahmenbereich').hidden = false;
+    scrollWiederherstellen($('rahmen'));
+  }
+
+  function punktVokabeln(p) {
+    const div = document.createElement('div');
+    div.className = 'breit vokabeln';
+    const hinweis = document.createElement('p');
+    hinweis.className = 'klein-text';
+    hinweis.textContent = 'Mehrere Werte möglich. Ohne eigenen Wert gelten die Vorgaben für alle Punkte.';
+    div.append(hinweis, ...VOKABELN.map((v) => {
+      const eigen = () => p.properties?.[v.prop] || [];
+      return auswahl(p.key, v,
+        () => (eigen().length ? eigen() : rahmenListe(v)),
+        () => rahmenListe(v).length > 0 && (!eigen().length || gleicheMenge(eigen(), rahmenListe(v))),
+        (neu) => punktSetzen(p, v, neu));
+    }));
+    return div;
+  }
+
   // ---- Zeichnen --------------------------------------------------------
   function knopf(text, beschriftung, onclick) {
     const b = document.createElement('button');
@@ -281,13 +562,7 @@
     const beschr = eingabe(p, 'beschreibung', (props[BESCHREIBUNG] || [])[0], 'Beschreibung', true);
     beschr.className = 'breit';
     innen.append(beschr);
-    const vok = [[FACH, 'Fach'], [STUFE, 'Stufe'], [ROLLE, 'Rolle']]
-      .filter(([k]) => (props[k] || []).length)
-      .map(([k, n]) => `${n}: ${props[k].map(bezeichnung).join(', ')}`);
-    const v = document.createElement('div');
-    v.className = 'breit';
-    v.textContent = vok.length ? vok.join(' · ') + ' (bleibt unverändert)' : 'Kein Fach, keine Stufe, keine Rolle gesetzt.';
-    innen.append(v);
+    innen.append(punktVokabeln(p));
     mehr.append(sum, innen);
 
     const knoepfe = document.createElement('div');
@@ -314,10 +589,14 @@
 
   function zeichnen(fokusKey, aktion) {
     const ul = $('baum');
+    // Aufgeklappte Bereiche „Beschreibung und Vokabular“ bleiben nach dem Neuzeichnen offen.
+    const offen = new Set([...ul.querySelectorAll('details.mehr[open]')].map((d) => d.closest('.karte')?.dataset.key));
     ul.replaceChildren(...baum.collection.map((p) => punktZeichnen(p, 1)));
     $('titelbereich').hidden = false;
     $('baum-titel').value = baum.metadata?.title || '';
     $('oben-neu').disabled = false;
+    for (const key of offen) ul.querySelector(`[data-key="${CSS.escape(key || '')}"] details.mehr`)?.setAttribute('open', '');
+    scrollWiederherstellen(ul); // Fach/Stufe/Zielgruppe: aufgeklappt, Filter, Scrollposition je Punkt
     $('json').textContent = JSON.stringify(baum, null, 2);
     if (fokusKey) {
       const karte = ul.querySelector(`[data-key="${fokusKey}"]`);
@@ -349,6 +628,10 @@
     $('hinweis').hidden = true;
     $('zurueck').disabled = true;
     $('stand').textContent = `Vorschlag ${v.proposal_id}, Revision ${v.revision}` + (v.in_ablauf ? ' (im Ablauf)' : '');
+    $('baum').replaceChildren(); // neuer Stand: aufgeklappte Bereiche nicht übernehmen
+    auswahlZustand.clear();
+    fremdeMerken();
+    rahmenZeichnen();
     zeichnen();
   }
 

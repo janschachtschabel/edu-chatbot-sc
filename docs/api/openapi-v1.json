@@ -3760,6 +3760,23 @@
             },
             "x-sprachen": true
           },
+          "mehrfach": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mehrfach",
+            "x-nur-bei": {
+              "feld": "typ",
+              "werte": [
+                "nachricht"
+              ]
+            }
+          },
           "modul": {
             "anyOf": [
               {
@@ -4454,6 +4471,22 @@
               }
             ],
             "title": "Option"
+          },
+          "optionen": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Optionen"
           },
           "seite": {
             "anyOf": [

@@ -10,12 +10,14 @@ Argumente von ``ui_strukturentwurf`` selbst vor:
   das deutsche, ``treiber.wahl_wert``) bzw. getipptem Text mit einem der Schlüsselwörter (ein
   verneintes zählt nicht); ein anderer Text geht als Zeile „Umfang: …“ in die Hinweise;
 - ``stufe`` → ``bildungsstufe`` (die Labels des Ablaufs als WLO-Label, getippter Text wie er ist;
-  „allgemein“ bzw. „für alle“ setzt nichts);
+  „allgemein“ bzw. „für alle“ setzt nichts). MS-3 (Plan 2026-12-16): eine Mehrfachauswahl (Liste)
+  oder ein Text mit mehreren Stufen („Sek I und Sek II“) wird eine Liste, eine Stufe bleibt Text;
 - ``thema`` → ``thema``;
 - ``zweck``, ``publikum``, ``soll_ist`` und ``hinweise`` → je eine Zeile in ``hinweise`` (Vorsatz
   in der Sprache des Zugs; die Hinweise der Person bekommen den übrigen Platz);
 - Plan 2026-11-17, Paket K5 (E14): ``fach``, ``bildungsstufe`` und ``thema`` auch aus den Metadaten
-  der Strukturdokumente (:func:`_aus_strukturdokumenten`) — nach den Antworten der Person.
+  der Strukturdokumente (:func:`_aus_strukturdokumenten`) — nach den Antworten der Person. MS-3:
+  alle bekannten Fächer und Stufen (WLO-Metadaten tragen oft mehrere), als Liste ab zwei.
 
 Nur Teile, die in DIESEM Lauf beantwortet wurden (``lauf.antworten``, wie
 ``ki_schritt.daten_zeile``) — ein Neustart im selben Vorgang trüge sonst alte Antworten weiter.
@@ -68,6 +70,8 @@ STUFEN: Final[dict[str, str | None]] = {
     # Rückmeldung 20.11.: dazu Elementarbereich und Fortbildung (Labels des WLO-Vokabulars)
     "elementarbereich": "Elementarbereich", "fortbildung": "Fortbildung",
     "allgemein": None, "alle, ohne bildungsstufe": None, "für alle": None,
+    # MS-Fix BE, Befund 9: auch kurz und englisch (die Optionen der Abläufe gibt es zweisprachig)
+    "alle": None, "everyone": None, "all": None, "all levels": None, "for everyone": None,
 }
 #: Die Teile, die als Zeile in ``hinweise`` gehen, mit ihrem Vorsatz je Sprache (Review TG-4–6,
 #: MINOR 11). Der Wert bleibt das deutsche Label der Wahl (``treiber.wahl_wert``) bzw. der Text der
@@ -139,6 +143,43 @@ def umfang(text: str) -> tuple[int, int] | None:
     return None
 
 
+#: MS-3: höchstens so viele Werte je Feld (wie ``frame`` des Themenbaums und der MCP).
+WERTE_HOECHSTENS: Final = 20
+
+
+def _ein_oder_liste(werte: list[str]) -> str | list[str] | None:
+    """MS-3: ein Wert als Text, mehrere als Liste (ohne Doppel, höchstens :data:`WERTE_HOECHSTENS`)
+    — das Werkzeug nimmt beides; ein Wert bleibt so wie vor der Mehrfachauswahl."""
+    eindeutig = list(dict.fromkeys(werte))[:WERTE_HOECHSTENS]
+    if not eindeutig:
+        return None
+    return eindeutig[0] if len(eindeutig) == 1 else eindeutig
+
+
+def bildungsstufen(antwort: str | list[str]) -> tuple[list[str], bool, bool]:
+    """MS-3: (WLO-Labels, alles bekannt, „für alle“ dabei) für die Antwort auf „Stufe“ — eine Liste
+    (Mehrfachauswahl, auch mit einer eigenen Antwort) oder ein Text, der mehrere nennen darf
+    („Sek I und Sek II“, getrennt wie ``treiber.TRENNER``). „Für alle“ schließt die anderen aus."""
+    from boerdi.services.ablauf.treiber import TRENNER
+
+    def zerlegt(text: str) -> list[str]:
+        return [text] if bildungsstufe(text)[0] else [t for t in TRENNER.split(text) if t.strip()]
+
+    # MS-Fix BE, Befund 3: auch ein Listeneintrag (die eigene Antwort neben Kästchen) wird zerlegt
+    roh = [antwort] if isinstance(antwort, str) else antwort
+    stuecke = [t for text in roh if isinstance(text, str) and text.strip() for t in zerlegt(text)]
+    werte: list[str] = []
+    bekannt, alle = True, False
+    for stueck in stuecke:
+        ist_bekannt, wert = bildungsstufe(stueck)
+        bekannt = bekannt and ist_bekannt
+        if ist_bekannt and wert is None:
+            alle = True
+        elif wert:
+            werte.append(wert)
+    return werte, bekannt, alle
+
+
 def bildungsstufe(text: str) -> tuple[bool, str | None]:
     """(bekannt, Wert) für eine Antwort auf „Stufe“: ein bekanntes Label wird ein WLO-Label (oder
     bewusst nichts, ``None``). Zweites Review E: getippter Text ist nicht bekannt — ``(False,
@@ -188,7 +229,7 @@ async def _thema_aus_daten(teile: Callable[[str], Awaitable[Any]]) -> str | None
     return thema if len(thema) >= 2 else None
 
 
-async def _aus_strukturdokumenten(teile: Callable[[str], Awaitable[Any]]) -> dict[str, str]:
+async def _aus_strukturdokumenten(teile: Callable[[str], Awaitable[Any]]) -> dict[str, Any]:
     """Paket K5 (E14): ``fach``, ``bildungsstufe`` und ``thema`` aus den Metadaten der
     Strukturdokumente (Teil ``metadaten``, von ``metadaten_lesen``) — je der erste brauchbare
     Wert in der Reihenfolge der Dokumente. Ein Strukturdokument ist, was der Teil ``ablage`` mit
@@ -209,22 +250,33 @@ async def _aus_strukturdokumenten(teile: Callable[[str], Awaitable[Any]]) -> dic
         return {}
     strukturen = {e.get("node_id") for e in ablage.get("inhalte") or [] if isinstance(e, dict)
                   and ist_gliederung(e.get("rolle")) and e.get("stand") == "stored"}
-    aus: dict[str, str] = {}
+    aus: dict[str, Any] = {}
+    faecher: list[str] = []
+    stufen: list[str] = []
     for e in teil.get("inhalte") or []:
         if not isinstance(e, dict) or e.get("node_id") not in strukturen:
             continue
-        # N2 (Plan 2026-11-19): auf das WLO-Vokabular abgebildet; ohne Vokabular wie bisher
+        # N2 (Plan 2026-11-19): auf das WLO-Vokabular abgebildet; ohne Vokabular wie bisher.
+        # MS-3: alle bekannten Werte, nicht nur der erste
+        # MS-Fix BE, Befund 4: ohne Doppel gesammelt — Doppel zählen nicht zur Grenze
         for wert in e.get("faecher") or []:
-            if "fach" not in aus and isinstance(wert, str) and (fach := await vokabular_labels.fach(
-                    _sauber(wert, strukturentwurf.FACH_ZEICHEN + 1))):
-                aus["fach"] = fach
+            if (len(faecher) < WERTE_HOECHSTENS and isinstance(wert, str)
+                    and (fach := await vokabular_labels.fach(
+                        _sauber(wert, strukturentwurf.FACH_ZEICHEN + 1)))
+                    and fach not in faecher):
+                faecher.append(fach)
         for wert in e.get("stufen") or []:
-            if "bildungsstufe" not in aus and (stufe := await vokabular_labels.stufe(wert)):
-                aus["bildungsstufe"] = stufe
+            if (len(stufen) < WERTE_HOECHSTENS and isinstance(wert, str)
+                    and (stufe := await vokabular_labels.stufe(wert)) and stufe not in stufen):
+                stufen.append(stufe)
         titel = e.get("titel")
         if ("thema" not in aus and isinstance(titel, str)
                 and len(thema := _sauber(titel, _THEMA_ZEICHEN)) >= 2):
             aus["thema"] = thema
+    if (fach := _ein_oder_liste(faecher)) is not None:
+        aus["fach"] = fach
+    if (stufe := _ein_oder_liste(stufen)) is not None:
+        aus["bildungsstufe"] = stufe
     return aus
 
 
@@ -283,10 +335,19 @@ async def vorbelegung(schritt: Schritt, teile: Callable[[str], Awaitable[Any]] |
         return {}
     gilt = set(in_diesem_lauf)
     werte: dict[str, str] = {}
+    stufe_antwort: str | list[str] | None = None
     try:
         for name in ("umfang", "stufe", THEMA, GRUNDLAGE, *(n for n, _v in ZEILEN)):
-            if name in gilt and isinstance(w := await teile(name), str) and w.strip():
+            w = await teile(name) if name in gilt else None
+            if name == "stufe" and isinstance(w, list) and any(
+                    isinstance(x, str) and x.strip() for x in w):
+                # MS-3: die Mehrfachauswahl (Labels, dahinter ggf. die eigene Antwort)
+                stufe_antwort = [x.strip() for x in w if isinstance(x, str) and x.strip()]
+                werte[name] = ", ".join(stufe_antwort)
+            elif isinstance(w, str) and w.strip():
                 werte[name] = w.strip()
+                if name == "stufe":
+                    stufe_antwort = werte[name]
     except Exception as fehler:  # noqa: BLE001 — ohne Vorbelegung entscheidet die KI wie bisher
         logger.warning("Ablauf: Vorbelegung nicht lesbar (%s)", type(fehler).__name__)
         return {}
@@ -301,11 +362,13 @@ async def vorbelegung(schritt: Schritt, teile: Callable[[str], Awaitable[Any]] |
         else:
             zeilen.append(f"{_vorsatz(_UMFANG_VORSATZ, sprache)}: "
                           f"{_sauber(werte['umfang'], _ZEILE_ZEICHEN)}")
-    if "stufe" in werte:
-        bekannt, stufe = bildungsstufe(werte["stufe"])
-        if stufe:
+    if stufe_antwort is not None:
+        stufen, bekannt, alle = bildungsstufen(stufe_antwort)
+        # „Für alle“ heißt bewusst keine Einschränkung — auch neben anderen Stufen
+        if not alle and (stufe := _ein_oder_liste(stufen)) is not None:
             aus["bildungsstufe"] = stufe
-        elif not bekannt:
+        if not bekannt:
+            # zweites Review E: Getipptes (ganz) als Zeile in die Hinweise
             zeilen.append(f"{_vorsatz(_STUFE_VORSATZ, sprache)}: "
                           f"{_sauber(werte['stufe'], _ZEILE_ZEICHEN)}")
     elif stufe := dokumente.get("bildungsstufe"):
@@ -346,9 +409,11 @@ def vorbelegt(args: dict[str, Any], vorbelegung: dict[str, Any] | None) -> dict[
 
     Review TG-4–6, MINOR 5: ``tiefe`` und ``anzahl_oben`` gelten nur zusammen — setzt die KI eines,
     bleibt das andere ihre Sache (sonst etwa „1 Ebene, 12 oben“). ``""`` löscht einen vorbelegten
-    Text (``bildungsstufe``, ``hinweise``)."""
+    Text (``bildungsstufe``, ``hinweise``); eine leere Liste gilt als nicht gesetzt (MS-Fix2 BE,
+    Befund 3 — sonst verdrängte ``bildungsstufe: []`` die Stufen aus dem Lauf)."""
     if not vorbelegung or not isinstance(args, dict):
         return args
+    args = {k: v for k, v in args.items() if v != []}
     from boerdi.services.strukturentwurf_platzhalter import nicht_fachlich
 
     if "thema" in vorbelegung and nicht_fachlich(args.get("thema"), vorbelegung.get("_zweck")):

@@ -174,10 +174,9 @@ def _labels(feld: str, uris: list[str]) -> list[str]:
 
 
 def _oben(baum: dict[str, Any], feld: str) -> list[str]:
-    """Die Labels des Rahmens — sonst der Freitext alter Entwürfe (wie ``baum.fach``)."""
-    frei = b.boerdi(baum).get("fach" if feld == "fach" else "bildungsstufe")
-    return _labels(feld, b.rahmen(baum)[feld]) or (
-        [frei.strip()] if isinstance(frei, str) and frei.strip() else [])
+    """Die Labels des Rahmens — sonst der Freitext (ein Text oder eine Liste, MS-E1; wie
+    ``baum.angaben``)."""
+    return _labels(feld, b.rahmen(baum)[feld]) or b.freitext(baum, feld)
 
 
 def _am_punkt(p: b.Punkt, feld: str, oben: list[str]) -> list[str]:

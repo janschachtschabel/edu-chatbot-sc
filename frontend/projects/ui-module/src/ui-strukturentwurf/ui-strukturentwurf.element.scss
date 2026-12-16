@@ -136,26 +136,6 @@ $ast-mitte: max(16px, calc(2px + .5lh));
   font-size: .78rem;
   color: var(--mat-sys-on-surface-variant);
 
-  input,
-  textarea,
-  select {
-    box-sizing: border-box;
-    inline-size: 100%;
-    min-block-size: 32px;
-    padding: 4px 8px;
-    border: 1px solid var(--mat-sys-outline);
-    border-radius: var(--mat-sys-corner-extra-small);
-    background: var(--mat-sys-surface);
-    color: var(--mat-sys-on-surface);
-    font: inherit;
-    font-size: .82rem;
-
-    &:focus-visible {
-      outline: 2px solid var(--mat-sys-primary);
-      outline-offset: 1px;
-    }
-  }
-
   textarea {
     resize: vertical;
   }
@@ -166,6 +146,31 @@ $ast-mitte: max(16px, calc(2px + .5lh));
   }
 }
 
+// Felder, Filter und Zusammenfassung der Mehrfachauswahl (MS-1) teilen den Feldstil
+.ui-strukturentwurf__feld input,
+.ui-strukturentwurf__feld textarea,
+.ui-strukturentwurf__filter,
+.ui-strukturentwurf__mehrfach summary {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: var(--mat-sys-corner-extra-small);
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: inherit;
+  font-size: .82rem;
+}
+
+.ui-strukturentwurf__feld input:focus-visible,
+.ui-strukturentwurf__feld textarea:focus-visible,
+.ui-strukturentwurf__mehrfach summary:focus-visible,
+.ui-strukturentwurf__mehrfach input:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 1px;
+}
+
 // TE-4 (RE-13): der Vorgaben-Kopf — drei Auswahlfelder, ab genug Breite nebeneinander
 .ui-strukturentwurf__vorgaben {
   display: grid;
@@ -174,6 +179,67 @@ $ast-mitte: max(16px, calc(2px + .5lh));
 
   > .ui-strukturentwurf__neben {
     grid-column: 1 / -1;
+  }
+}
+
+// MS-1 (Plan 2026-12-16): Mehrfachauswahl je Vokabular — die Zusammenfassung als Feld (mind. 32 px,
+// WCAG 2.5.8), aufgeklappt eine rollende Liste mit Kästchen; bei langer Liste ein Filterfeld, das
+// beim Rollen oben bleibt. Die Legende trägt den Namen für Vorleser (`__ansage`; sichtbar steht er in
+// der Zusammenfassung). Logische Eigenschaften: von rechts nach links gespiegelt.
+.ui-strukturentwurf__mehrfach {
+  min-inline-size: 0;
+  font-size: .78rem;
+  color: var(--mat-sys-on-surface-variant);
+
+  summary {
+    padding-block: 6px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  fieldset {
+    display: grid;
+    gap: 2px;
+    min-inline-size: 0;
+    max-block-size: 16rem;
+    margin: 4px 0 0;
+    padding: 0 8px 6px;
+    overflow-y: auto;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--mat-sys-corner-extra-small);
+  }
+
+  p {
+    padding-block-start: 6px;
+  }
+
+  .ui-strukturentwurf__knopf {
+    justify-self: start;
+    margin-block-start: 6px;
+  }
+}
+
+.ui-strukturentwurf__filter {
+  position: sticky;
+  inset-block-start: 0;
+  margin-block: 6px 2px;
+}
+
+.ui-strukturentwurf__wahl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 24px;
+  color: var(--mat-sys-on-surface);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+    margin: 0;
+    accent-color: var(--mat-sys-primary);
   }
 }
 

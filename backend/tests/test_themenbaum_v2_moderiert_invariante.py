@@ -26,7 +26,7 @@ from boerdi.services.dokumente import stand
 from boerdi.services.dokumente import strukturdokument_teil as sd
 from boerdi.settings import get_settings
 from boerdi.themenbaum_v2 import schema as v2
-from boerdi.themenbaum_v2 import treiber
+from boerdi.themenbaum_v2 import treiber, vokabular
 from boerdi.themenbaum_v2.verfahren.status import ORDNER_TRENNER
 from tests.helfer_baum import kurzform
 from tests.helfer_themenbaum_verfahren import Attrappe, plan
@@ -95,6 +95,13 @@ def _aendern(user: str) -> dict:
 _FAELLE: dict[str, dict[str, Any]] = {
     "thema": {"args": {"thema": "Vulkane Zq01", "hinweise": "Hinweis Zq02", "tiefe": 1},
               "llm": {"plan_structure": plan(("Eins", []), ("Zwei", []))}},
+    # Plan 2026-12-16 (MS-2): Fach, Stufe und Zielgruppe als Listen — Freitext ohne Treffer geht
+    # nie hinaus, nur Vokabular-URIs im ``frame``
+    "listen": {"args": {"thema": "Optik Zq15", "tiefe": 1,
+                        "fach": ["Physik", "Fach Zq16"],
+                        "bildungsstufe": ["Sekundarstufe I", "Stufe Zq17"],
+                        "zielgruppe": ["Lehrer/in", "Rolle Zq18"]},
+               "llm": {"plan_structure": plan(("Eins", []), ("Zwei", []))}},
     "dokument": {"args": {"aus_dokument": True, "thema": "Thema Zq03"}, "dokument": True,
                  "teile": ("metadaten", "struktur"), "llm": {"map_outline": _mapping}},
     "inhalte": {"args": {"aus_inhalten": True, "thema": "Thema Zq04"},
@@ -157,6 +164,11 @@ def _pruefen(fall: str, gesendet: str, anfragen: list[dict[str, Any]], moderiert
     # 3) moderiert == gesendet: jeder Text der Anfrage steht so in einem moderierten Text (die
     #    Vorgaben der Redaktion vor den Hinweisen der Person sind kein Text der Person)
     for anfrage in anfragen:
+        # 4) MS-2: der Rahmen trägt nur Vokabular-URIs (Listen), nie Freitext
+        for schluessel, feld in (("discipline_uri", "fach"), ("educational_context_uri", "stufe"),
+                                 ("intended_end_user_role_uri", "rolle")):
+            werte = (anfrage.get("frame") or {}).get(schluessel) or []
+            assert all(vokabular.kennt(feld, u) for u in werte), f"{fall}: {schluessel}"
         if vorgaben and isinstance(anfrage.get("hints"), dict):
             kontext = str(anfrage["hints"].get("context") or "")
             assert kontext.startswith(vorgaben), f"{fall}: Vorgaben nicht vorn"
