@@ -966,10 +966,15 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     const filter = () => vokabular(el, 'fach').querySelector<HTMLInputElement>('input[type="search"]')!;
     const leer = () => [...vokabular(el, 'fach').querySelectorAll('p')].find((p) => p.textContent === 'Keine Treffer');
     expect(filter().dir).toBe('auto');
+    expect(filter().placeholder).toBe('Fach filtern');                         // MS-Fix2 (MINOR 6): sichtbar
     expect(leer()?.hidden).toBe(true);
     filter().value = 'xyz';
     filter().dispatchEvent(new Event('input', { bubbles: true }));
     expect(leer()?.hidden).toBe(false);
+    expect(ansage(el)).toBe('Keine Treffer');                                  // über die Statuszeile
+    filter().value = 'physik';
+    filter().dispatchEvent(new Event('input', { bubbles: true }));
+    expect(ansage(el)).toMatch(/^\d+ Treffer$/);
     vokabular(el, 'fach').closest('details')!.open = true;
     vokabular(el, 'fach').closest('details')!.dispatchEvent(new Event('toggle'));
     const zwei = items(el)[1];
