@@ -178,16 +178,32 @@ const TIEF = {
   ],
 };
 
-async function masse(page: import('@playwright/test').Page) {
+/** Lage und Größe je Zeile, Pfeil und Titel — relativ zur Baumwurzel (TV-8, Review MAJOR 2: scrollt
+ *  der Verlauf zwischen zwei Messungen, wichen Viewport-Koordinaten um die Scrollweite ab). */
+async function einmalMessen(page: import('@playwright/test').Page) {
   return page.locator('.ui-strukturentwurf__eintrag').evaluateAll((lis) => lis.map((li) => {
+    const wurzel = li.closest('.ui-strukturentwurf__baum')!.getBoundingClientRect();
     const box = (s: string) => {
       const r = li.querySelector(`:scope > .ui-strukturentwurf__zeile ${s}`)?.getBoundingClientRect()
         ?? li.querySelector(':scope > .ui-strukturentwurf__zeile')!.getBoundingClientRect();
-      return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 100) / 100);
+      return [r.x - wurzel.x, r.y - wurzel.y, r.width, r.height].map((v) => Math.round(v * 100) / 100);
     };
     return { ebene: li.getAttribute('aria-level'), zeile: box(''), pfeil: box('.ui-strukturentwurf__pfeil'),
       titel: box('.ui-strukturentwurf__titel') };
   }));
+}
+
+/** Erst messen, wenn das Layout steht: zwei Messungen über zwei Bildwechsel hinweg sind gleich. */
+async function masse(page: import('@playwright/test').Page) {
+  let vorher = '';
+  let jetzt = '';
+  await expect.poll(async () => {
+    vorher = jetzt;
+    await page.evaluate(() => new Promise((fertig) => requestAnimationFrame(() => requestAnimationFrame(fertig))));
+    jetzt = JSON.stringify(await einmalMessen(page));
+    return jetzt === vorher;
+  }).toBe(true);
+  return JSON.parse(jetzt) as Awaited<ReturnType<typeof einmalMessen>>;
 }
 
 async function linienPruefen(page: import('@playwright/test').Page) {
