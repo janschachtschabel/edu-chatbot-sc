@@ -75,7 +75,8 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
                        if f in (*_AUS_DER_BASIS, "fach")}
             if eintrag:
                 knoten_angaben[p.key] = eintrag
-    daten["unassigned"] = refs(daten.get("unassigned") or [], rest=True)
+    daten["unassigned"] = _rest(refs(daten.get("unassigned") or [], rest=True), daten, basis,
+                                namen, ids)
     if unbekannt:
         hinweise.append(f"{unbekannt} Inhalte sind dem Chat nicht bekannt und wurden "
                         "nicht übernommen.")
@@ -102,6 +103,22 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
         baum_bau.rahmen_folgen(daten, b.rahmen(basis))
     meta["vocab_labels"] = baum_bau.vocab_labels(daten)
     return daten
+
+
+def _rest(rest: list[dict[str, Any]], daten: dict[str, Any], basis: dict[str, Any],
+          namen: dict[str, str], ids: dict[str, str]) -> list[dict[str, Any]]:
+    """TV-8 (Review 1, MAJOR 2): die nicht einsortierten Inhalte der Basis bleiben — das Verfahren
+    kennt sie beim Ändern und Vertiefen nicht (der ``current_tree`` trägt kein ``unassigned``)
+    und meldete sie nicht zurück. Was es weder platzierte noch selbst meldet, kommt aus der
+    Basis dazu (mit Namen, nur bekannte)."""
+    da = {str(r.get("id")) for p in b.punkte(daten) for r in p.knoten.get("contents") or []}
+    da |= {str(r["id"]) for r in rest}
+    for ref in basis.get("unassigned") or []:
+        if isinstance(ref, dict) and isinstance(ref.get("id"), str) and ref["id"] in namen \
+                and ref["id"] not in da:
+            rest.append(_verweis(ref, ids, rest=True))
+            da.add(ref["id"])
+    return rest
 
 
 def _rahmen_fuellen(daten: dict[str, Any]) -> None:
