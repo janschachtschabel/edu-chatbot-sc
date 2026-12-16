@@ -276,6 +276,10 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
         # Zweites Review A, MINOR 4: an die Frist des Dienstes gebunden
         return dienst_ganztext.in_frist(text, _ganztext_pruefen, frist_ende)
 
+    # TV-8 (Backend-Review 2, B9): die Angaben der Person zuerst — ein abgewiesenes Thema kostet
+    # keine Prüfung des ganzen Dokuments oder der Zusätze mehr
+    if grund := await _angaben_pruefen(args, frist_ende):
+        return _fehlschlag(modul, _FEHLER[f"{grund}_angaben"].format(name=modul), grund)
     dokument = None
     text: dienst_quellen.DokumentText | None = None
     if args.get("aus_inhalten") is True:
@@ -313,8 +317,6 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
     # Plan 2026-11-21, E8: Ordner, Materialien und Ergänzen aus den Teilen derselben Auswahl
     q = await dienst_quellen.vorbereiten(args, umgebung, _ebene_eins_pruefen, ganz_pruefen,
                                          frist_ende, _uebersicht)
-    if grund := await _angaben_pruefen(args, frist_ende):
-        return _fehlschlag(modul, _FEHLER[f"{grund}_angaben"].format(name=modul), grund)
     vorlage = umgebung.vorlage if args.get("vorlage") is True else None
     eingabe_dokument = text or q.ergaenzen
     gebaut = anfrage_bau.anfrage_v2(anfrage_bau.Eingaben(
