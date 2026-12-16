@@ -41,8 +41,10 @@ def test_ein_dokument_ganz_gelesen():
 def test_ein_langes_dokument_ueber_die_gliederung():
     md = "# Plan\n" + "".join(f"## Kapitel {i}\n{'Wort ' * 400}\n" for i in range(1, 60))
     [g] = dd.gelesen(_dokument(md))
-    assert g["weg"] == "gliederung" and g["zeichen"] == len(md)
-    assert g["anfang"] == md[:dd.GELESEN_ANFANG]
+    # Backend-Review 2, B8: nur die Überschriften gingen hinaus — Zeichen und Anfang davon
+    kopf = dd.kopfzeilen(gliederung(md)[0])
+    assert g["weg"] == "gliederung" and g["zeichen"] == len(kopf) < len(md)
+    assert g["anfang"] == kopf[:dd.GELESEN_ANFANG] and "Wort" not in g["anfang"]
     assert len(g["abschnitte"]) == dd.GELESEN_ABSCHNITTE and g["abschnitte"][1] == "Kapitel 1"
 
 

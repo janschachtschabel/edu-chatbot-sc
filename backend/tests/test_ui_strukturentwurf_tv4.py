@@ -204,7 +204,9 @@ def test_langes_dokument_bis_zur_grenze_ganz(lauf, monkeypatch):
     a = Attrappe(map_outline=_mapping)
     erg = rufe({"aus_dokument": True}, dokument=_dokument(), attrappe=a)
     assert erg.block is not None, erg.text
-    assert b.boerdi(gueltig(erg.block.daten))["gelesen"][0]["weg"] == "ganz"
+    # Backend-Review 2, B8: die Rückkontrolle sagt „gekürzt“ und zählt nur, was hinausging
+    [g] = b.boerdi(gueltig(erg.block.daten))["gelesen"]
+    assert (g["weg"], g["zeichen"]) == ("gekuerzt", _MD.index("## Erdbeben"))
     gesendet = "\n".join(u for _, _, u in a.aufrufe)
     assert z["moderation"].sah("Magma steigt auf.") and "Magma steigt auf." in gesendet
     assert not z["moderation"].sah("Wellen laufen.") and "Wellen laufen." not in gesendet

@@ -1380,9 +1380,10 @@
                           "weg": {
                             "enum": [
                               "ganz",
+                              "gekuerzt",
                               "gliederung"
                             ],
-                            "description": "ganz: der ganze Text ging in die Planung; gliederung: Gliederung, Anfang und Auszuege."
+                            "description": "ganz: der ganze Text ging in die Planung; gekuerzt: nur sein Anfang (zu lang fuer das KI-Modell); gliederung: nur die Ueberschriften (der ganze Text liess sich nicht rechtzeitig pruefen)."
                           },
                           "anfang": {
                             "type": "string",

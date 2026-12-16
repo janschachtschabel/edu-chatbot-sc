@@ -72,7 +72,9 @@ describe('ui_strukturentwurf: Gelesener Text (A6)', () => {
     const { el } = render(AUS_DOKUMENT);
     const [eins, zwei] = gelesen(el);
     expect(text(eins.querySelector('.ui-strukturentwurf__gelesen-weg'))).toBe('Gelesen: der ganze Text.');
-    expect(text(zwei.querySelector('.ui-strukturentwurf__gelesen-weg'))).toContain('Gliederung');
+    // Backend-Review 2, B8: der Weg „gliederung“ heißt nur die Überschriften
+    expect(text(zwei.querySelector('.ui-strukturentwurf__gelesen-weg'))).toBe(
+      'Gelesen: nur die Überschriften – der ganze Text ließ sich nicht rechtzeitig prüfen.');
     expect([...eins.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Teil I', 'Teil II']);
     expect(zwei.querySelector('ul')).toBeNull();
     const anfang = eins.querySelector<HTMLElement>('.ui-strukturentwurf__gelesen-anfang')!;
@@ -134,5 +136,25 @@ describe('ui_strukturentwurf: Gelesener Text (A6)', () => {
     expect('gelesen' in vorgemerkt.metadata.generation.boerdi).toBe(false);
     expect(JSON.stringify(vorgemerkt)).not.toContain('Augenoptiker.pdf');
     expect(alsJson(AUS_DOKUMENT)).not.toContain('Augenoptiker.pdf');
+  });
+});
+
+describe('ui_strukturentwurf: Gelesener Text, gekürzt (Backend-Review 2, B8)', () => {
+  const GEKUERZT: EntwurfDaten = {
+    metadata: { title: 'Lang', generation: { boerdi: { quelle: 'dokument', gelesen: [
+      { name: 'Lang.pdf', zeichen: 46956, weg: 'gekuerzt', anfang: 'Anfang', abschnitte: [] },
+    ] } } },
+    collection: [{ key: 'k1', title: 'Eins' }],
+  };
+
+  it('nennt die gesendeten Zeichen und den Weg — de und en', () => {
+    let [g] = gelesen(render(GEKUERZT).el);
+    expect(text(g.querySelector('summary'))).toBe('Gelesener Text (Lang.pdf, 46.956 Zeichen)');
+    expect(text(g.querySelector('.ui-strukturentwurf__gelesen-weg'))).toBe(
+      'Gelesen: der Anfang des Texts – das Dokument ist für das KI-Modell zu lang.');
+    document.body.innerHTML = '';
+    [g] = gelesen(render(GEKUERZT, { sprache: 'en' }).el);
+    expect(text(g.querySelector('.ui-strukturentwurf__gelesen-weg'))).toBe(
+      'Read: the beginning of the text – the document is too long for the AI model.');
   });
 });

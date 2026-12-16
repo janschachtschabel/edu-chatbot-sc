@@ -80,7 +80,7 @@ export interface EntwurfUebernahme {
 export interface EntwurfGelesen {
   readonly name: string;
   readonly zeichen: number;
-  readonly weg: 'ganz' | 'gliederung';
+  readonly weg: 'ganz' | 'gekuerzt' | 'gliederung';
   readonly anfang: string;
   readonly abschnitte: readonly string[];
 }

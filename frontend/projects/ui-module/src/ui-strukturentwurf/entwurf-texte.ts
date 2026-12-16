@@ -29,7 +29,8 @@ export const TEXTE = {
     gelesenTitel: (n: number): [string, string] => ['Gelesener Text (', `, ${n.toLocaleString('de-DE')} Zeichen)`],
     gelesenWeg: {
       ganz: 'Gelesen: der ganze Text.',
-      gliederung: 'Gelesen: Gliederung, Anfang und Auszüge je Punkt – das Dokument ist für den ganzen Text zu lang.',
+      gekuerzt: 'Gelesen: der Anfang des Texts – das Dokument ist für das KI-Modell zu lang.',
+      gliederung: 'Gelesen: nur die Überschriften – der ganze Text ließ sich nicht rechtzeitig prüfen.',
     } as Record<string, string>,
     gelesenAbschnitte: 'Erkannte Abschnitte',
     gelesenAnfang: (name: string) => `Anfang des gelesenen Texts (${name})`,
@@ -145,7 +146,8 @@ export const TEXTE = {
     gelesenTitel: (n: number): [string, string] => ['Text read (', `, ${n.toLocaleString('en-GB')} characters)`],
     gelesenWeg: {
       ganz: 'Read: the whole text.',
-      gliederung: 'Read: outline, beginning and excerpts per item – the document is too long for the whole text.',
+      gekuerzt: 'Read: the beginning of the text – the document is too long for the AI model.',
+      gliederung: 'Read: the headings only – the whole text could not be checked in time.',
     } as Record<string, string>,
     gelesenAbschnitte: 'Sections found',
     gelesenAnfang: (name: string) => `Beginning of the text read (${name})`,

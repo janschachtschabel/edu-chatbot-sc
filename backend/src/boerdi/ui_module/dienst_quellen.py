@@ -42,7 +42,7 @@ from boerdi.services.arbeitsstand_teile import gebunden as ablage_gebunden
 from boerdi.services.dokumente import strukturdokument_teil as sd
 from boerdi.services.teil_verweise import stelle
 from boerdi.themenbaum_v2 import anfrage_quellen
-from boerdi.ui_module import dienst_ganztext
+from boerdi.ui_module import dienst_dokument, dienst_ganztext
 from boerdi.ui_module.rollen import ist_material
 from boerdi.ui_module.strukturentwurf_ordner import sauberer_name
 
@@ -192,10 +192,7 @@ NUR_UEBERSCHRIFTEN_OHNE_URTEIL: Final = ("Das Dokument ließ sich nicht ganz pr�
 
 def ueberschriften(dokument: Any) -> str:
     """Weg „gliederung“: nur die Überschriften des Dokuments als Markdown (ohne Abschnittstexte)."""
-    zeilen = [f"{'#' * max(1, min(int(getattr(a, 'ebene', 1) or 1), 6))} "
-              f"{' '.join(str(getattr(a, 'titel', '') or '').split())}"
-              for a in getattr(dokument, "abschnitte", None) or []]
-    return "\n".join(z for z in zeilen if z.strip("# "))
+    return dienst_dokument.kopfzeilen(getattr(dokument, "abschnitte", None))
 
 
 async def dokument_text(dokument: Any, pruefen: Pruefen, ganz_pruefen: Pruefen,

@@ -34,7 +34,7 @@ from boerdi.domain.ui_bloecke import neuer_block
 from boerdi.services import strukturentwurf_v2 as v2_entwurf
 from boerdi.services import strukturentwurf_vokabular
 from boerdi.services.dokumente.stand import OhneVolltext
-from boerdi.themenbaum_v2 import anfrage_bau, baum_bau
+from boerdi.themenbaum_v2 import anfrage_bau, anfrage_quellen, baum_bau
 from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import (
     dienst_aendern,
@@ -371,7 +371,10 @@ def _nacharbeit(daten: dict[str, Any], args: dict[str, Any], dokument: Any,
     daten = copy.deepcopy(daten)
     angaben = b.boerdi_schreiben(daten)
     if dokument is not None and text is not None:
-        if eintraege := dienst_dokument.gelesen(dokument, ganz=text.weg == "ganz"):
+        # Backend-Review 2, B8: dieselben Texte, die hinausgingen (gekürzt, höchstens drei)
+        gesendet = anfrage_quellen.gliederungsteile(text.als_eingabe())[0]
+        if eintraege := dienst_dokument.gelesen(dokument, ganz=text.weg == "ganz",
+                                                gesendet=gesendet):
             angaben["gelesen"] = eintraege
     if args.get("aus_inhalten") is True:
         angaben["quelle"] = _INHALTE_QUELLE

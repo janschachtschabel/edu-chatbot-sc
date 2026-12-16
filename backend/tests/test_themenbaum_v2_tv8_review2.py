@@ -132,3 +132,55 @@ async def test_zusatz_nach_fristablauf_faellt_weg_mit_satz(monkeypatch):
         get_settings.cache_clear()
     assert q.struktur is None                                      # ging nicht ungeprüft hinaus
     assert "Deine Ordner" in q.hinweis and "nicht rechtzeitig prüfen" in q.hinweis
+
+
+# --- B8: ``gelesen`` zeigt, was hinausging ----------------------------------------------------
+
+def _stand(name: str, md: str):
+    from boerdi.domain.dokument_gliederung import gliederung as gl
+    from boerdi.services.dokumente import stand
+
+    return stand.DokumentStand(upload_id="u", name=name, format="pdf", befund={},
+                               abschnitte=gl(md)[0], markdown=md)
+
+
+def test_gelesen_gekuerzt_zeigt_die_gesendeten_zeichen():
+    from boerdi.ui_module import dienst_dokument as dd
+
+    md = "# Plan\n## Eins\n" + "Wort " * 2000
+    [g] = dd.gelesen(_stand("P.pdf", md), ganz=True, gesendet=[("P.pdf", md[:500])])
+    assert (g["weg"], g["zeichen"], g["anfang"]) == ("gekuerzt", 500, md[:500])
+    [g] = dd.gelesen(_stand("P.pdf", md), ganz=True, gesendet=[("P.pdf", md)])
+    assert (g["weg"], g["zeichen"]) == ("ganz", len(md))
+
+
+def test_gelesen_nur_gesendete_dokumente():
+    from boerdi.services.dokumente import stand
+    from boerdi.ui_module import dienst_dokument as dd
+
+    vereint = stand.vereint([_stand(f"{n}.pdf", f"# T{n}\n## A{n}\nText {n}.\n") for n in range(4)])
+    teile = [(f"{n}.pdf", f"# T{n}\n## A{n}\nText {n}.\n") for n in range(3)]
+    assert [g["name"] for g in dd.gelesen(vereint, ganz=True, gesendet=teile)] == [
+        "0.pdf", "1.pdf", "2.pdf"]
+
+
+def test_gelesen_ueber_die_ueberschriften_zaehlt_nur_sie():
+    from boerdi.ui_module import dienst_dokument as dd
+
+    md = "# Plan\n## Kapitel 1\n" + "Wort " * 400 + "\n## Kapitel 2\nText.\n"
+    [g] = dd.gelesen(_stand("P.pdf", md))
+    assert g["weg"] == "gliederung" and "Wort" not in g["anfang"]
+    assert g["anfang"] == "# Plan\n## Kapitel 1\n## Kapitel 2" and g["zeichen"] == len(g["anfang"])
+
+
+def test_manifest_kennt_den_weg_gekuerzt():
+    import json
+    from pathlib import Path
+
+    import boerdi.ui_module as um
+
+    alle = json.loads((Path(um.__file__).parent / "manifeste.json").read_text(encoding="utf-8"))
+    [m] = [m for m in alle if m["name"] == "ui_strukturentwurf"]
+    feld = m["eingabe"]["$defs"]["metadata"]["properties"]["generation"]["properties"][
+        "boerdi"]["properties"]["gelesen"]["items"]["properties"]["weg"]
+    assert feld["enum"] == ["ganz", "gekuerzt", "gliederung"]
