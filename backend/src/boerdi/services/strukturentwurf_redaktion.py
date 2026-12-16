@@ -77,12 +77,17 @@ def eingabe(roh: Any) -> dict[str, Any] | None:
 
 def vorschlag(roh: Any) -> dict[str, Any] | None:
     """Der Entwurf als Baum v2 für ``collectionTreeProposed`` — ``None``, wenn er nicht zum
-    Vertrag passt. TV-3: derselbe Baum, nur ohne die Chatbot-Angaben."""
+    Vertrag passt. TV-3: derselbe Baum, nur ohne die Chatbot-Angaben, normalisiert."""
     daten = eingabe(roh)
     if daten is None:
         return None
+    # TV-8 (Review 3, A): wie der Rückweg (:func:`aus_redaktion`) normalisiert — jeder Text eine
+    # Zeile, in Fach/Stufe/Rolle nur URIs des Vokabulars (Punkt und Rahmen), und ``vocab_labels``
+    # neu aus dem Baum (sonst gingen fremde URIs und Labels der Shell an die Redaktion)
+    daten = baum_bau.normalisiert(daten)
     gen = b.generation(daten)
     daten["metadata"]["generation"] = {"frame": copy.deepcopy(gen.get("frame") or {})}
+    daten["metadata"]["vocab_labels"] = baum_bau.vocab_labels(daten)
     return daten
 
 
