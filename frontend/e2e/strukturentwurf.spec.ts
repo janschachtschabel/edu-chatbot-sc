@@ -206,8 +206,10 @@ async function masse(page: import('@playwright/test').Page) {
   return JSON.parse(jetzt) as Awaited<ReturnType<typeof einmalMessen>>;
 }
 
-async function linienPruefen(page: import('@playwright/test').Page) {
+async function linienPruefen(page: import('@playwright/test').Page,
+                             vorbereiten: () => Promise<unknown> = async () => undefined) {
   await entwurfZeigen(page, TIEF);
+  await vorbereiten();
   await page.getByRole('button', { name: 'Alles aufklappen' }).click();
   await expect(page.getByRole('treeitem', { name: 'Sonne' })).toBeVisible();
   // die Linien sind da: Senkrechte der Gruppe, Ast je Punkt, └ beim letzten
@@ -223,6 +225,7 @@ async function linienPruefen(page: import('@playwright/test').Page) {
   // dieselbe Seite ohne die Linien
   await page.locator('.ui-strukturentwurf').evaluate((el) => {
     const s = document.createElement('style');
+    s.id = 'ohne-linien';
     s.textContent = `.ui-strukturentwurf__gruppe, .ui-strukturentwurf__eintrag { position: static !important;
       overflow: visible !important; } .ui-strukturentwurf__gruppe::before,
       .ui-strukturentwurf__eintrag::before, .ui-strukturentwurf__eintrag::after { content: none !important; }`;
@@ -252,5 +255,95 @@ test('Baumlinien: 200 % Zoom — kein Platzverlust, Ebene 3 steht wie ohne Linie
     test.info().annotations.push({ type: 'masse-200', description: JSON.stringify(mit) });
   } finally {
     await kontext.close();
+  }
+});
+
+// TV-8 (Review, MINOR 5): die Linien unter `dir="rtl"`, erzwungenen Farben und dunklem Farbschema
+async function gruppenStil(page: import('@playwright/test').Page) {
+  return page.locator('.ui-strukturentwurf__gruppe').first().evaluate((g) => {
+    const probe = (wert: string, eigenschaft: 'color' | 'backgroundColor') => {
+      const p = document.createElement('span');
+      p.style[eigenschaft] = wert;
+      g.append(p);
+      const aus = getComputedStyle(p)[eigenschaft];
+      p.remove();
+      return aus;
+    };
+    const senkrecht = getComputedStyle(g, '::before');
+    const ast = getComputedStyle(g.querySelector('.ui-strukturentwurf__eintrag')!, '::after');
+    const ende = getComputedStyle(g.querySelector('.ui-strukturentwurf__eintrag:last-child')!, '::before');
+    const flaeche = getComputedStyle(g.closest('.ui-strukturentwurf')!).backgroundColor;
+    const li = g.querySelector<HTMLElement>('.ui-strukturentwurf__eintrag')!;
+    return {
+      links: senkrecht.borderLeftWidth, rechts: senkrecht.borderRightWidth,
+      astLinks: parseFloat(ast.left), liBreite: li.getBoundingClientRect().width,
+      linie: senkrecht.borderLeftWidth === '0px' ? senkrecht.borderRightColor : senkrecht.borderLeftColor,
+      astFarbe: ast.borderTopColor, ende: ende.backgroundColor, flaeche,
+      canvasText: probe('CanvasText', 'color'), canvas: probe('Canvas', 'backgroundColor'),
+    };
+  });
+}
+
+test('Baumlinien: dir="rtl" — gespiegelt, kein Platzverlust, kein waagerechtes Scrollen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await linienPruefen(page, () => page.evaluate(() => { document.documentElement.dir = 'rtl'; }));
+  await page.locator('.ui-strukturentwurf').evaluate((el) => (el.getRootNode() as ShadowRoot).getElementById('ohne-linien')?.remove());
+  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe').first()
+    .evaluate((g) => getComputedStyle(g, '::before').content)).toBe('""');
+  const stil = await gruppenStil(page);
+  expect({ links: stil.links, rechts: stil.rechts }).toEqual({ links: '0px', rechts: '1px' });
+  // der Ast beginnt rechts vom Punkt (inline-end = links: 100 %) und läuft zur Kante der Gruppe
+  expect(Math.abs(stil.astLinks - stil.liBreite)).toBeLessThanOrEqual(1);
+  const seite = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(seite).toBeLessThanOrEqual(1);
+});
+
+test('Baumlinien: erzwungene Farben — Linien in CanvasText, Abdeckung in Canvas', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await linienPruefen(page);
+  await page.locator('.ui-strukturentwurf').evaluate((el) => (el.getRootNode() as ShadowRoot).getElementById('ohne-linien')?.remove());
+  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe').first()
+    .evaluate((g) => getComputedStyle(g, '::before').content)).toBe('""');
+  const stil = await gruppenStil(page);
+  expect(stil.linie).toBe(stil.canvasText);
+  expect(stil.astFarbe).toBe(stil.canvasText);
+  expect(stil.ende).toBe(stil.canvas);
+  expect(stil.ende).toBe(stil.flaeche);                   // die Abdeckung trifft die Fläche
+});
+
+test('Baumlinien: dunkles Farbschema — die Abdeckung des letzten Punkts trifft die Fläche', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await linienPruefen(page, () => page.evaluate(() => { document.documentElement.style.colorScheme = 'dark'; }));
+  await page.locator('.ui-strukturentwurf').evaluate((el) => (el.getRootNode() as ShadowRoot).getElementById('ohne-linien')?.remove());
+  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe').first()
+    .evaluate((g) => getComputedStyle(g, '::before').content)).toBe('""');
+  const stil = await gruppenStil(page);
+  expect(stil.ende).toBe(stil.flaeche);
+  const [r, gr, b] = stil.flaeche.match(/\d+/g)!.map(Number);
+  expect(r + gr + b, 'die Fläche ist dunkel').toBeLessThan(3 * 100);
+});
+
+// TV-8 (Review, NIT 6): der Ast trifft die Mitte der ersten Zeile auch bei vergrößertem Text
+test('Baumlinien: größerer Text — der Ast bleibt mittig an der ersten Zeile', async ({ page }) => {
+  await entwurfZeigen(page, TIEF);
+  await page.getByRole('button', { name: 'Alles aufklappen' }).click();
+  await expect(page.getByRole('treeitem', { name: 'Sonne' })).toBeVisible();
+  const abstand = (skala: string) => page.locator('.ui-strukturentwurf').evaluate((box, s) => {
+    (box as HTMLElement).style.fontSize = s;
+    // einzeilige Titel (ein umbrechender Titel macht die Zeile höher — dann zielt der Ast weiter auf
+    // die erste Zeile, nur die Mitte des Titels liegt tiefer)
+    return [...box.querySelectorAll('.ui-strukturentwurf__gruppe > .ui-strukturentwurf__eintrag')].flatMap((li) => {
+      const titel = li.querySelector(':scope > .ui-strukturentwurf__zeile .ui-strukturentwurf__titel')!;
+      const zeile = parseFloat(getComputedStyle(titel).lineHeight);
+      const r = titel.getBoundingClientRect();
+      if (r.height > zeile * 1.5) return [];
+      const mitte = r.top - li.getBoundingClientRect().top + zeile / 2;
+      return [Math.abs(parseFloat(getComputedStyle(li, '::after').top) - mitte)];
+    });
+  }, skala);
+  for (const skala of ['.82rem', '1.6rem', '2.4rem']) {
+    const ab = await abstand(skala);
+    expect(ab.length).toBeGreaterThan(0);
+    expect(Math.max(...ab), `Ast bei ${skala}`).toBeLessThanOrEqual(1.5);
   }
 });
