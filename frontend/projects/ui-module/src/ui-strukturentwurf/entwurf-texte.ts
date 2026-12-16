@@ -94,6 +94,8 @@ export const TEXTE = {
       uebernommen: 'Übernommen.',
       mitgeschickt: 'Mit deiner Nachricht gesendet.',
       veraltet: 'Dieser Entwurf ist nicht mehr offen.',
+      // TV-8 (Review, NIT 11): Daten, die kein Baum v2 sind
+      ungueltig: 'Dieser Entwurf lässt sich nicht lesen.',
     },
     getan: {
       neu: (t: string) => `Neuer Punkt unter „${t}“. Titel eingeben.`,
@@ -201,6 +203,7 @@ export const TEXTE = {
       uebernommen: 'Accepted.',
       mitgeschickt: 'Sent with your message.',
       veraltet: 'This draft is no longer open.',
+      ungueltig: 'This draft cannot be read.',
     },
     getan: {
       neu: (t: string) => `New item under “${t}”. Enter a title.`,

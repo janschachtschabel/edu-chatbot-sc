@@ -95,6 +95,8 @@ export class EntwurfZustand {
   private vorFeld: Stand | null = null;
   private kwGekuerzt = false;
   private bereit = false;
+  /** TV-8 (Review, NIT 11): die Daten sind kein Baum v2 — dann nur lesend, mit Grund. */
+  private ungueltig = false;
 
   /** `sagen`: die Statuszeile (eine Ansage je Bearbeitung, eine unmögliche mit ihrem Grund). */
   constructor(private readonly sagen: (text: string) => void) {}
@@ -104,7 +106,7 @@ export class EntwurfZustand {
   }
 
   get nurLesen(): boolean {
-    return this.kontext?.nurLesen === true;
+    return this.kontext?.nurLesen === true || this.ungueltig;
   }
 
   get bearbeitet(): boolean {
@@ -115,12 +117,13 @@ export class EntwurfZustand {
    *  an), bleibt der gesendete Stand — sonst gingen alle Bearbeitungen still verloren. Nur lesend
    *  zeigt er die Quelle: beantwortet die Antwort der Person, sonst die Daten des Blocks. */
   eingaben(daten: Record<string, unknown>, kontext: ModulKontext): void {
-    this.daten = istV2(daten) ? (daten as unknown as EntwurfDaten) : LEER;
+    this.ungueltig = !istV2(daten);
+    this.daten = this.ungueltig ? LEER : (daten as unknown as EntwurfDaten);
     this.kontext = kontext;
     const zaehler = angaben(this.daten).uebernahme?.zaehler;
     const neueUebernahme = typeof zaehler === 'number' && zaehler > this.uebernahmeZaehler;
     if (typeof zaehler === 'number') this.uebernahmeZaehler = Math.max(this.uebernahmeZaehler, zaehler);
-    if (kontext.nurLesen || !this.bereit) {
+    if (this.nurLesen || !this.bereit) {
       const q = this.quelle();
       this.struktur = q.collection;
       this.wurzel = wurzelAus(q);
@@ -192,6 +195,7 @@ export class EntwurfZustand {
   /** Die Statuszeile eines nur lesenden Blocks (leer, solange er offen ist). */
   get status(): string {
     const k = this.kontext;
+    if (this.ungueltig && !istV2(k?.antwort)) return this.texte.status.ungueltig;
     if (!k?.nurLesen) return '';
     if (!k.antwort) return this.texte.status.veraltet;
     return this.texte.status[k.antwort['uebernommen'] === true ? 'uebernommen' : 'mitgeschickt'];

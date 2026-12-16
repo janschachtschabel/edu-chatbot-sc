@@ -282,6 +282,18 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(h.vormerken.mock.calls.every(([d]) => d === null)).toBe(true);
   });
 
+  it('TV-8 (Review, NIT 11): ungültige Daten (kein Baum v2) — nur lesend, mit Grund, nichts vorgemerkt', async () => {
+    const { el } = await render({ version: 1, struktur: [{ id: 'a', titel: 'A' }] } as unknown as EntwurfDaten);
+    expect(el.querySelector('input, select, textarea')).toBeNull();
+    expect(knopf(el, 'Übernehmen')).toBeUndefined();
+    expect(knopf(el, 'Punkt hinzufügen')).toBeUndefined();
+    expect(text(el)).toContain('Dieser Entwurf lässt sich nicht lesen.');
+    expect(h.vormerken.mock.calls.every(([d]) => d === null)).toBe(true);
+    document.body.innerHTML = '';
+    const en = await render({} as EntwurfDaten, { sprache: 'en' });
+    expect(text(en.el)).toContain('This draft cannot be read.');
+  });
+
   it('veraltet ohne Antwort: der ursprüngliche Entwurf, nur lesend', async () => {
     const { f, el } = await render(BEISPIEL, { nurLesen: true });
     expect(text(el)).toContain('Dieser Entwurf ist nicht mehr offen.');
