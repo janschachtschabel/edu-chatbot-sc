@@ -318,44 +318,60 @@ describe('entwurf-regeln — Vokabular und Rahmen (RE-12/RE-13)', () => {
     expect(eigeneWerte(p('a', 'A', { properties: { [FACH]: [PHYSIK] } }), W, 'fach')).toEqual([]);   // wie oben
   });
 
-  it('Punktwert setzen: eigener Wert; null = „wie oben“ (der Punkt trägt den Rahmen)', () => {
-    const chemie = finde(ok(setzeVokabular(BAUM, 'b', 'fach', CHEMIE, W)), 'b')!.knoten;
+  it('Punktwerte setzen (MS-1): eine Liste; leer = „wie oben“ (der Punkt trägt den Rahmen)', () => {
+    const chemie = finde(ok(setzeVokabular(BAUM, 'b', 'fach', [CHEMIE], W)), 'b')!.knoten;
     expect(chemie.properties?.[FACH]).toEqual([CHEMIE]);
-    const oben = finde(ok(setzeVokabular([chemie], 'b', 'fach', null, W)), 'b')!.knoten;
+    const zwei = finde(ok(setzeVokabular(BAUM, 'b', 'fach', [CHEMIE, `${PHYSIK}/`, CHEMIE], W)), 'b')!.knoten;
+    expect(zwei.properties?.[FACH]).toEqual([CHEMIE, PHYSIK]);          // normalisiert, ohne Doppel
+    expect(eigeneWerte(zwei, W, 'fach')).toEqual([CHEMIE, PHYSIK]);
+    const oben = finde(ok(setzeVokabular([chemie], 'b', 'fach', [], W)), 'b')!.knoten;
     expect(oben.properties?.[FACH]).toEqual([PHYSIK]);
     expect(eigeneWerte(oben, W, 'fach')).toEqual([]);
-    const ohneRahmen = finde(ok(setzeVokabular([chemie], 'b', 'fach', null, { title: 'T' })), 'b')!.knoten;
+    const ohneRahmen = finde(ok(setzeVokabular([chemie], 'b', 'fach', [], { title: 'T' })), 'b')!.knoten;
     expect(ohneRahmen.properties).not.toHaveProperty(FACH);
-    const rolle = finde(ok(setzeVokabular(BAUM, 'b', 'rolle', LEHRER, W)), 'b')!.knoten;
+    const rolle = finde(ok(setzeVokabular(BAUM, 'b', 'rolle', [LEHRER], W)), 'b')!.knoten;
     expect(rolle.properties).toEqual({ [ROLLE]: [LEHRER] });
   });
 
   it('Nutzer 15.12. (TV-5): nur Werte aus der Vokabular-Kopie — nie Freitext oder fremde URIs', () => {
-    expect(setzeVokabular(BAUM, 'b', 'fach', 'http://example.org/x', W)).toEqual({ grund: 'wert' });
-    expect(setzeVokabular(BAUM, 'b', 'fach', 'Physik', W)).toEqual({ grund: 'wert' });
-    expect(setzeVokabular(BAUM, 'b', 'fach', SEK1, W)).toEqual({ grund: 'wert' });
-    expect(setzeRahmen(BAUM, W, 'stufe', PHYSIK)).toEqual({ grund: 'wert' });
-    expect(setzeRahmen(BAUM, W, 'rolle', 'Lehrer')).toEqual({ grund: 'wert' });
+    expect(setzeVokabular(BAUM, 'b', 'fach', ['http://example.org/x'], W)).toEqual({ grund: 'wert' });
+    expect(setzeVokabular(BAUM, 'b', 'fach', [CHEMIE, 'Physik'], W)).toEqual({ grund: 'wert' });
+    expect(setzeVokabular(BAUM, 'b', 'fach', [SEK1], W)).toEqual({ grund: 'wert' });
+    expect(setzeRahmen(BAUM, W, 'stufe', [SEK1, PHYSIK])).toEqual({ grund: 'wert' });
+    expect(setzeRahmen(BAUM, W, 'rolle', ['Lehrer'])).toEqual({ grund: 'wert' });
     // was ein Punkt an Fremdem trägt, fällt beim Bereinigen weg
     const [k] = bereinigt([p('a', 'A', { properties: { [FACH]: ['Physik', 'http://x.org/a', CHEMIE] } })], 'X');
     expect(k.properties?.[FACH]).toEqual([CHEMIE]);
   });
 
-  it('Rahmen setzen: [uri]; mehrere Werte weichen einer neuen Wahl, die anderen Felder bleiben', () => {
+  it('MS-1: höchstens 20 Werte je Feld; ein bekanntes Hochschulfach bleibt wählbar', () => {
+    const viele = optionen('fach').slice(0, VOKABULAR_WERTE + 1).map((o) => o.uri);
+    expect(setzeVokabular(BAUM, 'b', 'fach', viele, W)).toEqual({ grund: 'werte' });
+    expect(setzeRahmen(BAUM, W, 'fach', viele)).toEqual({ grund: 'werte' });
+    const zwanzig = ok(setzeRahmen(BAUM, W, 'fach', viele.slice(0, VOKABULAR_WERTE)));
+    expect(zwanzig.wurzel.frame?.discipline_uri).toHaveLength(VOKABULAR_WERTE);
+    const HS = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/n0';
+    const hs = finde(ok(setzeVokabular(BAUM, 'b', 'fach', [HS, CHEMIE], W)), 'b')!.knoten;
+    expect(hs.properties?.[FACH]).toEqual([HS, CHEMIE]);
+  });
+
+  it('Rahmen setzen (MS-1): eine Liste ersetzt den Rahmen des Felds, die anderen Felder bleiben', () => {
     const mehrere: Wurzel = { title: 'T', frame: { discipline_uri: [PHYSIK, CHEMIE], intended_end_user_role_uri: [LEHRER] } };
-    const r = ok(setzeRahmen(BAUM, mehrere, 'fach', CHEMIE));
+    const r = ok(setzeRahmen(BAUM, mehrere, 'fach', [CHEMIE]));
     expect(r.wurzel.frame).toEqual({ discipline_uri: [CHEMIE], educational_context_uri: [],
       intended_end_user_role_uri: [LEHRER] });
-    const stufe = ok(setzeRahmen(BAUM, mehrere, 'stufe', SEK1));
+    const stufe = ok(setzeRahmen(BAUM, mehrere, 'stufe', [SEK1]));
     expect(stufe.wurzel.frame).toMatchObject({ educational_context_uri: [SEK1], discipline_uri: [PHYSIK, CHEMIE] });
+    const beide = ok(setzeRahmen(BAUM, W, 'fach', [PHYSIK, `${CHEMIE}/`, PHYSIK]));
+    expect(beide.wurzel.frame?.discipline_uri).toEqual([PHYSIK, CHEMIE]);
   });
 
   it('keine Vorgabe: der Rahmen wird leer, Punkte „wie oben“ verlieren den Wert', () => {
     const baum: Baum = [p('a', 'A', { properties: { [FACH]: [PHYSIK] } })];
-    const r = ok(setzeRahmen(baum, W, 'fach', null));
+    const r = ok(setzeRahmen(baum, W, 'fach', []));
     expect(r.wurzel.frame?.discipline_uri).toEqual([]);
     expect(r.baum[0].properties).not.toHaveProperty(FACH);
-    const ohne = ok(setzeRahmen(BAUM, W, 'stufe', null));
+    const ohne = ok(setzeRahmen(BAUM, W, 'stufe', []));
     ohne.baum.forEach((k, i) => expect(k).toBe(BAUM[i]));    // nichts geändert: unberührt
   });
 
@@ -366,7 +382,7 @@ describe('entwurf-regeln — Vokabular und Rahmen (RE-12/RE-13)', () => {
       p('c', 'C', { status: 'suggested', confidence: 0.5 }),
       p('d', 'D', { status: 'unchanged', properties: { [FACH]: [CHEMIE] } }),
     ];
-    const r = ok(setzeRahmen(baum, W, 'fach', CHEMIE));
+    const r = ok(setzeRahmen(baum, W, 'fach', [CHEMIE]));
     expect(r.baum[0].properties?.[FACH]).toEqual([CHEMIE]);
     expect(r.baum[0].subcollections?.[0].properties?.[FACH]).toEqual([CHEMIE]);
     expect(r.baum[1]).toMatchObject({ status: 'changed', properties: { [FACH]: [CHEMIE] } });
@@ -374,6 +390,18 @@ describe('entwurf-regeln — Vokabular und Rahmen (RE-12/RE-13)', () => {
     expect(r.baum[2]).toMatchObject({ status: 'changed', properties: { [FACH]: [CHEMIE] } });
     expect(r.baum[2]).not.toHaveProperty('confidence');
     expect(r.baum[3]).toBe(baum[3]);                      // eigener Wert (jetzt gleich dem Rahmen), unberührt
+  });
+
+  it('MS-1: „wie oben“ ist ein Mengenvergleich — gleiche Werte in anderer Reihenfolge folgen dem Rahmen', () => {
+    const zwei: Wurzel = { title: 'T', frame: { discipline_uri: [PHYSIK, CHEMIE] } };
+    const baum: Baum = [
+      p('a', 'A', { status: 'new', properties: { [FACH]: [CHEMIE, PHYSIK] } }),
+      p('b', 'B', { status: 'moved', properties: { [FACH]: [CHEMIE] } }),
+    ];
+    expect(eigeneWerte(baum[0], zwei, 'fach')).toEqual([]);
+    const r = ok(setzeRahmen(baum, zwei, 'fach', [PHYSIK]));
+    expect(r.baum[0]).toMatchObject({ status: 'new', properties: { [FACH]: [PHYSIK] } });
+    expect(r.baum[1]).toBe(baum[1]);
   });
 
   it('ein neuer Punkt trägt Titel, abgeleiteten Kurztitel und die Werte des Rahmens', () => {

@@ -22,8 +22,8 @@ import type { ModulKontext } from '../_vertrag/ui-block';
 import { alleMitKindern, ansicht, type EntwurfEintrag, schlagworte, vorfahren } from './entwurf-ansicht';
 import { angaben, type EntwurfDaten, type EntwurfMetadaten, type PunktAngaben } from './entwurf-export';
 import {
-  type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, eigenerKurztitel, einruecken, type EntwurfRest, finde, hinzufuegen,
-  KEYWORD_ZEICHEN, KEYWORDS, kinder, leereTitel, loeschen, neueKennung, neuerPunkt, punktWerte, rahmenWerte,
+  type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, eigeneWerte, eigenerKurztitel, einruecken, type EntwurfRest,
+  finde, gleich, hinzufuegen, KEYWORD_ZEICHEN, KEYWORDS, kinder, leereTitel, loeschen, neueKennung, neuerPunkt, punktWerte, rahmenWerte,
   schlagwortListe, setzeFelder, setzeRahmen, setzeVokabular, verschieben, verwaisteInhalte, type Wurzel,
 } from './entwurf-regeln';
 import { TEXTE } from './entwurf-texte';
@@ -77,6 +77,10 @@ export class EntwurfZustand {
   offen: ReadonlySet<string> = new Set();
   /** R4: ist der Abschnitt „Hinweise zur Struktur“ aufgeklappt? (das Element zeichnet neu) */
   hinweiseOffen = false;
+  /** MS-1: welche Mehrfachauswahl aufgeklappt ist und was im Filter steht (je `vorgabe-fach` …) — das
+   *  Element zeichnet neu. */
+  auswahlOffen: ReadonlySet<string> = new Set();
+  readonly auswahlFilter = new Map<string, string>();
   /** Paket N3: sind die Inhalte des Punkts bzw. die nicht zugeordneten aufgeklappt? */
   inhalteOffen = false;
   resteOffen = false;
@@ -347,32 +351,37 @@ export class EntwurfZustand {
     if (this.uebernahmeHinweise.length) this.uebernahmeHinweise = [];
   }
 
-  /** TE-4 (RE-13): eine Vorgabe des Kopfs setzen (`uri: null` = keine Vorgabe) — ein
-   *  Rückgängig-Schritt, angesagt. Derselbe Wert wie bisher ändert nichts. */
-  vorgabeSetzen(feld: VokabularFeld, uri: string | null): void {
+  /** TE-4 (RE-13), MS-1: die Vorgaben eines Felds setzen (leer = keine Vorgabe) — ein Rückgängig-Schritt,
+   *  angesagt. Dieselben Werte wie bisher ändern nichts. */
+  vorgabeSetzen(feld: VokabularFeld, uris: readonly string[]): void {
     if (this.nurLesen) return;
-    const bisher = rahmenWerte(this.wurzel, feld);
-    if (uri === null ? !bisher.length : bisher.length === 1 && bisher[0] === uri) return;
-    const r = setzeRahmen(this.struktur, this.wurzel, feld, uri);
+    const r = setzeRahmen(this.struktur, this.wurzel, feld, uris);
     if ('grund' in r) {
       this.sagen(this.texte.grund[r.grund]);
       return;
     }
+    const neu = rahmenWerte(r.wurzel, feld);
+    if (gleich(neu, rahmenWerte(this.wurzel, feld))) return;
     this.merkeSchritt(this.stand());
     this.struktur = r.baum;
     this.wurzel = r.wurzel;
     const t = this.texte;
-    this.sagen(uri === null ? t.getan.vorgabeLeer(t.vokabular[feld]) : t.getan.vorgabe(t.vokabular[feld], this.labels(feld, [uri])[0]));
+    this.sagen(neu.length ? t.getan.vorgabe(t.vokabular[feld], this.labels(feld, neu).join(', '))
+      : t.getan.vorgabeLeer(t.vokabular[feld]));
   }
 
-  /** TE-4: den eigenen Wert des aktiven Punkts setzen (`uri: null` = „wie oben“). */
-  vokabularSetzen(feld: VokabularFeld, uri: string | null): void {
+  /** TE-4, MS-1: die eigenen Werte des aktiven Punkts setzen (leer = „wie oben“). Bleiben die Werte des
+   *  Punkts gleich, ist es kein Schritt (der Status bliebe sonst grundlos `changed`). */
+  vokabularSetzen(feld: VokabularFeld, uris: readonly string[]): void {
     const a = this.aktiv;
     if (!a || this.nurLesen) return;
     const t = this.texte;
-    const wert = uri === null ? t.wieOben : this.labels(feld, [uri])[0];
-    const neu = setzeVokabular(this.struktur, a.knoten.key, feld, uri, this.wurzel);
-    this.uebernehmeStand(neu, t.getan.vokabular(a.knoten.title, t.vokabular[feld], wert));
+    const neu = setzeVokabular(this.struktur, a.knoten.key, feld, uris, this.wurzel);
+    const k = 'grund' in neu ? null : finde(neu, a.knoten.key)?.knoten;
+    const eigen = k ? eigeneWerte(k, this.wurzel, feld) : [];
+    const meldung = t.getan.vokabular(a.knoten.title, t.vokabular[feld], eigen.length ? this.labels(feld, eigen).join(', ') : t.wieOben);
+    if (k && gleich(punktWerte(k, feld), punktWerte(a.knoten, feld))) return this.sagen(meldung);
+    this.uebernehmeStand(neu, meldung);
   }
 
   hinzufuegen(wo: 'kind' | 'danach'): Fokus {
