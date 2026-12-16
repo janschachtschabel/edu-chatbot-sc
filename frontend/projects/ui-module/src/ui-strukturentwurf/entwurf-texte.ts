@@ -79,6 +79,7 @@ export const TEXTE = {
     filter: (f: string) => `${f} filtern`,
     // MS-Fix (Review NIT 8): der Filter trifft nichts
     keineTreffer: 'Keine Treffer',
+    treffer: (n: number) => `${n} Treffer`,
     kurztitel: 'Kurztitel',
     kurztitelHinweis: 'Höchstens 20 Zeichen. Leer: der Titel, gekürzt (steht grau im Feld).',
     titelFehlt: 'Der Titel fehlt.',
@@ -196,6 +197,7 @@ export const TEXTE = {
     wieObenHinweis: 'Without a choice of its own, the default applies.',
     filter: (f: string) => `Filter: ${f}`,
     keineTreffer: 'No matches',
+    treffer: (n: number) => (n === 1 ? '1 match' : `${n} matches`),
     kurztitel: 'Short title',
     kurztitelHinweis: 'At most 20 characters. Empty: the title, shortened (shown greyed out in the field).',
     titelFehlt: 'The title is missing.',

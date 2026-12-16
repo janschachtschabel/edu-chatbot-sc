@@ -239,6 +239,22 @@ describe('entwurf-regeln — Kurztitel, Deckel, Status (TE-4)', () => {
     expect(finde(z.struktur, 'a')!.knoten.shorttitle).toBe('Biochemie');
   });
 
+  it('MS-Fix2 (Review NIT 10): fremde Fächer kommen aus den Daten und gehen mit neuen Daten', () => {
+    const HS = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/n044';
+    const HS2 = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/n0';
+    const daten = (fach: string[], rahmen: string[] = []) => ({
+      metadata: { title: 'Fächer', schema_version: '2.0', generation: { frame: { discipline_uri: rahmen } } },
+      collection: [{ key: 'a', title: 'A', properties: { 'ccm:taxonid': fach } }],
+      unassigned: [],
+    });
+    const z = new EntwurfZustand(() => undefined);
+    const kontext = { blockId: 'b1', sprache: 'de', nurLesen: true } as never;
+    z.eingaben(daten([HS, optionen('fach')[0].uri], [HS2]), kontext);
+    expect([...z.fremdeFaecher].sort()).toEqual([HS, HS2].sort());
+    z.eingaben(daten([optionen('fach')[0].uri]), kontext);
+    expect([...z.fremdeFaecher]).toEqual([]);
+  });
+
   it('TV-8 (Review 2, MINOR 3): ein Kurztitel nur in ccm:collectionshorttitle wird übernommen, nicht ersetzt', () => {
     const nurProp: Baum = [p('a', 'Biologie', { shorttitle: '',
       properties: { 'cm:title': ['Biologie'], 'ccm:collectionshorttitle': ['Bio'] } })];

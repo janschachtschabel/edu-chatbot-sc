@@ -105,8 +105,9 @@ function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: Vokabul
   if (hinweis) gruppe.setAttribute('aria-describedby', hinweis);    // MS-Fix (Review MINOR 4)
   gruppe.append(el('legend', `${P}__ansage`, name), ...zusatz);
   const liste = optionen(feld);
-  // MS-Fix (Review MINOR 5): fremde Fächer aus den Daten bleiben auch abgewählt stehen
-  const neben = feld === 'fach' ? z.fremdeFaecher : new Set<string>();
+  // MS-Fix (Review MINOR 5): fremde Fächer aus den Daten bleiben auch abgewählt stehen (MS-Fix2: ohne den
+  // Zustand zu verändern — `eingaben()` bildet sie)
+  const neben = new Set<string>(feld === 'fach' ? z.fremdeFaecher : []);
   for (const u of werte) if (!liste.some((o) => o.uri === u)) neben.add(u);
   const fremde = [...neben];
   const namen = z.labels(feld, fremde);
@@ -127,17 +128,28 @@ function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: Vokabul
     filter.type = 'search';
     filter.dir = 'auto';
     filter.setAttribute('aria-label', t.filter(name));
+    // MS-Fix2 (Review MINOR 6): sichtbarer Hinweis; Treffer sagt die Statuszeile an — nur beim Tippen,
+    // nicht beim Neuzeichnen (sonst doppelt)
+    filter.placeholder = t.filter(name);
     filter.dataset['fokus'] = `${schluessel}-filter`;
     filter.value = z.auswahlFilter.get(schluessel) ?? '';
     const keine = el('p', '', t.keineTreffer);
-    const filtern = (): void => {
+    let zuletzt = -1;
+    const filtern = (): number => {
       z.auswahlFilter.set(schluessel, filter.value);
       const suche = filter.value.trim().toLocaleLowerCase();
       for (const w of wahl) w.hidden = !!suche && !(w.textContent ?? '').toLocaleLowerCase().includes(suche);
-      keine.hidden = wahl.some((w) => !w.hidden);
+      const treffer = wahl.filter((w) => !w.hidden).length;
+      keine.hidden = treffer > 0;
+      return treffer;
     };
-    filter.addEventListener('input', filtern);
-    filtern();
+    filter.addEventListener('input', () => {
+      const treffer = filtern();
+      if (treffer === zuletzt) return;
+      zuletzt = treffer;
+      z.sagen(treffer ? t.treffer(treffer) : t.keineTreffer);
+    });
+    zuletzt = filtern();
     gruppe.append(filter, keine);
   }
   gruppe.append(...wahl);
