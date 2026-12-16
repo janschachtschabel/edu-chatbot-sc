@@ -24,7 +24,8 @@ import { jsonBytes, STRUKTUR_HOECHSTENS_BYTES } from './json-groesse';
 
 export const COLLECTION_TREE_PROPOSED = 'collectionTreeProposed';
 export const COLLECTION_TREE_CONFIRMED = 'collectionTreeConfirmed';
-export const ENTPRELLUNG_MS = 800;
+/** TV-8 (Backend-Review 2, B3): höchstens alle 2 s — unter der Drossel des Backends (30 je Minute und Adresse). */
+export const ENTPRELLUNG_MS = 2000;
 const MODUL = 'ui_strukturentwurf';
 /** TV-8 (Review, NIT 10): nur Entwürfe im Baum v2 (Manifest-Version 2) — alte Blöcke (@1) verarbeitet
  *  das Modul nicht mehr, sie gehen auch nicht an die Gastseite. */

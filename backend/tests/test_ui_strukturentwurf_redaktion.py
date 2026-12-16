@@ -434,3 +434,60 @@ async def test_direktaktion_ueber_dem_blockdeckel_sagt_es(monkeypatch):
     antwort = await redaktion.handle_apply_collection_tree(_DB, req, {"entities": {}})
     assert antwort.ui is None or not antwort.ui.ui_bloecke
     assert "zu groß" in antwort.content
+
+
+# --- TV-8 (Backend-Review 2, B3): eigene Drossel, Arbeit im Thread, Größe nach der Sitzung -------
+
+def test_eigene_drossel_je_adresse(client, monkeypatch):
+    from boerdi.api import ratelimit
+
+    monkeypatch.setenv("RATE_LIMIT_CHAT", "1000/minute")
+    get_settings.cache_clear()
+    ratelimit.limiter.reset()
+    try:
+        codes = [client.post("/api/ui/strukturentwurf/vorschlag",
+                             json={"session_id": _SITZUNG, "daten": _entwurf()}).status_code
+                 for _ in range(ratelimit.STRUKTUR_JE_MINUTE + 1)]
+        assert codes[:-1] == [200] * ratelimit.STRUKTUR_JE_MINUTE
+        assert codes[-1] == 429
+    finally:
+        ratelimit.limiter.reset()
+
+
+def test_umwandlung_laeuft_nicht_im_event_loop(client, monkeypatch):
+    import threading
+
+    baum = _baum()
+    gesehen: list[int] = []
+    echt_vorschlag, echt_redaktion = redaktion.vorschlag, redaktion.aus_redaktion
+
+    def vorschlag(daten):
+        gesehen.append(threading.get_ident())
+        return echt_vorschlag(daten)
+
+    def aus_redaktion(*a, **kw):
+        gesehen.append(threading.get_ident())
+        return echt_redaktion(*a, **kw)
+
+    monkeypatch.setattr(redaktion, "vorschlag", vorschlag)
+    monkeypatch.setattr(redaktion, "aus_redaktion", aus_redaktion)
+    schleife: list[int] = []
+
+    async def vorhanden(session, session_id):
+        schleife.append(threading.get_ident())
+        return True
+
+    monkeypatch.setattr(api, "sitzung_vorhanden", vorhanden)
+    assert client.post("/api/ui/strukturentwurf/vorschlag",
+                       json={"session_id": _SITZUNG, "daten": _entwurf()}).status_code == 200
+    assert client.post("/api/ui/strukturentwurf/redaktion",
+                       json={"session_id": _SITZUNG, "basis": _entwurf(),
+                             "tree": baum}).status_code == 200
+    assert len(gesehen) == 2 and all(t not in schleife for t in gesehen)
+
+
+def test_unbekannte_sitzung_vor_der_groesse(client):
+    gross = {**_entwurf(), "thema": "x" * (api.HOECHSTENS_BYTES + 1)}
+    r = client.post("/api/ui/strukturentwurf/vorschlag",
+                    json={"session_id": "bb-ffffffffffffffffffffffffffffffff", "daten": gross})
+    assert r.status_code == 404

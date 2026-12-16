@@ -91,7 +91,7 @@ document.body.addEventListener('collectionTreeProposed', (e) => {
 
 **Wann es kommt:**
 - sobald ein Entwurf im Chat erscheint,
-- nach jeder Änderung daran, 800 ms entprellt. Ein unveränderter Stand geht nicht noch einmal
+- nach jeder Änderung daran, 2 s entprellt (höchstens 30 Vorschläge je Minute). Ein unveränderter Stand geht nicht noch einmal
   hinaus,
 - sofort bei „In großer Ansicht bearbeiten“.
 
