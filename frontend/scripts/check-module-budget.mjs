@@ -3,8 +3,8 @@
  * Budget der nachgeladenen UI-Module (Paket U3-0), Gegenstück zu `check-widget-budget.mjs`.
  *
  * Ein nachgeladenes Modul kostet erst, wenn sein Block erscheint — aber dann auf dem Gerät der Person,
- * oft im Mobilnetz. Deshalb je Bündel höchstens 20 kB gzip (benannte Ausnahme: `ui-upload` 24 kB) und
- * alle zusammen höchstens 60 kB gzip (kB dezimal, wie das Widget-Budget). Im Verzeichnis dürfen nur gehashte Bündel liegen
+ * oft im Mobilnetz. Deshalb je Bündel höchstens 30 kB gzip und
+ * alle zusammen höchstens 70 kB gzip (kB dezimal, wie das Widget-Budget). Im Verzeichnis dürfen nur gehashte Bündel liegen
  * (`<ordner>.<8 hex>.js`) — alles andere würde das Backend nie ausliefern.
  *
  * Aufruf: node scripts/check-module-budget.mjs [verzeichnis]   (Vorgabe: dist/widget-module)
@@ -15,23 +15,14 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 // U3-3b (2026-11-06): 15 → 20 kB — `ui_upload` trägt drei Aufgaben (Erfassen, Dokument, Übertragen,
-// je zweisprachig) und lag bei 15,7 kB; ein Bündel lässt sich nicht weiter nachladend teilen (SRI).
-export const JE_MODUL_GZIP = 20_000;
-// Paket U4, Teil b (2026-11-19): nur `ui_upload` darf mehr — dazu „Wo verarbeiten?“ (Orte, Grenzen,
-// Datenschutz je Ort) und „Hier im Chat“ für alle lesbaren Dateien (21,1 kB); nach dem Review der
-// Oberfläche (Ende an der Sitzungsgrenze, Anhalten, Sitzungsrest, Grenze je Datei) 22,5 kB, also
-// 23 kB. Eine benannte Ausnahme statt einer höheren Grenze für alle (Review der Oberfläche, NIT 10).
-// Die Summe bleibt bei 60 kB.
-// Plan 2026-11-19, Paket C (2026-11-20): Texterkennung — Datenschutz-Satz, Hinweis zur Dauer, Blase
-// „per Texterkennung gelesen“, Grenze je Gespräch (`grenze_ocr`), je zweisprachig: 23,45 kB, also 24 kB.
-// Plan 2026-11-20, P1+P2 (2026-11-20): Rollen „Gliederung / Material / Gliederung und Material“ mit Legende
-// (P1, 24 041 B) und Ort, Vorauswahl, Häkchen „Metadaten von WLO erzeugen lassen“ samt Hinweisen und dem
-// Wortlaut nach §4 je Ort und Knopf (P2), je zweisprachig: also 26 kB. Die Summe bleibt bei 60 kB.
-// Plan 2026-12-15 TV-8 (2026-12-16): `ui_strukturentwurf` auf Baum v2 — Hochschulfächer als genaue
-// URI-Liste, Rückweg der Redaktion ohne Echo, Entprellung beim Tippen, Hinweis bei zu großem Entwurf,
-// Hinweise je Sprache: 20 761 B, also 22 kB. Die Summe bleibt bei 60 kB.
-export const AUSNAHMEN = Object.freeze({ 'ui-upload': 26_000, 'ui-strukturentwurf': 22_000 });
-export const ZUSAMMEN_GZIP = 60_000;
+// je zweisprachig); ein Bündel lässt sich nicht weiter nachladend teilen (SRI). Danach wuchsen
+// `ui_upload` (U4, Paket C, P1+P2: 26 kB) und `ui_strukturentwurf` (TV-8, MS-1: 22 kB) als benannte
+// Ausnahmen darüber hinaus.
+// Nutzer-Entscheid 16.12.2026: je Modul bis 30 kB gzip, für alle gleich — die Ausnahmen entfallen
+// (beide Module liegen darunter). Die Summe steigt dazu von 60 auf 70 kB, sonst wäre die Grenze je
+// Modul nicht nutzbar.
+export const JE_MODUL_GZIP = 30_000;
+export const ZUSAMMEN_GZIP = 70_000;
 const DATEI = /^(ui-[a-z0-9-]+)\.[0-9a-f]{8}\.js$/;
 
 export function pruefe(ort) {
@@ -46,8 +37,7 @@ export function pruefe(ort) {
     const roh = readFileSync(join(ort, name));
     const gzip = gzipSync(roh, { level: 9 }).length;
     module.push({ name, roh: roh.length, gzip });
-    const grenze = Object.hasOwn(AUSNAHMEN, treffer[1]) ? AUSNAHMEN[treffer[1]] : JE_MODUL_GZIP;
-    if (gzip > grenze) fehler.push(`${name}: ${gzip} B gzip > ${grenze} B`);
+    if (gzip > JE_MODUL_GZIP) fehler.push(`${name}: ${gzip} B gzip > ${JE_MODUL_GZIP} B`);
   }
   const summe = module.reduce((s, m) => s + m.gzip, 0);
   if (summe > ZUSAMMEN_GZIP) fehler.push(`alle Module zusammen: ${summe} B gzip > ${ZUSAMMEN_GZIP} B`);
