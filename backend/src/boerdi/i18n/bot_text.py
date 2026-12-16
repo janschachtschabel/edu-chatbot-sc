@@ -387,6 +387,10 @@ BOT_TEXT: Final[Catalogue] = {
         # Durchtest Paket K (19.11.): md/txt gehen nicht an den Metadaten-Flow
         "action.ablauf.metadatenOhneText": (
             "Für Markdown- und Textdateien kann WLO gerade keine Angaben erzeugen."),
+        # TV-8 (Review 3, C): ``wlo_create_collection_tree`` nimmt oben höchstens {max} Punkte
+        "action.ablauf.baumZuBreit": (
+            "Der Entwurf hat oben {n} Punkte – WLO legt in einem Schritt höchstens {max} an. "
+            "Fasse oben Punkte zusammen, dann geht es."),
         # Durchtest Paket K (19.11.): eine Wendung des laufenden Ablaufs an einer offenen Frage
         "action.ablauf.schonMitten": (
             "Du bist schon mitten in „{titel}“ – hier geht es weiter – oder „Neu starten“."),
@@ -1234,6 +1238,9 @@ BOT_TEXT: Final[Catalogue] = {
             "Feel free to check back later – then tap “Check status”."),
         "action.ablauf.metadatenOhneText": (
             "WLO can't create details for Markdown and text files right now."),
+        "action.ablauf.baumZuBreit": (
+            "The draft has {n} top-level points – WLO creates at most {max} in one step. "
+            "Merge some top-level points, then it works."),
         "action.ablauf.schonMitten": (
             "You're already in the middle of “{titel}” – let's continue here, or “Restart”."),
         "action.ablauf.hierWeiter": "Continue here",

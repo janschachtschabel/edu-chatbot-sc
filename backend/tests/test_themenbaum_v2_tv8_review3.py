@@ -62,3 +62,86 @@ def test_b_zusammenfassung_eines_entwurfs_v2_ist_sein_titel():
     assert treiber._zusammenfassung(daten) == "B" * 80
     assert treiber._zusammenfassung({"titel": "Alt"}) == "Alt"          # andere Teile wie bisher
     assert treiber._zusammenfassung([1]) == "list"
+
+
+# --- C (MINOR): baum_aus_entwurf passt zu wlo_create_collection_tree ---------------------------
+
+PHYSIK = "http://w3id.org/openeduhub/vocabs/discipline/460"
+CHEMIE = "http://w3id.org/openeduhub/vocabs/discipline/100"
+SEK1_URI = "http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"
+SEK2_URI = "http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_2"
+
+
+def _dienst(entwurf, monkeypatch, bekannt=None):
+    import asyncio
+
+    from boerdi.services.ablauf import werkzeuge
+    from boerdi.services.mcp import arg_resolvers
+
+    gefragt: list[tuple[str, str]] = []
+
+    async def _bekannt(vocab: str, wert: str) -> bool:
+        gefragt.append((vocab, wert))
+        return bekannt is None or wert in bekannt
+
+    monkeypatch.setattr(arg_resolvers, "bezeichnung_bekannt", _bekannt)
+    return asyncio.run(werkzeuge.DIENSTE["baum_aus_entwurf"]({"entwurf": entwurf})), gefragt
+
+
+def test_c_mehr_als_15_oben_sagt_es_der_person_vor_dem_aufruf(monkeypatch):
+    from boerdi.services.ablauf import werkzeuge
+
+    punkte = [baum_bau.punkt(f"k{n}", f"Punkt {n}") for n in range(16)]
+    entwurf = baum_bau.neuer_baum("Breit", punkte, quelle="ki")
+    wert, _ = _dienst(entwurf, monkeypatch)
+    assert isinstance(wert, werkzeuge.Absage)
+    assert "16" in wert.text and "15" in wert.text
+    # 15 gehen wie bisher
+    wert, _ = _dienst(baum_bau.neuer_baum("Breit", punkte[:15], quelle="ki"), monkeypatch)
+    assert isinstance(wert, list) and len(wert) == 15
+
+
+def test_c_alle_faecher_und_stufen_eines_punkts_reisen_mit(monkeypatch):
+    from boerdi.themenbaum_v2 import vokabular
+
+    k = baum_bau.punkt("k1", "Optik", uris={"fach": [PHYSIK, CHEMIE], "stufe": [SEK1_URI,
+                                                                              SEK2_URI]})
+    entwurf = baum_bau.neuer_baum("Physik", [k], quelle="ki")
+    wert, _ = _dienst(entwurf, monkeypatch)
+    assert wert[0]["discipline"] == [vokabular.label("fach", PHYSIK),
+                                     vokabular.label("fach", CHEMIE)]
+    assert wert[0]["educationalContext"] == [vokabular.label("stufe", SEK1_URI),
+                                             vokabular.label("stufe", SEK2_URI)]
+
+
+def test_c_unbekannte_stufe_reist_nicht_mit(monkeypatch):
+    from boerdi.themenbaum_v2 import vokabular
+
+    k = baum_bau.punkt("k1", "Optik", uris={"stufe": [SEK1_URI, SEK2_URI]})
+    entwurf = baum_bau.neuer_baum("Physik", [k], quelle="ki")
+    sek1 = vokabular.label("stufe", SEK1_URI)
+    wert, gefragt = _dienst(entwurf, monkeypatch, bekannt={sek1})
+    assert wert[0]["educationalContext"] == sek1
+    assert ("educationalContext", vokabular.label("stufe", SEK2_URI)) in gefragt
+
+
+def test_c_der_ablauf_zeigt_den_satz_und_nimmt_bei_fehler():
+    import asyncio
+
+    from boerdi.domain.config_models.ablauf import AblaufArea, AblaufTest
+    from boerdi.services.ablauf import simulation
+
+    ablauf = AblaufArea.model_validate({
+        "id": "kette", "titel": {"de": "Kette"}, "voraussetzungen": ["anmeldung"],
+        "schritte": [
+            {"id": "baum", "typ": "werkzeug", "werkzeug": "baum_aus_entwurf",
+             "argumente": {"entwurf": {"$teil": "draft"}}, "schreibt": "baum",
+             "bei_fehler": "fehler", "weiter": "e"},
+            {"id": "fehler", "typ": "ende"}, {"id": "e", "typ": "ende"}]})
+    punkte = [baum_bau.punkt(f"k{n}", f"Punkt {n}") for n in range(16)]
+    test = AblaufTest.model_validate({
+        "name": "breit", "teile": {"draft": baum_bau.neuer_baum("Breit", punkte, quelle="ki")},
+        "erwartet": {"weg": ["baum", "fehler"]}})
+    ergebnis = asyncio.run(simulation.testen(ablauf, test))
+    assert ergebnis.ok, ergebnis.abweichungen
+    assert any("höchstens 15" in t for t in ergebnis.texte), ergebnis.texte

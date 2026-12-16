@@ -27,7 +27,11 @@ from boerdi.themenbaum_v2 import baum_bau, treiber
 from boerdi.ui_module import aufruf, katalog
 from boerdi.ui_module import strukturentwurf_text as st
 from boerdi.ui_module.namen import STRUKTURENTWURF
-from boerdi.ui_module.strukturentwurf_bestand import baum_aus_entwurf, faecher_im_entwurf
+from boerdi.ui_module.strukturentwurf_bestand import (
+    baum_aus_entwurf,
+    faecher_im_entwurf,
+    stufen_im_entwurf,
+)
 
 NODE = "0b3c1d2e-1111-2222-3333-444455556666"
 WLO = "aaaa1111-0000-4000-8000-000000000001"
@@ -198,7 +202,10 @@ def test_baum_aus_entwurf_wie_vor_tv3():
     gespeichert = _voll()
     faecher = faecher_im_entwurf(gespeichert) & {"Mathematik"}
     assert faecher == {"Mathematik"}
-    assert baum_aus_entwurf(gespeichert, faecher=faecher) == _VOR_TV3
+    # TV-8 (Review 3, C): die Stufen prüft der Aufrufer wie die Fächer (hier beide bekannt)
+    stufen = stufen_im_entwurf(gespeichert)
+    assert stufen == {"Primarstufe", "Sekundarstufe I"}
+    assert baum_aus_entwurf(gespeichert, faecher=faecher, stufen=stufen) == _VOR_TV3
 
 
 # ── Ein Vorgang mit gespeichertem Entwurf: öffnen, ändern, speichern ───────────────────────────

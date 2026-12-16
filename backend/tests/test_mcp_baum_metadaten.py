@@ -201,7 +201,8 @@ def test_fach_und_stufe_des_entwurfs_gelten_fuer_jeden_punkt_der_keine_eigenen_n
 
     async def _bekannt(vocab: str, wert: str) -> bool:
         gefragt.append((vocab, wert))
-        return wert == "Physik"
+        # TV-8 (Review 3, C): die Stufen prüft der Dienst wie das Fach (hier bekannt)
+        return wert == "Physik" or vocab == "educationalContext"
 
     monkeypatch.setattr(arg_resolvers, "bezeichnung_bekannt", _bekannt)
     entwurf = kurzform({"titel": "Lehrplan Physik 8", "fach": "Physik",
@@ -220,7 +221,9 @@ def test_fach_und_stufe_des_entwurfs_gelten_fuer_jeden_punkt_der_keine_eigenen_n
              {"title": "Linsen", "discipline": "Physik",
               "educationalContext": "Sekundarstufe II"}]},
         {"title": "Mechanik", "discipline": "Physik", "educationalContext": _SEK1}]
-    assert sorted(gefragt) == [("discipline", "Kunst und Gestaltung"), ("discipline", "Physik")]
+    assert sorted(gefragt) == [("discipline", "Kunst und Gestaltung"), ("discipline", "Physik"),
+                               ("educationalContext", "Sekundarstufe I"),
+                               ("educationalContext", "Sekundarstufe II")]
     # Das Argumentmodell nimmt genau diese Form an.
     aus = tool_args.validate_tool_args(NAME, {"parentCollectionId": _ELTERN, "tree": baum})
     assert aus["tree"] == baum

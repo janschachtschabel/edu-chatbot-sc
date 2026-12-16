@@ -508,6 +508,10 @@ async def _rechne_schritte(ablauf: AblaufArea, lauf: dict[str, Any], start: int,
             args, fehlt = await teil_verweise.einsetzen(args, teile, ziel)
             fehlt = fehlt or kaputt
             wert = None if fehlt else await _werkzeug(s, args, umgebung, lauf)
+            if isinstance(wert, werkzeuge.Absage):
+                # TV-8 (Review 3, C): der Dienst sagt, warum nichts entstand (fester Satz)
+                aus.texte.append(wert.text)
+                wert = None
             if (s.werkzeug in werkzeuge.SAGT and isinstance(wert, dict)
                     and isinstance(wert.get("text"), str) and wert["text"].strip()):
                 # Paket H: ein Dienst, der selbst etwas sagt (Dateinamen der Person: kein fester

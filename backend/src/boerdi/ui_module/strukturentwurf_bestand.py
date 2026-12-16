@@ -158,19 +158,66 @@ def mit_kennungen(entwurf: Any, angelegt: Any) -> dict[str, Any] | None:
     return neu if verbunden else None
 
 
-def faecher_im_entwurf(entwurf: Any) -> set[str]:
-    """Jedes Fach (Label), das der Entwurf oder einer seiner Punkte nennt (für die
-    Vokabular-Prüfung)."""
+#: So viele Punkte nimmt ``wlo_create_collection_tree`` oben (``tree``, wie je Knoten
+#: ``MAX_CHILDREN`` im MCP) — der Chatbot erlaubt oben :data:`se.HOECHSTENS_OBEN` (30).
+OBEN_BEIM_ANLEGEN: Final = 15
+#: So viele Werte nimmt der MCP je Feld (``discipline``/``educationalContext``: Liste bis 20).
+WERTE_JE_FELD: Final = 20
+
+
+def _labels(feld: str, uris: list[str]) -> list[str]:
+    from boerdi.themenbaum_v2 import vokabular
+
+    return list(dict.fromkeys(
+        lab.strip() for u in uris
+        if (lab := vokabular.label(feld, u)) and lab.strip()))  # type: ignore[arg-type]
+
+
+def _oben(baum: dict[str, Any], feld: str) -> list[str]:
+    """Die Labels des Rahmens — sonst der Freitext alter Entwürfe (wie ``baum.fach``)."""
+    frei = b.boerdi(baum).get("fach" if feld == "fach" else "bildungsstufe")
+    return _labels(feld, b.rahmen(baum)[feld]) or (
+        [frei.strip()] if isinstance(frei, str) and frei.strip() else [])
+
+
+def _am_punkt(p: b.Punkt, feld: str, oben: list[str]) -> list[str]:
+    """TV-8 (Review 3, C): ALLE Labels eines Punkts (früher nur das der ersten URI); ein eigener
+    Freitext alter Entwürfe geht vor; ohne eigene Werte die des Rahmens."""
+    frei = p.extras.get("fach") if feld == "fach" else None
+    if isinstance(frei, str) and frei.strip():
+        return [frei.strip()]
+    return _labels(feld, p.uris(feld)) or oben
+
+
+def _im_entwurf(entwurf: Any, feld: str) -> set[str]:
     baum = b.lesen(entwurf)
     if baum is None:
         return set()
-    gefunden = {f.strip() for f in [b.fach(baum), *(p.fach for p in b.punkte(baum))]
-                if isinstance(f, str) and f.strip()}
-    return gefunden
+    oben = _oben(baum, feld)
+    return {w for w in [*oben, *(x for p in b.punkte(baum) for x in _am_punkt(p, feld, oben))]}
+
+
+def faecher_im_entwurf(entwurf: Any) -> set[str]:
+    """Jedes Fach (Label), das der Entwurf oder einer seiner Punkte nennt (für die
+    Vokabular-Prüfung)."""
+    return _im_entwurf(entwurf, "fach")
+
+
+def stufen_im_entwurf(entwurf: Any) -> set[str]:
+    """Jede Bildungsstufe (Label) des Entwurfs und seiner Punkte (TV-8, Review 3, C: geprüft wie
+    das Fach)."""
+    return _im_entwurf(entwurf, "stufe")
+
+
+def _wert(labels: list[str]) -> str | list[str] | None:
+    """Ein Label als Text (wie bisher), mehrere als Liste (der MCP nimmt bis zu 20)."""
+    labels = labels[:WERTE_JE_FELD]
+    return (labels[0] if len(labels) == 1 else labels) if labels else None
 
 
 def baum_aus_entwurf(
     entwurf: Any, *, faecher: frozenset[str] | set[str] = frozenset(),
+    stufen: frozenset[str] | set[str] = frozenset(),
 ) -> list[dict[str, Any]] | None:
     """Der Baum für ``wlo_create_collection_tree`` (``[{title, description?, discipline?,
     educationalContext?, keywords?, children?}]``) aus einem Entwurf — mit genau dessen Titeln,
@@ -182,11 +229,17 @@ def baum_aus_entwurf(
     einem unbekannten den GANZEN Baum ab; Review SW-2, Befund 2). TV-3 (NV-10): Fach und Stufe
     sind die Labels der ersten URI in ``properties`` (jeder Punkt trägt die wirksamen Werte,
     sonst gilt der Rahmen bzw. das Freitext-Fach alter Entwürfe). Ein Server, der die Felder nicht
-    kennt, bekommt sie nicht (``services/mcp/baum_metadaten.fuer_den_server``)."""
+    kennt, bekommt sie nicht (``services/mcp/baum_metadaten.fuer_den_server``).
+
+    TV-8 (Review 3, C): ALLE Fächer und Stufen eines Punkts (Labels seiner URIs; der MCP nimmt
+    eine Liste bis 20), und die Stufe nur, wenn sie in ``stufen`` steht — wie das Fach (eine
+    unbekannte kippte sonst den ganzen Baum). Mehr als :data:`OBEN_BEIM_ANLEGEN` Punkte oben nimmt
+    der MCP nicht; das prüft der Dienst (``werkzeuge._baum_aus_entwurf``) und sagt es der
+    Person."""
     baum = b.lesen(entwurf)
     if baum is None:
         return None
-    fach_oben, stufe_oben = b.fach(baum) or "", b.bildungsstufe(baum) or ""
+    fach_oben, stufe_oben = _oben(baum, "fach"), _oben(baum, "stufe")
 
     def knoten(p: b.Punkt) -> dict[str, Any] | None:
         if not (titel := p.titel.strip()):
@@ -194,9 +247,9 @@ def baum_aus_entwurf(
         punkt: dict[str, Any] = {"title": titel}
         if beschreibung := p.beschreibung.strip():
             punkt["description"] = beschreibung
-        if (fach := (p.fach or "").strip() or fach_oben) in faecher:
+        if fach := _wert([f for f in _am_punkt(p, "fach", fach_oben) if f in faecher]):
             punkt["discipline"] = fach
-        if stufe := (p.bildungsstufe or "").strip() or stufe_oben:
+        if stufe := _wert([s for s in _am_punkt(p, "stufe", stufe_oben) if s in stufen]):
             punkt["educationalContext"] = stufe
         if schlagworte := [w.strip() for w in p.schlagworte if w.strip()]:
             punkt["keywords"] = schlagworte

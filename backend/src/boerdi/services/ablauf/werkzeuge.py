@@ -57,6 +57,14 @@ class DienstKontext:
     vorlegbar: Callable[[str], bool] | None = None
 
 
+@dataclass(frozen=True)
+class Absage:
+    """Ein Dienst entstand nichts, und er sagt der Person warum (TV-8, Review 3, C): der Treiber
+    zeigt ``text`` (ein fester Satz des Chatbots, keine Eingabe) und nimmt ``bei_fehler``."""
+
+    text: str
+
+
 class Dienst(Protocol):
     """Ein Dienst: Argumente und optional der Kontext → Wert (``None``: nichts entstanden).
     Nachprüfung TG-2, NIT 9: ein Protokoll statt ``Callable[...]`` — die Signatur ist geprüft."""
@@ -113,18 +121,28 @@ async def _struktur_mit_nodeids(args: dict[str, Any], _k: Any = None) -> Any:
     return mit_kennungen(args.get("entwurf"), args.get("angelegt"))
 
 
-async def _baum_aus_entwurf(args: dict[str, Any], _k: Any = None) -> Any:
+async def _baum_aus_entwurf(args: dict[str, Any], k: Any = None) -> Any:
     """Paket AS-Dd (Review, Befund 5): der Baum für ``wlo_create_collection_tree`` aus dem Entwurf
     ``entwurf`` — mit dessen Titeln, damit ``struktur_mit_nodeids`` danach jeden Punkt findet."""
-    from boerdi.services.mcp.arg_resolvers import bezeichnung_bekannt
-    from boerdi.ui_module.strukturentwurf_bestand import baum_aus_entwurf, faecher_im_entwurf
+    from boerdi.i18n import bot_text
+    from boerdi.services.mcp import arg_resolvers
+    from boerdi.ui_module import strukturentwurf_bestand as bestand
 
     # SW-2 (Review, Befund 2): ein Fach reist nur mit, wenn das Vokabular es kennt — der Server
-    # lehnte mit einem unbekannten den ganzen Baum ab.
+    # lehnte mit einem unbekannten den ganzen Baum ab. TV-8 (Review 3, C): die Stufe ebenso.
     entwurf = args.get("entwurf")
-    bekannt = {f for f in faecher_im_entwurf(entwurf)
-               if await bezeichnung_bekannt("discipline", f)}
-    return baum_aus_entwurf(entwurf, faecher=bekannt)
+    faecher = {f for f in bestand.faecher_im_entwurf(entwurf)
+               if await arg_resolvers.bezeichnung_bekannt("discipline", f)}
+    stufen = {s for s in bestand.stufen_im_entwurf(entwurf)
+              if await arg_resolvers.bezeichnung_bekannt("educationalContext", s)}
+    baum = bestand.baum_aus_entwurf(entwurf, faecher=faecher, stufen=stufen)
+    if baum is not None and len(baum) > bestand.OBEN_BEIM_ANLEGEN:
+        # TV-8 (Review 3, C): der MCP nimmt oben höchstens 15 (der Chatbot erlaubt 30). Mehrere
+        # Aufrufe brauchten je eine eigene Bestätigung — darum vorher ein klarer Satz.
+        return Absage(bot_text(k.sprache if k is not None else "de",
+                               "action.ablauf.baumZuBreit", n=len(baum),
+                               max=bestand.OBEN_BEIM_ANLEGEN))
+    return baum
 
 
 async def _metadaten_lesen(args: dict[str, Any], _k: Any = None) -> Any:
