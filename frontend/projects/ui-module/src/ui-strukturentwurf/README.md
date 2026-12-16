@@ -60,16 +60,24 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Statuszeile. Scheitert der Zug, bleibt der bearbeitete Stand.
 - **Vokabular (Plan 2026-12-15, TE-4/TV-5):** Punkte tragen ihre wirksamen Werte in `properties`
   (`ccm:taxonid`, `ccm:educationalcontext`, `ccm:educationalintendedenduserrole`); ein Wert gleich
-  dem Rahmen heißt „wie oben“. Kurztitel, `nodeId`, Rolle und alle Properties gehen unverändert mit
+  dem Rahmen (als Menge, Reihenfolge egal) heißt „wie oben“. Kurztitel, `nodeId`, Rolle und alle Properties gehen unverändert mit
   Antwort, Vormerkung und Download (Nutzer 15.12.). In `properties` und `frame` stehen nur URIs aus
   der Vokabular-Kopie — Freitext oder fremde URIs fallen beim Bereinigen weg (Modul) bzw. beim
-  Prüfen (Backend `baum_bau.normalisiert`). **Vorgaben-Kopf** (RE-13): Auswahl Fach,
-  Bildungsstufe, Zielgruppe („keine Vorgabe“ zuerst) — `rahmen.*_uri = [uri]`, mehrere Werte bleiben,
-  bis neu gewählt wird; Punkte ohne Wert oder mit genau dem alten Rahmen folgen dem neuen,
-  Punkte `unchanged`/`suggested` werden dabei `changed` (wie bei jeder Feldänderung; `moved` bleibt). **Detailfeld:** Kurztitel (Platzhalter =
-  abgeleiteter Kurztitel) und je Vokabular „wie oben (…)“ oder ein eigener Wert. Die Optionen kommen
-  aus `entwurf-vokabular.generated.ts` (`node scripts/entwurf-vokabular.mjs`, in CI mit `--pruefen`)
-  — nur Werte aus der Liste. **Prüfung** (RE-13a): Titel leer → Feldfehler am Feld (`aria-invalid`)
+  Prüfen (Backend `baum_bau.normalisiert`). **Mehrfachauswahl (MS-1, Plan 2026-12-16):** Fach,
+  Bildungsstufe und Zielgruppe sind Listen — je Feld ein `<details>` (Zusammenfassung der gewählten
+  Werte als `<summary>`), darin ein `<fieldset>` mit Legende und Kästchen; beim Fach (lange Liste) ein
+  Filterfeld. Ein Kästchen nimmt seinen Wert hinzu oder heraus; höchstens 20 Werte je Feld (sonst
+  Ansage, nichts geändert). Aufklappen, Filter und Fokus bleiben beim Neuzeichnen; Esc klappt die Liste
+  zu (Fokus auf die Zusammenfassung) und schließt nicht das Chat-Fenster. **Vorgaben-Kopf** (RE-13):
+  `rahmen.*_uri` = die gewählte Liste (leer = „keine Vorgabe“); Punkte ohne Wert oder mit genau dem
+  alten Rahmen folgen dem neuen, Punkte `unchanged`/`suggested` werden dabei `changed` (wie bei jeder
+  Feldänderung; `moved` bleibt). **Detailfeld:** Kurztitel (Platzhalter = abgeleiteter Kurztitel) und
+  je Vokabular eine Mehrfachauswahl: ohne eigene Wahl „wie oben (…)“ — die Vorgaben sind gewählt, ein
+  Hinweis sagt es; mit eigener Wahl setzt „Wie die Vorgaben“ zurück (leere Liste = „wie oben“). Die
+  Optionen kommen aus `entwurf-vokabular.generated.ts` (`node scripts/entwurf-vokabular.mjs`, in CI mit
+  `--pruefen`) — nur Werte aus der Liste; ein gewähltes Hochschulfach des Schnappschusses steht als
+  eigener Eintrag und bleibt wählbar. Leseansicht, Markdown (Rahmen im Kopf, eigene Werte am Punkt) und
+  JSON zeigen alle Werte. **Prüfung** (RE-13a): Titel leer → Feldfehler am Feld (`aria-invalid`)
   und „Übernehmen“ `aria-disabled` mit sichtbarem Grund; Texte gedeckelt (`entwurf-regeln.ts`, per
   Spec gegen das Manifest geprüft); Feldänderung an `unchanged`/`suggested` → `changed`
   (Vorschlag ohne `confidence`; `moved` bleibt `moved`), Bewegen eines `unchanged` → `moved`, neue Punkte `new`.
