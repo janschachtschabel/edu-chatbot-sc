@@ -324,6 +324,28 @@ describe('CollectionTreeBruecke', () => {
       expect(a.deps.blockErsetzen).not.toHaveBeenCalled();
     });
 
+    it('TV-8 (Review 2, MINOR 6): 413 (Baum über 1 000 000 Bytes) ist abgelehnt, nicht fehler', async () => {
+      const a = aufbau();
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      (a.deps.ausRedaktion as ReturnType<typeof vi.fn>).mockRejectedValueOnce(Object.assign(new Error('x'), { status: 413 }));
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: false, grund: 'abgelehnt' });
+    });
+
+    it('TV-8 (Review 2, MINOR 5): ein Stand über dem Deckel geht nicht hinaus (sonst 413)', async () => {
+      const a = aufbau();
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const gross = { ...DATEN, metadata: { ...DATEN.metadata, description: 'ä'.repeat(500_001) } };
+      a.bruecke.melden('m1', 'b1', gross, 'edit');
+      await warten(0);
+      expect(a.deps.vorschlag).not.toHaveBeenCalled();
+      expect(a.gefeuert).toHaveLength(0);
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      expect(a.deps.vorschlag).toHaveBeenCalledTimes(1);
+    });
+
     it('nach dem Zurücksetzen der Sitzung gilt kein alter Vorschlag', async () => {
       const a = aufbau();
       vi.spyOn(console, 'warn').mockImplementation(() => undefined);

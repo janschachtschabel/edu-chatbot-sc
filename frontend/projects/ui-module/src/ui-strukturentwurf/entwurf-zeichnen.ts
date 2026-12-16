@@ -329,8 +329,15 @@ export function abschluss(z: EntwurfZustand, beschaeftigt: boolean, k: Kennung, 
       haupt.setAttribute('aria-describedby', grund.id);
       teile.push(grund);
     }
+    if (z.zuGross) {
+      // TV-8 (Review 2, MINOR 5): über dem Deckel lehnte der Server ab — der Grund steht hier
+      const grund = el('p', `${P}__fehler`, t.zuGross);
+      grund.id = k('zu-gross');
+      haupt.setAttribute('aria-describedby', [haupt.getAttribute('aria-describedby'), grund.id].filter(Boolean).join(' '));
+      teile.push(grund);
+    }
     ende.append(haupt);
-    if (gross) ende.append(knopf(t.grosseAnsicht, 'gross'));
+    if (gross && !z.zuGross) ende.append(knopf(t.grosseAnsicht, 'gross'));
   }
   ende.append(knopf(t.json, 'json'), knopf(t.markdown, 'md'));
   teile.push(ende);

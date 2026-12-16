@@ -84,6 +84,8 @@ export class EntwurfZustand {
   gelesenOffen: ReadonlySet<number> = new Set();
   /** Das Schlagwort-Feld, solange es bearbeitet wird (sonst sprängen Komma und Leerzeichen weg). */
   kwText: string | null = null;
+  /** TV-8 (Review 2, MINOR 5): liegt die Antwort über dem Deckel (1 000 000 Bytes)? Misst das Element. */
+  zuGross = false;
   private aktivId: string | null = null;
   private rueck: readonly Stand[] = [];
   /** Der zuletzt gesehene `uebernahme.zaehler`. */

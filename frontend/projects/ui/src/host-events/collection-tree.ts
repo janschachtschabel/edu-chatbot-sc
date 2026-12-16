@@ -20,6 +20,7 @@
 import type { UiBlock } from '@boerdi/ui-module';
 
 import type { ChatMessage } from '../grouping/message-types';
+import { jsonBytes, STRUKTUR_HOECHSTENS_BYTES } from './json-groesse';
 
 export const COLLECTION_TREE_PROPOSED = 'collectionTreeProposed';
 export const COLLECTION_TREE_CONFIRMED = 'collectionTreeConfirmed';
@@ -192,6 +193,12 @@ export class CollectionTreeBruecke {
   private async senden(blockId: string, absicht: Absicht): Promise<void> {
     const stand = this.staende.get(blockId);
     if (!stand) return;
+    // TV-8 (Review 2, MINOR 5): über dem Deckel lehnte das Backend mit 413 ab — gar nicht erst senden;
+    // den Grund zeigt das Modul selbst (es misst denselben Stand)
+    if (jsonBytes(stand.daten) > STRUKTUR_HOECHSTENS_BYTES) {
+      console.warn('boerdi: Themenbaum zu groß für die Gastseite — nicht gesendet');
+      return;
+    }
     const revision = ++stand.revision;
     // vor dem Warten festhalten: nach `zuruecksetzen` gilt ein neuer Abbruch (Review TE, NIT 10)
     const signal = this.abbruch.signal;
@@ -259,7 +266,8 @@ export class CollectionTreeBruecke {
     } catch (err) {
       const status = (err as { status?: number })?.status;
       console.warn('boerdi: Themenbaum der Gastseite nicht übernommen —', kurz(err));
-      return { ok: false, grund: status === 422 ? 'abgelehnt' : 'fehler' };
+      // TV-8 (Review 2, MINOR 6): auch 413 (über 1 000 000 Bytes) ist eine Ablehnung des Baums
+      return { ok: false, grund: status === 422 || status === 413 ? 'abgelehnt' : 'fehler' };
     }
     if (signal.aborted) return { ok: false, grund: 'fehler' };
     // die Person hat währenddessen weiter bearbeitet: ihr Stand gilt (Review TE, MINOR 7)

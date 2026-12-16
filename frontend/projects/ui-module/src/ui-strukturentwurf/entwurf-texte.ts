@@ -80,6 +80,7 @@ export const TEXTE = {
       ? 'Ein Punkt hat keinen Titel. Ergänze ihn, dann kannst du übernehmen.'
       : `${n.toLocaleString('de-DE')} Punkte haben keinen Titel. Ergänze sie, dann kannst du übernehmen.`,
     grosseAnsicht: 'In großer Ansicht bearbeiten',
+    zuGross: 'Der Entwurf ist zu groß (über 1 000 000 Bytes): So geht er weder an die große Ansicht noch in den Chat. Kürze Beschreibungen, Schlagworte oder Punkte.',
     uebernahmeHinweise: 'Hinweise zur Übernahme',
     keineBeschreibung: 'Keine Beschreibung.',
     neuerPunkt: 'Neuer Punkt',
@@ -155,7 +156,7 @@ export const TEXTE = {
       `Content of this item: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'material', 'materials', 'en')}`,
     nichtZugeordnet: (n: number, dateien = false) =>
       `Not assigned: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'material', 'materials', 'en')}`,
-    material: (id: string, datei = false) => `${datei ? 'file' : 'Material'} ${id}`,
+    material: (id: string, datei = false) => `${datei ? 'File' : 'Material'} ${id}`,
     gekuerztInhalte: 'There are more materials than the draft can hold (at most 500); the rest is missing here.',
     allesAuf: 'Expand all',
     allesZu: 'Collapse all',
@@ -189,6 +190,7 @@ export const TEXTE = {
       ? 'One item has no title. Add it, then you can accept.'
       : `${n.toLocaleString('en-GB')} items have no title. Add them, then you can accept.`,
     grosseAnsicht: 'Edit in large view',
+    zuGross: 'The draft is too large (over 1,000,000 bytes): it cannot go to the large view or to the chat like this. Shorten descriptions, keywords or items.',
     uebernahmeHinweise: 'Notes on the transfer',
     keineBeschreibung: 'No description.',
     neuerPunkt: 'New item',

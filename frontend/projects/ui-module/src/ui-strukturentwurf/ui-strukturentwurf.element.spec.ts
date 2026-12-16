@@ -1130,3 +1130,24 @@ describe('TV-8 (Review 2, MINOR 4): Vormerken beim Tippen entprellt — nichts g
     expect(h.vormerken).toHaveBeenLastCalledWith(null);
   });
 });
+
+describe('TV-8 (Review 2, MINOR 5 / NIT 8): zu großer Entwurf, Texte', () => {
+  afterEach(() => { document.body.innerHTML = ''; });
+
+  it('über 1 000 000 Bytes: Grund am Übernehmen-Knopf, keine große Ansicht', async () => {
+    const gross = { ...BEISPIEL, metadata: { ...BEISPIEL.metadata, description: 'x'.repeat(1_000_001) } } as EntwurfDaten;
+    const { el } = await render(gross);
+    const grund = el.querySelector('#se-b0000001-zu-gross');
+    expect(grund?.textContent).toContain('zu groß');
+    expect(knopf(el, 'Übernehmen').getAttribute('aria-describedby')).toContain('se-b0000001-zu-gross');
+    expect([...el.querySelectorAll('[data-tat="gross"]')]).toHaveLength(0);
+    const { el: klein } = await render(BEISPIEL);
+    expect(klein.querySelector('#se-b0000001-zu-gross')).toBeNull();
+  });
+
+  it('englisch: „File 3“ groß wie „Material 3“', async () => {
+    const { TEXTE } = await import('./entwurf-texte');
+    expect(TEXTE.en.material('3', true)).toBe('File 3');
+    expect(TEXTE.en.material('3')).toBe('Material 3');
+  });
+});

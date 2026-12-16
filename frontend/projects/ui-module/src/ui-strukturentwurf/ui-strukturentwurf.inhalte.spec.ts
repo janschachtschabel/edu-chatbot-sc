@@ -141,7 +141,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
     render(ordner);
     expect(reste()).toEqual(['Datei 42']);
     render(ordner, { sprache: 'en' });
-    expect(reste()).toEqual(['file 42']);
+    expect(reste()).toEqual(['File 42']);
   });
 
   it('der Baum zählt Materialien (aus Ordnern bleiben es Dateien)', () => {

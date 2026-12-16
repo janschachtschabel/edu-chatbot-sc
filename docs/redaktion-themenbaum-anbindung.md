@@ -148,7 +148,7 @@ Was mit dem Baum geschieht, hängt vom Entwurf im Chat ab:
 | `unbekannt` | Dieses Widget kennt den Vorschlag nicht, etwa nach einem Gesprächswechsel | Auf den nächsten Vorschlag warten |
 | `veraltet` | Die Person hat den Entwurf im Chat inzwischen selbst geändert, oder `based_on_revision` ist älter als der jüngste Vorschlag. Ihr Stand gilt | Den neuen Vorschlag abwarten (er ist schon unterwegs) und dort weiterarbeiten |
 | `wartet` | Der Chat legt den Entwurf gerade neu an | Kurz warten und erneut senden |
-| `abgelehnt` | Der Baum hat die Prüfung nicht bestanden (Abschnitt 5) | Baum korrigieren |
+| `abgelehnt` | Der Baum hat die Prüfung nicht bestanden oder ist zu groß (Abschnitt 5) | Baum korrigieren |
 | `fehler` | Netz oder Server | Später erneut senden |
 
 ## 4. Das Format: Themenbaum v2
@@ -324,7 +324,7 @@ Der zurückgegebene Baum gilt als Eingabe der Person, nicht als Anweisung. Das B
 | Form v2 (Pflichtfelder, Typen) | `abgelehnt` |
 | Tiefe höchstens 4 Ebenen, oben höchstens 30 Punkte, je Punkt höchstens 15 Unterpunkte, insgesamt höchstens 250 | `abgelehnt` |
 | `key` nach Muster und eindeutig | `abgelehnt` |
-| Größe des ganzen Baums (rund 400 kB) | `abgelehnt` |
+| Größe des ganzen Baums (höchstens 1 000 000 Bytes als JSON in UTF-8) | `abgelehnt` |
 | Texte zu lang (Titel, Kurztitel, Beschreibung, Schlagworte) | gekürzt, mit Hinweis |
 | Vokabular-URIs, die der Chat nicht kennt | fallen weg, mit Hinweis |
 | Materialien, die der Chat nicht kennt | fallen weg, mit Hinweis |

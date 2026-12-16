@@ -26,6 +26,8 @@
  * der Zustand ihn, und das Element merkt ihn wie jede Änderung vor. „In großer Ansicht bearbeiten“
  * gibt den Stand an die Gastseite (`host.grosseAnsicht`), nur wenn es sie gibt.
  */
+import { jsonBytes, STRUKTUR_HOECHSTENS_BYTES } from '@boerdi/ui/host-events/json-groesse';
+
 import { AnsageKern } from '../_baum/ansage-kern';
 import { tastenAktion } from '../_baum/baum-tasten';
 import type { ElementHost, NachladeElement } from '../_nachladen/element-vertrag';
@@ -231,7 +233,16 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   private merkeVor(): void {
     this.uhrAus();
     if (!this.isConnected || !this.host) return;
-    this.host.vormerken(this.zustand.nurLesen ? null : this.zustand.antwortDaten(false));
+    const z = this.zustand;
+    const daten = z.nurLesen ? null : z.antwortDaten(false);
+    // TV-8 (Review 2, MINOR 5): über dem Deckel ein sichtbarer Grund (die Shell sendet dann nicht)
+    const zuGross = !!daten && jsonBytes(daten) > STRUKTUR_HOECHSTENS_BYTES;
+    if (zuGross !== z.zuGross) {
+      z.zuGross = zuGross;
+      this.teile.ende.replaceChildren(...abschluss(z, this._beschaeftigt, (t) => this.kennung(t), this.grossMoeglich()));
+      if (zuGross) this.ansage.sagen(z.texte.zuGross);
+    }
+    this.host.vormerken(daten);
   }
 
   private fokussiere(fokus: Fokus): void {
@@ -282,6 +293,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       case 'uebernehmen': return this.uebernehmen();
       case 'gross':
         this.merkeVorJetzt();
+        if (z.zuGross) return this.ansage.sagen(z.texte.zuGross);
         if (!z.nurLesen && this.grossMoeglich()) this.host.grosseAnsicht(z.antwortDaten(false));
         return;
       case 'json': case 'md': return this.herunterladen(tat);
