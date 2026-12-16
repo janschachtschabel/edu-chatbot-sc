@@ -28,9 +28,10 @@ export interface BoerdiAngaben {
   readonly thema?: string;
   readonly wurzel_wlo_id?: string;
   readonly gekuerzt?: boolean;
-  /** Fach und Bildungsstufe als Freitext (ohne Vokabular-URI). */
-  readonly fach?: string;
-  readonly bildungsstufe?: string;
+  /** Fach, Bildungsstufe und Zielgruppe als Freitext (ohne Vokabular-URI) — seit MS-2 auch als Liste. */
+  readonly fach?: string | readonly string[];
+  readonly bildungsstufe?: string | readonly string[];
+  readonly zielgruppe?: string | readonly string[];
   /** Paket N3: Name je Material-Nummer (`contents[].id`, `unassigned[].id`). */
   readonly inhalte?: Readonly<Record<string, string>>;
   readonly knoten?: Readonly<Record<string, PunktAngaben>>;
@@ -90,6 +91,12 @@ export const DOKUMENTTYP = 'wlo.themenbaum@2';
 /** Die Chatbot-Angaben eines Entwurfs (leer, wenn er keine trägt). */
 export const angaben = (d: EntwurfDaten): BoerdiAngaben => d.metadata?.generation?.boerdi ?? {};
 
+/** MS-Nachzug: der Freitext eines Felds — eine Liste mit „, “ verbunden. */
+export function freitext(a: BoerdiAngaben, feld: 'fach' | 'stufe' | 'rolle'): string | undefined {
+  const v = feld === 'fach' ? a.fach : feld === 'stufe' ? a.bildungsstufe : a.zielgruppe;
+  return (typeof v === 'string' ? v : v?.join(', ')) || undefined;
+}
+
 /** Die Metadaten ohne die Systemfelder (`uebernahme`, `gelesen`) — für Antwort und Download. */
 export function ohneSystem(m: EntwurfMetadaten): EntwurfMetadaten {
   const gen = m.generation;
@@ -139,12 +146,13 @@ export function alsMarkdown(
   punkt?: PunktZeile,
 ): string {
   const a = angaben(daten);
-  const fach = werte.fach || a.fach;
-  const stufe = werte.stufe || a.bildungsstufe;
+  const fach = werte.fach || freitext(a, 'fach');
+  const stufe = werte.stufe || freitext(a, 'stufe');
+  const rolle = werte.rolle || freitext(a, 'rolle');
   const zeile = [
     fach ? `${beschriftung.fach}: ${md(fach)}` : '',
     stufe ? `${beschriftung.stufe}: ${md(stufe)}` : '',
-    werte.rolle && beschriftung.rolle ? `${beschriftung.rolle}: ${md(werte.rolle)}` : '',
+    rolle && beschriftung.rolle ? `${beschriftung.rolle}: ${md(rolle)}` : '',
   ].filter(Boolean).join(' · ');
   return [`# ${md(daten.metadata.title)}`, ...(zeile ? ['', zeile] : []), '',
     ...zeilen(daten.collection, '', beschriftung.schlagworte, punkt), ''].join('\n');

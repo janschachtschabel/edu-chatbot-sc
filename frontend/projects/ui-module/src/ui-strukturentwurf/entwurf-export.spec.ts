@@ -59,6 +59,13 @@ describe('entwurf-export', () => {
     expect(md.split('\n')[2]).toBe('Fach: Physik frei');
   });
 
+  it('Markdown: Freitexte als Liste mit „, “ verbunden, auch die Zielgruppe (MS-Nachzug)', () => {
+    const md = alsMarkdown({ ...DATEN, metadata: { title: 'Optik', generation: { boerdi: {
+      fach: ['Physik', 'Chemie'], bildungsstufe: ['Sekundarstufe I', 'Sekundarstufe II'], zielgruppe: 'Lehrer/in' } } } },
+    BESCHRIFTUNG);
+    expect(md.split('\n')[2]).toBe('Fach: Physik, Chemie · Bildungsstufe: Sekundarstufe I, Sekundarstufe II · Zielgruppe: Lehrer/in');
+  });
+
   it('Dateinamen ohne Sonderzeichen', () => {
     expect(dateiname('Optik in Klasse 8!', 'json')).toBe('optik-in-klasse-8.json');
     expect(dateiname('Größen & Maße', 'md')).toBe('groessen-masse.md');

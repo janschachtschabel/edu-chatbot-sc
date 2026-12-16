@@ -860,6 +860,15 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(text(el)).toContain('Zielgruppe: Lehrer/in');
   });
 
+  it('nur lesend ohne Rahmen: Freitexte als Liste mit „, “ verbunden, auch die Zielgruppe (MS-Nachzug)', async () => {
+    const { el } = await render(mitAngaben(mitRahmen(BEISPIEL, {}), {
+      fach: ['Physik', 'Chemie'], bildungsstufe: ['Sekundarstufe I', 'Sekundarstufe II'], zielgruppe: 'Lehrer/in' }),
+    { nurLesen: true });
+    expect(text(el)).toContain('Fach: Physik, Chemie');
+    expect(text(el)).toContain('Bildungsstufe: Sekundarstufe I, Sekundarstufe II');
+    expect(text(el)).toContain('Zielgruppe: Lehrer/in');
+  });
+
   it('Kurztitel: höchstens 20, Platzhalter folgt dem Titel, geht mit der Antwort', async () => {
     const { f, el } = await render(BEISPIEL);
     const kurz = el.querySelector<HTMLInputElement>('[data-feld="kurztitel"]')!;

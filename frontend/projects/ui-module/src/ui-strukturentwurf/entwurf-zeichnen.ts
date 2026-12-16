@@ -18,7 +18,7 @@
  * (`aria-invalid` + `aria-describedby`), eine gesperrte Aktion sagt ihren Grund sichtbar (RE-13a).
  */
 import type { EntwurfEintrag } from './entwurf-ansicht';
-import { angaben as angabenVon } from './entwurf-export';
+import { angaben as angabenVon, freitext } from './entwurf-export';
 import { inhalteDesPunkts, nichtZugeordnet } from './entwurf-inhalte';
 import { strukturHinweise } from './entwurf-pruefung';
 import {
@@ -62,14 +62,12 @@ function symbol(zeichen: Zeichen): HTMLSpanElement {
   return s;
 }
 
-/** Nur lesend: die Vorgaben der Wurzel als Text (ein Fach ohne bekannte URI als sein Label). */
+/** Nur lesend: die Vorgaben der Wurzel als Text (ohne bekannte URI die Freitexte, Listen verbunden). */
 function vorgabenText(z: EntwurfZustand): HTMLSpanElement[] {
   const t = z.texte;
   return VOKABULAR_FELDER.flatMap((feld) => {
     const werte = rahmenWerte(z.wurzel, feld);
-    const a = angabenVon(z.daten);
-    const frei = feld === 'fach' ? a.fach : feld === 'stufe' ? a.bildungsstufe : undefined;
-    const text = werte.length ? z.labels(feld, werte).join(', ') : frei;
+    const text = werte.length ? z.labels(feld, werte).join(', ') : freitext(angabenVon(z.daten), feld);
     return text ? [el('span', '', `${t.vokabular[feld]}: ${text}`)] : [];
   });
 }
