@@ -39,7 +39,7 @@ def erzeugt(monkeypatch):
     attrappe = einsetzen(monkeypatch, {
         "titel": "Optik", "quelle": "ki", "thema": "Optik",
         "knoten": [{"id": "k1", "titel": "Licht", "kinder": [{"id": "k1-1", "titel": "Quellen"}]},
-                   {"id": "k2", "titel": "Farben", "ausstehend": True}]})
+                   {"id": "k2", "titel": "Farben"}]})
     geprueft: list[tuple[str, str]] = []
 
     def moderation(stufe="strukturentwurf_auszug"):

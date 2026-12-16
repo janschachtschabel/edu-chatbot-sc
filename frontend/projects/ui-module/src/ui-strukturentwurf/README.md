@@ -22,8 +22,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   `vorlage?`, `vertiefen?`, `erneut_zeigen?` —, das Backend erzeugt den Baum über das Verfahren v2
   (`backend/src/boerdi/services/strukturentwurf_v2.py`, Anfrage aus
   `backend/src/boerdi/themenbaum_v2/anfrage_bau.py`; seit TV-6 gibt es kein anderes Verfahren).
-  `ausstehend` („Unterthemen fehlen noch“) setzte nur das alte Verfahren; das Feld wird noch
-  angezeigt, aber nicht mehr erzeugt.
+  Das Feld `ausstehend` („Unterthemen fehlen noch“) des alten Verfahrens ist seit TV-7 entfernt.
 - **Eingabe — Baum v2** (`wlo.themenbaum@2`, Manifest-Version 2; Plan 2026-12-15, TV-5/NV-1):
   `metadata{title, description?, version?, vocab_labels?, generation{frame{discipline_uri[],
   educational_context_uri[], intended_end_user_role_uri[]}, boerdi{…}}}`, `collection[]`,
@@ -35,7 +34,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   `metadata.generation.boerdi` (NV-2): `quelle` (`ki`/`wlo`/`ordner`/`inhalte`/`dokument`/…),
   `quelle_block?`, `thema?`, `wurzel_wlo_id?`, `gekuerzt?`, `fach?`/`bildungsstufe?` (Freitext des
   Auftrags), `inhalte{id → Name}` (Namen der Dateien/Materialien), `knoten{key → {fundstelle?,
-  abschnitte?, ausstehend?, fach?}}`, `ohne_texte?`, dazu die Systemfelder `gelesen` und
+  abschnitte?, fach?}}`, `ohne_texte?`, dazu die Systemfelder `gelesen` und
   `uebernahme` (`x-nur-system`). Alte Blöcke (`wlo.sammlungsstruktur@1`, Version 1) verarbeitet das
   Modul nicht: im Verlauf zeigt das Widget nur ihre Textfassung (Nutzer 15.12.).
   Dateien und Materialien eines Punkts stehen in `contents` (höchstens 500 im Entwurf); der Baum
@@ -109,7 +108,7 @@ Beispiel (Block-Daten):
 ```json
 { "metadata": { "title": "Optik in Klasse 8",
                 "generation": { "frame": { "discipline_uri": ["http://w3id.org/openeduhub/vocabs/discipline/460"] },
-                                "boerdi": { "quelle": "ki", "knoten": { "k2": { "ausstehend": true } } } } },
+                                "boerdi": { "quelle": "ki", "knoten": { "k2": { "fundstelle": "S. 3" } } } } },
   "collection": [ { "key": "k1", "title": "Ausbreitung des Lichts",
                     "properties": { "cclom:general_keyword": ["Lichtstrahl"] },
                     "subcollections": [ { "key": "k1-1", "title": "Lichtquellen" } ] },

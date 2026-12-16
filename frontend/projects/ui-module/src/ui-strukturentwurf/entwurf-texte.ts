@@ -34,7 +34,6 @@ export const TEXTE = {
     gelesenAbschnitte: 'Erkannte Abschnitte',
     gelesenAnfang: (name: string) => `Anfang des gelesenen Texts (${name})`,
     leer: 'Der Entwurf ist leer.',
-    ausstehend: 'Unterthemen fehlen noch',
     // Plan 2026-11-16, TG-3f: die Dateien des Ordners am Punkt — nur ihre Zahl
     dateien: (n: number) => zahl(n, 'Datei', 'Dateien', 'de-DE'),
     // Paket N3: aus Materialien (nicht aus Ordnern) zählt der Baum Materialien; aufklappbar die
@@ -148,7 +147,6 @@ export const TEXTE = {
     gelesenAbschnitte: 'Sections found',
     gelesenAnfang: (name: string) => `Beginning of the text read (${name})`,
     leer: 'The draft is empty.',
-    ausstehend: 'subtopics still missing',
     dateien: (n: number) => zahl(n, 'file', 'files', 'en'),
     materialien: (n: number) => zahl(n, 'material', 'materials', 'en'),
     inhalteTitel: (n: number, dateien = false) =>

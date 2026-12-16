@@ -365,14 +365,9 @@ export class BaumZeichner {
     }
     li.id = k(`k-${id}`);
     li.setAttribute('aria-labelledby', k(`n-${id}`));
-    // TG-3f: die Zahl der Dateien beschreibt den Punkt wie „Unterthemen fehlen noch“
+    // TG-3f: die Zahl der Dateien beschreibt den Punkt
     const dateien = e.knoten.contents?.length ?? 0;
-    // TV-5: „Unterthemen fehlen noch“ steht unter `boerdi.knoten[key].ausstehend` — nur ohne Unterpunkte
-    const ausstehend = !!angabenVon(z.daten).knoten?.[id]?.ausstehend && !e.knoten.subcollections?.length;
-    const beschrieben = [
-      ...(ausstehend ? [k(`a-${id}`)] : []), ...(dateien ? [k(`d-${id}`)] : []),
-    ];
-    if (beschrieben.length) li.setAttribute('aria-describedby', beschrieben.join(' '));
+    if (dateien) li.setAttribute('aria-describedby', k(`d-${id}`));
     else li.removeAttribute('aria-describedby');
     li.setAttribute('aria-level', String(e.ebene));
     li.setAttribute('aria-setsize', String(e.setsize));
@@ -396,11 +391,6 @@ export class BaumZeichner {
         angabenVon(z.daten).quelle === 'ordner' ? z.texte.dateien(dateien) : z.texte.materialien(dateien));
       zahl.id = k(`d-${id}`);
       zeile.append(zahl);
-    }
-    if (ausstehend) {
-      const aus = el('span', `${P}__neben ${P}__ausstehend`, z.texte.ausstehend);
-      aus.id = k(`a-${id}`);
-      zeile.append(aus);
     }
     const alt = li.firstElementChild;
     if (alt) li.replaceChild(zeile, alt);

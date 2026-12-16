@@ -218,7 +218,7 @@ export class EntwurfZustand {
 
   /** Die Metadaten aus dem Stand der Person: Wurzel (Vorgaben-Kopf, Übernahme), Labels der genutzten
    *  URIs ergänzt; die Chatbot-Angaben ohne `uebernahme`/`gelesen` (nie hinaus, TE-4), die Angaben je
-   *  Punkt nur für Punkte, die es noch gibt („ausstehend“ nur ohne Unterpunkte). */
+   *  Punkt nur für Punkte, die es noch gibt. */
   private metadaten(struktur: Baum): EntwurfMetadaten {
     const meta = this.daten.metadata;
     const gen = meta.generation ?? {};
@@ -227,8 +227,13 @@ export class EntwurfZustand {
     const jeKnoten: Record<string, PunktAngaben> = {};
     for (const [key, eintrag] of Object.entries(knoten ?? {})) {
       if (!da.has(key)) continue;
-      const { ausstehend, ...rest } = eintrag;
-      const neu = ausstehend && !da.get(key) ? { ...rest, ausstehend } : rest;
+      // TV-7: nur die bekannten Angaben (ein alter Merker wie `ausstehend` fiele sonst in der Antwort
+      // durch die Schema-Prüfung)
+      const { fundstelle, abschnitte, fach } = eintrag;
+      const neu: PunktAngaben = {
+        ...(fundstelle !== undefined ? { fundstelle } : {}), ...(abschnitte !== undefined ? { abschnitte } : {}),
+        ...(fach !== undefined ? { fach } : {}),
+      };
       if (Object.keys(neu).length) jeKnoten[key] = neu;
     }
     const labels: Record<string, string> = { ...(meta.vocab_labels ?? {}) };

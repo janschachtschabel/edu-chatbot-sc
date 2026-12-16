@@ -50,8 +50,7 @@ def _zeilen(baum: dict[str, Any]) -> list[tuple[str | None, str]]:
     zeilen: list[tuple[str | None, str]] = [
         (None, f"{b.titel(baum)}{' (' + ', '.join(angaben) + ')' if angaben else ''}")]
     for p in b.punkte(baum):
-        offen = " (Unterthemen fehlen noch)" if p.extras.get("ausstehend") else ""
-        zeilen.append((p.key, f"{'  ' * (p.ebene - 1)}- {p.titel}{_dateien(p)}{offen}"))
+        zeilen.append((p.key, f"{'  ' * (p.ebene - 1)}- {p.titel}{_dateien(p)}"))
     return zeilen
 
 
@@ -93,15 +92,13 @@ def sichtbare_ids(daten: dict[str, Any], deckel: int = KOMPAKT_ZEICHEN) -> set[s
 def quittung(daten: dict[str, Any]) -> str:
     baum = _baum(daten)
     oben = b.oben(baum)
-    offen = sum(1 for p in b.punkte(baum) if p.extras.get("ausstehend"))
-    noch = f", {offen} noch ohne Unterthemen" if offen else ""
     titel = "; ".join(p.titel for p in oben)
     # Paket N3: nur die Zahl, nie Namen (wie ``_dateien``)
     rest = len(baum.get("unassigned") or [])
     rest_satz = (f" {rest} {'Material' if rest == 1 else 'Materialien'} keinem Punkt "
                  "zugeordnet (die Person sieht sie im Entwurf)." if rest else "")
     return (f"OK: Der Entwurf „{b.titel(baum)}“ steht unter deiner Antwort als "
-            f"bearbeitbare Gliederung ({len(oben)} Themen oben, {b.anzahl(baum)} Punkte{noch}). "
+            f"bearbeitbare Gliederung ({len(oben)} Themen oben, {b.anzahl(baum)} Punkte). "
             f"Erste Ebene: {titel}.{rest_satz} Die Person bearbeitet ihn dort und übernimmt ihn "
             "oder schreibt dir; dann bekommst du ihren Stand. Dein Zug endet hier — rufe kein "
             "weiteres Werkzeug.")

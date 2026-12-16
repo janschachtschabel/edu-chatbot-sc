@@ -16,8 +16,6 @@ export interface PunktAngaben {
   /** Fundstelle im Dokument (Anzeige), etwa „S. 3“. */
   readonly fundstelle?: string;
   readonly abschnitte?: readonly string[];
-  /** Unterthemen sind vorgesehen, aber (noch) nicht erzeugt. */
-  readonly ausstehend?: boolean;
   /** Fach als Freitext ohne Vokabular-URI (nur Anzeige). */
   readonly fach?: string;
 }

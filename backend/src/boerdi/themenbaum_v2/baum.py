@@ -8,7 +8,7 @@ braucht, steht unter ``metadata.generation.boerdi`` (:data:`BOERDI`, NV-2)::
     quelle, quelle_block, thema, wurzel_wlo_id, gekuerzt, gelesen, uebernahme,
     fach            Fach als Freitext ohne Vokabular-URI
     inhalte         Nummer (str) → Name des Materials (``node_id`` steht als ``nodeId`` am Verweis)
-    knoten          Schlüssel → {fundstelle?, abschnitte?, ausstehend?, fach?}
+    knoten          Schlüssel → {fundstelle?, abschnitte?, fach?}
     ohne_texte      gemerkt ohne Beschreibungen/Schlagworte (``strukturentwurf_merken``)
 
 Jeder Punkt trägt in ``properties`` die **wirksamen** Vokabularwerte (eigene oder die des
@@ -35,7 +35,7 @@ TYP: Final = "wlo.themenbaum@2"
 #: Der Schlüssel der Chatbot-Angaben unter ``metadata.generation`` (NV-2).
 BOERDI: Final = "boerdi"
 #: Felder der Chatbot-Angaben je Punkt (``boerdi.knoten[schluessel]``).
-KNOTEN_FELDER: Final = ("fundstelle", "abschnitte", "ausstehend", "fach")
+KNOTEN_FELDER: Final = ("fundstelle", "abschnitte", "fach")
 #: Vokabularfeld → Property am Punkt bzw. Feld im Rahmen (``generation.frame``).
 PROPERTY: Final = {"fach": v2.FACH, "stufe": v2.STUFE, "rolle": v2.ROLLE}
 FRAME: Final = {"fach": "discipline_uri", "stufe": "educational_context_uri",

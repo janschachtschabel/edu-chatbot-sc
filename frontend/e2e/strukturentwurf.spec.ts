@@ -14,7 +14,7 @@ import { mount } from './fixtures/harness';
 const ENTWURF = {
   metadata: {
     title: 'Optik in Klasse 8',
-    generation: { boerdi: { quelle: 'ki', fach: 'Physik', knoten: { k3: { ausstehend: true } } } },
+    generation: { boerdi: { quelle: 'ki', fach: 'Physik' } },
   },
   collection: [
     { key: 'k1', title: 'Ausbreitung des Lichts', subcollections: [{ key: 'k1-1', title: 'Lichtquellen' }] },

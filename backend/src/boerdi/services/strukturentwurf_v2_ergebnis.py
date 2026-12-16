@@ -73,8 +73,6 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
                 k["origin"] = copy.deepcopy(alt.knoten["origin"])
             eintrag = {f: copy.deepcopy(w) for f, w in alt.extras.items()
                        if f in (*_AUS_DER_BASIS, "fach")}
-            if alt.extras.get("ausstehend") is True and not p.kinder:
-                eintrag["ausstehend"] = True
             if eintrag:
                 knoten_angaben[p.key] = eintrag
     daten["unassigned"] = refs(daten.get("unassigned") or [], rest=True)

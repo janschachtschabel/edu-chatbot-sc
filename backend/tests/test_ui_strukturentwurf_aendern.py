@@ -290,15 +290,19 @@ async def test_review_rahmen_und_dokumentfelder_bleiben(v2_ruf):
                       "http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher")
     baum_bau.knoten_extra(vorlage, "k1", "fundstelle", "S. 3")
     baum_bau.knoten_extra(vorlage, "k1", "abschnitte", ["a1"])
-    baum_bau.knoten_extra(vorlage, "k2", "ausstehend", True)
     antwort["wert"] = _antwort([{"key": "p1", "title": "Licht", "subcollections": _KINDER},
                                 {"key": "p4", "title": "Farben"}])
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
                                                    "aendern": "x"},
                                  aufruf.Umgebung(vorlage=vorlage))
-    licht, farben = b.oben(gueltig(erg.block.daten))
+    daten = gueltig(erg.block.daten)
+    licht, farben = b.oben(daten)
     assert licht.extras.get("fundstelle") == "S. 3" and licht.extras.get("abschnitte") == ["a1"]
-    assert farben.extras.get("ausstehend") is True
+    # TV-7: der Rahmen „Rolle“ bleibt — im Rahmen und wirksam an jedem Punkt
+    lehrer = "http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher"
+    assert b.rahmen(daten)["rolle"] == [lehrer]
+    assert all(p.uris("rolle") == [lehrer] for p in b.punkte(daten))
+    assert farben.extras.get("ausstehend") is None
 
 
 def test_review_merken_behaelt_rahmen_version_und_beschreibung():

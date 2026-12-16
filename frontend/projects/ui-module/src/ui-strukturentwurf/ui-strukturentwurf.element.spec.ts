@@ -114,7 +114,7 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(text(el)).not.toContain('Sammlung in WLO');
   });
 
-  it('Baum mit Ebene, Position, Zustand; ausstehende Punkte sagen es am Eintrag', async () => {
+  it('Baum mit Ebene, Position, Zustand; ohne Dateien keine Beschreibung am Eintrag', async () => {
     const { el } = await render(manifest.beispiele[2].daten as unknown as EntwurfDaten);
     const [ursachen, folgen] = items(el);
     expect(el.querySelector('[role="tree"]')?.getAttribute('aria-labelledby')).toBe('se-b0000001-kopf');
@@ -122,7 +122,8 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(ursachen.getAttribute('aria-level')).toBe('1');
     expect(folgen.getAttribute('aria-posinset')).toBe('2');
     expect(folgen.getAttribute('aria-expanded')).toBeNull();
-    expect(el.querySelector(`#${folgen.getAttribute('aria-describedby')}`)?.textContent).toBe('Unterthemen fehlen noch');
+    expect(folgen.getAttribute('aria-describedby')).toBeNull();
+    expect(el.querySelector('.ui-strukturentwurf__ausstehend')).toBeNull();
     expect(ursachen.getAttribute('tabindex')).toBe('0');
   });
 
@@ -207,6 +208,15 @@ describe('ui_strukturentwurf (Element)', () => {
     const [daten] = h.antworten.mock.calls[0];
     expect(daten.collection[0].properties).toMatchObject({ 'cm:description': ['Neu beschrieben.'],
       'cclom:general_keyword': ['Licht'] });
+  });
+
+  it('TV-7: ein alter Merker `ausstehend` geht nicht mit der Antwort zurück, die Fundstelle schon', async () => {
+    const k1 = BEISPIEL.collection[0].key;
+    const { el } = await render(mitAngaben(BEISPIEL, { knoten: { [k1]: { fundstelle: 'S. 3', ausstehend: true } } }));
+    expect(el.querySelector('.ui-strukturentwurf__ausstehend')).toBeNull();
+    knopf(el, 'Übernehmen').click();
+    const [daten] = h.antworten.mock.calls[0];
+    expect(angaben(daten).knoten).toEqual({ [k1]: { fundstelle: 'S. 3' } });
   });
 
   it('Übernehmen antwortet mit dem bereinigten Stand und einem lesbaren Satz', async () => {

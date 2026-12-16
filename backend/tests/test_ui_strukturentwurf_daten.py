@@ -23,13 +23,9 @@ def _knoten(kennung: str, titel: str, kinder: list | None = None, **mehr) -> dic
     return k
 
 
-def _entwurf(knoten: list, ausstehend: tuple[str, ...] = ()) -> dict:
-    """Ein Baum v2 aus Punkten in Kurzform; ``ausstehend``: diese Punkte tragen die Marke
-    „Unterthemen fehlen noch“ unter ``boerdi.knoten``."""
-    baum = kurzform({"titel": "Optik", "quelle": "ki", "knoten": knoten})
-    if ausstehend:
-        b.boerdi_schreiben(baum)["knoten"] = {k: {"ausstehend": True} for k in ausstehend}
-    return baum
+def _entwurf(knoten: list) -> dict:
+    """Ein Baum v2 aus Punkten in Kurzform."""
+    return kurzform({"titel": "Optik", "quelle": "ki", "knoten": knoten})
 
 
 # ── Bildungsstufe und Fach ────────────────────────────────────────────────
@@ -116,16 +112,20 @@ def test_kompaktfassung_ist_gedeckelt_und_nennt_nur_titel():
     assert "lang" not in text and text.startswith("Optik")
 
 
-def test_kompaktfassung_kennzeichnet_ausstehende():
-    daten = _entwurf([_knoten("a", "Licht")], ausstehend=("a",))
-    assert "Licht (Unterthemen fehlen noch)" in st.kompakt(daten)
+def test_tv7_ohne_ausstehend_keine_marke_mehr():
+    """TV-7: ``ausstehend`` (Ebene-3-Runde des alten Verfahrens) ist entfernt — auch ein alter
+    Merker unter ``boerdi.knoten`` erzeugt keine Marke in Kompaktfassung und Quittung."""
+    daten = _entwurf([_knoten("a", "Licht")])
+    b.boerdi_schreiben(daten)["knoten"] = {"a": {"ausstehend": True}}
+    assert "Unterthemen fehlen" not in st.kompakt(daten)
+    assert "ohne Unterthemen" not in st.quittung(daten)
 
 
 def test_quittung_nennt_zahlen_und_die_erste_ebene():
     daten = _entwurf([_knoten("a", "Licht", [_knoten("a1", "Brechung")]),
-                      _knoten("b", "Farben")], ausstehend=("b",))
+                      _knoten("b", "Farben")])
     q = st.quittung(daten)
-    assert "2 Themen oben" in q and "3 Punkte" in q and "1 noch ohne Unterthemen" in q
+    assert "2 Themen oben" in q and "3 Punkte)" in q
     assert "Licht; Farben" in q
     assert "Brechung" not in q                   # nur die erste Ebene
     assert "endet hier" in q

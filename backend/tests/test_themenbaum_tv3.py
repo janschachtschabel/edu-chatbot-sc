@@ -58,7 +58,7 @@ def _voll() -> dict[str, Any]:
                  "uebernahme": {"quelle": "redaktion", "zaehler": 2, "hinweise": ["h"]},
                  "inhalte": {"0": "a.pdf", "1": "b.pdf"},
                  "knoten": {"k1": {"fundstelle": "Kap. 1", "abschnitte": ["a1"]},
-                            "k2": {"ausstehend": True, "fach": "Wirtschaftslehre XY"}}})
+                            "k2": {"fach": "Wirtschaftslehre XY"}}})
     baum["metadata"]["version"] = "v3"
     return baum
 

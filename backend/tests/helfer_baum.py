@@ -64,7 +64,7 @@ def kurzform(daten: dict[str, Any]) -> dict[str, Any]:
         key = k.get("id") or f"k{next(zaehler)}"
         if (frei := se.fach(k.get("fach"))) and "fach" not in eigene:
             extras.append((key, "fach", frei))              # Freitext ohne Vokabular-URI
-        extras.extend((key, f, k[f]) for f in ("fundstelle", "abschnitte", "ausstehend") if f in k)
+        extras.extend((key, f, k[f]) for f in ("fundstelle", "abschnitte") if f in k)
         aus = baum_bau.punkt(key, k["titel"],
                              beschreibung=k.get("beschreibung", ""), schlagworte=k.get("keywords"),
                              node_id=k.get("wlo_id"), contents=verweise(k.get("inhalte")),
@@ -72,8 +72,7 @@ def kurzform(daten: dict[str, Any]) -> dict[str, Any]:
                              kinder=[punkt_aus(c) for c in k.get("kinder") or []])
         aus.update({f: w for f, w in k.items()
                     if f not in {"id", "titel", "beschreibung", "keywords", "kinder", "inhalte",
-                                 "wlo_id", "fach", "bildungsstufe", "fundstelle", "abschnitte",
-                                 "ausstehend"}})
+                                 "wlo_id", "fach", "bildungsstufe", "fundstelle", "abschnitte"}})
         return aus
 
     merker = {f: daten[f] for f in ("uebernommen", "bearbeitet") if f in daten}
