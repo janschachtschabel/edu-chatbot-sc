@@ -43,3 +43,22 @@ def test_a_vorschlag_text_als_eine_zeile():
     daten["collection"][0]["title"] = "Grund\nlagen"
     tree = redaktion.vorschlag(daten)
     assert tree is not None and tree["collection"][0]["title"] == "Grund lagen"
+
+
+# --- B (MINOR): Zusammenfassung und Platzhalter erkennen einen Entwurf v2 ------------------------
+
+def test_b_platzhalter_zeigt_den_titel_eines_entwurfs_v2():
+    from boerdi.services.ablauf import platzhalter
+
+    daten = baum_bau.neuer_baum("Bruchrechnung", [baum_bau.punkt("k1", "Grundlagen")],
+                                quelle="ki")
+    assert platzhalter.entschaerft(daten) == "Bruchrechnung"
+
+
+def test_b_zusammenfassung_eines_entwurfs_v2_ist_sein_titel():
+    from boerdi.services.ablauf import treiber
+
+    daten = baum_bau.neuer_baum("B" * 100, [baum_bau.punkt("k1", "Grundlagen")], quelle="ki")
+    assert treiber._zusammenfassung(daten) == "B" * 80
+    assert treiber._zusammenfassung({"titel": "Alt"}) == "Alt"          # andere Teile wie bisher
+    assert treiber._zusammenfassung([1]) == "list"

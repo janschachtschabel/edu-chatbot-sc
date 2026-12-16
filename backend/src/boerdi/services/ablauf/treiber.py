@@ -59,6 +59,7 @@ from boerdi.services.ablauf.pruefung import (
 from boerdi.services.ablauf.treiber_bloecke import fortschritt as _fortschritt
 from boerdi.services.ablauf.treiber_bloecke import modul_block as _modul_block
 from boerdi.services.arbeitsstand_teile import Teil  # R2-h: eine Definition
+from boerdi.themenbaum_v2 import baum as baum_v2
 from boerdi.ui_module.namen import UPLOAD as UPLOAD_MODUL  # "ui_upload" (NIT 6)
 
 logger = logging.getLogger(__name__)
@@ -352,6 +353,9 @@ def _leere_auswahl(definition: dict[str, Any] | None, args: dict[str, Any]) -> b
 
 
 def _zusammenfassung(wert: Any) -> str:
+    # TV-8 (Review 3, B): ein Entwurf ist ein Baum v2 (Titel unter ``metadata.title``)
+    if baum_v2.ist_v2(wert):
+        return baum_v2.titel(wert)[:80]
     if isinstance(wert, dict) and isinstance(wert.get("titel"), str):
         return wert["titel"][:80]
     return type(wert).__name__
