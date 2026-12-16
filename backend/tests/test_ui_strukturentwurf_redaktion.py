@@ -109,7 +109,7 @@ def test_unbekannte_sitzung_404_und_aus_403(client, monkeypatch):
 
 
 def test_zu_gross_413(client):
-    gross = {**_entwurf(), "thema": "x" * 500_000}
+    gross = {**_entwurf(), "thema": "x" * (api.HOECHSTENS_BYTES + 1)}
     r = client.post("/api/ui/strukturentwurf/vorschlag",
                     json={"session_id": _SITZUNG, "daten": gross})
     assert r.status_code == 413

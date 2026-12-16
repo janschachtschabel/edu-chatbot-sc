@@ -26,6 +26,7 @@ from boerdi.api.ratelimit import public_rate_limit
 from boerdi.api.schemas import SITZUNGSKENNUNG
 from boerdi.api.turn_auth import pruefe_oeffentliche_kennung
 from boerdi.db.verbindung import verbindung_freigeben
+from boerdi.domain.ui_bloecke import DATEN_DECKEL_BYTES_JE_MODUL
 from boerdi.services import strukturentwurf_redaktion as redaktion
 from boerdi.services.db_sessions import sitzung_vorhanden
 from boerdi.ui_module import schalter
@@ -33,8 +34,10 @@ from boerdi.ui_module.namen import STRUKTURENTWURF
 
 public_router = APIRouter(prefix="/api/ui/strukturentwurf", tags=["ui"])
 
-#: Obergrenze je Teil der Anfrage (JSON). 250 Punkte mit allen Feldern bleiben weit darunter.
-HOECHSTENS_BYTES: Final = 400_000
+#: Obergrenze je Teil der Anfrage (JSON, UTF-8-Bytes). TV-8 (Review 3, D): derselbe Deckel wie
+#: der Block (``ui_bloecke.DATEN_DECKEL_BYTES_JE_MODUL``) — jeder Entwurf, den der Chat zeigt, geht
+#: auch an die Redaktion (vorher 400 000: 250 volle Punkte passten nicht).
+HOECHSTENS_BYTES: Final = DATEN_DECKEL_BYTES_JE_MODUL[STRUKTURENTWURF]
 
 
 class VorschlagAnfrage(BaseModel):

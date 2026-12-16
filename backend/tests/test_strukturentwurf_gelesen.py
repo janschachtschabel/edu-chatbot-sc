@@ -9,7 +9,6 @@ eine Vertiefung (nur Anzeige). Den Inhalt (Name, Zeichen, Weg, Anfang, Abschnitt
 from __future__ import annotations
 
 import asyncio
-import json
 from types import SimpleNamespace
 
 from boerdi.domain.dokument_gliederung import gliederung
@@ -106,10 +105,11 @@ def test_ueber_dem_deckel_faellt_gelesen_weg_der_entwurf_bleibt(monkeypatch):
     daten = kurzform({"titel": "Physik", "quelle": "dokument",
                       "knoten": [{"id": "k1", "titel": "Mechanik"}],
                       "gelesen": dd.gelesen(_dokument())})
-    groesse = len(json.dumps(daten, ensure_ascii=False))
-    monkeypatch.setattr(ui_bloecke, "DATEN_DECKEL_ZEICHEN", groesse - 10)
+    # TV-8 (Review 3, D): der Deckel des Moduls in UTF-8-Bytes
+    groesse = ui_bloecke.daten_bytes(daten)
+    monkeypatch.setitem(ui_bloecke.DATEN_DECKEL_BYTES_JE_MODUL, STRUKTURENTWURF, groesse - 10)
     erg = modul_dienst._block(manifest, daten, 0)
     assert erg.block is not None and "gelesen" not in b.boerdi(erg.block.daten)
     assert b.titel(erg.block.daten) == "Physik"
-    monkeypatch.setattr(ui_bloecke, "DATEN_DECKEL_ZEICHEN", 256_000)
+    monkeypatch.setitem(ui_bloecke.DATEN_DECKEL_BYTES_JE_MODUL, STRUKTURENTWURF, 1_000_000)
     assert "gelesen" in b.boerdi(modul_dienst._block(manifest, daten, 0).block.daten)

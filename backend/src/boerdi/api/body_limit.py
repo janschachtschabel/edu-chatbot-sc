@@ -45,9 +45,10 @@ _OEFFENTLICH_BYTES = 2 * _MIB
 _ZWEIG = "/api/ui/themenbaum/zweig"
 _ZWEIG_BYTES = 16 * 1024
 #: Plan 2026-12-15 (Review TE, MAJOR 1): Rundreise zur Bearbeitungsansicht — Entwurf und Baum v2,
-#: je höchstens ``api.ui_strukturentwurf.HOECHSTENS_BYTES``.
+#: je höchstens ``api.ui_strukturentwurf.HOECHSTENS_BYTES`` (TV-8, Review 3, D: 1 000 000 Bytes;
+#: ``/redaktion`` trägt zwei davon, Basis und Baum).
 _STRUKTURENTWURF = ("/api/ui/strukturentwurf/vorschlag", "/api/ui/strukturentwurf/redaktion")
-_STRUKTURENTWURF_BYTES = 900 * 1024
+_STRUKTURENTWURF_BYTES = 2 * _MIB
 #: Der Stand eines Ablauf-Auftrags (K1b): öffentlich, drei kurze Felder (Review 2026-11-07).
 _AUFTRAG_STAND = "/api/ui/auftrag/stand"
 #: Ein Dokument aus dem Auswahlfeld (U3-2a): die harte Obergrenze des Studio-Felds ``max_mb``

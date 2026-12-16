@@ -103,6 +103,10 @@ FEHLER: Final = {
     "aendern": ("Fehler: aendern gilt nur mit vorlage: true (dem Entwurf aus [ENTWURF DER PERSON] "
                 "oder [DEIN LETZTER ENTWURF]) und nicht zusammen mit vertiefen oder aus_dokument. "
                 "Rufe {name} mit vorlage und aendern auf."),
+    # TV-8 (Review 3, D): über dem Deckel der Blockdaten (``ui_bloecke``)
+    "zu_gross": ("Fehler: Der Entwurf ist zu groß zum Anzeigen. Rufe {name} nicht noch einmal "
+                 "auf; sag der Person, der Entwurf ist zu groß geworden — mit weniger Punkten, "
+                 "kürzeren Beschreibungen oder weniger Fächern und Stufen je Punkt geht es."),
     "abweichung": ("Fehler: Das Verfahren ergab keinen gültigen Entwurf. Rufe {name} nicht noch "
                    "einmal auf; sag der Person, der Entwurf bleibt wie er ist (bei einer Änderung: "
                    "frag nach einer einfacheren)."),

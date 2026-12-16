@@ -6,6 +6,7 @@ Jeder Test war vor der Behebung rot.
 from __future__ import annotations
 
 import copy
+import json
 
 from boerdi.services import strukturentwurf_redaktion as redaktion
 from boerdi.themenbaum_v2 import baum_bau
@@ -145,3 +146,76 @@ def test_c_der_ablauf_zeigt_den_satz_und_nimmt_bei_fehler():
     ergebnis = asyncio.run(simulation.testen(ablauf, test))
     assert ergebnis.ok, ergebnis.abweichungen
     assert any("höchstens 15" in t for t in ergebnis.texte), ergebnis.texte
+
+
+# --- D (MINOR): 250 volle Punkte passen in Block, Verlauf und Rundreise -------------------------
+
+def _voller_baum(uris_je_feld: int = 1) -> dict:
+    """250 Punkte (25 oben × 9 Kinder), jedes Textfeld am Deckel (mit Umlauten), Kurztitel,
+    Kennung, Fach/Stufe/Rolle, 500 Inhalte mit Namen, je Punkt eine Fundstelle."""
+    from boerdi.themenbaum_v2 import baum as b
+    from boerdi.themenbaum_v2 import vokabular
+    from boerdi.ui_module import strukturentwurf as se
+
+    uris = {f: [o["uri"] for o in vokabular.optionen(f)][:uris_je_feld]
+            for f in ("fach", "stufe", "rolle")}
+    nummern = iter(range(se.HOECHSTENS_INHALTE))
+
+    def punkt(key: str) -> dict:
+        inhalte = [{"id": str(i), "nodeId": f"0b3c1d2e-1111-2222-3333-{i:012d}"}
+                   for i in (next(nummern, None), next(nummern, None)) if i is not None]
+        k = baum_bau.punkt(key, "Ä" + "T" * (se.TITEL_ZEICHEN - 1),
+                           beschreibung="ü" + "B" * (se.BESCHREIBUNG_ZEICHEN - 1),
+                           schlagworte=["ß" + "W" * (se.KEYWORD_ZEICHEN - 2) + str(j)
+                                        for j in range(se.KEYWORDS)],
+                           uris=uris, contents=inhalte,
+                           node_id="0b3c1d2e-1111-2222-3333-444455556666")
+        k["shorttitle"] = "K" * 20
+        k["properties"]["ccm:collectionshorttitle"] = ["K" * 20]
+        return k
+
+    oben = []
+    for a in range(25):
+        k = punkt(f"k{a}")
+        k["subcollections"] = [punkt(f"k{a}-{c}") for c in range(9)]
+        oben.append(k)
+    daten = baum_bau.neuer_baum("Ä" * 120, oben, quelle="ki", beschreibung="D" * 300,
+                                rahmen=uris, angaben={"inhalte": {
+                                    str(i): "Ö" + "N" * 119
+                                    for i in range(se.HOECHSTENS_INHALTE)}})
+    knoten = b.boerdi_schreiben(daten).setdefault("knoten", {})
+    for p in b.punkte(daten):
+        knoten[p.key] = {"fundstelle": "F" * 120}
+    assert b.anzahl(daten) == se.HOECHSTENS_KNOTEN
+    return daten
+
+
+def test_d_250_volle_punkte_passen_in_block_und_rundreise():
+    from boerdi.api import body_limit
+    from boerdi.api import ui_strukturentwurf as api
+    from boerdi.domain import ui_bloecke
+    from boerdi.ui_module import dienst, katalog
+    from boerdi.ui_module.namen import STRUKTURENTWURF
+
+    daten = _voller_baum()
+    manifest = katalog.katalog()[STRUKTURENTWURF]
+    assert not baum_bau.fehler(daten) and not katalog.daten_fehler(manifest, daten)
+    ergebnis = dienst._block(manifest, daten, 0)
+    assert ergebnis.block is not None, ergebnis.text
+    assert ui_bloecke._nicht_speicherbar(ergebnis.block) is None
+    assert ui_bloecke.regeln_anwenden([ergebnis.block]) == [ergebnis.block]
+    api._groesse(daten, daten)                                    # /vorschlag und /redaktion
+    gross = len(json.dumps({"session_id": "x" * 40, "basis": daten, "tree": daten},
+                           ensure_ascii=False).encode())
+    assert gross < body_limit._STRUKTURENTWURF_BYTES
+
+
+def test_d_zu_grosser_entwurf_sagt_es_der_person():
+    from boerdi.ui_module import dienst, katalog
+    from boerdi.ui_module.namen import STRUKTURENTWURF
+
+    daten = _voller_baum(uris_je_feld=20)                          # weit über jedem Deckel
+    ergebnis = dienst._block(katalog.katalog()[STRUKTURENTWURF], daten, 0)
+    assert ergebnis.block is None
+    assert ergebnis.outcome.error == "zu_gross"
+    assert "zu groß" in ergebnis.text

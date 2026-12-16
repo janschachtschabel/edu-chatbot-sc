@@ -22,7 +22,6 @@ from __future__ import annotations
 import asyncio
 import copy
 import dataclasses
-import json
 import time
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any, Final
@@ -396,11 +395,13 @@ def _block(manifest: Manifest, daten: dict[str, Any], latenz_ms: int) -> Ergebni
     if (not b.ist_entwurf(daten) or baum_bau.fehler(daten)
             or katalog.daten_fehler(manifest, daten)):
         return _fehlschlag(modul, _FEHLER_SONST.format(name=modul), "abweichung", latenz_ms)
-    if "gelesen" in b.boerdi(daten) and len(json.dumps(daten, ensure_ascii=False)) > (
-            ui_bloecke.DATEN_DECKEL_ZEICHEN):
+    if "gelesen" in b.boerdi(daten) and ui_bloecke.zu_gross(modul, daten):
         # Review A, NIT 16: die Rückkontrolle ist nur Anzeige — sie hebt den Entwurf nie über den
         # Deckel der Blockdaten (der Block ginge sonst nicht in Antwort und Verlauf)
         daten = _ohne_gelesen(daten)
+    if ui_bloecke.zu_gross(modul, daten):
+        # TV-8 (Review 3, D): sonst verwarf ``ui_bloecke.regeln_anwenden`` den Block still
+        return _fehlschlag(modul, _FEHLER["zu_gross"].format(name=modul), "zu_gross", latenz_ms)
     block = neuer_block(modul, manifest["version"], manifest["art"], daten, st.textfassung(daten))
     return Ergebnis(block, st.quittung(daten), ToolOutcome(
         tool=modul, status="success", item_count=b.anzahl(daten), latency_ms=latenz_ms))
