@@ -31,7 +31,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   cclom:general_keyword, ccm:taxonid, ccm:educationalcontext, ccm:educationalintendedenduserrole}?`,
   `contents[{id, nodeId?, confidence?}]?`, `subcollections[]?`. Deckel: oben ≤ 30, Kinder ≤ 15,
   Tiefe ≤ 4, gesamt ≤ 250 (Backend und `entwurf-regeln.ts`). Was nur der Chatbot braucht, steht unter
-  `metadata.generation.boerdi` (NV-2): `quelle` (`ki`/`wlo`/`ordner`/`inhalte`/`dokument`/…),
+  `metadata.generation.boerdi` (NV-2): `quelle` (`ki`/`wlo`/`ordner`/`dokument`),
   `quelle_block?`, `thema?`, `wurzel_wlo_id?`, `gekuerzt?`, `fach?`/`bildungsstufe?` (Freitext des
   Auftrags), `inhalte{id → Name}` (Namen der Dateien/Materialien), `knoten{key → {fundstelle?,
   abschnitte?, fach?}}`, `ohne_texte?`, dazu die Systemfelder `gelesen` und
@@ -66,13 +66,13 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Prüfen (Backend `baum_bau.normalisiert`). **Vorgaben-Kopf** (RE-13): Auswahl Fach,
   Bildungsstufe, Zielgruppe („keine Vorgabe“ zuerst) — `rahmen.*_uri = [uri]`, mehrere Werte bleiben,
   bis neu gewählt wird; Punkte ohne Wert oder mit genau dem alten Rahmen folgen dem neuen,
-  Bestandspunkte (`unchanged`/`moved`) werden dabei `changed`. **Detailfeld:** Kurztitel (Platzhalter =
+  Punkte `unchanged`/`suggested` werden dabei `changed` (wie bei jeder Feldänderung; `moved` bleibt). **Detailfeld:** Kurztitel (Platzhalter =
   abgeleiteter Kurztitel) und je Vokabular „wie oben (…)“ oder ein eigener Wert. Die Optionen kommen
   aus `entwurf-vokabular.generated.ts` (`node scripts/entwurf-vokabular.mjs`, in CI mit `--pruefen`)
   — nur Werte aus der Liste. **Prüfung** (RE-13a): Titel leer → Feldfehler am Feld (`aria-invalid`)
   und „Übernehmen“ `aria-disabled` mit sichtbarem Grund; Texte gedeckelt (`entwurf-regeln.ts`, per
-  Spec gegen das Manifest geprüft); Feldänderung an `unchanged`/`moved`/`suggested` → `changed`
-  (Vorschlag ohne `confidence`), Bewegen eines `unchanged` → `moved`, neue Punkte `new`.
+  Spec gegen das Manifest geprüft); Feldänderung an `unchanged`/`suggested` → `changed`
+  (Vorschlag ohne `confidence`; `moved` bleibt `moved`), Bewegen eines `unchanged` → `moved`, neue Punkte `new`.
   **Übernahme aus der Redaktion:** steigt `boerdi.uebernahme.zaehler` (Systemfeld), gilt der neue Stand als
   Bearbeitung (Rückgängig-Schritt, Ansage, Hinweise als Liste bis zur nächsten Bearbeitung) und wird
   vorgemerkt; `uebernahme` und `gelesen` gehen nie hinaus. **„In großer Ansicht bearbeiten“** nur,
