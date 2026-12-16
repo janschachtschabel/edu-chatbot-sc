@@ -12,11 +12,14 @@ Format gleich bleibt, das lokale Verfahren lädt aber nichts nach (siehe ``einga
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, Any, ClassVar, Self
+from typing import Annotated, Any, ClassVar, Final, Self
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 from boerdi.themenbaum_v2.schema import ChangeOp, Properties, StructureInfo
+
+#: ``hints.context`` hat höchstens so viele Zeichen (Anfrage-Bau und Treiber kürzen darauf).
+KONTEXT_ZEICHEN: Final = 2000
 
 
 class Mode(StrEnum):
@@ -106,7 +109,7 @@ class Shape(_Anfrage):
 
 
 class Hints(_Anfrage):
-    context: str | None = Field(None, max_length=2000)
+    context: str | None = Field(None, max_length=KONTEXT_ZEICHEN)
     include: list[ShortText] = Field(default_factory=list, max_length=50)
     exclude: list[ShortText] = Field(default_factory=list, max_length=50)
     order: str | None = Field(None, max_length=200)

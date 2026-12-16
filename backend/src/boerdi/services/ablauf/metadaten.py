@@ -258,8 +258,9 @@ def als_dokument(teil: Any) -> DokumentStand | None:
     ``None`` ohne Materialien oder bei einem Teil anderer Form (Review TB-T1, Befund 4). Die
     Werte stammen von WLO (vom Metadaten-Agenten oder der Person) oder — lokal, ``quelle:
     chatbot`` (Paket U) — aus den Kurzangaben des Chat-Modells über den moderierten Anfang des
-    Inhalts; der Dienst moderiert Übersicht und Anfang (:func:`moderationstext`), der Entwurf die
-    Auszüge."""
+    Inhalts. TV-8: der Dienst ``ui_strukturentwurf`` moderiert den GANZEN Text (``markdown``) vor
+    dem Entwurf — er enthält jeden Wert, der als Metadaten eines Materials an das Modell geht (die
+    Titel in derselben Länge, ``anfrage_bau.MATERIAL_TITEL_ZEICHEN``)."""
     from boerdi.domain.dokument_gliederung import TITEL_ZEICHEN, Abschnitt
     from boerdi.services.dokumente.stand import DokumentStand
 
@@ -285,14 +286,3 @@ def als_dokument(teil: Any) -> DokumentStand | None:
         return None
     return DokumentStand(upload_id="", name="Materialien", format=DOKUMENT_FORMAT, befund={},
                          abschnitte=abschnitte, markdown="".join(teile))
-
-
-def moderationstext(dokument: DokumentStand) -> str:
-    """Review TB-T1, Befund 1: was Ebene 1 sieht (Übersicht und Anfang) — geht vor dem Entwurf
-    durch die Moderation, wie ein Dokument der Person beim Hochladen (``dokumente/aufnahme``)."""
-    from boerdi.domain.dokument_gliederung import uebersicht
-    from boerdi.services.dokumente.aufnahme import MODERATION_ANFANG, MODERATION_UEBERSICHT
-
-    kurz, _ = uebersicht(dokument.abschnitte, MODERATION_UEBERSICHT)
-    return kurz + "\n\n" + dokument.markdown[:MODERATION_ANFANG]
-

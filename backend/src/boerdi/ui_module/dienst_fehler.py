@@ -84,6 +84,21 @@ FEHLER: Final = {
                    "Schlagworte gemerkt; unverändert zeigen ginge nicht ohne sie. Rufe {name} "
                    "nicht mit erneut_zeigen auf; sag der Person, dass sie ihn aus dem früheren "
                    "Entwurf herunterladen kann, oder biete einen neuen oder vertieften an."),
+    # TV-8 (Review 1, MINOR 5): vertiefen/ändern eines gekürzt gemerkten Entwurfs, zu dem der
+    # Vorgang keinen gleichen mit Texten trägt
+    "ohne_texte_vorlage": ("Fehler: Der letzte Entwurf war zu groß und ist nur ohne "
+                           "Beschreibungen und Schlagworte gemerkt; vertiefen oder ändern ginge "
+                           "nicht, ohne ihre Texte zu verlieren. Rufe {name} jetzt nicht noch "
+                           "einmal mit vorlage auf; sag der Person, dass sie den Entwurf dazu "
+                           "noch einmal abschicken kann (im Entwurf auf Senden), oder biete einen "
+                           "neuen Entwurf an."),
+    # TV-8: Thema, Hinweise oder Änderungswunsch hat die Prüfung abgewiesen / nicht geprüft
+    "abgewiesen_angaben": ("Fehler: Thema, Hinweise oder Wunsch zum Entwurf hat die Prüfung "
+                           "abgewiesen. Rufe {name} damit nicht noch einmal auf; sag der Person, "
+                           "dass daraus kein Entwurf entstehen kann."),
+    "pruefung_fehlt_angaben": ("Fehler: Thema, Hinweise oder Wunsch zum Entwurf ließen sich gerade "
+                               "nicht prüfen. Rufe {name} jetzt nicht noch einmal auf; sag der "
+                               "Person, dass sie es gleich noch einmal versuchen kann."),
     # Plan 2026-12-15, TE-6: ändern per Text
     "aendern": ("Fehler: aendern gilt nur mit vorlage: true (dem Entwurf aus [ENTWURF DER PERSON] "
                 "oder [DEIN LETZTER ENTWURF]) und nicht zusammen mit vertiefen oder aus_dokument. "

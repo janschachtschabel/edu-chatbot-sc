@@ -133,6 +133,34 @@ def _uebersicht(dokument: Any) -> str:
     return "\n".join(dienst_dokument.uebersicht_und_anfang(dokument))
 
 
+async def _mit_texten(umgebung: Umgebung) -> dict[str, Any] | None:
+    """TV-8 (Review 1, MINOR 5): zu einem gekürzt gemerkten Entwurf derselbe Entwurf mit Texten aus
+    dem Teil ``draft`` — nur, wenn er Punkt für Punkt (Kennung, Titel) gleich ist."""
+    if umgebung.teile is None:
+        return None
+    entwurf = b.lesen(await umgebung.teile("draft"))
+    if not b.ist_entwurf(entwurf) or entwurf_merken.ohne_texte(entwurf):
+        return None
+
+    def form(d: Any) -> list[tuple[str, str]]:
+        return [(p.key, p.titel) for p in b.punkte(d)]
+
+    return entwurf if form(entwurf) == form(umgebung.vorlage) else None
+
+
+async def _angaben_pruefen(args: dict[str, Any], frist_ende: float) -> str | None:
+    """TV-8 (NV-8, Invariante): Thema, Hinweise und Änderungswunsch gehen als Text an das Modell
+    (``topic``, ``hints.context``, ``feedback.text``) — vorher moderiert wie jeder Text der Person
+    (sie kommen von der KI oder aus den Antworten eines Ablaufs). ``abgewiesen``,
+    ``pruefung_fehlt`` oder ``None``; an die Frist gebunden wie die Überschriften
+    (``dienst_quellen.in_frist``)."""
+    text = "\n".join(t for t in (_thema(args), " ".join(str(args.get("hinweise") or "").split()),
+                                 " ".join(str(args.get("aendern") or "").split())) if t)
+    if not text:
+        return None
+    return await dienst_quellen.in_frist(_ebene_eins_pruefen(text), frist_ende)
+
+
 def _thema(args: dict[str, Any]) -> str:
     """Das Thema für die Anfrage — ein Platzhalter („Themen aus den Dateien“, Durchtest r2-1) geht
     bei ``aus_inhalten`` nicht als ``topic`` hinaus."""
@@ -213,6 +241,10 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
         # Gliederung fiele still weg (den eigenen Entwurf vertiefen bleibt, Review A, MAJOR 1)
         return _fehlschlag(modul, _FEHLER_ARGUMENTE.format(name=modul, fehler="vorlage"),
                            "argumente")
+    if args.get("vorlage") is True and entwurf_merken.ohne_texte(umgebung.vorlage):
+        # TV-8 (Review 1, MINOR 5): gekürzt gemerkt — derselbe Entwurf mit Texten aus dem Vorgang
+        if (ganz := await _mit_texten(umgebung)) is not None:
+            umgebung = dataclasses.replace(umgebung, vorlage=ganz)
     if args.get("erneut_zeigen") is True:
         # Drittes Review U2, Befund 2: den gemerkten Stand unverändert wieder bearbeitbar zeigen.
         if args.get("vorlage") is not True:
@@ -228,15 +260,18 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
         if args.get("vorlage") is not True or args.get("vertiefen") or args.get("aus_dokument"):
             return _fehlschlag(modul, _FEHLER["aendern"].format(name=modul), "argumente")
         if entwurf_merken.ohne_texte(umgebung.vorlage):
-            return _fehlschlag(modul, _FEHLER["ohne_texte"].format(name=modul), "ohne_texte")
+            return _fehlschlag(modul, _FEHLER["ohne_texte_vorlage"].format(name=modul),
+                               "ohne_texte")
+        if grund := await _angaben_pruefen(args, frist_ende):
+            return _fehlschlag(modul, _FEHLER[f"{grund}_angaben"].format(name=modul), grund)
         return await dienst_aendern.aendern(
             manifest, wunsch, copy.deepcopy(umgebung.vorlage or {}), usage_acc=umgebung.usage_acc,
             frist_ende=frist_ende, block=_block, fehlschlag=_fehlschlag, fehler=_FEHLER,
             fehler_sonst=_FEHLER_SONST, vorgaben=umgebung.vorgaben)
     if args.get("vorlage") is True and entwurf_merken.ohne_texte(umgebung.vorlage):
         # TV-4: Vertiefen schickt die Titel der Vorlage an das Verfahren — wie beim Ändern nie
-        # einen gemerkten Stand ohne Texte (Gegenreview U2)
-        return _fehlschlag(modul, _FEHLER["ohne_texte"].format(name=modul), "ohne_texte")
+        # einen gemerkten Stand ohne Texte (Gegenreview U2); TV-8: eigener Satz
+        return _fehlschlag(modul, _FEHLER["ohne_texte_vorlage"].format(name=modul), "ohne_texte")
 
     def ganz_pruefen(text: str) -> Awaitable[str | None]:
         # Zweites Review A, MINOR 4: an die Frist des Dienstes gebunden
@@ -279,6 +314,8 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
     # Plan 2026-11-21, E8: Ordner, Materialien und Ergänzen aus den Teilen derselben Auswahl
     q = await dienst_quellen.vorbereiten(args, umgebung, _ebene_eins_pruefen, ganz_pruefen,
                                          frist_ende, _uebersicht)
+    if grund := await _angaben_pruefen(args, frist_ende):
+        return _fehlschlag(modul, _FEHLER[f"{grund}_angaben"].format(name=modul), grund)
     vorlage = umgebung.vorlage if args.get("vorlage") is True else None
     eingabe_dokument = text or q.ergaenzen
     gebaut = anfrage_bau.anfrage_v2(anfrage_bau.Eingaben(
@@ -314,7 +351,8 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
     ergebnis = _block(manifest, angeglichen.daten, latenz_ms)
     if ergebnis.block is None:
         return ergebnis
-    saetze = [*angeglichen.hinweise, *gebaut.hinweise, *erzeugt.hinweise[:3]]
+    saetze = [*angeglichen.hinweise, *gebaut.hinweise, *erzeugt.hinweise[:3],
+              *([text.hinweis] if text is not None and text.hinweis else [])]
     if saetze:
         ergebnis = ergebnis._replace(text=f"{ergebnis.text}\nHinweis für die Person: "
                                           + " ".join(saetze))

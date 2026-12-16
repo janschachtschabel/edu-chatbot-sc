@@ -236,7 +236,7 @@ async def test_treiber_local_gibt_die_vorgaben_in_den_lauf(einstellungen):
     assert all(s.endswith("Regel R") for _, s, _ in a.aufrufe)
 
 
-async def test_generator_bekommt_die_vorgaben_hinter_den_hinweisen(einstellungen):
+async def test_generator_bekommt_die_vorgaben_vor_den_hinweisen(einstellungen):
     einstellungen(TOPIC_TREE_GENERATOR_URL="http://ttg.intern")
     gesehen: list[httpx.Request] = []
 
@@ -248,7 +248,8 @@ async def test_generator_bekommt_die_vorgaben_hinter_den_hinweisen(einstellungen
     await treiber.erzeuge_baum(anfrage, treiber="generator", vorgaben="Regel R",
                                transport=httpx.MockTransport(antworte))
     rumpf = json.loads(gesehen[0].content)
-    assert rumpf["hints"] == {"context": "Hinweis\n\nRegel R", "description_length": 40}
+    # TV-8 (Review 1, NIT 10): die Vorgaben zuerst — lange Hinweise schneiden sie nie ab
+    assert rumpf["hints"] == {"context": "Regel R\n\nHinweis", "description_length": 40}
     assert anfrage["hints"]["context"] == "Hinweis"                       # unverändert
 
 
@@ -363,10 +364,14 @@ def lokal(monkeypatch, einstellungen):
 
 
 async def _thema(**mehr):
-    return await sv2.erzeugen_thema(thema="Physik", fach=None, bildungsstufe=None, anzahl_oben=5,
-                                    tiefe=2, hinweise=mehr.pop("hinweise", ""),
-                                    vorgaben=mehr.pop("vorgaben", ""), usage_acc=None,
-                                    frist_s=mehr.pop("frist_s", 30.0))
+    """TV-8: über :func:`erzeugen` wie der Dienst (``erzeugen_thema`` entfiel, nur Tests)."""
+    from boerdi.themenbaum_v2 import anfrage_bau
+
+    gebaut = anfrage_bau.anfrage_v2(anfrage_bau.Eingaben(
+        thema="Physik", anzahl_oben=5, tiefe=2, hinweise=mehr.pop("hinweise", "")))
+    return await sv2.erzeugen(gebaut.anfrage, basis=sv2.kopf("Physik", None, None, "ki"),
+                              vorgaben=mehr.pop("vorgaben", ""), usage_acc=None,
+                              frist_s=mehr.pop("frist_s", 30.0))
 
 
 @pytest.mark.parametrize(("ursache", "grund"), [

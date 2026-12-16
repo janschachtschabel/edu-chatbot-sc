@@ -12,9 +12,10 @@ Zug noch einen Gegenstand hat, merkt sich die Sitzung den letzten Entwurf in
   (``services/strukturentwurf_aktion``) schreibt nichts (Bestandsknoten erreichen die KI erst, wenn
   die Person den Entwurf zurückschickt) und vergisst einen älteren gemerkten Entwurf.
 - **Wie groß:** höchstens :data:`HOECHSTENS_ZEICHEN` als JSON; sonst ohne Beschreibungen und
-  Schlagworte (die gehen ohnehin an kein Modell) und mit der Marke :data:`OHNE_TEXTE` — so
-  gemerkt taugt er zum Vertiefen, aber nicht zum unveränderten Wiederzeigen (``erneut_zeigen``
-  lehnt ab, statt die Texte der Person still zu verlieren).
+  Schlagworte (die gehen ohnehin an kein Modell) und mit der Marke ``boerdi.ohne_texte`` — so
+  gemerkt nimmt der Dienst (``ui_module/dienst``) zum Vertiefen, Ändern und Wiederzeigen
+  denselben Entwurf mit Texten aus dem Teil ``draft`` des Vorgangs; gibt es ihn nicht, lehnt er
+  ab, statt die Texte der Person still zu verlieren (TV-8).
 - **Wie lange:** die :data:`ZUEGE` Züge nach dem, der ihn merkt (:func:`rahmen_fuer_zug` zählt
   herunter; der Zug mit der Antwort selbst zählt nicht, dort steht [ENTWURF DER PERSON]); ein
   neuer Entwurf ersetzt ihn. Die Sitzung unterliegt der Aufbewahrung wie jeder Gesprächsstand.
@@ -41,7 +42,6 @@ from boerdi.ui_module.namen import STRUKTURENTWURF
 KEY: Final = "_letzter_entwurf"
 ZUEGE: Final = 5
 HOECHSTENS_ZEICHEN: Final = 60_000
-OHNE_TEXTE: Final = "_ohne_texte"
 #: TV-3: was neben dem Baum nicht mitgemerkt wird — die Merker einer Antwort und die
 #: Rückkontrolle ``gelesen`` (nur Anzeige) bzw. die Übernahme der Redaktion (nur Systemfeld).
 _NICHT_GEMERKT: Final = ("uebernommen", "bearbeitet")
@@ -107,11 +107,9 @@ def rahmen(entities: dict[str, Any]) -> str:
 
 
 def ohne_texte(daten: dict[str, Any] | None) -> bool:
-    """Ob ``daten`` ein gekürzt gemerkter Entwurf ist (ohne Beschreibungen und Schlagworte) —
-    alt mit der Marke :data:`OHNE_TEXTE`, v2 mit ``boerdi.ohne_texte``."""
-    if not isinstance(daten, dict):
-        return False
-    return daten.get(OHNE_TEXTE) is True or b.boerdi(daten).get("ohne_texte") is True
+    """Ob ``daten`` ein gekürzt gemerkter Entwurf ist (ohne Beschreibungen und Schlagworte, Marke
+    ``boerdi.ohne_texte``)."""
+    return isinstance(daten, dict) and b.boerdi(daten).get("ohne_texte") is True
 
 
 def rahmen_fuer_zug(entities: dict[str, Any], geprueft: dict[str, Any] | None) -> str:

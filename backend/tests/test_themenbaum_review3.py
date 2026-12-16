@@ -11,8 +11,8 @@ import pytest
 
 from boerdi.domain.config_models.ablauf import AblaufTest
 from boerdi.services.ablauf import pruefung, simulation
+from boerdi.services.ablauf.metadaten import als_dokument
 from boerdi.services.dokumente import strukturdokument_teil as sd
-from boerdi.ui_module.dienst_dokument import gliederung_angaben
 from tests import pg_utils
 from tests import zuordnung_beispiel as bsp
 from tests.test_themenbaum_alle_angaben import _ablauf, _antwort, _datei, _flach
@@ -79,7 +79,8 @@ def test_m2_beides_aus_wlo_bringt_seine_metadaten_an_ebene_eins(monkeypatch):
 def test_m2_beides_lokal_bringt_seine_kurzangaben():
     teil = bsp.teil()
     teil["inhalte"][0]["rolle"] = "beides"
-    assert "Aufbau eines Schichtvulkans" in gliederung_angaben(teil)
+    # TV-8: ``beides`` ist Material — geprüft mit den Angaben der Materialien
+    assert "Aufbau eines Schichtvulkans" in als_dokument(teil).markdown
 
 
 # ── MINOR 3: Gliederung + Material ohne Angaben aus WLO ─────────────────────────────────────────

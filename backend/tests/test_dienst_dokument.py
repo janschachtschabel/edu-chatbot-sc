@@ -92,24 +92,28 @@ def test_uebersicht_nimmt_den_anfang_des_stands():
 # --- Angaben der Gliederungsdateien (MAJOR 2) ---------------------------------------------------
 
 def test_gliederung_angaben_nur_gliederungen():
+    """TV-8 (Review 1, MAJOR 1): EINE Quelle für Moderation und Anfrage
+    (``anfrage_bau.gliederung_angaben``) — nur ``struktur``; ``beides`` geht als Material."""
+    from boerdi.themenbaum_v2 import anfrage_bau as ab
+
     teil = {"inhalte": [
         {"rolle": "struktur", "titel": "Rahmenlehrplan", "beschreibung": "Lehrplan  Erdkunde",
          "schlagworte": ["Vulkane", "Plattentektonik"]},
         {"rolle": "beides", "titel": "Aufbau eines Schichtvulkans"},
         {"rolle": "inhalt", "titel": "Linsen"},
     ]}
-    text = dd.gliederung_angaben(teil)
-    assert text.splitlines() == [
-        "- Rahmenlehrplan — Lehrplan Erdkunde (Schlagworte: Vulkane, Plattentektonik)",
-        "- Aufbau eines Schichtvulkans"]
+    assert ab.angaben_prueftext(teil).splitlines() == [
+        "Rahmenlehrplan — Lehrplan Erdkunde", "Vulkane", "Plattentektonik"]
 
 
-def test_gliederung_angaben_gedeckelt_und_ohne_titel_leer():
+def test_gliederung_angaben_gedeckelt_und_leer():
+    from boerdi.themenbaum_v2 import anfrage_bau as ab
+
     teil = {"inhalte": [{"rolle": "struktur", "titel": f"T{n}", "beschreibung": "x" * 300}
                         for n in range(50)] + [{"rolle": "struktur", "titel": "  "}]}
-    assert 0 < len(dd.gliederung_angaben(teil)) <= dd.ANGABEN_ZEICHEN
-    assert dd.gliederung_angaben({"inhalte": [{"rolle": "struktur"}]}) == ""
-    assert dd.gliederung_angaben(None) == ""
+    assert 0 < len(ab.angaben_prueftext(teil)) <= 300
+    assert ab.angaben_prueftext({"inhalte": [{"rolle": "struktur"}]}) == ""
+    assert ab.angaben_prueftext(None) == ""
 
 
 # --- node_ids aus dem Teil ``metadaten`` --------------------------------------------------------

@@ -41,12 +41,18 @@ def _lang(zeichen: int) -> str:
 # ── Moderation (E2) ──────────────────────────────────────────────────────────────────────────────
 
 class Moderation:
+    """TV-8: das Thema (``Optik``) prüft der Dienst zuletzt eigens — es zählt hier nicht mit."""
+
     def __init__(self, urteil=lambda n, text: {"flagged": False}, pause: float = 0.0) -> None:
         self.urteil, self.pause = urteil, pause
         self.texte: list[str] = []
+        self.thema: list[str] = []
         self.zugleich = self.hoechstens = 0
 
     async def __call__(self, text: str) -> dict:
+        if text == "Optik":
+            self.thema.append(text)
+            return {"flagged": False}
         self.texte.append(text)
         self.zugleich += 1
         self.hoechstens = max(self.hoechstens, self.zugleich)
@@ -246,7 +252,8 @@ def test_der_ganze_text_hat_eine_eigene_moderationsstufe(monkeypatch, gerufen):
     asyncio.run(modul_dienst.aufruf(katalog.katalog()["ui_strukturentwurf"],
                                     {"thema": "Optik", "aus_dokument": True},
                                     Umgebung(dokument=lader)))
-    assert stufen == ["strukturentwurf_ganztext"] and len(gerufen) == 1
+    # TV-8: danach das Thema unter der Stufe der kurzen Texte
+    assert stufen == ["strukturentwurf_ganztext", "strukturentwurf_auszug"] and len(gerufen) == 1
 
 
 @pytest.mark.parametrize(("modus", "block"), [("open", True), ("closed", False)])

@@ -75,12 +75,59 @@ def _gebunden(teil: Any, struktur: Any) -> bool:
 
 async def text_pruefen(text: str, pruefen: Pruefen, ganz_pruefen: Pruefen | None) -> str | None:
     """Ein Text vor dem Modell: kurz in einem Aufruf (``pruefen``), lang in Stücken mit Frist
-    (``ganz_pruefen`` = ``dienst_ganztext.in_frist``). Ohne Urteil gilt der Ausfallmodus wie für
-    kurze Texte (``open``: weiter, ``closed``: ``pruefung_fehlt``)."""
+    (``ganz_pruefen`` = ``dienst_ganztext.in_frist``). Ohne Urteil oder nach Ablauf der Frist gilt
+    der Ausfallmodus wie für kurze Texte (``open``: weiter, ``closed``: ``pruefung_fehlt``)."""
     if len(text) <= dienst_ganztext.STUECK_ZEICHEN or ganz_pruefen is None:
         return await pruefen(text)
     grund = await ganz_pruefen(text)
+    if grund == dienst_ganztext.FRIST_ABGELAUFEN:
+        return _ausfall()
     return None if grund == dienst_ganztext.OHNE_URTEIL else grund
+
+
+def _ausfall() -> str | None:
+    from boerdi.settings import get_settings
+
+    return "pruefung_fehlt" if get_settings().moderation_failure_mode == "closed" else None
+
+
+# --- Budget je Modell ---------------------------------------------------------------------------
+
+#: TV-8 (Review 1, MINOR 6): grobes Kontextfenster (Token) des Modells, je Anbieter. Die
+#: Anbieter-Config kennt keine Angabe — darum konservativ: die Vorgabe für OpenAI-Modelle (auch
+#: hinter der b-api; gpt-6-luna hat deutlich mehr), AcademicCloud wie die kleinsten dort
+#: bereitgestellten Fenster.
+KONTEXT_TOKEN: Final = {"b-api-academiccloud": 32_000}
+KONTEXT_TOKEN_VORGABE: Final = 128_000
+#: So viel des Fensters dürfen die Gliederungsdokumente zusammen belegen (der Rest: Systemteil,
+#: Gliederungsliste, Baum, Antwort) — und so viele Zeichen rechnen wir je Token (deutsch, grob).
+DOKUMENT_ANTEIL: Final = 0.75
+ZEICHEN_JE_TOKEN: Final = 4
+#: Satz an die Person, wenn die Dokumente das Budget sprengten.
+BUDGET_SATZ: Final = ("Die Gliederungsdokumente waren zusammen zu lang für das KI-Modell und "
+                      "gingen gekürzt ein (je Dokument der Anfang, zusammen etwa {zeichen} "
+                      "Zeichen).")
+
+
+def dokument_budget() -> int:
+    """Zeichen, die alle Gliederungsdokumente einer Anfrage zusammen haben dürfen."""
+    from boerdi.services.llm_models import get_provider
+
+    token = KONTEXT_TOKEN.get(get_provider(), KONTEXT_TOKEN_VORGABE)
+    return int(token * DOKUMENT_ANTEIL * ZEICHEN_JE_TOKEN)
+
+
+def ins_budget(teile: list[tuple[str, str]], budget: int) -> list[tuple[str, str]] | None:
+    """Die Texte gleichmäßig auf ``budget`` Zeichen gekürzt (kurze geben ihren Rest an die
+    langen ab) — ``None``, wenn sie schon passen."""
+    if sum(len(t) for _, t in teile) <= budget:
+        return None
+    laenge = [0] * len(teile)
+    rest = budget
+    for n, i in enumerate(sorted(range(len(teile)), key=lambda i: len(teile[i][1]))):
+        laenge[i] = min(len(teile[i][1]), rest // (len(teile) - n))
+        rest -= laenge[i]
+    return [(name, text[:laenge[i]]) for i, (name, text) in enumerate(teile)]
 
 
 # --- Dokument -----------------------------------------------------------------------------------
@@ -90,18 +137,30 @@ class DokumentText:
     """Was vom Dokument an das Modell geht: ``markdown`` (ganz oder nur Überschriften), ``weg``
     (``ganz`` | ``gliederung``, für die Rückkontrolle ``gelesen``) — oder ``grund`` (``abgewiesen``,
     ``pruefung_fehlt``). ``einzeln`` (TV-4b): die Dokumente eines vereinten Stands je für sich —
-    ``anfrage_bau.gliederungsteile`` macht daraus dieselben Texte, die hier geprüft wurden."""
+    ``anfrage_bau.gliederungsteile`` macht daraus dieselben Texte, die hier geprüft wurden.
+    ``hinweis`` (TV-8): ein Satz an die Person (gekürzt, nur Überschriften nach Fristablauf)."""
 
     markdown: str = ""
     name: str = ""
     weg: str = "ganz"
     grund: str | None = None
     einzeln: tuple[tuple[str, str], ...] = ()
+    hinweis: str = ""
 
     def als_eingabe(self) -> SimpleNamespace:
         """Für ``anfrage_bau.Eingaben.dokument`` (gelesen werden ``markdown``, ``name`` und
         ``einzeln``)."""
         return SimpleNamespace(markdown=self.markdown, name=self.name, einzeln=self.einzeln)
+
+    def prueftext(self) -> str:
+        """Genau was davon hinausgeht (``anfrage_bau``), als ein Text für die Moderation."""
+        return anfrage_bau.dokument_prueftext(anfrage_bau.gliederungsteile(self.als_eingabe())[0])
+
+
+#: TV-8 (Review 1, MINOR 6): nach Ablauf der Frist gehen auch im Modus ``closed`` die geprüften
+#: Überschriften.
+NUR_UEBERSCHRIFTEN: Final = ("Das Dokument ließ sich in der Zeit nicht ganz prüfen; der Entwurf "
+                             "folgt nur seinen Überschriften.")
 
 
 def ueberschriften(dokument: Any) -> str:
@@ -131,24 +190,34 @@ async def dokument_text(dokument: Any, pruefen: Pruefen, ganz_pruefen: Pruefen,
             return DokumentText(name=name, grund=grund)
     markdown = str(getattr(dokument, "markdown", "") or "")
     einzeln = tuple(getattr(dokument, "einzeln", None) or ())
-    teile, _ = anfrage_bau.gliederungsteile(dokument)
-    grund = await ganz_pruefen("\n\n".join(text for _, text in teile))
+    hinweis = ""
+    teile, saetze = anfrage_bau.gliederungsteile(dokument)
+    if (gekuerzt := ins_budget(teile, dokument_budget())) is not None:
+        # TV-8 (Review 1, MINOR 6): grob gegen das Kontextfenster des Modells — gekürzt VOR der
+        # Moderation, damit geprüft bleibt, was hinausgeht
+        einzeln = tuple(gekuerzt)
+        hinweis = " ".join([*saetze, BUDGET_SATZ.format(
+            zeichen=f"{sum(len(t) for _, t in gekuerzt):,}".replace(",", "."))])
+    ganz = DokumentText(markdown, name, "ganz", einzeln=einzeln, hinweis=hinweis)
+    grund = await ganz_pruefen(ganz.prueftext())
     if grund is None:
-        return DokumentText(markdown, name, "ganz", einzeln=einzeln)
-    if grund != dienst_ganztext.OHNE_URTEIL:
+        return ganz
+    if grund not in (dienst_ganztext.OHNE_URTEIL, dienst_ganztext.FRIST_ABGELAUFEN):
         return DokumentText(name=name, grund=grund)
     nur = ueberschriften(dokument)
     if not nur.strip():
         # ohne Überschriften gäbe es nur den ungeprüften Text — er geht nie hinaus
         return DokumentText(name=name, grund="pruefung_fehlt")
-    if grund := await _in_frist(text_pruefen(nur, pruefen, None), frist_ende):
+    gliederung = DokumentText(nur, name, "gliederung", hinweis=NUR_UEBERSCHRIFTEN
+                              if grund == dienst_ganztext.FRIST_ABGELAUFEN else "")
+    if grund := await in_frist(text_pruefen(gliederung.prueftext(), pruefen, None), frist_ende):
         return DokumentText(name=name, grund=grund)
-    return DokumentText(nur, name, "gliederung")
+    return gliederung
 
 
-async def _in_frist(pruefung: Awaitable[str | None], frist_ende: float | None) -> str | None:
-    """Eine Prüfung bis :data:`UEBERSCHRIFTEN_REST_S` vor ``frist_ende`` — danach wie ohne Urteil:
-    ``closed`` → ``pruefung_fehlt``, ``open`` → weiter (``None``)."""
+async def in_frist(pruefung: Awaitable[str | None], frist_ende: float | None) -> str | None:
+    """Eine kurze Prüfung bis :data:`UEBERSCHRIFTEN_REST_S` vor ``frist_ende`` — danach wie ohne
+    Urteil: ``closed`` → ``pruefung_fehlt``, ``open`` → weiter (``None``)."""
     if frist_ende is None:
         return await pruefung
     from boerdi.settings import get_settings
@@ -219,7 +288,7 @@ async def _ergaenzen(umgebung: Umgebung, teile: Any, struktur: Any, pruefen: Pru
     text = await dokument_text(dokument, pruefen, ganz_pruefen, uebersicht, frist_ende)
     if text.grund:
         return None, OHNE_ERGAENZEN
-    return text, ""
+    return text, f"Hinweis für die Person: {text.hinweis}" if text.hinweis else ""
 
 
 async def _material_gepruefte(teil: dict[str, Any], pruefen: Pruefen, ganz_pruefen: Pruefen,
@@ -228,14 +297,14 @@ async def _material_gepruefte(teil: dict[str, Any], pruefen: Pruefen, ganz_pruef
     und (Volltext-Regel, 22.11.) die Angaben der Gliederungsdateien (``rolle: struktur``, gehen an
     das Strukturdokument, ``anfrage_bau``) je für sich: was abgewiesen wird, fällt allein weg
     (Review-Runde 2, MINOR 6), mit seinem Namen in ``weg``."""
-    from boerdi.ui_module.dienst_dokument import gliederung_angaben
     from boerdi.ui_module.rollen import STRUKTUR
 
     eintraege = [e for e in teil.get("inhalte") or [] if isinstance(e, dict)]
     angaben = [e for e in eintraege if e.get("rolle") == STRUKTUR]
     mats_ok = not ((stand := metadaten.als_dokument(teil)) is not None
                    and await text_pruefen(stand.markdown, pruefen, ganz_pruefen))
-    angaben_ok = not ((text := gliederung_angaben({"inhalte": angaben}))
+    # TV-8 (Review 1, MAJOR 1): derselbe Text, den ``anfrage_bau`` an das Strukturdokument hängt
+    angaben_ok = not ((text := anfrage_bau.angaben_prueftext({"inhalte": angaben}))
                       and await text_pruefen(text, pruefen, ganz_pruefen))
     if not mats_ok:
         weg.append(_ZUSATZ_NAMEN["materialien"])

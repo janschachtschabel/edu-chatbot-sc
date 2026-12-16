@@ -141,7 +141,8 @@ def test_beides_gibt_ordner_und_materialien_an_ebene_eins(monkeypatch):
     geprueft = "\n".join(gesehen["geprueft"])
     assert all(t in geprueft for t in ordner_titel(anfrage))
     assert all(t in geprueft for t in mats)
-    assert gesehen["geprueft"][0] == _MD                 # das Dokument ganz
+    # das Dokument ganz, mit seinem Namen (TV-8: der Dateiname geht als Titel hinaus)
+    assert gesehen["geprueft"][0] == f"Lehrplan.pdf\n{_MD}"
 
 
 def test_beides_abgewiesen_gibt_keinen_entwurf(monkeypatch):
@@ -204,7 +205,7 @@ def test_ordner_mit_gliederung_ergaenzt_die_vorlage(monkeypatch):
     vorlage = gesehen["vorlage"]                                           # TV-3: als Baum v2
     assert [p.key for p in b.punkte(vorlage)] == ["k1", "k2"]
     assert titel_oben(vorlage) == ["Mechanik", "Optik"] and b.quelle(vorlage) == "ordner"
-    assert _MD in gesehen["geprueft"], "die Gliederung geht moderiert an das Modell"
+    assert f"Lehrplan.pdf\n{_MD}" in gesehen["geprueft"], "die Gliederung geht moderiert hin"
 
 
 def test_ordner_ohne_gliederung_vertieft_nur(monkeypatch):

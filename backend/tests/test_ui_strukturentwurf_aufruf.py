@@ -273,7 +273,8 @@ async def test_ein_mitgeschickter_entwurf_geht_dem_vorgang_vor(erzeugt):
 
 async def test_querschnitt_mit_dokument_geht_die_moderation_vorher(erzeugt):
     """Querschnitts-Review 2026-11-06, TV-4 (NV-8): das ganze Dokument geht erst geprüft hin —
-    unter eigener Stufe (Review Q4, Befund 1); ohne Dokument prüft der Dienst nichts."""
+    unter eigener Stufe (Review Q4, Befund 1), mit seinem Namen; ohne Dokument prüft der Dienst
+    nur das Thema (TV-8)."""
     attrappe, geprueft = erzeugt
 
     async def lader():
@@ -281,7 +282,7 @@ async def test_querschnitt_mit_dokument_geht_die_moderation_vorher(erzeugt):
 
     await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Lehrplan Physik", "aus_dokument": True},
                            _umgebung(dokument=lader))
-    assert ("strukturentwurf_ganztext", _Stand.markdown) in geprueft
+    assert ("strukturentwurf_ganztext", f"{_Stand.name}\n{_Stand.markdown}") in geprueft
     geprueft.clear()
     await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik"}, _umgebung(dokument=lader))
-    assert geprueft == []
+    assert geprueft == [("strukturentwurf_auszug", "Optik")]

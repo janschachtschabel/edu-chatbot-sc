@@ -32,9 +32,10 @@ import copy
 from dataclasses import dataclass, field
 from typing import Any, Final
 
+from boerdi.domain.dokument_gliederung import TITEL_ZEICHEN
 from boerdi.themenbaum_v2 import baum, vokabular
 from boerdi.themenbaum_v2 import schema as v2
-from boerdi.themenbaum_v2.schema_anfrage import AnfrageV2, GenerationIn
+from boerdi.themenbaum_v2.schema_anfrage import KONTEXT_ZEICHEN, AnfrageV2, GenerationIn
 from boerdi.themenbaum_v2.verfahren import eingabe
 from boerdi.themenbaum_v2.verfahren.eingabe import GLIEDERUNG_MAX_ZEICHEN, MAX_GLIEDERUNGSDOKUMENTE
 from boerdi.themenbaum_v2.verfahren.lauf import ITEMS_INLINE_MAX, MAX_EINGABE_KNOTEN, MAX_TIEFE
@@ -45,10 +46,11 @@ from boerdi.ui_module.strukturentwurf_ordner import knoten_ids, sauberer_name
 
 #: Grenzen aus ``schema_anfrage`` (dort Field-Grenzen) — hier gekürzt statt abgewiesen.
 THEMA_ZEICHEN: Final = 2000
-KONTEXT_ZEICHEN: Final = 2000
 FEEDBACK_ZEICHEN: Final = 8000
 KURZTEXT_ZEICHEN: Final = 200            # ShortText (Ordnertitel, Item-Titel)
 PFAD_ZEICHEN: Final = 1000
+#: Titel eines Materials — so lang, wie ihn die Moderation sieht (``metadaten.als_dokument``).
+MATERIAL_TITEL_ZEICHEN: Final = TITEL_ZEICHEN
 #: die id des (ersten) Strukturdokuments; weitere ``dokument-b``, ``dokument-c`` (keine Ziffern:
 #: Ziffern sind die Nummern der Inhalte)
 ITEM_ID: Final = "dokument"
@@ -224,29 +226,60 @@ def gliederungsteile(dokument: Any) -> tuple[list[tuple[str, str]], list[str]]:
     return aus, hinweise
 
 
-def _gliederung_properties(metadaten: Any, name: str) -> dict[str, list[str]]:
+def dokument_titel(name: Any) -> str:
+    """Der Titel (``cm:title``) eines Gliederungsdokuments in der Anfrage."""
+    return _zeile(name, KURZTEXT_ZEICHEN) or "Dokument"
+
+
+def dokument_prueftext(teile: list[tuple[str, str]]) -> str:
+    """TV-8: was die Moderation zu den Gliederungsdokumenten prüft (``dienst_quellen``) — je
+    Dokument sein Titel (der Dateiname der Person, :func:`dokument_titel`) und sein Text, genau
+    wie sie hinausgehen (:func:`gliederungsteile`). Ohne Namen nur der Text (der Ersatztitel
+    „Dokument“ ist kein Text der Person)."""
+    return "\n\n".join(f"{titel}\n{t}" if (titel := _zeile(n, KURZTEXT_ZEICHEN)) else t
+                         for n, t in teile)
+
+
+def gliederung_angaben(metadaten: Any) -> dict[str, list[str]]:
     """Volltext-Regel des Nutzers (22.11.), TV-4: zum Volltext der Gliederung ihre Metadaten,
     falls gebildet (in WLO oder hier im Chat) — die Einträge ``rolle: struktur`` des Teils
     ``metadaten`` (``beides`` geht ohnehin als Material ein). Beschreibungen und Schlagworte
-    zusammen, gedeckelt wie bei einem Material; schon moderiert (``dienst_quellen``)."""
+    zusammen, gedeckelt wie bei einem Material.
+
+    TV-8 (Review 1, MAJOR 1): EINE Quelle für beides — was an das Strukturdokument geht
+    (:func:`_gliederung_properties`) und was die Moderation vorher prüft (:func:`angaben_prueftext`,
+    ``dienst_quellen``). Früher prüfte die Moderation einen anders gebauten Text (Einträge ohne
+    Titel übersprungen, andere Grenzen)."""
     from boerdi.ui_module.rollen import STRUKTUR
 
-    props: dict[str, list[str]] = {v2.TITEL: [name]}
     eintraege = [m for m in (metadaten.get("inhalte") if isinstance(metadaten, dict) else None)
                  or [] if isinstance(m, dict) and m.get("rolle") == STRUKTUR]
+
     def zeile(m: dict[str, Any]) -> str:
         # wie bisher die Zeile der Angaben: Titel aus den Metadaten — Beschreibung
         titel = _zeile(m.get("titel"), KURZTEXT_ZEICHEN)
         text = _zeile(m.get("beschreibung"), se.BESCHREIBUNG_ZEICHEN)
-        return " — ".join(t for t in (titel if titel != name else "", text) if t)
+        return " — ".join(t for t in (titel, text) if t)
 
+    props: dict[str, list[str]] = {}
     if beschreibung := _zeile(" / ".join(z for m in eintraege if (z := zeile(m))),
                               se.BESCHREIBUNG_ZEICHEN):
         props[v2.BESCHREIBUNG] = [beschreibung]
-    worte = [w for m in eintraege for w in (_properties(m, name).get(v2.SCHLAGWORTE) or [])]
+    worte = [w for m in eintraege for w in (_properties(m, "").get(v2.SCHLAGWORTE) or [])]
     if worte := list(dict.fromkeys(worte))[:se.KEYWORDS]:
         props[v2.SCHLAGWORTE] = worte
     return props
+
+
+def angaben_prueftext(metadaten: Any) -> str:
+    """Der Text, den die Moderation zu :func:`gliederung_angaben` prüft — genau die Werte, die
+    hinausgehen (Beschreibung, dann je Zeile ein Schlagwort); leer ohne Angaben."""
+    props = gliederung_angaben(metadaten)
+    return "\n".join([*props.get(v2.BESCHREIBUNG, []), *props.get(v2.SCHLAGWORTE, [])])
+
+
+def _gliederung_properties(metadaten: Any, name: str) -> dict[str, list[str]]:
+    return {v2.TITEL: [name], **gliederung_angaben(metadaten)}
 
 
 def _dateien(ordner: Any) -> list[dict[str, Any]]:
@@ -331,8 +364,12 @@ def _knoten(collection: list[dict[str, Any]], ebene: int = 1):
         yield from _knoten(k.get("subcollections") or [], ebene + 1)
 
 
-def _vertiefen_text(tree: dict[str, Any], e: Eingaben, hinweise: list[str]) -> str | None:
-    """Das Feedback „Unterpunkte ergänzen zu …“ — ``None``, wenn es nichts zu vertiefen gibt."""
+def _vertiefen_text(tree: dict[str, Any], e: Eingaben, hinweise: list[str],
+                    platz: int = FEEDBACK_ZEICHEN) -> str | None:
+    """Das Feedback „Unterpunkte ergänzen zu …“ — ``None``, wenn es nichts zu vertiefen gibt.
+    TV-8 (Review 1, MINOR 7): höchstens ``platz`` Zeichen, aus ganzen Einträgen — die übrigen
+    Punkte fallen mit einem Satz an die Person weg (früher mitten im Eintrag abgeschnitten).
+    Gerechnet mit der längsten Ersatzkennung, die ``strukturentwurf_v2._schuetzen`` einsetzt."""
     tiefe = e.tiefe or TIEFE_VORGABE
     alle = [(k, n) for k, n in _knoten(tree["collection"]) if n < MAX_TIEFE]
     if e.vertiefen:
@@ -347,8 +384,20 @@ def _vertiefen_text(tree: dict[str, Any], e: Eingaben, hinweise: list[str]) -> s
              and k.get("key") and (e.sichtbar is None or k["key"] in e.sichtbar)]
     if not ziele:
         return None
-    return _VERTIEFEN + "; ".join(f"{k['key']}: {_zeile(k.get('title'), KURZTEXT_ZEICHEN)}"
-                                  for k in ziele)
+    ersatz = len(f"p{sum(1 for _ in _knoten(tree['collection']))}")
+    eintraege: list[str] = []
+    laenge = len(_VERTIEFEN)
+    for k in ziele:
+        eintrag = f"{k['key']}: {_zeile(k.get('title'), KURZTEXT_ZEICHEN)}"
+        zuwachs = len(eintrag) + max(ersatz - len(k["key"]), 0) + (2 if eintraege else 0)
+        if laenge + zuwachs > platz:
+            break
+        eintraege.append(eintrag)
+        laenge += zuwachs
+    if len(eintraege) < len(ziele):
+        hinweise.append(f"Nur {len(eintraege)} von {len(ziele)} Punkten wurden vertieft (Grenze "
+                        "der Anfrage); die übrigen lassen sich danach vertiefen.")
+    return _VERTIEFEN + "; ".join(eintraege) if eintraege else None
 
 
 # --- Bau ----------------------------------------------------------------------------------------
@@ -374,7 +423,7 @@ def _items(e: Eingaben, wurzel: Any, als_pfad: bool, hinweise: list[str]
         teile, saetze = gliederungsteile(e.dokument)
         hinweise.extend(saetze)
         for n, (name, text) in enumerate(teile):
-            name = _zeile(name, KURZTEXT_ZEICHEN) or "Dokument"
+            name = dokument_titel(name)
             # die Angaben der Gliederungsdateien (``rolle: struktur``) wie bisher am ersten
             props = _gliederung_properties(e.metadaten, name) if n == 0 else {v2.TITEL: [name]}
             items.append({"id": _dokument_id(n), "use": ["structure"], "properties": props,
@@ -392,7 +441,9 @@ def _items(e: Eingaben, wurzel: Any, als_pfad: bool, hinweise: list[str]
         nummern = nummern[:platz]
     for i in nummern:
         m = je_nummer.get(i, {})
-        name = _zeile(m.get("titel"), KURZTEXT_ZEICHEN) or namen.get(i) or f"Material {i}"
+        # TV-8 (Review 1, MINOR 4): höchstens so lang, wie die Moderation den Titel sah
+        # (``metadaten.als_dokument``)
+        name = _zeile(m.get("titel"), MATERIAL_TITEL_ZEICHEN) or namen.get(i) or f"Material {i}"
         node = m.get("node_id") if isinstance(m.get("node_id"), str) else quelle.node_ids.get(i)
         # Abweichung vom Generator (Nutzer 15.12., TV-4b): nur Metadaten, kein ``fulltext``
         item: dict[str, Any] = {"id": str(i), "properties": _properties(m, name)}
@@ -455,7 +506,7 @@ def anfrage_v2(e: Eingaben) -> Gebaut:
         text = _feedback(tree, e, hinweise)
         if text is None:
             return Gebaut(grund="nichts_zu_vertiefen", hinweise=hinweise)
-        anfrage["feedback"] = {"text": text[:FEEDBACK_ZEICHEN]}
+        anfrage["feedback"] = {"text": text}
     eingabe.check_request(AnfrageV2.model_validate(anfrage))
     return Gebaut(anfrage=anfrage, hinweise=hinweise, inhalte=inhalte)
 
@@ -469,15 +520,17 @@ def _nur_bekannte(folders: list[dict[str, Any]], bekannt: set[str]) -> None:
 
 def _feedback(tree: dict[str, Any], e: Eingaben, hinweise: list[str]) -> str | None:
     """Ändern: der Wunsch der Person. Ergänzen (Vorlage + Dokument): fehlende Themen dazu, mit
-    vertiefen danach. Sonst vertiefen."""
+    vertiefen danach. Sonst vertiefen. Höchstens :data:`FEEDBACK_ZEICHEN`."""
     if wunsch := " ".join(e.aendern.split()):
-        return wunsch
-    vertiefen = _vertiefen_text(tree, e, hinweise)
+        if len(wunsch) > FEEDBACK_ZEICHEN:
+            hinweise.append("Der Wunsch zur Änderung ging gekürzt ein.")
+        return wunsch[:FEEDBACK_ZEICHEN]
     if e.dokument is not None:
         # TV-4: danach vertiefen wie der alte Dienst (Ablauf „entwurf_ordner“: „Vertiefe nach dem
         # Umfang“), auch ohne genannte Punkte
+        vertiefen = _vertiefen_text(tree, e, hinweise, FEEDBACK_ZEICHEN - len(_ERGAENZEN) - 1)
         return _ERGAENZEN + (f"\n{vertiefen}" if vertiefen else "")
-    return vertiefen
+    return _vertiefen_text(tree, e, hinweise)
 
 
 # --- Fundstellen (für NV-2) ---------------------------------------------------------------------

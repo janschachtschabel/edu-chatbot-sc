@@ -29,7 +29,7 @@ from boerdi.obs import usage as _usage
 from boerdi.settings import get_settings
 from boerdi.themenbaum_v2 import pruefung
 from boerdi.themenbaum_v2.schema import AntwortV2, ServiceWarning
-from boerdi.themenbaum_v2.schema_anfrage import AnfrageV2
+from boerdi.themenbaum_v2.schema_anfrage import KONTEXT_ZEICHEN, AnfrageV2
 from boerdi.themenbaum_v2.verfahren import FRIST_S, LlmJson, erzeuge
 from boerdi.themenbaum_v2.verfahren.ablauf import als_anfrage
 from boerdi.themenbaum_v2.verfahren.llm import PHASE
@@ -38,8 +38,6 @@ logger = logging.getLogger(__name__)
 
 Treiber = Literal["local", "generator"]
 PFAD: Final = "/v2/topic-tree"
-#: ``hints.context`` hat im Format höchstens so viele Zeichen (``schema_anfrage.Hints``).
-KONTEXT_ZEICHEN: Final = 2000
 #: Modellname einer Buchung, wenn der Generator keinen nennt.
 GENERATOR_MODELL: Final = "themenbaumgenerator"
 
@@ -99,16 +97,17 @@ def generator_antwort(roh: Any) -> dict[str, Any]:
 
 
 def mit_vorgaben(rumpf: dict[str, Any], vorgaben: str) -> dict[str, Any]:
-    """TV-1: die Vorgaben des Ablaufs an den Generator — hinter ``hints.context`` (die Hinweise der
-    Person zuerst, wie im alten Weg ``erzeugen_thema``), gekürzt auf :data:`KONTEXT_ZEICHEN`.
-    ``rumpf`` bleibt unverändert."""
+    """TV-1: die Vorgaben des Ablaufs an den Generator — in ``hints.context`` (höchstens
+    :data:`KONTEXT_ZEICHEN`). TV-8 (Review 1, NIT 10): die Vorgaben ZUERST, die Hinweise der
+    Person im verbleibenden Platz — vorher hinten angehängt und bei langen Hinweisen still
+    abgeschnitten. ``rumpf`` bleibt unverändert."""
     if not (vorgaben := vorgaben.strip()):
         return rumpf
     aus = copy.deepcopy(rumpf)
     hints = aus.get("hints") if isinstance(aus.get("hints"), dict) else {}
-    alt = str(hints.get("context") or "").strip()
-    aus["hints"] = {**hints, "context": "\n\n".join(t for t in (alt, vorgaben) if t)[
-        :KONTEXT_ZEICHEN]}
+    vorgaben = vorgaben[:KONTEXT_ZEICHEN]
+    alt = str(hints.get("context") or "").strip()[:max(KONTEXT_ZEICHEN - len(vorgaben) - 2, 0)]
+    aus["hints"] = {**hints, "context": "\n\n".join(t for t in (vorgaben, alt) if t)}
     return aus
 
 

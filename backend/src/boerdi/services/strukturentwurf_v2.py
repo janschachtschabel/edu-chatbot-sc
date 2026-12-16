@@ -36,8 +36,8 @@ from typing import Any, Final
 
 from boerdi.services import strukturentwurf_v2_ergebnis as ergebnis_baum
 from boerdi.settings import get_settings
-from boerdi.themenbaum_v2 import anfrage_bau, baum_bau, fehlergrund, pruefung, vokabular
 from boerdi.themenbaum_v2 import baum as b
+from boerdi.themenbaum_v2 import baum_bau, fehlergrund, pruefung, vokabular
 from boerdi.themenbaum_v2 import schema as v2
 from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module import strukturentwurf_text as st
@@ -425,19 +425,6 @@ async def erzeugen(anfrage: dict[str, Any], *, basis: dict[str, Any],
         ergebnis_baum.fundstellen(ergebnis.daten, antwort)
         ergebnis_baum.inhalte_deckeln(ergebnis.daten)
     return ergebnis
-
-
-async def erzeugen_thema(*, thema: str, fach: str | None, bildungsstufe: str | None,
-                         anzahl_oben: int, tiefe: int, hinweise: str, vorgaben: str,
-                         usage_acc: dict[str, Any] | None, frist_s: float) -> Ergebnis:
-    """Ein neuer Entwurf nur aus einem Thema (``use_case: topic``) — über :func:`erzeugen`."""
-    gebaut = anfrage_bau.anfrage_v2(anfrage_bau.Eingaben(
-        thema=thema, fach=fach, bildungsstufe=bildungsstufe, anzahl_oben=anzahl_oben,
-        tiefe=tiefe, hinweise=hinweise))
-    if gebaut.anfrage is None:
-        return Ergebnis(grund=gebaut.grund or "argumente")
-    return await erzeugen(gebaut.anfrage, basis=kopf(thema, fach, bildungsstufe, "ki"),
-                          usage_acc=usage_acc, frist_s=frist_s, vorgaben=vorgaben)
 
 
 def kopf(thema: str, fach: str | None, bildungsstufe: str | None, quelle: str

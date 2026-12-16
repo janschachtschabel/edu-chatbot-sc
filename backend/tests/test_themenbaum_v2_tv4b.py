@@ -224,9 +224,10 @@ def test_moderation_prueft_150000_zeichen_ganz_in_stuecken():
     pruefe = _Pruefe()
     erg = _dokument_text(SimpleNamespace(markdown=md, name="LP", abschnitte=[]), pruefe)
     assert erg.grund is None and erg.weg == "ganz"
-    assert len(pruefe.stuecke) == len(dienst_ganztext.stuecke(md)) >= 5
+    # TV-8: mit dem Namen davor (er geht als Titel des Dokuments hinaus)
+    assert len(pruefe.stuecke) == len(dienst_ganztext.stuecke(f"LP\n{md}")) >= 5
     ueber = dienst_ganztext.UEBERLAPPUNG
-    assert pruefe.stuecke[0] + "".join(s[ueber:] for s in pruefe.stuecke[1:]) == md
+    assert pruefe.stuecke[0] + "".join(s[ueber:] for s in pruefe.stuecke[1:]) == f"LP\n{md}"
 
 
 def test_moderation_treffer_im_letzten_stueck_weist_ab():

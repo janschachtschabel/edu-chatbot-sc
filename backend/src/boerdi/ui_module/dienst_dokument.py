@@ -1,14 +1,16 @@
 """Angaben eines Dokuments für den Dienst des Strukturentwurfs (TV-6, Plan 2026-12-15).
 
 Aus dem alten Erzeugungsverfahren (``strukturentwurf_dokument``, ``strukturentwurf_quellen``)
-blieben drei Helfer, die der Weg v2 (``ui_module/dienst``, ``dienst_quellen``) weiter braucht:
+blieben zwei Helfer, die der Weg v2 (``ui_module/dienst``, ``dienst_quellen``) weiter braucht:
 
 - :func:`uebersicht_und_anfang` — Gliederung und Anfang eines ungeprüften Texts (Volltext aus WLO,
   TG-3d): sie gehen vor dem Entwurf durch die Moderation;
 - :func:`gelesen` — die Rückkontrolle für die Person (Plan 2026-11-19, A6, E7): je Dokument Name,
-  Zeichen, Weg, Anfang und Abschnittstitel. Nur Anzeige, die KI sieht sie nie;
-- :func:`gliederung_angaben` — die Metadaten der Gliederungsdateien als Text für die Moderation
-  (Volltext-Regel, 22.11.).
+  Zeichen, Weg, Anfang und Abschnittstitel. Nur Anzeige, die KI sieht sie nie.
+
+TV-8 (Review 1, MAJOR 1): ``gliederung_angaben`` (der Moderationstext der Angaben der
+Gliederungsdateien) entfiel — die Moderation prüft jetzt genau, was hinausgeht
+(``themenbaum_v2.anfrage_bau.angaben_prueftext``).
 
 Rein und ohne I/O.
 """
@@ -18,7 +20,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Final
 
 from boerdi.domain.dokument_gliederung import PRAEFIX_TRENNER, dokument_von, uebersicht
-from boerdi.ui_module import strukturentwurf as se
 
 if TYPE_CHECKING:
     from boerdi.services.dokumente.stand import DokumentStand
@@ -31,10 +32,6 @@ DOKUMENT_ANFANG: Final = 1500
 GELESEN_ANFANG: Final = 2000
 GELESEN_ABSCHNITTE: Final = 30
 GELESEN_DOKUMENTE: Final = 10
-#: Die Angaben der Gliederungsdateien (Moderationstext).
-ANGABEN_ZEICHEN: Final = 2000
-_BESCHREIBUNG_ZEICHEN: Final = 200
-_SCHLAGWORTE: Final = 8
 
 
 def _mehrere(dokument: Any) -> bool:
@@ -84,34 +81,3 @@ def gelesen(dokument: Any, *, ganz: bool = False) -> list[dict[str, Any]]:
         aus.append(_eintrag(kopf.titel, text, [a.titel for a in abschnitte
                                                if a.id.startswith(praefix)], weg))
     return aus
-
-
-def _zeile(wert: Any, grenze: int) -> str:
-    return " ".join(str(wert or "").split())[:grenze]
-
-
-def gliederung_angaben(teil: Any) -> str:
-    """Volltext-Regel (22.11.): die Metadaten der Gliederungsdateien (``inhalte`` des Teils) — je
-    Zeile Titel, kurze Beschreibung, Schlagworte, gedeckelt auf :data:`ANGABEN_ZEICHEN`."""
-    from boerdi.ui_module.rollen import ist_gliederung
-
-    inhalte = teil.get("inhalte") if isinstance(teil, dict) else None
-    zeilen: list[str] = []
-    for e in inhalte or []:
-        if not (isinstance(e, dict) and ist_gliederung(e.get("rolle"))):
-            continue
-        if not (titel := _zeile(e.get("titel"), se.TITEL_ZEICHEN)):
-            continue
-        zeile = f"- {titel}"
-        if beschreibung := _zeile(e.get("beschreibung"), _BESCHREIBUNG_ZEICHEN):
-            zeile += f" — {beschreibung}"
-        worte = [_zeile(w, 40) for w in e.get("schlagworte") or [] if isinstance(w, str)]
-        if worte := [w for w in worte if w][:_SCHLAGWORTE]:
-            zeile += f" (Schlagworte: {', '.join(worte)})"
-        zeilen.append(zeile)
-    aus: list[str] = []
-    for z in zeilen:
-        if sum(len(x) + 1 for x in aus) + len(z) > ANGABEN_ZEICHEN:
-            break
-        aus.append(z)
-    return "\n".join(aus)

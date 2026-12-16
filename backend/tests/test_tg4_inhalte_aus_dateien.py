@@ -111,10 +111,10 @@ def test_der_dienst_nimmt_aus_inhalten_den_teil_aus_dateinamen(monkeypatch):
     from boerdi.ui_module.katalog import katalog
     from tests.helfer_strukturentwurf_v2 import einsetzen
 
-    gesehen: dict = {}
+    gesehen: dict = {"moderiert": []}
 
     async def moderieren(text):
-        gesehen["moderiert"] = text
+        gesehen["moderiert"].append(text)
         return {"flagged": False}
 
     attrappe = einsetzen(monkeypatch, grund="test")     # TV-4: über das Verfahren v2
@@ -130,7 +130,7 @@ def test_der_dienst_nimmt_aus_inhalten_den_teil_aus_dateinamen(monkeypatch):
     titel = [i["properties"]["cm:title"][0] for i in attrappe.anfrage["items"]]
     assert titel[:2] == ["01 Hebel Gesetz", "Kraft und Masse"]
     # die Namen gehen vor dem Modell durch die Moderation (wie Metadaten aus WLO)
-    assert "01 Hebel Gesetz" in gesehen["moderiert"]
+    assert "01 Hebel Gesetz" in "\n".join(gesehen["moderiert"])
 
 
 # ── Eingetragen wie die anderen Werkzeuge ────────────────────────────────────────────────────────
