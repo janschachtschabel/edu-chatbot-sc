@@ -191,6 +191,29 @@ describe('entwurf-regeln — Kurztitel, Deckel, Status (TE-4)', () => {
     expect(finde(ok(setzeFelder(eigen, 'a', { titel: 'Wellen' })), 'a')!.knoten.shorttitle).toBe('Licht');
   });
 
+  it('TV-8 (Review, MAJOR 1): Titel kurz leer — der abgeleitete Kurztitel, cm:title und der Kurztitel bleiben', () => {
+    const start: Baum = [p('a', 'Ausbreitung des Lichts im Raum', { shorttitle: 'Ausbreitung des', status: 'unchanged',
+      properties: { 'cm:title': ['Ausbreitung des Lichts im Raum'], 'ccm:collectionshorttitle': ['Ausbreitung des'] } })];
+    const leer = ok(setzeFelder(start, 'a', { titel: '' }));
+    const neu = ok(setzeFelder(leer, 'a', { titel: 'Neuer Titel für die Optik' }));
+    const k = finde(neu, 'a')!.knoten;
+    expect(k.shorttitle).toBe('Neuer Titel für die');
+    expect(k.properties).toEqual({ 'cm:title': ['Neuer Titel für die Optik'], 'ccm:collectionshorttitle': ['Neuer Titel für die'] });
+    expect(eigenerKurztitel(k)).toBe('');
+    // ein eigener Kurztitel bleibt auch über einen leeren Titel
+    const eigen = ok(setzeFelder(start, 'a', { kurztitel: 'Licht' }));
+    const zurueck = ok(setzeFelder(ok(setzeFelder(eigen, 'a', { titel: '' })), 'a', { titel: 'Wellen' }));
+    expect(finde(zurueck, 'a')!.knoten).toMatchObject({ shorttitle: 'Licht',
+      properties: { 'cm:title': ['Wellen'], 'ccm:collectionshorttitle': ['Licht'] } });
+    // auch der Zwischenstand geht bereinigt nicht verloren: Ersatztitel, Kurztitel daraus
+    const [b] = bereinigt(leer, 'Neuer Punkt');
+    expect(b).toMatchObject({ title: 'Neuer Punkt', shorttitle: 'Neuer Punkt',
+      properties: { 'cm:title': ['Neuer Punkt'], 'ccm:collectionshorttitle': ['Neuer Punkt'] } });
+    const [c] = bereinigt(neu, 'X');
+    expect(c).toMatchObject({ shorttitle: 'Neuer Titel für die',
+      properties: { 'cm:title': ['Neuer Titel für die Optik'], 'ccm:collectionshorttitle': ['Neuer Titel für die'] } });
+  });
+
   it('leere Titel werden gefunden (sperren „Übernehmen“)', () => {
     const neu = ok(setzeFelder(BAUM, 'c1', { titel: '  ' }));
     expect(leereTitel(neu)).toEqual(['c1']);

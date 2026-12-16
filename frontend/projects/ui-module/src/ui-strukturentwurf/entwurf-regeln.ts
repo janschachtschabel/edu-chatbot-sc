@@ -212,7 +212,11 @@ export interface Felder {
 /** Felder setzen — gedeckelt wie im Manifest; leere Beschreibung und leere Schlagworte fallen weg.
  *  Der Titel darf beim Tippen leer sein (Feldfehler, {@link leereTitel}). Ein abgeleiteter Kurztitel
  *  folgt dem Titel; ein leerer eigener Kurztitel heißt wieder „abgeleitet“. `cm:title` und
- *  `ccm:collectionshorttitle` folgen `title` und `shorttitle`, wo der Punkt sie trägt. */
+ *  `ccm:collectionshorttitle` folgen `title` und `shorttitle`, wo der Punkt sie trägt.
+ *
+ *  TV-8 (Review, MAJOR 1): ein kurz leerer Titel verliert nichts — ein leerer Kurztitel gilt als
+ *  abgeleitet (er folgt dem nächsten Titel wieder), und die beiden Properties bleiben stehen (leer bis
+ *  zum nächsten Titel; {@link bereinigt} füllt sie für die Antwort). */
 export function setzeFelder(baum: Baum, key: string, felder: Felder): Baum | Ablehnung {
   const neu = inListe(baum, key, (liste, i) => {
     const alt = liste[i];
@@ -220,7 +224,7 @@ export function setzeFelder(baum: Baum, key: string, felder: Felder): Baum | Abl
     const props: Record<string, readonly string[]> = { ...(alt.properties ?? {}) };
     if (typeof felder.titel === 'string') {
       k.title = felder.titel.slice(0, TITEL_ZEICHEN);
-      if (alt.shorttitle && !eigenerKurztitel(alt)) k.shorttitle = kurztitelAus(zeile(k.title));
+      if (alt.shorttitle !== undefined && !eigenerKurztitel(alt)) k.shorttitle = kurztitelAus(zeile(k.title));
     }
     if (typeof felder.kurztitel === 'string') {
       const kurz = felder.kurztitel.replace(/\s+/g, ' ').trimStart().slice(0, KURZTITEL_ZEICHEN);
@@ -231,8 +235,8 @@ export function setzeFelder(baum: Baum, key: string, felder: Felder): Baum | Abl
       setzeProp(props, BESCHREIBUNG_PROP, text ? [text] : []);
     }
     if (felder.keywords) setzeProp(props, SCHLAGWORTE_PROP, felder.keywords);
-    if (TITEL_PROP in props) setzeProp(props, TITEL_PROP, k.title ? [k.title] : []);
-    if (KURZTITEL_PROP in props || felder.kurztitel !== undefined) setzeProp(props, KURZTITEL_PROP, k.shorttitle ? [k.shorttitle] : []);
+    if (TITEL_PROP in props) props[TITEL_PROP] = [k.title];
+    if (KURZTITEL_PROP in props || felder.kurztitel !== undefined) props[KURZTITEL_PROP] = [k.shorttitle ?? ''];
     k.properties = props;
     geaendert(k);
     return ersetzt(liste, i, k);
@@ -450,13 +454,15 @@ export function neueKennung(baum: Baum): string {
 
 /** Für die Antwort: Titel ohne überzählige Leerzeichen und nie leer (das Schema verlangt einen —
  *  sonst verwürfe der Server die Antwort still), Kurztitel und Beschreibungen ohne Rand, in den
- *  Vokabular-Properties nur bekannte Werte (Nutzer 15.12.). */
+ *  Vokabular-Properties nur bekannte Werte (Nutzer 15.12.). Ein leerer Kurztitel eines Punkts, der
+ *  einen trägt, wird aus dem Titel abgeleitet (TV-8, Review MAJOR 1). */
 export function bereinigt(baum: Baum, ersatz: string): Baum {
   return baum.map((k) => {
     const title = zeile(k.title).slice(0, TITEL_ZEICHEN) || ersatz;
     const kurz = (k.shorttitle ?? '').trim().slice(0, KURZTITEL_ZEICHEN);
-    const shorttitle = kurz && kurz !== kurztitelAus(zeile(k.title)) ? kurz : kurz ? kurztitelAus(title) : '';
     const props: Record<string, readonly string[]> = { ...(k.properties ?? {}) };
+    const traegt = k.shorttitle !== undefined || KURZTITEL_PROP in props;
+    const shorttitle = kurz && kurz !== kurztitelAus(zeile(k.title)) ? kurz : kurz || traegt ? kurztitelAus(title) : '';
     if (TITEL_PROP in props) setzeProp(props, TITEL_PROP, [title]);
     if (KURZTITEL_PROP in props) setzeProp(props, KURZTITEL_PROP, shorttitle ? [shorttitle] : []);
     const text = beschreibung(k).trim().slice(0, BESCHREIBUNG_ZEICHEN);
