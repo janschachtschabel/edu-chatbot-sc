@@ -155,6 +155,10 @@ BOT_TEXT: Final[Catalogue] = {
             "Entwürfe sind hier abgeschaltet — den Themenbaum aus der Bearbeitungsansicht kann ich "
             "nicht öffnen."
         ),
+        "action.redaktion.tooLarge": (
+            "Der Themenbaum aus der Bearbeitungsansicht ist zu groß für einen Entwurf im Chat und "
+            "wurde nicht übernommen — mit weniger Punkten oder kürzeren Beschreibungen geht es."
+        ),
         # TV-8 (Review 2, MINOR 7): Hinweise der Übernahme (``themenbaum_v2/pruefung``).
         "redaktion.hinweis.titel": "Titel von „{titel}“ auf {deckel} Zeichen gekürzt.",
         "redaktion.hinweis.kurztitel": "Kurztitel von „{titel}“ auf {deckel} Zeichen gekürzt.",
@@ -1066,6 +1070,10 @@ BOT_TEXT: Final[Catalogue] = {
         ),
         "action.redaktion.inactive": (
             "Drafts are switched off here — I cannot open the topic tree from the editing view."
+        ),
+        "action.redaktion.tooLarge": (
+            "The topic tree from the editing view is too large for a draft in the chat and was not "
+            "applied — it works with fewer items or shorter descriptions."
         ),
         "redaktion.hinweis.titel": 'Title of "{titel}" shortened to {deckel} characters.',
         "redaktion.hinweis.kurztitel": 'Short title of "{titel}" shortened to {deckel} characters.',

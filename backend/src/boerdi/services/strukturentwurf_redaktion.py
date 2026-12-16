@@ -30,6 +30,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
+from boerdi.domain import ui_bloecke
 from boerdi.i18n.locale import Locale
 from boerdi.services.strukturentwurf_v2_ergebnis import aus_verfahren
 from boerdi.themenbaum_v2 import baum as b
@@ -110,7 +111,13 @@ def aus_redaktion(baum: Any, basis: Any, lang: Locale = "de") -> Ergebnis:
         logger.info("Baum der Redaktion passt nach der Übernahme nicht: %d Abweichungen",
                     len(fehler))
         return Ergebnis(fehler=["Der Baum passt nicht zum Entwurf."])
-    return Ergebnis(daten=baum_bau.normalisiert(daten), hinweise=hinweise[:HOECHSTENS_HINWEISE])
+    daten = baum_bau.normalisiert(daten)
+    hinweise = hinweise[:HOECHSTENS_HINWEISE]
+    # B2 (Backend-Review 2): der Block trägt dazu die Übernahme — über dem Deckel verwürfe ihn
+    # ``ui_bloecke.regeln_anwenden`` still
+    if ui_bloecke.zu_gross(STRUKTURENTWURF, mit_uebernahme(daten, 1, hinweise)):
+        return Ergebnis(fehler=["Der Baum ist zu groß für den Entwurf."])
+    return Ergebnis(daten=daten, hinweise=hinweise)
 
 
 def mit_uebernahme(daten: dict[str, Any], zaehler: int, hinweise: list[str]) -> dict[str, Any]:
@@ -160,9 +167,15 @@ async def handle_apply_collection_tree(session: AsyncSession, req: ChatRequest,
     # Review TE, MINOR 6: Hinweise nie vom Client (sie stünden ungeprüft im Modul), jeder Text eine
     # Zeile; der Titel steht nicht im Kopf — die gespeicherte Nachricht geht in den Verlauf
     daten = baum_bau.normalisiert(baum_bau.mit_knoten_ids(daten, {}))
+    block_daten = mit_uebernahme(daten, 1, [])
+    if ui_bloecke.zu_gross(STRUKTURENTWURF, block_daten):
+        # B2 (Backend-Review 2): sonst verwürfe ``ui_bloecke.regeln_anwenden`` den Block still
+        text = bot_text(lang, "action.redaktion.tooLarge")
+        await save_message(session, req.session_id, "assistant", text, debug=debug.model_dump())
+        return ChatResponse(session_id=req.session_id, content=text, debug=debug)
     manifest = katalog.katalog()[STRUKTURENTWURF]
     block = neuer_block(STRUKTURENTWURF, manifest["version"], manifest["art"],
-                        mit_uebernahme(daten, 1, []), st.textfassung(daten))
+                        block_daten, st.textfassung(daten))
     entities = session_state.setdefault("entities", {})
     merke_frage(entities, block)
     entities.pop(entwurf_merken.KEY, None)      # wie edit_collection_as_draft: dieser gilt jetzt

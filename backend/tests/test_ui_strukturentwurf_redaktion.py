@@ -395,3 +395,42 @@ def test_rueckweg_holt_aus_unassigned_entferntes_nicht_zurueck():
     assert ergebnis.daten is not None, ergebnis.fehler
     assert b.reste(ergebnis.daten) == []
     assert "3" not in (b.boerdi(ergebnis.daten).get("inhalte") or {})
+
+
+# --- TV-8 (Backend-Review 2, B2): Blockdeckel nach dem Anhängen der Chatbot-Angaben ------------
+
+def _deckel_knapp_unter(monkeypatch, daten: dict) -> None:
+    from boerdi.domain import ui_bloecke
+
+    monkeypatch.setitem(ui_bloecke.DATEN_DECKEL_BYTES_JE_MODUL, "ui_strukturentwurf",
+                        ui_bloecke.daten_bytes(daten) - 1)
+
+
+def test_rueckweg_ueber_dem_blockdeckel_wird_abgelehnt(monkeypatch):
+    ergebnis = redaktion.aus_redaktion(_zu_lang(), _entwurf())
+    assert ergebnis.daten is not None
+    _deckel_knapp_unter(monkeypatch, redaktion.mit_uebernahme(ergebnis.daten, 1,
+                                                              ergebnis.hinweise))
+    zu_gross = redaktion.aus_redaktion(_zu_lang(), _entwurf())
+    assert zu_gross.daten is None
+    assert zu_gross.fehler == ["Der Baum ist zu groß für den Entwurf."]
+
+
+async def test_direktaktion_ueber_dem_blockdeckel_sagt_es(monkeypatch):
+    from boerdi.api.schemas import ChatRequest
+
+    async def leer(*a, **kw):
+        return None
+
+    monkeypatch.setattr("boerdi.services.db_sessions.save_message", leer)
+    monkeypatch.setattr("boerdi.services.db_sessions.update_session", leer)
+    daten = redaktion.aus_redaktion(_baum(), _entwurf()).daten
+    block_daten = redaktion.mit_uebernahme(
+        baum_bau.normalisiert(baum_bau.mit_knoten_ids(daten, {})), 1, [])
+    _deckel_knapp_unter(monkeypatch, block_daten)
+    req = ChatRequest(session_id=_SITZUNG, message="x", action=redaktion.AKTION,
+                      action_params={"daten": daten},
+                      environment={"ui_module": ["ui_strukturentwurf"]})
+    antwort = await redaktion.handle_apply_collection_tree(_DB, req, {"entities": {}})
+    assert antwort.ui is None or not antwort.ui.ui_bloecke
+    assert "zu groß" in antwort.content
