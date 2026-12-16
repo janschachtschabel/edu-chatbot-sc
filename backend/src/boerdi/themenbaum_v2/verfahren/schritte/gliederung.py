@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from boerdi.themenbaum_v2.verfahren import prompts
 from boerdi.themenbaum_v2.verfahren.lauf import Lauf
+from boerdi.themenbaum_v2.verfahren.text import daten_block
 
 STEP = "map_outline"
 
@@ -55,7 +56,8 @@ async def map_outline(
     Gliederungsdokumente mit Abschnittskennungen) steht hinter der Gliederungsliste. Das
     Antwortbudget richtet sich weiter nur nach der Liste — die Antwort ist der Baum, nicht der
     Text."""
-    gesamt = f"{outline}\n\n{volltext}" if volltext else outline
+    # B4 (Backend-Review 2): Gliederung und Volltext stammen aus dem Dokument — als Datenabschnitte
+    gesamt = daten_block(outline) + (f"\n\n{daten_block(volltext)}" if volltext else "")
     prompt = prompts.render(
         STEP, context=lauf.context, inputs=inputs_block, outline=gesamt, narrowing=narrowing(topic)
     )

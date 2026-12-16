@@ -17,7 +17,7 @@ from boerdi.themenbaum_v2.schema_anfrage import Change
 from boerdi.themenbaum_v2.verfahren import prompts
 from boerdi.themenbaum_v2.verfahren.baum import Node, index, make_key, parent_of, walk
 from boerdi.themenbaum_v2.verfahren.lauf import Lauf
-from boerdi.themenbaum_v2.verfahren.text import one_line
+from boerdi.themenbaum_v2.verfahren.text import daten_block, one_line
 
 STEP = "interpret_feedback"
 STEP_SPLIT = "split_node"
@@ -59,7 +59,8 @@ def _dokument(gliederung: str, kopf: str) -> str:
     der Rückmeldung (dort stünde Text der Person bzw. eines Dokuments wie eine Anweisung)."""
     if not gliederung:
         return ""
-    return f"\n{kopf}\n<<<DATEN\n{gliederung}\nDATEN>>>\n"
+    # B4 (Backend-Review 2): eine Marke im Dokument schließt den Abschnitt nicht
+    return f"\n{kopf}\n{daten_block(gliederung)}\n"
 
 
 async def interpret_feedback(roots: list[Node], text: str, geschuetzt: set[str], lauf: Lauf,
