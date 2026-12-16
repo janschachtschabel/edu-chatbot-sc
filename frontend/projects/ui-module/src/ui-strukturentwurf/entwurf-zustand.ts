@@ -27,7 +27,7 @@ import {
   schlagwortListe, setzeFelder, setzeRahmen, setzeVokabular, verschieben, verwaisteInhalte, type Wurzel,
 } from './entwurf-regeln';
 import { TEXTE } from './entwurf-texte';
-import { label as vokabularLabel, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
+import { FRAME, label as vokabularLabel, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 
 /** So viele Schritte nimmt „Rückgängig“ zurück. */
 const RUECK_HOECHSTENS = 20;
@@ -246,7 +246,10 @@ export class EntwurfZustand {
     });
     VOKABULAR_FELDER.forEach((f) => merke(f, rahmenWerte(this.wurzel, f)));
     punkte(struktur);
-    const { title, description, version, frame } = this.wurzel;
+    const { title, description, version, frame: roh } = this.wurzel;
+    // TV-8 (Review, MINOR 3): auch der Rahmen nur mit bekannten URIs — wie die Punkte (`bereinigt`)
+    const frame = roh ? Object.fromEntries(VOKABULAR_FELDER.filter((f) => roh[FRAME[f]] !== undefined)
+      .map((f) => [FRAME[f], rahmenWerte(this.wurzel, f)])) : undefined;
     return {
       ...meta, title, description, version, vocab_labels: labels,
       generation: {

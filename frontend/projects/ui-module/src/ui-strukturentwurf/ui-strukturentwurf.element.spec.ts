@@ -769,6 +769,18 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(vorgabe(el, 'fach').hasAttribute('aria-describedby')).toBe(false);
   });
 
+  it('TV-8 (Review, MINOR 3): der Rahmen geht nur mit bekannten URIs hinaus (Antwort, Vormerkung, Download)', async () => {
+    const HS = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/';
+    const { f, el } = await render(mitRahmen(BEISPIEL, {
+      discipline_uri: [PHYSIK, 'Physik', `${HS}erfunden`, `${PHYSIK}/`], intended_end_user_role_uri: ['http://example.org/x'],
+    }));
+    knopf(el, 'Übernehmen').click();
+    expect(rahmen(h.antworten.mock.calls[0][0])).toEqual({ discipline_uri: [PHYSIK], intended_end_user_role_uri: [] });
+    await waehle(f, vorgabe(el, 'stufe'), SEK1);
+    expect(rahmen(vorgemerkt())).toEqual({ discipline_uri: [PHYSIK], educational_context_uri: [SEK1],
+      intended_end_user_role_uri: [] });
+  });
+
   it('nur lesend: keine Auswahl, die Vorgaben als Text', async () => {
     const { el } = await render(mitRahmen(BEISPIEL, { discipline_uri: [PHYSIK], intended_end_user_role_uri: [LEHRER] }),
       { nurLesen: true });

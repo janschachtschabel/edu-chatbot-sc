@@ -8,7 +8,7 @@
  * Werte in `properties` des Punkts bzw. im Rahmen `metadata.generation.frame`; Labels alter
  * Entwürfe werden nicht mehr erschlossen.
  */
-import { FACH, ROLLE, STUFE } from './entwurf-vokabular.generated';
+import { FACH, HOCHSCHULFAECHER, ROLLE, STUFE } from './entwurf-vokabular.generated';
 
 export interface VokabularOption {
   readonly uri: string;
@@ -39,13 +39,22 @@ export function normalisiert(uri: string): string {
   return u.startsWith('https://w3id.org/') ? `http://${u.slice('https://'.length)}` : u;
 }
 
-/** Das Backend kennt beim Fach auch die Hochschulfächersystematik (`vokabular._SCHEMATA`); ihre
- *  Labels reisen nicht mit (zu groß fürs Modul) — solche Werte bleiben, das Modul zeigt die URI. */
+/** Das Backend kennt beim Fach auch die Hochschulfächersystematik (`vokabular._SCHEMATA`). TV-8
+ *  (Review, MINOR 3): nur genau ihre URIs aus dem Schnappschuss; ihre Labels reisen nicht mit (zu
+ *  groß fürs Modul-Budget) — das Modul zeigt `vocab_labels` oder die URI. */
 const HOCHSCHULFACH = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/';
+let hochschule: ReadonlySet<string> | null = null;
+
+export function istHochschulfach(uri: string): boolean {
+  const n = normalisiert(uri);
+  if (!n.startsWith(HOCHSCHULFACH)) return false;
+  hochschule ??= new Set(HOCHSCHULFAECHER.split(' '));
+  return hochschule.has(n.slice(HOCHSCHULFACH.length));
+}
 
 export function kennt(feld: VokabularFeld, uri: string): boolean {
   const n = normalisiert(uri);
-  return LISTEN[feld].some((o) => o.uri === n) || (feld === 'fach' && n.startsWith(HOCHSCHULFACH) && n.length > HOCHSCHULFACH.length);
+  return LISTEN[feld].some((o) => o.uri === n) || (feld === 'fach' && istHochschulfach(n));
 }
 
 export function label(feld: VokabularFeld, uri: string): string | null {
