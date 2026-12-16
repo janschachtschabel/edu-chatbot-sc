@@ -27,6 +27,8 @@ from typing import TYPE_CHECKING, Any, Final
 from boerdi.api.schemas_debug import ToolOutcome
 from boerdi.domain import strukturabgleich as sa
 from boerdi.domain.ui_bloecke import neuer_block
+from boerdi.domain.werte import UUID
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import katalog
 from boerdi.ui_module.datenquelle import Ergebnis
 from boerdi.ui_module.katalog import Manifest
@@ -40,8 +42,6 @@ logger = logging.getLogger(__name__)
 NUR_IN_WLO: Final = 100
 #: Reserve vor dem Fristende des Laufs (wie beim Strukturentwurf): danach bleibt die Zählung weg.
 RESERVE_S: Final = 15.0
-_UUID: Final = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
-                          r"[0-9a-fA-F]{12}$")
 #: Zeichen, die Markdown deuten würde — in Titeln der Textfassung entschärft (Befund 11).
 _MARKDOWN: Final = re.compile(r"([\\`*_\[\]()#<>!|~])")
 FEHLER: Final = {
@@ -246,7 +246,7 @@ async def _ganzer_baum(node_id: str, umgebung: Umgebung, tiefe: int
                 w["mehr"] = True
     for w in sammlungen:
         # Die Liste trägt keine Adresse; dieselbe wie die der Sammlung selbst.
-        if _UUID.match(w["nodeId"]) and (url := _wurzel_url(w["nodeId"])) and \
+        if UUID.fullmatch(w["nodeId"]) and (url := _wurzel_url(w["nodeId"])) and \
                 url.startswith("https://"):
             w["url"] = url[:500]
     return sammlungen, unvollstaendig_ab, gelesen, titel
@@ -401,8 +401,6 @@ async def _zaehlung_abwarten(zaehlung: asyncio.Task | str | None, umgebung: Umge
 
 def _entwurf_von(wert: Any) -> dict[str, Any] | None:
     """TV-3: der Entwurf als Baum v2, nur mit Punkten."""
-    from boerdi.themenbaum_v2 import baum as b
-
     entwurf = b.lesen(wert)
     return entwurf if entwurf is not None and entwurf["collection"] else None
 
@@ -457,7 +455,7 @@ async def _abgleich(manifest: Manifest, args: dict[str, Any], umgebung: Umgebung
         # Review U4, Befund 1: ``parent`` ist die Kennung (ein Text). Hat der Client sie geändert
         # (Selbstheilung über das Fach), gilt die, die der Server gelesen hat (Befund 10).
         gelesen = baum.get("parent")
-    kennung = gelesen if isinstance(gelesen, str) and _UUID.match(gelesen) else args["sammlung"]
+    kennung = gelesen if isinstance(gelesen, str) and UUID.fullmatch(gelesen) else args["sammlung"]
     # Der Titel aus dem Argument gilt nur für die Kennung aus dem Argument; die Baumliste nennt
     # den Titel der gelesenen Sammlung selbst (SW-4) — der geht vor, wenn er da ist.
     titel = wurzel_titel or (" ".join(str(args.get("titel") or "").split())[:120]
@@ -465,7 +463,8 @@ async def _abgleich(manifest: Manifest, args: dict[str, Any], umgebung: Umgebung
     nur = erg["nur_in_wlo"]
     zeilen = erg["zeilen"]
     daten: dict[str, Any] = {
-        "titel": " ".join(str((entwurf.get("metadata") or {}).get("title") or "").split())[:120],
+        # TV-8 (Review 3, F): der Titel über ``baum.titel`` (eine Stelle für die Form v2)
+        "titel": " ".join(b.titel(entwurf).split())[:120],
         "sammlung": {"nodeId": kennung, "titel": titel},
         "zeilen": zeilen, "nur_in_wlo": nur[:NUR_IN_WLO], "zahlen": erg["zahlen"],
         # ``gekuerzt`` heißt im Modul: „nicht gefunden“ ist nicht sicher neu. Aus der Baumliste
