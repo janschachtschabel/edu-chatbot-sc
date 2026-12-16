@@ -290,6 +290,12 @@ class Schritt(AreaModel):
     #: Abgewählt ist nicht gesetzt — Vorgabe ``None`` (wegen ``treiber.fassung``).
     synonyme_im_satz: Annotated[bool | None, BeforeValidator(lambda w: None if w is False else w),
                                 NurBei("typ", "nachricht")] = None
+    #: Plan 2026-12-16 (MS-3, MS-E4): Mehrfachauswahl — die Schnellantworten sind Umschalter, ein
+    #: eigener Knopf „Weiter“ schließt ab; ``schreibt`` bekommt eine Liste der deutschen Labels.
+    #: Alle Optionen haben dasselbe Ziel (``pruefung``). Freitext bleibt eine Antwort (ein Text).
+    #: Abgewählt ist nicht gesetzt — Vorgabe ``None`` (wegen ``treiber.fassung``).
+    mehrfach: Annotated[bool | None, BeforeValidator(lambda w: None if w is False else w),
+                        NurBei("typ", "nachricht")] = None
     #: WF-2 (Plan 2026-11-15): Hinweis je Sprache, wenn getippter Text keine Option trifft —
     #: einmal je Lauf und Schritt, mit denselben Chips; danach geht Text wie sonst an die KI. Nur
     #: an einem Schritt mit ``optionen`` und ohne ``freitext`` (``pruefung``).
@@ -394,6 +400,8 @@ class TestEingabe(AreaModel):
     teile: dict[str, Any] = Field(default_factory=dict)
     #: AS-3a: die gewählte Schnellantwort (ihre Kennung) …
     option: _Kennung | None = None
+    #: MS-3 (Plan 2026-12-16): … oder mehrere Schnellantworten an einem Schritt mit ``mehrfach``.
+    optionen: list[_Kennung] | None = Field(default=None, max_length=12)
     #: … oder der getippte Text an einem Schritt mit ``freitext``.
     text: str | None = Field(default=None, max_length=2000)
     #: AS-7a: die Seite, auf der die Person ankommt (an einem wartenden ``seite``-Schritt).

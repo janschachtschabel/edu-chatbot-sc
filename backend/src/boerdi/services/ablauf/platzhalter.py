@@ -71,6 +71,8 @@ def _als_text(wert: Any) -> str:
         return "ja" if wert else "nein"
     if isinstance(wert, int | float):
         return str(wert)
+    if isinstance(wert, list) and wert and all(isinstance(w, str) for w in wert):
+        return ", ".join(wert)               # MS-3: eine Mehrfachauswahl
     if baum_v2.ist_v2(wert):                 # TV-8 (Review 3, B): ein Entwurf ist ein Baum v2
         return baum_v2.titel(wert)
     if isinstance(wert, dict) and isinstance(wert.get("titel"), str):

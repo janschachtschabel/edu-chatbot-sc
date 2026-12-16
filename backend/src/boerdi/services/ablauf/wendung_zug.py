@@ -103,7 +103,7 @@ async def wendung_beantworten(session: Any, req: ChatRequest, session_state: dic
     ablauf = laden(lauf.get("ablauf")) if isinstance(lauf, dict) else None
     schritt = (next((s for s in ablauf.schritte if s.id == lauf.get("schritt")), None)
                if isinstance(lauf, dict) and ablauf is not None else None)
-    if (not isinstance(lauf, dict) or lauf.get("status") != treiber.WARTET_WAHL
+    if (not isinstance(lauf, dict) or not treiber.wartet_auf_wahl(lauf, schritt)
             or not treiber.gilt(ablauf, lauf) or schritt is None or not mit_wahl(schritt)):
         basis.verweis_auffrischen(entities, v, aufrufer)
         return None

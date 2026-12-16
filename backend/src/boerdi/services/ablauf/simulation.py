@@ -266,7 +266,7 @@ def _passt(status: Any, e: TestEingabe) -> bool:
     if status == treiber.WARTET_FREIGABE:
         return e.freigabe is not None
     if status == treiber.WARTET_WAHL:
-        return e.option is not None or e.text is not None
+        return e.option is not None or e.optionen is not None or e.text is not None
     if status == treiber.WARTET_SEITE:
         return e.seite is not None
     return True
@@ -279,7 +279,7 @@ def _nur_hinweis(ablauf: AblaufArea, lauf: dict[str, Any], e: TestEingabe, sprac
     weiter, die nächste Eingabe gilt demselben Schritt. Ohne Freitext einmal je Besuch (danach ginge
     der Text im Betrieb an die KI, hier bleibt es eine Abweichung); ein Satz, der mehrere Optionen
     trifft (``treiber.mehrdeutig``), jedes Mal."""
-    if lauf.get("status") != treiber.WARTET_WAHL or e.option or not e.text:
+    if lauf.get("status") != treiber.WARTET_WAHL or e.option or e.optionen or not e.text:
         return False
     s = next((x for x in ablauf.schritte if x.id == lauf.get("schritt")), None)
     if s is None or s.kein_treffer is None or treiber.wahl_aus_text(s, e.text, sprache):
@@ -310,10 +310,18 @@ def _server_teile(stand: _Stand, teile: dict[str, Any]) -> None:
         stand.teile[sd.TEIL] = neu
 
 
+def _als_wahl(ablauf: AblaufArea, lauf: dict[str, Any], e: TestEingabe) -> bool:
+    """MS-3: wartet der Lauf im Auswahlfeld einer Mehrfachauswahl, und wählt die Eingabe wie an
+    Chips (ohne ``antwort``)? Der Betrieb nimmt dort auch getippten Text (``wahl_zug``)."""
+    s = next((x for x in ablauf.schritte if x.id == lauf.get("schritt")), None)
+    return (lauf.get("status") == treiber.WARTET and treiber.wartet_auf_wahl(lauf, s)
+            and e.antwort is None)
+
+
 async def _eingeben(ablauf: AblaufArea, lauf: dict[str, Any], e: TestEingabe, stand: _Stand,
-                    umgebung: treiber.Umgebung) -> treiber.Ausgabe | None:
+                    umgebung: treiber.Umgebung, status: Any = None) -> treiber.Ausgabe | None:
     """Eine Eingabe am wartenden Schritt — wie der Zug des Betriebs sie dem Treiber reicht."""
-    status = lauf.get("status")
+    status = status or lauf.get("status")
     if status == treiber.WARTET:
         modul = next((s.modul for s in ablauf.schritte if s.id == lauf.get("schritt")), None)
         # zweites Review TG-4–6, H: mit der Kennung des offenen Felds wie im Zug — sonst trüge
@@ -333,8 +341,8 @@ async def _eingeben(ablauf: AblaufArea, lauf: dict[str, Any], e: TestEingabe, st
         # bedacht (:func:`_nur_hinweis`). ``abweichung``/``umsehen`` an einem ``seite``-Schritt
         # (WF-4) kennt die Simulation nicht: reine Hinweise.
         schritt = next((s for s in ablauf.schritte if s.id == lauf.get("schritt")), None)
-        wahl = e.option or (treiber.wahl_aus_text(schritt, e.text, umgebung.sprache)
-                            if schritt else None)
+        wahl = e.optionen or e.option or (treiber.wahl_aus_text(schritt, e.text, umgebung.sprache)
+                                          if schritt else None)
         return await treiber.weiter_wahl(ablauf, lauf, wahl, None if wahl else e.text, umgebung)
     if status == treiber.WARTET_SEITE:
         # AS-7a: wie der Seiten-Ping — die Seite dieser Eingabe gilt ab hier (auch für
@@ -412,11 +420,14 @@ async def testen(ablauf: AblaufArea, test: AblaufTest, lang: str = "de",
             # die Eingabe gehört zu einem anderen Schritt — der Testfall hält hier an
             abweichungen.append(_t(lang, "falsch", bei=e.bei, ist=lauf.get("schritt")))
             break
-        if not _passt(lauf.get("status"), e):
+        # MS-3: an einer Mehrfachauswahl im Auswahlfeld wählt ein Testfall mit ``option``,
+        # ``optionen`` oder ``text`` wie an Chips; mit ``antwort`` wie im Feld
+        status = (treiber.WARTET_WAHL if _als_wahl(ablauf, lauf, e) else lauf.get("status"))
+        if not _passt(status, e):
             was = _ERWARTET.get(str(lauf.get("status")), {})
             abweichungen.append(_t(lang, "passt", bei=e.bei, was=was.get(lang, was.get("de", ""))))
             break
-        if lauf.get("status") == treiber.WARTET:
+        if status == treiber.WARTET:
             if fremd := sorted(set(e.teile) - SERVER_TEILE):
                 abweichungen.append(_t(lang, "server_teile", bei=e.bei,
                                        teile=", ".join(fremd)))
@@ -425,11 +436,11 @@ async def testen(ablauf: AblaufArea, test: AblaufTest, lang: str = "de",
                 abweichungen.append(_t(lang, "antwort", bei=e.bei))
                 break
             e = e.model_copy(update={"antwort": geprueft.get("daten") or {}})
-        if _nur_hinweis(ablauf, lauf, e, umgebung.sprache, gezeigt):
+        if _nur_hinweis(ablauf, {**lauf, "status": status}, e, umgebung.sprache, gezeigt):
             continue
-        weiter = await _eingeben(ablauf, dict(lauf), e, stand, umgebung)
+        weiter = await _eingeben(ablauf, dict(lauf), e, stand, umgebung, status)
         if weiter is None:
-            if lauf.get("status") == treiber.WARTET_WAHL:
+            if status == treiber.WARTET_WAHL:
                 # AS-3a: wie im Betrieb — eine Wahl, die der Schritt nicht anbietet, setzt
                 # nicht fort
                 abweichungen.append(_t(lang, "wahl", bei=e.bei))

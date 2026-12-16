@@ -438,12 +438,17 @@ schritte:
       - {id: teilen, label: {de: Teilen oder Redaktion, en: Sharing or editorial work}, ziel: stufe}
       - {id: webseite, label: {de: Überblick für eine Webseite, en: Overview for a website}, ziel: stufe}
     freitext: {ziel: stufe, schreibt: zweck}
-  # „Für wen“ und „Stufe“ in einer Frage (Platz: 40 Schritte)
+  # „Für wen“ und „Stufe“ in einer Frage (Platz: 40 Schritte). Plan 2026-12-16 (MS-3, MS-E4):
+  # Mehrfachauswahl im Auswahlfeld ui_entscheidung; ``stufe`` wird eine Liste der Labels (mit der
+  # eigenen Antwort hinten dran), die Vorbelegung macht daraus die Liste ``bildungsstufe``. „Für
+  # alle“ entfällt als Kästchen (es widerspräche jeder anderen Wahl; das Feld trägt höchstens 8) —
+  # wer keine Stufe will, schreibt es („für alle“, „allgemein“: keine Stufe).
   - id: stufe
     typ: nachricht
     schreibt: stufe
-    text: {de: "Für wen ist er – welche Stufe? Wähle aus oder schreib es mir.",
-           en: "Who is it for – which level? Pick one or tell me."}
+    mehrfach: true
+    text: {de: "Für wen ist er – welche Stufen? Wähle eine oder mehrere oder schreib es mir.",
+           en: "Who is it for – which levels? Pick one or more or tell me."}
     optionen:
       # Rückmeldung 20.11.: dazu Elementarbereich, Erwachsenen- und Fortbildung (WLO-Labels)
       - {id: elementar, label: {de: Elementarbereich, en: Early childhood}, ziel: umfang}
@@ -454,7 +459,6 @@ schritte:
       - {id: hochschule, label: {de: Hochschule, en: Higher education}, ziel: umfang}
       - {id: erwachsene, label: {de: Erwachsenenbildung, en: Adult education}, ziel: umfang}
       - {id: fortbildung, label: {de: Fortbildung, en: Further training}, ziel: umfang}
-      - {id: alle, label: {de: Für alle, en: Everyone}, ziel: umfang}
     freitext: {ziel: umfang, schreibt: stufe}
   - id: umfang
     typ: nachricht
@@ -915,7 +919,7 @@ tests:
       - {bei: einstieg, option: neu}
       - {bei: grundlage, text: "Optik (Physik)"}
       - {bei: wofuer, option: unterricht}
-      - {bei: stufe, option: sek1}
+      - {bei: stufe, optionen: [sek1, sek2]}
       - {bei: umfang, option: ausfuehrlich}
       - {bei: hinweise, option: keine}
       - bei: entwurf_thema
@@ -952,7 +956,7 @@ tests:
       - {bei: einstieg_mit, option: andere}
       - {bei: grundlage, text: "Lerninhalte der Zellbiologie"}
       - {bei: wofuer, text: "für eine Webseite"}
-      - {bei: stufe, option: alle}
+      - {bei: stufe, text: "für alle"}
       - {bei: umfang, text: "nicht zu fein, eher grob"}
       - {bei: hinweise, text: "nein"}
     erwartet:
@@ -987,7 +991,7 @@ tests:
             - {i: 1, rolle: inhalt, upload_id: 22222222-2222-4222-8222-222222222222}
       - {bei: thema_frage, option: ableiten}
       - {bei: wofuer, option: material}
-      - {bei: stufe, option: beruf}
+      - {bei: stufe, antwort: {gewaehlt: [beruf], freitext: Meisterschule}}
       - {bei: umfang, option: mittel}
       - {bei: hinweise, option: keine}
       - bei: entwurf_dokument
