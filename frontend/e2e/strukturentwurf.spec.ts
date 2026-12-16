@@ -161,6 +161,101 @@ test('320 px: kein waagerechtes Scrollen, Felder und Knöpfe bleiben erreichbar'
   await expect(page.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
 });
 
+// MS-1 (Plan 2026-12-16): Fach, Bildungsstufe und Zielgruppe sind Mehrfachauswahl — per Tastatur
+// bedienbar, auch bei 320 px und von rechts nach links, ohne waagerechtes Scrollen
+const CHEMIE = 'http://w3id.org/openeduhub/vocabs/discipline/100';
+const BIO = 'http://w3id.org/openeduhub/vocabs/discipline/080';
+const LEHRER = 'http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher';
+
+for (const richtung of ['ltr', 'rtl'] as const) {
+  test(`Mehrfachauswahl per Tastatur bei 320 px (${richtung}): Vorgaben und Punkt, Esc schließt nur die Liste`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    const w = await entwurfZeigen(page);
+    if (richtung === 'rtl') await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+    await expect(page.locator('.chat-input')).toBeFocused();
+    const vorgaben = page.getByRole('group', { name: 'Vorgaben für alle Punkte' });
+    const fach = vorgaben.locator('summary', { hasText: 'Fach:' });
+    await expect(fach).toHaveText('Fach: keine Vorgabe');
+    await fach.focus();
+    await page.keyboard.press('Enter');                               // aufklappen
+    const liste = vorgaben.getByRole('group', { name: 'Fach' });
+    await expect(liste).toBeVisible();
+    await page.keyboard.press('Tab');
+    const filter = liste.getByRole('searchbox', { name: 'Fach filtern' });
+    await expect(filter).toBeFocused();
+    await page.keyboard.type('Chemie');
+    await page.keyboard.press('Tab');
+    const chemie = liste.getByRole('checkbox', { name: 'Chemie', exact: true });
+    await expect(chemie).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(fach).toHaveText('Fach: Chemie');
+    await expect(page.getByRole('status').filter({ hasText: 'Vorgabe Fach: Chemie.' })).toHaveCount(1);
+    // das Element zeichnet neu — Fokus, Aufklappen und Filter bleiben
+    await expect(liste.getByRole('checkbox', { name: 'Chemie', exact: true })).toBeFocused();
+    await expect(filter).toHaveValue('Chemie');
+    await page.keyboard.press('Shift+Tab');
+    await expect(filter).toBeFocused();
+    await filter.fill('Biologie');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Space');
+    await expect(fach).toHaveText('Fach: Chemie, Biologie');
+    // kein waagerechtes Scrollen mit offener Liste
+    const ueber = await page.locator('.ui-strukturentwurf').evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(ueber).toBeLessThanOrEqual(1);
+    const seite = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(seite).toBeLessThanOrEqual(1);
+    // Esc klappt die Liste zu, der Fokus geht auf die Zusammenfassung, das Chat-Fenster bleibt offen
+    await page.keyboard.press('Escape');
+    await expect(fach).toBeFocused();
+    await expect(liste).toBeHidden();
+    await expect(page.locator('.chat-input')).toBeVisible();
+
+    // am Punkt: „wie oben“, eigene Wahl, „Wie die Vorgaben“
+    const angaben = page.getByRole('group', { name: 'Angaben zu Ausbreitung des Lichts' });
+    const rolle = angaben.locator('summary', { hasText: 'Zielgruppe:' });
+    await expect(rolle).toHaveText('Zielgruppe: wie oben (keine Vorgabe)');
+    await expect(angaben.locator('summary', { hasText: 'Fach:' })).toHaveText('Fach: wie oben (Chemie, Biologie)');
+    await rolle.focus();
+    await page.keyboard.press('Space');
+    const rollen = angaben.getByRole('group', { name: 'Zielgruppe' });
+    await expect(rollen.getByText('Ohne eigene Wahl gilt die Vorgabe.')).toBeVisible();
+    await rollen.getByRole('checkbox', { name: 'Lehrer/in' }).focus();
+    await page.keyboard.press('Space');
+    await expect(rolle).toHaveText('Zielgruppe: Lehrer/in');
+    const zurueck = rollen.getByRole('button', { name: 'Wie die Vorgaben' });
+    await zurueck.focus();
+    await page.keyboard.press('Enter');
+    await expect(rolle).toHaveText('Zielgruppe: wie oben (keine Vorgabe)');
+    await rollen.getByRole('checkbox', { name: 'Lehrer/in' }).focus();
+    await page.keyboard.press('Space');
+
+    await page.getByRole('button', { name: 'Übernehmen' }).click();
+    await w.waitForTurns(2);
+    const daten = w.turnRequests()[1].ui_antwort.daten;
+    expect(daten.metadata.generation.frame.discipline_uri).toEqual([CHEMIE, BIO]);
+    expect(daten.collection[0].properties['ccm:taxonid']).toEqual([CHEMIE, BIO]);
+    expect(daten.collection[0].properties['ccm:educationalintendedenduserrole']).toEqual([LEHRER]);
+    expect(daten.collection[1].properties).not.toHaveProperty('ccm:educationalintendedenduserrole');
+  });
+}
+
+test('Mehrfachauswahl: erzwungene Farben und dunkles Schema — Rand sichtbar, Kästchen sichtbar', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+  await entwurfZeigen(page);
+  const fach = page.getByRole('group', { name: 'Vorgaben für alle Punkte' }).locator('summary', { hasText: 'Fach:' });
+  await fach.click();
+  const chemie = page.getByRole('group', { name: 'Fach', exact: true }).getByRole('checkbox', { name: 'Chemie', exact: true });
+  await expect(chemie).toBeVisible();
+  const stil = await fach.evaluate((s) => {
+    const c = getComputedStyle(s);
+    return { rand: c.borderTopWidth, randFarbe: c.borderTopColor, flaeche: c.backgroundColor };
+  });
+  // der Rand bleibt sichtbar: eine Systemfarbe, nicht die Fläche und nicht durchsichtig
+  expect(stil.rand).toBe('1px');
+  expect(stil.randFarbe).not.toBe(stil.flaeche);
+  expect(stil.randFarbe).not.toBe('rgba(0, 0, 0, 0)');
+});
+
 // Plan 2026-12-15, TV-5 (NV-11): Baumlinien nur in der vorhandenen Einrückung — mit und ohne Linien
 // stehen alle Zeilen, Pfeile und Titel an derselben Stelle, auch auf Ebene 3; bei 320 px und bei
 // 200 % Zoom (1280 × 720 Fenster = 640 × 360 CSS-Pixel bei doppelter Pixeldichte).
