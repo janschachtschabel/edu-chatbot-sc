@@ -278,6 +278,9 @@ Zum Rahmen (`generation.frame`):
 - Ändert die Redaktion den Rahmen, folgen ihm alle Punkte, die noch genau den alten Rahmenwert
   tragen. Ein Punkt mit eigenem, anderem Wert behält ihn. Wer also das Fach für alle Punkte ändern
   will, ändert es nur in `generation.frame`.
+- Ein vorhandener, aber leerer Rahmen (alle drei Listen leer) **löscht die Vorgaben**: Punkte, die
+  genau dem alten Rahmen folgten, verlieren den Wert. Fehlt `generation.frame` ganz, bleibt der
+  Rahmen des Chats.
 - Ändert die Redaktion den Wert an einem einzelnen Punkt, gilt er nur dort.
 - **Mehrere Werte je Feld** (seit 16.12.2026 auch im Chat bedienbar): Rahmen und Punkte können
   mehrere Fächer, Stufen und Zielgruppen tragen, z. B. Sekundarstufe I **und** II. Bitte alle Werte
