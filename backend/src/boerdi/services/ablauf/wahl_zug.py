@@ -195,8 +195,10 @@ def _wartet_still(ablauf: AblaufArea, lauf: dict[str, Any]) -> bool:
 
 async def aufraeumen(session: Any, session_id: str, session_state: dict[str, Any]) -> None:
     """Review AS-3a, Befund 3: ein Lauf, der auf eine Wahl wartet, aber nicht mehr kann (Ablauf
-    aus, Schritte geändert), wird abgebrochen. Nur, wenn der Verweis so aussieht — sonst kein
-    Lesen. Fehler beim Lesen lassen den Zug den gewöhnlichen Weg gehen."""
+    aus, Schritte geändert), wird abgebrochen — auch (MS-Fix3, Befund 1) ein Lauf im Auswahlfeld
+    einer Mehrfachauswahl (``wartet`` an einer ``nachricht`` mit ``mehrfach``). Andere Läufe im
+    Status ``wartet`` (Upload, Entwurf) bleiben unangetastet. Nur, wenn der Verweis so aussieht —
+    sonst kein Lesen. Fehler beim Lesen lassen den Zug den gewöhnlichen Weg gehen."""
     entities = session_state.setdefault("entities", {})
     aufrufer = arbeitsstand.aufrufer_fuer(session_id)
     vw = arbeitsstand.verweis(entities, aufrufer)
@@ -210,6 +212,13 @@ async def aufraeumen(session: Any, session_id: str, session_state: dict[str, Any
         from boerdi.services.ablauf import seite_zug
 
         noch_gut = seite_zug.wartend(session_id, session_state) is not None
+    elif status == treiber.WARTET:
+        ablauf = laden(lauf.get("ablauf"))
+        schritt = (next((s for s in ablauf.schritte if s.id == lauf.get("schritt")), None)
+                   if ablauf is not None else None)
+        if ablauf is None or not treiber.wartet_auf_wahl(lauf, schritt):
+            return
+        noch_gut = treiber.gilt(ablauf, lauf)
     else:
         return
     if noch_gut:
@@ -224,8 +233,15 @@ async def aufraeumen(session: Any, session_id: str, session_state: dict[str, Any
         ablauf = laden(echt.get("ablauf"))
         schritt = (next((s for s in ablauf.schritte if s.id == echt.get("schritt")), None)
                    if ablauf is not None else None)
-        passt = schritt is not None and (
-            mit_wahl(schritt) if status == treiber.WARTET_WAHL else schritt.typ == "seite")
+        if status == treiber.WARTET:
+            # nur im Auswahlfeld — ein Lauf, der inzwischen am Upload/Entwurf wartet, bleibt
+            if ablauf is None or not treiber.wartet_auf_wahl(echt, schritt):
+                basis.verweis_auffrischen(entities, v, aufrufer)
+                return
+            passt = True
+        else:
+            passt = schritt is not None and (
+                mit_wahl(schritt) if status == treiber.WARTET_WAHL else schritt.typ == "seite")
         if (not treiber.gilt(ablauf, echt) or not passt):
             await basis.abbrechen(session, v, echt, entities, aufrufer)
     except Exception as fehler:  # noqa: BLE001 — ohne Lesen geht der Zug den gewöhnlichen Weg

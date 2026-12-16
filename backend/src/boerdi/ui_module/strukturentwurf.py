@@ -111,8 +111,9 @@ def abbilden(argument: str, wert: Any) -> tuple[list[str], list[str]]:
 
 
 def abbildung(argument: str, wert: Any) -> tuple[list[str], list[str], bool]:
-    """Wie :func:`abbilden`, dazu ob URIs oder Freitext über :data:`RAHMEN_WERTE` hinausgingen
-    (MS-Fix2 BE, Befund 9: nie still gekürzt). Freitext nur bis :data:`FACH_ZEICHEN`; eine
+    """Wie :func:`abbilden`, dazu ob die URIs über :data:`RAHMEN_WERTE` hinausgingen (MS-Fix2
+    BE, Befund 9: nie still gekürzt; MS-Fix3, Befund 3: nur die URIs — Freitext geht nicht in
+    den Rahmen). Freitext nur bis :data:`FACH_ZEICHEN`; eine
     Bildungsstufe zuerst über die WLO-Labels (:func:`bildungsstufe`)."""
     from boerdi.themenbaum_v2 import vokabular
 
@@ -146,8 +147,7 @@ def abbildung(argument: str, wert: Any) -> tuple[list[str], list[str], bool]:
                     uris.append(gefunden)
             elif len(stueck) <= FACH_ZEICHEN and stueck not in frei:
                 frei.append(stueck)
-    gekuerzt = len(uris) > RAHMEN_WERTE or len(frei) > RAHMEN_WERTE
-    return uris[:RAHMEN_WERTE], frei[:RAHMEN_WERTE], gekuerzt
+    return uris[:RAHMEN_WERTE], frei[:RAHMEN_WERTE], len(uris) > RAHMEN_WERTE
 
 
 def als_angabe(werte_: list[str]) -> str | list[str] | None:
