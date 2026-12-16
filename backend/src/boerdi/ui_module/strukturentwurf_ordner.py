@@ -31,6 +31,7 @@ from __future__ import annotations
 import re
 from typing import Any, Final
 
+from boerdi.domain.werte import UUID
 from boerdi.themenbaum_v2 import baum_bau
 from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module.rollen import ist_material
@@ -38,8 +39,6 @@ from boerdi.ui_module.rollen import ist_material
 #: Ebenen des Entwurfs aus Ordnern (Wurzel nicht mitgezählt); tiefere Ordner fallen weg.
 TIEFE: Final = 3
 _NUMMER: Final = re.compile(r"^\d+(?:[._-]\d+)*[\s._-]+")
-_NODE: Final = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
-                          r"[0-9a-fA-F]{12}$")
 
 
 def sauberer_name(roh: str) -> str:
@@ -57,7 +56,7 @@ def knoten_ids(ablage: Any) -> dict[int, str]:
     return {e["i"]: e["node_id"] for e in ablage.get("inhalte") or []
             if isinstance(e, dict) and e.get("stand") == "stored"
             and isinstance(e.get("i"), int) and not isinstance(e.get("i"), bool)
-            and isinstance(e.get("node_id"), str) and _NODE.match(e["node_id"])}
+            and isinstance(e.get("node_id"), str) and UUID.fullmatch(e["node_id"])}
 
 
 class _Zaehler:

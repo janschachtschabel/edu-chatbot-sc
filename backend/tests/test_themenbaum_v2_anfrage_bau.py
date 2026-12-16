@@ -12,8 +12,11 @@ from types import SimpleNamespace
 import pytest
 
 from boerdi.themenbaum_v2 import anfrage_bau as ab
+from boerdi.themenbaum_v2 import anfrage_quellen as aq
+from boerdi.themenbaum_v2 import anfrage_vorlage as avl
 from boerdi.themenbaum_v2 import baum as b
 from boerdi.themenbaum_v2 import baum_bau
+from boerdi.themenbaum_v2 import fundstellen as fs
 from boerdi.themenbaum_v2.schema_anfrage import AnfrageV2
 from boerdi.themenbaum_v2.verfahren import erzeuge
 from boerdi.ui_module import strukturentwurf as se
@@ -120,7 +123,7 @@ def test_ohne_thema_kein_thema_baum():
 
 def test_langes_thema_und_lange_hinweise_gekuerzt():
     g = _bau(thema="x " * 1500, hinweise="h" * 2500)
-    assert len(g.anfrage["topic"]) <= ab.THEMA_ZEICHEN
+    assert len(g.anfrage["topic"]) <= avl.THEMA_ZEICHEN
     assert len(g.anfrage["hints"]["context"]) == ab.KONTEXT_ZEICHEN
     assert any("gekürzt" in h for h in g.hinweise)
 
@@ -138,7 +141,7 @@ def test_dokument_fuehrt_und_geht_als_volltext():
     g = _bau(dokument=DOKUMENT, anzahl_oben=8, tiefe=2)
     a = g.anfrage
     assert a["use_case"] == "document" and a["mode"] == "create"
-    doc = _items(a)[ab.ITEM_ID]
+    doc = _items(a)[aq.ITEM_ID]
     assert doc == {"id": "dokument", "use": ["structure"],
                    "properties": {"cm:title": ["Lehrplan Physik"]},
                    "fulltext": {"format": "markdown", "text": LEHRPLAN}}
@@ -192,7 +195,7 @@ async def test_dokument_durchlauf_und_ids_kommen_als_nummern_zurueck():
                                       ("Elektrik", "dokument:s4"))]}
     r = await erzeuge(g.anfrage, llm=Attrappe(map_outline=mapping))
     assert [k["title"] for k in r["collection"]] == ["Optik", "Mechanik", "Elektrik"]
-    stellen = ab.fundstellen(r)
+    stellen = fs.fundstellen(r)
     assert stellen["k-optik"] == "Optik" and stellen["k-mechanik"] == "Mechanik"
     eingeordnet = {r["id"] for p in b.punkte(r) for r in p.verweise}
     assert eingeordnet == {"0", "1"}
@@ -201,7 +204,7 @@ async def test_dokument_durchlauf_und_ids_kommen_als_nummern_zurueck():
 
 def test_ueberlanges_dokument_gekuerzt(monkeypatch):
     # TV-4b (Nutzer 15.12.): die Grenze je Gliederungsdokument (300 000) statt 2 000 000
-    monkeypatch.setattr(ab, "GLIEDERUNG_MAX_ZEICHEN", 30)
+    monkeypatch.setattr(aq, "GLIEDERUNG_MAX_ZEICHEN", 30)
     g = _bau(dokument=SimpleNamespace(markdown=LEHRPLAN, name="x"))
     assert len(_items(g.anfrage)["dokument"]["fulltext"]["text"]) == 30
     assert any("gekürzt" in h for h in g.hinweise)
@@ -228,7 +231,7 @@ def test_ordner_ohne_unterordner_sind_nur_ein_behaelter():
 
 
 def test_ordner_ueber_der_grenze(monkeypatch):
-    monkeypatch.setattr(ab, "MAX_EINGABE_KNOTEN", 2)
+    monkeypatch.setattr(aq, "MAX_EINGABE_KNOTEN", 2)
     g = _bau(struktur=STRUKTUR)
     assert len(g.anfrage["folders"]) == 1                  # Optik + Linsen, Mechanik fällt weg
     assert g.anfrage["folders"][0]["subcollections"][0]["title"] == "Linsen und Spiegel"
@@ -283,7 +286,7 @@ def test_vertiefen_mit_titeln():
     assert a["mode"] == "refine" and a["use_case"] == "topic"
     assert [k["key"] for k in a["current_tree"]["collection"]] == ["k1", "k2"]
     assert a["current_tree"]["title"] == "Optik"
-    assert a["feedback"] == {"text": f"{ab._VERTIEFEN}k2: Farben"}
+    assert a["feedback"] == {"text": f"{avl.VERTIEFEN}k2: Farben"}
     assert any("1 der genannten" in h for h in g.hinweise)
     assert a["frame"]["discipline_uri"] == [PHYSIK_URI]   # Rahmen der Vorlage
 
@@ -317,7 +320,7 @@ def test_ergaenzen_aus_dem_dokument():
     ordner = _vorlage("ordner")
     a = _bau(vorlage=ordner, dokument=DOKUMENT, vertiefen=("Farben",)).anfrage
     assert a["mode"] == "refine" and a["use_case"] == "document"
-    assert a["feedback"]["text"].startswith(ab._ERGAENZEN) and "k2: Farben" in a["feedback"]["text"]
+    assert a["feedback"]["text"].startswith(avl.ERGAENZEN) and "k2: Farben" in a["feedback"]["text"]
     assert _items(a)["dokument"]["use"] == ["structure"]
 
 
@@ -362,11 +365,11 @@ async def test_vertiefen_durchlauf():
     (None, None), ("kaputt", None),
 ])
 def test_fundstelle(origin, stelle):
-    assert ab.fundstelle(origin) == stelle
+    assert fs.fundstelle(origin) == stelle
 
 
 def test_fundstelle_gekuerzt():
-    assert len(ab.fundstelle({"type": "document", "section": "x" * 500, "page": 2})) == (
+    assert len(fs.fundstelle({"type": "document", "section": "x" * 500, "page": 2})) == (
         se.TITEL_ZEICHEN)
 
 
@@ -376,11 +379,11 @@ def test_fundstellen_im_ganzen_baum_und_ohne_gleiche_oben():
         {"key": "a", "origin": {**doc, "section": "Teil 1"}, "subcollections": [
             {"key": "a1", "origin": {**doc, "section": "1.1", "page": 4}}]},
         {"key": "b", "origin": {**doc, "section": "Teil 1"}}, "kein knoten"]}
-    assert ab.fundstellen(r) == {"a1": "1.1 (S. 4)"}
+    assert fs.fundstellen(r) == {"a1": "1.1 (S. 4)"}
     r["collection"][1]["origin"]["section"] = "Teil 2"
-    assert ab.fundstellen(r) == {"a": "Teil 1", "a1": "1.1 (S. 4)", "b": "Teil 2"}
+    assert fs.fundstellen(r) == {"a": "Teil 1", "a1": "1.1 (S. 4)", "b": "Teil 2"}
 
 
 @pytest.mark.parametrize("antwort", [{}, {"collection": "x"}, [], None])
 def test_fundstellen_ohne_baum(antwort):
-    assert ab.fundstellen(antwort) == {}
+    assert fs.fundstellen(antwort) == {}

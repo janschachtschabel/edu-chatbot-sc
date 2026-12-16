@@ -29,9 +29,9 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from typing import TYPE_CHECKING, Any, Final
 
+from boerdi.domain.werte import UUID, nummer
 from boerdi.ui_module.rollen import BEIDES, INHALT, STRUKTUR, ist_material
 
 if TYPE_CHECKING:
@@ -56,13 +56,6 @@ _MAX_TEXT: Final = 120
 _MAX_TEIL: Final = 60_000
 #: Plan 2026-11-16, TG-4: dieselbe Grenze für den Teil aus Dateinamen (``inhalte_aus_dateien``).
 MAX_TEIL: Final = _MAX_TEIL
-_UUID: Final = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
-                          r"[0-9a-fA-F]{12}$")
-
-
-def _nummer(e: dict[str, Any]) -> int | None:
-    i = e.get("i")
-    return i if isinstance(i, int) and not isinstance(i, bool) and i >= 0 else None
 
 
 def _kennungen(ablage: Any) -> dict[str, tuple[str, int | None]]:
@@ -75,10 +68,10 @@ def _kennungen(ablage: Any) -> dict[str, tuple[str, int | None]]:
     aus: dict[str, tuple[str, int | None]] = {}
     for e in eintraege:
         kennung = e.get("node_id")
-        if isinstance(kennung, str) and _UUID.fullmatch(kennung) and kennung not in aus:
+        if isinstance(kennung, str) and UUID.fullmatch(kennung) and kennung not in aus:
             # P1 (Plan 2026-11-20): ``beides`` bleibt — Strukturdokument und Inhalt zugleich
             rolle = e.get("rolle") if e.get("rolle") in (INHALT, STRUKTUR, BEIDES) else INHALT
-            aus[kennung] = (rolle, _nummer(e))
+            aus[kennung] = (rolle, nummer(e.get("i")))
     return aus
 
 
@@ -247,7 +240,7 @@ def metadaten_ids(teil: Any) -> dict[int, str]:
     for e in materialien(teil) or []:
         i, kennung = e.get("i"), e.get("node_id")
         if (isinstance(i, int) and not isinstance(i, bool) and 0 <= i <= 4999
-                and isinstance(kennung, str) and _UUID.match(kennung)):
+                and isinstance(kennung, str) and UUID.fullmatch(kennung)):
             aus[i] = kennung
     return aus
 
@@ -260,7 +253,7 @@ def als_dokument(teil: Any) -> DokumentStand | None:
     chatbot`` (Paket U) — aus den Kurzangaben des Chat-Modells über den moderierten Anfang des
     Inhalts. TV-8: der Dienst ``ui_strukturentwurf`` moderiert den GANZEN Text (``markdown``) vor
     dem Entwurf — er enthält jeden Wert, der als Metadaten eines Materials an das Modell geht (die
-    Titel in derselben Länge, ``anfrage_bau.MATERIAL_TITEL_ZEICHEN``)."""
+    Titel in derselben Länge, ``anfrage_quellen.MATERIAL_TITEL_ZEICHEN``)."""
     from boerdi.domain.dokument_gliederung import TITEL_ZEICHEN, Abschnitt
     from boerdi.services.dokumente.stand import DokumentStand
 

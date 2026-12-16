@@ -14,10 +14,11 @@ from __future__ import annotations
 import copy
 from typing import Any, Final
 
-from boerdi.themenbaum_v2 import anfrage_bau, baum_bau
 from boerdi.themenbaum_v2 import baum as b
+from boerdi.themenbaum_v2 import baum_bau
 from boerdi.themenbaum_v2 import schema as v2
 from boerdi.themenbaum_v2.baum_bau import UUID
+from boerdi.themenbaum_v2.fundstellen import fundstellen as fundstellen_aus
 from boerdi.ui_module import strukturentwurf as se
 
 #: Angaben je Punkt, die über den Schlüssel aus der Basis zurückkommen (Review TE, MINOR 9).
@@ -131,7 +132,7 @@ def _rahmen_fuellen(daten: dict[str, Any]) -> None:
 
 def fundstellen(daten: dict[str, Any], antwort: dict[str, Any]) -> None:
     """TV-4: die Fundstelle je Punkt aus ``origin`` (NV-8) — eine aus der Basis bleibt."""
-    stellen = anfrage_bau.fundstellen(antwort)
+    stellen = fundstellen_aus(antwort)
     for p in b.punkte(daten):
         if (stelle := stellen.get(p.key)) and not p.extras.get("fundstelle"):
             baum_bau.knoten_extra(daten, p.key, "fundstelle", stelle)

@@ -22,20 +22,17 @@ nimmt ``wlo_create_collection_tree`` (noch) nicht an (sein Argumentmodell weist 
 from __future__ import annotations
 
 import copy
-import re
 from typing import Any, Final
 
+from boerdi.domain.werte import UUID
 from boerdi.themenbaum_v2 import baum as b
 from boerdi.themenbaum_v2 import baum_bau
 from boerdi.ui_module import strukturentwurf as se
-from boerdi.ui_module.themenbaum import KNOTEN_UUID
-
-_UUID: Final = re.compile(KNOTEN_UUID)
 
 
 def _wlo_id(wert: Any) -> str | None:
     # ganz, nicht nur am Anfang: ``$`` ließe ein Zeilenende durch (Review AS-Dd)
-    return wert if isinstance(wert, str) and _UUID.fullmatch(wert) else None
+    return wert if isinstance(wert, str) and UUID.fullmatch(wert) else None
 
 
 def _punkt(roh: Any, eltern: str | None, vergeben: set[str]) -> dict[str, Any] | None:

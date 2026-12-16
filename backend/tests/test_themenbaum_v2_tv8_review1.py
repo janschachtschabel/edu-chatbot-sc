@@ -12,10 +12,13 @@ from typing import Any
 
 from boerdi.domain.dokument_gliederung import gliederung
 from boerdi.services import strukturentwurf_v2 as sv2
+from boerdi.services import strukturentwurf_v2_schutz as schutz
 from boerdi.services.ablauf import metadaten as md
 from boerdi.services.dokumente import stand
 from boerdi.settings import get_settings
 from boerdi.themenbaum_v2 import anfrage_bau as ab
+from boerdi.themenbaum_v2 import anfrage_quellen as aq
+from boerdi.themenbaum_v2 import anfrage_vorlage as avl
 from boerdi.themenbaum_v2 import baum as b
 from boerdi.themenbaum_v2 import schema as v2
 from boerdi.themenbaum_v2 import treiber, verfahren
@@ -90,8 +93,8 @@ def test_major1_angabe_ohne_titel_geht_nie_ungeprueft(monkeypatch):
 
 
 def test_major1_angabe_ohne_titel_geht_geprueft_und_genau_so():
-    props = ab._gliederung_properties(_angaben_teil(), "Plan.pdf")
-    pruef = ab.angaben_prueftext(_angaben_teil())
+    props = aq.gliederung_properties(_angaben_teil(), "Plan.pdf")
+    pruef = aq.angaben_prueftext(_angaben_teil())
     assert props[v2.BESCHREIBUNG] == ["Geheimangabe ohne Titel"]
     for wert in [*props[v2.BESCHREIBUNG], *props[v2.SCHLAGWORTE]]:
         assert wert in pruef
@@ -189,7 +192,7 @@ def test_minor4_materialtitel_wie_moderiert():
     g = ab.anfrage_v2(ab.Eingaben(thema="Physik", metadaten=teil, aus_inhalten=True))
     gesendet = g.anfrage["items"][0]["properties"][v2.TITEL][0]
     moderiert = md.als_dokument(teil).markdown
-    assert len(gesendet) <= ab.MATERIAL_TITEL_ZEICHEN and gesendet in moderiert
+    assert len(gesendet) <= aq.MATERIAL_TITEL_ZEICHEN and gesendet in moderiert
 
 
 # ── MINOR 5: Vertiefen eines gekürzt gemerkten Entwurfs ────────────────────────────────────────
@@ -285,14 +288,14 @@ def test_minor7_vertiefen_nur_ganze_eintraege_mit_satz():
     vorlage = kurzform({"titel": "Groß", "quelle": "ki", "knoten": knoten})
     g = ab.anfrage_v2(ab.Eingaben(thema="Groß", vorlage=vorlage, tiefe=3))
     text = g.anfrage["feedback"]["text"]
-    eintraege = text.removeprefix(ab._VERTIEFEN).split("; ")
+    eintraege = text.removeprefix(avl.VERTIEFEN).split("; ")
     alle = {f"{p.key}: {' '.join(p.titel.split())}" for p in b.punkte(vorlage)}
     assert all(e in alle for e in eintraege)                          # keiner angeschnitten
     assert any("Punkten wurden vertieft" in h for h in g.hinweise)
     geschuetzt = copy.deepcopy(g.anfrage)
-    sv2._schuetzen(geschuetzt, vorlage)                                # Ersatzkennungen länger
+    schutz.schuetzen(geschuetzt, vorlage)                                # Ersatzkennungen länger
     AnfrageV2.model_validate(geschuetzt)
-    assert len(geschuetzt["feedback"]["text"]) <= ab.FEEDBACK_ZEICHEN
+    assert len(geschuetzt["feedback"]["text"]) <= avl.FEEDBACK_ZEICHEN
 
 
 # ── NIT 10: Vorgaben des Ablaufs an den Generator vor den Hinweisen ─────────────────────────────

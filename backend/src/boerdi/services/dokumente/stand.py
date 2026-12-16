@@ -61,7 +61,7 @@ class DokumentStand:
     fehlend: tuple[tuple[str, str], ...] = ()
     #: TV-4b (Nutzer 15.12.): bei mehreren Dokumenten je Dokument ``(Name, Markdown)`` — sie gehen
     #: einzeln (höchstens drei) als Gliederungsdokumente an das Verfahren v2
-    #: (``themenbaum_v2.anfrage_bau.gliederungsteile``). Leer: ein Dokument (``markdown``).
+    #: (``themenbaum_v2.anfrage_quellen.gliederungsteile``). Leer: ein Dokument (``markdown``).
     einzeln: tuple[tuple[str, str], ...] = ()
 
 

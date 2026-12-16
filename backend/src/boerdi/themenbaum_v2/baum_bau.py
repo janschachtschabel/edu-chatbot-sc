@@ -12,10 +12,10 @@ Rein und ohne I/O.
 from __future__ import annotations
 
 import copy
-import re
 from datetime import UTC, datetime
-from typing import Any, Final
+from typing import Any
 
+from boerdi.domain.werte import UUID
 from boerdi.themenbaum_v2 import baum as b
 from boerdi.themenbaum_v2 import schema as v2
 from boerdi.themenbaum_v2 import vokabular
@@ -23,8 +23,6 @@ from boerdi.themenbaum_v2.pruefung import KURZTITEL_ZEICHEN, SCHLUESSEL, VOKABUL
 from boerdi.ui_module import strukturentwurf as se
 
 #: Eine edu-sharing-Kennung (``nodeId``).
-UUID: Final = re.compile(
-    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 
 def kurztitel(titel: str) -> str:

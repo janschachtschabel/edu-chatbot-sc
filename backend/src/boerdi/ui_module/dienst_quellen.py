@@ -41,7 +41,7 @@ from boerdi.services.ablauf.vergleich import zahl
 from boerdi.services.arbeitsstand_teile import gebunden as ablage_gebunden
 from boerdi.services.dokumente import strukturdokument_teil as sd
 from boerdi.services.teil_verweise import stelle
-from boerdi.themenbaum_v2 import anfrage_bau
+from boerdi.themenbaum_v2 import anfrage_quellen
 from boerdi.ui_module import dienst_ganztext
 from boerdi.ui_module.rollen import ist_material
 from boerdi.ui_module.strukturentwurf_ordner import sauberer_name
@@ -137,7 +137,7 @@ class DokumentText:
     """Was vom Dokument an das Modell geht: ``markdown`` (ganz oder nur Überschriften), ``weg``
     (``ganz`` | ``gliederung``, für die Rückkontrolle ``gelesen``) — oder ``grund`` (``abgewiesen``,
     ``pruefung_fehlt``). ``einzeln`` (TV-4b): die Dokumente eines vereinten Stands je für sich —
-    ``anfrage_bau.gliederungsteile`` macht daraus dieselben Texte, die hier geprüft wurden.
+    ``anfrage_quellen.gliederungsteile`` macht daraus dieselben Texte, die hier geprüft wurden.
     ``hinweis`` (TV-8): ein Satz an die Person (gekürzt, nur Überschriften nach Fristablauf)."""
 
     markdown: str = ""
@@ -154,7 +154,8 @@ class DokumentText:
 
     def prueftext(self) -> str:
         """Genau was davon hinausgeht (``anfrage_bau``), als ein Text für die Moderation."""
-        return anfrage_bau.dokument_prueftext(anfrage_bau.gliederungsteile(self.als_eingabe())[0])
+        teile = anfrage_quellen.gliederungsteile(self.als_eingabe())[0]
+        return anfrage_quellen.dokument_prueftext(teile)
 
 
 #: TV-8 (Review 1, MINOR 6): nach Ablauf der Frist gehen auch im Modus ``closed`` die geprüften
@@ -175,8 +176,9 @@ async def dokument_text(dokument: Any, pruefen: Pruefen, ganz_pruefen: Pruefen,
                         uebersicht: Callable[[Any], str] | None = None,
                         frist_ende: float | None = None) -> DokumentText:
     """NV-8: das Dokument vor dem Modell moderiert. TV-4b (Nutzer 15.12., Abweichung vom
-    Generator): GENAU die Texte, die an das Modell gehen (``anfrage_bau.gliederungsteile``: bis zu
-    drei Dokumente, je bis 300 000 Zeichen), werden ganz in Stücken geprüft (``ganz_pruefen``) —
+    Generator): GENAU die Texte, die an das Modell gehen
+    (``anfrage_quellen.gliederungsteile``: bis zu drei Dokumente, je bis 300 000 Zeichen), werden
+    ganz in Stücken geprüft (``ganz_pruefen``) —
     früher nur bis 100 000 Zeichen, darüber nur die Überschriften. Läuft die Frist ab oder fehlt
     im Modus ``open`` ein Urteil (``OHNE_URTEIL``), gehen nur die Überschriften — auch sie
     geprüft, nie der ganze Text ungeprüft (wie bisher der Weg „gliederung“). Ein ``ungeprueft``-er
@@ -191,7 +193,7 @@ async def dokument_text(dokument: Any, pruefen: Pruefen, ganz_pruefen: Pruefen,
     markdown = str(getattr(dokument, "markdown", "") or "")
     einzeln = tuple(getattr(dokument, "einzeln", None) or ())
     hinweis = ""
-    teile, saetze = anfrage_bau.gliederungsteile(dokument)
+    teile, saetze = anfrage_quellen.gliederungsteile(dokument)
     if (gekuerzt := ins_budget(teile, dokument_budget())) is not None:
         # TV-8 (Review 1, MINOR 6): grob gegen das Kontextfenster des Modells — gekürzt VOR der
         # Moderation, damit geprüft bleibt, was hinausgeht
@@ -304,7 +306,7 @@ async def _material_gepruefte(teil: dict[str, Any], pruefen: Pruefen, ganz_pruef
     mats_ok = not ((stand := metadaten.als_dokument(teil)) is not None
                    and await text_pruefen(stand.markdown, pruefen, ganz_pruefen))
     # TV-8 (Review 1, MAJOR 1): derselbe Text, den ``anfrage_bau`` an das Strukturdokument hängt
-    angaben_ok = not ((text := anfrage_bau.angaben_prueftext({"inhalte": angaben}))
+    angaben_ok = not ((text := anfrage_quellen.angaben_prueftext({"inhalte": angaben}))
                       and await text_pruefen(text, pruefen, ganz_pruefen))
     if not mats_ok:
         weg.append(_ZUSATZ_NAMEN["materialien"])

@@ -10,7 +10,7 @@ blieben zwei Helfer, die der Weg v2 (``ui_module/dienst``, ``dienst_quellen``) w
 
 TV-8 (Review 1, MAJOR 1): ``gliederung_angaben`` (der Moderationstext der Angaben der
 Gliederungsdateien) entfiel — die Moderation prüft jetzt genau, was hinausgeht
-(``themenbaum_v2.anfrage_bau.angaben_prueftext``).
+(``themenbaum_v2.anfrage_quellen.angaben_prueftext``).
 
 Rein und ohne I/O.
 """

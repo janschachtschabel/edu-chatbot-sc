@@ -1,6 +1,6 @@
 """Die Moderation des ganzen Texts vor Ebene 1 (Plan 2026-11-19, A4, E2) — aus ``dienst`` gelöst.
 
-Was ganz ans Modell geht (``anfrage_bau.gliederungsteile``), ist vorher geprüft, je Stück
+Was ganz ans Modell geht (``anfrage_quellen.gliederungsteile``), ist vorher geprüft, je Stück
 über dieselbe Prüfung wie Übersicht und Anfang (``dienst._ebene_eins_pruefen``: Moderation,
 ``MODERATION_FAILURE_MODE``). Auch ein Chat-Text, dessen Anfang beim Lesen schon geprüft wurde —
 das Lesen prüfte nur 4 000 Zeichen.

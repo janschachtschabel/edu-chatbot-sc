@@ -197,10 +197,10 @@ def test_dokument_ohne_urteil_im_modus_closed_scheitert(lauf, monkeypatch):
 def test_langes_dokument_bis_zur_grenze_ganz(lauf, monkeypatch):
     """TV-4b (Nutzer 15.12.): ein langes Dokument geht bis zur Grenze ganz (früher über 100 000
     Zeichen nur die Überschriften) — der Rest weder in die Moderation noch an das Modell."""
-    from boerdi.themenbaum_v2 import anfrage_bau
+    from boerdi.themenbaum_v2 import anfrage_quellen
 
     rufe, z = lauf
-    monkeypatch.setattr(anfrage_bau, "GLIEDERUNG_MAX_ZEICHEN", _MD.index("## Erdbeben"))
+    monkeypatch.setattr(anfrage_quellen, "GLIEDERUNG_MAX_ZEICHEN", _MD.index("## Erdbeben"))
     a = Attrappe(map_outline=_mapping)
     erg = rufe({"aus_dokument": True}, dokument=_dokument(), attrappe=a)
     assert erg.block is not None, erg.text

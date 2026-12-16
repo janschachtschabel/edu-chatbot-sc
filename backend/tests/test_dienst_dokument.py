@@ -93,8 +93,8 @@ def test_uebersicht_nimmt_den_anfang_des_stands():
 
 def test_gliederung_angaben_nur_gliederungen():
     """TV-8 (Review 1, MAJOR 1): EINE Quelle für Moderation und Anfrage
-    (``anfrage_bau.gliederung_angaben``) — nur ``struktur``; ``beides`` geht als Material."""
-    from boerdi.themenbaum_v2 import anfrage_bau as ab
+    (``anfrage_quellen.gliederung_angaben``) — nur ``struktur``; ``beides`` geht als Material."""
+    from boerdi.themenbaum_v2 import anfrage_quellen as ab
 
     teil = {"inhalte": [
         {"rolle": "struktur", "titel": "Rahmenlehrplan", "beschreibung": "Lehrplan  Erdkunde",
@@ -107,7 +107,7 @@ def test_gliederung_angaben_nur_gliederungen():
 
 
 def test_gliederung_angaben_gedeckelt_und_leer():
-    from boerdi.themenbaum_v2 import anfrage_bau as ab
+    from boerdi.themenbaum_v2 import anfrage_quellen as ab
 
     teil = {"inhalte": [{"rolle": "struktur", "titel": f"T{n}", "beschreibung": "x" * 300}
                         for n in range(50)] + [{"rolle": "struktur", "titel": "  "}]}

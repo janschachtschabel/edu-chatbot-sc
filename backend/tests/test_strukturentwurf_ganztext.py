@@ -164,9 +164,9 @@ def test_ein_platz_je_entwurf(monkeypatch, gerufen):
 def test_ueber_der_grenze_bis_zur_grenze_ganz_moderiert(monkeypatch, gerufen):
     """TV-4b (Nutzer 15.12.): früher gingen über 100 000 Zeichen nur die Überschriften; jetzt
     geht ein Gliederungsdokument bis zur Grenze ganz — und genau dieser Text ist ganz geprüft."""
-    from boerdi.themenbaum_v2 import anfrage_bau
+    from boerdi.themenbaum_v2 import anfrage_quellen
 
-    monkeypatch.setattr(anfrage_bau, "GLIEDERUNG_MAX_ZEICHEN", 50_000)
+    monkeypatch.setattr(anfrage_quellen, "GLIEDERUNG_MAX_ZEICHEN", 50_000)
     moderation = Moderation()
     md = _lang(80_000)
     _rufe(monkeypatch, _dokument(md), moderation)

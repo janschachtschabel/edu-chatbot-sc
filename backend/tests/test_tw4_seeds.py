@@ -232,7 +232,7 @@ def test_tw6_ohne_arbeitsgrundlage_lenkt_ein_modul_auf_den_ablauf_um(alle_an, mo
     # der zweite Versuch im selben Zug läuft durch (die Person will es ausdrücklich ohne)
     assert vorschlag.umlenkung("ui_strukturentwurf", {"thema": "Optik"}, angeboten, zustand) is None
     # nie mit Arbeitsgrundlage: Argumente, gemerkte Grundlage, Ausstieg, kein Ablauf angeboten
-    for args in ({"thema": "x", "vorlage": {"knoten": []}}, {"thema": "x", "wurzel_wlo_id": "n"},
+    for args in ({"thema": "x", "vorlage": {"knoten": []}}, {"thema": "x", "erneut_zeigen": True},
                  {"thema": "x", "aus_dokument": True}):
         assert vorschlag.umlenkung("ui_strukturentwurf", args, angeboten, {"entities": {}}) is None
     assert vorschlag.umlenkung("ui_strukturentwurf", {"thema": "x"}, angeboten,
