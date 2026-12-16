@@ -39,6 +39,13 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, klasse = '', t
   return e;
 }
 
+/** TV-8 (Review, NIT 12): Fremdtext (Titel, Beschreibung, Schlagworte) mit eigener Schreibrichtung. */
+function fremd<K extends keyof HTMLElementTagNameMap>(tag: K, klasse: string, text: string): HTMLElementTagNameMap[K] {
+  const e = el(tag, klasse, text);
+  e.dir = 'auto';
+  return e;
+}
+
 function knopf(text: string, tat: string, klasse = `${P}__knopf`): HTMLButtonElement {
   const b = el('button', klasse, text);
   b.type = 'button';
@@ -66,7 +73,9 @@ function vorgabenText(z: EntwurfZustand): HTMLSpanElement[] {
 }
 
 /** Ein Auswahlfeld für ein Vokabular: erste Option `erste` (Wert leer), dann die Liste. Nur Werte aus der
- *  Vokabular-Kopie (Nutzer 15.12., TV-5) — die Werte des Punkts sind schon auf bekannte gefiltert. */
+ *  Vokabular-Kopie (Nutzer 15.12., TV-5) — die Werte des Punkts sind schon auf bekannte gefiltert. Ein
+ *  bekannter Wert außerhalb der Liste (ein Hochschulfach) steht als eigene Option, sonst zeigte das
+ *  Feld leer (TV-8, Review MINOR 4). */
 function auswahl(z: EntwurfZustand, feld: VokabularFeld, werte: readonly string[], erste: string): HTMLSelectElement {
   const s = el('select');
   const option = (wert: string, text: string): HTMLOptionElement => {
@@ -76,7 +85,9 @@ function auswahl(z: EntwurfZustand, feld: VokabularFeld, werte: readonly string[
   };
   s.append(option('', erste));
   const jetzt = werte[0];
-  for (const o of optionen(feld)) s.append(option(o.uri, o.label));
+  const liste = optionen(feld);
+  if (jetzt && !liste.some((o) => o.uri === jetzt)) s.append(option(jetzt, z.labels(feld, [jetzt])[0]));
+  for (const o of liste) s.append(option(o.uri, o.label));
   s.value = jetzt ?? '';
   return s;
 }
@@ -138,7 +149,7 @@ export function vorDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
   kopf.id = k('kopf');
   const icon = symbol(SYMBOL);
   icon.setAttribute('aria-hidden', 'true');
-  kopf.append(icon, el('span', `${P}__marke`, t.marke[d.quelle ?? 'ki'] ?? ''), ` ${z.wurzel.title}`);
+  kopf.append(icon, el('span', `${P}__marke`, t.marke[d.quelle ?? 'ki'] ?? ''), ' ', fremd('span', '', z.wurzel.title));
   const angaben = el('p', `${P}__neben ${P}__angaben`);
   // TE-4: nur lesend die Vorgaben als Text — bearbeitbar stehen sie im Vorgaben-Kopf darunter
   if (z.nurLesen) angaben.append(...vorgabenText(z));
@@ -190,7 +201,7 @@ export function nachDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
     const leiste = el('div', `${P}__aktionen`);
     leiste.setAttribute('role', 'group');
     leiste.setAttribute('aria-label', t.bearbeiten(a.knoten.title));
-    const ziel = el('span', `${P}__ziel`, a.knoten.title);
+    const ziel = fremd('span', `${P}__ziel`, a.knoten.title);
     ziel.setAttribute('aria-hidden', 'true');
     // Review U2, Befund 10/14: der Fokus bleibt am Knopf; die Tasten gelten im Baum (Hinweis unten).
     leiste.append(ziel, knopf(t.unterpunkt, 'kind'), knopf(t.danach, 'danach'), knopf(t.hoch, 'hoch'),
@@ -205,9 +216,14 @@ export function nachDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
     teile.push(leiste);
   } else if (a) {
     const lesen = el('div', `${P}__details ${P}__details--lesen`);
-    lesen.append(el('p', `${P}__ziel`, a.knoten.title), el('p', '', beschreibungVon(a.knoten) || t.keineBeschreibung));
+    const text = beschreibungVon(a.knoten);
+    lesen.append(fremd('p', `${P}__ziel`, a.knoten.title), text ? fremd('p', '', text) : el('p', '', t.keineBeschreibung));
     const kw = schlagwortListe(a.knoten);
-    if (kw.length) lesen.append(el('p', `${P}__neben`, `${t.schlagworte}: ${kw.join(', ')}`));
+    if (kw.length) {
+      const zeile = el('p', `${P}__neben`, `${t.schlagworte}: `);
+      zeile.append(fremd('span', '', kw.join(', ')));
+      lesen.append(zeile);
+    }
     lesen.append(...punktAngaben(z, a.knoten), ...inhalteDesPunkts(z, a.knoten));
     teile.push(lesen);
   }
@@ -382,7 +398,7 @@ export class BaumZeichner {
     const pfeil = el('span', `${P}__pfeil${offen ? ` ${P}__pfeil--offen` : ''}`);
     pfeil.setAttribute('aria-hidden', 'true');
     if (e.aufklappbar) pfeil.append(symbol(PFEIL));
-    const titel = el('span', `${P}__titel`, e.knoten.title);
+    const titel = fremd('span', `${P}__titel`, e.knoten.title);
     titel.id = k(`n-${id}`);
     zeile.append(pfeil, titel);
     if (dateien) {

@@ -822,6 +822,32 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(props(vorgemerkt(), 0)).not.toHaveProperty(ROLLE);
   });
 
+  it('TV-8 (Review, MINOR 4): ein bekannter Wert außerhalb der Liste steht als eigene Option', async () => {
+    const HS = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/n044';
+    const HS2 = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/n0';
+    const d = mitRahmen(BEISPIEL, { discipline_uri: [HS2] });
+    const mitLabel: EntwurfDaten = { ...d, metadata: { ...d.metadata, vocab_labels: { [HS]: 'Osteuropa-Studien' } },
+      collection: d.collection.map((k, i) => (i ? k : { ...k, properties: { ...k.properties, [FACH]: [HS] } })) };
+    const { el } = await render(mitLabel);
+    const s = vokabular(el, 'fach');
+    expect(s.value).toBe(HS);
+    expect(s.selectedOptions[0].textContent).toBe('Osteuropa-Studien');
+    expect(vorgabe(el, 'fach').value).toBe(HS2);
+    expect(vorgabe(el, 'fach').selectedOptions[0].textContent).toBe(HS2);   // ohne Label: die URI
+    expect(s.options[0].textContent).toBe(`wie oben (${HS2})`);
+  });
+
+  it('TV-8 (Review, NIT 12): Fremdtext trägt dir="auto" (Baum, Leiste, Kopf, Leseansicht)', async () => {
+    const { el } = await render(BEISPIEL);
+    expect(el.querySelector('.ui-strukturentwurf__titel')?.getAttribute('dir')).toBe('auto');
+    expect(el.querySelector('.ui-strukturentwurf__ziel')?.getAttribute('dir')).toBe('auto');
+    expect(el.querySelector('.ui-strukturentwurf__kopf [dir="auto"]')?.textContent).toBe(BEISPIEL.metadata.title);
+    document.body.innerHTML = '';
+    const lesen = await render(BEISPIEL, { nurLesen: true });
+    const details = lesen.el.querySelector('.ui-strukturentwurf__details--lesen')!;
+    expect([...details.querySelectorAll('p')].slice(0, 2).map((p) => p.getAttribute('dir'))).toEqual(['auto', 'auto']);
+  });
+
   it('ein neuer Rahmen gleich dem Punktwert nimmt den Punktwert zurück (wie das Backend)', async () => {
     const { f, el } = await render(BEISPIEL);
     await waehle(f, vokabular(el, 'fach'), CHEMIE);

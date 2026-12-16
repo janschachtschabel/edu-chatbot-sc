@@ -281,9 +281,11 @@ export class EntwurfZustand {
     return leereTitel(this.struktur);
   }
 
-  /** Die Labels einer Liste von URIs (unbekannte als URI). */
+  /** Die Labels einer Liste von URIs: aus der Vokabular-Kopie, sonst aus `vocab_labels` der Daten
+   *  (Hochschulfächer, TV-8), sonst die URI. */
   labels(feld: VokabularFeld, uris: readonly string[]): string[] {
-    return uris.map((u) => vokabularLabel(feld, u) ?? u);
+    const mit = this.daten.metadata.vocab_labels ?? {};
+    return uris.map((u) => vokabularLabel(feld, u) ?? (typeof mit[u] === 'string' && mit[u] ? mit[u] : u));
   }
 
   /** Review N3, MINOR 9: die nicht zugeordneten Inhalte — dazu die gelöschter Punkte. */
