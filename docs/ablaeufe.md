@@ -705,8 +705,11 @@ auf der die Person ankommt (Eingabe `seite`). „Tests ausführen“ spielt den 
   freitext: ...}`); eine `antwort` gilt auch, wenn das Modul aus ist (die Simulation macht daraus
   `optionen` und `text`). Zeigt der Ablauf die Frage erneut („Hier weitermachen“, „Du bist schon
   mitten in …“, Hinweis `kein_treffer`), kommt ein **neues Auswahlfeld**, an den Lauf gebunden
-  (das alte ist mit dem Zug geschlossen); „Antworten“ ohne Wahl und ohne eigene Antwort zeigt die
-  Frage mit einem Hinweis erneut.
+  (das alte ist mit dem Zug geschlossen). Unter jeder anderen Antwort, solange der Lauf im Feld
+  wartet, steht „Hier weitermachen“; auch ein Seitenwechsel in einer Führung zeigt ein neues Feld.
+  Das Feld kommt nur, wenn der Client `ui_entscheidung` meldet (`environment.ui_module`), sonst
+  Chips. „Antworten“ ohne Wahl und ohne eigene Antwort sperrt das Feld; das Backend verwirft eine
+  solche Antwort.
 - **Start-Chips** (Plan 2026-12-11, Tour-Rückbau): ein Ablauf startet per Chip, wenn ihn die
   Begrüßung (Studio „Begrüßung“, Start-Chip der Art „Ablauf“) oder eine Seiten-Pill der
   Kontext-Aktionen (Art `ablauf`) anbietet. Der Chip ist die Direktaktion `ablauf_starten` mit
