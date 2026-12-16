@@ -239,6 +239,37 @@ for (const richtung of ['ltr', 'rtl'] as const) {
   });
 }
 
+// MS-Fix (Review MAJOR 1): jedes Kästchen zeichnet neu — die rollende Liste bleibt, wo sie war, auch wenn
+// ein Klick keinen Fokus gibt (Safari, Firefox macOS)
+test('Mehrfachauswahl: ein Klick tief in der Liste lässt sie stehen (Vorgaben und Punkt)', async ({ page }) => {
+  await entwurfZeigen(page);
+  for (const name of ['Vorgaben für alle Punkte', 'Angaben zu Ausbreitung des Lichts']) {
+    const bereich = page.getByRole('group', { name });
+    await bereich.locator('summary', { hasText: 'Fach:' }).click();
+    const liste = bereich.getByRole('group', { name: 'Fach', exact: true });
+    await liste.evaluate((e) => { e.scrollTop = e.scrollHeight / 2; });
+    const oben = await liste.evaluate((e) => e.scrollTop);
+    expect(oben).toBeGreaterThan(100);
+    // die nächsten nicht gewählten Kästchen unterhalb der Mitte (am Punkt sind die Vorgaben gewählt)
+    const [ziel, danach] = await liste.evaluate((e) => {
+      const mitte = e.getBoundingClientRect().top + e.clientHeight / 2;
+      return [...e.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].flatMap((k, i) =>
+        !k.checked && k.getBoundingClientRect().top > mitte ? [i] : []).slice(0, 2);
+    });
+    const kaestchen = (i: number) => liste.getByRole('checkbox').nth(i);
+    await kaestchen(ziel).click();                                      // per Maus
+    await expect(kaestchen(ziel)).toBeChecked();
+    expect(Math.abs(await liste.evaluate((e) => e.scrollTop) - oben)).toBeLessThanOrEqual(1);
+    // ohne Fokus (wie ein Klick in Safari): auch dann nicht nach oben
+    await kaestchen(danach).evaluate((k: HTMLElement) => {
+      ((k.getRootNode() as ShadowRoot).activeElement as HTMLElement | null)?.blur();
+      k.click();                                                        // `click()` gibt keinen Fokus
+    });
+    await expect(kaestchen(danach)).toBeChecked();
+    expect(Math.abs(await liste.evaluate((e) => e.scrollTop) - oben)).toBeLessThanOrEqual(1);
+  }
+});
+
 test('Mehrfachauswahl: erzwungene Farben und dunkles Schema — Rand sichtbar, Kästchen sichtbar', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
   await entwurfZeigen(page);

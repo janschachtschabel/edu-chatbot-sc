@@ -97,6 +97,8 @@ function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: Vokabul
   kopf.dataset['fokus'] = schluessel;
   const gruppe = el('fieldset');
   gruppe.dataset[art] = feld;
+  // MS-Fix (Review MAJOR 1): das Element rollt die neu gebaute Liste dorthin zurück, wo sie stand
+  gruppe.dataset['rollen'] = schluessel;
   gruppe.append(el('legend', `${P}__ansage`, name), ...zusatz);
   const liste = optionen(feld);
   const fremde = werte.filter((u) => !liste.some((o) => o.uri === u));
