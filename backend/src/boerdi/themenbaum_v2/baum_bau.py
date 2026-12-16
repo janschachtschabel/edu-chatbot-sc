@@ -163,6 +163,7 @@ def normalisiert(baum: dict[str, Any]) -> dict[str, Any]:
         for f in ("title", "shorttitle"):
             if f in p.knoten:
                 p.knoten[f] = _zeile(p.knoten[f])
+        _titel_angleichen(p.knoten)
         props = p.knoten.get("properties")
         if isinstance(props, dict):
             for s, werte in list(props.items()):
@@ -189,6 +190,33 @@ def normalisiert(baum: dict[str, Any]) -> dict[str, Any]:
                     if f in eintrag:
                         eintrag[f] = _zeile(eintrag[f])
     return aus
+
+
+def _titel_angleichen(k: dict[str, Any]) -> None:
+    """TV-8 (Review 2, MAJOR 1): dieselbe Regel wie ``bereinigt`` im Modul — sonst wiche der
+    übernommene Stand vom Stand des Moduls ab, und die Shell schickte ihn als neuen Vorschlag
+    zurück. ``cm:title`` folgt ``title``; ein leerer Kurztitel kommt aus der Property
+    ``ccm:collectionshorttitle``, sonst aus dem Titel; die Property folgt ``shorttitle``."""
+    titel = k.get("title")
+    props = k.get("properties")
+    if not isinstance(titel, str) or not isinstance(props, dict):
+        return
+    if v2.TITEL in props:
+        props[v2.TITEL] = [titel]
+    alt = props.get(v2.KURZTITEL)
+    aus_prop = alt[0] if isinstance(alt, list) and alt and isinstance(alt[0], str) else ""
+    kurz = k.get("shorttitle") if isinstance(k.get("shorttitle"), str) else ""
+    kurz = (kurz or aus_prop).strip()[:KURZTITEL_ZEICHEN]
+    traegt = "shorttitle" in k or v2.KURZTITEL in props
+    if not (kurz and kurz != kurztitel(titel)):
+        kurz = kurztitel(titel) if kurz or traegt else ""
+    if "shorttitle" in k or kurz:
+        k["shorttitle"] = kurz
+    if v2.KURZTITEL in props:
+        if kurz:
+            props[v2.KURZTITEL] = [kurz]
+        else:
+            del props[v2.KURZTITEL]
 
 
 def mit_knoten_ids(baum: dict[str, Any], ids: dict[int, str]) -> dict[str, Any]:

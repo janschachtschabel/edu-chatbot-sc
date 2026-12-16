@@ -7,6 +7,7 @@ geprüft) sowie die Direktaktion ``apply_collection_tree``. Kein Zug, keine KI, 
 from __future__ import annotations
 
 import copy
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -277,3 +278,66 @@ def test_vorschlag_entspricht_dem_veroeffentlichten_schema():
                          "revision": 1, "intent": "update", "in_ablauf": False, "tree": baum},
                         vorschlag)
     jsonschema.validate({"proposal_id": "b1", "based_on_revision": 1, "tree": baum}, bestaetigt)
+
+
+# --- TV-8 (Review 2, MAJOR 1): Rückweg gleicht Titel und Kurztitel wie das Modul an ---------------
+
+#: Eingecheckte Rückweg-Ausgabe für den Echo-Test des Widgets (``collection-tree.echo.spec.ts``).
+_ECHO_FIXTURE = (Path(__file__).resolve().parents[2] / "frontend" / "projects" / "ui" / "src"
+                 / "host-events" / "testdaten" / "redaktion-rueckweg.json")
+
+
+def _rueckweg_faelle() -> dict:
+    """Die Redaktion benennt einen Punkt um (``cm:title`` bleibt alt), lässt einen Kurztitel weg
+    und trägt einen nur als Property — so, wie die Bearbeitungsansicht das Format nutzen darf."""
+    faelle = {}
+    for name, basis in (("einfach", _entwurf()), ("voll", _mit_kurztitel_sammlung_und_rolle())):
+        basis["metadata"]["created_at"] = "2026-12-16T00:00:00+00:00"
+        baum = redaktion.vorschlag(basis)
+        baum["collection"][1]["title"] = "Rechnen mit Brüchen"
+        baum["collection"][0].pop("shorttitle", None)
+        kind = baum["collection"][0]["subcollections"][0]
+        kind["shorttitle"] = ""
+        kind["properties"]["ccm:collectionshorttitle"] = ["Zähl"]
+        ergebnis = redaktion.aus_redaktion(baum, basis)
+        assert ergebnis.daten is not None, ergebnis.fehler
+        faelle[name] = {"basis": basis, "daten": ergebnis.daten}
+    return faelle
+
+
+def test_rueckweg_gleicht_titel_und_kurztitel_an_wie_das_modul():
+    for name, fall in _rueckweg_faelle().items():
+        k1, k2 = fall["daten"]["collection"]
+        assert k2["title"] == "Rechnen mit Brüchen", name
+        assert k2["properties"]["cm:title"] == ["Rechnen mit Brüchen"], name
+        # leerer Kurztitel: abgeleitet, Property folgt
+        assert k1["shorttitle"] == "Grundlagen", name
+        assert k1["properties"]["ccm:collectionshorttitle"] == ["Grundlagen"], name
+        # nur als Property: übernommen
+        kind = k1["subcollections"][0]
+        assert kind["shorttitle"] == "Zähl", name
+        assert kind["properties"]["ccm:collectionshorttitle"] == ["Zähl"], name
+    voll = _rueckweg_faelle()["voll"]["daten"]["collection"][1]
+    assert voll["shorttitle"] == "Rechnen kurz"     # eigener Kurztitel bleibt beim Umbenennen
+
+
+def test_kurztitel_ableitung_wie_im_modul():
+    """Dieselbe Regel wie ``kurztitelAus`` im Modul: Zeichen sind Codepunkte, Wörter am Leerraum."""
+    assert baum_bau.kurztitel("Bruchrechnung") == "Bruchrechnung"
+    assert baum_bau.kurztitel("Rechnen mit Brüchen und Dezimalzahlen") == "Rechnen mit Brüchen"
+    assert baum_bau.kurztitel("Donaudampfschifffahrtsgesellschaft") == "Donaudampfschifffahr"
+    assert baum_bau.kurztitel("😀" * 15 + " Ende") == "😀" * 15 + " Ende"
+
+
+def test_echo_fixture_fuer_das_widget_ist_aktuell():
+    """Die eingecheckte Ausgabe des Rückwegs (Echo-Test im Widget) entspricht dem Backend. Neu
+    schreiben: ``ECHO_FIXTURE_SCHREIBEN=1 uv run pytest -k echo_fixture``."""
+    import json
+    import os
+
+    faelle = _rueckweg_faelle()
+    if os.environ.get("ECHO_FIXTURE_SCHREIBEN"):
+        _ECHO_FIXTURE.parent.mkdir(parents=True, exist_ok=True)
+        _ECHO_FIXTURE.write_text(json.dumps(faelle, ensure_ascii=False, indent=2) + "\n",
+                                 encoding="utf-8")
+    assert json.loads(_ECHO_FIXTURE.read_text(encoding="utf-8")) == faelle
