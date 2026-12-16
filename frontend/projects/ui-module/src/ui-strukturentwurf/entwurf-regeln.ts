@@ -15,9 +15,7 @@
  * (Nutzer 15.12.). Jede Feldänderung an einem Punkt aus dem Bestand oder einem Vorschlag macht ihn
  * `changed`, ein bewegter unveränderter Punkt wird `moved` (TE-4, RE-13a).
  */
-import {
-  label as vokabularLabel, normalisiert, nurBekannte, PROPERTY, VOKABULAR_FELDER, type VokabularFeld,
-} from './entwurf-vokabular';
+import { kennt, normalisiert, nurBekannte, PROPERTY, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 
 export const TITEL_PROP = 'cm:title';
 export const KURZTITEL_PROP = 'ccm:collectionshorttitle';
@@ -97,7 +95,7 @@ export const VOKABULAR_WERTE = 20;
 /** Länge einer Kennung (Manifest `key`, `pruefung.SCHLUESSEL`). */
 export const KENNUNG_ZEICHEN = 64;
 
-export type Grund = 'tiefe' | 'kinder' | 'gesamt' | 'oben' | 'unten' | 'erster' | 'oberste' | 'fehlt' | 'wert';
+export type Grund = 'tiefe' | 'kinder' | 'gesamt' | 'oben' | 'unten' | 'erster' | 'oberste' | 'fehlt' | 'wert' | 'werte';
 export interface Ablehnung { readonly grund: Grund }
 
 // ── Lesen ────────────────────────────────────────────────────────────────────
@@ -279,8 +277,17 @@ const FRAME_FELD = {
 } as const;
 
 /** Gleiche Werte, gleich welche Reihenfolge (wie das Backend: `sorted(...) == sorted(...)`). */
-const gleich = (a: readonly string[], b: readonly string[]): boolean =>
+export const gleich = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && [...a].sort().every((x, i) => x === [...b].sort()[i]);
+
+/** MS-1: eine gewählte Liste — normalisiert, ohne Doppel; ein unbekannter Wert lehnt ab (`wert`), mehr als
+ *  {@link VOKABULAR_WERTE} auch (`werte`). Bekannt heißt: aus der Vokabular-Kopie oder ein Hochschulfach
+ *  des Schnappschusses (`kennt`) — sonst fiele ein solches Fach beim nächsten Ändern still weg. */
+function werteListe(feld: VokabularFeld, uris: readonly string[]): string[] | Ablehnung {
+  const liste = [...new Set(uris.map(normalisiert))];
+  if (liste.some((u) => !kennt(feld, u))) return { grund: 'wert' };
+  return liste.length > VOKABULAR_WERTE ? { grund: 'werte' } : liste;
+}
 
 /** Der Rahmen eines Felds (nur bekannte Werte; leer, wo keiner gesetzt ist). */
 export function rahmenWerte(w: Wurzel, feld: VokabularFeld): string[] {
@@ -304,14 +311,14 @@ export function wirksameWerte(k: EntwurfKnoten, w: Wurzel, feld: VokabularFeld):
   return p.length ? p : rahmenWerte(w, feld);
 }
 
-/** Den Wert eines Punkts setzen: `uri: null` heißt „wie oben“ (der Punkt trägt den Rahmen). Nur Werte
- *  aus der Vokabular-Kopie — alles andere lehnt die Regel ab (`wert`). */
+/** Die Werte eines Punkts setzen (MS-1: eine Liste); leer heißt „wie oben“ (der Punkt trägt den Rahmen).
+ *  Nur bekannte Werte, höchstens {@link VOKABULAR_WERTE} — sonst lehnt die Regel ab. */
 export function setzeVokabular(
-  baum: Baum, key: string, feld: VokabularFeld, uri: string | null, w: Wurzel,
+  baum: Baum, key: string, feld: VokabularFeld, uris: readonly string[], w: Wurzel,
 ): Baum | Ablehnung {
-  const wert = uri === null ? null : normalisiert(uri);
-  if (wert !== null && !vokabularLabel(feld, wert)) return { grund: 'wert' };
-  const liste = wert === null ? rahmenWerte(w, feld) : [wert];
+  const werte = werteListe(feld, uris);
+  if ('grund' in werte) return werte;
+  const liste = werte.length ? werte : rahmenWerte(w, feld);
   const neu = inListe(baum, key, (l, i) => {
     const k: Offen = { ...l[i] };
     const props: Record<string, readonly string[]> = { ...(k.properties ?? {}) };
@@ -323,16 +330,15 @@ export function setzeVokabular(
   return neu ?? { grund: 'fehlt' };
 }
 
-/** Den Rahmen eines Felds setzen (`uri: null` = keine Vorgabe). Punkte „wie oben“ (ohne Wert oder mit
+/** Den Rahmen eines Felds setzen (MS-1: eine Liste; leer = keine Vorgabe). Punkte „wie oben“ (ohne Wert oder mit
  *  genau dem alten Rahmen) folgen ihm — wie `baum_bau.rahmen_folgen`; ändert sich so ihr wirksamer
  *  Wert, ist das eine Feldänderung wie in {@link setzeFelder}: Bestand und Vorschläge werden `changed`,
  *  `moved` und `new` bleiben (TV-8, Review NIT 7). */
 export function setzeRahmen(
-  baum: Baum, w: Wurzel, feld: VokabularFeld, uri: string | null,
+  baum: Baum, w: Wurzel, feld: VokabularFeld, uris: readonly string[],
 ): { readonly baum: Baum; readonly wurzel: Wurzel } | Ablehnung {
-  const wert = uri === null ? null : normalisiert(uri);
-  if (wert !== null && !vokabularLabel(feld, wert)) return { grund: 'wert' };
-  const neu = wert === null ? [] : [wert];
+  const neu = werteListe(feld, uris);
+  if ('grund' in neu) return neu;
   const vorher = rahmenWerte(w, feld);
   const frame: Record<string, readonly string[]> = {};
   for (const f of VOKABULAR_FELDER) frame[FRAME_FELD[f]] = f === feld ? neu : rahmenWerte(w, f);

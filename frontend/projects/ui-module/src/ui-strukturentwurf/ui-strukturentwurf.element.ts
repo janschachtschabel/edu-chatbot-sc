@@ -21,7 +21,8 @@
  * bzw. `data-fokus` zurück.
  *
  * Plan 2026-12-15, TE-4: Vorgaben-Kopf und Vokabular je Punkt sind Auswahlfelder (`change`), jede
- * Wahl ein Rückgängig-Schritt mit Ansage. „Übernehmen“ ist gesperrt, solange ein Punkt keinen Titel
+ * Wahl ein Rückgängig-Schritt mit Ansage. Seit MS-1 Mehrfachauswahl: ein Kästchen nimmt seinen Wert
+ * zur Liste hinzu oder heraus, „Wie die Vorgaben“ leert die eigene Liste des Punkts. „Übernehmen“ ist gesperrt, solange ein Punkt keinen Titel
  * hat (Grund sichtbar). Kommt ein neuer Stand aus der Redaktion (`uebernahme.zaehler`), übernimmt
  * der Zustand ihn, und das Element merkt ihn wie jede Änderung vor. „In großer Ansicht bearbeiten“
  * gibt den Stand an die Gastseite (`host.grosseAnsicht`), nur wenn es sie gibt.
@@ -34,7 +35,7 @@ import type { ElementHost, NachladeElement } from '../_nachladen/element-vertrag
 import type { ModulKontext } from '../_vertrag/ui-block';
 import { alsJson, alsMarkdown, dateiname } from './entwurf-export';
 import { gelesenAbschnitte } from './entwurf-gelesen';
-import { rahmenWerte, schlagwortListe } from './entwurf-regeln';
+import { eigeneWerte, type EntwurfKnoten, rahmenWerte, schlagwortListe, wirksameWerte } from './entwurf-regeln';
 import { abschluss, aktualisiereDetails, BaumZeichner, details, el, nachDemBaum, vorDemBaum } from './entwurf-zeichnen';
 import { VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 import { type Bewegung, EntwurfZustand, type Feld, type Fokus } from './entwurf-zustand';
@@ -267,7 +268,9 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
 
   private klick(e: Event): void {
     const ziel = e.target as HTMLElement;
-    const tat = ziel.closest<HTMLElement>('[data-tat]')?.dataset['tat'];
+    const knopf = ziel.closest<HTMLElement>('[data-tat]');
+    const tat = knopf?.dataset['tat'];
+    if (tat === 'wie-oben') return this.wieOben(knopf?.dataset['wieoben'] as VokabularFeld);
     if (tat) {
       this.tat(tat);
       return;
@@ -322,10 +325,15 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     const t = this.zustand.texte;
     const z = this.zustand;
     const labels = (f: VokabularFeld): string => z.labels(f, rahmenWerte(z.wurzel, f)).join(', ');
+    // MS-1: alle Werte — im Kopf der Rahmen je Feld, am Punkt seine eigenen
+    const punkt = (k: EntwurfKnoten): string => VOKABULAR_FELDER.flatMap((f) => {
+      const eigene = eigeneWerte(k, z.wurzel, f);
+      return eigene.length ? [`${t.vokabular[f]}: ${z.labels(f, eigene).join(', ')}`] : [];
+    }).join(' · ');
     this.host.herunterladen(dateiname(daten.metadata.title, art), art === 'json' ? 'application/json' : 'text/markdown;charset=utf-8',
       art === 'json' ? alsJson(daten)
-        : alsMarkdown(daten, { fach: t.fach, stufe: t.stufe, schlagworte: t.schlagworte },
-          { fach: labels('fach'), stufe: labels('stufe') }));
+        : alsMarkdown(daten, { fach: t.fach, stufe: t.stufe, rolle: t.vokabular.rolle, schlagworte: t.schlagworte },
+          { fach: labels('fach'), stufe: labels('stufe'), rolle: labels('rolle') }, punkt));
   }
 
   private taste(e: KeyboardEvent): void {
@@ -386,17 +394,34 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     this.zeichne(null, true, true);
   }
 
-  /** TE-4: ein Auswahlfeld (Vorgabe des Kopfs oder Vokabular des aktiven Punkts) wurde geändert. */
+  /** TE-4, MS-1: ein Kästchen einer Mehrfachauswahl (Vorgabe des Kopfs oder Vokabular des aktiven
+   *  Punkts) — sein Wert kommt zur Liste hinzu oder heraus. Ändert sich nichts (abgelehnt, oder „wie
+   *  oben“ bleibt), zeigt das Kästchen wieder den Stand. */
   private auswahl(e: Event): void {
-    const ziel = e.target as HTMLSelectElement;
-    const vorgabe = ziel.dataset?.['vorgabe'] as VokabularFeld | undefined;
-    const vokabular = ziel.dataset?.['vokabular'] as VokabularFeld | undefined;
-    const feld = vorgabe ?? vokabular;
+    const ziel = e.target as HTMLInputElement;
+    const gruppe = ziel.type === 'checkbox' ? ziel.closest('fieldset') : null;
+    const vorgabe = gruppe?.dataset['vorgabe'] as VokabularFeld | undefined;
+    const feld = vorgabe ?? gruppe?.dataset['vokabular'] as VokabularFeld | undefined;
     if (!feld || !VOKABULAR_FELDER.includes(feld)) return;
-    const uri = ziel.value || null;
-    if (vorgabe) this.zustand.vorgabeSetzen(feld, uri);
-    else this.zustand.vokabularSetzen(feld, uri);
+    const z = this.zustand;
+    const a = z.aktiv;
+    const bisher = vorgabe ? rahmenWerte(z.wurzel, feld) : a ? wirksameWerte(a.knoten, z.wurzel, feld) : [];
+    const neu = ziel.checked ? [...bisher, ziel.value] : bisher.filter((u) => u !== ziel.value);
+    const vorher = [z.struktur, z.wurzel];
+    if (vorgabe) z.vorgabeSetzen(feld, neu);
+    else z.vokabularSetzen(feld, neu);
+    if (z.struktur === vorher[0] && z.wurzel === vorher[1]) ziel.checked = !ziel.checked;
     this.zeichne();
+  }
+
+  /** MS-1: „Wie die Vorgaben“ — der Knopf verschwindet, der Fokus geht ins Feld. */
+  private wieOben(feld: VokabularFeld): void {
+    const a = this.zustand.aktiv;
+    if (!a || !VOKABULAR_FELDER.includes(feld) || !eigeneWerte(a.knoten, this.zustand.wurzel, feld).length) return;
+    this.zustand.vokabularSetzen(feld, []);
+    this.zeichne();
+    const gruppe = this.teile.details.querySelector(`fieldset[data-vokabular="${feld}"]`);
+    (gruppe?.querySelector<HTMLElement>('input:checked') ?? gruppe?.querySelector<HTMLElement>('input'))?.focus();
   }
 
   private fokus(e: Event): void {

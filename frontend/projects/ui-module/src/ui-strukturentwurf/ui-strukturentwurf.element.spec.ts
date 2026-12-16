@@ -7,6 +7,7 @@ import type { ModulKontext } from '../_vertrag/ui-block';
 import { PFEIL, SYMBOL } from './entwurf-symbole';
 import { angaben, type BoerdiAngaben, type EntwurfDaten } from './entwurf-export';
 import type { EntwurfKnoten, Rahmen } from './entwurf-regeln';
+import { optionen } from './entwurf-vokabular';
 import manifest from './manifest.json';
 import { definiere, ELEMENT, UiStrukturentwurfElement, VORMERKEN_MS } from './ui-strukturentwurf.element';
 
@@ -722,11 +723,17 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
   const CHEMIE = 'http://w3id.org/openeduhub/vocabs/discipline/100';
   const SEK1 = 'http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1';
   const LEHRER = 'http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher';
-  const vorgabe = (el: ShadowRoot, feld: string) => el.querySelector<HTMLSelectElement>(`[data-vorgabe="${feld}"]`)!;
-  const vokabular = (el: ShadowRoot, feld: string) => el.querySelector<HTMLSelectElement>(`[data-vokabular="${feld}"]`)!;
-  const waehle = async (f: { whenStable(): Promise<unknown> }, s: HTMLSelectElement, wert: string) => {
-    s.value = wert;
-    s.dispatchEvent(new Event('change', { bubbles: true }));
+  const BIO = 'http://w3id.org/openeduhub/vocabs/discipline/080';
+  // MS-1: je Feld eine aufklappbare Liste mit Kästchen (`<details>` → `<fieldset>`)
+  const vorgabe = (el: ShadowRoot, feld: string) => el.querySelector<HTMLFieldSetElement>(`fieldset[data-vorgabe="${feld}"]`)!;
+  const vokabular = (el: ShadowRoot, feld: string) => el.querySelector<HTMLFieldSetElement>(`fieldset[data-vokabular="${feld}"]`)!;
+  const kaestchen = (fs: HTMLFieldSetElement, uri: string) =>
+    fs.querySelector<HTMLInputElement>(`input[type="checkbox"][value="${uri}"]`)!;
+  const gewaehlt = (fs: HTMLFieldSetElement) =>
+    [...fs.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].filter((i) => i.checked).map((i) => i.value);
+  const kurz = (fs: HTMLFieldSetElement) => fs.closest('details')?.querySelector('summary')?.textContent;
+  const schalte = async (f: { whenStable(): Promise<unknown> }, fs: HTMLFieldSetElement, uri: string) => {
+    kaestchen(fs, uri).click();
     await f.whenStable();
   };
   const tippe = async (f: { whenStable(): Promise<unknown> }, feld: HTMLInputElement, wert: string) => {
@@ -739,49 +746,98 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
   const rahmen = (d: Record<string, any>) => d['metadata'].generation.frame;
   const props = (d: Record<string, any>, i: number) => d['collection'][i].properties ?? {};
 
-  it('Vorgaben-Kopf: Fach/Bildungsstufe aus dem Rahmen, Zielgruppe „keine Vorgabe“', async () => {
+  it('Vorgaben-Kopf (MS-1): je Feld eine Mehrfachauswahl aus dem Rahmen, Zusammenfassung sichtbar', async () => {
     const { el } = await render(BEISPIEL);
     expect(el.querySelector('[role="group"][aria-label="Vorgaben für alle Punkte"]')).not.toBeNull();
-    expect(vorgabe(el, 'fach').value).toBe(PHYSIK);
-    expect(vorgabe(el, 'stufe').value).toBe(SEK1);
-    expect(vorgabe(el, 'rolle').value).toBe('');
-    expect(vorgabe(el, 'rolle').options[0].textContent).toBe('keine Vorgabe');
-    expect(vorgabe(el, 'fach').closest('label')?.textContent).toContain('Fach');
+    expect(gewaehlt(vorgabe(el, 'fach'))).toEqual([PHYSIK]);
+    expect(gewaehlt(vorgabe(el, 'stufe'))).toEqual([SEK1]);
+    expect(gewaehlt(vorgabe(el, 'rolle'))).toEqual([]);
+    expect(kurz(vorgabe(el, 'fach'))).toBe('Fach: Physik');
+    expect(kurz(vorgabe(el, 'rolle'))).toBe('Zielgruppe: keine Vorgabe');
+    expect(vorgabe(el, 'fach').querySelector('legend')?.textContent).toBe('Fach');
+    expect(kaestchen(vorgabe(el, 'fach'), CHEMIE).closest('label')?.textContent).toBe('Chemie');
+    expect(vorgabe(el, 'fach').querySelectorAll('input[type="checkbox"]').length).toBeGreaterThan(60);
+    // lange Liste (Fach): ein Filterfeld mit Namen; die kurzen nicht
+    expect(vorgabe(el, 'fach').querySelector('input[type="search"]')?.getAttribute('aria-label')).toBe('Fach filtern');
+    expect(vorgabe(el, 'rolle').querySelector('input[type="search"]')).toBeNull();
+    expect(el.querySelector('select')).toBeNull();
   });
 
-  it('Vorgabe ändern: Rahmen, angesagt, vorgemerkt, ein Rückgängig-Schritt', async () => {
+  it('Vorgabe ändern (MS-1): Liste, angesagt, vorgemerkt, Rückgängig; Fokus und Aufklappen bleiben', async () => {
     const { f, el } = await render(BEISPIEL);
-    vorgabe(el, 'fach').focus();
-    await waehle(f, vorgabe(el, 'fach'), CHEMIE);
-    expect(ansage(el)).toBe('Vorgabe Fach: Chemie. Gilt für alle Punkte ohne eigenen Wert.');
+    vorgabe(el, 'fach').closest('details')!.open = true;
+    vorgabe(el, 'fach').closest('details')!.dispatchEvent(new Event('toggle'));
+    kaestchen(vorgabe(el, 'fach'), CHEMIE).focus();
+    await schalte(f, vorgabe(el, 'fach'), CHEMIE);
+    expect(ansage(el)).toBe('Vorgabe Fach: Physik, Chemie. Gilt für alle Punkte ohne eigenen Wert.');
     expect(vorgemerkt()).toMatchObject({ bearbeitet: true });
-    expect(rahmen(vorgemerkt())).toMatchObject({ discipline_uri: [CHEMIE], educational_context_uri: [SEK1] });
-    expect(props(vorgemerkt(), 0)[FACH]).toEqual([CHEMIE]);           // die Punkte „wie oben“ folgen
+    expect(rahmen(vorgemerkt())).toMatchObject({ discipline_uri: [PHYSIK, CHEMIE], educational_context_uri: [SEK1] });
+    expect(props(vorgemerkt(), 0)[FACH]).toEqual([PHYSIK, CHEMIE]);    // die Punkte „wie oben“ folgen
     expect(vorgemerkt()['metadata'].vocab_labels[CHEMIE]).toBe('Chemie');
-    expect(el.activeElement).toBe(vorgabe(el, 'fach'));             // der Fokus findet zurück
+    expect(kurz(vorgabe(el, 'fach'))).toBe('Fach: Physik, Chemie');
+    expect(vorgabe(el, 'fach').closest('details')!.open).toBe(true);     // bleibt aufgeklappt
+    expect(el.activeElement).toBe(kaestchen(vorgabe(el, 'fach'), CHEMIE));   // der Fokus findet zurück
+    await schalte(f, vorgabe(el, 'fach'), PHYSIK);
+    expect(rahmen(vorgemerkt()).discipline_uri).toEqual([CHEMIE]);
+    knopf(el, 'Rückgängig').click();
     knopf(el, 'Rückgängig').click();
     await f.whenStable();
-    expect(vorgabe(el, 'fach').value).toBe(PHYSIK);
+    expect(gewaehlt(vorgabe(el, 'fach'))).toEqual([PHYSIK]);
     expect(vorgemerkt()).toMatchObject({ bearbeitet: false });
     expect(rahmen(vorgemerkt()).discipline_uri).toEqual([PHYSIK]);
-    await waehle(f, vorgabe(el, 'rolle'), LEHRER);
+    await schalte(f, vorgabe(el, 'rolle'), LEHRER);
     expect(rahmen(vorgemerkt()).intended_end_user_role_uri).toEqual([LEHRER]);
-    await waehle(f, vorgabe(el, 'fach'), '');
+    await schalte(f, vorgabe(el, 'fach'), PHYSIK);
     expect(ansage(el)).toBe('Keine Vorgabe mehr für Fach.');
     expect(rahmen(vorgemerkt()).discipline_uri).toEqual([]);
     expect(props(vorgemerkt(), 0)).not.toHaveProperty(FACH);
   });
 
-  it('mehrere Werte im Rahmen: gezeigt, eine neue Wahl ersetzt sie', async () => {
+  it('MS-1: mehrere Werte im Rahmen bleiben beim Ändern erhalten (kein stilles Kürzen)', async () => {
     const { f, el } = await render(mitRahmen(BEISPIEL, { discipline_uri: [PHYSIK, CHEMIE] }));
-    const s = vorgabe(el, 'fach');
-    expect(el.querySelector(`#${s.getAttribute('aria-describedby')}`)?.textContent).toBe(
-      'Bisher mehrere Werte: Physik, Chemie. Eine neue Wahl ersetzt sie.');
+    expect(gewaehlt(vorgabe(el, 'fach')).sort()).toEqual([CHEMIE, PHYSIK].sort());
+    expect(kurz(vorgabe(el, 'fach'))).toBe('Fach: Physik, Chemie');
+    expect(text(el)).not.toContain('Bisher mehrere Werte');
     knopf(el, 'Übernehmen').click();
     expect(rahmen(h.antworten.mock.calls[0][0]).discipline_uri).toEqual([PHYSIK, CHEMIE]);   // unverändert: bleibt
-    await waehle(f, vorgabe(el, 'fach'), CHEMIE);
-    expect(rahmen(vorgemerkt()).discipline_uri).toEqual([CHEMIE]);
-    expect(vorgabe(el, 'fach').hasAttribute('aria-describedby')).toBe(false);
+    await schalte(f, vorgabe(el, 'fach'), BIO);
+    expect(rahmen(vorgemerkt()).discipline_uri).toEqual([PHYSIK, CHEMIE, BIO]);
+    await schalte(f, vorgabe(el, 'stufe'), SEK1);
+    expect(rahmen(vorgemerkt()).discipline_uri).toEqual([PHYSIK, CHEMIE, BIO]);
+  });
+
+  it('MS-1: Filter bei langer Liste (bleibt beim Neuzeichnen), Esc schließt nur die Liste, höchstens 20', async () => {
+    const { f, el } = await render(BEISPIEL);
+    const sichtbar = () => [...vorgabe(el, 'fach').querySelectorAll<HTMLLabelElement>('label')]
+      .filter((l) => !l.hidden).map((l) => l.textContent);
+    const filter = () => vorgabe(el, 'fach').querySelector<HTMLInputElement>('input[type="search"]')!;
+    const zahl = h.vormerken.mock.calls.length;
+    filter().value = 'CHEM';
+    filter().dispatchEvent(new Event('input', { bubbles: true }));
+    expect(sichtbar()).toContain('Chemie');
+    expect(sichtbar()).not.toContain('Physik');
+    expect(h.vormerken.mock.calls.length).toBe(zahl);                 // Filtern ändert nichts am Stand
+    await schalte(f, vorgabe(el, 'fach'), CHEMIE);
+    expect(filter().value).toBe('CHEM');
+    expect(sichtbar()).not.toContain('Physik');
+    expect(sichtbar()).toContain('Chemie');
+    const details = vorgabe(el, 'fach').closest('details')!;
+    details.open = true;
+    const box = kaestchen(vorgabe(el, 'fach'), CHEMIE);
+    box.focus();
+    const draussen = vi.fn();
+    document.addEventListener('keydown', draussen);
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true }));
+    document.removeEventListener('keydown', draussen);
+    expect(details.open).toBe(false);
+    expect(el.activeElement).toBe(details.querySelector('summary'));
+    expect(draussen).not.toHaveBeenCalled();                          // das Chat-Fenster bleibt offen
+    // höchstens 20 Werte je Feld: das 21. wird abgelehnt und angesagt
+    const zwanzig = optionen('fach').slice(0, 20).map((o) => o.uri);
+    const voll = await render(mitRahmen(BEISPIEL, { discipline_uri: zwanzig }));
+    await schalte(voll.f, vorgabe(voll.el, 'fach'), optionen('fach')[20].uri);
+    expect(ansage(voll.el)).toBe('Höchstens 20 Werte je Feld.');
+    expect(gewaehlt(vorgabe(voll.el, 'fach'))).toHaveLength(20);
   });
 
   it('TV-8 (Review, MINOR 3): der Rahmen geht nur mit bekannten URIs hinaus (Antwort, Vormerkung, Download)', async () => {
@@ -791,16 +847,16 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     }));
     knopf(el, 'Übernehmen').click();
     expect(rahmen(h.antworten.mock.calls[0][0])).toEqual({ discipline_uri: [PHYSIK], intended_end_user_role_uri: [] });
-    await waehle(f, vorgabe(el, 'stufe'), SEK1);
+    await schalte(f, vorgabe(el, 'stufe'), SEK1);
     expect(rahmen(vorgemerkt())).toEqual({ discipline_uri: [PHYSIK], educational_context_uri: [SEK1],
       intended_end_user_role_uri: [] });
   });
 
-  it('nur lesend: keine Auswahl, die Vorgaben als Text', async () => {
-    const { el } = await render(mitRahmen(BEISPIEL, { discipline_uri: [PHYSIK], intended_end_user_role_uri: [LEHRER] }),
+  it('nur lesend: keine Auswahl, die Vorgaben als Text — alle Werte', async () => {
+    const { el } = await render(mitRahmen(BEISPIEL, { discipline_uri: [PHYSIK, CHEMIE], intended_end_user_role_uri: [LEHRER] }),
       { nurLesen: true });
-    expect(el.querySelector('select')).toBeNull();
-    expect(text(el)).toContain('Fach: Physik');
+    expect(el.querySelector('select, input[type="checkbox"], details fieldset')).toBeNull();
+    expect(text(el)).toContain('Fach: Physik, Chemie');
     expect(text(el)).toContain('Zielgruppe: Lehrer/in');
   });
 
@@ -820,37 +876,48 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(props(vorgemerkt(), 0)).toMatchObject({ 'cm:title': ['Licht'], 'ccm:collectionshorttitle': ['Lichtweg'] });
   });
 
-  it('Vokabular je Punkt: „wie oben (…)“, abweichend wählbar, gleich dem Rahmen = „wie oben“', async () => {
+  it('Vokabular je Punkt (MS-1): „wie oben“ zeigt die Vorgaben, eigene Liste, „Wie die Vorgaben“ setzt zurück', async () => {
     const { f, el } = await render(BEISPIEL);
-    expect(vokabular(el, 'fach').options[0].textContent).toBe('wie oben (Physik)');
-    expect(vokabular(el, 'rolle').options[0].textContent).toBe('wie oben (keine Vorgabe)');
-    expect(vokabular(el, 'fach').value).toBe('');
-    await waehle(f, vokabular(el, 'fach'), CHEMIE);
-    expect(ansage(el)).toBe('Fach von „Ausbreitung des Lichts“: Chemie.');
+    expect(kurz(vokabular(el, 'fach'))).toBe('Fach: wie oben (Physik)');
+    expect(kurz(vokabular(el, 'rolle'))).toBe('Zielgruppe: wie oben (keine Vorgabe)');
+    expect(gewaehlt(vokabular(el, 'fach'))).toEqual([PHYSIK]);                  // die wirksamen Werte
+    expect(vokabular(el, 'fach').textContent).toContain('Ohne eigene Wahl gilt die Vorgabe.');
+    expect(knopf(el, 'Wie die Vorgaben')).toBeUndefined();
+    await schalte(f, vokabular(el, 'fach'), CHEMIE);
+    expect(ansage(el)).toBe('Fach von „Ausbreitung des Lichts“: Physik, Chemie.');
+    expect(props(vorgemerkt(), 0)[FACH]).toEqual([PHYSIK, CHEMIE]);
+    expect(kurz(vokabular(el, 'fach'))).toBe('Fach: Physik, Chemie');
+    await schalte(f, vokabular(el, 'fach'), PHYSIK);
     expect(props(vorgemerkt(), 0)[FACH]).toEqual([CHEMIE]);
-    expect(vokabular(el, 'fach').value).toBe(CHEMIE);
-    await waehle(f, vokabular(el, 'fach'), PHYSIK);              // gleich dem Rahmen
-    expect(props(vorgemerkt(), 0)[FACH]).toEqual([PHYSIK]);       // der Punkt trägt den wirksamen Wert
-    expect(vokabular(el, 'fach').value).toBe('');
-    await waehle(f, vokabular(el, 'rolle'), LEHRER);
-    await waehle(f, vokabular(el, 'rolle'), '');
+    const zurueck = knopf(el, 'Wie die Vorgaben');
+    zurueck.focus();
+    zurueck.click();
+    await f.whenStable();
+    expect(ansage(el)).toBe('Fach von „Ausbreitung des Lichts“: wie oben.');
+    expect(props(vorgemerkt(), 0)[FACH]).toEqual([PHYSIK]);                    // der Punkt trägt den wirksamen Wert
+    expect(kurz(vokabular(el, 'fach'))).toBe('Fach: wie oben (Physik)');
+    expect(el.activeElement).toBe(kaestchen(vokabular(el, 'fach'), PHYSIK));    // der Knopf ist weg: ins Feld
+    await schalte(f, vokabular(el, 'rolle'), LEHRER);
+    await schalte(f, vokabular(el, 'rolle'), LEHRER);                           // leer = wie oben
     expect(ansage(el)).toBe('Zielgruppe von „Ausbreitung des Lichts“: wie oben.');
     expect(props(vorgemerkt(), 0)).not.toHaveProperty(ROLLE);
   });
 
-  it('TV-8 (Review, MINOR 4): ein bekannter Wert außerhalb der Liste steht als eigene Option', async () => {
+  it('TV-8 (Review, MINOR 4): ein bekannter Wert außerhalb der Liste steht als eigener Eintrag', async () => {
     const HS = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/n044';
     const HS2 = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/n0';
     const d = mitRahmen(BEISPIEL, { discipline_uri: [HS2] });
     const mitLabel: EntwurfDaten = { ...d, metadata: { ...d.metadata, vocab_labels: { [HS]: 'Osteuropa-Studien' } },
-      collection: d.collection.map((k, i) => (i ? k : { ...k, properties: { ...k.properties, [FACH]: [HS] } })) };
-    const { el } = await render(mitLabel);
+      collection: d.collection.map((k, i) => (i ? k : { ...k, properties: { ...k.properties, [FACH]: [HS, CHEMIE] } })) };
+    const { f, el } = await render(mitLabel);
     const s = vokabular(el, 'fach');
-    expect(s.value).toBe(HS);
-    expect(s.selectedOptions[0].textContent).toBe('Osteuropa-Studien');
-    expect(vorgabe(el, 'fach').value).toBe(HS2);
-    expect(vorgabe(el, 'fach').selectedOptions[0].textContent).toBe(HS2);   // ohne Label: die URI
-    expect(s.options[0].textContent).toBe(`wie oben (${HS2})`);
+    expect(gewaehlt(s).sort()).toEqual([CHEMIE, HS].sort());
+    expect(kaestchen(s, HS).closest('label')?.textContent).toBe('Osteuropa-Studien');
+    expect(kurz(s)).toBe('Fach: Osteuropa-Studien, Chemie');
+    expect(gewaehlt(vorgabe(el, 'fach'))).toEqual([HS2]);
+    expect(kaestchen(vorgabe(el, 'fach'), HS2).closest('label')?.textContent).toBe(HS2);   // ohne Label: die URI
+    await schalte(f, vokabular(el, 'fach'), CHEMIE);
+    expect(props(vorgemerkt(), 0)[FACH]).toEqual([HS]);                       // das Hochschulfach bleibt
   });
 
   it('TV-8 (Review, NIT 12): Fremdtext trägt dir="auto" (Baum, Leiste, Kopf, Leseansicht)', async () => {
@@ -866,11 +933,10 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
 
   it('ein neuer Rahmen gleich dem Punktwert nimmt den Punktwert zurück (wie das Backend)', async () => {
     const { f, el } = await render(BEISPIEL);
-    await waehle(f, vokabular(el, 'fach'), CHEMIE);
-    await waehle(f, vorgabe(el, 'fach'), CHEMIE);
-    expect(props(vorgemerkt(), 0)[FACH]).toEqual([CHEMIE]);
-    expect(vokabular(el, 'fach').value).toBe('');
-    expect(vokabular(el, 'fach').options[0].textContent).toBe('wie oben (Chemie)');
+    await schalte(f, vokabular(el, 'fach'), CHEMIE);                 // Punkt: Physik, Chemie
+    await schalte(f, vorgabe(el, 'fach'), CHEMIE);                   // Rahmen: Physik, Chemie
+    expect(props(vorgemerkt(), 0)[FACH]).toEqual([PHYSIK, CHEMIE]);
+    expect(kurz(vokabular(el, 'fach'))).toBe('Fach: wie oben (Physik, Chemie)');
   });
 
   it('Nutzer 15.12. (TV-5): Freitext oder fremde URIs landen nie in den Properties', async () => {
@@ -878,28 +944,28 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     const daten = mitPunkten(BEISPIEL, [{ id: 'k1', titel: 'Licht',
       properties: { [FACH]: ['Physik frei', 'http://example.org/fremd'], [ROLLE]: ['Lehrer'] } }]);
     const { f, el } = await render(daten);
-    const s = vokabular(el, 'fach');
-    expect([...s.options].map((o) => o.value)).not.toContain('Physik frei');
-    expect([...s.options].map((o) => o.value)).not.toContain('http://example.org/fremd');
+    const werte = [...vokabular(el, 'fach').querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].map((i) => i.value);
+    expect(werte).not.toContain('Physik frei');
+    expect(werte).not.toContain('http://example.org/fremd');
     expect(props(vorgemerkt(), 0)).not.toHaveProperty(FACH);
     expect(props(vorgemerkt(), 0)).not.toHaveProperty(ROLLE);
-    // eine untergeschobene Option mit Freitext wird abgelehnt (der Grund angesagt), nichts gespeichert
-    for (const [feld, wert] of [['fach', 'Physik frei'], ['rolle', 'http://example.org/fremd']] as const) {
-      const auswahl = vokabular(el, feld);
-      const fremd = document.createElement('option');
+    // ein untergeschobenes Kästchen mit Freitext wird abgelehnt (der Grund angesagt), nichts gespeichert
+    const unterschieben = async (fs: HTMLFieldSetElement, wert: string) => {
+      const fremd = document.createElement('input');
+      fremd.type = 'checkbox';
       fremd.value = wert;
-      auswahl.append(fremd);
-      await waehle(f, auswahl, wert);
+      fs.append(fremd);
+      fremd.click();
+      await f.whenStable();
+    };
+    for (const [feld, wert] of [['fach', 'Physik frei'], ['rolle', 'http://example.org/fremd']] as const) {
+      await unterschieben(vokabular(el, feld), wert);
       // derselbe Satz ein zweites Mal kommt nach einer kurzen Pause (Ansage-Kern) — der erste sofort
       if (feld === 'fach') expect(ansage(el)).toBe('Diesen Wert gibt es in der Liste nicht.');
     }
     expect(JSON.stringify(vorgemerkt())).not.toContain('Physik frei');
     expect(JSON.stringify(vorgemerkt())).not.toContain('example.org');
-    const kopf = vorgabe(el, 'stufe');
-    const fremd = document.createElement('option');
-    fremd.value = 'Oberstufe';
-    kopf.append(fremd);
-    await waehle(f, kopf, 'Oberstufe');
+    await unterschieben(vorgabe(el, 'stufe'), 'Oberstufe');
     expect(JSON.stringify(vorgemerkt())).not.toContain('Oberstufe');
     knopf(el, 'Übernehmen').click();
     const [antwort] = h.antworten.mock.calls[0];
@@ -952,7 +1018,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(vorgemerkt()['collection'].map((k: { key: string; status?: string }) => [k.key, k.status])).toEqual(
       [['b', 'unchanged'], ['a', 'changed'], ['c', 'suggested']]);
     items(el)[2].focus();
-    await waehle(f, vokabular(el, 'fach'), CHEMIE);
+    await schalte(f, vokabular(el, 'fach'), CHEMIE);
     expect(vorgemerkt()['collection'][2]).toMatchObject({ status: 'changed', properties: { [FACH]: [CHEMIE] } });
     expect(vorgemerkt()['collection'][2]).not.toHaveProperty('confidence');
     knopf(el, 'Punkt danach').click();
@@ -1001,7 +1067,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(text(el)).toContain('Hinweise zur Übernahme');
     expect([...el.querySelectorAll('.ui-strukturentwurf__hinweis li')].map((li) => li.textContent)).toEqual(
       ['Titel von „Neu“ auf 120 Zeichen gekürzt.']);
-    expect(vorgabe(el, 'fach').value).toBe(CHEMIE);
+    expect(gewaehlt(vorgabe(el, 'fach'))).toEqual([CHEMIE]);
     expect(vorgemerkt()).toMatchObject({ bearbeitet: true, metadata: { title: 'Optik neu',
       description: 'Aus der Redaktion.', generation: { frame: { discipline_uri: [CHEMIE] } } } });
     expect(vorgemerkt()['metadata'].generation.boerdi).not.toHaveProperty('uebernahme');
@@ -1014,7 +1080,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     await f.whenStable();
     expect(text(el)).not.toContain('Hinweise zur Übernahme');
     expect(titel(el)).toEqual(['Ausbreitung des Lichts', 'Reflexion', 'Brechung']);
-    expect(vorgabe(el, 'fach').value).toBe(PHYSIK);
+    expect(gewaehlt(vorgabe(el, 'fach'))).toEqual([PHYSIK]);
     expect(vorgemerkt()).toMatchObject({ metadata: { title: 'Optik in Klasse 8' } });
   });
 
@@ -1058,8 +1124,9 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
 
   it('englisch: Vorgaben und Felder', async () => {
     const { el } = await render(BEISPIEL, { sprache: 'en' });
-    expect(vorgabe(el, 'rolle').options[0].textContent).toBe('no default');
-    expect(vokabular(el, 'fach').options[0].textContent).toBe('as above (Physik)');
+    expect(kurz(vorgabe(el, 'rolle'))).toBe('Target group: no default');
+    expect(kurz(vokabular(el, 'fach'))).toBe('Subject: as above (Physik)');
+    expect(vorgabe(el, 'fach').querySelector('input[type="search"]')?.getAttribute('aria-label')).toBe('Filter: Subject');
     expect(text(el)).toContain('Target group');
     expect(text(el)).toContain('Short title');
   });
