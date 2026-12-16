@@ -380,3 +380,18 @@ def test_alle_hinweise_der_pruefung_gibt_es_de_und_en():
     assert len(schluessel) >= 9
     for k in schluessel:
         assert k in BOT_TEXT["en"], k
+
+
+# --- TV-8 (Backend-Review 2, B1): der Rückweg holt kein entferntes Material zurück ------
+
+def test_rueckweg_holt_aus_unassigned_entferntes_nicht_zurueck():
+    from tests.test_themenbaum_v2_tv8_review1 import _VORLAGE_REST
+
+    basis = copy.deepcopy(_VORLAGE_REST)
+    baum = redaktion.vorschlag(copy.deepcopy(basis))
+    assert baum["unassigned"]                           # die Redaktion sieht das Material …
+    baum["unassigned"] = []                             # … und nimmt es heraus
+    ergebnis = redaktion.aus_redaktion(baum, basis)
+    assert ergebnis.daten is not None, ergebnis.fehler
+    assert b.reste(ergebnis.daten) == []
+    assert "3" not in (b.boerdi(ergebnis.daten).get("inhalte") or {})

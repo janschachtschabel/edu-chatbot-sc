@@ -40,12 +40,14 @@ def _verweis(ref: dict[str, Any], ids: dict[str, str], *, rest: bool) -> dict[st
 
 
 def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str],
-                  lang: Locale = "de") -> dict[str, Any]:
+                  lang: Locale = "de", *, rest_aus_basis: bool = True) -> dict[str, Any]:
     """Ein geprüfter Baum (``pruefung.pruefe``) als Blockdaten auf ``basis``.
 
     Inhalte, die die Basis nicht kennt (kein Name), fallen mit Hinweis weg; ``nodeId`` eines
     Inhalts kommt nur aus der Basis. Ein Punkt trägt ``nodeId`` nur in UUID-Form. Ändert sich der
-    Rahmen, folgen ihm die Punkte, die genau den alten trugen."""
+    Rahmen, folgen ihm die Punkte, die genau den alten trugen. ``rest_aus_basis``: nicht
+    einsortierte Inhalte der Basis kommen dazu (:func:`_rest`) — nur auf dem Weg des Verfahrens;
+    die Redaktion sieht ``unassigned`` und darf daraus entfernen (Backend-Review 2, B1)."""
     daten = tree.dump()
     namen = b.namen(basis)
     ids = {r["id"]: r["nodeId"] for r in b.alle_verweise(basis)
@@ -78,8 +80,8 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
                        if f in (*_AUS_DER_BASIS, "fach")}
             if eintrag:
                 knoten_angaben[p.key] = eintrag
-    daten["unassigned"] = _rest(refs(daten.get("unassigned") or [], rest=True), daten, basis,
-                                namen, ids)
+    rest = refs(daten.get("unassigned") or [], rest=True)
+    daten["unassigned"] = _rest(rest, daten, basis, namen, ids) if rest_aus_basis else rest
     if unbekannt:
         hinweise.append(bot_text(lang, "redaktion.hinweis.inhalte", anzahl=unbekannt))
     genutzt = {str(r["id"]) for r in b.alle_verweise(daten)}
