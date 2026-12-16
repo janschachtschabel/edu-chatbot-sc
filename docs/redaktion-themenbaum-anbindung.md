@@ -279,6 +279,10 @@ Zum Rahmen (`generation.frame`):
   tragen. Ein Punkt mit eigenem, anderem Wert behält ihn. Wer also das Fach für alle Punkte ändern
   will, ändert es nur in `generation.frame`.
 - Ändert die Redaktion den Wert an einem einzelnen Punkt, gilt er nur dort.
+- **Mehrere Werte je Feld** (seit 16.12.2026 auch im Chat bedienbar): Rahmen und Punkte können
+  mehrere Fächer, Stufen und Zielgruppen tragen, z. B. Sekundarstufe I **und** II. Bitte alle Werte
+  anzeigen und zurückgeben, nicht nur den ersten. „Folgt dem Rahmen“ heißt: der Punkt trägt genau
+  dieselbe Menge wie der alte Rahmen (Reihenfolge egal).
 
 ### Ein Punkt (`collection[]`, `subcollections[]`)
 
@@ -310,6 +314,9 @@ Zum Rahmen (`generation.frame`):
 Zu den `properties`:
 - Weitere Schlüssel dürfen im Baum stehen. Der Chat übernimmt sie aber nicht in seinen Entwurf.
 - Die URIs stammen aus den OEH-Vokabularen (`http://w3id.org/openeduhub/vocabs/...`).
+- `ccm:taxonid`, `ccm:educationalcontext` und `ccm:educationalintendedenduserrole` tragen oft mehr
+  als einen Wert. Der Chat übernimmt beim Rückweg alle (bis 20 je Feld, ohne Doppel); ein leerer Wert
+  an einem Punkt heißt „wie der Rahmen“.
 
 Zu `contents`:
 - Einträge haben die Form `{ "id": "3", "nodeId": "…", "confidence": 0.8 }`.
