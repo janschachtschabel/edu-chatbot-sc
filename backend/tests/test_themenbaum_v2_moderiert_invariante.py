@@ -24,6 +24,7 @@ import pytest
 from boerdi.domain.dokument_gliederung import gliederung
 from boerdi.services.dokumente import stand
 from boerdi.services.dokumente import strukturdokument_teil as sd
+from boerdi.settings import get_settings
 from boerdi.themenbaum_v2 import schema as v2
 from boerdi.themenbaum_v2 import treiber
 from boerdi.themenbaum_v2.verfahren.status import ORDNER_TRENNER
@@ -144,29 +145,8 @@ def _texte_der_anfrage(anfrage: dict[str, Any]) -> list[str]:
 _ERSATZ = re.compile(r"^(Material \d+|Dokument)$")
 
 
-@pytest.mark.parametrize("fall", sorted(_FAELLE))
-def test_kein_ungeprueftes_wort_erreicht_modell_oder_generator(lauf, monkeypatch, fall):  # noqa: F811
-    rufe, z = lauf
-    f = _FAELLE[fall]
-    anfragen: list[dict[str, Any]] = []
-    echt = treiber.erzeuge_baum
-
-    async def merken(anfrage, **k):
-        anfragen.append(anfrage)
-        return await echt(anfrage, **k)
-
-    monkeypatch.setattr(treiber, "erzeuge_baum", merken)
-    alle = {"metadaten": _metadaten(), "struktur": _struktur(),
-            sd.TEIL: sd.wert([sd.chatbot("11111111-2222-4333-8444-555555555555", "LP.pdf")])}
-    teile = {n: alle[n] for n in f.get("teile", ())}
-    a = Attrappe(**f["llm"])
-    erg = rufe(f["args"], teile=teile, attrappe=a,
-               dokument=_dokument() if f.get("dokument") else None,
-               vorlage=_vorlage(f["vorlage"]) if f.get("vorlage") else None)
-    assert erg.block is not None, erg.text
-    assert anfragen and a.aufrufe
-    moderiert = [_norm(t) for t in z["moderation"].texte]
-    gesendet = "\n".join([*(f"{s}\n{u}" for _, s, u in a.aufrufe), repr(anfragen)])
+def _pruefen(fall: str, gesendet: str, anfragen: list[dict[str, Any]], moderiert: list[str],
+             vorgaben: str = "") -> None:
     # 1) jede Marke, die hinausging, stand vorher in einem moderierten Text
     marken = set(_MARKE.findall(gesendet))
     assert marken, "der Fall trägt keine Daten der Person"
@@ -174,9 +154,133 @@ def test_kein_ungeprueftes_wort_erreicht_modell_oder_generator(lauf, monkeypatch
     assert not ungeprueft, f"{fall}: ungeprüft gesendet: {sorted(ungeprueft)}"
     # 2) Texte der Person an der Vorlage gehen nie hinaus
     assert not _GEHEIM.findall(gesendet), f"{fall}: {sorted(set(_GEHEIM.findall(gesendet)))}"
-    # 3) moderiert == gesendet: jeder Text der Anfrage steht so in einem moderierten Text
+    # 3) moderiert == gesendet: jeder Text der Anfrage steht so in einem moderierten Text (die
+    #    Vorgaben der Redaktion vor den Hinweisen der Person sind kein Text der Person)
     for anfrage in anfragen:
+        if vorgaben and isinstance(anfrage.get("hints"), dict):
+            kontext = str(anfrage["hints"].get("context") or "")
+            assert kontext.startswith(vorgaben), f"{fall}: Vorgaben nicht vorn"
+            anfrage = {**anfrage, "hints": {**anfrage["hints"],
+                                            "context": kontext.removeprefix(vorgaben)}}
         for text in _texte_der_anfrage(anfrage):
             if _ERSATZ.match(text) or not _MARKE.search(text):
                 continue
             assert any(text in m for m in moderiert), f"{fall}: nicht so geprüft: {text[:80]!r}"
+
+
+def _abfangen(monkeypatch, generator: bool, llm: Attrappe | None = None
+              ) -> list[dict[str, Any]]:
+    """Was an den Treiber geht — beim Treiber ``generator`` der Rumpf, wie er hinausginge
+    (``mit_vorgaben``), das Ergebnis rechnet dann das Verfahren lokal (dieselbe Attrappe)."""
+    anfragen: list[dict[str, Any]] = []
+    if generator:
+        monkeypatch.setenv("TOPIC_TREE_DRIVER", "generator")
+        get_settings.cache_clear()
+
+        async def vom_generator(anfrage, frist_s, transport, *, vorgaben="", **_k):
+            anfragen.append(treiber.mit_vorgaben(treiber._rumpf(anfrage), vorgaben))  # noqa: SLF001
+            return await treiber.erzeuge(anfrage, llm=llm, frist_s=frist_s)
+
+        monkeypatch.setattr(treiber, "_vom_generator", vom_generator)
+        return anfragen
+    echt = treiber.erzeuge_baum
+
+    async def merken(anfrage, **k):
+        anfragen.append(anfrage)
+        return await echt(anfrage, **k)
+
+    monkeypatch.setattr(treiber, "erzeuge_baum", merken)
+    return anfragen
+
+
+def _alle_teile() -> dict[str, Any]:
+    return {"metadaten": _metadaten(), "struktur": _struktur(),
+            sd.TEIL: sd.wert([sd.chatbot("11111111-2222-4333-8444-555555555555", "LP.pdf")])}
+
+
+@pytest.mark.parametrize("treiber_name", ["lokal", "generator"])
+@pytest.mark.parametrize("fall", sorted(_FAELLE))
+def test_kein_ungeprueftes_wort_erreicht_modell_oder_generator(
+        lauf, monkeypatch, fall, treiber_name):  # noqa: F811
+    """Backend-Review 2, B6: auch beim Treiber ``generator`` mit Vorgaben der Redaktion."""
+    rufe, z = lauf
+    f = _FAELLE[fall]
+    generator = treiber_name == "generator"
+    vorgaben = "Vorgabe der Redaktion: höchstens drei Ebenen." if generator else ""
+    a = Attrappe(**f["llm"])
+    anfragen = _abfangen(monkeypatch, generator, a)
+    teile = {n: _alle_teile()[n] for n in f.get("teile", ())}
+    try:
+        erg = rufe(f["args"], teile=teile, attrappe=a,
+                   dokument=_dokument() if f.get("dokument") else None,
+                   vorlage=_vorlage(f["vorlage"]) if f.get("vorlage") else None,
+                   vorgaben=vorgaben)
+    finally:
+        get_settings.cache_clear()
+    assert erg.block is not None, erg.text
+    assert anfragen and a.aufrufe
+    moderiert = [_norm(t) for t in z["moderation"].texte]
+    gesendet = "\n".join([*(f"{s}\n{u}" for _, s, u in a.aufrufe), repr(anfragen)])
+    _pruefen(fall, gesendet, anfragen, moderiert, vorgaben)
+
+
+# ── Backend-Review 2, B6: mehrere Gliederungsdokumente, Rückfall, Budget ─────────────────────────
+
+_MD2 = "# Zweiter Plan Zq90\n\n## Wüsten Zq91\nSand Zq92 weht.\n\n## Meere Zq93\nSalz Zq94.\n"
+_MD3 = "# Dritter Plan Zq95\n\n## Flüsse Zq96\nWasser Zq97 fließt.\n"
+_MD4 = "# Vierter Plan Zq98\n\n## Berge Zq99\nFels Zq19 bricht.\n"
+
+
+def _mehrere() -> stand.DokumentStand:
+    einzeln = (("Erster Zq10.pdf", _MD), ("Zweiter Zq11.pdf", _MD2), ("Dritter Zq12.pdf", _MD3),
+               ("Vierter Zq13.pdf", _MD4))
+    md = "\n\n".join(t for _, t in einzeln)
+    abschnitte, _ = gliederung(md)
+    return stand.DokumentStand(upload_id="k1", name="Vier Zq14", format="pdf", befund={},
+                               abschnitte=abschnitte, markdown=md, dokumente=4, einzeln=einzeln)
+
+
+class _OhneUrteilImGanzen:
+    """Der ganze Text bekommt kein Urteil (Stufe ``strukturentwurf_ganztext``); er zählt darum
+    NICHT als geprüft — es gelten die (geprüften) Überschriften."""
+
+    def __init__(self, geprueft: Any) -> None:
+        self.geprueft, self.ohne = geprueft, []
+
+    def __call__(self, stufe: str | None = None, **_k: Any):
+        if stufe == "strukturentwurf_ganztext":
+            async def leer(text: str, **_kk: Any) -> dict:
+                self.ohne.append(text)
+                return {}
+            return leer
+        return self.geprueft
+
+
+@pytest.mark.parametrize("weg", ["mehrere", "ueberschriften", "budget"])
+def test_dokumentwege_bleiben_geprueft(lauf, monkeypatch, weg):  # noqa: F811
+    from boerdi.ui_module import dienst, dienst_quellen
+
+    rufe, z = lauf
+    anfragen = _abfangen(monkeypatch, False)
+    if weg == "ueberschriften":
+        monkeypatch.setattr(dienst, "_moderation", _OhneUrteilImGanzen(z["moderation"]))
+    if weg == "budget":
+        monkeypatch.setattr(dienst_quellen, "dokument_budget", lambda: 120)
+    a = Attrappe(map_outline=_mapping)
+    erg = rufe({"aus_dokument": True, "thema": "Thema Zq03"}, teile={},
+               dokument=_mehrere() if weg != "ueberschriften" else _dokument(), attrappe=a)
+    assert erg.block is not None, erg.text
+    moderiert = [_norm(t) for t in z["moderation"].texte]
+    gesendet = "\n".join([*(f"{s}\n{u}" for _, s, u in a.aufrufe), repr(anfragen)])
+    _pruefen(weg, gesendet, anfragen, moderiert)
+    if weg == "mehrere":
+        assert "Zq98" not in gesendet and "nicht berücksichtigt" in erg.text   # nur drei
+        assert {"Zq91", "Zq96"} <= set(_MARKE.findall(gesendet))
+    if weg == "ueberschriften":
+        assert "Zq22" not in gesendet and "Zq21" in gesendet          # Text weg, Überschrift da
+        assert dienst_quellen.NUR_UEBERSCHRIFTEN_OHNE_URTEIL in erg.text
+    if weg == "budget":
+        assert "zu lang für das KI-Modell" in erg.text
+        texte = [i["fulltext"]["text"] for an in anfragen for i in an.get("items") or []
+                 if i.get("fulltext")]
+        assert texte and sum(len(t) for t in texte) <= 120
