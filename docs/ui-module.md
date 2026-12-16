@@ -290,7 +290,11 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
   (Gliederungsdokumente als `items[].fulltext` mit `use: structure`, höchstens drei, je bis
   300 000 Zeichen; Materialien nur mit Metadaten als Items mit `use: content` und
   `options.assign_contents`; Ordner als `folders` bzw. `Item.path`; eine Vorlage als
-  `current_tree` mit `mode: refine`). Der Parameter `ordnung` (nur über `agent.feste_argumente`
+  `current_tree` mit `mode: refine`). Eine Vorlage geht nur so weit hinaus, wie die
+  Sicherheitsprüfung sie sah (`strukturentwurf_v2._schuetzen`, beim Vertiefen, Ergänzen und
+  Ändern gleich): ohne Beschreibungen, Schlagworte, Kurztitel, Herkunft und Beschreibung des
+  Entwurfs der Person, Punkte jenseits der Kompaktfassung gesperrt und ohne Titel, Kennungen
+  ersetzt; danach kommt alles über den Schlüssel zurück. Der Parameter `ordnung` (nur über `agent.feste_argumente`
   eines Ablaufs): `beides` kombiniert Dokument, Ordner und Materialien; `ordner` (auch mit
   `vorlage`) ergänzt die Vorlage aus den Ordnern um Themen der Gliederung (`refine` mit dem
   Strukturdokument als Eingang). Was als Text ans Modell geht, ist vorher moderiert
@@ -308,7 +312,8 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
   `services/mcp/vokabular_labels.py`, Paket N2); Unbekanntes verwirft er mit Hinweis.
 - **Seit TV-6 entfernt:** das alte Erzeugungsverfahren (Ebenen 1–3 mit eigenen Prompts,
   `ausstehend`-Runde, Ganztext-Fenster, Vorwärmen, Zuordnung per Einbettung) und das alte Format
-  `wlo.sammlungsstruktur@1` samt Lese-Adapter. Ein Entwurf im alten Format (Teil `draft`,
+  `wlo.sammlungsstruktur@1` samt Lese-Adapter; seit TV-7 auch das Feld `ausstehend`
+  („Unterthemen fehlen noch“) in Manifest, Modul und Kompaktfassung. Ein Entwurf im alten Format (Teil `draft`,
   mitgeschickte Vorlage, gemerkter Entwurf) gilt als keiner; das Widget zeigt alte Blöcke im
   Verlauf als Text.
 - Den letzten Entwurf merkt sich die Sitzung (`ui_module/strukturentwurf_merken.py`, nach der

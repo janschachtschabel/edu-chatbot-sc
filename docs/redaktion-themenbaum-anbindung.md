@@ -1,6 +1,7 @@
 # Themenbaum-Entwürfe in der Redaktionsumgebung: die Anbindung
 
-Für die Entwicklung der Redaktionsumgebung. Stand: 15.12.2026, `main` ab `412b026`.
+Für die Entwicklung der Redaktionsumgebung. Stand: 16.12.2026 (Themenbaum nur noch über Verfahren
+und Format v2, Branch `themenbaum-nur-v2`).
 
 ## Worum es geht
 
@@ -170,19 +171,21 @@ Was mit dem Baum geschieht, hängt vom Entwurf im Chat ab:
     "created_at": "2026-12-15T17:32:00+00:00",
     "vocab_labels": {
       "http://w3id.org/openeduhub/vocabs/discipline/460": "Physik",
-      "http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1": "Sekundarstufe I"
+      "http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1": "Sekundarstufe I",
+      "http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher": "Lehrer/in"
     },
     "generation": {
       "frame": {
         "discipline_uri": ["http://w3id.org/openeduhub/vocabs/discipline/460"],
         "educational_context_uri": ["http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"],
-        "intended_end_user_role_uri": []
+        "intended_end_user_role_uri": ["http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher"]
       }
     }
   },
   "collection": [
     {
       "key": "k1",
+      "nodeId": "4f1c2a3b-5d6e-4f70-8a9b-0c1d2e3f4a5b",
       "title": "Ausbreitung des Lichts",
       "shorttitle": "Ausbreitung des",
       "status": "unchanged",
@@ -192,7 +195,8 @@ Was mit dem Baum geschieht, hängt vom Entwurf im Chat ab:
         "cm:description": ["Geradlinige Ausbreitung, Schatten"],
         "cclom:general_keyword": ["Licht", "Schatten"],
         "ccm:taxonid": ["http://w3id.org/openeduhub/vocabs/discipline/460"],
-        "ccm:educationalcontext": ["http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"]
+        "ccm:educationalcontext": ["http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"],
+        "ccm:educationalintendedenduserrole": ["http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher"]
       },
       "contents": [],
       "subcollections": [
@@ -205,7 +209,8 @@ Was mit dem Baum geschieht, hängt vom Entwurf im Chat ab:
             "cm:title": ["Lichtquellen"],
             "ccm:collectionshorttitle": ["Lichtquellen"],
             "ccm:taxonid": ["http://w3id.org/openeduhub/vocabs/discipline/460"],
-            "ccm:educationalcontext": ["http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"]
+            "ccm:educationalcontext": ["http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"],
+            "ccm:educationalintendedenduserrole": ["http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher"]
           },
           "contents": [],
           "subcollections": []
@@ -222,7 +227,8 @@ Was mit dem Baum geschieht, hängt vom Entwurf im Chat ab:
         "cm:title": ["Farben"],
         "ccm:collectionshorttitle": ["Farben"],
         "ccm:taxonid": ["http://w3id.org/openeduhub/vocabs/discipline/460"],
-        "ccm:educationalcontext": ["http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"]
+        "ccm:educationalcontext": ["http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"],
+        "ccm:educationalintendedenduserrole": ["http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher"]
       },
       "contents": [],
       "subcollections": []
@@ -231,6 +237,22 @@ Was mit dem Baum geschieht, hängt vom Entwurf im Chat ab:
   "unassigned": []
 }
 ```
+
+### Was mitgeht und was nicht
+
+- **Mit:** der ganze Baum v2, wie der Chat ihn hält — je Punkt `key`, `title`, `shorttitle`,
+  `nodeId` (falls die Sammlung in WLO schon besteht), `status`, `confidence`, `origin`,
+  `properties` (auch die Zielgruppe `ccm:educationalintendedenduserrole`), `contents`; dazu
+  `metadata` mit `vocab_labels` und dem Rahmen `generation.frame` (Fach, Stufe, Zielgruppe) sowie
+  `unassigned`. Auch Felder, die der Chat beim Anlegen in WLO noch nicht nutzt (`shorttitle`,
+  `nodeId`, Zielgruppe), gehen vollständig mit und bleiben beim Rückweg erhalten.
+- **Nicht mit:** die Angaben, die nur der Chat braucht (`metadata.generation.boerdi`: Namen der
+  Materialien, Fundstellen, Systemfelder). `generation` trägt im Vorschlag nur `frame`.
+- **Nur Vokabularwerte:** Fach, Stufe und Zielgruppe stehen ausschließlich als URIs aus den
+  OEH/SkoHub-Vokabularen im Baum (Schnappschuss wie im Themenbaumgenerator). Ein Fach oder eine
+  Stufe als Freitext, die das Vokabular nicht kennt, bleibt im Chat und geht nie in ein Ereignis.
+- **Materialien:** `contents`/`unassigned` tragen nur die Nummer (`id`) und `nodeId`, keine Namen.
+  Wie die Redaktion Materialien künftig sieht, ist noch offen.
 
 ### `metadata`
 
