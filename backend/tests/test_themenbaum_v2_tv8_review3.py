@@ -219,3 +219,23 @@ def test_d_zu_grosser_entwurf_sagt_es_der_person():
     assert ergebnis.block is None
     assert ergebnis.outcome.error == "zu_gross"
     assert "zu groß" in ergebnis.text
+
+
+# --- E (MINOR): ein Entwurf @1 geht an kein kuratierendes Werkzeug ------------------------------
+
+def test_e_entwurf_im_alten_format_geht_nicht_an_kuratierende_werkzeuge():
+    import asyncio
+
+    from boerdi.domain.write_confirm import CURATION_TOOLS
+    from boerdi.services import teil_verweise
+
+    alt = {"titel": "T", "quelle": "ordner", "knoten": [
+        {"id": "k1", "titel": "A", "inhalte": [{"i": 0, "name": "Zeugnis_Müller.pdf"}]}]}
+
+    async def teile(name):
+        return alt if name == "draft" else None
+
+    schreibend = sorted(CURATION_TOOLS)[0]
+    args, fehlt = asyncio.run(teil_verweise.einsetzen({"e": {"$teil": "draft"}}, teile,
+                                                      schreibend))
+    assert fehlt == ["draft"] and "Zeugnis" not in str(args)

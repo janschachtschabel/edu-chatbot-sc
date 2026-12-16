@@ -200,7 +200,7 @@ def bezeichnung(name: str, pfad: str | None) -> str:
 NUR_UEBER_LIEST: Final = frozenset({"struktur"})
 
 
-def _abgespeckt(werkzeug: str | None, name: str, inhalt: Any) -> Any:
+def _abgespeckt(werkzeug: str | None, name: str, inhalt: Any) -> Any | None:
     """Review TG-3d–f, MINOR 7: ein kuratierendes Werkzeug bekommt den Entwurf (``draft``) ohne
     ``inhalte`` — es braucht Titel und Beschreibungen, nicht die Dateinamen; ein Modul, das
     ``draft`` unter ``liest`` nennt (``ui_strukturentwurf``), bekommt ihn ganz. Abgespeckt statt
@@ -215,8 +215,10 @@ def _abgespeckt(werkzeug: str | None, name: str, inhalt: Any) -> Any:
     liest = ((katalog.katalog().get(werkzeug) or {}).get("vorgang") or {}).get("liest") or []
     if not (is_confirmable(werkzeug) and name not in liest):
         return inhalt
+    # TV-8 (Review 3, E): kein Baum v2 (etwa ein Entwurf im alten Format @1 mit Dateinamen):
+    # nichts — sonst ginge er samt ``inhalte`` an das Werkzeug (``einsetzen`` meldet ihn fehlend)
     baum = lesen(inhalt)
-    return ohne_inhalte(baum) if baum is not None else inhalt
+    return ohne_inhalte(baum) if baum is not None else None
 
 
 def darf(werkzeug: str, teil: str) -> bool:
