@@ -97,7 +97,7 @@ function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: Vokabul
   kopf.dataset['fokus'] = schluessel;
   const gruppe = el('fieldset');
   gruppe.dataset[art] = feld;
-  gruppe.append(el('legend', '', name), ...zusatz);
+  gruppe.append(el('legend', `${P}__ansage`, name), ...zusatz);
   const liste = optionen(feld);
   const fremde = werte.filter((u) => !liste.some((o) => o.uri === u));
   const namen = z.labels(feld, fremde);
