@@ -24,7 +24,7 @@ import { angaben, type EntwurfDaten, type EntwurfMetadaten, type PunktAngaben } 
 import {
   type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, eigeneWerte, eigenerKurztitel, einruecken, type EntwurfRest,
   finde, gleich, hinzufuegen, KEYWORD_ZEICHEN, KEYWORDS, kinder, leereTitel, loeschen, neueKennung, neuerPunkt, punktWerte, rahmenWerte,
-  schlagwortListe, setzeFelder, setzeRahmen, setzeVokabular, verschieben, verwaisteInhalte, type Wurzel,
+  schlagwortListe, setzeFelder, setzeRahmen, setzeVokabular, verschieben, verwaisteInhalte, wirksameWerte, type Wurzel,
 } from './entwurf-regeln';
 import { TEXTE } from './entwurf-texte';
 import { FRAME, label as vokabularLabel, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
@@ -380,7 +380,10 @@ export class EntwurfZustand {
     const k = 'grund' in neu ? null : finde(neu, a.knoten.key)?.knoten;
     const eigen = k ? eigeneWerte(k, this.wurzel, feld) : [];
     const meldung = t.getan.vokabular(a.knoten.title, t.vokabular[feld], eigen.length ? this.labels(feld, eigen).join(', ') : t.wieOben);
-    if (k && gleich(punktWerte(k, feld), punktWerte(a.knoten, feld))) return this.sagen(meldung);
+    // MS-Fix (Review MINOR 2/3): verglichen wird, was gilt — [] und der Rahmen sind dasselbe „wie oben“
+    if (k && gleich(wirksameWerte(k, this.wurzel, feld), wirksameWerte(a.knoten, this.wurzel, feld))) {
+      return this.sagen(`${meldung} ${t.wieObenHinweis}`);
+    }
     this.uebernehmeStand(neu, meldung);
   }
 

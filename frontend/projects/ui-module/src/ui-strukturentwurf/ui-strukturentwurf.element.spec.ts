@@ -929,6 +929,25 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(props(vorgemerkt(), 0)[FACH]).toEqual([HS]);                       // das Hochschulfach bleibt
   });
 
+  it('MS-Fix (Review MINOR 2/3/4): die Vorgabe abwählen ändert nichts, sagt warum; geerbte Kästchen gekennzeichnet', async () => {
+    const { f, el } = await render(mitPunkten(BEISPIEL, [{ id: 'k1', titel: 'Ohne' }]));
+    const zahl = h.vormerken.mock.calls.length;
+    const s = vokabular(el, 'fach');
+    expect(kaestchen(s, PHYSIK).closest('label')?.textContent).toBe('Physik (wie oben)');
+    expect(kaestchen(s, CHEMIE).closest('label')?.textContent).toBe('Chemie');
+    // der Hinweis „wie oben“ hängt am Feld
+    expect(el.querySelector(`#${s.getAttribute('aria-describedby')}`)?.textContent).toBe('Ohne eigene Wahl gilt die Vorgabe.');
+    await schalte(f, s, PHYSIK);
+    expect(ansage(el)).toBe('Fach von „Ohne“: wie oben. Ohne eigene Wahl gilt die Vorgabe.');
+    expect(h.vormerken.mock.calls.length).toBe(zahl + 1);
+    expect(vorgemerkt()).toMatchObject({ bearbeitet: false });                 // kein grundloser Schritt
+    expect(props(vorgemerkt(), 0)).not.toHaveProperty(FACH);
+    expect(gewaehlt(vokabular(el, 'fach'))).toEqual([PHYSIK]);
+    await schalte(f, vokabular(el, 'fach'), CHEMIE);
+    expect(kaestchen(vokabular(el, 'fach'), PHYSIK).closest('label')?.textContent).toBe('Physik');   // eigene Wahl
+    expect(vokabular(el, 'fach').hasAttribute('aria-describedby')).toBe(false);
+  });
+
   it('TV-8 (Review, NIT 12): Fremdtext trägt dir="auto" (Baum, Leiste, Kopf, Leseansicht)', async () => {
     const { el } = await render(BEISPIEL);
     expect(el.querySelector('.ui-strukturentwurf__titel')?.getAttribute('dir')).toBe('auto');
@@ -1136,6 +1155,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(kurz(vorgabe(el, 'rolle'))).toBe('Target group: no default');
     expect(kurz(vokabular(el, 'fach'))).toBe('Subject: as above (Physik)');
     expect(vorgabe(el, 'fach').querySelector('input[type="search"]')?.getAttribute('aria-label')).toBe('Filter: Subject');
+    expect(kaestchen(vokabular(el, 'fach'), PHYSIK).closest('label')?.textContent).toBe('Physik (as above)');
     expect(text(el)).toContain('Target group');
     expect(text(el)).toContain('Short title');
   });
