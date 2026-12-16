@@ -175,7 +175,7 @@ export { ohneMarkdownEscapes } from './speech/tts-text';
 export type { SpeechContext } from './speech/speech.service';
 
 export {
-  _attrEnum, _attrIsTrue, _attrJsonObject, _attrJsonStringArray, _attrPositiveInt,
+  _attrEnum, _attrIsTrue, _attrJsonObject, _attrJsonStringArray, _attrNichtAus, _attrPositiveInt,
   _attrTriState,
   PANEL_SIZE_STEPS, TOOL_MODES, WIDGET_THEMES, resolveTheme,
 } from './element/attr';
