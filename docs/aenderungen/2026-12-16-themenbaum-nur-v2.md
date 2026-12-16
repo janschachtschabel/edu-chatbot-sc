@@ -67,6 +67,40 @@ Das Thema am Dokumentende („Weltraumwetter und Polarlichter“) steht im Baum;
 wurden 34 einsortiert, die 6 fachfremden blieben in `unassigned`. Alle Läufe deutlich unter der
 Dienst-Frist von 90 s (längster Einzelaufruf 28 s beim Einsortieren).
 
+## Reviews TV-8 (Backend)
+
+Behoben nach Review 1 und dem dritten Review (Abläufe, Schreibweg, Redaktion). Was sich im
+Verhalten ändert:
+
+- **Moderiert = gesendet (NV-8)**, als Invariantentest je Anwendungsfall
+  (`tests/test_themenbaum_v2_moderiert_invariante.py`): auch Thema, Hinweise und Änderungswunsch
+  gehen jetzt durch die Moderation (`abgewiesen_angaben` / `pruefung_fehlt_angaben`); der
+  Dateiname eines Gliederungsdokuments wird mit seinem Text geprüft; die Angaben der Gliederung
+  (`anfrage_quellen.gliederung_angaben`) tragen immer den Titel des Eintrags und sind dieselbe
+  Quelle für Anfrage und Prüftext.
+- **Fristablauf beim Dokument** auch im Modus `closed`: geprüfte Überschriften statt Abbruch, mit
+  Satz an die Person. Vorher kürzt ein grobes Budget je Anbieter die Dokumente (`KONTEXT_TOKEN`,
+  AcademicCloud 32 000, sonst 128 000 Token, drei Viertel für Dokumente).
+- **Ergänzen aus Dokument** fügt nur hinzu (andere Änderungen am Baum der Person: abgelehnt); das
+  Dokument steht als Datenabschnitt vor der Rückmeldung.
+- **Ändern und Vertiefen** behalten nicht einsortierte Inhalte der Vorlage; Vertiefen kürzt nur
+  ganze Einträge (mit Satz).
+- **Gekürzt gemerkter Entwurf:** Vertiefen/Ändern nimmt den gleichen Entwurf mit Texten aus dem
+  Vorgang, sonst ein eigener Fehlertext.
+- **Generator:** Vorgaben der Redaktion vor den Hinweisen der Person.
+- **Vorschlag an die Redaktion** normalisiert wie der Rückweg; `vocab_labels` neu aus dem Baum.
+- **`baum_aus_entwurf`:** mehr als 15 Punkte oben → Satz an die Person und `bei_fehler`
+  (der MCP nimmt oben 15, Wunsch SB-6); alle Fächer und Stufen eines Punkts als Liste; die Stufe
+  nur, wenn das Vokabular des Servers sie kennt.
+- **Blockdeckel `ui_strukturentwurf`:** 1 000 000 Bytes (250 volle Punkte ≈ 510 000), dieselbe
+  Grenze je Teil der Rundreise, Body-Grenze 2 MiB; darüber ein Satz statt eines still verworfenen
+  Blocks.
+- Ein Entwurf im alten Format geht an kein kuratierendes Werkzeug.
+
+Ohne Verhaltensänderung: `anfrage_bau` geteilt (`anfrage_quellen`, `anfrage_vorlage`,
+`fundstellen`), `strukturentwurf_v2` geteilt (`_schutz`, `_rueckweg`), Helfer und UUID-Form in
+`domain/werte`.
+
 ## Deploy
 
 - **Werksabgleich der Seeds** `backend/seeds/06-ablaeufe/themenbaum.yaml` und
@@ -80,7 +114,7 @@ Dienst-Frist von 90 s (längster Einzelaufruf 28 s beim Einsortieren).
 
 ## Offen
 
-- MCP-Rückmeldung SB-1…SB-5 (`docs/mcp-rueckmeldung-2026-12-15-sammlungsbaum-v2.md`): der MCP nimmt
+- MCP-Rückmeldung SB-1…SB-6 (`docs/mcp-rueckmeldung-2026-12-15-sammlungsbaum-v2.md`): der MCP nimmt
   `shorttitle`, `nodeId` und Zielgruppe beim Anlegen noch nicht an.
 - Materialien für die Redaktion: das Event trägt nur Nummern und `nodeId`, keine Namen.
 - Golden-/Eval-Lauf mit dem neuen Verfahren (startet der Nutzer).
