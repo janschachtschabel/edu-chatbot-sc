@@ -24,7 +24,7 @@ function nachricht(status = 'offen', ablauf: unknown = null): ChatMessage {
     id: 'm1', sender: 'bot', text: '',
     ui: {
       ablauf,
-      ui_bloecke: [{ block_id: 'b1', modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status, daten: DATEN }],
+      ui_bloecke: [{ block_id: 'b1', modul: 'ui_strukturentwurf', version: 2, art: 'abfragen', status, daten: DATEN }],
     },
   } as unknown as ChatMessage;
 }
@@ -224,9 +224,9 @@ describe('CollectionTreeBruecke', () => {
       expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: false, grund: 'wartet' });
       // ein fremder neuer Entwurf ist NICHT der Nachfolger (Nach-Review MAJOR 2)
       const fremd = { id: 'm3', sender: 'bot', text: '', ui: { ablauf: null, ui_bloecke: [
-        { block_id: 'ki', modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status: 'offen', daten: DATEN }] } } as unknown as ChatMessage;
+        { block_id: 'ki', modul: 'ui_strukturentwurf', version: 2, art: 'abfragen', status: 'offen', daten: DATEN }] } } as unknown as ChatMessage;
       const neu = { id: 'm2', sender: 'bot', text: '', ui: { ablauf: null, ui_bloecke: [
-        { block_id: 'b2', modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status: 'offen', daten: DATEN }] } } as unknown as ChatMessage;
+        { block_id: 'b2', modul: 'ui_strukturentwurf', version: 2, art: 'abfragen', status: 'offen', daten: DATEN }] } } as unknown as ChatMessage;
       a.msgs.wert = [nachricht('veraltet'), fremd, neu];
       a.bruecke.neueBloecke(a.msgs.wert);
       fertig('b2');
@@ -245,6 +245,17 @@ describe('CollectionTreeBruecke', () => {
       await warten(0);
       expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: true });
       expect(a.deps.neuerEntwurf).toHaveBeenCalledTimes(2);
+    });
+
+    it('TV-8 (Review, NIT 10): nur Entwürfe version 2 — ein alter Block (@1) gilt nicht als Entwurf', () => {
+      const alt = { ...nachricht(), id: 'm9', ui: { ablauf: null, ui_bloecke: [
+        { block_id: 'v1', modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status: 'offen', daten: DATEN }] } } as unknown as ChatMessage;
+      expect(neuerOffenerEntwurf([alt], new Set())).toBeNull();
+      const a = aufbau();
+      a.msgs.wert = [alt];
+      a.bruecke.neueBloecke([alt]);
+      a.bruecke.melden('m9', 'v1', DATEN, 'edit');
+      expect(a.deps.vorschlag).not.toHaveBeenCalled();
     });
 
     it('neuerOffenerEntwurf nimmt nur Nachrichten nach dem Start', () => {

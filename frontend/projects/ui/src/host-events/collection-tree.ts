@@ -25,6 +25,9 @@ export const COLLECTION_TREE_PROPOSED = 'collectionTreeProposed';
 export const COLLECTION_TREE_CONFIRMED = 'collectionTreeConfirmed';
 export const ENTPRELLUNG_MS = 800;
 const MODUL = 'ui_strukturentwurf';
+/** TV-8 (Review, NIT 10): nur Entwürfe im Baum v2 (Manifest-Version 2) — alte Blöcke (@1) verarbeitet
+ *  das Modul nicht mehr, sie gehen auch nicht an die Gastseite. */
+const VERSION = 2;
 /** Felder einer Antwort — sie gehören nicht zum Stand, den die Gastseite sieht. */
 const NICHT_STAND = new Set(['uebernommen', 'bearbeitet']);
 /** Systemfelder unter `metadata.generation.boerdi` — ebenso nicht. */
@@ -101,7 +104,7 @@ export function mitUebernahme(daten: Record<string, unknown>, uebernahme: Record
 }
 
 /** Ein Stand als Text zum Vergleichen: sortierte Schlüssel, ohne leere Listen und leere Werte —
- *  der Server liefert `kinder: []` an jedem Blatt, das Modul lässt sie weg. */
+ *  der Server liefert `subcollections: []` an jedem Blatt, das Modul lässt sie weg. */
 export function schluessel(wert: unknown): string {
   return JSON.stringify(wert, (_k, v: unknown) => {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
@@ -111,7 +114,8 @@ export function schluessel(wert: unknown): string {
   });
 }
 
-const offenerEntwurf = (b: UiBlock) => b.modul === MODUL && b.art === 'abfragen' && b.status === 'offen';
+const entwurf = (b: UiBlock) => b.modul === MODUL && b.version === VERSION;
+const offenerEntwurf = (b: UiBlock) => entwurf(b) && b.art === 'abfragen' && b.status === 'offen';
 
 /** Der offene Entwurf aus einer Nachricht, die nach `vorher` dazukam — die Antwort der Direktaktion
  *  (die Shell lässt während ihres Zugs keinen anderen laufen). */
@@ -215,7 +219,7 @@ export class CollectionTreeBruecke {
 
   private istEntwurf(nachrichtId: string, blockId: string): boolean {
     return this.deps.messages().some((m) => m.id === nachrichtId
-      && (m.ui?.ui_bloecke ?? []).some((b) => b.block_id === blockId && b.modul === MODUL));
+      && (m.ui?.ui_bloecke ?? []).some((b) => b.block_id === blockId && entwurf(b)));
   }
 
   private blockOffen(nachrichtId: string, blockId: string): boolean {
