@@ -139,6 +139,8 @@ bleiben sie stehen.
 - Höchstens **ein offener abfragender** Block; ein zweiter Aufruf bekommt „Je Antwort nur eine
   Frage mit Auswahlfeld“.
 - Je Block höchstens **256 000 Zeichen** Daten als JSON; nicht darstellbare Daten fallen weg.
+  Ausnahme `ui_strukturentwurf`: höchstens **1 000 000 Bytes** (JSON in UTF-8,
+  `ui_bloecke.DATEN_DECKEL_BYTES_JE_MODUL`) — 250 volle Punkte passen hinein.
 - Fehlt das Modul im Register, passt die Hauptversion nicht oder fehlen die Daten, zeigt das
   Widget die **Textfassung** (`block.text`).
 - Importe nur aus `_vertrag/` und Einzeldateien von `@boerdi/ui`, nie aus der Shell oder dem
