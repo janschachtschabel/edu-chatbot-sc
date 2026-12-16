@@ -938,7 +938,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     // der Hinweis „wie oben“ hängt am Feld
     expect(el.querySelector(`#${s.getAttribute('aria-describedby')}`)?.textContent).toBe('Ohne eigene Wahl gilt die Vorgabe.');
     await schalte(f, s, PHYSIK);
-    expect(ansage(el)).toBe('Fach von „Ohne“: wie oben. Ohne eigene Wahl gilt die Vorgabe.');
+    expect(ansage(el)).toBe('„Physik“ ist die Vorgabe. Ohne eigene Wahl gilt sie; wähle andere Werte, um sie zu ersetzen.');
     expect(h.vormerken.mock.calls.length).toBe(zahl + 1);
     expect(vorgemerkt()).toMatchObject({ bearbeitet: false });                 // kein grundloser Schritt
     expect(props(vorgemerkt(), 0)).not.toHaveProperty(FACH);
@@ -961,12 +961,15 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(props(vorgemerkt(), 0)[FACH]).toEqual([CHEMIE, HS]);
   });
 
-  it('MS-Fix (Review NIT 8): Filter mit dir="auto", Zustand je Punkt', async () => {
+  it('MS-Fix (Review NIT 8): Filter mit dir="auto", „Keine Treffer“, Zustand je Punkt', async () => {
     const { f, el } = await render(mitPunkten(BEISPIEL, [{ id: 'k1', titel: 'Eins' }, { id: 'k2', titel: 'Zwei' }]));
     const filter = () => vokabular(el, 'fach').querySelector<HTMLInputElement>('input[type="search"]')!;
+    const leer = () => [...vokabular(el, 'fach').querySelectorAll('p')].find((p) => p.textContent === 'Keine Treffer');
     expect(filter().dir).toBe('auto');
+    expect(leer()?.hidden).toBe(true);
     filter().value = 'xyz';
     filter().dispatchEvent(new Event('input', { bubbles: true }));
+    expect(leer()?.hidden).toBe(false);
     vokabular(el, 'fach').closest('details')!.open = true;
     vokabular(el, 'fach').closest('details')!.dispatchEvent(new Event('toggle'));
     const zwei = items(el)[1];
@@ -1184,6 +1187,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(kurz(vokabular(el, 'fach'))).toBe('Subject: as above (Physik)');
     expect(vorgabe(el, 'fach').querySelector('input[type="search"]')?.getAttribute('aria-label')).toBe('Filter: Subject');
     expect(kaestchen(vokabular(el, 'fach'), PHYSIK).closest('label')?.textContent).toBe('Physik (as above)');
+    expect(vorgabe(el, 'fach').textContent).toContain('No matches');
     expect(text(el)).toContain('Target group');
     expect(text(el)).toContain('Short title');
   });

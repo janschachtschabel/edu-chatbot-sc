@@ -385,7 +385,7 @@ export class EntwurfZustand {
     const meldung = t.getan.vokabular(a.knoten.title, t.vokabular[feld], eigen.length ? this.labels(feld, eigen).join(', ') : t.wieOben);
     // MS-Fix (Review MINOR 2/3): verglichen wird, was gilt — [] und der Rahmen sind dasselbe „wie oben“
     if (k && gleich(wirksameWerte(k, this.wurzel, feld), wirksameWerte(a.knoten, this.wurzel, feld))) {
-      return this.sagen(`${meldung} ${t.wieObenHinweis}`);
+      return this.sagen(t.getan.vorgabeGilt(this.labels(feld, rahmenWerte(this.wurzel, feld)).join(', ')));
     }
     this.uebernehmeStand(neu, meldung);
   }
