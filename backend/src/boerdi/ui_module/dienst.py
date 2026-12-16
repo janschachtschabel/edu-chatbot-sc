@@ -354,8 +354,9 @@ async def _strukturentwurf(manifest: Manifest, args: dict[str, Any], umgebung: U
     ergebnis = _block(manifest, angeglichen.daten, latenz_ms)
     if ergebnis.block is None:
         return ergebnis
-    saetze = [*angeglichen.hinweise, *gebaut.hinweise, *erzeugt.hinweise[:3],
-              *([text.hinweis] if text is not None and text.hinweis else [])]
+    # ohne Doppel: eine Kürzung melden Anfrage und Angleichen mit demselben Satz (Befund 9)
+    saetze = list(dict.fromkeys([*angeglichen.hinweise, *gebaut.hinweise, *erzeugt.hinweise[:3],
+                                 *([text.hinweis] if text is not None and text.hinweis else [])]))
     if saetze:
         ergebnis = ergebnis._replace(text=f"{ergebnis.text}\nHinweis für die Person: "
                                           + " ".join(saetze))

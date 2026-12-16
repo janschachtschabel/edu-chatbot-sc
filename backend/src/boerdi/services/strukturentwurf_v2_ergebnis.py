@@ -40,14 +40,17 @@ def _verweis(ref: dict[str, Any], ids: dict[str, str], *, rest: bool) -> dict[st
 
 
 def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str],
-                  lang: Locale = "de", *, rest_aus_basis: bool = True) -> dict[str, Any]:
+                  lang: Locale = "de", *, rest_aus_basis: bool = True,
+                  rahmen_wie_geliefert: bool = False) -> dict[str, Any]:
     """Ein geprüfter Baum (``pruefung.pruefe``) als Blockdaten auf ``basis``.
 
     Inhalte, die die Basis nicht kennt (kein Name), fallen mit Hinweis weg; ``nodeId`` eines
     Inhalts kommt nur aus der Basis. Ein Punkt trägt ``nodeId`` nur in UUID-Form. Ändert sich der
     Rahmen, folgen ihm die Punkte, die genau den alten trugen. ``rest_aus_basis``: nicht
     einsortierte Inhalte der Basis kommen dazu (:func:`_rest`) — nur auf dem Weg des Verfahrens;
-    die Redaktion sieht ``unassigned`` und darf daraus entfernen (Backend-Review 2, B1)."""
+    die Redaktion sieht ``unassigned`` und darf daraus entfernen (Backend-Review 2, B1).
+    ``rahmen_wie_geliefert`` (Redaktion): ein vorhandener ``frame`` gilt auch leer — ohne gilt ein
+    leerer Rahmen des Verfahrens als „nicht geliefert“, dann der Rahmen der Basis."""
     daten = tree.dump()
     namen = b.namen(basis)
     ids = {r["id"]: r["nodeId"] for r in b.alle_verweise(basis)
@@ -93,8 +96,11 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
         angaben["inhalte"] = namen_genutzt
     meta = daten["metadata"]
     oben = (tree.metadata.generation or {}).get("frame")
-    frame = (oben if isinstance(oben, dict) and any(oben.get(s) for s in b.FRAME.values())
-             else (b.generation(basis).get("frame") or {}))
+    # MS-Fix2 BE, P: in der Redaktion gilt ein vorhandener Rahmen auch leer — sonst kämen gelöschte
+    # Vorgaben aus der Basis zurück
+    geliefert = isinstance(oben, dict) and (
+        rahmen_wie_geliefert or any(oben.get(s) for s in b.FRAME.values()))
+    frame = oben if geliefert else (b.generation(basis).get("frame") or {})
     # TV-3: von ``generation`` bleiben nur Rahmen und Chatbot-Angaben — Verlauf, Hinweise und
     # Zählungen eines Laufs gehören nicht in den Entwurf (sie gingen sonst an die Gastseite)
     meta["generation"] = {"frame": _rahmen(frame, hinweise, lang, tree.metadata.title

@@ -105,7 +105,8 @@ def aus_redaktion(baum: Any, basis: Any, lang: Locale = "de") -> Ergebnis:
     hinweise = list(geprueft.hinweise)
     # node_id der Inhalte nur aus dem Block (wie ``baum_bau.mit_knoten_ids``); von außen nie.
     # B1 (Backend-Review 2): was die Redaktion aus ``unassigned`` nahm, bleibt draußen
-    daten = aus_verfahren(geprueft.baum, grund, hinweise, lang, rest_aus_basis=False)
+    daten = aus_verfahren(geprueft.baum, grund, hinweise, lang, rest_aus_basis=False,
+                          rahmen_wie_geliefert=True)
     manifest = katalog.katalog()[STRUKTURENTWURF]
     if fehler := baum_bau.fehler(daten) + katalog.daten_fehler(manifest, daten):
         logger.info("Baum der Redaktion passt nach der Übernahme nicht: %d Abweichungen",

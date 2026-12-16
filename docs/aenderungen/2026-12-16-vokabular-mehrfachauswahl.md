@@ -62,8 +62,8 @@ Plan: `docs/plans/2026-12-16-vokabular-mehrfachauswahl.md` (MS-E1 … MS-E6, Pak
 - Sicherheit: Listen von Fach/Stufe/Zielgruppe unter `metadata.generation.boerdi` werden einzeilig
   (nur Texte bleiben); ein Zeilenumbruch kann in der Kompaktfassung keine Rahmenzeile mehr bilden.
 - Erneut gezeigte Mehrfachauswahl („Hier weitermachen“, „schon mitten drin“, `kein_treffer`):
-  neues Auswahlfeld statt Text ohne Chips; ohne Modul Chips. Leere Antwort → Hinweis
-  `action.ablauf.leereAntwort` (de/en) und die Frage erneut.
+  neues Auswahlfeld statt Text ohne Chips; ohne Modul Chips. (Der Hinweis für eine leere Antwort
+  ist mit MS-Fix2 wieder entfallen, siehe unten.)
 - Vorbelegung: eine eigene Antwort neben Kästchen wird zerlegt („Sek I und Sek II“); Doppel zählen
   nicht zur Grenze 20; „alle“, „everyone“, „all“, „all levels“ setzen keine Stufe.
 - Werkzeug `ui_strukturentwurf`: Einträge von `fach`/`bildungsstufe`/`zielgruppe` bis 120 Zeichen
@@ -77,3 +77,27 @@ Plan: `docs/plans/2026-12-16-vokabular-mehrfachauswahl.md` (MS-E1 … MS-E6, Pak
 - Manifest `ui-strukturentwurf` geändert → `npm run module:register` (Backend-Kopie aktualisiert);
   Widget-Bundle davon nicht betroffen (nur `dienst.parameter`).
 
+**Nachtrag: zweites Review Backend (MS-Fix2 BE)**
+
+- Wartet ein Lauf im Auswahlfeld, steht unter jeder anderen Antwort „Hier weitermachen“ (statt
+  nichts): nach „Abbrechen“ → „Nein“, unter „Diese Wahl gilt nicht mehr“, „Freigabe nicht mehr
+  offen“ und gewöhnlichen KI-Antworten. Der Knopf zeigt ein neues, gebundenes Feld. Ein
+  Seitenwechsel in einer Führung zeigt die Frage als neues Feld (gespeichert). Getippter Text, den
+  die Frage nicht nimmt, beendet einen Ablauf mit `endet_bei_text` auch am Feld still.
+- Feld nur, wenn der Client `ui_entscheidung` meldet (`environment.ui_module`); ohne Meldung
+  (`None`: älteres Widget, API, Eval) fragt der Schritt mit Chips (Einfachwahl). Das heutige Widget
+  meldet alle Module — für das Widget ändert sich nichts.
+- Leere Antwort aus dem Feld: der eigene Hinweis (`action.ablauf.leereAntwort`) ist entfernt. Das
+  Feld sperrt „Antworten“ ohne Wahl, und das Backend verwirft eine leere Antwort schon bei der
+  Prüfung; der Zug geht dann den gewöhnlichen Weg, darunter „Hier weitermachen“.
+- Vorbelegung: eine leere Liste der KI (`bildungsstufe: []`) gilt als nicht gesetzt.
+- Die Frage im Feld ist reiner Text (ohne die Markdown-Escapes der Platzhalter).
+- `metadata.generation.boerdi`: nur die Listen von Fach/Stufe/Zielgruppe werden normalisiert.
+- Mehr als 20 Fächer/Stufen/Zielgruppen in den Argumenten: Hinweis an die Person statt stiller
+  Kürzung (auch beim Bau der Anfrage).
+- Redaktion: ein leerer Rahmen (alle drei Felder leer) gilt — gelöschte Vorgaben kommen nicht mehr
+  aus der Basis zurück.
+- Für den Entwickler der Redaktionsumgebung: ein leerer `generation.frame` löscht jetzt die
+  Vorgaben (Punkte, die genau dem alten Rahmen folgten, verlieren den Wert); vorher galt dann still
+  der alte Rahmen. Die Anleitung `docs/redaktion-themenbaum-anbindung.md` (Abschnitt „Zum Rahmen“)
+  braucht dazu einen Satz.

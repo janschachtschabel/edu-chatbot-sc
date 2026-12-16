@@ -73,7 +73,7 @@ def wendung_trifft(session_id: str, session_state: dict[str, Any], text: str | N
     return ziel
 
 
-def _hier_knopf(lang: str, ablauf_id: str, schritt_id: str) -> str:
+def hier_knopf(lang: str, ablauf_id: str, schritt_id: str) -> str:
     label = bot_text(lang, "action.ablauf.hierWeiter").replace("|", "/")
     return f"__action__|{label}|{AKTION}|" + json.dumps(
         {"ablauf": ablauf_id, "schritt": schritt_id, "wahl": HIER}, ensure_ascii=False)
@@ -114,7 +114,7 @@ async def wendung_beantworten(session: Any, req: ChatRequest, session_state: dic
         await basis.update_session(session, req.session_id, entities=entities)
         antwort = await zug.ersetzen_fragen(session, req, ziel, None, v, lauf)
         return antwort.model_copy(update={"quick_replies": [
-            *antwort.quick_replies, _hier_knopf(lang, ablauf.id, schritt.id)]})
+            *antwort.quick_replies, hier_knopf(lang, ablauf.id, schritt.id)]})
     titel = (ablauf.titel.get(lang) or ablauf.titel.get("de") or ablauf.id).strip()
     satz = bot_text(lang, "action.ablauf.schonMitten", titel=titel)
     frage = await frage_text(session, req, entities, ablauf, schritt)

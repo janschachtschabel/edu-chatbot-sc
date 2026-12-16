@@ -80,23 +80,40 @@ _ROLLEN: Final = {
 }
 
 
-def werte(wert: Any) -> list[str]:
+def werte(wert: Any, hoechstens: int | None = RAHMEN_WERTE) -> list[str]:
     """MS-E3: ein Text oder eine Liste von Texten → Liste (Leerraum zusammengezogen, ohne Leere und
-    Doppel, höchstens :data:`RAHMEN_WERTE`). Anderes zählt nicht."""
+    Doppel, höchstens ``hoechstens``; ``None``: alle). Anderes zählt nicht."""
     roh = [wert] if isinstance(wert, str) else wert if isinstance(wert, (list, tuple)) else []
     aus: list[str] = []
     for w in roh:
         text = _text(w, 300)
         if text and text.casefold() not in {a.casefold() for a in aus}:
             aus.append(text)
-    return aus[:RAHMEN_WERTE]
+    return aus[:hoechstens]
+
+
+#: MS-Fix2 BE, Befund 9: der Hinweis an die Person, wenn ein Feld gekürzt wurde (auch
+#: ``strukturentwurf_vokabular``).
+NAME: Final = {"fach": "Fach", "bildungsstufe": "Bildungsstufe", "zielgruppe": "Zielgruppe"}
+GEKUERZT: Final = "{name}: mehr als {n} Werte – nur die ersten {n} übernommen."
+
+
+def gekuerzt_satz(argument: str) -> str:
+    return GEKUERZT.format(name=NAME[argument], n=RAHMEN_WERTE)
 
 
 def abbilden(argument: str, wert: Any) -> tuple[list[str], list[str]]:
     """MS-E3: jeden Wert von ``fach``/``bildungsstufe``/``zielgruppe`` (Label, Alternativlabel
-    oder URI) einzeln auf das Vokabular → (URIs ohne Doppel, Freitext ohne Treffer). Freitext nur
-    bis :data:`FACH_ZEICHEN`; eine Bildungsstufe zuerst über die WLO-Labels (:func:`bildungsstufe`).
-    """
+    oder URI) einzeln auf das Vokabular → (URIs ohne Doppel, Freitext ohne Treffer), je höchstens
+    :data:`RAHMEN_WERTE` (ob gekürzt wurde, sagt :func:`abbildung`)."""
+    uris, frei, _gekuerzt = abbildung(argument, wert)
+    return uris, frei
+
+
+def abbildung(argument: str, wert: Any) -> tuple[list[str], list[str], bool]:
+    """Wie :func:`abbilden`, dazu ob URIs oder Freitext über :data:`RAHMEN_WERTE` hinausgingen
+    (MS-Fix2 BE, Befund 9: nie still gekürzt). Freitext nur bis :data:`FACH_ZEICHEN`; eine
+    Bildungsstufe zuerst über die WLO-Labels (:func:`bildungsstufe`)."""
     from boerdi.themenbaum_v2 import vokabular
 
     feld: Any = RAHMEN_FELDER[argument]
@@ -112,7 +129,7 @@ def abbilden(argument: str, wert: Any) -> tuple[list[str], list[str]]:
 
     uris: list[str] = []
     frei: list[str] = []
-    for text in werte(wert):
+    for text in werte(wert, None):
         # MS-Fix BE, Befund 6: zuerst der ganze Text (Fach-Labels tragen Kommas: „Arbeit,
         # Wirtschaft, Technik“); ohne Treffer die Teile an „,“/„;“ einzeln — trifft keiner, bleibt
         # der Text ganz Freitext
@@ -129,7 +146,8 @@ def abbilden(argument: str, wert: Any) -> tuple[list[str], list[str]]:
                     uris.append(gefunden)
             elif len(stueck) <= FACH_ZEICHEN and stueck not in frei:
                 frei.append(stueck)
-    return uris[:RAHMEN_WERTE], frei[:RAHMEN_WERTE]
+    gekuerzt = len(uris) > RAHMEN_WERTE or len(frei) > RAHMEN_WERTE
+    return uris[:RAHMEN_WERTE], frei[:RAHMEN_WERTE], gekuerzt
 
 
 def als_angabe(werte_: list[str]) -> str | list[str] | None:

@@ -39,12 +39,11 @@ from boerdi.ui_module.rahmen import name_fuer_ki
 logger = logging.getLogger(__name__)
 
 _FELDER: Final = ("fach", "bildungsstufe", "zielgruppe")
-_NAME: Final = {"fach": "Fach", "bildungsstufe": "Bildungsstufe", "zielgruppe": "Zielgruppe"}
+_NAME: Final = se.NAME
 #: Feld des Entwurfs → Feld des Vokabulars (``themenbaum_v2.vokabular``).
 _VOKABULAR: Final = se.RAHMEN_FELDER
 _HINWEIS: Final = "{name} „{wert}“ ist nicht im WLO-Vokabular – deshalb leer."
 #: MS-Fix BE, Befund 11: mehr Werte, als der Rahmen trägt.
-_GEKUERZT: Final = "{name}: mehr als {n} Werte – nur die ersten {n} übernommen."
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +113,7 @@ async def angleichen(daten: dict[str, Any]) -> Angeglichen:
         if treffer:
             gekuerzt = _in_rahmen(neu, _VOKABULAR[feld], treffer) or gekuerzt
         if gekuerzt:
-            hinweise.append(_GEKUERZT.format(name=_NAME[feld], n=se.RAHMEN_WERTE))
+            hinweise.append(se.gekuerzt_satz(feld))
         if (frei := se.als_angabe(list(dict.fromkeys(bleibt)))) is not None:
             b.boerdi_schreiben(neu)[feld] = frei
     for p in list(b.punkte(neu)):

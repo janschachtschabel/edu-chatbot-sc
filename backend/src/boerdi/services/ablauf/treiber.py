@@ -157,6 +157,10 @@ class Umgebung:
     #: Review Paket U (19.11.), MAJOR 3: die Belegung der Sitzung für das Upload-Feld
     #: (``ui_module/aufruf.Umgebung.belegung``); ``None`` = nicht gezählt (Simulation, Probe).
     belegung: Callable[[], Awaitable[tuple[int, int]]] | None = None
+    #: MS-Fix2 BE, Befund 4: die UI-Module, die der Client dieses Zugs meldet
+    #: (``environment.ui_module``; dort ``None`` = keins, hier eine leere Menge). ``None`` hier:
+    #: kein Client (Simulation, Tests) — dann zählt nur der Studio-Schalter.
+    ui_module: frozenset[str] | None = None
 
 
 @dataclass
@@ -642,7 +646,7 @@ async def _rechne_schritte(ablauf: AblaufArea, lauf: dict[str, Any], start: int,
                 return aus
             # Querschnitts-Review AS-7, Befund 2: schon dort — ein Chip zur eigenen Seite stünde
             # vor dem eigentlichen nächsten Weg und lüde nur neu
-        if not fehler and mehrfach_als_block(s) and (
+        if not fehler and mehrfach_als_block(s, umgebung.ui_module) and (
                 block := await mehrfach_block(s, aus, umgebung)) is not None:
             # MS-3: die Mehrfachauswahl im Auswahlfeld — die Antwort kommt wie die eines
             # abfragenden Moduls (``zug.fortsetzen`` → :func:`weiter`), gebunden an den Block
@@ -741,13 +745,12 @@ def _label(o: Any, sprache: str) -> str:
     return ((o.label.get(sprache) or "").strip() or (o.label.get("de") or "").strip() or o.id)
 
 
-def wahl_angebot(s: Schritt, sprache: str, *, als_chips: bool = False) -> dict[str, Any]:
-    """Die Wahl eines Schritts mit Schnellantworten — Label in der Sprache, sonst Deutsch. ``texte``
-    (G2a, nur wenn der Schritt welche hat): die Chips, die wie getippter Text zählen.
-    ``als_chips`` (MS-Fix BE, Befund 2): die Optionen auch an einer Mehrfachauswahl — der Rückfall,
-    wenn kein neues Auswahlfeld kommt (eine Kennung gilt dort als Einfachwahl)."""
-    # MS-3: eine Mehrfachauswahl im Auswahlfeld hat keine Chips (das Feld ist die Wahl)
-    optionen = [] if mehrfach_als_block(s) and not als_chips else s.optionen or []
+def wahl_angebot(s: Schritt, sprache: str) -> dict[str, Any]:
+    """Die Wahl eines Schritts als Chips — Label in der Sprache, sonst Deutsch. ``texte`` (G2a, nur
+    wenn der Schritt welche hat): die Chips, die wie getippter Text zählen. An einer
+    Mehrfachauswahl ist das die Einfachwahl (Modul aus oder nicht gemeldet, Rückfall); wartet der
+    Lauf im Auswahlfeld, zeigt ``wahl_zug.aktuelle_knoepfe`` statt Chips „Hier weitermachen“."""
+    optionen = s.optionen or []
     wahl: dict[str, Any] = {"schritt": s.id, "freitext": s.freitext is not None,
                             "optionen": [(o.id, _label(o, sprache)) for o in optionen]}
     if texte := [t for t in ((a.label.get(sprache) or "").strip()
@@ -946,13 +949,16 @@ def wahl_gilt(ablauf: AblaufArea, lauf: dict[str, Any], wahl: str | list[str] | 
             and not mehrdeutig(s, text))
 
 
-def mehrfach_als_block(s: Schritt) -> bool:
+def mehrfach_als_block(s: Schritt, ui_module: frozenset[str] | None = None) -> bool:
     """MS-3 (Plan 2026-12-16, MS-E4): fragt dieser Schritt mit dem Auswahlfeld ``ui_entscheidung``
     (Kästchen, „Eigene Antwort“, Knopf „Antworten“)? Nur eine ``nachricht`` mit ``mehrfach`` und
-    Optionen, solange das Modul im Studio an ist — sonst bleibt es bei den Chips (Einfachwahl)."""
+    Optionen, solange das Modul im Studio an ist und der Client es meldet (``ui_module``, MS-Fix2
+    BE, Befund 4; ``None`` = kein Client, :class:`Umgebung`) — sonst bleibt es bei den Chips
+    (Einfachwahl)."""
     from boerdi.ui_module import schalter
 
     return (s.typ == "nachricht" and bool(s.mehrfach) and bool(s.optionen)
+            and (ui_module is None or ENTSCHEIDUNG in ui_module)
             and schalter.aktiv(ENTSCHEIDUNG))
 
 
@@ -970,9 +976,8 @@ async def mehrfach_block(s: Schritt, aus: Ausgabe, umgebung: Umgebung) -> UiBloc
     (schon eingesetzt, der letzte in ``aus.texte``) wird die Frage des Felds und steht nicht noch
     einmal darüber. Beschriftungen in der Sprache des Zugs; die Antwort trägt Kennungen."""
     hatte_text = bool(_text(s, umgebung.sprache)) and bool(aus.texte)
-    frage = " ".join((aus.texte[-1] if hatte_text else "").split())
-    if len(frage) > _FRAGE_ZEICHEN:
-        frage = frage[:_FRAGE_ZEICHEN - 1].rstrip() + "…"
+    # MS-Fix2 BE, Befund 5: das Feld zeigt reinen Text — ohne die Markdown-Escapes der Platzhalter
+    frage = platzhalter.klartext(aus.texte[-1] if hatte_text else "", _FRAGE_ZEICHEN)
     daten = {"frage": frage or "?",
              "optionen": [{"id": o.id, "label": _label(o, umgebung.sprache)}
                           for o in s.optionen or []],

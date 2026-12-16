@@ -536,13 +536,6 @@ async def _alten_auftrag_schliessen(session: Any, v: Any, aus: treiber.Ausgabe) 
     return offen.job_id
 
 
-def _leer(daten: Any) -> bool:
-    """Eine Antwort aus dem Auswahlfeld ohne Wahl und ohne eigene Antwort (MS-Fix BE, Befund 10)."""
-    eigene = daten.get("freitext") if isinstance(daten, dict) else None
-    return not treiber.gewaehlt_aus(daten if isinstance(daten, dict) else None) and not (
-        isinstance(eigene, str) and eigene.strip())
-
-
 def _offener_lauf(v: Any, geprueft: dict[str, Any]) -> dict[str, Any] | None:
     lauf = (v.akte or {}).get("lauf") if v is not None else None
     if isinstance(lauf, dict) and lauf.get("offener_block") == geprueft.get("block_id"):
@@ -601,16 +594,6 @@ async def fortsetzen(session: Any, req: ChatRequest, session_state: dict,
     if (lauf is None or not basis.gehoert_hierher(v, req.session_id)
             or not treiber.gilt(ablauf, lauf) or not treiber.kann_weiter(ablauf, lauf)):
         return None
-    schritt = next(s for s in ablauf.schritte if s.id == lauf.get("schritt"))
-    if schritt.typ == "nachricht" and schritt.mehrfach and _leer(geprueft.get("daten")):
-        # MS-Fix BE, Befund 10: nichts gewählt, nichts geschrieben — die Frage noch einmal (ein
-        # neues Feld: das alte ist mit diesem Zug geschlossen), kein „Fehler“
-        from boerdi.services.ablauf import frage_erneut, wendung_zug  # zyklenfrei zur Laufzeit
-
-        return await frage_erneut.zeigen(
-            session, req, session_state, ablauf, schritt,
-            vorspann=bot_text(resolve_locale(req.environment.locale), "action.ablauf.leereAntwort"),
-            frage=await wendung_zug.frage_text(session, req, entities, ablauf, schritt))
     if not await arbeitsstand.uebernehmen(session, req.session_id, entities, geprueft,
                                           nur_dieser=True):
         # Querschnitts-Review: ohne gespeicherte Antwort rechnete der Treiber auf altem Stand.

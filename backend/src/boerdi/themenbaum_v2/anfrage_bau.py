@@ -99,13 +99,17 @@ class Gebaut:
 
 # --- Rahmen und Form ----------------------------------------------------------------------------
 
-def _frame(e: Eingaben) -> dict[str, list[str]]:
+def _frame(e: Eingaben, hinweise: list[str]) -> dict[str, list[str]]:
     """Fach/Stufe/Zielgruppe der Argumente als URIs — jeder Wert einzeln, nur Vokabularwerte
-    (MS-E3, ``strukturentwurf.abbilden``); ohne Angabe der Rahmen der Vorlage."""
-    oben: dict[str, list[str]] = {
-        se.RAHMEN_FELDER[a]: se.abbilden(a, w)[0]
-        for a, w in (("fach", e.fach), ("bildungsstufe", e.bildungsstufe),
-                     ("zielgruppe", e.zielgruppe))}
+    (MS-E3, ``strukturentwurf.abbilden``); ohne Angabe der Rahmen der Vorlage. Mehr als
+    ``se.RAHMEN_WERTE`` Werte werden gekürzt — mit Satz in ``hinweise`` (MS-Fix2 BE, Befund 9)."""
+    oben: dict[str, list[str]] = {}
+    for a, w in (("fach", e.fach), ("bildungsstufe", e.bildungsstufe),
+                 ("zielgruppe", e.zielgruppe)):
+        uris, _frei, gekuerzt = se.abbildung(a, w)
+        oben[se.RAHMEN_FELDER[a]] = uris
+        if gekuerzt:
+            hinweise.append(se.gekuerzt_satz(a))
     if (vorlage := baum.lesen(e.vorlage)) is not None:
         vorher = baum.rahmen(vorlage)
         oben = {f: oben[f] or vorher[f] for f in oben}
@@ -212,7 +216,7 @@ def anfrage_v2(e: Eingaben) -> Gebaut:
         q.nur_bekannte(anfrage["folders"], bekannt)
     if items:
         anfrage["items"] = items
-    anfrage["frame"] = _frame(e)
+    anfrage["frame"] = _frame(e, hinweise)
     if shape := _shape(e, use_case):
         anfrage["shape"] = shape
     hint: dict[str, Any] = {"description_length": BESCHREIBUNG_LAENGE}

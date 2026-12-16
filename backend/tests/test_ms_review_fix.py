@@ -310,14 +310,8 @@ def test_befund11_kuerzung_auf_20_mit_hinweis(monkeypatch):
 
 
 # ── Befund 10: eine leere Antwort aus dem Feld ──────────────────────────────
-
-@pytest.mark.parametrize("daten", [{"gewaehlt": []}, {"gewaehlt": [], "freitext": "  "}])
-def test_befund10_leere_antwort_zeigt_die_frage_wieder(mehr_lauf, daten):
-    geprueft = {"block_id": mehr_lauf.alter_block, "modul": "ui_entscheidung", "daten": daten}
-    aus = asyncio.run(zug.fortsetzen(_S(), _req(), mehr_lauf.state, geprueft))
-    assert aus.content == bot_text("de", "action.ablauf.leereAntwort")
-    _neues_feld(mehr_lauf, aus)
-    assert bot_text("en", "action.ablauf.leereAntwort") != aus.content
+# MS-Fix2 BE, Befund 2: der eigene Hinweis ist entfallen — eine leere Antwort verwirft schon die
+# Prüfung (``ui_module/antwort``); der Test dazu steht in ``test_ms_fix2``.
 
 
 # ── Befund 12: Rahmen der Redaktion vor der Schemaprüfung normalisiert ──────

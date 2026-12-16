@@ -181,7 +181,8 @@ def normalisiert(baum: dict[str, Any]) -> dict[str, Any]:
     for f, w in list(angaben.items()):
         if isinstance(w, str):
             angaben[f] = _zeile(w)
-        elif isinstance(w, list):     # MS-Fix 1: auch Listen (Fach/Stufe/Zielgruppe) einzeilig
+        elif isinstance(w, list) and f in ("fach", "bildungsstufe", "zielgruppe"):
+            # MS-Fix 1: auch die Listen von Fach/Stufe/Zielgruppe einzeilig
             angaben[f] = [z for x in w if isinstance(x, str) and (z := _zeile(x))]
     if isinstance(angaben.get("inhalte"), dict):
         angaben["inhalte"] = {n: _zeile(w) for n, w in angaben["inhalte"].items()}

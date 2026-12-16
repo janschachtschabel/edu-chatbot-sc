@@ -253,10 +253,12 @@ def test_ein_teil_mit_liste_steht_als_text_im_platzhalter():
 # ── Chips und getippter Text ────────────────────────────────────────────────
 
 def test_im_auswahlfeld_gibt_es_keine_chips():
-    wahl = treiber.wahl_angebot(_ablauf().schritte[0], "de")
-    assert wahl_zug.knoepfe("mehr", wahl) == []
-    einfach = treiber.wahl_angebot(_ablauf({**_FRAGE, "mehrfach": None}).schritte[0], "de")
-    assert len(wahl_zug.knoepfe("mehr", einfach)) == 3
+    # MS-Fix2 BE: das Feld ist die Wahl — der Treiber bietet keine Chips an (unter späteren
+    # Antworten steht „Hier weitermachen“, ``test_ms_fix2``); die Einfachwahl hat ihre drei
+    aus = asyncio.run(treiber.starten(_ablauf(), _umgebung()))
+    assert aus.wahl is None and len(aus.bloecke) == 1
+    einfach = asyncio.run(treiber.starten(_ablauf({**_FRAGE, "mehrfach": None}), _umgebung()))
+    assert len(wahl_zug.knoepfe("mehr", einfach.wahl)) == 3
 
 
 def test_getippter_text_am_auswahlfeld_ist_eine_antwort():

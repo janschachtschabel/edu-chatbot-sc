@@ -123,11 +123,18 @@ async def _frage_erneut(session: Any, req: ChatRequest, session_state: dict
     frage = wahl_zug.wartende_frage(req.session_id, session_state)
     if frage is None or not fortschritt.ist_fuehrung(frage[1]):
         return None
-    _lauf, ablauf, s = frage
+    lauf, ablauf, s = frage
     entities = session_state.setdefault("entities", {})
     lang = resolve_locale(req.environment.locale)
-    return ChatResponse(session_id=req.session_id,
-                        content=await _schritt_text(session, req, entities, ablauf, s),
+    text = await _schritt_text(session, req, entities, ablauf, s)
+    if lauf.get("status") == treiber.WARTET:
+        # MS-Fix2 BE, Befund 1: eine Mehrfachauswahl im Feld — das alte Feld antwortet nicht mehr,
+        # also ein neues, an den Lauf gebunden (gespeichert wie jede offene Frage)
+        from boerdi.services.ablauf import frage_erneut  # zyklenfrei erst zur Laufzeit
+
+        return await frage_erneut.zeigen(session, req, session_state, ablauf, s, vorspann="",
+                                         frage=text)
+    return ChatResponse(session_id=req.session_id, content=text,
                         quick_replies=wahl_zug.knoepfe(ablauf.id, treiber.wahl_angebot(s, lang)),
                         ui=UiInfo(fester_text=True))
 
