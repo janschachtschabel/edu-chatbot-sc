@@ -6,7 +6,8 @@ die Antwort der Person) ein **Baum v2** des Themenbaumgenerators (``schema.Topic
 braucht, steht unter ``metadata.generation.boerdi`` (:data:`BOERDI`, NV-2)::
 
     quelle, quelle_block, thema, wurzel_wlo_id, gekuerzt, gelesen, uebernahme,
-    fach            Fach als Freitext ohne Vokabular-URI
+    fach, bildungsstufe, zielgruppe
+                    Freitext ohne Vokabular-URI — ein Wert als Text, mehrere als Liste (MS-E1)
     inhalte         Nummer (str) → Name des Materials (``node_id`` steht als ``nodeId`` am Verweis)
     knoten          Schlüssel → {fundstelle?, abschnitte?, fach?}
     ohne_texte      gemerkt ohne Beschreibungen/Schlagworte (``strukturentwurf_merken``)
@@ -121,14 +122,38 @@ def label(feld: str, uris: list[str]) -> str | None:
     return vokabular.label(feld, uris[0]) if uris else None  # type: ignore[arg-type]
 
 
+#: Vokabularfeld → Schlüssel des Freitexts unter ``boerdi``.
+FREITEXT: Final = {"fach": "fach", "stufe": "bildungsstufe", "rolle": "zielgruppe"}
+
+
+def labels(feld: str, uris: list[str]) -> list[str]:
+    """Die Labels aller URIs (ohne Doppel; unbekannte fallen weg)."""
+    return list(dict.fromkeys(
+        lab for u in uris if (lab := vokabular.label(feld, u))))  # type: ignore[arg-type]
+
+
+def freitext(baum: Any, feld: str) -> list[str]:
+    """Der Freitext eines Felds unter ``boerdi`` als Liste (ein Text oder eine Liste, MS-E1)."""
+    wert = boerdi(baum).get(FREITEXT[feld])
+    roh = [wert] if isinstance(wert, str) else wert if isinstance(wert, list) else []
+    return [w.strip() for w in roh if isinstance(w, str) and w.strip()]
+
+
+def angaben(baum: Any, feld: str) -> list[str]:
+    """MS-E1: alle Werte eines Felds als Labels — aus dem Rahmen, sonst der Freitext."""
+    return labels(feld, rahmen(baum)[feld]) or freitext(baum, feld)
+
+
 def fach(baum: Any) -> str | None:
-    """Das Fach des Entwurfs als Label — aus dem Rahmen, sonst der Freitext alter Entwürfe."""
-    return label("fach", rahmen(baum)["fach"]) or (boerdi(baum).get("fach") or None)
+    """Das (erste) Fach des Entwurfs als Label — aus dem Rahmen, sonst der Freitext alter
+    Entwürfe. Alle Werte: :func:`angaben`."""
+    return next(iter(angaben(baum, "fach")), None)
 
 
 def bildungsstufe(baum: Any) -> str | None:
-    """Die Stufe als Label — aus dem Rahmen, sonst noch nicht angeglichener Freitext (TV-3)."""
-    return label("stufe", rahmen(baum)["stufe"]) or (boerdi(baum).get("bildungsstufe") or None)
+    """Die (erste) Stufe als Label — aus dem Rahmen, sonst noch nicht angeglichener Freitext
+    (TV-3). Alle Werte: :func:`angaben`."""
+    return next(iter(angaben(baum, "stufe")), None)
 
 
 # --- Punkte -------------------------------------------------------------------------------------

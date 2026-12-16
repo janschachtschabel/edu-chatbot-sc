@@ -63,6 +63,66 @@ def fach(wert: Any) -> str | None:
     return text if text and len(text) <= FACH_ZEICHEN else None
 
 
+#: Plan 2026-12-16 (MS-E1): höchstens so viele Werte je Feld (wie ``frame`` und der MCP).
+RAHMEN_WERTE: Final = 20
+#: MS-E3: Argument des Werkzeugs → Feld des Vokabulars (``themenbaum_v2.vokabular``).
+RAHMEN_FELDER: Final = {"fach": "fach", "bildungsstufe": "stufe", "zielgruppe": "rolle"}
+#: Schreibweisen für Zielgruppen, die das Vokabular ``intendedEndUserRole`` nicht als Alternativ-
+#: label führt.
+_ROLLEN: Final = {
+    "lehrkraft": "Lehrer/in", "lehrkräfte": "Lehrer/in", "lehrer/innen": "Lehrer/in",
+    "lehrerinnen und lehrer": "Lehrer/in", "schüler/in": "Lerner/in",
+    "schüler/innen": "Lerner/in", "schülerinnen und schüler": "Lerner/in",
+    "lerner": "Lerner/in", "lernerin": "Lerner/in",
+}
+
+
+def werte(wert: Any) -> list[str]:
+    """MS-E3: ein Text oder eine Liste von Texten → Liste (Leerraum zusammengezogen, ohne Leere und
+    Doppel, höchstens :data:`RAHMEN_WERTE`). Anderes zählt nicht."""
+    roh = [wert] if isinstance(wert, str) else wert if isinstance(wert, (list, tuple)) else []
+    aus: list[str] = []
+    for w in roh:
+        text = _text(w, 300)
+        if text and text.casefold() not in {a.casefold() for a in aus}:
+            aus.append(text)
+    return aus[:RAHMEN_WERTE]
+
+
+def abbilden(argument: str, wert: Any) -> tuple[list[str], list[str]]:
+    """MS-E3: jeden Wert von ``fach``/``bildungsstufe``/``zielgruppe`` (Label, Alternativlabel
+    oder URI) einzeln auf das Vokabular → (URIs ohne Doppel, Freitext ohne Treffer). Freitext nur
+    bis :data:`FACH_ZEICHEN`; eine Bildungsstufe zuerst über die WLO-Labels (:func:`bildungsstufe`).
+    """
+    from boerdi.themenbaum_v2 import vokabular
+
+    feld: Any = RAHMEN_FELDER[argument]
+    uris: list[str] = []
+    frei: list[str] = []
+    for text in werte(wert):
+        if text.startswith(("http://", "https://")) and vokabular.kennt(feld, text):
+            uri: str | None = vokabular.normalisiert(text)
+        elif feld == "stufe":
+            uri = vokabular.uri_fuer(feld, bildungsstufe(text) or text)
+        elif feld == "rolle":
+            uri = vokabular.uri_fuer(feld, _ROLLEN.get(text.casefold(), text))
+        else:
+            uri = vokabular.uri_fuer(feld, text)
+        if uri:
+            if uri not in uris:
+                uris.append(uri)
+        elif len(text) <= FACH_ZEICHEN:
+            frei.append(text)
+    return uris[:RAHMEN_WERTE], frei
+
+
+def als_angabe(werte_: list[str]) -> str | list[str] | None:
+    """Freitext unter ``boerdi``: ein Wert als Text (Form wie bisher), mehrere als Liste."""
+    if not werte_:
+        return None
+    return werte_[0] if len(werte_) == 1 else list(werte_[:RAHMEN_WERTE])
+
+
 def _keywords(wert: Any) -> list[str]:
     if not isinstance(wert, list):
         return []
