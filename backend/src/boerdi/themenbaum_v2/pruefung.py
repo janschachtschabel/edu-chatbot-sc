@@ -7,7 +7,8 @@ Plan 2026-12-15, RE-8/RE-13a: dieselben Grenzen wie der Entwurf im Chatbot
   Baum wird abgewiesen. Eine Teilübernahme gäbe der Person einen Baum, den sie so nie gesehen hat.
 * **Hinweise** — ein Wert passt nicht, der Rest schon: zu lange Texte werden gekürzt, unbekannte
   Vokabular-URIs und unbekannte Properties entfernt. Der Baum wird übernommen, die Hinweise zeigt
-  der Chat.
+  der Chat — in der Sprache der Oberfläche (TV-8, Review 2, MINOR 7: ``bot_text``,
+  ``redaktion.hinweis.*``). Die Fehler gehen an die Gastseite und bleiben deutsch.
 
 Rein und ohne I/O.
 """
@@ -20,6 +21,8 @@ from typing import Any, Final
 
 from pydantic import ValidationError
 
+from boerdi.i18n.bot_text import bot_text
+from boerdi.i18n.locale import Locale
 from boerdi.themenbaum_v2 import schema as v2
 from boerdi.themenbaum_v2 import vokabular
 from boerdi.ui_module import strukturentwurf as se
@@ -70,44 +73,56 @@ def _form(baum: v2.TopicTree) -> list[str]:
     return fehler
 
 
-def _kuerzen(text: str, deckel: int, was: str, hinweise: list[str]) -> str:
+class _Hinweise(list[str]):
+    """Die Hinweise einer Prüfung in ``lang`` (Schlüssel ``redaktion.hinweis.<art>``)."""
+
+    def __init__(self, lang: Locale) -> None:
+        super().__init__()
+        self.lang = lang
+
+    def sagen(self, art: str, **params: object) -> None:
+        self.append(bot_text(self.lang, f"redaktion.hinweis.{art}", **params))
+
+
+def _kuerzen(text: str, deckel: int, hinweise: _Hinweise, art: str, **params: object) -> str:
     if len(text) <= deckel:
         return text
-    hinweise.append(f"{was} auf {deckel} Zeichen gekürzt.")
+    hinweise.sagen(art, deckel=deckel, **params)
     return text[:deckel].rstrip()
 
 
-def _werte(k: v2.NodeOut, hinweise: list[str]) -> None:
+def _werte(k: v2.NodeOut, hinweise: _Hinweise) -> None:
     """Texte kürzen, unbekannte Properties und Vokabularwerte entfernen (am Knoten selbst)."""
-    titel = f"„{k.title[:40]}“"
-    k.title = _kuerzen(k.title, se.TITEL_ZEICHEN, f"Titel von {titel}", hinweise)
-    k.shorttitle = _kuerzen(k.shorttitle, KURZTITEL_ZEICHEN, f"Kurztitel von {titel}", hinweise)
+    titel = k.title[:40]
+    k.title = _kuerzen(k.title, se.TITEL_ZEICHEN, hinweise, "titel", titel=titel)
+    k.shorttitle = _kuerzen(k.shorttitle, KURZTITEL_ZEICHEN, hinweise, "kurztitel", titel=titel)
     props = k.properties.root
     for schluessel in [s for s in props if s not in v2.BEKANNTE_PROPERTIES]:
-        hinweise.append(f"{titel}: Angabe „{schluessel[:60]}“ wird nicht übernommen.")
+        hinweise.sagen("angabe", titel=titel, schluessel=schluessel[:60])
         del props[schluessel]
     if beschreibung := props.get(v2.BESCHREIBUNG):
         text = " ".join(" ".join(beschreibung).split())
-        props[v2.BESCHREIBUNG] = [_kuerzen(text, se.BESCHREIBUNG_ZEICHEN,
-                                           f"Beschreibung von {titel}", hinweise)]
+        props[v2.BESCHREIBUNG] = [_kuerzen(text, se.BESCHREIBUNG_ZEICHEN, hinweise,
+                                           "beschreibung", titel=titel)]
     if v2.SCHLAGWORTE in props:
         vorher = props[v2.SCHLAGWORTE]
         props[v2.SCHLAGWORTE] = se._keywords(vorher)  # noqa: SLF001 — dieselbe Regel wie der Entwurf
         if len(props[v2.SCHLAGWORTE]) < len([w for w in vorher if w.strip()]):
-            hinweise.append(f"{titel}: Schlagworte auf {se.KEYWORDS} × {se.KEYWORD_ZEICHEN} "
-                            "Zeichen begrenzt.")
+            hinweise.sagen("schlagworte", titel=titel, anzahl=se.KEYWORDS,
+                           zeichen=se.KEYWORD_ZEICHEN)
     for schluessel, feld in v2.VOKABULAR_PROPERTIES.items():
         if schluessel not in props:
             continue
         bekannt = [vokabular.normalisiert(u) for u in props[schluessel] if vokabular.kennt(feld, u)]
         bekannt = list(dict.fromkeys(bekannt))[:VOKABULAR_WERTE]
         if len(bekannt) < len(props[schluessel]):
-            hinweise.append(f"{titel}: unbekannte Werte bei {schluessel} entfernt.")
+            hinweise.sagen("werte", titel=titel, schluessel=schluessel)
         props[schluessel] = bekannt
 
 
-def pruefe(roh: Any) -> Ergebnis:
-    """Ein Baum v2 (``{metadata?, collection, unassigned?}``) — geprüft und bereinigt."""
+def pruefe(roh: Any, lang: Locale = "de") -> Ergebnis:
+    """Ein Baum v2 (``{metadata?, collection, unassigned?}``) — geprüft und bereinigt; die
+    Hinweise in ``lang``."""
     if not isinstance(roh, dict):
         return Ergebnis(fehler=["Der Baum ist kein Objekt."])
     try:
@@ -117,12 +132,12 @@ def pruefe(roh: Any) -> Ergebnis:
         return Ergebnis(fehler=[f"Der Baum entspricht nicht dem Format (bei {', '.join(orte)})."])
     if fehler := _form(baum):
         return Ergebnis(fehler=fehler)
-    hinweise: list[str] = []
+    hinweise = _Hinweise(lang)
     baum.metadata.title = _kuerzen(" ".join(baum.metadata.title.split()), se.TITEL_ZEICHEN,
-                                   "Titel des Baums", hinweise)
+                                   hinweise, "baumtitel")
     beschreibung = " ".join(baum.metadata.description.split())
-    baum.metadata.description = _kuerzen(beschreibung, se.BESCHREIBUNG_ZEICHEN,
-                                         "Beschreibung des Baums", hinweise)
+    baum.metadata.description = _kuerzen(beschreibung, se.BESCHREIBUNG_ZEICHEN, hinweise,
+                                         "baumbeschreibung")
     for k, _ in _alle(baum.collection):
         _werte(k, hinweise)
     return Ergebnis(baum=baum, hinweise=list(dict.fromkeys(hinweise)))

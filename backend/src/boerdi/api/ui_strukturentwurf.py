@@ -27,6 +27,7 @@ from boerdi.api.schemas import SITZUNGSKENNUNG
 from boerdi.api.turn_auth import pruefe_oeffentliche_kennung
 from boerdi.db.verbindung import verbindung_freigeben
 from boerdi.domain.ui_bloecke import DATEN_DECKEL_BYTES_JE_MODUL
+from boerdi.i18n.locale import resolve_locale
 from boerdi.services import strukturentwurf_redaktion as redaktion
 from boerdi.services.db_sessions import sitzung_vorhanden
 from boerdi.ui_module import schalter
@@ -57,6 +58,8 @@ class RedaktionAnfrage(BaseModel):
     basis: dict[str, Any]
     #: Der Baum der Gastseite im Format v2.
     tree: dict[str, Any]
+    #: Sprache der Oberfläche für die Hinweise (TV-8, Review 2, MINOR 7); fehlt: deutsch.
+    locale: str | None = Field(default=None, max_length=64)
 
 
 class RedaktionAntwort(BaseModel):
@@ -109,7 +112,8 @@ async def strukturentwurf_redaktion(
     Person; geschrieben wird nichts."""
     _groesse(anfrage.basis, anfrage.tree)
     await _bremsen(request, session, anfrage.session_id)
-    ergebnis = redaktion.aus_redaktion(anfrage.tree, anfrage.basis)
+    ergebnis = redaktion.aus_redaktion(anfrage.tree, anfrage.basis,
+                                       resolve_locale(anfrage.locale))
     if ergebnis.daten is None:
         raise HTTPException(status_code=422, detail={"fehler": ergebnis.fehler[:10]})
     # die Shell setzt die Daten (Baum v2) in den offenen Block

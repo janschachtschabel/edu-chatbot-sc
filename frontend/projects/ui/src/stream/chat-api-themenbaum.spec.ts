@@ -75,3 +75,18 @@ describe('ChatApiClient.themenbaumZweig', () => {
     expect(gesehen?.aborted).toBe(true);
   });
 });
+
+describe('ChatApiClient.strukturAusRedaktion (TV-8, Review 2, MINOR 7)', () => {
+  it('schickt die Sprache der Oberfläche mit — die Hinweise der Übernahme kommen in ihr', async () => {
+    const gesehen: Gesehen[] = [];
+    const api = new ChatApiClient({
+      fetchImpl: antwortFetch(gesehen, { ok: true, status: 200, json: { daten: { collection: [] }, hinweise: ['Title shortened'] } }),
+    });
+    api.setBaseUrl('https://boerdi.example');
+    api.setUiLocale('en');
+    const ergebnis = await api.strukturAusRedaktion('bb-1', { a: 1 }, { b: 2 });
+    expect(ergebnis.hinweise).toEqual(['Title shortened']);
+    expect(gesehen[0].url).toBe('https://boerdi.example/api/ui/strukturentwurf/redaktion');
+    expect(JSON.parse(String(gesehen[0].init.body))).toEqual({ session_id: 'bb-1', basis: { a: 1 }, tree: { b: 2 }, locale: 'en' });
+  });
+});

@@ -155,6 +155,24 @@ BOT_TEXT: Final[Catalogue] = {
             "Entwürfe sind hier abgeschaltet — den Themenbaum aus der Bearbeitungsansicht kann ich "
             "nicht öffnen."
         ),
+        # TV-8 (Review 2, MINOR 7): Hinweise der Übernahme (``themenbaum_v2/pruefung``).
+        "redaktion.hinweis.titel": "Titel von „{titel}“ auf {deckel} Zeichen gekürzt.",
+        "redaktion.hinweis.kurztitel": "Kurztitel von „{titel}“ auf {deckel} Zeichen gekürzt.",
+        "redaktion.hinweis.beschreibung": (
+            "Beschreibung von „{titel}“ auf {deckel} Zeichen gekürzt."
+        ),
+        "redaktion.hinweis.baumtitel": "Titel des Baums auf {deckel} Zeichen gekürzt.",
+        "redaktion.hinweis.baumbeschreibung": (
+            "Beschreibung des Baums auf {deckel} Zeichen gekürzt."
+        ),
+        "redaktion.hinweis.angabe": "„{titel}“: Angabe „{schluessel}“ wird nicht übernommen.",
+        "redaktion.hinweis.schlagworte": (
+            "„{titel}“: Schlagworte auf {anzahl} × {zeichen} Zeichen begrenzt."
+        ),
+        "redaktion.hinweis.werte": "„{titel}“: unbekannte Werte bei {schluessel} entfernt.",
+        "redaktion.hinweis.inhalte": (
+            "{anzahl} Inhalte sind dem Chat nicht bekannt und wurden nicht übernommen."
+        ),
         # Paket A1: Abläufe aus dem Katalog (``services/ablauf/zug``).
         "action.ablauf.unbekannt": "Diesen Ablauf gibt es hier nicht oder er ist ausgeschaltet.",
         "action.ablauf.wahlVeraltet": (
@@ -1048,6 +1066,23 @@ BOT_TEXT: Final[Catalogue] = {
         ),
         "action.redaktion.inactive": (
             "Drafts are switched off here — I cannot open the topic tree from the editing view."
+        ),
+        "redaktion.hinweis.titel": 'Title of "{titel}" shortened to {deckel} characters.',
+        "redaktion.hinweis.kurztitel": 'Short title of "{titel}" shortened to {deckel} characters.',
+        "redaktion.hinweis.beschreibung": (
+            'Description of "{titel}" shortened to {deckel} characters.'
+        ),
+        "redaktion.hinweis.baumtitel": "Title of the tree shortened to {deckel} characters.",
+        "redaktion.hinweis.baumbeschreibung": (
+            "Description of the tree shortened to {deckel} characters."
+        ),
+        "redaktion.hinweis.angabe": '"{titel}": the field "{schluessel}" is not taken over.',
+        "redaktion.hinweis.schlagworte": (
+            '"{titel}": keywords limited to {anzahl} × {zeichen} characters.'
+        ),
+        "redaktion.hinweis.werte": '"{titel}": unknown values removed from {schluessel}.',
+        "redaktion.hinweis.inhalte": (
+            "{anzahl} materials are not known to the chat and were not taken over."
         ),
         "action.ablauf.unbekannt": "This workflow does not exist here or is switched off.",
         "action.ablauf.wahlVeraltet": "This choice no longer applies — the workflow has moved on.",

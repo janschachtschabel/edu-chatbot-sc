@@ -30,6 +30,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
+from boerdi.i18n.locale import Locale
 from boerdi.services.strukturentwurf_v2_ergebnis import aus_verfahren
 from boerdi.themenbaum_v2 import baum as b
 from boerdi.themenbaum_v2 import baum_bau, pruefung
@@ -91,17 +92,18 @@ def vorschlag(roh: Any) -> dict[str, Any] | None:
     return daten
 
 
-def aus_redaktion(baum: Any, basis: Any) -> Ergebnis:
-    """Der Baum der Redaktion als Blockdaten (Baum v2) auf ``basis`` (Daten seines Blocks)."""
+def aus_redaktion(baum: Any, basis: Any, lang: Locale = "de") -> Ergebnis:
+    """Der Baum der Redaktion als Blockdaten (Baum v2) auf ``basis`` (Daten seines Blocks); die
+    Hinweise in ``lang`` (die Fehler gehen an die Gastseite und bleiben deutsch)."""
     grund = eingabe(basis)
     if grund is None:
         return Ergebnis(fehler=["Der Entwurf, auf den sich der Baum bezieht, ist ungültig."])
-    geprueft = pruefung.pruefe(baum)
+    geprueft = pruefung.pruefe(baum, lang)
     if geprueft.baum is None:
         return Ergebnis(fehler=geprueft.fehler)
     hinweise = list(geprueft.hinweise)
     # node_id der Inhalte nur aus dem Block (wie ``baum_bau.mit_knoten_ids``); von außen nie.
-    daten = aus_verfahren(geprueft.baum, grund, hinweise)
+    daten = aus_verfahren(geprueft.baum, grund, hinweise, lang)
     manifest = katalog.katalog()[STRUKTURENTWURF]
     if fehler := baum_bau.fehler(daten) + katalog.daten_fehler(manifest, daten):
         logger.info("Baum der Redaktion passt nach der Übernahme nicht: %d Abweichungen",

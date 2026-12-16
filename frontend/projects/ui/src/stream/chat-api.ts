@@ -572,7 +572,8 @@ export class ChatApiClient {
     await this.bereit();
     const antwort = await postChat<{ daten?: unknown; hinweise?: unknown }>({
       url: `${this.baseUrl}/ui/strukturentwurf/redaktion`,
-      body: { session_id: sessionId, basis, tree },
+      // TV-8 (Review 2, MINOR 7): die Hinweise der Übernahme kommen in der Sprache der Oberfläche
+      body: { session_id: sessionId, basis, tree, ...(this.uiLocale ? { locale: this.uiLocale } : {}) },
       fetchImpl: this.fetchImpl, fristMs: strukturFristMs(jsonBytes(basis) + jsonBytes(tree)), signal,
     });
     const daten = antwort?.daten;

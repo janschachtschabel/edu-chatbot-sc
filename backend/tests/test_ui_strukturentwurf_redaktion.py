@@ -341,3 +341,42 @@ def test_echo_fixture_fuer_das_widget_ist_aktuell():
         _ECHO_FIXTURE.write_text(json.dumps(faelle, ensure_ascii=False, indent=2) + "\n",
                                  encoding="utf-8")
     assert json.loads(_ECHO_FIXTURE.read_text(encoding="utf-8")) == faelle
+
+
+# --- TV-8 (Review 2, MINOR 7): Hinweise der Übernahme in der Sprache der Oberfläche ---------------
+
+def _zu_lang() -> dict:
+    baum = _baum()
+    baum["collection"][0]["title"] = "T" * 130
+    baum["collection"][0]["properties"]["ccm:educationalcontext"] = ["http://x.org/y"]
+    baum["collection"][0]["properties"]["cm:fremd"] = ["x"]
+    return baum
+
+
+def test_hinweise_englisch_mit_locale(client):
+    r = client.post("/api/ui/strukturentwurf/redaktion",
+                    json={"session_id": _SITZUNG, "basis": _entwurf(), "tree": _zu_lang(),
+                          "locale": "en"})
+    assert r.status_code == 200, r.text
+    hinweise = r.json()["hinweise"]
+    assert len(hinweise) == 3
+    assert any("shortened to 120 characters" in h for h in hinweise), hinweise
+    assert any("not taken over" in h for h in hinweise), hinweise
+    assert any("unknown values" in h for h in hinweise), hinweise
+    assert not any("gekürzt" in h or "entfernt" in h for h in hinweise), hinweise
+
+
+def test_hinweise_deutsch_ohne_locale(client):
+    r = client.post("/api/ui/strukturentwurf/redaktion",
+                    json={"session_id": _SITZUNG, "basis": _entwurf(), "tree": _zu_lang()})
+    assert r.status_code == 200, r.text
+    assert any("auf 120 Zeichen gekürzt" in h for h in r.json()["hinweise"])
+
+
+def test_alle_hinweise_der_pruefung_gibt_es_de_und_en():
+    from boerdi.i18n.bot_text import BOT_TEXT
+
+    schluessel = [k for k in BOT_TEXT["de"] if k.startswith("redaktion.hinweis.")]
+    assert len(schluessel) >= 9
+    for k in schluessel:
+        assert k in BOT_TEXT["en"], k

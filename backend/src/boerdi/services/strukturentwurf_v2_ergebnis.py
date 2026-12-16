@@ -14,6 +14,8 @@ from __future__ import annotations
 import copy
 from typing import Any, Final
 
+from boerdi.i18n.bot_text import bot_text
+from boerdi.i18n.locale import Locale
 from boerdi.themenbaum_v2 import baum as b
 from boerdi.themenbaum_v2 import baum_bau
 from boerdi.themenbaum_v2 import schema as v2
@@ -37,8 +39,8 @@ def _verweis(ref: dict[str, Any], ids: dict[str, str], *, rest: bool) -> dict[st
     return neu
 
 
-def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
-                  ) -> dict[str, Any]:
+def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str],
+                  lang: Locale = "de") -> dict[str, Any]:
     """Ein geprüfter Baum (``pruefung.pruefe``) als Blockdaten auf ``basis``.
 
     Inhalte, die die Basis nicht kennt (kein Name), fallen mit Hinweis weg; ``nodeId`` eines
@@ -79,8 +81,7 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
     daten["unassigned"] = _rest(refs(daten.get("unassigned") or [], rest=True), daten, basis,
                                 namen, ids)
     if unbekannt:
-        hinweise.append(f"{unbekannt} Inhalte sind dem Chat nicht bekannt und wurden "
-                        "nicht übernommen.")
+        hinweise.append(bot_text(lang, "redaktion.hinweis.inhalte", anzahl=unbekannt))
     genutzt = {str(r["id"]) for r in b.alle_verweise(daten)}
     angaben.pop("knoten", None)
     angaben.pop("inhalte", None)
