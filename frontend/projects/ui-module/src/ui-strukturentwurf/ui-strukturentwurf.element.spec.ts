@@ -8,7 +8,7 @@ import { PFEIL, SYMBOL } from './entwurf-symbole';
 import { angaben, type BoerdiAngaben, type EntwurfDaten } from './entwurf-export';
 import type { EntwurfKnoten, Rahmen } from './entwurf-regeln';
 import manifest from './manifest.json';
-import { definiere, ELEMENT, UiStrukturentwurfElement } from './ui-strukturentwurf.element';
+import { definiere, ELEMENT, UiStrukturentwurfElement, VORMERKEN_MS } from './ui-strukturentwurf.element';
 
 /**
  * Paket U2-e (Plan 2026-11-04, T-10 … T-12): der Strukturentwurf — Baum nach APG wie der Bestand,
@@ -812,6 +812,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(kurz.placeholder).toBe('Licht');
     titelFeld.dispatchEvent(new Event('blur'));
     await tippe(f, kurz, 'Lichtweg');
+    kurz.dispatchEvent(new Event('blur'));               // TV-8: beim Tippen entprellt, beim Verlassen sofort
     expect(vorgemerkt()['collection'][0]).toMatchObject({ title: 'Licht', shorttitle: 'Lichtweg' });
     expect(props(vorgemerkt(), 0)).toMatchObject({ 'cm:title': ['Licht'], 'ccm:collectionshorttitle': ['Lichtweg'] });
   });
@@ -941,6 +942,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
       { id: 'c', titel: 'C', status: 'suggested', confidence: 0.3 }], { quelle: 'wlo' });
     const { f, el } = await render(daten);
     await tippe(f, el.querySelector<HTMLInputElement>('#se-b0000001-titel')!, 'A2');
+    el.querySelector<HTMLInputElement>('#se-b0000001-titel')!.dispatchEvent(new Event('blur'));
     expect(vorgemerkt()['collection'][0].status).toBe('changed');
     items(el)[1].focus();
     await taste(f, items(el)[1], 'ArrowUp', { altKey: true, shiftKey: true });
@@ -1057,5 +1059,74 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(vokabular(el, 'fach').options[0].textContent).toBe('as above (Physik)');
     expect(text(el)).toContain('Target group');
     expect(text(el)).toContain('Short title');
+  });
+});
+
+describe('TV-8 (Review 2, MINOR 4): Vormerken beim Tippen entprellt — nichts geht verloren', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+  });
+  const feld = (el: ShadowRoot) => el.querySelector<HTMLInputElement>('#se-b0000001-titel')!;
+  const tippen = (el: ShadowRoot, ...werte: string[]) => {
+    feld(el).dispatchEvent(new Event('focus'));
+    for (const w of werte) {
+      feld(el).value = w;
+      feld(el).dispatchEvent(new Event('input'));
+    }
+  };
+  const letzte = () => h.vormerken.mock.calls.at(-1)![0] as Record<string, any>;
+
+  it('je Pause einmal, mit dem letzten Stand', async () => {
+    vi.useFakeTimers();
+    const { el } = await render(BEISPIEL);
+    const vorher = h.vormerken.mock.calls.length;
+    tippen(el, 'L', 'Li', 'Lic', 'Licht');
+    expect(h.vormerken.mock.calls.length).toBe(vorher);
+    vi.advanceTimersByTime(VORMERKEN_MS);
+    expect(h.vormerken.mock.calls.length).toBe(vorher + 1);
+    expect(letzte()['collection'][0].title).toBe('Licht');
+  });
+
+  it('Verlassen des Felds gibt den Stand sofort ab — kein zweites Mal danach', async () => {
+    vi.useFakeTimers();
+    const { el } = await render(BEISPIEL);
+    tippen(el, 'Licht', 'Lichtweg');
+    feld(el).dispatchEvent(new Event('blur'));
+    expect(letzte()['collection'][0].title).toBe('Lichtweg');
+    const zahl = h.vormerken.mock.calls.length;
+    vi.advanceTimersByTime(VORMERKEN_MS * 2);
+    expect(h.vormerken.mock.calls.length).toBe(zahl);
+  });
+
+  it('Übernehmen direkt nach dem Tippen antwortet mit dem letzten Stand', async () => {
+    vi.useFakeTimers();
+    const { el } = await render(BEISPIEL);
+    tippen(el, 'Licht', 'Lichtweg');
+    knopf(el, 'Übernehmen').click();
+    expect(h.antworten.mock.calls.at(-1)![0]['collection'][0].title).toBe('Lichtweg');
+    expect(letzte()['collection'][0].title).toBe('Lichtweg');
+  });
+
+  it('beim Tippen bleiben andere Zeilen und der Vorgaben-Kopf dieselben Elemente', async () => {
+    const { el } = await render(BEISPIEL);
+    const zeile = (id: string) => el.querySelector(`#se-b0000001-k-${id} > span`);
+    const andere = zeile('k2');
+    const eigene = zeile('k1');
+    const kopf = el.querySelector('[data-vorgabe="fach"]');
+    tippen(el, 'Licht');
+    expect(zeile('k2')).toBe(andere);
+    expect(el.querySelector('[data-vorgabe="fach"]')).toBe(kopf);
+    expect(zeile('k1')).not.toBe(eigene);
+    expect(el.querySelector('#se-b0000001-n-k1')?.textContent).toBe('Licht');
+  });
+
+  it('nach dem Aushängen geht keine verspätete Vormerkung mehr hinaus', async () => {
+    vi.useFakeTimers();
+    const { f, el } = await render(BEISPIEL);
+    tippen(el, 'Licht');
+    f.destroy();
+    vi.advanceTimersByTime(VORMERKEN_MS * 2);
+    expect(h.vormerken).toHaveBeenLastCalledWith(null);
   });
 });

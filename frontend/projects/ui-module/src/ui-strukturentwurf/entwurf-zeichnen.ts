@@ -340,6 +340,9 @@ export function abschluss(z: EntwurfZustand, beschaeftigt: boolean, k: Kennung, 
 /** Gleicht den Baum mit der Ansicht ab: Einträge bleiben dieselben Elemente je Punkt. */
 export class BaumZeichner {
   private readonly eintraege = new Map<string, HTMLLIElement>();
+  /** TV-8 (Review 2, MINOR 4): was ein Eintrag zuletzt zeigte — gleich: nichts anfassen (beim Tippen
+   *  ändert sich nur eine Zeile von bis zu 250). */
+  private readonly gezeigt = new WeakMap<HTMLLIElement, string>();
 
   constructor(readonly wurzel: HTMLUListElement) {}
 
@@ -379,39 +382,21 @@ export class BaumZeichner {
       li.dataset['id'] = id;
       this.eintraege.set(id, li);
     }
-    li.id = k(`k-${id}`);
-    li.setAttribute('aria-labelledby', k(`n-${id}`));
     // TG-3f: die Zahl der Dateien beschreibt den Punkt
     const dateien = e.knoten.contents?.length ?? 0;
-    if (dateien) li.setAttribute('aria-describedby', k(`d-${id}`));
-    else li.removeAttribute('aria-describedby');
-    li.setAttribute('aria-level', String(e.ebene));
-    li.setAttribute('aria-setsize', String(e.setsize));
-    li.setAttribute('aria-posinset', String(e.posinset));
     const offen = e.aufklappbar && z.istOffen(e);
-    if (e.aufklappbar) li.setAttribute('aria-expanded', String(offen));
-    else li.removeAttribute('aria-expanded');
-    li.tabIndex = id === aktiv ? 0 : -1;
-    li.setAttribute('aria-selected', String(id === aktiv));
-
-    const zeile = el('span', `${P}__zeile`);
-    const pfeil = el('span', `${P}__pfeil${offen ? ` ${P}__pfeil--offen` : ''}`);
-    pfeil.setAttribute('aria-hidden', 'true');
-    if (e.aufklappbar) pfeil.append(symbol(PFEIL));
-    const titel = fremd('span', `${P}__titel`, e.knoten.title);
-    titel.id = k(`n-${id}`);
-    zeile.append(pfeil, titel);
-    if (dateien) {
-      // Plan 2026-11-16, TG-3f: nur die Zahl; die Namen zeigt der gewählte Punkt aufklappbar (N3)
-      const zahl = el('span', `${P}__neben ${P}__dateien`,
-        angabenVon(z.daten).quelle === 'ordner' ? z.texte.dateien(dateien) : z.texte.materialien(dateien));
-      zahl.id = k(`d-${id}`);
-      zeile.append(zahl);
+    const dateienText = !dateien ? ''
+      : angabenVon(z.daten).quelle === 'ordner' ? z.texte.dateien(dateien) : z.texte.materialien(dateien);
+    const inhalt = JSON.stringify([k(`k-${id}`), e.knoten.title, e.ebene, e.setsize, e.posinset, e.aufklappbar, offen,
+      dateienText]);
+    if (this.gezeigt.get(li) !== inhalt) {
+      this.gezeigt.set(li, inhalt);
+      this.zeile(li, e, k, offen, dateienText);
     }
-    const alt = li.firstElementChild;
-    if (alt) li.replaceChild(zeile, alt);
-    else li.append(zeile);
-
+    // die Markierung setzt auch `markiere` — sie gehört nicht zum gemerkten Inhalt
+    const tab = id === aktiv ? 0 : -1;
+    if (li.getAttribute('tabindex') !== String(tab)) li.tabIndex = tab;   // ohne Attribut nicht fokussierbar
+    if (li.getAttribute('aria-selected') !== String(id === aktiv)) li.setAttribute('aria-selected', String(id === aktiv));
     // Direkt unter dem Eintrag (nicht per `:scope`-Selektor — den werten nicht alle Umgebungen aus).
     let gruppe = [...li.children].find((c): c is HTMLUListElement => c.tagName === 'UL');
     if (e.kinder.length) {
@@ -425,5 +410,35 @@ export class BaumZeichner {
       gruppe?.remove();
     }
     return li;
+  }
+
+  private zeile(li: HTMLLIElement, e: EntwurfEintrag, k: Kennung, offen: boolean, dateienText: string): void {
+    const id = e.knoten.key;
+    li.id = k(`k-${id}`);
+    li.setAttribute('aria-labelledby', k(`n-${id}`));
+    const dateien = !!dateienText;
+    if (dateien) li.setAttribute('aria-describedby', k(`d-${id}`));
+    else li.removeAttribute('aria-describedby');
+    li.setAttribute('aria-level', String(e.ebene));
+    li.setAttribute('aria-setsize', String(e.setsize));
+    li.setAttribute('aria-posinset', String(e.posinset));
+    if (e.aufklappbar) li.setAttribute('aria-expanded', String(offen));
+    else li.removeAttribute('aria-expanded');
+    const zeile = el('span', `${P}__zeile`);
+    const pfeil = el('span', `${P}__pfeil${offen ? ` ${P}__pfeil--offen` : ''}`);
+    pfeil.setAttribute('aria-hidden', 'true');
+    if (e.aufklappbar) pfeil.append(symbol(PFEIL));
+    const titel = fremd('span', `${P}__titel`, e.knoten.title);
+    titel.id = k(`n-${id}`);
+    zeile.append(pfeil, titel);
+    if (dateien) {
+      // Plan 2026-11-16, TG-3f: nur die Zahl; die Namen zeigt der gewählte Punkt aufklappbar (N3)
+      const zahl = el('span', `${P}__neben ${P}__dateien`, dateienText);
+      zahl.id = k(`d-${id}`);
+      zeile.append(zahl);
+    }
+    const alt = li.firstElementChild;
+    if (alt && alt.tagName !== 'UL') li.replaceChild(zeile, alt);
+    else li.prepend(zeile);
   }
 }

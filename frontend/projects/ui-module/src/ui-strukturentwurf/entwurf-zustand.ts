@@ -162,25 +162,42 @@ export class EntwurfZustand {
 
   // ── Ansicht ───────────────────────────────────────────────────────────────
 
+  /** TV-8 (Review 2, MINOR 4): Ansicht, sichtbare Einträge und aktiver Punkt einmal je Stand — ein
+   *  Zeichnen fragt sie vielfach ab (Baum, Leiste, Detailfeld). Bäume und `offen` sind unveränderlich:
+   *  gleiche Objekte, gleiches Ergebnis. */
+  private ansichtFuer: { struktur: Baum; offen: ReadonlySet<string>; baum: EntwurfEintrag[]; sichtbar?: EntwurfEintrag[];
+    aktivId?: string | null; aktiv?: EntwurfEintrag | null } | null = null;
+
+  private ansichtJetzt(): NonNullable<EntwurfZustand['ansichtFuer']> {
+    const a = this.ansichtFuer;
+    if (a && a.struktur === this.struktur && a.offen === this.offen) return a;
+    this.ansichtFuer = { struktur: this.struktur, offen: this.offen, baum: ansicht(this.struktur, this.offen) };
+    return this.ansichtFuer;
+  }
+
   get baum(): EntwurfEintrag[] {
-    return ansicht(this.struktur, this.offen);
+    return this.ansichtJetzt().baum;
   }
 
   get sichtbar(): EntwurfEintrag[] {
-    return flach(this.baum);
+    const a = this.ansichtJetzt();
+    return (a.sichtbar ??= flach(a.baum));
   }
 
   /** Der aktive Punkt; ist er zugeklappt verborgen, sein nächster sichtbarer Vorfahr — nie still
    *  der erste Punkt, sonst träfe die Leiste etwas anderes. */
   get aktiv(): EntwurfEintrag | null {
+    const a = this.ansichtJetzt();
+    if (a.aktiv !== undefined && a.aktivId === this.aktivId) return a.aktiv;
     const sichtbar = this.sichtbar;
     const id = this.aktivId;
     const kette = id ? [id, ...[...(vorfahren(this.struktur, id) ?? [])].reverse()] : [];
+    a.aktivId = id;
     for (const k of kette) {
       const e = sichtbar.find((s) => s.knoten.key === k);
-      if (e) return e;
+      if (e) return (a.aktiv = e);
     }
-    return sichtbar[0] ?? null;
+    return (a.aktiv = sichtbar[0] ?? null);
   }
 
   get zahl(): number {
@@ -319,7 +336,8 @@ export class EntwurfZustand {
     if (this.rueck.length >= RUECK_HOECHSTENS) this.abgeschnitten = true;
     this.rueck = [...this.rueck, vorher].slice(-RUECK_HOECHSTENS);
     this.geaendert = true;
-    this.uebernahmeHinweise = [];                          // gelten bis zur nächsten Bearbeitung
+    // gelten bis zur nächsten Bearbeitung; dieselbe leere Liste bleibt (das Element zeichnet sonst neu)
+    if (this.uebernahmeHinweise.length) this.uebernahmeHinweise = [];
   }
 
   /** TE-4 (RE-13): eine Vorgabe des Kopfs setzen (`uri: null` = keine Vorgabe) — ein

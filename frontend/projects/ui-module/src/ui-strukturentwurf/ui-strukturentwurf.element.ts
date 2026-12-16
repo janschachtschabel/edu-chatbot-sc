@@ -41,6 +41,10 @@ import { STIL } from './ui-strukturentwurf.stil.generated';
 export const ELEMENT = 'boerdi-ui-strukturentwurf';
 
 const P = 'ui-strukturentwurf';
+/** TV-8 (Review 2, MINOR 4): beim Tippen geht der Stand gesammelt an den Host (Vormerkung und Brücke
+ *  zur Gastseite) — sofort bei Verlassen des Felds, Übernehmen, großer Ansicht und jedem anderen Zeichnen. */
+export const VORMERKEN_MS = 200;
+
 const BEWEGUNG: Readonly<Record<string, Bewegung>> = { ArrowUp: 'hoch', ArrowDown: 'runter', ArrowRight: 'ein', ArrowLeft: 'aus' };
 
 /** Ein Bereich ohne eigenes Kästchen: seine Kinder sind Glieder der Spalte (`display: contents`). */
@@ -64,6 +68,10 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   private detailsFuer = '';
   private statusFokus = false;
   private zeichnet = false;
+  /** Die ausstehende, entprellte Vormerkung (beim Tippen). */
+  private vormerkUhr: ReturnType<typeof setTimeout> | null = null;
+  /** Wofür der Bereich vor dem Baum zuletzt gebaut wurde (Vorgaben-Kopf nur bei neuer Wurzel neu). */
+  private vorFuer: readonly unknown[] = [];
 
   constructor() {
     super();
@@ -124,6 +132,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
 
   /** Nach dem Aushängen gilt keine Vormerkung mehr (Review U2, Befund 12). */
   disconnectedCallback(): void {
+    this.uhrAus();
     this.ansage.aufraeumen();
     this.host?.vormerken(null);
   }
@@ -145,7 +154,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
 
   /** `feldStehen`: nur aus dem eigenen Tippen oder einem neuen Setzen ohne neuen Stand — dann bleibt
    *  ein bearbeitetes Detailfeld stehen; sonst zeigt es neu den Stand (Review BU-2, Befund 1). */
-  private zeichne(fokus: Fokus = null, feldStehen = false): void {
+  private zeichne(fokus: Fokus = null, feldStehen = false, getippt = false): void {
     if (!this._kontext) return;
     const z = this.zustand;
     const k = (t: string) => this.kennung(t);
@@ -154,7 +163,13 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     this.zeichnet = true;
     try {
       // Plan 2026-11-19, A6: „Gelesener Text“ unter dem Kopf, vor dem Baum
-      this.teile.vor.replaceChildren(...vorDemBaum(z, k), ...gelesenAbschnitte(z));
+      // TV-8 (Review 2, MINOR 4): nur neu, wenn sich etwas davon änderte — nicht bei jedem Tastendruck
+      const vorFuer = [z.wurzel, z.daten, z.zahl, z.nurLesen, z.texte, this._kontext.blockId, z.uebernahmeHinweise,
+        z.struktur.length > 0 && z.hatKinder, z.allesOffen, z.gelesenOffen];
+      if (vorFuer.length !== this.vorFuer.length || vorFuer.some((w, i) => w !== this.vorFuer[i])) {
+        this.vorFuer = vorFuer;
+        this.teile.vor.replaceChildren(...vorDemBaum(z, k), ...gelesenAbschnitte(z));
+      }
       this.baum.wurzel.setAttribute('aria-labelledby', k('kopf'));
       this.baum.wurzel.hidden = !z.struktur.length;
       this.baum.zeichne(z, k);
@@ -172,7 +187,8 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     } finally {
       this.zeichnet = false;
     }
-    this.merkeVor();
+    if (getippt) this.merkeVorSpaeter();
+    else this.merkeVor();
   }
 
   /** Das Detailfeld bleibt stehen, solange in ihm getippt wird und es demselben Punkt gilt. Jede andere
@@ -197,7 +213,23 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     return this.host?.grosseAnsichtMoeglich?.() === true;
   }
 
+  private uhrAus(): void {
+    if (this.vormerkUhr !== null) clearTimeout(this.vormerkUhr);
+    this.vormerkUhr = null;
+  }
+
+  private merkeVorSpaeter(): void {
+    this.uhrAus();
+    this.vormerkUhr = setTimeout(() => this.merkeVor(), VORMERKEN_MS);
+  }
+
+  /** Eine ausstehende Vormerkung jetzt abgeben (Verlassen des Felds). */
+  private merkeVorJetzt(): void {
+    if (this.vormerkUhr !== null) this.merkeVor();
+  }
+
   private merkeVor(): void {
+    this.uhrAus();
     if (!this.isConnected || !this.host) return;
     this.host.vormerken(this.zustand.nurLesen ? null : this.zustand.antwortDaten(false));
   }
@@ -249,6 +281,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       case 'rueckgaengig': return this.zeichne(z.rueckgaengig(this.fokusInBaum()));
       case 'uebernehmen': return this.uebernehmen();
       case 'gross':
+        this.merkeVorJetzt();
         if (!z.nurLesen && this.grossMoeglich()) this.host.grosseAnsicht(z.antwortDaten(false));
         return;
       case 'json': case 'md': return this.herunterladen(tat);
@@ -258,6 +291,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   private uebernehmen(): void {
     const z = this.zustand;
     // Live am Host wie zuvor — der Spiegel `beschaeftigt` kommt erst mit dem Effekt des Platzhalters.
+    this.merkeVorJetzt();                                  // kein Tastendruck geht verloren, auch abgelehnt
     if (this._beschaeftigt || this.host.beschaeftigt() || z.nurLesen) return;
     // RE-13a: ein Punkt ohne Titel sperrt — der Grund steht am Knopf und wird angesagt
     const leer = z.leereTitel.length;
@@ -337,7 +371,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     if (!feld) return;
     this.feld ??= feld;
     this.zustand.feldAendern(feld, ziel.value);
-    this.zeichne(null, true);
+    this.zeichne(null, true, true);
   }
 
   /** TE-4: ein Auswahlfeld (Vorgabe des Kopfs oder Vokabular des aktiven Punkts) wurde geändert. */
@@ -374,6 +408,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   private verlassen(e: Event): void {
     const feld = (e.target as HTMLElement).dataset?.['feld'];
     if (!feld) return;
+    this.merkeVorJetzt();
     const z = this.zustand;
     const warSchlagworte = z.kwText !== null;
     z.feldGeschlossen();
