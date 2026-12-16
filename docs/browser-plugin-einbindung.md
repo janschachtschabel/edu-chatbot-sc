@@ -218,6 +218,8 @@ kann ich hineinreichen":
 | Seite | Wozu |
 |---|---|
 | `/widget/edu-sharing-demo.html` | Redaktionsumgebung nachgestellt: 440-px-Seitenleiste mit Chat (⅔) und strukturierter Ausgabe (⅓), Agent-Modus. Begrüßung und Schnellantworten von der Seite überschreiben, Kontext (Sammlung/Themenseite/Einzelinhalt) beim Aufbau **oder** live nachreichen, Anweisung über `startTask()`, `result-schema` bearbeiten, alle fünf Ereignisse mitlesen |
+| `/widget/redaktion-demo.html` | Themenbaum-Rundreise (§6b): jeder `collectionTreeProposed` als JSON, bearbeitet zurück per `confirmCollectionTree()` |
+| `/widget/redaktion-baum-demo.html` | Dieselbe Rundreise mit einer Baumansicht: Titel, Kurztitel, Beschreibung und Schlagworte ändern, Punkte hinzufügen, löschen, verschieben, ein- und ausrücken; zurück auf Knopfdruck oder sofort. Fach, Stufe und Rolle bleiben unverändert |
 
 Sie ist eine einzelne Datei (`frontend/projects/widget/src/edu-sharing-demo.html`),
 ausgeliefert über die Asset-Route des Widget-Builds — deshalb ohne eigene Route und
@@ -1350,8 +1352,9 @@ Output; hier ist es richtiggestellt.)
 
 Für die Redaktionsumgebung: Sie zeigt einen Themenbaum, der im Chat entsteht, in ihrer eigenen
 großen Ansicht. Dort wird er bearbeitet und an den Chat zurückgegeben. Dafür gibt es zwei Ereignisse.
-Die Schemas liegen unter `docs/schemas/`, eine Beispielseite unter `/widget/redaktion-demo.html`
-(`frontend/projects/widget/src/redaktion-demo.html`). Die Entscheide stehen im Plan
+Die Schemas liegen unter `docs/schemas/`, Beispielseiten unter `/widget/redaktion-demo.html`
+(Baum als JSON) und `/widget/redaktion-baum-demo.html` (Baumansicht zum Bearbeiten), im Quelltext
+unter `frontend/projects/widget/src/`. Die Entscheide stehen im Plan
 `docs/plans/2026-12-15-themenbaum-redaktion-events.md`.
 Eine eigene Anleitung für die Entwicklung der Redaktionsumgebung, mit Beispielbaum und allen
 Feldern, steht in `docs/redaktion-themenbaum-anbindung.md`.

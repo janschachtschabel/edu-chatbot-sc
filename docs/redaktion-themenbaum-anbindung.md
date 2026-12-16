@@ -56,6 +56,14 @@ Voraussetzungen:
 `https://<chatbot-host>/widget/redaktion-demo.html`. Im Quelltext liegt sie unter
 `frontend/projects/widget/src/redaktion-demo.html`. Sie zeigt jeden Vorschlag als JSON, und man
 kann ihn bearbeitet zurückschicken.
+Eine zweite Beispielseite zeigt den Baum so, wie eine Redaktionsumgebung ihn zeigen könnte:
+`https://<chatbot-host>/widget/redaktion-baum-demo.html`
+(`frontend/projects/widget/src/redaktion-baum-demo.html`). Links steht der Baum zum Bearbeiten
+(Titel, Kurztitel, Beschreibung, Schlagworte; Punkte hinzufügen, löschen, verschieben, ein- und
+ausrücken), rechts der Chat. „An den Chat zurückgeben“ ruft `confirmCollectionTree()`; das
+Ergebnis steht neben dem Knopf, der Entwurf im Chat zeigt danach den bearbeiteten Stand. Mit
+„Änderungen sofort zurückgeben“ geht jede Änderung nach einer Sekunde Ruhe zurück. Kommt aus dem
+Chat ein neuer Stand, während eigene Änderungen offen sind, fragt die Seite, ob sie ihn laden soll.
 
 **Wie ein Entwurf im Chat entsteht:**
 - über den Ablauf „Themenbaum erstellen“ (aus einem Thema, einem Dokument, einer Gliederung oder

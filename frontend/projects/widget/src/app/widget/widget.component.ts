@@ -12,6 +12,7 @@ import {
   _attrIsTrue,
   _attrJsonObject,
   _attrJsonStringArray,
+  _attrNichtAus,
   _attrPositiveInt,
   _attrTriState,
   PANEL_SIZE_STEPS,
@@ -602,17 +603,18 @@ export class WidgetComponent implements OnInit, AfterViewInit, OnDestroy {
     document.body?.addEventListener(COLLECTION_TREE_CONFIRMED, this._baumZurueck);
   }
 
+  // Wie die Shell: ohne Attribut an, nur `collection-tree-events="false"` schaltet aus (15.12.).
   private readonly _baumZurueck = (ev: Event): void => {
-    if (!_attrIsTrue(this.collectionTreeEvents())) return;
+    if (!_attrNichtAus(this.collectionTreeEvents())) return;
     void this.confirmCollectionTree((ev as CustomEvent).detail);
   };
 
   /** **Public API** (TE-3) — ein Baum aus der Bearbeitungsansicht der Gastseite zurück.
    *  `detail = { proposal_id, based_on_revision?, tree: { metadata?, collection } }`. Gilt nur mit
-   *  `collection-tree-events` und nur für einen Vorschlag dieses Widgets; ohne geladene Shell gibt
+   *  nicht mit `collection-tree-events="false"` und nur für einen Vorschlag dieses Widgets; ohne geladene Shell gibt
    *  es keinen (`unbekannt`). Löst mit `{ ok, grund? }` auf; geschrieben wird nichts. */
   confirmCollectionTree(detail: unknown): Promise<CollectionTreeErgebnis> {
-    if (!_attrIsTrue(this.collectionTreeEvents())) return Promise.resolve({ ok: false, grund: 'aus' });
+    if (!_attrNichtAus(this.collectionTreeEvents())) return Promise.resolve({ ok: false, grund: 'aus' });
     const shell = this.shell();
     if (!shell) return Promise.resolve({ ok: false, grund: 'unbekannt' });
     // JSON-Kopie: keine Funktionen, keine Prototypen, kein späteres Umschreiben durch die Seite

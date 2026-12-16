@@ -54,6 +54,18 @@ describe('WidgetComponent', () => {
     document.documentElement.removeAttribute('lang');
   });
 
+  it('nimmt collectionTreeConfirmed auch ohne Attribut an — die Ereignisse sind immer an (16.12.)', async () => {
+    // Die Shell meldet Vorschläge ohne Attribut (Nutzer-Entscheid 15.12.); der Rückweg muss
+    // dieselbe Regel haben, sonst bekommt eine Gastseite nach Anleitung (ohne Attribut) `aus`.
+    const f = mount();
+    const c = f.componentInstance as any;
+    const ohne = await c.confirmCollectionTree({ tree: { collection: [] } });
+    expect(ohne.grund).not.toBe('aus');
+    f.componentRef.setInput('collectionTreeEvents', 'false');
+    const aus = await c.confirmCollectionTree({ tree: { collection: [] } });
+    expect(aus).toEqual({ ok: false, grund: 'aus' });
+  });
+
   it('faengt edu-sharing-Links per Vorgabe NICHT ab (Opt-in, Y2 2026-08-20)', () => {
     // Wer abfaengt, uebernimmt die Navigation: ohne behandeltes `linkClicked`
     // waere jeder Klick tot. Deshalb ist die Vorgabe aus — nur eine
