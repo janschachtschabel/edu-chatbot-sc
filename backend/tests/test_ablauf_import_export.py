@@ -112,6 +112,15 @@ def test_die_hinweise_sind_genau_die_texte_der_warnungen():
     assert not HINWEISE & befund, HINWEISE & befund
 
 
+def test_text_oder_liste_heisst_im_katalog_beides():
+    """MS-Nachzug: ``anyOf``/``oneOf`` als Vereinigung der Typen, nicht „beliebig“."""
+    schema = {"anyOf": [{"type": "string", "maxLength": 60},
+                        {"type": "array", "items": {"type": "string"}}]}
+    assert anleitung._typ(schema) == "string oder Liste (string)"
+    assert anleitung._typ({"oneOf": [{"type": "integer"}, {"enum": ["a", "b"]}]}) == (
+        "integer oder eins von `a`, `b`")
+
+
 def test_der_katalog_beschreibt_verschachtelte_moduldaten():
     """Zweites Review IE, Befund 2: die Einträge von ``ui_entscheidung.optionen`` mit Form und
     Grenzen — sonst schreibt die KI ``label: {de: …}`` oder zu wenige Optionen."""

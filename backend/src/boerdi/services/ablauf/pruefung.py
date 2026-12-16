@@ -300,6 +300,10 @@ def _erwartet(schema: dict[str, Any], lang: str) -> str:
     """Was ein Parameter erwartet, kurz: die erlaubten Werte (auch die einer Liste), sonst der Typ
     (mit der Höchstlänge eines Texts). Eine Liste nennt dazu ihre Länge und ob Doppelte erlaubt
     sind (Review P5/P6, NIT 7) — etwa „Liste: chat, wlo, namen; 1–3 Einträge; ohne Doppelte“."""
+    # MS-Nachzug: anyOf/oneOf als Vereinigung, etwa „Text ≤ 60 Zeichen oder Liste: Text“
+    varianten = schema.get("anyOf") or schema.get("oneOf") or []
+    if varianten := [v for v in varianten if isinstance(v, dict)]:
+        return f" {_t(lang, 'erwartet_oder')} ".join(_erwartet(v, lang) for v in varianten)
     items = schema.get("items")
     werte = schema.get("enum") or (items.get("enum") if isinstance(items, dict) else None)
     if werte:
@@ -307,7 +311,9 @@ def _erwartet(schema: dict[str, Any], lang: str) -> str:
     elif schema.get("type") == "string" and "maxLength" in schema:
         kern = _t(lang, "erwartet_text_max", n=schema["maxLength"])
     else:
-        roh = schema.get("type") or "?"
+        liste = isinstance(items, dict) and schema.get("type") == "array"
+        innen = items.get("type") if liste else None
+        roh = innen or schema.get("type") or "?"
         kern = "/".join(_typ_wort(x, lang) for x in (roh if isinstance(roh, list) else [roh]))
     if schema.get("type") != "array":
         return kern

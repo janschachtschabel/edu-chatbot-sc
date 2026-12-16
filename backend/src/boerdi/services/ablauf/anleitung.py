@@ -193,6 +193,10 @@ def _grenzen(eigen: dict[str, Any]) -> str:
 def _typ(eigen: dict[str, Any]) -> str:
     if "enum" in eigen:
         return "eins von " + ", ".join(f"`{w}`" for w in eigen["enum"])
+    # MS-Nachzug: Text oder Liste (anyOf/oneOf) als Vereinigung der Typen
+    varianten = eigen.get("anyOf") or eigen.get("oneOf") or []
+    if varianten := [v for v in varianten if isinstance(v, dict)]:
+        return " oder ".join(_typ(v) for v in varianten)
     typ = eigen.get("type")
     if typ == "array":
         innen = eigen.get("items") if isinstance(eigen.get("items"), dict) else {}

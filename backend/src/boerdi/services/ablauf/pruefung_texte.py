@@ -282,6 +282,7 @@ _T: Final[dict[str, dict[str, str]]] = {
     "typ_array": {"de": "Liste", "en": "list"},
     "typ_null": {"de": "leer (null)", "en": "empty (null)"},
     "erwartet_ohne_doppelte": {"de": "ohne Doppelte", "en": "no duplicates"},
+    "erwartet_oder": {"de": "oder", "en": "or"},
     "schreibend": {"de": "Schritt {s}: Werkzeug {w} ist schreibend — das geht nur in einem "
                          "werkzeug-Schritt mit Freigabe, mit einem bestätigbaren WLO-Werkzeug, das "
                          "nicht löscht",
