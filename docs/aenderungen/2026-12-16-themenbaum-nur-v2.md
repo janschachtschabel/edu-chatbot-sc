@@ -48,6 +48,8 @@ Im Code jeweils als „Abweichung vom Generator (Nutzer 15.12.)“ kommentiert:
 - Gliederungsdokumente gehen ganz in die Planung (`map_outline`, `plan_structure`, Ordner,
   `refine` mit Strukturdokument), je Abschnitt mit Kennung; höchstens drei, je 300 000 Zeichen.
 - Materialien nur mit Metadaten; `contents` liest keinen Volltext.
+- Die Grenze `MAX_ITEMS = 50` des Generators in `kontext` entfällt; es gilt die Formatgrenze
+  (500 Einträge, `ITEMS_INLINE_MAX`).
 - Beschreibungen bis 300 Zeichen (Generator: 200); die Bildungsstufe geht mit in die Metadatenzeile.
 - `refine` mit Strukturdokument ergänzt fehlende Themen (der Generator ignoriert es dort).
 
