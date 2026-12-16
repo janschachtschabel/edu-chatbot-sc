@@ -133,7 +133,13 @@ function punktAngaben(z: EntwurfZustand, knoten: EntwurfKnoten): HTMLParagraphEl
   const t = z.texte;
   const aus: HTMLParagraphElement[] = [];
   const kurz = eigenerKurztitel(knoten);
-  if (kurz) aus.push(el('p', `${P}__neben`, `${t.kurztitel}: ${kurz}`));
+  if (kurz) {
+    // TV-8 (Review 2, NIT 10): Fremdtext isoliert — ein Kurztitel von rechts nach links verdreht die Zeile nicht
+    const zeile = el('p', `${P}__neben`, `${t.kurztitel}: `);
+    const bdi = el('bdi', '', kurz);
+    zeile.append(bdi);
+    aus.push(zeile);
+  }
   for (const feld of VOKABULAR_FELDER) {
     const werte = wirksameWerte(knoten, z.wurzel, feld);
     if (werte.length) aus.push(el('p', `${P}__neben`, `${t.vokabular[feld]}: ${z.labels(feld, werte).join(', ')}`));
@@ -245,19 +251,23 @@ export function details(z: EntwurfZustand, k: Kennung): Node[] {
   const box = el('div', `${P}__details`);
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', t.details(a.knoten.title));
+  // TV-8 (Review 2, NIT 10): Eingaben in eigener Schreibrichtung wie ihr Text in der Leseansicht
   const titel = el('input');
+  titel.dir = 'auto';
   titel.type = 'text';
   titel.id = k('titel');
   titel.value = a.knoten.title;
   titel.maxLength = TITEL_ZEICHEN;
   titel.dataset['feld'] = 'titel';
   const beschreibung = el('textarea');
+  beschreibung.dir = 'auto';
   beschreibung.rows = 2;
   beschreibung.value = beschreibungVon(a.knoten);
   beschreibung.maxLength = BESCHREIBUNG_ZEICHEN;
   beschreibung.dataset['feld'] = 'beschreibung';
   beschreibung.dataset['fokus'] = 'beschreibung';
   const kw = el('input');
+  kw.dir = 'auto';
   kw.type = 'text';
   kw.value = z.kwText ?? schlagwortListe(a.knoten).join(', ');
   kw.setAttribute('aria-describedby', k('kw-hinweis'));
@@ -270,6 +280,7 @@ export function details(z: EntwurfZustand, k: Kennung): Node[] {
   const fehler = el('span', `${P}__fehler`, t.titelFehlt);
   fehler.id = k('titel-fehler');
   const kurz = el('input');
+  kurz.dir = 'auto';
   kurz.type = 'text';
   kurz.value = eigenerKurztitel(a.knoten);
   kurz.maxLength = KURZTITEL_ZEICHEN;
@@ -339,7 +350,8 @@ export function abschluss(z: EntwurfZustand, beschaeftigt: boolean, k: Kennung, 
     ende.append(haupt);
     if (gross && !z.zuGross) ende.append(knopf(t.grosseAnsicht, 'gross'));
   }
-  ende.append(knopf(t.json, 'json'), knopf(t.markdown, 'md'));
+  // TV-8 (Review 2, NIT 11): ungültige Daten (kein Baum v2) gibt es nicht zum Herunterladen
+  if (!z.ungueltig) ende.append(knopf(t.json, 'json'), knopf(t.markdown, 'md'));
   teile.push(ende);
   return teile;
 }

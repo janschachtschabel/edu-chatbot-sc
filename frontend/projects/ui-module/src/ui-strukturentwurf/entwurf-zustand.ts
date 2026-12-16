@@ -101,7 +101,7 @@ export class EntwurfZustand {
   private titelSitzung: { readonly key: string; readonly abgeleitet: boolean } | null = null;
   private bereit = false;
   /** TV-8 (Review, NIT 11): die Daten sind kein Baum v2 — dann nur lesend, mit Grund. */
-  private ungueltig = false;
+  private _ungueltig = false;
 
   /** `sagen`: die Statuszeile (eine Ansage je Bearbeitung, eine unmögliche mit ihrem Grund). */
   constructor(private readonly sagen: (text: string) => void) {}
@@ -111,7 +111,12 @@ export class EntwurfZustand {
   }
 
   get nurLesen(): boolean {
-    return this.kontext?.nurLesen === true || this.ungueltig;
+    return this.kontext?.nurLesen === true || this._ungueltig;
+  }
+
+  /** Die Daten sind kein Baum v2 (dann nur lesend, mit Grund, ohne Herunterladen). */
+  get ungueltig(): boolean {
+    return this._ungueltig && !istV2(this.kontext?.antwort);
   }
 
   get bearbeitet(): boolean {
@@ -122,8 +127,8 @@ export class EntwurfZustand {
    *  an), bleibt der gesendete Stand — sonst gingen alle Bearbeitungen still verloren. Nur lesend
    *  zeigt er die Quelle: beantwortet die Antwort der Person, sonst die Daten des Blocks. */
   eingaben(daten: Record<string, unknown>, kontext: ModulKontext): void {
-    this.ungueltig = !istV2(daten);
-    this.daten = this.ungueltig ? LEER : (daten as unknown as EntwurfDaten);
+    this._ungueltig = !istV2(daten);
+    this.daten = this._ungueltig ? LEER : (daten as unknown as EntwurfDaten);
     this.kontext = kontext;
     const zaehler = angaben(this.daten).uebernahme?.zaehler;
     const neueUebernahme = typeof zaehler === 'number' && zaehler > this.uebernahmeZaehler;
@@ -217,7 +222,7 @@ export class EntwurfZustand {
   /** Die Statuszeile eines nur lesenden Blocks (leer, solange er offen ist). */
   get status(): string {
     const k = this.kontext;
-    if (this.ungueltig && !istV2(k?.antwort)) return this.texte.status.ungueltig;
+    if (this._ungueltig && !istV2(k?.antwort)) return this.texte.status.ungueltig;
     if (!k?.nurLesen) return '';
     if (!k.antwort) return this.texte.status.veraltet;
     return this.texte.status[k.antwort['uebernommen'] === true ? 'uebernommen' : 'mitgeschickt'];

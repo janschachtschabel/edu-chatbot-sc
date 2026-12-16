@@ -296,7 +296,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
         if (z.zuGross) return this.ansage.sagen(z.texte.zuGross);
         if (!z.nurLesen && this.grossMoeglich()) this.host.grosseAnsicht(z.antwortDaten(false));
         return;
-      case 'json': case 'md': return this.herunterladen(tat);
+      case 'json': case 'md': return z.ungueltig ? undefined : this.herunterladen(tat);
     }
   }
 

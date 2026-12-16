@@ -289,6 +289,9 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(knopf(el, 'Punkt hinzufügen')).toBeUndefined();
     expect(text(el)).toContain('Dieser Entwurf lässt sich nicht lesen.');
     expect(h.vormerken.mock.calls.every(([d]) => d === null)).toBe(true);
+    // TV-8 (Review 2, NIT 11): nichts zum Herunterladen — es gäbe nur einen leeren Baum
+    expect(knopf(el, 'Als JSON herunterladen')).toBeUndefined();
+    expect(knopf(el, 'Als Markdown herunterladen')).toBeUndefined();
     document.body.innerHTML = '';
     const en = await render({} as EntwurfDaten, { sprache: 'en' });
     expect(text(en.el)).toContain('This draft cannot be read.');
@@ -1149,5 +1152,22 @@ describe('TV-8 (Review 2, MINOR 5 / NIT 8): zu großer Entwurf, Texte', () => {
     const { TEXTE } = await import('./entwurf-texte');
     expect(TEXTE.en.material('3', true)).toBe('File 3');
     expect(TEXTE.en.material('3')).toBe('Material 3');
+  });
+});
+
+describe('TV-8 (Review 2, NIT 10): Schreibrichtung der Eingaben und des Kurztitels', () => {
+  afterEach(() => { document.body.innerHTML = ''; });
+
+  it('Titel, Beschreibung, Schlagworte und Kurztitel mit dir="auto"; Kurztitel lesend in <bdi>', async () => {
+    const { el } = await render(BEISPIEL);
+    for (const f of ['titel', 'beschreibung', 'keywords', 'kurztitel']) {
+      expect(el.querySelector(`[data-feld="${f}"]`)?.getAttribute('dir')).toBe('auto');
+    }
+    document.body.innerHTML = '';
+    const lesend = mitPunkten(BEISPIEL, [{ id: 'a', titel: 'Arabisch', shorttitle: 'عربي' }]);
+    const { el: l } = await render(lesend, { nurLesen: true });
+    const bdi = l.querySelector('bdi');
+    expect(bdi?.textContent).toBe('عربي');
+    expect(bdi?.parentElement?.textContent).toBe('Kurztitel: عربي');
   });
 });
