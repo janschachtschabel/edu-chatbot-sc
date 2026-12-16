@@ -142,7 +142,8 @@ def test_beides_gibt_ordner_und_materialien_an_ebene_eins(monkeypatch):
     assert all(t in geprueft for t in ordner_titel(anfrage))
     assert all(t in geprueft for t in mats)
     # das Dokument ganz, mit seinem Namen (TV-8: der Dateiname geht als Titel hinaus)
-    assert gesehen["geprueft"][0] == f"Lehrplan.pdf\n{_MD}"
+    # (Backend-Review 2, B9: die Angaben der Person — hier das Thema — vorher)
+    assert gesehen["geprueft"][:2] == ["Erdkunde", f"Lehrplan.pdf\n{_MD}"]
 
 
 def test_beides_abgewiesen_gibt_keinen_entwurf(monkeypatch):
