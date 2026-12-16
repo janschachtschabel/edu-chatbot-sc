@@ -318,7 +318,7 @@ describe('entwurf-regeln — Vokabular und Rahmen (RE-12/RE-13)', () => {
     ohne.baum.forEach((k, i) => expect(k).toBe(BAUM[i]));    // nichts geändert: unberührt
   });
 
-  it('Punkte „wie oben“ folgen dem neuen Rahmen; Bestandspunkte werden changed, eigene Werte bleiben', () => {
+  it('Punkte „wie oben“ folgen dem neuen Rahmen; Bestand und Vorschläge werden changed, eigene Werte bleiben', () => {
     const baum: Baum = [
       mit('a', 'A', [p('a1', 'A1', { properties: { [FACH]: [PHYSIK] } })]),
       p('b', 'B', { status: 'unchanged', properties: { [FACH]: [PHYSIK] } }),
@@ -329,7 +329,9 @@ describe('entwurf-regeln — Vokabular und Rahmen (RE-12/RE-13)', () => {
     expect(r.baum[0].properties?.[FACH]).toEqual([CHEMIE]);
     expect(r.baum[0].subcollections?.[0].properties?.[FACH]).toEqual([CHEMIE]);
     expect(r.baum[1]).toMatchObject({ status: 'changed', properties: { [FACH]: [CHEMIE] } });
-    expect(r.baum[2]).toMatchObject({ status: 'suggested', confidence: 0.5, properties: { [FACH]: [CHEMIE] } });
+    // TV-8 (Review, NIT 7): ein Rahmenwechsel ist eine Feldänderung — wie setzeFelder
+    expect(r.baum[2]).toMatchObject({ status: 'changed', properties: { [FACH]: [CHEMIE] } });
+    expect(r.baum[2]).not.toHaveProperty('confidence');
     expect(r.baum[3]).toBe(baum[3]);                      // eigener Wert (jetzt gleich dem Rahmen), unberührt
   });
 

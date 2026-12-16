@@ -310,7 +310,8 @@ export function setzeVokabular(
 
 /** Den Rahmen eines Felds setzen (`uri: null` = keine Vorgabe). Punkte „wie oben“ (ohne Wert oder mit
  *  genau dem alten Rahmen) folgen ihm — wie `baum_bau.rahmen_folgen`; ändert sich so ihr wirksamer
- *  Wert, werden Punkte aus dem Bestand `changed` (Vorschläge bleiben, sie sind ohnehin neu). */
+ *  Wert, ist das eine Feldänderung wie in {@link setzeFelder}: Bestand und Vorschläge werden `changed`,
+ *  `moved` und `new` bleiben (TV-8, Review NIT 7). */
 export function setzeRahmen(
   baum: Baum, w: Wurzel, feld: VokabularFeld, uri: string | null,
 ): { readonly baum: Baum; readonly wurzel: Wurzel } | Ablehnung {
@@ -328,7 +329,9 @@ export function setzeRahmen(
     if (!p.length || gleich(p, vorher)) {
       const props: Record<string, readonly string[]> = { ...(k.properties ?? {}) };
       setzeProp(props, PROPERTY[feld], neu);
-      n = { ...k, properties: props, ...(k.status === 'unchanged' ? { status: 'changed' as const } : {}) };
+      const o: Offen = { ...k, properties: props };
+      geaendert(o);
+      n = o;
     }
     const unten = k.subcollections?.map(punkt);
     return unten && unten.some((c, i) => c !== k.subcollections?.[i]) ? { ...n, subcollections: unten } : n;
