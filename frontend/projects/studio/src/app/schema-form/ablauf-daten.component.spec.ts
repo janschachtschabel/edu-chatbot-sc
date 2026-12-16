@@ -54,7 +54,8 @@ describe('AblaufDatenComponent (AS-Dc)', () => {
     ]);
     expect(el.querySelector('summary')!.textContent).toContain('2 Teile');
     expect(zeilen(el)).toEqual([
-      ['eigener', 'Sammlungsstruktur', 'entwurf', 'frage', '{"metadata": {"title": "Physik"}}'],
+      // TV-8 (Review, NIT 13): der Baum v2 heißt „Themenbaum“
+      ['eigener', 'Themenbaum', 'entwurf', 'frage', '{"metadata": {"title": "Physik"}}'],
       ['notiz', 'unbekannt (KI)', 'entwurf', 'frage', '—'],
     ]);
   });
