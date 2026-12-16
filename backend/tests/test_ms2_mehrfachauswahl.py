@@ -51,8 +51,9 @@ def test_schema_nimmt_text_oder_liste(feld):
     assert pruefer.is_valid({"thema": "Optik", feld: ["Physik", "Chemie"]})
     assert pruefer.is_valid({"thema": "Optik", feld: []})
     assert not pruefer.is_valid({"thema": "Optik", feld: ["x"] * 21})
-    assert not pruefer.is_valid({"thema": "Optik", feld: ["x" * 61]})
-    assert not pruefer.is_valid({"thema": "Optik", feld: "x" * 61})
+    # MS-Fix BE, Befund 5: bis 120 Zeichen (Platz für Vokabular-URIs)
+    assert not pruefer.is_valid({"thema": "Optik", feld: ["x" * 121]})
+    assert not pruefer.is_valid({"thema": "Optik", feld: "x" * 121})
     assert not pruefer.is_valid({"thema": "Optik", feld: [3]})
 
 

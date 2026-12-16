@@ -15,6 +15,7 @@ Rein und ohne I/O.
 
 from __future__ import annotations
 
+import re
 from typing import Any, Final
 
 HOECHSTENS_OBEN: Final = 30
@@ -67,6 +68,8 @@ def fach(wert: Any) -> str | None:
 RAHMEN_WERTE: Final = 20
 #: MS-E3: Argument des Werkzeugs → Feld des Vokabulars (``themenbaum_v2.vokabular``).
 RAHMEN_FELDER: Final = {"fach": "fach", "bildungsstufe": "stufe", "zielgruppe": "rolle"}
+#: MS-Fix BE, Befund 6: so trennt ein Text mehrere Werte („Sekundarstufe I, Sekundarstufe II“).
+_LISTE: Final = re.compile(r"[,;]")
 #: Schreibweisen für Zielgruppen, die das Vokabular ``intendedEndUserRole`` nicht als Alternativ-
 #: label führt.
 _ROLLEN: Final = {
@@ -97,23 +100,36 @@ def abbilden(argument: str, wert: Any) -> tuple[list[str], list[str]]:
     from boerdi.themenbaum_v2 import vokabular
 
     feld: Any = RAHMEN_FELDER[argument]
+
+    def eine(text: str) -> str | None:
+        if text.startswith(("http://", "https://")) and vokabular.kennt(feld, text):
+            return vokabular.normalisiert(text)
+        if feld == "stufe":
+            return vokabular.uri_fuer(feld, bildungsstufe(text) or text)
+        if feld == "rolle":
+            return vokabular.uri_fuer(feld, _ROLLEN.get(text.casefold(), text))
+        return vokabular.uri_fuer(feld, text)
+
     uris: list[str] = []
     frei: list[str] = []
     for text in werte(wert):
-        if text.startswith(("http://", "https://")) and vokabular.kennt(feld, text):
-            uri: str | None = vokabular.normalisiert(text)
-        elif feld == "stufe":
-            uri = vokabular.uri_fuer(feld, bildungsstufe(text) or text)
-        elif feld == "rolle":
-            uri = vokabular.uri_fuer(feld, _ROLLEN.get(text.casefold(), text))
+        # MS-Fix BE, Befund 6: zuerst der ganze Text (Fach-Labels tragen Kommas: „Arbeit,
+        # Wirtschaft, Technik“); ohne Treffer die Teile an „,“/„;“ einzeln — trifft keiner, bleibt
+        # der Text ganz Freitext
+        teile = [t for t in (" ".join(t.split()) for t in _LISTE.split(text)) if t]
+        if (uri := eine(text)) is not None:
+            treffer = [(text, uri)]
+        elif len(teile) > 1 and any(eine(t) for t in teile):
+            treffer = [(t, eine(t)) for t in teile]
         else:
-            uri = vokabular.uri_fuer(feld, text)
-        if uri:
-            if uri not in uris:
-                uris.append(uri)
-        elif len(text) <= FACH_ZEICHEN:
-            frei.append(text)
-    return uris[:RAHMEN_WERTE], frei
+            treffer = [(text, None)]
+        for stueck, gefunden in treffer:
+            if gefunden:
+                if gefunden not in uris:
+                    uris.append(gefunden)
+            elif len(stueck) <= FACH_ZEICHEN and stueck not in frei:
+                frei.append(stueck)
+    return uris[:RAHMEN_WERTE], frei[:RAHMEN_WERTE]
 
 
 def als_angabe(werte_: list[str]) -> str | list[str] | None:

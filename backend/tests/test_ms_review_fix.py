@@ -184,3 +184,39 @@ def test_befund4_doppel_zaehlen_nicht_zur_grenze(monkeypatch):
 
     aus = asyncio.run(vb._aus_strukturdokumenten(teile))
     assert aus["fach"] == ["Physik", "Chemie"]
+
+
+# ── Befunde 5, 6: Abbilden der Argumente ────────────────────────────────────
+
+from jsonschema import Draft202012Validator  # noqa: E402
+
+from boerdi.ui_module import strukturentwurf as se  # noqa: E402
+from boerdi.ui_module.katalog import katalog  # noqa: E402
+
+_STUFE_URI = "http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"
+_ROLLE_URI = "http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher"
+
+
+def test_befund5_lange_uris_bestehen_das_schema():
+    pruefer = Draft202012Validator(katalog()["ui_strukturentwurf"]["dienst"]["parameter"])
+    lang = "http://w3id.org/openeduhub/vocabs/educationalContext/berufliche_bildung_x" + "y" * 40
+    assert len(lang) <= 120
+    for args in ({"thema": "Optik", "bildungsstufe": [_STUFE_URI, lang]},
+                 {"thema": "Optik", "zielgruppe": _ROLLE_URI},
+                 {"thema": "Optik", "fach": [lang]}):
+        assert list(pruefer.iter_errors(args)) == [], args
+    assert list(pruefer.iter_errors({"thema": "Optik", "fach": ["x" * 121]}))
+
+
+def test_befund5_uris_werden_abgebildet():
+    assert se.abbilden("bildungsstufe", [_STUFE_URI])[0] == [_STUFE_URI]
+
+
+def test_befund6_ein_text_mit_mehreren_werten_wird_zerlegt():
+    uris, frei = se.abbilden("bildungsstufe", "Sekundarstufe I, Sekundarstufe II; Kita-Gruppe")
+    assert len(uris) == 2 and frei == ["Kita-Gruppe"]
+    # ein Label mit Komma bleibt ganz (zuerst der ganze Text)
+    uris, frei = se.abbilden("fach", "Arbeit, Wirtschaft, Technik")
+    assert len(uris) == 1 and frei == []
+    # ohne Treffer in keinem Teil bleibt der Text ganz Freitext
+    assert se.abbilden("fach", "Klimakunde, Wetterlehre")[1] == ["Klimakunde, Wetterlehre"]

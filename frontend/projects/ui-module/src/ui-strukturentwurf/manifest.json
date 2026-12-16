@@ -36,22 +36,22 @@
         },
         "fach": {
           "anyOf": [
-            {"type": "string", "maxLength": 60},
-            {"type": "array", "maxItems": 20, "items": {"type": "string", "minLength": 1, "maxLength": 60}}
+            {"type": "string", "maxLength": 120},
+            {"type": "array", "maxItems": 20, "items": {"type": "string", "minLength": 1, "maxLength": 120}}
           ],
           "description": "Faecher als Liste von Klartexten (z. B. ['Physik', 'Chemie']), nur wenn genannt oder eindeutig; mehrere Faecher als mehrere Eintraege der Liste, nie in einem Text."
         },
         "bildungsstufe": {
           "anyOf": [
-            {"type": "string", "maxLength": 60},
-            {"type": "array", "maxItems": 20, "items": {"type": "string", "minLength": 1, "maxLength": 60}}
+            {"type": "string", "maxLength": 120},
+            {"type": "array", "maxItems": 20, "items": {"type": "string", "minLength": 1, "maxLength": 120}}
           ],
           "description": "Bildungsstufen als Liste von WLO-Labels (Elementarbereich, Primarstufe, Sekundarstufe I, Sekundarstufe II, Berufliche Bildung, Hochschule, Erwachsenenbildung, Fortbildung, Schule, Förderschule, Fernunterricht, Informelles Lernen), nur wenn genannt oder eindeutig; Klasse 1-4 = Primarstufe, 5-10 = Sekundarstufe I, 11-13 = Sekundarstufe II; Klasse 9-12 = ['Sekundarstufe I', 'Sekundarstufe II']."
         },
         "zielgruppe": {
           "anyOf": [
-            {"type": "string", "maxLength": 60},
-            {"type": "array", "maxItems": 20, "items": {"type": "string", "minLength": 1, "maxLength": 60}}
+            {"type": "string", "maxLength": 120},
+            {"type": "array", "maxItems": 20, "items": {"type": "string", "minLength": 1, "maxLength": 120}}
           ],
           "description": "Zielgruppen als Liste von WLO-Labels (Lehrer/in, Lerner/in, Eltern, Berater/in, Autor/in, Verwaltung, andere), nur wenn genannt oder eindeutig; z. B. ['Lehrer/in', 'Lerner/in']."
         },
