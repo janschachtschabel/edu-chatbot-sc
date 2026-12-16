@@ -43,6 +43,8 @@ _NAME: Final = {"fach": "Fach", "bildungsstufe": "Bildungsstufe", "zielgruppe": 
 #: Feld des Entwurfs → Feld des Vokabulars (``themenbaum_v2.vokabular``).
 _VOKABULAR: Final = se.RAHMEN_FELDER
 _HINWEIS: Final = "{name} „{wert}“ ist nicht im WLO-Vokabular – deshalb leer."
+#: MS-Fix BE, Befund 11: mehr Werte, als der Rahmen trägt.
+_GEKUERZT: Final = "{name}: mehr als {n} Werte – nur die ersten {n} übernommen."
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,9 +107,14 @@ async def angleichen(daten: dict[str, Any]) -> Angeglichen:
                 treffer.append(uri)
             elif wert:                   # ohne Vokabular (oder ohne URI): Freitext bleibt
                 bleibt.append(wert)
+        # MS-Fix BE, Befund 11: nie still gekürzt — weder die Werte (``se.werte``) noch der Rahmen
+        roh = angaben[feld] if isinstance(angaben[feld], list) else []
+        gekuerzt = len({w.casefold() for w in roh if isinstance(w, str)}) > se.RAHMEN_WERTE
         b.boerdi_schreiben(neu).pop(feld, None)
         if treffer:
-            _in_rahmen(neu, _VOKABULAR[feld], treffer)
+            gekuerzt = _in_rahmen(neu, _VOKABULAR[feld], treffer) or gekuerzt
+        if gekuerzt:
+            hinweise.append(_GEKUERZT.format(name=_NAME[feld], n=se.RAHMEN_WERTE))
         if (frei := se.als_angabe(list(dict.fromkeys(bleibt)))) is not None:
             b.boerdi_schreiben(neu)[feld] = frei
     for p in list(b.punkte(neu)):
@@ -124,17 +131,20 @@ async def angleichen(daten: dict[str, Any]) -> Angeglichen:
     return Angeglichen(neu, hinweise)
 
 
-def _in_rahmen(baum: dict[str, Any], feld: str, uris: list[str]) -> None:
+def _in_rahmen(baum: dict[str, Any], feld: str, uris: list[str]) -> bool:
     """Die URIs zum Rahmen dazu (ohne Doppel, höchstens 20, MS-E1); Punkte ohne eigenen Wert oder
-    mit genau dem alten Rahmen folgen ihm (wie „wie oben“ im alten Format)."""
+    mit genau dem alten Rahmen folgen ihm (wie „wie oben“ im alten Format). ``True``, wenn Werte
+    über die Grenze wegfielen."""
     alter = b.rahmen(baum)[feld]
     meta = baum.setdefault("metadata", {})
     if not isinstance(meta.get("generation"), dict):
         meta["generation"] = {}
     frame = meta["generation"].setdefault("frame", {})
-    liste = list(dict.fromkeys([*alter, *uris]))[:se.RAHMEN_WERTE]
+    alle = list(dict.fromkeys([*alter, *uris]))
+    liste = alle[:se.RAHMEN_WERTE]
     frame[b.FRAME[feld]] = liste
     for p in b.punkte(baum):
         props = p.knoten.setdefault("properties", {})
         if not p.uris(feld) or sorted(p.uris(feld)) == sorted(alter):
             props[b.PROPERTY[feld]] = list(liste)
+    return len(alle) > len(liste)

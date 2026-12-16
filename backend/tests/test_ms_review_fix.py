@@ -262,3 +262,58 @@ def test_befund7_die_seed_testfaelle_bestehen_ohne_auswahlfeld(monkeypatch):
         .read_text(encoding="utf-8")))
     fehler = [(t.name, t.abweichungen) for t in asyncio.run(simulation.alle(seed)) if not t.ok]
     assert fehler == []
+
+
+# ── Befund 8: Datensicht ─────────────────────────────────────────────────────
+
+from boerdi.services.ablauf import datensicht  # noqa: E402
+
+
+def _beispiel(eingabe: dict) -> str | None:
+    ablauf = _ms3_ablauf(tests=[{"name": "t", "eingaben": [eingabe]}])
+    return next(z for z in datensicht.tabelle(ablauf) if z.name == "stufe").beispiel
+
+
+def test_befund8_option_an_mehrfach_ist_eine_liste():
+    assert _beispiel({"bei": "stufe", "option": "sek1"}) == '["Sekundarstufe I"]'
+
+
+def test_befund8_antwort_gewaehlt_ist_eine_liste():
+    assert _beispiel({"bei": "stufe", "antwort": {"gewaehlt": ["sek2", "grundschule"],
+                                                  "freitext": "Kita"}}) == (
+        '["Grundschule", "Sekundarstufe II", "Kita"]')
+    assert _beispiel({"bei": "stufe", "antwort": {"gewaehlt": [], "freitext": "Kita"}}) == "Kita"
+
+
+# ── Befund 11: Kürzung des Rahmens mit Hinweis ───────────────────────────────
+
+from boerdi.services import strukturentwurf_vokabular as sv  # noqa: E402
+from boerdi.themenbaum_v2 import vokabular as vok  # noqa: E402
+
+
+def test_befund11_kuerzung_auf_20_mit_hinweis(monkeypatch):
+    from boerdi.services.mcp import vokabular_labels
+
+    faecher = [o["label"] for o in vok.optionen("fach")][:25]
+
+    async def geprueft(wert):
+        from types import SimpleNamespace
+        return SimpleNamespace(label=wert, verworfen=None)
+
+    monkeypatch.setattr(vokabular_labels, "fach_geprueft", geprueft)
+    daten = kurzform(_KURZ)
+    b.boerdi(daten)["fach"] = faecher
+    aus = asyncio.run(sv.angleichen(daten))
+    assert len(b.rahmen(aus.daten)["fach"]) == 20
+    assert any("20" in h and "Fach" in h for h in aus.hinweise), aus.hinweise
+
+
+# ── Befund 10: eine leere Antwort aus dem Feld ──────────────────────────────
+
+@pytest.mark.parametrize("daten", [{"gewaehlt": []}, {"gewaehlt": [], "freitext": "  "}])
+def test_befund10_leere_antwort_zeigt_die_frage_wieder(mehr_lauf, daten):
+    geprueft = {"block_id": mehr_lauf.alter_block, "modul": "ui_entscheidung", "daten": daten}
+    aus = asyncio.run(zug.fortsetzen(_S(), _req(), mehr_lauf.state, geprueft))
+    assert aus.content == bot_text("de", "action.ablauf.leereAntwort")
+    _neues_feld(mehr_lauf, aus)
+    assert bot_text("en", "action.ablauf.leereAntwort") != aus.content
