@@ -141,3 +141,46 @@ def test_befund2_ist_das_modul_aus_bleiben_es_chips(mehr_lauf, monkeypatch):
         _S(), _req(action=wahl_zug.AKTION, action_params=params), mehr_lauf.state))
     assert not (aus.ui and aus.ui.ui_bloecke)
     assert [json.loads(k.split("|", 3)[3])["wahl"] for k in aus.quick_replies] == ["gs", "s1"]
+
+
+# ── Befunde 3, 4, 9: Vorbelegung ─────────────────────────────────────────────
+
+from boerdi.services.ablauf import vorbelegung as vb  # noqa: E402
+
+
+def test_befund3_listeneintraege_werden_wie_text_zerlegt():
+    werte, bekannt, alle = vb.bildungsstufen(["Grundschule", "Sek I und Sek II"])
+    assert werte == ["Primarstufe", "Sekundarstufe I", "Sekundarstufe II"]
+    assert bekannt and not alle
+    werte, bekannt, _ = vb.bildungsstufen(["Sekundarstufe I", "Klasse 7"])
+    assert werte == ["Sekundarstufe I"] and not bekannt
+
+
+@pytest.mark.parametrize("text", ["everyone", "All", "all levels", "alle", "für alle"])
+def test_befund9_fuer_alle_auch_englisch(text):
+    assert vb.bildungsstufe(text) == (True, None)
+
+
+def test_befund4_doppel_zaehlen_nicht_zur_grenze(monkeypatch):
+    from boerdi.services.mcp import vokabular_labels
+
+    async def fach(wert):
+        return wert
+
+    async def stufe(wert):
+        return None
+
+    monkeypatch.setattr(vokabular_labels, "fach", fach)
+    monkeypatch.setattr(vokabular_labels, "stufe", stufe)
+    a = "11111111-1111-4111-8111-111111111111"
+    ablage = {"format": "wlo.ablage@1", "inhalte": [
+        {"node_id": a, "rolle": "struktur", "stand": "stored"}]}
+    faecher = ["Physik"] * (vb.WERTE_HOECHSTENS + 5) + ["Chemie"]
+    metadaten = {"format": "wlo.metadaten@1", "inhalte": [
+        {"node_id": a, "titel": "Lehrplan", "faecher": faecher}]}
+
+    async def teile(name):
+        return {"ablage": ablage, "metadaten": metadaten}.get(name)
+
+    aus = asyncio.run(vb._aus_strukturdokumenten(teile))
+    assert aus["fach"] == ["Physik", "Chemie"]
