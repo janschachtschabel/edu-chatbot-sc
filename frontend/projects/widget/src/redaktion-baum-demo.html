@@ -10,8 +10,11 @@
   Fremdes Backend:  …/redaktion-baum-demo.html?api=https://anderes.backend
 
   Bearbeitbar: Titel, Kurztitel, Beschreibung, Schlagworte; Punkte hinzufügen, löschen,
-  verschieben, ein- und ausrücken. Fach, Stufe und Rolle (Vokabular-URIs) bleiben unverändert
-  erhalten. Keine fremden Schriften, keine Netz-Dienste.
+  verschieben, ein- und ausrücken; Fach, Bildungsstufe und Zielgruppe (Vokabular-URIs, je mehrere)
+  als Vorgaben für alle Punkte (metadata.generation.frame) und je Punkt. Punkte, die genau die alten
+  Vorgaben tragen, folgen geänderten Vorgaben. Auswahl: URIs aus vocab_labels plus eine kleine
+  eingebettete Liste häufiger Werte (aus backend/src/boerdi/themenbaum_v2/daten/*.json).
+  Keine fremden Schriften, keine Netz-Dienste.
 -->
 <html lang="de">
 <head>
@@ -51,6 +54,14 @@
   .felder .breit { grid-column: 1 / -1; }
   details.mehr > summary { cursor: pointer; font-size: .8rem; margin-top: .25rem; }
   .knoepfe { display: flex; gap: .25rem; flex-wrap: wrap; margin-top: .4rem; }
+  fieldset.vokabel { border: 1px solid var(--linie); border-radius: 4px; margin: 0; padding: .3rem .5rem .4rem; min-width: 0; }
+  fieldset.vokabel legend { font-size: .8rem; font-weight: 600; padding: 0 .25rem; }
+  .kaestchen { display: flex; flex-wrap: wrap; gap: .15rem .9rem; }
+  .kaestchen label { font-size: .85rem; opacity: 1; display: inline-flex; gap: .3rem; align-items: center; cursor: pointer; }
+  .kaestchen input { width: auto; margin: 0; }
+  .kaestchen input:focus-visible { outline: 2px solid; outline-offset: 2px; }
+  .vokabeln { display: grid; gap: .4rem; }
+  .klein-text { font-size: .8rem; opacity: .85; margin: 0; }
   pre { margin: 0; max-height: 20rem; overflow: auto; font: 12px/1.45 ui-monospace, Consolas, monospace; }
   #protokoll { margin: 0; padding-inline-start: 1.2rem; max-height: 9rem; overflow: auto; }
   @media (max-width: 900px) { body { grid-template-columns: 1fr; grid-template-rows: auto 70vh; overflow: auto; height: auto; } }
@@ -78,6 +89,13 @@
     </div>
   </div>
 
+  <section id="rahmenbereich" hidden aria-labelledby="rahmen-titel">
+    <h2 id="rahmen-titel">Vorgaben für alle Punkte</h2>
+    <p class="klein-text">Je Feld sind mehrere Werte möglich. Punkte, die genau die bisherigen Vorgaben tragen
+      oder keinen eigenen Wert haben, folgen einer Änderung hier; Punkte mit eigenen Werten behalten sie.</p>
+    <div class="vokabeln" id="rahmen"></div>
+  </section>
+
   <ul class="baum" id="baum" aria-label="Themenbaum"></ul>
 
   <details>
@@ -101,6 +119,28 @@
   const MAX_OBEN = 30, MAX_KINDER = 15, MAX_TIEFE = 4;
   const BESCHREIBUNG = 'cm:description', SCHLAGWORTE = 'cclom:general_keyword';
   const FACH = 'ccm:taxonid', STUFE = 'ccm:educationalcontext', ROLLE = 'ccm:educationalintendedenduserrole';
+  const MAX_WERTE = 20;
+  const OEH = 'http://w3id.org/openeduhub/vocabs/';
+  // Häufige Werte (Schnappschuss aus backend/src/boerdi/themenbaum_v2/daten/*.json). Weitere Werte
+  // kommen aus metadata.vocab_labels des Vorschlags; das volle Vokabular kennt nur der Chat.
+  const VOKABELN = [
+    { prop: FACH, rahmen: 'discipline_uri', name: 'Fach', praefixe: ['/vocabs/discipline/', '/hochschulfaechersystematik/'],
+      haeufig: [['380', 'Mathematik'], ['120', 'Deutsch'], ['20001', 'Englisch'], ['460', 'Physik'], ['100', 'Chemie'],
+        ['080', 'Biologie'], ['220', 'Geografie'], ['240', 'Geschichte'], ['480', 'Politik'], ['320', 'Informatik'],
+        ['060', 'Kunst'], ['420', 'Musik'], ['520', 'Religion'], ['600', 'Sport'], ['700', 'Wirtschaftskunde']]
+        .map(([n, l]) => [OEH + 'discipline/' + n, l]) },
+    { prop: STUFE, rahmen: 'educational_context_uri', name: 'Bildungsstufe', praefixe: ['/vocabs/educationalContext/'],
+      haeufig: [['elementarbereich', 'Elementarbereich'], ['grundschule', 'Primarstufe'], ['sekundarstufe_1', 'Sekundarstufe I'],
+        ['sekundarstufe_2', 'Sekundarstufe II'], ['schule', 'Schule'], ['foerderschule', 'Förderschule'],
+        ['berufliche_bildung', 'Berufliche Bildung'], ['hochschule', 'Hochschule'], ['erwachsenenbildung', 'Erwachsenenbildung'],
+        ['fortbildung', 'Fortbildung'], ['fernunterricht', 'Fernunterricht'], ['informelles_lernen', 'Informelles Lernen']]
+        .map(([n, l]) => [OEH + 'educationalContext/' + n, l]) },
+    { prop: ROLLE, rahmen: 'intended_end_user_role_uri', name: 'Zielgruppe', praefixe: ['/vocabs/intendedEndUserRole/'],
+      haeufig: [['teacher', 'Lehrer/in'], ['learner', 'Lerner/in'], ['parent', 'Eltern'], ['author', 'Autor/in'],
+        ['counsellor', 'Berater/in'], ['manager', 'Verwaltung'], ['other', 'andere']]
+        .map(([n, l]) => [OEH + 'intendedEndUserRole/' + n, l]) },
+  ];
+  const HAEUFIG = new Map(VOKABELN.flatMap((v) => v.haeufig));
 
   let vorschlag = null;      // letzter collectionTreeProposed
   let baum = null;           // Arbeitskopie von vorschlag.tree
@@ -117,7 +157,7 @@
   function letzteSilbe(uri) { return String(uri).replace(/\/+$/, '').split('/').pop(); }
   function bezeichnung(uri) {
     const l = baum?.metadata?.vocab_labels?.[uri];
-    if (!l) return letzteSilbe(uri);
+    if (!l) return HAEUFIG.get(uri) || letzteSilbe(uri);
     return typeof l === 'string' ? l : (l.de || l.en || Object.values(l)[0] || letzteSilbe(uri));
   }
 
@@ -223,6 +263,124 @@
 
   function melden(text) { $('antwort').textContent = text; }
 
+  // ---- Fach, Bildungsstufe, Zielgruppe (mehrere Werte) -----------------
+  function rahmenListe(v) { return baum.metadata?.generation?.frame?.[v.rahmen] || []; }
+  function gleicheMenge(a, b) {
+    const x = new Set(a), y = new Set(b);
+    return x.size === y.size && [...x].every((u) => y.has(u));
+  }
+  function allePunkte(liste = baum.collection, aus = []) {
+    for (const p of liste) { aus.push(p); allePunkte(p.subcollections || [], aus); }
+    return aus;
+  }
+  function labelsNachtragen(uris) {
+    baum.metadata = baum.metadata || {};
+    const labels = baum.metadata.vocab_labels = baum.metadata.vocab_labels || {};
+    for (const u of uris) if (!labels[u]) labels[u] = bezeichnung(u);
+  }
+  function optionen(v, gewaehlt) {
+    const m = new Map(v.haeufig);
+    for (const u of Object.keys(baum.metadata?.vocab_labels || {})) {
+      if (v.praefixe.some((pr) => u.includes(pr))) m.set(u, bezeichnung(u));
+    }
+    for (const u of gewaehlt) if (!m.has(u)) m.set(u, bezeichnung(u));
+    return [...m];
+  }
+
+  // Ändert die Vorgaben; Punkte, die genau die alte Menge tragen, folgen (leere Liste = wie der Rahmen).
+  function rahmenSetzen(v, neu) {
+    const alt = rahmenListe(v);
+    baum.metadata = baum.metadata || {};
+    const gen = baum.metadata.generation = baum.metadata.generation || {};
+    const frame = gen.frame = gen.frame || {};
+    frame[v.rahmen] = neu;
+    labelsNachtragen(neu);
+    let n = 0;
+    if (alt.length) {
+      for (const p of allePunkte()) {
+        const w = p.properties?.[v.prop] || [];
+        if (!w.length || !gleicheMenge(w, alt)) continue;
+        if (neu.length) p.properties[v.prop] = [...neu]; else delete p.properties[v.prop];
+        markieren(p, 'changed');
+        n++;
+      }
+    }
+    zeichnen();
+    geaendertSetzen();
+    melden(`${v.name} der Vorgaben geändert; ${n} Punkt${n === 1 ? '' : 'e'} folg${n === 1 ? 't' : 'en'} mit.`);
+  }
+
+  function punktSetzen(p, v, neu) {
+    p.properties = p.properties || {};
+    if (neu.length) p.properties[v.prop] = neu; else delete p.properties[v.prop];
+    labelsNachtragen(neu);
+    markieren(p, 'changed');
+    const marke = document.querySelector(`[data-marke="${p.key}"]`);
+    if (marke) marke.textContent = p.status;
+    geaendertSetzen();
+  }
+
+  // Ein Feld als Kästchen-Gruppe. lesen() liefert die gezeigte Liste, folgt() ob sie vom Rahmen
+  // stammt, schreiben(neu) übernimmt eine neue Liste. Zeichnet sich nach jeder Änderung selbst neu.
+  let gruppenNr = 0;
+  function auswahl(v, lesen, folgt, schreiben) {
+    const fs = document.createElement('fieldset');
+    fs.className = 'vokabel';
+    const gewaehlt = lesen();
+    const lg = document.createElement('legend');
+    lg.textContent = v.name + (folgt() ? ' (wie die Vorgaben für alle Punkte)' : '');
+    const box = document.createElement('div');
+    box.className = 'kaestchen';
+    const nr = ++gruppenNr;
+    optionen(v, gewaehlt).forEach(([uri, text], i) => {
+      const label = document.createElement('label');
+      const k = document.createElement('input');
+      k.type = 'checkbox'; k.value = uri; k.checked = gewaehlt.includes(uri);
+      k.id = `v${nr}-${i}`; label.htmlFor = k.id; label.title = uri;
+      k.addEventListener('change', () => {
+        const alt = lesen();
+        let neu;
+        if (k.checked) {
+          if (alt.length >= MAX_WERTE) { k.checked = false; return melden(`Höchstens ${MAX_WERTE} Werte je Feld.`); }
+          neu = alt.includes(uri) ? [...alt] : [...alt, uri];
+        } else {
+          neu = alt.filter((u) => u !== uri);
+        }
+        schreiben(neu);
+        if (!fs.isConnected) return;
+        const ersatz = auswahl(v, lesen, folgt, schreiben);
+        fs.replaceWith(ersatz);
+        ersatz.querySelector(`input[value="${CSS.escape(uri)}"]`)?.focus();
+      });
+      label.append(k, ' ' + text);
+      box.append(label);
+    });
+    fs.append(lg, box);
+    return fs;
+  }
+
+  function rahmenZeichnen() {
+    $('rahmen').replaceChildren(...VOKABELN.map((v) =>
+      auswahl(v, () => rahmenListe(v), () => false, (neu) => rahmenSetzen(v, neu))));
+    $('rahmenbereich').hidden = false;
+  }
+
+  function punktVokabeln(p) {
+    const div = document.createElement('div');
+    div.className = 'breit vokabeln';
+    const hinweis = document.createElement('p');
+    hinweis.className = 'klein-text';
+    hinweis.textContent = 'Mehrere Werte möglich. Ohne eigenen Wert gelten die Vorgaben für alle Punkte.';
+    div.append(hinweis, ...VOKABELN.map((v) => {
+      const eigen = () => p.properties?.[v.prop] || [];
+      return auswahl(v,
+        () => (eigen().length ? eigen() : rahmenListe(v)),
+        () => !eigen().length && rahmenListe(v).length > 0,
+        (neu) => punktSetzen(p, v, neu));
+    }));
+    return div;
+  }
+
   // ---- Zeichnen --------------------------------------------------------
   function knopf(text, beschriftung, onclick) {
     const b = document.createElement('button');
@@ -281,13 +439,7 @@
     const beschr = eingabe(p, 'beschreibung', (props[BESCHREIBUNG] || [])[0], 'Beschreibung', true);
     beschr.className = 'breit';
     innen.append(beschr);
-    const vok = [[FACH, 'Fach'], [STUFE, 'Stufe'], [ROLLE, 'Rolle']]
-      .filter(([k]) => (props[k] || []).length)
-      .map(([k, n]) => `${n}: ${props[k].map(bezeichnung).join(', ')}`);
-    const v = document.createElement('div');
-    v.className = 'breit';
-    v.textContent = vok.length ? vok.join(' · ') + ' (bleibt unverändert)' : 'Kein Fach, keine Stufe, keine Rolle gesetzt.';
-    innen.append(v);
+    innen.append(punktVokabeln(p));
     mehr.append(sum, innen);
 
     const knoepfe = document.createElement('div');
@@ -314,10 +466,13 @@
 
   function zeichnen(fokusKey, aktion) {
     const ul = $('baum');
+    // Aufgeklappte Bereiche „Beschreibung und Vokabular“ bleiben nach dem Neuzeichnen offen.
+    const offen = new Set([...ul.querySelectorAll('details.mehr[open]')].map((d) => d.closest('.karte')?.dataset.key));
     ul.replaceChildren(...baum.collection.map((p) => punktZeichnen(p, 1)));
     $('titelbereich').hidden = false;
     $('baum-titel').value = baum.metadata?.title || '';
     $('oben-neu').disabled = false;
+    for (const key of offen) ul.querySelector(`[data-key="${CSS.escape(key || '')}"] details.mehr`)?.setAttribute('open', '');
     $('json').textContent = JSON.stringify(baum, null, 2);
     if (fokusKey) {
       const karte = ul.querySelector(`[data-key="${fokusKey}"]`);
@@ -349,6 +504,8 @@
     $('hinweis').hidden = true;
     $('zurueck').disabled = true;
     $('stand').textContent = `Vorschlag ${v.proposal_id}, Revision ${v.revision}` + (v.in_ablauf ? ' (im Ablauf)' : '');
+    $('baum').replaceChildren(); // neuer Stand: aufgeklappte Bereiche nicht übernehmen
+    rahmenZeichnen();
     zeichnen();
   }
 
