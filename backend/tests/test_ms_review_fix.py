@@ -220,3 +220,45 @@ def test_befund6_ein_text_mit_mehreren_werten_wird_zerlegt():
     assert len(uris) == 1 and frei == []
     # ohne Treffer in keinem Teil bleibt der Text ganz Freitext
     assert se.abbilden("fach", "Klimakunde, Wetterlehre")[1] == ["Klimakunde, Wetterlehre"]
+
+
+# ── Befund 7: Testfälle mit ``antwort`` gelten bei beiden Schalterstellungen ──
+
+from boerdi.services.ablauf import simulation  # noqa: E402
+from boerdi.ui_module import schalter  # noqa: E402
+from tests.test_ms3_mehrfach import _ablauf as _ms3_ablauf  # noqa: E402
+from tests.test_ms3_mehrfach import _test as _ms3_test  # noqa: E402
+
+
+@pytest.mark.parametrize("an", [True, False])
+def test_befund7_antwort_im_testfall_bei_beiden_schalterstellungen(monkeypatch, an):
+    monkeypatch.setattr(schalter, "aktiv", lambda modul: an or modul != "ui_entscheidung")
+    e = asyncio.run(simulation.testen(_ms3_ablauf(), _ms3_test(
+        eingaben=[{"bei": "stufe", "antwort": {"gewaehlt": ["sek1"], "freitext": "Kita"}}],
+        erwartet={"ende": "ende", "status": "fertig", "teile": ["stufe"]})))
+    assert e.ok, e.abweichungen
+    assert any("Sekundarstufe I" in t and "Kita" in t for t in e.texte), e.texte
+
+
+@pytest.mark.parametrize("an", [True, False])
+def test_befund7_nur_freitext_in_der_antwort(monkeypatch, an):
+    monkeypatch.setattr(schalter, "aktiv", lambda modul: an or modul != "ui_entscheidung")
+    e = asyncio.run(simulation.testen(_ms3_ablauf(), _ms3_test(
+        eingaben=[{"bei": "stufe", "antwort": {"gewaehlt": [], "freitext": "Kita"}}],
+        erwartet={"status": "fertig"})))
+    assert e.ok, e.abweichungen
+
+
+def test_befund7_die_seed_testfaelle_bestehen_ohne_auswahlfeld(monkeypatch):
+    import pathlib
+
+    import yaml
+
+    from boerdi.domain.config_models.ablauf import AblaufArea
+
+    monkeypatch.setattr(schalter, "aktiv", lambda modul: modul != "ui_entscheidung")
+    seed = AblaufArea.model_validate(yaml.safe_load(
+        (pathlib.Path(__file__).parents[1] / "seeds" / "06-ablaeufe" / "themenbaum.yaml")
+        .read_text(encoding="utf-8")))
+    fehler = [(t.name, t.abweichungen) for t in asyncio.run(simulation.alle(seed)) if not t.ok]
+    assert fehler == []
