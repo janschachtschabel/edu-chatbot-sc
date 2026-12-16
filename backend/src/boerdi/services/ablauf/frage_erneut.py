@@ -5,7 +5,8 @@ die Frage wieder. An einer Frage mit Chips genügen Text und Chips. An einer Meh
 Auswahlfeld (``treiber.mehrfach_als_block``) hat sie keine Chips, und das alte Feld antwortet
 nicht mehr (``ui_antwort`` schließt die offene Frage mit jedem Zug) — ohne ``freitext`` hinge der
 Lauf. Darum kommt dort ein neues Feld: an den Lauf gebunden (``offener_block``) und als offene
-Frage gemerkt. Geht das nicht (Block nicht baubar, Konflikt), bleiben es Chips (Einfachwahl).
+Frage gemerkt. Geht das nicht (Block nicht baubar, Konflikt, Client ohne ``ui_entscheidung``),
+bleiben es Chips (Einfachwahl).
 """
 
 from __future__ import annotations
@@ -32,13 +33,18 @@ async def zeigen(session: Any, req: ChatRequest, session_state: dict, ablauf: Ab
     Felds — mit Chips steht sie nur mit ``frage_im_text`` unter dem Vorspann. ``danach``: weitere
     Knöpfe hinter den Chips (etwa „Neu starten“)."""
     entities = session_state.setdefault("entities", {})
-    if treiber.mehrfach_als_block(schritt) and (feld := await _als_feld(
+    if als_feld(req, schritt) and (feld := await _als_feld(
             session, req, entities, ablauf, schritt, vorspann, frage, list(danach))) is not None:
         return feld
     lang = resolve_locale(req.environment.locale)
     text = f"{vorspann}\n\n{frage}".strip() if frage_im_text else vorspann.strip()
     return await basis.fester_text(session, req, text, entities, [
-        *knoepfe(ablauf.id, treiber.wahl_angebot(schritt, lang, als_chips=True)), *danach])
+        *knoepfe(ablauf.id, treiber.wahl_angebot(schritt, lang)), *danach])
+
+
+def als_feld(req: ChatRequest, schritt: Schritt) -> bool:
+    """Kommt die Frage dieses Zugs als Auswahlfeld (Studio-Schalter und Client, Befund 4)?"""
+    return treiber.mehrfach_als_block(schritt, basis.gemeldete_module(req))
 
 
 async def _als_feld(session: Any, req: ChatRequest, entities: dict[str, Any], ablauf: AblaufArea,

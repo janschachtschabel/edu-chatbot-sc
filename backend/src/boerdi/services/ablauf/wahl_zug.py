@@ -113,10 +113,16 @@ def platz_fuer_vorschlag(session_id: str, session_state: dict[str, Any], lang: s
 
 
 def aktuelle_knoepfe(session_id: str, session_state: dict[str, Any], lang: str) -> list[str]:
-    """Die Chips, solange ein Lauf dieser Person auf eine Wahl wartet — sonst leer."""
+    """Die Chips, solange ein Lauf dieser Person auf eine Wahl wartet — sonst leer. Wartet er im
+    Auswahlfeld einer Mehrfachauswahl (``wartet``), ist es „Hier weitermachen“: jeder Zug schließt
+    das alte Feld, der Knopf zeigt ein neues (MS-Fix2 BE, Befund 1)."""
     if (treffer := _wartend(session_id, session_state)) is None:
         return []
-    _lauf, ablauf, schritt = treffer
+    lauf, ablauf, schritt = treffer
+    if lauf.get("status") == treiber.WARTET:
+        from boerdi.services.ablauf import wendung_zug  # zyklenfrei erst zur Laufzeit
+
+        return [wendung_zug.hier_knopf(lang, ablauf.id, schritt.id)]
     return knoepfe(ablauf.id, treiber.wahl_angebot(schritt, lang))
 
 
@@ -158,16 +164,15 @@ async def still_beenden(session: Any, session_id: str, session_state: dict[str, 
     aufrufer = arbeitsstand.aufrufer_fuer(session_id)
     vw = arbeitsstand.verweis(entities, aufrufer)
     lauf = (vw or {}).get("lauf")
-    wartend = (treiber.WARTET_WAHL, treiber.WARTET_SEITE)
-    if not isinstance(lauf, dict) or lauf.get("status") not in wartend:
+    if not isinstance(lauf, dict):
         return False
     ablauf = laden(lauf.get("ablauf"))
-    if ablauf is None or not ablauf.endet_bei_text:
+    if ablauf is None or not ablauf.endet_bei_text or not _wartet_still(ablauf, lauf):
         return False
     try:
         v = await vorgaenge.lesen(session, vw["id"], aufrufer)
         echt = (v.akte or {}).get("lauf") if v is not None else None
-        if not isinstance(echt, dict) or echt.get("status") not in wartend:
+        if not isinstance(echt, dict) or not _wartet_still(ablauf, echt):
             basis.verweis_auffrischen(entities, v, aufrufer)
             return False
         if not await basis.abbrechen(session, v, echt, entities, aufrufer):
@@ -177,6 +182,15 @@ async def still_beenden(session: Any, session_id: str, session_state: dict[str, 
         return False
     basis.ausstieg_merken(session_state, ablauf.id)
     return True
+
+
+def _wartet_still(ablauf: AblaufArea, lauf: dict[str, Any]) -> bool:
+    """Wartet ``lauf`` an einer Wahl, einer Seite oder (MS-Fix2 BE, Befund 1) im Auswahlfeld einer
+    Mehrfachauswahl — dort, wo getippter Text einen Ablauf mit ``endet_bei_text`` beendet?"""
+    if lauf.get("status") in (treiber.WARTET_WAHL, treiber.WARTET_SEITE):
+        return True
+    schritt = next((s for s in ablauf.schritte if s.id == lauf.get("schritt")), None)
+    return lauf.get("status") == treiber.WARTET and treiber.wartet_auf_wahl(lauf, schritt)
 
 
 async def aufraeumen(session: Any, session_id: str, session_state: dict[str, Any]) -> None:
@@ -270,7 +284,7 @@ async def getippt(session: Any, req: ChatRequest, session_state: dict, *,
         from boerdi.services.ablauf import frage_erneut, wendung_zug  # zyklenfrei zur Laufzeit
 
         frage = (await wendung_zug.frage_text(session, req, entities, ablauf, schritt)
-                 if treiber.mehrfach_als_block(schritt) else "")
+                 if frage_erneut.als_feld(req, schritt) else "")
         return await frage_erneut.zeigen(session, req, session_state, ablauf, schritt,
                                          vorspann=text, frage=frage, frage_im_text=False)
     return await _fortsetzen(session, req, session_state, blocked_tools, ablauf_id=ablauf.id,

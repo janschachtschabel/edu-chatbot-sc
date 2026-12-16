@@ -92,6 +92,20 @@ def entschaerft(wert: Any) -> str:
                          text) if text else FEHLT
 
 
+#: Was :func:`entschaerft` einsetzt — :func:`klartext` nimmt es zurück.
+_ESCAPE: Final = re.compile(r"\\([!-/:-@\[-`{-~])|&#(40|41|91|93|36);")
+
+
+def klartext(text: str, deckel: int) -> str:
+    """MS-Fix2 BE, Befund 5: ein eingesetzter Text für ein Feld, das reinen Text zeigt (die Frage
+    von ``ui_entscheidung``) — ohne die Markdown-Escapes von :func:`entschaerft`, eine Zeile, ohne
+    Steuer- und Formatzeichen, höchstens ``deckel`` Zeichen."""
+    roh = _ESCAPE.sub(lambda m: m.group(1) or chr(int(m.group(2))), text or "")
+    zeile = " ".join("".join(z for z in roh if unicodedata.category(z) not in ("Cc", "Cf")
+                             or z in "\n\t").split())
+    return zeile if len(zeile) <= deckel else zeile[:deckel - 1].rstrip() + "…"
+
+
 def herkuenfte(text: str) -> frozenset[str]:
     """Welche Arten von Platzhaltern ``text`` einsetzt (``teil``, ``start``) — Paket AS-Ua
     (Review, Befund 2): ein Teil kann KI-Ausgabe sein, dann ist der Text nicht mehr fest."""

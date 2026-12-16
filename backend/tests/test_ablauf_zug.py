@@ -24,7 +24,7 @@ from boerdi.services import arbeitsstand, vorgaenge
 from boerdi.services.ablauf import ausloeser, wahl_zug, zug, zug_basis
 from boerdi.services.ablauf.pruefung import pruefe
 from boerdi.themenbaum_v2 import baum as b
-from boerdi.ui_module.namen import STRUKTURENTWURF, UPLOAD
+from boerdi.ui_module.namen import ENTSCHEIDUNG, STRUKTURENTWURF, UPLOAD
 from tests.helfer_baum import gueltig
 
 #: Plan 2026-11-20, G1: der kleine Ordner-Ablauf ist kein Werks-Seed mehr — die Tests der
@@ -171,7 +171,7 @@ def umgebung(monkeypatch):
 
 def _req(**mehr):
     return ChatRequest(session_id="sitzung-0123456789", message="", environment=Environment(
-        ui_module=[UPLOAD, STRUKTURENTWURF]), **mehr)
+        ui_module=[UPLOAD, STRUKTURENTWURF, ENTSCHEIDUNG]), **mehr)
 
 
 def _ja(antwort, state):

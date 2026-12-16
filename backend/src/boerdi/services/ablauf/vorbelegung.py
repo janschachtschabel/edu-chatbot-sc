@@ -409,9 +409,11 @@ def vorbelegt(args: dict[str, Any], vorbelegung: dict[str, Any] | None) -> dict[
 
     Review TG-4–6, MINOR 5: ``tiefe`` und ``anzahl_oben`` gelten nur zusammen — setzt die KI eines,
     bleibt das andere ihre Sache (sonst etwa „1 Ebene, 12 oben“). ``""`` löscht einen vorbelegten
-    Text (``bildungsstufe``, ``hinweise``)."""
+    Text (``bildungsstufe``, ``hinweise``); eine leere Liste gilt als nicht gesetzt (MS-Fix2 BE,
+    Befund 3 — sonst verdrängte ``bildungsstufe: []`` die Stufen aus dem Lauf)."""
     if not vorbelegung or not isinstance(args, dict):
         return args
+    args = {k: v for k, v in args.items() if v != []}
     from boerdi.services.strukturentwurf_platzhalter import nicht_fachlich
 
     if "thema" in vorbelegung and nicht_fachlich(args.get("thema"), vorbelegung.get("_zweck")):
