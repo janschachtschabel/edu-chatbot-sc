@@ -93,3 +93,42 @@ async def test_baum_nur_aus_ueberschriften_sagt_es_der_person():
     ohne = {**r, "warnings": []}
     assert rueckweg.NUR_UEBERSCHRIFTEN_BAUM not in rueckweg.als_entwurf(
         ohne, sv2.kopf("", None, None, "dokument"), None).hinweise
+
+
+# --- B7: Zusatzdaten über einem Stück — Frist abgelaufen heißt auch im Modus open: weglassen ---
+
+def _ordner_struktur(n: int) -> dict:
+    return {"block_id": "b7", "zahlen": {"ordner": n},
+            "struktur": {"name": "Wurzel", "dateiliste": [], "kinder": [
+                {"name": f"Ordner mit langem Namen Nummer {i}", "kinder": [], "dateiliste": []}
+                for i in range(n)]}}
+
+
+async def test_zusatz_nach_fristablauf_faellt_weg_mit_satz(monkeypatch):
+    from boerdi.settings import get_settings
+    from boerdi.ui_module import dienst_ganztext
+    from boerdi.ui_module import dienst_quellen as dq
+    from boerdi.ui_module.aufruf import Umgebung
+
+    monkeypatch.setenv("MODERATION_FAILURE_MODE", "open")
+    get_settings.cache_clear()
+    struktur = _ordner_struktur(1500)
+    assert len(dq.ordner_text(struktur)) > dienst_ganztext.STUECK_ZEICHEN
+
+    async def lese(name):
+        return struktur if name == "struktur" else None
+
+    async def gut(_t: str) -> None:
+        return None
+
+    async def zu_spaet(_t: str) -> str:
+        return dienst_ganztext.FRIST_ABGELAUFEN
+
+    try:
+        assert await dq.text_pruefen("x" * 40_000, gut, zu_spaet) == "pruefung_fehlt"
+        q = await dq.vorbereiten({"aus_dokument": True, "ordnung": "beides"},
+                                 Umgebung(teile=lese), gut, zu_spaet)
+    finally:
+        get_settings.cache_clear()
+    assert q.struktur is None                                      # ging nicht ungeprüft hinaus
+    assert "Deine Ordner" in q.hinweis and "nicht rechtzeitig prüfen" in q.hinweis

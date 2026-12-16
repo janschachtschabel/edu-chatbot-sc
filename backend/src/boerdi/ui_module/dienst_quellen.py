@@ -75,20 +75,28 @@ def _gebunden(teil: Any, struktur: Any) -> bool:
 
 async def text_pruefen(text: str, pruefen: Pruefen, ganz_pruefen: Pruefen | None) -> str | None:
     """Ein Text vor dem Modell: kurz in einem Aufruf (``pruefen``), lang in Stücken mit Frist
-    (``ganz_pruefen`` = ``dienst_ganztext.in_frist``). Ohne Urteil oder nach Ablauf der Frist gilt
-    der Ausfallmodus wie für kurze Texte (``open``: weiter, ``closed``: ``pruefung_fehlt``)."""
+    (``ganz_pruefen`` = ``dienst_ganztext.in_frist``). Ohne Urteil gilt der Ausfallmodus wie für
+    kurze Texte (``open``: weiter, ``closed``: ``pruefung_fehlt``). TV-8 (Backend-Review 2, B7):
+    nach Ablauf der Frist in BEIDEN Modi ``pruefung_fehlt`` — die restlichen Stücke sah die
+    Moderation nie; vorher gingen sie im Modus ``open`` ungeprüft hinaus."""
     if len(text) <= dienst_ganztext.STUECK_ZEICHEN or ganz_pruefen is None:
         return await pruefen(text)
     grund = await ganz_pruefen(text)
     if grund == dienst_ganztext.FRIST_ABGELAUFEN:
-        return _ausfall()
+        return "pruefung_fehlt"
     return None if grund == dienst_ganztext.OHNE_URTEIL else grund
 
 
-def _ausfall() -> str | None:
-    from boerdi.settings import get_settings
+#: Gründe im Satz zu einem weggelassenen Zusatz (Backend-Review 2, B7).
+ABGEWIESEN_GRUND: Final = "die Prüfung ließ sie nicht zu"
+UNGEPRUEFT_GRUND: Final = "sie ließen sich nicht rechtzeitig prüfen"
 
-    return "pruefung_fehlt" if get_settings().moderation_failure_mode == "closed" else None
+
+def _zusatz_satz(namen: list[str], grund: str) -> list[str]:
+    if not namen:
+        return []
+    return [f"Hinweis für die Person: {' und '.join(namen)} gingen nicht in den Entwurf ein "
+            f"({grund})."]
 
 
 # --- Budget je Modell ---------------------------------------------------------------------------
@@ -313,24 +321,25 @@ async def _ergaenzen(umgebung: Umgebung, teile: Any, struktur: Any, pruefen: Pru
 
 
 async def _material_gepruefte(teil: dict[str, Any], pruefen: Pruefen, ganz_pruefen: Pruefen,
-                              weg: list[str]) -> dict[str, Any] | None:
+                              weg: list[tuple[str, str]]) -> dict[str, Any] | None:
     """Der Teil ``metadaten`` neben einem Dokument oder einer Vorlage, geprüft — die Materialien
     und (Volltext-Regel, 22.11.) die Angaben der Gliederungsdateien (``rolle: struktur``, gehen an
     das Strukturdokument, ``anfrage_bau``) je für sich: was abgewiesen wird, fällt allein weg
-    (Review-Runde 2, MINOR 6), mit seinem Namen in ``weg``."""
+    (Review-Runde 2, MINOR 6), mit seinem Namen und Grund in ``weg``."""
     from boerdi.ui_module.rollen import STRUKTUR
 
     eintraege = [e for e in teil.get("inhalte") or [] if isinstance(e, dict)]
     angaben = [e for e in eintraege if e.get("rolle") == STRUKTUR]
-    mats_ok = not ((stand := metadaten.als_dokument(teil)) is not None
-                   and await text_pruefen(stand.markdown, pruefen, ganz_pruefen))
+    stand = metadaten.als_dokument(teil)
+    mats_grund = await text_pruefen(stand.markdown, pruefen, ganz_pruefen) if stand else None
     # TV-8 (Review 1, MAJOR 1): derselbe Text, den ``anfrage_bau`` an das Strukturdokument hängt
-    angaben_ok = not ((text := anfrage_quellen.angaben_prueftext({"inhalte": angaben}))
-                      and await text_pruefen(text, pruefen, ganz_pruefen))
+    text = anfrage_quellen.angaben_prueftext({"inhalte": angaben})
+    angaben_grund = await text_pruefen(text, pruefen, ganz_pruefen) if text else None
+    mats_ok, angaben_ok = not mats_grund, not angaben_grund
     if not mats_ok:
-        weg.append(_ZUSATZ_NAMEN["materialien"])
+        weg.append((_ZUSATZ_NAMEN["materialien"], mats_grund))
     if not angaben_ok:
-        weg.append(_ZUSATZ_NAMEN["angaben"])
+        weg.append((_ZUSATZ_NAMEN["angaben"], angaben_grund))
     if mats_ok and angaben_ok:
         return teil
     bleibt = [e for e in eintraege if (angaben_ok if e.get("rolle") == STRUKTUR else mats_ok)]
@@ -390,10 +399,10 @@ async def vorbereiten(args: dict[str, Any], umgebung: Umgebung, pruefen: Pruefen
                               or ((inhalte or ordner) and bindung)) else None
     if ordnerbaum is not None:
         ordnerbaum = await _gepruefter_baum(teile, ordnerbaum)
-    weg: list[str] = []
+    weg: list[tuple[str, str]] = []
     if ordnerbaum is not None and (text := ordner_text(ordnerbaum)) and (
-            await text_pruefen(text, pruefen, ganz_pruefen)):
-        weg.append(_ZUSATZ_NAMEN["ordner"])
+            grund := await text_pruefen(text, pruefen, ganz_pruefen)):
+        weg.append((_ZUSATZ_NAMEN["ordner"], grund))
         ordnerbaum = None
     if material is not None and not inhalte:
         material = await _material_gepruefte(material, pruefen, ganz_pruefen, weg)
@@ -407,9 +416,10 @@ async def vorbereiten(args: dict[str, Any], umgebung: Umgebung, pruefen: Pruefen
         ergaenzen, satz = await _ergaenzen(umgebung, teile, struktur, pruefen, ganz_pruefen,
                                            uebersicht, frist_ende)
         saetze.append(satz)
-    if weg:   # Review-Runde 2 (MINOR 6): ein abgewiesener Zusatz fällt allein weg
-        saetze.append(f"Hinweis für die Person: {' und '.join(weg)} gingen nicht in den Entwurf "
-                      "ein (die Prüfung ließ sie nicht zu).")
+    # Review-Runde 2 (MINOR 6): ein abgewiesener Zusatz fällt allein weg — TV-8 (Backend-Review
+    # 2, B7): einer, der sich nicht (rechtzeitig) prüfen ließ, ebenso, mit eigenem Satz
+    saetze.extend(_zusatz_satz([n for n, g in weg if g == "abgewiesen"], ABGEWIESEN_GRUND))
+    saetze.extend(_zusatz_satz([n for n, g in weg if g != "abgewiesen"], UNGEPRUEFT_GRUND))
     # TV-4b (Nutzer 15.12., Abweichung vom Generator): Materialien nur mit Metadaten — die lokal
     # gewandelten Texte (Volltext-Regel 22.11.) werden nicht mehr gelesen
     return Quellen(metadaten=material, struktur=ordnerbaum, ablage=ablage,
