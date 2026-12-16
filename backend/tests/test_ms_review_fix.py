@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
 
 import pytest
@@ -317,3 +318,30 @@ def test_befund10_leere_antwort_zeigt_die_frage_wieder(mehr_lauf, daten):
     assert aus.content == bot_text("de", "action.ablauf.leereAntwort")
     _neues_feld(mehr_lauf, aus)
     assert bot_text("en", "action.ablauf.leereAntwort") != aus.content
+
+
+# ── Befund 12: Rahmen der Redaktion vor der Schemaprüfung normalisiert ──────
+
+from boerdi.services import strukturentwurf_redaktion as redaktion  # noqa: E402
+from boerdi.themenbaum_v2 import baum_bau as bb  # noqa: E402
+
+
+def _basis() -> dict:
+    mathe = "http://w3id.org/openeduhub/vocabs/discipline/380"
+    k1 = bb.punkt("k1", "Grundlagen", uris={"fach": [mathe]})
+    return bb.neuer_baum("Bruchrechnung", [k1], quelle="ki", rahmen={"fach": [mathe]})
+
+
+def test_befund12_zu_langer_rahmen_wird_gekuerzt_mit_hinweis():
+    basis = _basis()
+    baum = redaktion.vorschlag(copy.deepcopy(basis))
+    faecher = [o["uri"] for o in vok.optionen("fach")][:25]
+    baum["metadata"]["generation"]["frame"]["discipline_uri"] = [
+        faecher[0], faecher[0], 7, "http://x.org/fremd", *faecher]
+    ergebnis = redaktion.aus_redaktion(baum, basis)
+    assert ergebnis.daten is not None, ergebnis.fehler
+    rahmen = b.rahmen(ergebnis.daten)["fach"]
+    assert len(rahmen) == 20 and len(set(rahmen)) == 20
+    assert "http://x.org/fremd" not in rahmen
+    assert any("20" in h for h in ergebnis.hinweise), ergebnis.hinweise
+    assert any("discipline_uri" in h for h in ergebnis.hinweise), ergebnis.hinweise
