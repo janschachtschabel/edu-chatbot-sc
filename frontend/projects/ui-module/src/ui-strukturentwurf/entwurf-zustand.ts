@@ -24,7 +24,7 @@ import { angaben, type EntwurfDaten, type EntwurfMetadaten, type PunktAngaben } 
 import {
   type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, eigeneWerte, eigenerKurztitel, einruecken, type EntwurfRest,
   finde, gleich, hinzufuegen, KEYWORD_ZEICHEN, KEYWORDS, kinder, leereTitel, loeschen, neueKennung, neuerPunkt, punktWerte, rahmenWerte,
-  schlagwortListe, setzeFelder, setzeRahmen, setzeVokabular, verschieben, verwaisteInhalte, type Wurzel,
+  schlagwortListe, setzeFelder, setzeRahmen, setzeVokabular, verschieben, verwaisteInhalte, wirksameWerte, type Wurzel,
 } from './entwurf-regeln';
 import { TEXTE } from './entwurf-texte';
 import { FRAME, label as vokabularLabel, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
@@ -81,6 +81,9 @@ export class EntwurfZustand {
    *  Element zeichnet neu. */
   auswahlOffen: ReadonlySet<string> = new Set();
   readonly auswahlFilter = new Map<string, string>();
+  /** MS-Fix (Review MINOR 5): gezeigte Fächer außerhalb der Liste (Hochschulfächer, nur aus den Daten) —
+   *  abgewählt bleiben sie wählbar. */
+  readonly fremdeFaecher = new Set<string>();
   /** Paket N3: sind die Inhalte des Punkts bzw. die nicht zugeordneten aufgeklappt? */
   inhalteOffen = false;
   resteOffen = false;
@@ -380,7 +383,10 @@ export class EntwurfZustand {
     const k = 'grund' in neu ? null : finde(neu, a.knoten.key)?.knoten;
     const eigen = k ? eigeneWerte(k, this.wurzel, feld) : [];
     const meldung = t.getan.vokabular(a.knoten.title, t.vokabular[feld], eigen.length ? this.labels(feld, eigen).join(', ') : t.wieOben);
-    if (k && gleich(punktWerte(k, feld), punktWerte(a.knoten, feld))) return this.sagen(meldung);
+    // MS-Fix (Review MINOR 2/3): verglichen wird, was gilt — [] und der Rahmen sind dasselbe „wie oben“
+    if (k && gleich(wirksameWerte(k, this.wurzel, feld), wirksameWerte(a.knoten, this.wurzel, feld))) {
+      return this.sagen(`${meldung} ${t.wieObenHinweis}`);
+    }
     this.uebernehmeStand(neu, meldung);
   }
 

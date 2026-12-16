@@ -163,6 +163,10 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     const k = (t: string) => this.kennung(t);
     const vorher = this.wurzel.activeElement as HTMLElement | null;
     const schluessel = vorher ? (vorher.id ? `#${vorher.id}` : vorher.dataset['fokus'] ? `[data-fokus="${vorher.dataset['fokus']}"]` : '') : '';
+    // MS-Fix (Review MAJOR 1): wie weit jede offene Mehrfachauswahl gerollt ist — neu gebaut stünde sie
+    // oben (nur offene: sonst kostete jeder Tastendruck ein Layout)
+    const listen = () => this.wurzel.querySelectorAll<HTMLElement>('[open]>[data-rollen]');
+    const rollen = new Map([...listen()].map((g) => [g.dataset['rollen'], g.scrollTop]));
     this.zeichnet = true;
     try {
       // Plan 2026-11-19, A6: „Gelesener Text“ unter dem Kopf, vor dem Baum
@@ -179,6 +183,9 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       this.teile.nach.replaceChildren(...nachDemBaum(z, k));
       this.zeichneDetails(feldStehen);
       this.teile.ende.replaceChildren(...abschluss(z, this._beschaeftigt, k, this.grossMoeglich()));
+      // … dorthin zurück — vor dem Fokus (der rollte sonst selbst), auch wenn ein Klick keinen Fokus
+      // gab (Safari, Firefox macOS)
+      for (const g of listen()) g.scrollTop = rollen.get(g.dataset['rollen']) ?? 0;
       // Ersetzt oder verschoben (auch ein verschobener Eintrag verliert den Fokus): zurückholen.
       if (vorher && this.wurzel.activeElement !== vorher && schluessel) this.wurzel.querySelector<HTMLElement>(schluessel)?.focus();
       this.fokussiere(fokus);

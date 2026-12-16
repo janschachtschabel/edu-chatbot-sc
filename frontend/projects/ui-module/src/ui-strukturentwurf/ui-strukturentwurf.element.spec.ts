@@ -929,6 +929,53 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(props(vorgemerkt(), 0)[FACH]).toEqual([HS]);                       // das Hochschulfach bleibt
   });
 
+  it('MS-Fix (Review MINOR 2/3/4): die Vorgabe abwählen ändert nichts, sagt warum; geerbte Kästchen gekennzeichnet', async () => {
+    const { f, el } = await render(mitPunkten(BEISPIEL, [{ id: 'k1', titel: 'Ohne' }]));
+    const zahl = h.vormerken.mock.calls.length;
+    const s = vokabular(el, 'fach');
+    expect(kaestchen(s, PHYSIK).closest('label')?.textContent).toBe('Physik (wie oben)');
+    expect(kaestchen(s, CHEMIE).closest('label')?.textContent).toBe('Chemie');
+    // der Hinweis „wie oben“ hängt am Feld
+    expect(el.querySelector(`#${s.getAttribute('aria-describedby')}`)?.textContent).toBe('Ohne eigene Wahl gilt die Vorgabe.');
+    await schalte(f, s, PHYSIK);
+    expect(ansage(el)).toBe('Fach von „Ohne“: wie oben. Ohne eigene Wahl gilt die Vorgabe.');
+    expect(h.vormerken.mock.calls.length).toBe(zahl + 1);
+    expect(vorgemerkt()).toMatchObject({ bearbeitet: false });                 // kein grundloser Schritt
+    expect(props(vorgemerkt(), 0)).not.toHaveProperty(FACH);
+    expect(gewaehlt(vokabular(el, 'fach'))).toEqual([PHYSIK]);
+    await schalte(f, vokabular(el, 'fach'), CHEMIE);
+    expect(kaestchen(vokabular(el, 'fach'), PHYSIK).closest('label')?.textContent).toBe('Physik');   // eigene Wahl
+    expect(vokabular(el, 'fach').hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('MS-Fix (Review MINOR 5): ein abgewähltes Hochschulfach aus den Daten bleibt wählbar', async () => {
+    const HS = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/n044';
+    const d = mitPunkten(BEISPIEL, [{ id: 'k1', titel: 'Eins', properties: { [FACH]: [HS, CHEMIE] } }]);
+    const { f, el } = await render({ ...d, metadata: { ...d.metadata, vocab_labels: { [HS]: 'Osteuropa-Studien' } } });
+    await schalte(f, vokabular(el, 'fach'), HS);
+    expect(props(vorgemerkt(), 0)[FACH]).toEqual([CHEMIE]);
+    expect(kaestchen(vokabular(el, 'fach'), HS).checked).toBe(false);
+    expect(kaestchen(vokabular(el, 'fach'), HS).closest('label')?.textContent).toBe('Osteuropa-Studien');
+    expect(kaestchen(vorgabe(el, 'stufe'), HS)).toBeNull();                    // nur beim Fach
+    await schalte(f, vokabular(el, 'fach'), HS);
+    expect(props(vorgemerkt(), 0)[FACH]).toEqual([CHEMIE, HS]);
+  });
+
+  it('MS-Fix (Review NIT 8): Filter mit dir="auto", Zustand je Punkt', async () => {
+    const { f, el } = await render(mitPunkten(BEISPIEL, [{ id: 'k1', titel: 'Eins' }, { id: 'k2', titel: 'Zwei' }]));
+    const filter = () => vokabular(el, 'fach').querySelector<HTMLInputElement>('input[type="search"]')!;
+    expect(filter().dir).toBe('auto');
+    filter().value = 'xyz';
+    filter().dispatchEvent(new Event('input', { bubbles: true }));
+    vokabular(el, 'fach').closest('details')!.open = true;
+    vokabular(el, 'fach').closest('details')!.dispatchEvent(new Event('toggle'));
+    const zwei = items(el)[1];
+    zwei.click();
+    await f.whenStable();
+    expect(filter().value).toBe('');                                           // wandert nicht zum nächsten Punkt
+    expect(vokabular(el, 'fach').closest('details')!.open).toBe(false);
+  });
+
   it('TV-8 (Review, NIT 12): Fremdtext trägt dir="auto" (Baum, Leiste, Kopf, Leseansicht)', async () => {
     const { el } = await render(BEISPIEL);
     expect(el.querySelector('.ui-strukturentwurf__titel')?.getAttribute('dir')).toBe('auto');
@@ -1136,6 +1183,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(kurz(vorgabe(el, 'rolle'))).toBe('Target group: no default');
     expect(kurz(vokabular(el, 'fach'))).toBe('Subject: as above (Physik)');
     expect(vorgabe(el, 'fach').querySelector('input[type="search"]')?.getAttribute('aria-label')).toBe('Filter: Subject');
+    expect(kaestchen(vokabular(el, 'fach'), PHYSIK).closest('label')?.textContent).toBe('Physik (as above)');
     expect(text(el)).toContain('Target group');
     expect(text(el)).toContain('Short title');
   });

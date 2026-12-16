@@ -78,13 +78,16 @@ const FILTER_AB = 20;
 /** MS-1: eine Mehrfachauswahl für ein Vokabular — aufklappbar (`<details>`, die Zusammenfassung `kurz`
  *  sichtbar), darin Kästchen. Nur Werte aus der Vokabular-Kopie (Nutzer 15.12., TV-5); ein bekannter
  *  gewählter Wert außerhalb der Liste (ein Hochschulfach) steht als eigener Eintrag vorn (TV-8, Review
- *  MINOR 4). Ob sie offen ist und was im Filter steht, merkt sich der Zustand (das Element zeichnet
- *  neu); Esc klappt sie zu und schließt nicht das Chat-Fenster. */
+ *  MINOR 4) und bleibt es auch abgewählt (der Zustand merkt ihn). Ob sie offen ist und was im Filter
+ *  steht, merkt sich der Zustand (das Element zeichnet neu); Esc klappt sie zu und schließt nicht das
+ *  Chat-Fenster. `hinweis`: am Punkt ohne eigene Wahl die Kennung des Hinweises „wie oben“ — die
+ *  gewählten Kästchen sind die Vorgabe und sagen es. */
 function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: VokabularFeld, werte: readonly string[],
-                  kurz: string, ...zusatz: Node[]): HTMLDetailsElement {
+                  kurz: string, hinweis = '', ...zusatz: Node[]): HTMLDetailsElement {
   const t = z.texte;
   const name = t.vokabular[feld];
-  const schluessel = `${art}-${feld}`;
+  // MS-Fix (Review NIT 8): am Punkt je Punkt — Aufklappen und Filter wandern nicht zum nächsten
+  const schluessel = `${art}-${feld}${art === 'vokabular' ? z.aktiv?.knoten.key : ''}`;
   const auf = el('details', `${P}__mehrfach`);
   auf.open = z.auswahlOffen.has(schluessel);
   auf.addEventListener('toggle', () => {
@@ -97,9 +100,15 @@ function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: Vokabul
   kopf.dataset['fokus'] = schluessel;
   const gruppe = el('fieldset');
   gruppe.dataset[art] = feld;
-  gruppe.append(el('legend', '', name), ...zusatz);
+  // MS-Fix (Review MAJOR 1): das Element rollt die neu gebaute Liste dorthin zurück, wo sie stand
+  gruppe.dataset['rollen'] = schluessel;
+  if (hinweis) gruppe.setAttribute('aria-describedby', hinweis);    // MS-Fix (Review MINOR 4)
+  gruppe.append(el('legend', `${P}__ansage`, name), ...zusatz);
   const liste = optionen(feld);
-  const fremde = werte.filter((u) => !liste.some((o) => o.uri === u));
+  // MS-Fix (Review MINOR 5): fremde Fächer aus den Daten bleiben auch abgewählt stehen
+  const neben = feld === 'fach' ? z.fremdeFaecher : new Set<string>();
+  for (const u of werte) if (!liste.some((o) => o.uri === u)) neben.add(u);
+  const fremde = [...neben];
   const namen = z.labels(feld, fremde);
   const eintraege = [...fremde.map((uri, i) => ({ uri, label: namen[i] })), ...liste];
   const wahl = eintraege.map(({ uri, label }) => {
@@ -109,12 +118,14 @@ function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: Vokabul
     kaestchen.value = uri;
     kaestchen.checked = werte.includes(uri);
     kaestchen.dataset['fokus'] = `${schluessel}-${uri}`;
-    zeile.append(kaestchen, label);
+    // MS-Fix (Review MINOR 3): ohne eigene Wahl sind die gewählten die Vorgabe
+    zeile.append(kaestchen, hinweis && kaestchen.checked ? `${label} (${t.wieOben})` : label);
     return zeile;
   });
   if (liste.length > FILTER_AB) {
     const filter = el('input', `${P}__filter`);
     filter.type = 'search';
+    filter.dir = 'auto';
     filter.setAttribute('aria-label', t.filter(name));
     filter.dataset['fokus'] = `${schluessel}-filter`;
     filter.value = z.auswahlFilter.get(schluessel) ?? '';
@@ -329,13 +340,15 @@ export function details(z: EntwurfZustand, k: Kennung): Node[] {
     const eigene = eigeneWerte(a.knoten, z.wurzel, f);
     const kurz = eigene.length ? z.labels(f, eigene).join(', ')
       : t.wieObenMit(oben.length ? z.labels(f, oben).join(', ') : t.keineVorgabe);
+    const hinweis = eigene.length ? '' : k(`wie-oben-${f}`);
     let zusatz: HTMLElement = el('p', `${P}__neben`, t.wieObenHinweis);
+    zusatz.id = hinweis;
     if (eigene.length) {
       zusatz = knopf(t.wieDieVorgaben, 'wie-oben');
       zusatz.dataset['wieoben'] = f;
       zusatz.dataset['fokus'] = `wie-oben-${f}`;
     }
-    return mehrfach(z, 'vokabular', f, wirksameWerte(a.knoten, z.wurzel, f), kurz, zusatz);
+    return mehrfach(z, 'vokabular', f, wirksameWerte(a.knoten, z.wurzel, f), kurz, hinweis, zusatz);
   });
   box.append(feld_(t.titel, titel, fehler), feld_(t.beschreibung, beschreibung), feld_(t.keywords, kw, hinweis),
     feld_(t.kurztitel, kurz, kurzHinweis), ...vokabular, ...inhalteDesPunkts(z, a.knoten));

@@ -136,25 +136,6 @@ $ast-mitte: max(16px, calc(2px + .5lh));
   font-size: .78rem;
   color: var(--mat-sys-on-surface-variant);
 
-  input,
-  textarea {
-    box-sizing: border-box;
-    inline-size: 100%;
-    min-block-size: 32px;
-    padding: 4px 8px;
-    border: 1px solid var(--mat-sys-outline);
-    border-radius: var(--mat-sys-corner-extra-small);
-    background: var(--mat-sys-surface);
-    color: var(--mat-sys-on-surface);
-    font: inherit;
-    font-size: .82rem;
-
-    &:focus-visible {
-      outline: 2px solid var(--mat-sys-primary);
-      outline-offset: 1px;
-    }
-  }
-
   textarea {
     resize: vertical;
   }
@@ -163,6 +144,31 @@ $ast-mitte: max(16px, calc(2px + .5lh));
   [aria-invalid='true'] {
     border-color: var(--mat-sys-error);
   }
+}
+
+// Felder, Filter und Zusammenfassung der Mehrfachauswahl (MS-1) teilen den Feldstil
+.ui-strukturentwurf__feld input,
+.ui-strukturentwurf__feld textarea,
+.ui-strukturentwurf__filter,
+.ui-strukturentwurf__mehrfach summary {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: var(--mat-sys-corner-extra-small);
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: inherit;
+  font-size: .82rem;
+}
+
+.ui-strukturentwurf__feld input:focus-visible,
+.ui-strukturentwurf__feld textarea:focus-visible,
+.ui-strukturentwurf__mehrfach summary:focus-visible,
+.ui-strukturentwurf__mehrfach input:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 1px;
 }
 
 // TE-4 (RE-13): der Vorgaben-Kopf — drei Auswahlfelder, ab genug Breite nebeneinander
@@ -178,22 +184,15 @@ $ast-mitte: max(16px, calc(2px + .5lh));
 
 // MS-1 (Plan 2026-12-16): Mehrfachauswahl je Vokabular — die Zusammenfassung als Feld (mind. 32 px,
 // WCAG 2.5.8), aufgeklappt eine rollende Liste mit Kästchen; bei langer Liste ein Filterfeld, das
-// beim Rollen oben bleibt. Die Legende trägt den Namen für Vorleser (sichtbar steht er in der
-// Zusammenfassung). Logische Eigenschaften: von rechts nach links gespiegelt.
+// beim Rollen oben bleibt. Die Legende trägt den Namen für Vorleser (`__ansage`; sichtbar steht er in
+// der Zusammenfassung). Logische Eigenschaften: von rechts nach links gespiegelt.
 .ui-strukturentwurf__mehrfach {
   min-inline-size: 0;
   font-size: .78rem;
   color: var(--mat-sys-on-surface-variant);
 
   summary {
-    box-sizing: border-box;
-    min-block-size: 32px;
-    padding: 6px 8px;
-    border: 1px solid var(--mat-sys-outline);
-    border-radius: var(--mat-sys-corner-extra-small);
-    background: var(--mat-sys-surface);
-    color: var(--mat-sys-on-surface);
-    font-size: .82rem;
+    padding-block: 6px;
     overflow-wrap: anywhere;
     cursor: pointer;
   }
@@ -210,15 +209,6 @@ $ast-mitte: max(16px, calc(2px + .5lh));
     border-radius: var(--mat-sys-corner-extra-small);
   }
 
-  legend {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   p {
     padding-block-start: 6px;
   }
@@ -227,30 +217,12 @@ $ast-mitte: max(16px, calc(2px + .5lh));
     justify-self: start;
     margin-block-start: 6px;
   }
-
-  summary,
-  input {
-    &:focus-visible {
-      outline: 2px solid var(--mat-sys-primary);
-      outline-offset: 1px;
-    }
-  }
 }
 
 .ui-strukturentwurf__filter {
   position: sticky;
   inset-block-start: 0;
-  box-sizing: border-box;
-  inline-size: 100%;
-  min-block-size: 32px;
   margin-block: 6px 2px;
-  padding: 4px 8px;
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: var(--mat-sys-corner-extra-small);
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: inherit;
-  font-size: .82rem;
 }
 
 .ui-strukturentwurf__wahl {

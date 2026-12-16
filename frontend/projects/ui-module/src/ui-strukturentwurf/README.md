@@ -67,16 +67,18 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Bildungsstufe und Zielgruppe sind Listen — je Feld ein `<details>` (Zusammenfassung der gewählten
   Werte als `<summary>`), darin ein `<fieldset>` mit Legende und Kästchen; beim Fach (lange Liste) ein
   Filterfeld. Ein Kästchen nimmt seinen Wert hinzu oder heraus; höchstens 20 Werte je Feld (sonst
-  Ansage, nichts geändert). Aufklappen, Filter und Fokus bleiben beim Neuzeichnen; Esc klappt die Liste
+  Ansage, nichts geändert). Aufklappen, Filter (je Punkt), Rollposition und Fokus bleiben beim
+  Neuzeichnen — die Rollposition auch, wenn ein Klick keinen Fokus gibt (Safari); Esc klappt die Liste
   zu (Fokus auf die Zusammenfassung) und schließt nicht das Chat-Fenster. **Vorgaben-Kopf** (RE-13):
   `rahmen.*_uri` = die gewählte Liste (leer = „keine Vorgabe“); Punkte ohne Wert oder mit genau dem
   alten Rahmen folgen dem neuen, Punkte `unchanged`/`suggested` werden dabei `changed` (wie bei jeder
   Feldänderung; `moved` bleibt). **Detailfeld:** Kurztitel (Platzhalter = abgeleiteter Kurztitel) und
-  je Vokabular eine Mehrfachauswahl: ohne eigene Wahl „wie oben (…)“ — die Vorgaben sind gewählt, ein
-  Hinweis sagt es; mit eigener Wahl setzt „Wie die Vorgaben“ zurück (leere Liste = „wie oben“). Die
+  je Vokabular eine Mehrfachauswahl: ohne eigene Wahl „wie oben (…)“ — die Vorgaben sind gewählt und
+  tragen „(wie oben)“, ein Hinweis am Feld (`aria-describedby`) sagt es; wer die einzige Vorgabe abwählt,
+  ändert nichts (kein Schritt) und hört den Grund; mit eigener Wahl setzt „Wie die Vorgaben“ zurück (leere Liste = „wie oben“). Die
   Optionen kommen aus `entwurf-vokabular.generated.ts` (`node scripts/entwurf-vokabular.mjs`, in CI mit
   `--pruefen`) — nur Werte aus der Liste; ein gewähltes Hochschulfach des Schnappschusses steht als
-  eigener Eintrag und bleibt wählbar. Leseansicht, Markdown (Rahmen im Kopf, eigene Werte am Punkt) und
+  eigener Eintrag und bleibt wählbar, auch abgewählt. Leseansicht, Markdown (Rahmen im Kopf, eigene Werte am Punkt) und
   JSON zeigen alle Werte. **Prüfung** (RE-13a): Titel leer → Feldfehler am Feld (`aria-invalid`)
   und „Übernehmen“ `aria-disabled` mit sichtbarem Grund; Texte gedeckelt (`entwurf-regeln.ts`, per
   Spec gegen das Manifest geprüft); Feldänderung an `unchanged`/`suggested` → `changed`
