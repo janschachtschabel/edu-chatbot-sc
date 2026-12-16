@@ -69,13 +69,15 @@ def _wartend(session_id: str, session_state: dict[str, Any]
     vw = arbeitsstand.verweis(session_state.get("entities") or {},
                               arbeitsstand.aufrufer_fuer(session_id))
     lauf = (vw or {}).get("lauf")
-    if not isinstance(lauf, dict) or lauf.get("status") != treiber.WARTET_WAHL:
+    # MS-3: auch eine Mehrfachauswahl im Auswahlfeld (``wartet``) nimmt getippten Text
+    if not isinstance(lauf, dict) or lauf.get("status") not in (treiber.WARTET_WAHL,
+                                                                treiber.WARTET):
         return None
     ablauf = laden(lauf.get("ablauf"))
     if not treiber.gilt(ablauf, lauf):
         return None
     schritt = next((s for s in ablauf.schritte if s.id == lauf.get("schritt")), None)
-    if schritt is None or not mit_wahl(schritt):
+    if schritt is None or not mit_wahl(schritt) or not treiber.wartet_auf_wahl(lauf, schritt):
         return None
     return lauf, ablauf, schritt
 
@@ -273,7 +275,7 @@ async def getippt(session: Any, req: ChatRequest, session_state: dict, *,
 
 async def _fortsetzen(session: Any, req: ChatRequest, session_state: dict,
                       blocked_tools: Iterable[str], *, ablauf_id: Any, schritt_id: Any,
-                      wahl: str | None, text: str | None) -> ChatResponse | None:
+                      wahl: str | list[str] | None, text: str | None) -> ChatResponse | None:
     """Wie ``zug.weiter_nach_ki``: den Lauf aus dem Vorgang lesen (nicht aus dem Verweis), prüfen,
     rechnen, festhalten. ``None``, wenn der Lauf nicht an diesem Schritt wartet oder die Eingabe
     nicht passt — dann ist noch nichts gespeichert."""
@@ -282,7 +284,8 @@ async def _fortsetzen(session: Any, req: ChatRequest, session_state: dict,
     vw = arbeitsstand.verweis(entities, aufrufer)
     v = await vorgaenge.lesen(session, vw["id"], aufrufer) if vw else None
     lauf = (v.akte or {}).get("lauf") if v is not None else None
-    if (not isinstance(lauf, dict) or lauf.get("status") != treiber.WARTET_WAHL
+    if (not isinstance(lauf, dict)
+            or lauf.get("status") not in (treiber.WARTET_WAHL, treiber.WARTET)
             or lauf.get("ablauf") != ablauf_id or lauf.get("schritt") != schritt_id):
         # Querschnitts-Review M5: der Verweis folgt dem Vorgang (zweite Sitzung, verdrängt).
         basis.verweis_auffrischen(entities, v, aufrufer)

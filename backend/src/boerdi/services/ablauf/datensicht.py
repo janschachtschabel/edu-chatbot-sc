@@ -60,6 +60,11 @@ def _werte(ablauf: AblaufArea, test: Any) -> dict[str, Any]:
             continue
         if e.text and s.freitext:
             werte.setdefault(s.freitext.schreibt, e.text)
+        if e.optionen and s.typ == "nachricht" and s.schreibt and s.mehrfach:   # MS-3
+            from boerdi.services.ablauf.treiber import wahl_wert
+
+            werte.setdefault(s.schreibt, [wahl_wert(o) for o in s.optionen or []
+                                          if o.id in e.optionen])
         if e.option and s.typ == "nachricht" and s.schreibt:   # TB-T1
             option = next((o for o in s.optionen or [] if o.id == e.option), None)
             if option is not None:
