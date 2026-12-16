@@ -81,6 +81,9 @@ export class EntwurfZustand {
    *  Element zeichnet neu. */
   auswahlOffen: ReadonlySet<string> = new Set();
   readonly auswahlFilter = new Map<string, string>();
+  /** MS-Fix (Review MINOR 5): gezeigte Fächer außerhalb der Liste (Hochschulfächer, nur aus den Daten) —
+   *  abgewählt bleiben sie wählbar. */
+  readonly fremdeFaecher = new Set<string>();
   /** Paket N3: sind die Inhalte des Punkts bzw. die nicht zugeordneten aufgeklappt? */
   inhalteOffen = false;
   resteOffen = false;
