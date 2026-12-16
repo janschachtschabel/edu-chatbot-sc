@@ -219,7 +219,7 @@ def warn_unused_inputs(req: AnfrageV2, lauf: Lauf, options: Options) -> None:
                       "(current_tree); folders prägt die Struktur nicht, Ordnerpfade dienen nur "
                       f"als Zuordnungshinweis. {hinweis}", step="input")
         # TV-4 (Abweichung vom Generator): Strukturdokumente MIT Volltext ergänzen den Baum über
-        # die Rückmeldung (``strategien/verfeinern._mit_gliederung``); nur die ohne bleiben liegen
+        # die Rückmeldung (``strategien/verfeinern._gliederung``); nur die ohne bleiben liegen
         ids = [i.id for i in req.items or [] if i.use is not None and ItemUse.structure in i.use
                and not hat_volltext(i)]
         if ids:

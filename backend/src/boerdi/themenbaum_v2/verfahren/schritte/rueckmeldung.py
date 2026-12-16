@@ -53,10 +53,21 @@ def _schon(records: list[ChangeRecord]) -> str:
             + "\n".join(zeilen) + "\n")
 
 
+def _dokument(gliederung: str, kopf: str) -> str:
+    """TV-8 (Abweichung vom Generator, ``strategien/verfeinern``): die Gliederung der
+    Strukturdokumente als eigener Datenabschnitt VOR der Rückmeldung, klar begrenzt — nie als Teil
+    der Rückmeldung (dort stünde Text der Person bzw. eines Dokuments wie eine Anweisung)."""
+    if not gliederung:
+        return ""
+    return f"\n{kopf}\n<<<DATEN\n{gliederung}\nDATEN>>>\n"
+
+
 async def interpret_feedback(roots: list[Node], text: str, geschuetzt: set[str], lauf: Lauf,
-                             schon: list[ChangeRecord]) -> tuple[list[Change], list[str]]:
+                             schon: list[ChangeRecord], *, gliederung: str = "",
+                             gliederung_kopf: str = "") -> tuple[list[Change], list[str]]:
     prompt = prompts.render(STEP, context=lauf.context, tree=render_tree(roots, geschuetzt),
-                            already=_schon(schon), text=text)
+                            already=_schon(schon), document=_dokument(gliederung, gliederung_kopf),
+                            text=text)
     antwort = await lauf.complete_json(STEP, prompt, Interpretation, max_tokens=3000)
     changes: list[Change] = []
     for roh in antwort.changes:

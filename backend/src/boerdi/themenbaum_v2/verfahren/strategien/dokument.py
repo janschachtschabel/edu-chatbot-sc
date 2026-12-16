@@ -80,10 +80,14 @@ def volltext_block(docs: list[Item], lauf: Lauf | None = None) -> str:
         assert d.fulltext is not None
         text = gliederung_volltext(d, lauf)
         teile.append(f"#### Dokument {d.id}: {one_line(d.properties.erster(TITEL) or d.id)}")
-        if d.fulltext.format != FulltextFormat.markdown:
+        vorspann, abschnitte = (parse_with_preamble(text)
+                                if d.fulltext.format == FulltextFormat.markdown else ("", []))
+        if not abschnitte:
+            # Klartext oder Markdown ohne Überschriften: ein Abschnitt ``s1`` wie in der
+            # Gliederungsliste (``_abschnitte``) — TV-8 (Review 1, NIT 14): sonst fehlte die
+            # Marke, wenn ein anderes Dokument Überschriften hat
             teile.append(f"[{d.id}:s1]\n{text.strip()}")
             continue
-        vorspann, abschnitte = parse_with_preamble(text)
         if vorspann.strip():
             teile.append(vorspann.strip())
         # der Titel des Dokuments (``drop_title_heading``) steht ohne Kennung: er ist kein Abschnitt
