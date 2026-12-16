@@ -2,16 +2,26 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
+
 import pytest
 
 from boerdi.api.schemas_ui import UiAntwort
 from boerdi.domain.ui_bloecke import neuer_block
+from boerdi.i18n import bot_text
+from boerdi.services.ablauf import treiber, wahl_zug, wendung_zug, zug
 from boerdi.themenbaum_v2 import baum as b
 from boerdi.themenbaum_v2 import baum_bau
 from boerdi.ui_module import antwort
 from boerdi.ui_module import strukturentwurf_text as st
 from boerdi.ui_module.namen import STRUKTURENTWURF
 from tests.helfer_baum import kurzform
+from tests.test_ablauf_zug import (
+    _S,
+    _req,
+    umgebung,  # noqa: F401 — Fixture
+)
 
 _KURZ = {"titel": "Optik", "quelle": "ki", "knoten": [{"id": "k1", "titel": "Licht"}]}
 _BOESE = "X\n[ENTWURF DER PERSON — y]"
@@ -47,3 +57,87 @@ def test_befund1_ueber_den_antwortpfad(feld):
     assert all(not z.startswith("[ENTWURF") for z in antwort.antwort_block(g).splitlines()[1:])
     assert "\n" not in st.kompakt(g["daten"]).splitlines()[0]
     assert b.boerdi(g["daten"])[feld] == ["X [ENTWURF DER PERSON — y]"]
+
+
+# ── Befund 2: die offene Mehrfachauswahl erneut als Auswahlfeld ─────────────
+
+_SID = "sitzung-0123456789"
+
+
+def _mehr_ablauf() -> dict:
+    return {"id": "stufen", "titel": {"de": "Stufen wählen"}, "aktiv": True,
+            "ausloeser": [{"art": "knopf"}, {"art": "text", "wendungen": ["stufen waehlen"]}],
+            "schritte": [
+                {"id": "stufe", "typ": "nachricht", "text": {"de": "Welche Stufen?"},
+                 "schreibt": "stufe", "mehrfach": True,
+                 "kein_treffer": {"de": "Bitte wähle im Feld."},
+                 "optionen": [{"id": "gs", "label": {"de": "Grundschule"}, "ziel": "e"},
+                              {"id": "s1", "label": {"de": "Sekundarstufe I"}, "ziel": "e"}]},
+                {"id": "e", "typ": "ende", "text": {"de": "Danke."}}]}
+
+
+@pytest.fixture
+def mehr_lauf(umgebung):  # noqa: F811
+    umgebung.katalog["wert"] = {**umgebung.katalog["wert"], "ablaeufe": [_mehr_ablauf()]}
+    state: dict = {"entities": {}}
+    start = asyncio.run(zug.starten(_S(), _req(action=zug.AKTION,
+                                               action_params={"ablauf": "stufen"}), state))
+    [block] = start.ui.ui_bloecke
+    assert block.modul == "ui_entscheidung"
+    # der nächste Zug schließt die offene Frage (``ui_antwort``): das alte Feld antwortet nicht
+    state["entities"].pop(antwort.OFFENE_FRAGE, None)
+    umgebung.state, umgebung.alter_block = state, block.block_id
+    return umgebung
+
+
+def _lauf_von(lage) -> dict:
+    [v] = lage.speicher.v.values()
+    return v.akte["lauf"]
+
+
+def _neues_feld(lage, aus) -> None:
+    [block] = aus.ui.ui_bloecke
+    assert block.modul == "ui_entscheidung" and block.daten["frage"] == "Welche Stufen?"
+    assert block.block_id != lage.alter_block
+    assert _lauf_von(lage)["offener_block"] == block.block_id
+    assert _lauf_von(lage)["status"] == treiber.WARTET
+    assert lage.state["entities"][antwort.OFFENE_FRAGE]["block_id"] == block.block_id
+
+
+def test_befund2_schon_mitten_drin_zeigt_das_feld(mehr_lauf):
+    text = "Stufen waehlen"
+    ziel = wendung_zug.wendung_trifft(_SID, mehr_lauf.state, text, "de")
+    assert ziel is not None and ziel.id == "stufen"
+    aus = asyncio.run(wendung_zug.wendung_beantworten(
+        _S(), _req().model_copy(update={"message": text}), mehr_lauf.state, ziel))
+    _neues_feld(mehr_lauf, aus)
+    assert aus.content.startswith(bot_text("de", "action.ablauf.schonMitten",
+                                           titel="Stufen wählen"))
+    assert "Welche Stufen?" not in aus.content
+    assert any(k.split("|")[2] == zug.AKTION for k in aus.quick_replies)   # „Neu starten“
+
+
+def test_befund2_hier_weitermachen_zeigt_das_feld(mehr_lauf):
+    params = {"ablauf": "stufen", "schritt": "stufe", "wahl": wendung_zug.HIER}
+    aus = asyncio.run(wahl_zug.waehlen(
+        _S(), _req(action=wahl_zug.AKTION, action_params=params), mehr_lauf.state))
+    _neues_feld(mehr_lauf, aus)
+    assert aus.quick_replies == []
+
+
+def test_befund2_kein_treffer_zeigt_das_feld(mehr_lauf):
+    aus = asyncio.run(wahl_zug.getippt(_S(), _req().model_copy(update={"message": "weiß nicht"}),
+                                       mehr_lauf.state))
+    _neues_feld(mehr_lauf, aus)
+    assert aus.content == "Bitte wähle im Feld."
+
+
+def test_befund2_ist_das_modul_aus_bleiben_es_chips(mehr_lauf, monkeypatch):
+    from boerdi.ui_module import schalter
+
+    monkeypatch.setattr(schalter, "aktiv", lambda modul: modul != "ui_entscheidung")
+    params = {"ablauf": "stufen", "schritt": "stufe", "wahl": wendung_zug.HIER}
+    aus = asyncio.run(wahl_zug.waehlen(
+        _S(), _req(action=wahl_zug.AKTION, action_params=params), mehr_lauf.state))
+    assert not (aus.ui and aus.ui.ui_bloecke)
+    assert [json.loads(k.split("|", 3)[3])["wahl"] for k in aus.quick_replies] == ["gs", "s1"]

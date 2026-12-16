@@ -643,7 +643,7 @@ async def _rechne_schritte(ablauf: AblaufArea, lauf: dict[str, Any], start: int,
             # Querschnitts-Review AS-7, Befund 2: schon dort — ein Chip zur eigenen Seite stünde
             # vor dem eigentlichen nächsten Weg und lüde nur neu
         if not fehler and mehrfach_als_block(s) and (
-                block := await _mehrfach_block(s, aus, umgebung)) is not None:
+                block := await mehrfach_block(s, aus, umgebung)) is not None:
             # MS-3: die Mehrfachauswahl im Auswahlfeld — die Antwort kommt wie die eines
             # abfragenden Moduls (``zug.fortsetzen`` → :func:`weiter`), gebunden an den Block
             aus.bloecke.append(block)
@@ -741,11 +741,13 @@ def _label(o: Any, sprache: str) -> str:
     return ((o.label.get(sprache) or "").strip() or (o.label.get("de") or "").strip() or o.id)
 
 
-def wahl_angebot(s: Schritt, sprache: str) -> dict[str, Any]:
+def wahl_angebot(s: Schritt, sprache: str, *, als_chips: bool = False) -> dict[str, Any]:
     """Die Wahl eines Schritts mit Schnellantworten — Label in der Sprache, sonst Deutsch. ``texte``
-    (G2a, nur wenn der Schritt welche hat): die Chips, die wie getippter Text zählen."""
+    (G2a, nur wenn der Schritt welche hat): die Chips, die wie getippter Text zählen.
+    ``als_chips`` (MS-Fix BE, Befund 2): die Optionen auch an einer Mehrfachauswahl — der Rückfall,
+    wenn kein neues Auswahlfeld kommt (eine Kennung gilt dort als Einfachwahl)."""
     # MS-3: eine Mehrfachauswahl im Auswahlfeld hat keine Chips (das Feld ist die Wahl)
-    optionen = [] if mehrfach_als_block(s) else s.optionen or []
+    optionen = [] if mehrfach_als_block(s) and not als_chips else s.optionen or []
     wahl: dict[str, Any] = {"schritt": s.id, "freitext": s.freitext is not None,
                             "optionen": [(o.id, _label(o, sprache)) for o in optionen]}
     if texte := [t for t in ((a.label.get(sprache) or "").strip()
@@ -963,7 +965,7 @@ def wartet_auf_wahl(lauf: dict[str, Any], s: Schritt | None) -> bool:
                                      and s.typ == "nachricht" and bool(s.mehrfach))
 
 
-async def _mehrfach_block(s: Schritt, aus: Ausgabe, umgebung: Umgebung) -> UiBlock | None:
+async def mehrfach_block(s: Schritt, aus: Ausgabe, umgebung: Umgebung) -> UiBlock | None:
     """MS-3: das Auswahlfeld ``ui_entscheidung`` für eine Mehrfachauswahl — der Text des Schritts
     (schon eingesetzt, der letzte in ``aus.texte``) wird die Frage des Felds und steht nicht noch
     einmal darüber. Beschriftungen in der Sprache des Zugs; die Antwort trägt Kennungen."""
