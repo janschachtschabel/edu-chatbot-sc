@@ -136,7 +136,7 @@ def freitext(baum: Any, feld: str) -> list[str]:
     """Der Freitext eines Felds unter ``boerdi`` als Liste (ein Text oder eine Liste, MS-E1)."""
     wert = boerdi(baum).get(FREITEXT[feld])
     roh = [wert] if isinstance(wert, str) else wert if isinstance(wert, list) else []
-    return [w.strip() for w in roh if isinstance(w, str) and w.strip()]
+    return [z for w in roh if isinstance(w, str) and (z := " ".join(w.split()))]
 
 
 def angaben(baum: Any, feld: str) -> list[str]:
