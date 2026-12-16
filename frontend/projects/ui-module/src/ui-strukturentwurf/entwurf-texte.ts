@@ -77,6 +77,8 @@ export const TEXTE = {
     wieDieVorgaben: 'Wie die Vorgaben',
     wieObenHinweis: 'Ohne eigene Wahl gilt die Vorgabe.',
     filter: (f: string) => `${f} filtern`,
+    // MS-Fix (Review NIT 8): der Filter trifft nichts
+    keineTreffer: 'Keine Treffer',
     kurztitel: 'Kurztitel',
     kurztitelHinweis: 'Höchstens 20 Zeichen. Leer: der Titel, gekürzt (steht grau im Feld).',
     titelFehlt: 'Der Titel fehlt.',
@@ -116,6 +118,8 @@ export const TEXTE = {
       vorgabe: (f: string, l: string) => `Vorgabe ${f}: ${l}. Gilt für alle Punkte ohne eigenen Wert.`,
       vorgabeLeer: (f: string) => `Keine Vorgabe mehr für ${f}.`,
       vokabular: (t: string, f: string, w: string) => `${f} von „${t}“: ${w}.`,
+      // MS-Fix (Review MINOR 3): die geerbte Vorgabe abgewählt — sie bleibt, und warum
+      vorgabeGilt: (l: string) => `„${l}“ ist die Vorgabe. Ohne eigene Wahl gilt sie; wähle andere Werte, um sie zu ersetzen.`,
     },
     grund: {
       tiefe: 'Tiefer als vier Ebenen geht nicht.',
@@ -191,6 +195,7 @@ export const TEXTE = {
     wieDieVorgaben: 'Same as defaults',
     wieObenHinweis: 'Without a choice of its own, the default applies.',
     filter: (f: string) => `Filter: ${f}`,
+    keineTreffer: 'No matches',
     kurztitel: 'Short title',
     kurztitelHinweis: 'At most 20 characters. Empty: the title, shortened (shown greyed out in the field).',
     titelFehlt: 'The title is missing.',
@@ -229,6 +234,7 @@ export const TEXTE = {
       vorgabe: (f: string, l: string) => `Default ${f}: ${l}. Applies to all items without their own value.`,
       vorgabeLeer: (f: string) => `No default for ${f} any more.`,
       vokabular: (t: string, f: string, w: string) => `${f} of “${t}”: ${w}.`,
+      vorgabeGilt: (l: string) => `“${l}” is the default. Without a choice of its own it applies; pick other values to replace it.`,
     },
     grund: {
       tiefe: 'No deeper than four levels.',

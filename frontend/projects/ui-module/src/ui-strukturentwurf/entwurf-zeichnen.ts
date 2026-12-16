@@ -129,14 +129,16 @@ function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: Vokabul
     filter.setAttribute('aria-label', t.filter(name));
     filter.dataset['fokus'] = `${schluessel}-filter`;
     filter.value = z.auswahlFilter.get(schluessel) ?? '';
+    const keine = el('p', '', t.keineTreffer);
     const filtern = (): void => {
       z.auswahlFilter.set(schluessel, filter.value);
       const suche = filter.value.trim().toLocaleLowerCase();
       for (const w of wahl) w.hidden = !!suche && !(w.textContent ?? '').toLocaleLowerCase().includes(suche);
+      keine.hidden = wahl.some((w) => !w.hidden);
     };
     filter.addEventListener('input', filtern);
     filtern();
-    gruppe.append(filter);
+    gruppe.append(filter, keine);
   }
   gruppe.append(...wahl);
   auf.append(kopf, gruppe);

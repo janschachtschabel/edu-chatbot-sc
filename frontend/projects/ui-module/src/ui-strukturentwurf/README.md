@@ -66,7 +66,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Prüfen (Backend `baum_bau.normalisiert`). **Mehrfachauswahl (MS-1, Plan 2026-12-16):** Fach,
   Bildungsstufe und Zielgruppe sind Listen — je Feld ein `<details>` (Zusammenfassung der gewählten
   Werte als `<summary>`), darin ein `<fieldset>` mit Legende und Kästchen; beim Fach (lange Liste) ein
-  Filterfeld. Ein Kästchen nimmt seinen Wert hinzu oder heraus; höchstens 20 Werte je Feld (sonst
+  Filterfeld (ohne Treffer: „Keine Treffer“). Ein Kästchen nimmt seinen Wert hinzu oder heraus; höchstens 20 Werte je Feld (sonst
   Ansage, nichts geändert). Aufklappen, Filter (je Punkt), Rollposition und Fokus bleiben beim
   Neuzeichnen — die Rollposition auch, wenn ein Klick keinen Fokus gibt (Safari); Esc klappt die Liste
   zu (Fokus auf die Zusammenfassung) und schließt nicht das Chat-Fenster. **Vorgaben-Kopf** (RE-13):
@@ -75,7 +75,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Feldänderung; `moved` bleibt). **Detailfeld:** Kurztitel (Platzhalter = abgeleiteter Kurztitel) und
   je Vokabular eine Mehrfachauswahl: ohne eigene Wahl „wie oben (…)“ — die Vorgaben sind gewählt und
   tragen „(wie oben)“, ein Hinweis am Feld (`aria-describedby`) sagt es; wer die einzige Vorgabe abwählt,
-  ändert nichts (kein Schritt) und hört den Grund; mit eigener Wahl setzt „Wie die Vorgaben“ zurück (leere Liste = „wie oben“). Die
+  ändert nichts (kein Schritt) und hört den Grund („… ist die Vorgabe. Ohne eigene Wahl gilt sie; wähle andere Werte …“); mit eigener Wahl setzt „Wie die Vorgaben“ zurück (leere Liste = „wie oben“). Die
   Optionen kommen aus `entwurf-vokabular.generated.ts` (`node scripts/entwurf-vokabular.mjs`, in CI mit
   `--pruefen`) — nur Werte aus der Liste; ein gewähltes Hochschulfach des Schnappschusses steht als
   eigener Eintrag und bleibt wählbar, auch abgewählt. Leseansicht, Markdown (Rahmen im Kopf, eigene Werte am Punkt) und
