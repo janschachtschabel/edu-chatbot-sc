@@ -42,7 +42,7 @@ from boerdi.services import strukturentwurf_v2_schutz as schutz
 from boerdi.services.strukturentwurf_v2_rueckweg import Ergebnis
 from boerdi.settings import get_settings
 from boerdi.themenbaum_v2 import baum as b
-from boerdi.themenbaum_v2 import baum_bau, fehlergrund, vokabular
+from boerdi.themenbaum_v2 import baum_bau, fehlergrund
 from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module import strukturentwurf_text as st
 
@@ -153,24 +153,22 @@ async def erzeugen(anfrage: dict[str, Any], *, basis: dict[str, Any],
     return ergebnis
 
 
-def kopf(thema: str, fach: str | None, bildungsstufe: str | None, quelle: str
+def kopf(thema: str, fach: Any, bildungsstufe: Any, quelle: str, *, zielgruppe: Any = None
          ) -> dict[str, Any]:
     """Der Kopf eines neuen Entwurfs (Basis von :func:`erzeugen`) — ein Baum v2 ohne Punkte.
-    Fach und Stufe als URIs im Rahmen; ein Wert ohne Vokabular-URI bleibt als Freitext unter
-    ``boerdi.fach``/``boerdi.bildungsstufe`` (``strukturentwurf_vokabular`` gleicht ihn an oder
-    nimmt ihn mit Hinweis weg)."""
+    Fach, Stufe und Zielgruppe (je ein Text oder eine Liste, Plan 2026-12-16 MS-E3) Wert für Wert
+    als URIs im Rahmen; Werte ohne Vokabular-URI bleiben als Freitext unter
+    ``boerdi.fach``/``bildungsstufe``/``zielgruppe`` (ein Wert als Text, mehrere als Liste;
+    ``strukturentwurf_vokabular`` gleicht ihn an oder nimmt ihn mit Hinweis weg)."""
     zeile = " ".join(thema.split())
     rahmen: dict[str, list[str]] = {}
     angaben: dict[str, Any] = {"thema": zeile[:200]}
-    if wert := se.fach(fach):
-        if uri := vokabular.uri_fuer("fach", wert):
-            rahmen["fach"] = [uri]
-        else:
-            angaben["fach"] = wert
-    if wert := se.bildungsstufe(bildungsstufe):
-        if uri := vokabular.uri_fuer("stufe", wert):
-            rahmen["stufe"] = [uri]
-        else:
-            angaben["bildungsstufe"] = wert
+    for argument, wert in (("fach", fach), ("bildungsstufe", bildungsstufe),
+                           ("zielgruppe", zielgruppe)):
+        uris, frei = se.abbilden(argument, wert)
+        if uris:
+            rahmen[se.RAHMEN_FELDER[argument]] = uris
+        if (text := se.als_angabe(frei)) is not None:
+            angaben[argument] = text
     return baum_bau.neuer_baum(zeile[:se.TITEL_ZEICHEN], [], quelle=quelle, rahmen=rahmen,
                                angaben=angaben)
