@@ -113,22 +113,31 @@ export function werte(k: EntwurfKnoten, prop: string): string[] {
 export const beschreibung = (k: EntwurfKnoten): string => werte(k, BESCHREIBUNG_PROP)[0] ?? '';
 export const schlagwortListe = (k: EntwurfKnoten): string[] => werte(k, SCHLAGWORTE_PROP);
 const zeile = (text: string): string => text.replace(/\s+/g, ' ').trim();
+/** Zeichen wie in Python (`len`): Codepunkte, nicht UTF-16-Einheiten. */
+const laenge = (text: string): number => [...text].length;
 
-/** Wie `umwandlung.kurztitel`: ganze Wörter bis 20 Zeichen, sonst hart gekürzt. */
+/** Wie `baum_bau.kurztitel`: ganze Wörter bis 20 Zeichen, sonst hart gekürzt — Zeichen sind
+ *  Codepunkte wie im Backend (TV-8, Review 2, MAJOR 1: sonst wiche der Stand nach einer Übernahme ab). */
 export function kurztitelAus(titel: string): string {
-  if (titel.length <= KURZTITEL_ZEICHEN) return titel;
+  if (laenge(titel) <= KURZTITEL_ZEICHEN) return titel;
   let aus = '';
   for (const wort of titel.split(/\s+/).filter(Boolean)) {
     const mehr = `${aus} ${wort}`.trim();
-    if (mehr.length > KURZTITEL_ZEICHEN) break;
+    if (laenge(mehr) > KURZTITEL_ZEICHEN) break;
     aus = mehr;
   }
-  return aus || titel.slice(0, KURZTITEL_ZEICHEN);
+  return aus || [...titel].slice(0, KURZTITEL_ZEICHEN).join('');
+}
+
+/** Der Kurztitel des Punkts: `shorttitle`, sonst die Property `ccm:collectionshorttitle` (TV-8, Review 2,
+ *  MINOR 3 — eine Gastseite darf ihn nur dort tragen). */
+function kurztitelVon(k: EntwurfKnoten): string {
+  return k.shorttitle || werte(k, KURZTITEL_PROP)[0] || '';
 }
 
 /** Der eigene Kurztitel — leer, wenn der Punkt keinen trägt oder er nur aus dem Titel abgeleitet ist. */
 export function eigenerKurztitel(k: EntwurfKnoten): string {
-  const s = k.shorttitle ?? '';
+  const s = kurztitelVon(k).trim();
   return s && s !== kurztitelAus(zeile(k.title)) ? s : '';
 }
 
@@ -207,6 +216,10 @@ export interface Felder {
   readonly kurztitel?: string;
   readonly beschreibung?: string;
   readonly keywords?: readonly string[];
+  /** TV-8 (Review 2, MINOR 2): ob der Kurztitel beim Betreten des Titelfelds abgeleitet war — gilt
+   *  für die ganze Feldsitzung (sonst ginge „Bio“ beim Neutippen B→Bi→Bio→Bioc verloren). Fehlt:
+   *  der Stand vor dieser Änderung entscheidet. */
+  readonly kurztitelAbgeleitet?: boolean;
 }
 
 /** Felder setzen — gedeckelt wie im Manifest; leere Beschreibung und leere Schlagworte fallen weg.
@@ -224,7 +237,9 @@ export function setzeFelder(baum: Baum, key: string, felder: Felder): Baum | Abl
     const props: Record<string, readonly string[]> = { ...(alt.properties ?? {}) };
     if (typeof felder.titel === 'string') {
       k.title = felder.titel.slice(0, TITEL_ZEICHEN);
-      if (alt.shorttitle !== undefined && !eigenerKurztitel(alt)) k.shorttitle = kurztitelAus(zeile(k.title));
+      const abgeleitet = felder.kurztitelAbgeleitet ?? !eigenerKurztitel(alt);
+      if (!abgeleitet) k.shorttitle = kurztitelVon(alt) || alt.shorttitle;
+      else if (alt.shorttitle !== undefined) k.shorttitle = kurztitelAus(zeile(k.title));
     }
     if (typeof felder.kurztitel === 'string') {
       const kurz = felder.kurztitel.replace(/\s+/g, ' ').trimStart().slice(0, KURZTITEL_ZEICHEN);
@@ -462,7 +477,7 @@ export function neueKennung(baum: Baum): string {
 export function bereinigt(baum: Baum, ersatz: string): Baum {
   return baum.map((k) => {
     const title = zeile(k.title).slice(0, TITEL_ZEICHEN) || ersatz;
-    const kurz = (k.shorttitle ?? '').trim().slice(0, KURZTITEL_ZEICHEN);
+    const kurz = [...kurztitelVon(k).trim()].slice(0, KURZTITEL_ZEICHEN).join('');
     const props: Record<string, readonly string[]> = { ...(k.properties ?? {}) };
     const traegt = k.shorttitle !== undefined || KURZTITEL_PROP in props;
     const shorttitle = kurz && kurz !== kurztitelAus(zeile(k.title)) ? kurz : kurz || traegt ? kurztitelAus(title) : '';

@@ -8,6 +8,7 @@ import {
   verschieben, verwaisteInhalte, VOKABULAR_WERTE, wirksameWerte, type Wurzel,
 } from './entwurf-regeln';
 import { optionen } from './entwurf-vokabular';
+import { EntwurfZustand } from './entwurf-zustand';
 import manifest from './manifest.json';
 
 /**
@@ -212,6 +213,46 @@ describe('entwurf-regeln — Kurztitel, Deckel, Status (TE-4)', () => {
     const [c] = bereinigt(neu, 'X');
     expect(c).toMatchObject({ shorttitle: 'Neuer Titel für die',
       properties: { 'cm:title': ['Neuer Titel für die Optik'], 'ccm:collectionshorttitle': ['Neuer Titel für die'] } });
+  });
+
+  it('TV-8 (Review 2, MINOR 2): ein eigener Kurztitel überlebt das Neutippen des Titels Zeichen für Zeichen', () => {
+    const z = new EntwurfZustand(() => undefined);
+    z.eingaben({
+      metadata: { title: 'Fächer', schema_version: '2.0' },
+      collection: [{ key: 'a', title: 'Biologie', shorttitle: 'Bio', status: 'unchanged',
+        properties: { 'cm:title': ['Biologie'], 'ccm:collectionshorttitle': ['Bio'] } }],
+      unassigned: [],
+    }, { blockId: 'b1', sprache: 'de', nurLesen: false } as never);
+    z.aktivieren('a');
+    z.feldBetreten('titel');
+    for (const t of ['', 'B', 'Bi', 'Bio', 'Bioc', 'Bioch', 'Biochemie']) z.feldAendern('titel', t);
+    z.feldGeschlossen();
+    const k = finde(z.struktur, 'a')!.knoten;
+    expect(k).toMatchObject({ title: 'Biochemie', shorttitle: 'Bio',
+      properties: { 'cm:title': ['Biochemie'], 'ccm:collectionshorttitle': ['Bio'] } });
+    // ein abgeleiteter Kurztitel folgt weiter: neue Feldsitzung, Kurztitel gleich dem Titel
+    z.feldBetreten('titel');
+    z.feldAendern('titel', 'Bio');
+    z.feldGeschlossen();
+    z.feldBetreten('titel');
+    for (const t of ['Bio', 'Bioc', 'Biochemie']) z.feldAendern('titel', t);
+    expect(finde(z.struktur, 'a')!.knoten.shorttitle).toBe('Biochemie');
+  });
+
+  it('TV-8 (Review 2, MINOR 3): ein Kurztitel nur in ccm:collectionshorttitle wird übernommen, nicht ersetzt', () => {
+    const nurProp: Baum = [p('a', 'Biologie', { shorttitle: '',
+      properties: { 'cm:title': ['Biologie'], 'ccm:collectionshorttitle': ['Bio'] } })];
+    expect(eigenerKurztitel(nurProp[0])).toBe('Bio');
+    expect(bereinigt(nurProp, 'X')[0]).toMatchObject({ shorttitle: 'Bio', properties: { 'ccm:collectionshorttitle': ['Bio'] } });
+    const ohneFeld: Baum = [p('a', 'Biologie', { properties: { 'ccm:collectionshorttitle': ['Bio'] } })];
+    expect(bereinigt(ohneFeld, 'X')[0].shorttitle).toBe('Bio');
+    const umbenannt = finde(ok(setzeFelder(nurProp, 'a', { titel: 'Biochemie' })), 'a')!.knoten;
+    expect(umbenannt).toMatchObject({ shorttitle: 'Bio', properties: { 'ccm:collectionshorttitle': ['Bio'] } });
+  });
+
+  it('TV-8 (Review 2, MAJOR 1): Kurztitel zählt Codepunkte wie baum_bau.kurztitel', () => {
+    expect(kurztitelAus('😀'.repeat(15) + ' Ende')).toBe('😀'.repeat(15) + ' Ende');
+    expect(kurztitelAus('😀'.repeat(25))).toBe('😀'.repeat(20));
   });
 
   it('leere Titel werden gefunden (sperren „Übernehmen“)', () => {

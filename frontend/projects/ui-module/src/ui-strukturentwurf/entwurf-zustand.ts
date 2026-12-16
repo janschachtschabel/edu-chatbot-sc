@@ -22,7 +22,7 @@ import type { ModulKontext } from '../_vertrag/ui-block';
 import { alleMitKindern, ansicht, type EntwurfEintrag, schlagworte, vorfahren } from './entwurf-ansicht';
 import { angaben, type EntwurfDaten, type EntwurfMetadaten, type PunktAngaben } from './entwurf-export';
 import {
-  type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, einruecken, type EntwurfRest, finde, hinzufuegen,
+  type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, eigenerKurztitel, einruecken, type EntwurfRest, finde, hinzufuegen,
   KEYWORD_ZEICHEN, KEYWORDS, kinder, leereTitel, loeschen, neueKennung, neuerPunkt, punktWerte, rahmenWerte,
   schlagwortListe, setzeFelder, setzeRahmen, setzeVokabular, verschieben, verwaisteInhalte, type Wurzel,
 } from './entwurf-regeln';
@@ -94,6 +94,9 @@ export class EntwurfZustand {
   private abgeschnitten = false;
   private vorFeld: Stand | null = null;
   private kwGekuerzt = false;
+  /** TV-8 (Review 2, MINOR 2): war der Kurztitel beim Betreten des Titelfelds abgeleitet? Gilt für die
+   *  Feldsitzung (Punkt-Kennung → ja/nein). */
+  private titelSitzung: { readonly key: string; readonly abgeleitet: boolean } | null = null;
   private bereit = false;
   /** TV-8 (Review, NIT 11): die Daten sind kein Baum v2 — dann nur lesend, mit Grund. */
   private ungueltig = false;
@@ -416,6 +419,8 @@ export class EntwurfZustand {
   /** Beim Betreten eines Felds den Stand merken: die erste Änderung darin wird EIN Rückgängig-Schritt. */
   feldBetreten(feld: Feld): void {
     this.vorFeld = this.stand();
+    const a = this.aktiv;
+    this.titelSitzung = feld === 'titel' && a ? { key: a.knoten.key, abgeleitet: !eigenerKurztitel(a.knoten) } : null;
     if (feld === 'keywords') this.kwText = this.aktiv ? schlagwortListe(this.aktiv.knoten).join(', ') : '';
   }
 
@@ -426,7 +431,8 @@ export class EntwurfZustand {
       this.merkeSchritt(this.vorFeld);
       this.vorFeld = null;
     }
-    let felder: { titel?: string; kurztitel?: string; beschreibung?: string; keywords?: readonly string[] } = { [feld]: wert };
+    let felder: { titel?: string; kurztitel?: string; beschreibung?: string; keywords?: readonly string[]; kurztitelAbgeleitet?: boolean } = { [feld]: wert };
+    if (feld === 'titel' && this.titelSitzung?.key === a.knoten.key) felder = { ...felder, kurztitelAbgeleitet: this.titelSitzung.abgeleitet };
     if (feld === 'keywords') {
       this.kwText = wert;
       felder = { keywords: schlagworte(wert, KEYWORDS, KEYWORD_ZEICHEN) };
@@ -444,5 +450,6 @@ export class EntwurfZustand {
     this.kwText = null;
     this.vorFeld = null;
     this.kwGekuerzt = false;
+    this.titelSitzung = null;
   }
 }
