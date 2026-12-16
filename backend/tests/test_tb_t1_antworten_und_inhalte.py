@@ -74,7 +74,8 @@ def _moderation(monkeypatch, urteil):
 
     async def moderieren(text):
         gesehen.append(text)
-        return urteil
+        # Backend-Review 2, B9: das Thema geht zuerst durch die Moderation — es besteht hier
+        return {"flagged": False} if text == "Optik" else urteil
 
     monkeypatch.setattr(dienst, "_moderation", lambda: moderieren)
     return gesehen
@@ -232,7 +233,9 @@ def test_review_1_ebene_eins_wird_moderiert(monkeypatch):
     assert erg.block is None and erg.outcome.error == "abgewiesen"
     assert not attrappe.aufrufe                      # ohne Prüfung kein Entwurf
     # TV-4 (NV-8): alle Angaben der Materialien, die an das Modell gingen
-    assert "Linsen" in gesehen[0] and "Sammellinsen" in gesehen[0] and "Brennweite" in gesehen[0]
+    # (Backend-Review 2, B9: davor das Thema)
+    assert gesehen[0] == "Optik"
+    assert "Linsen" in gesehen[1] and "Sammellinsen" in gesehen[1] and "Brennweite" in gesehen[1]
 
 
 def test_review_1_ohne_urteil_entscheidet_der_ausfallmodus(monkeypatch):

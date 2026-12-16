@@ -188,7 +188,8 @@ def test_ein_ungepruefter_volltext_wird_vor_ebene_eins_moderiert(monkeypatch):
 
     async def pruefen(text):
         geprueft.append(text)
-        return "abgewiesen"
+        # Backend-Review 2, B9: das Thema geht zuerst durch die Moderation — es besteht hier
+        return None if text == "Physik" else "abgewiesen"
 
     wlo = _stand(_KNOTEN, "Lehrplan WLO", _MD_A)
     wlo = stand.DokumentStand(**{**wlo.__dict__, "ungeprueft": True})
@@ -201,7 +202,7 @@ def test_ein_ungepruefter_volltext_wird_vor_ebene_eins_moderiert(monkeypatch):
     erg = asyncio.run(modul_dienst.aufruf(manifest, {"thema": "Physik", "aus_dokument": True},
                                           Umgebung(dokument=lader)))
     assert erg.block is None and erg.outcome.error == "abgewiesen"
-    assert geprueft and "Mechanik [a1]" in geprueft[0]
+    assert geprueft[0] == "Physik" and "Mechanik [a1]" in geprueft[1]
 
 
 # ── Dienst ``bereitgestellt`` ────────────────────────────────────────────────────────────────────

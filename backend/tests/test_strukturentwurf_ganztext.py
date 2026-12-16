@@ -252,8 +252,8 @@ def test_der_ganze_text_hat_eine_eigene_moderationsstufe(monkeypatch, gerufen):
     asyncio.run(modul_dienst.aufruf(katalog.katalog()["ui_strukturentwurf"],
                                     {"thema": "Optik", "aus_dokument": True},
                                     Umgebung(dokument=lader)))
-    # TV-8: danach das Thema unter der Stufe der kurzen Texte
-    assert stufen == ["strukturentwurf_ganztext", "strukturentwurf_auszug"] and len(gerufen) == 1
+    # TV-8: das Thema unter der Stufe der kurzen Texte — seit Backend-Review 2 (B9) zuerst
+    assert stufen == ["strukturentwurf_auszug", "strukturentwurf_ganztext"] and len(gerufen) == 1
 
 
 @pytest.mark.parametrize(("modus", "block"), [("open", True), ("closed", False)])
