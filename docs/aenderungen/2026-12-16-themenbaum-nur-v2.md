@@ -101,6 +101,64 @@ Ohne Verhaltensänderung: `anfrage_bau` geteilt (`anfrage_quellen`, `anfrage_vor
 `fundstellen`), `strukturentwurf_v2` geteilt (`_schutz`, `_rueckweg`), Helfer und UUID-Form in
 `domain/werte`.
 
+## Reviews TV-8, Runde 2
+
+Zweites Review (Modul/Widget und Backend). Was sich im Verhalten ändert:
+
+- **Kein Echo nach einer Übernahme aus der Redaktion:** Der Rückweg gleicht wie das Modul an:
+  `cm:title` = Titel, Kurztitel = eigener Kurztitel, sonst abgeleitet (Kurztitel nur in
+  `ccm:collectionshorttitle` zählt mit). Fixture `redaktion-rueckweg.json` ist die echte
+  Backend-Ausgabe, der Widget-Test prüft damit „kein zweiter `vorschlag`“.
+- **Modul:** Der eigene Kurztitel bleibt beim Tippen des Titels erhalten. Kurztitel zählen in
+  Code-Points. Tippen ist entprellt (200 ms, sofort beim Verlassen des Feldes, bei „Übernehmen“
+  und „Groß“). Der Baum wird nur noch zeilenweise neu gezeichnet: 250 offene Punkte ≈ 82 ms →
+  5,5 ms je Taste. Über 1 000 000 Bytes erscheint ein sichtbarer Satz, und es gibt keine große
+  Ansicht. Downloads sind bei ungültigen Daten aus. `dir="auto"`/`<bdi>` und en „File“ sind
+  ergänzt.
+- **Brücke zur Redaktion:**
+  - Die Frist für `vorschlag`/`redaktion` richtet sich nach der Größe (20 s + 10 s je 250 kB,
+    höchstens 60 s).
+  - Über 1 000 000 Bytes wird nichts gesendet.
+  - 413 → `abgelehnt`.
+  - Entprellt wird mit 2 s statt 800 ms.
+- **Backend `/api/ui/strukturentwurf/*`:**
+  - Eigene Drossel von 30 je Minute und Adresse.
+  - Umwandlung und Größenmessung laufen im Thread.
+  - Die Größe wird erst nach der Sitzungsprüfung gemessen.
+  - Hinweise der Prüfung kommen in der Sprache der Oberfläche (`locale`).
+  - Der Rückweg holt aus `unassigned` Entferntes nicht zurück.
+  - Ein Ergebnis über dem Blockdeckel wird abgelehnt, mit Satz (auch bei der Direktaktion).
+- **Datenabschnitte:** `<<<`/`>>>` im Dokumenttext werden entschärft (`verfahren/text.daten_block`).
+  Gliederungsliste und Volltext im Aufruf von `map_outline` stehen jetzt als Datenabschnitte.
+- **Budget je Modell** ist konservativ: 3 Zeichen je Token. Antwort (bis 32 000), Grundteil
+  (6 000) und Gliederungsliste (15 %) sind abgezogen. AcademicCloud 96 000 → 46 956 Zeichen,
+  OpenAI 384 000 → 234 782.
+- **Sätze an die Person:**
+  - Ein Satz, wenn ohne Urteil nur die Überschriften gehen.
+  - Ein Satz, wenn der Baum nur den Überschriften folgt (`map_outline` fiel aus oder ebnete ein).
+- **Zusätze nach Fristablauf** (Ordner- und Materialangaben über 30 600 Zeichen) fallen auch im
+  Modus `open` weg, mit Satz. Vorher ging der ungeprüfte Rest hinaus.
+- **„Gelesener Text“** zeigt, was hinausging: Weg `gekuerzt` mit den gesendeten Zeichen, nicht
+  gesendete Dokumente fehlen. Beim Weg `gliederung` zählen nur die Überschriften. Das Manifest
+  ist um das Enum `gekuerzt` erweitert.
+- **Angaben der Person zuerst:** Ein abgewiesenes Thema kostet keine Prüfung des Dokuments mehr.
+- **Invariantentest NV-8** deckt zusätzlich ab:
+  - Treiber `generator` mit Vorgaben der Redaktion.
+  - Vier Gliederungsdokumente.
+  - Rückfall auf die Überschriften.
+  - Kürzen auf das Budget.
+- **Doku:**
+  - Grenze 1 000 000 Bytes in `redaktion-themenbaum-anbindung.md` und `ui-module.md`.
+  - 413 → `abgelehnt`.
+  - Entprellung 2 s.
+
+Abgelehnt bzw. anders gelöst:
+
+- Server-Hinweise als Codes statt Text: Sie stehen als Text in den Blockdaten (Vertrag,
+  Verlauf). Stattdessen bekommt `strukturentwurf/redaktion` die `locale` der Oberfläche.
+- Sendefehler der Brücke sichtbar machen: Die Brücke hat keine Oberfläche. Sie bleibt bei
+  `console.warn`. „Zu groß“ zeigt das Modul.
+
 ## Deploy
 
 - **Werksabgleich der Seeds** `backend/seeds/06-ablaeufe/themenbaum.yaml` und
@@ -118,4 +176,8 @@ Ohne Verhaltensänderung: `anfrage_bau` geteilt (`anfrage_quellen`, `anfrage_vor
   `shorttitle`, `nodeId` und Zielgruppe beim Anlegen noch nicht an.
 - Materialien für die Redaktion: das Event trägt nur Nummern und `nodeId`, keine Namen.
 - Golden-/Eval-Lauf mit dem neuen Verfahren (startet der Nutzer).
-- Reviews TV-8.
+- Backend-Review 2, B10: `ui_module/dienst.py` und `dienst_quellen.py` teilen (reine Verschiebung),
+  die Regel `closed` → `pruefung_fehlt` an eine Stelle.
+- Backend-Review 2, B11: tote Felder `Eingaben.aendern`/`einsortieren` in `anfrage_bau.py`.
+- Kurztitel-Ableitung: Leerraumklassen Python/JS nicht ganz gleich (`\x1c`–`\x1f`, `\x85` vs.
+  `\ufeff`) — Randfall.
