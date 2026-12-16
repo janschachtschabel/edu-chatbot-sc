@@ -9,7 +9,7 @@
  * `metadata.generation.boerdi` (NV-2). Das JSON trägt den Dokumenttyp `wlo.themenbaum@2` — wie der
  * Vorgangsteil `draft` (`services/ablauf/typen.py`) und die Anzeige-Art im Studio.
  */
-import type { Baum, EntwurfRest, Rahmen } from './entwurf-regeln';
+import type { Baum, EntwurfKnoten, EntwurfRest, Rahmen } from './entwurf-regeln';
 
 /** Je Punkt, was nur der Chatbot braucht (`boerdi.knoten[key]`). */
 export interface PunktAngaben {
@@ -112,23 +112,31 @@ function md(text: string): string {
   return text.replace(/\s+/g, ' ').trim().replace(/[\\`*_[\]<>|~]/g, '\\$&');
 }
 
-function zeilen(baum: Baum, einzug: string, schlagworte: string): string[] {
+/** MS-1: `punkt` beschreibt die eigenen Vokabularwerte eines Punkts als Zeile (leer: keine). */
+type PunktZeile = (k: EntwurfKnoten) => string;
+
+function zeilen(baum: Baum, einzug: string, schlagworte: string, punkt?: PunktZeile): string[] {
   return baum.flatMap((k) => {
     const beschreibung = k.properties?.['cm:description']?.[0] ?? '';
     const kw = k.properties?.['cclom:general_keyword'] ?? [];
+    const werte = punkt?.(k);
     return [
       `${einzug}- **${md(k.title)}**${beschreibung ? ` — ${md(beschreibung)}` : ''}`,
       ...(kw.length ? [`${einzug}  ${schlagworte}: ${kw.map(md).join(', ')}`] : []),
-      ...zeilen(k.subcollections ?? [], `${einzug}  `, schlagworte),
+      ...(werte ? [`${einzug}  ${md(werte)}`] : []),
+      ...zeilen(k.subcollections ?? [], `${einzug}  `, schlagworte, punkt),
     ];
   });
 }
 
-/** `beschriftung`: die Wörter der Sprache („Fach“, „Bildungsstufe“, „Schlagworte“); `fach` und
- *  `stufe`: die Labels des Rahmens (sonst die Freitexte der Chatbot-Angaben). */
+/** `beschriftung`: die Wörter der Sprache („Fach“, „Bildungsstufe“, „Zielgruppe“, „Schlagworte“);
+ *  `werte`: die Labels des Rahmens, je Feld alle (sonst die Freitexte der Chatbot-Angaben); `punkt`: die
+ *  eigenen Werte eines Punkts als Zeile (MS-1). */
 export function alsMarkdown(
-  daten: EntwurfDaten, beschriftung: { readonly fach: string; readonly stufe: string; readonly schlagworte: string },
-  werte: { readonly fach?: string; readonly stufe?: string } = {},
+  daten: EntwurfDaten,
+  beschriftung: { readonly fach: string; readonly stufe: string; readonly rolle?: string; readonly schlagworte: string },
+  werte: { readonly fach?: string; readonly stufe?: string; readonly rolle?: string } = {},
+  punkt?: PunktZeile,
 ): string {
   const a = angaben(daten);
   const fach = werte.fach || a.fach;
@@ -136,9 +144,10 @@ export function alsMarkdown(
   const zeile = [
     fach ? `${beschriftung.fach}: ${md(fach)}` : '',
     stufe ? `${beschriftung.stufe}: ${md(stufe)}` : '',
+    werte.rolle && beschriftung.rolle ? `${beschriftung.rolle}: ${md(werte.rolle)}` : '',
   ].filter(Boolean).join(' · ');
   return [`# ${md(daten.metadata.title)}`, ...(zeile ? ['', zeile] : []), '',
-    ...zeilen(daten.collection, '', beschriftung.schlagworte), ''].join('\n');
+    ...zeilen(daten.collection, '', beschriftung.schlagworte, punkt), ''].join('\n');
 }
 
 const UMLAUTE: Readonly<Record<string, string>> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' };

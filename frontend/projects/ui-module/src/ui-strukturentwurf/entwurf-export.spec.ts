@@ -14,7 +14,7 @@ const DATEN: EntwurfDaten = {
   ],
 };
 
-const BESCHRIFTUNG = { fach: 'Fach', stufe: 'Bildungsstufe', schlagworte: 'Schlagworte' };
+const BESCHRIFTUNG = { fach: 'Fach', stufe: 'Bildungsstufe', rolle: 'Zielgruppe', schlagworte: 'Schlagworte' };
 
 describe('entwurf-export', () => {
   it('JSON trägt den Dokumenttyp und den Baum v2', () => {
@@ -34,6 +34,23 @@ describe('entwurf-export', () => {
       '  - **Quellen**',
       '- **Farben**', '',
     ].join('\n'));
+  });
+
+  it('MS-1: Markdown zeigt alle Werte — Zielgruppe im Kopf, eigene Werte am Punkt', () => {
+    const md = alsMarkdown(DATEN, BESCHRIFTUNG, { fach: 'Physik, Chemie', stufe: 'Sekundarstufe I, Sekundarstufe II',
+      rolle: 'Lehrer/in' }, (k) => (k.key === 'k2' ? 'Fach: Biologie, Chemie · Zielgruppe: Lerner/in' : ''));
+    expect(md.split('\n')).toEqual([
+      '# Optik', '',
+      'Fach: Physik, Chemie · Bildungsstufe: Sekundarstufe I, Sekundarstufe II · Zielgruppe: Lehrer/in', '',
+      '- **Licht** — Wie Licht sich ausbreitet.',
+      '  Schlagworte: Strahl, Schatten',
+      '  - **Quellen**',
+      '- **Farben**',
+      '  Fach: Biologie, Chemie · Zielgruppe: Lerner/in', '',
+    ]);
+    expect(JSON.parse(alsJson({ ...DATEN, metadata: { ...DATEN.metadata, generation: { frame: {
+      discipline_uri: [PHYSIK, 'http://w3id.org/openeduhub/vocabs/discipline/100'], intended_end_user_role_uri: [LEHRER] } } } }))
+      .metadata.generation.frame.discipline_uri).toHaveLength(2);
   });
 
   it('Markdown: ohne Rahmen die Freitexte der Chatbot-Angaben', () => {
