@@ -82,7 +82,8 @@ Plan: `docs/plans/2026-12-16-vokabular-mehrfachauswahl.md` (MS-E1 … MS-E6, Pak
 - Wartet ein Lauf im Auswahlfeld, steht unter jeder anderen Antwort „Hier weitermachen“ (statt
   nichts): nach „Abbrechen“ → „Nein“, unter „Diese Wahl gilt nicht mehr“, „Freigabe nicht mehr
   offen“ und gewöhnlichen KI-Antworten. Der Knopf zeigt ein neues, gebundenes Feld. Ein
-  Seitenwechsel in einer Führung zeigt die Frage als neues Feld (gespeichert). Getippter Text, den
+  Seitenwechsel in einer Führung zeigt die Frage als neues Feld (gespeichert) — nur nach dem
+  Neuladen mit unbestimmtem Stand; sonst bleibt das Feld offen. Getippter Text, den
   die Frage nicht nimmt, beendet einen Ablauf mit `endet_bei_text` auch am Feld still.
 - Feld nur, wenn der Client `ui_entscheidung` meldet (`environment.ui_module`); ohne Meldung
   (`None`: älteres Widget, API, Eval) fragt der Schritt mit Chips (Einfachwahl). Das heutige Widget
@@ -99,5 +100,5 @@ Plan: `docs/plans/2026-12-16-vokabular-mehrfachauswahl.md` (MS-E1 … MS-E6, Pak
   aus der Basis zurück.
 - Für den Entwickler der Redaktionsumgebung: ein leerer `generation.frame` löscht jetzt die
   Vorgaben (Punkte, die genau dem alten Rahmen folgten, verlieren den Wert); vorher galt dann still
-  der alte Rahmen. Die Anleitung `docs/redaktion-themenbaum-anbindung.md` (Abschnitt „Zum Rahmen“)
-  braucht dazu einen Satz.
+  der alte Rahmen. Die Anleitung ist ergänzt (Abschnitt „Zum Rahmen“ in
+  `docs/redaktion-themenbaum-anbindung.md`).

@@ -706,7 +706,8 @@ auf der die Person ankommt (Eingabe `seite`). „Tests ausführen“ spielt den 
   `optionen` und `text`). Zeigt der Ablauf die Frage erneut („Hier weitermachen“, „Du bist schon
   mitten in …“, Hinweis `kein_treffer`), kommt ein **neues Auswahlfeld**, an den Lauf gebunden
   (das alte ist mit dem Zug geschlossen). Unter jeder anderen Antwort, solange der Lauf im Feld
-  wartet, steht „Hier weitermachen“; auch ein Seitenwechsel in einer Führung zeigt ein neues Feld.
+  wartet, steht „Hier weitermachen“. In einer Führung zeigt ein Seitenwechsel ein neues Feld nur
+  nach dem Neuladen mit unbestimmtem Stand; sonst bleibt das Feld offen.
   Das Feld kommt nur, wenn der Client `ui_entscheidung` meldet (`environment.ui_module`), sonst
   Chips. „Antworten“ ohne Wahl und ohne eigene Antwort sperrt das Feld; das Backend verwirft eine
   solche Antwort.

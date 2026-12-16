@@ -11,7 +11,9 @@ entfernt. Mit ``ankunft`` wartet der Lauf (``treiber.WARTET_SEITE``):
   geht der Lauf weiter, und die Antwort erscheint. Sonst der Hinweis des Schritts (``abweichung``
   oder ``umsehen``, WF-4) mit dem Chip, ohne ihn zu speichern; ohne Hinweis ist sie leer, und das
   Widget zeigt nichts. Wartet eine Führung an einer Frage (Plan 2026-11-20, G2d), zeigt der Ping
-  die Frage samt Chips erneut, ungespeichert — wie der Tour-Tick im Gruppen-Schritt.
+  die Frage samt Chips erneut, ungespeichert — wie der Tour-Tick im Gruppen-Schritt; an einer
+  Mehrfachauswahl ein neues Feld, gespeichert (MS-Fix2 BE, Befund 1). Das Widget pingt dort nur
+  nach dem Neuladen mit unbestimmtem Stand.
 - :func:`aktueller_knopf`: solange ein Schritt wartet, steht sein Chip unter jeder Antwort (F-5),
   wie die Chips einer Wahl.
 """
@@ -119,7 +121,10 @@ async def _frage_erneut(session: Any, req: ChatRequest, session_state: dict
                         ) -> ChatResponse | None:
     """G2d (Plan 2026-11-20): wartet eine Führung an einer Frage, nach einem Seitenwechsel die
     Frage samt Chips erneut — ungespeichert, wie der Tour-Tick im Gruppen-Schritt (nach dem
-    Neuladen sind die Chips der alten Blase weg). ``None``: keine wartende Frage einer Führung."""
+    Neuladen sind die Chips der alten Blase weg). An einer Mehrfachauswahl im Feld dagegen ein
+    neues Feld, und Nachricht und Lauf werden gespeichert (MS-Fix3, Befund 2: das Widget pingt
+    dort nur bei unbestimmtem Stand nach dem Neuladen). ``None``: keine wartende Frage einer
+    Führung."""
     frage = wahl_zug.wartende_frage(req.session_id, session_state)
     if frage is None or not fortschritt.ist_fuehrung(frage[1]):
         return None
