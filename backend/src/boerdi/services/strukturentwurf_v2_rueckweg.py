@@ -47,6 +47,20 @@ _NICHT_UMGESETZT: Final = frozenset({"CHANGE_REJECTED", "SPLIT_FAILED", "EXPAND_
                                       "DEADLINE_EXCEEDED", "FEEDBACK_IGNORED"})
 
 
+#: TV-8 (Backend-Review 2, B5): der Planungsaufruf fiel aus oder ebnete die Gliederung ein — der
+#: Baum folgt den Überschriften (``strategien.dokument``). Bisher nur eine Warnung im Lauf.
+NUR_UEBERSCHRIFTEN_BAUM: Final = ("Der Entwurf folgt direkt den Überschriften des Dokuments "
+                                  "(die KI konnte die Gliederung nicht selbst ordnen).")
+
+
+def _nur_ueberschriften(antwort: dict[str, Any]) -> bool:
+    for w in antwort.get("warnings") or []:
+        if isinstance(w, dict) and (w.get("code") == "OUTLINE_FALLBACK" or (
+                w.get("code") == "LLM_DEGRADED" and w.get("step") == "map_outline")):
+            return True
+    return False
+
+
 def _im_ergebnis(c: dict[str, Any], ids: set[str], titel: set[str]) -> bool:
     """Steht die gemeldete Änderung im Ergebnis? Der Deckel kann einen Punkt danach verwerfen."""
     if c.get("op") in ("remove", "split"):         # beide tragen die alte, nun fehlende Kennung
@@ -84,6 +98,8 @@ def als_entwurf(antwort: dict[str, Any], basis: dict[str, Any],
         logger.warning("Verfahren v2: Baum passt nicht (%d Abweichungen)", len(geprueft.fehler))
         return Ergebnis(grund="abweichung")
     hinweise = list(geprueft.hinweise)
+    if _nur_ueberschriften(antwort):
+        hinweise.insert(0, NUR_UEBERSCHRIFTEN_BAUM)    # vorn: der Dienst zeigt nur die ersten drei
     # TV-3: das Ergebnis ist der Baum v2 der Blockdaten (kein Umweg über das alte Format)
     daten = ergebnis_baum.aus_verfahren(geprueft.baum, basis, hinweise)
     if vor is not None:

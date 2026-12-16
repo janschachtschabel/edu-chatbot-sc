@@ -99,10 +99,21 @@ def _ausfall() -> str | None:
 #: bereitgestellten Fenster.
 KONTEXT_TOKEN: Final = {"b-api-academiccloud": 32_000}
 KONTEXT_TOKEN_VORGABE: Final = 128_000
-#: So viel des Fensters dürfen die Gliederungsdokumente zusammen belegen (der Rest: Systemteil,
-#: Gliederungsliste, Baum, Antwort) — und so viele Zeichen rechnen wir je Token (deutsch, grob).
-DOKUMENT_ANTEIL: Final = 0.75
-ZEICHEN_JE_TOKEN: Final = 4
+#: TV-8 (Backend-Review 2, B5): konservativ gerechnet — Zeichen je Token (deutscher Text mit
+#: Fachwörtern, Zahlen und Markdown liegt eher bei 3 als bei 4; Tokenizer offener Modelle eher
+#: darunter), dazu was neben den Dokumenten im Fenster steht: die Gliederungsliste (Kennung,
+#: Ebene, Seite, Titel je Abschnitt — als Anteil am Text), Systemteil/Kontext/Angaben
+#: (``GRUND_TOKEN``) und die Antwort (``antwort_token``, wie ``map_outline`` höchstens 32 000).
+ZEICHEN_JE_TOKEN: Final = {"b-api-academiccloud": 3}
+ZEICHEN_JE_TOKEN_VORGABE: Final = 3
+LISTE_ANTEIL: Final = 0.15
+GRUND_TOKEN: Final = 6_000
+
+
+def antwort_token(fenster: int) -> int:
+    """Was die Antwort im Fenster braucht (``schritte.gliederung.map_outline``: bis 32 000)."""
+    return min(32_000, fenster // 4)
+
 #: Satz an die Person, wenn die Dokumente das Budget sprengten.
 BUDGET_SATZ: Final = ("Die Gliederungsdokumente waren zusammen zu lang für das KI-Modell und "
                       "gingen gekürzt ein (je Dokument der Anfang, zusammen etwa {zeichen} "
@@ -113,8 +124,11 @@ def dokument_budget() -> int:
     """Zeichen, die alle Gliederungsdokumente einer Anfrage zusammen haben dürfen."""
     from boerdi.services.llm_models import get_provider
 
-    token = KONTEXT_TOKEN.get(get_provider(), KONTEXT_TOKEN_VORGABE)
-    return int(token * DOKUMENT_ANTEIL * ZEICHEN_JE_TOKEN)
+    anbieter = get_provider()
+    fenster = KONTEXT_TOKEN.get(anbieter, KONTEXT_TOKEN_VORGABE)
+    frei = fenster - antwort_token(fenster) - GRUND_TOKEN
+    zeichen = ZEICHEN_JE_TOKEN.get(anbieter, ZEICHEN_JE_TOKEN_VORGABE)
+    return int(frei * zeichen / (1 + LISTE_ANTEIL))
 
 
 def ins_budget(teile: list[tuple[str, str]], budget: int) -> list[tuple[str, str]] | None:
@@ -162,6 +176,10 @@ class DokumentText:
 #: Überschriften.
 NUR_UEBERSCHRIFTEN: Final = ("Das Dokument ließ sich in der Zeit nicht ganz prüfen; der Entwurf "
                              "folgt nur seinen Überschriften.")
+#: TV-8 (Backend-Review 2, B5): ohne Urteil der Prüfung (Modus ``open``) ebenso nur die
+#: Überschriften — bisher ohne Satz an die Person.
+NUR_UEBERSCHRIFTEN_OHNE_URTEIL: Final = ("Das Dokument ließ sich nicht ganz prüfen; der Entwurf "
+                                         "folgt nur seinen Überschriften.")
 
 
 def ueberschriften(dokument: Any) -> str:
@@ -211,7 +229,8 @@ async def dokument_text(dokument: Any, pruefen: Pruefen, ganz_pruefen: Pruefen,
         # ohne Überschriften gäbe es nur den ungeprüften Text — er geht nie hinaus
         return DokumentText(name=name, grund="pruefung_fehlt")
     gliederung = DokumentText(nur, name, "gliederung", hinweis=NUR_UEBERSCHRIFTEN
-                              if grund == dienst_ganztext.FRIST_ABGELAUFEN else "")
+                              if grund == dienst_ganztext.FRIST_ABGELAUFEN
+                              else NUR_UEBERSCHRIFTEN_OHNE_URTEIL)
     if grund := await in_frist(text_pruefen(gliederung.prueftext(), pruefen, None), frist_ende):
         return DokumentText(name=name, grund=grund)
     return gliederung

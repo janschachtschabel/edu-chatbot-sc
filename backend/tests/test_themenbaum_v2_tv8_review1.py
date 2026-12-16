@@ -261,7 +261,9 @@ def test_minor6_budget_je_anbieter(monkeypatch):
     klein = dienst_quellen.dokument_budget()
     monkeypatch.setattr(llm_models, "get_provider", lambda: "openai")
     assert klein < dienst_quellen.dokument_budget()
-    assert dienst_quellen.dokument_budget() >= 300_000                  # ein Dokument passt ganz
+    # Backend-Review 2, B5: konservativ (3 Zeichen/Token, Liste und Antwort abgezogen) — ein
+    # Dokument von 300 000 Zeichen passt nicht mehr ganz in 128 000 Token; es wird gekürzt
+    assert 200_000 <= dienst_quellen.dokument_budget() < 300_000
     teile = dienst_quellen.ins_budget([("a", "x" * 10), ("b", "y" * 100), ("c", "z" * 100)], 70)
     assert [len(t) for _, t in teile] == [10, 30, 30]
     assert dienst_quellen.ins_budget([("a", "x")], 70) is None
