@@ -36,10 +36,12 @@ function liste(zusammenfassung: string, namen: readonly string[], klasse: string
   return abschnitt;
 }
 
-/** TV-5: der Name eines Materials steht unter `boerdi.inhalte[id]` (Baum v2 trägt nur die Nummer). */
+/** TV-5: der Name eines Materials steht unter `boerdi.inhalte[id]` (Baum v2 trägt nur die Nummer);
+ *  ohne Namen heißt er nach seiner Nummer — aus Ordnern „Datei“ (TV-8, Review NIT 8). */
 function namen(z: EntwurfZustand, ids: readonly string[]): string[] {
-  const n = angaben(z.daten).inhalte ?? {};
-  return ids.map((id) => n[id] || z.texte.material(id));
+  const a = angaben(z.daten);
+  const n = a.inhalte ?? {};
+  return ids.map((id) => n[id] || z.texte.material(id, a.quelle === 'ordner'));
 }
 
 /** Die Inhalte des gewählten Punkts — leer, wenn er keine trägt. */

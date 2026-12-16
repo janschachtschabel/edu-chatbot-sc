@@ -44,8 +44,8 @@ export const TEXTE = {
       `Inhalte dieses Punkts: ${dateien ? zahl(n, 'Datei', 'Dateien', 'de-DE') : zahl(n, 'Material', 'Materialien', 'de-DE')}`,
     nichtZugeordnet: (n: number, dateien = false) =>
       `Nicht zugeordnet: ${dateien ? zahl(n, 'Datei', 'Dateien', 'de-DE') : zahl(n, 'Material', 'Materialien', 'de-DE')}`,
-    // TV-5: ein Material ohne Namen in den Angaben (Baum v2 trägt nur die Nummer)
-    material: (id: string) => `Material ${id}`,
+    // TV-5: ein Material ohne Namen in den Angaben (Baum v2 trägt nur die Nummer); TV-8: aus Ordnern „Datei“
+    material: (id: string, datei = false) => `${datei ? 'Datei' : 'Material'} ${id}`,
     gekuerztInhalte: 'Es gibt mehr Materialien, als der Entwurf aufnehmen kann (höchstens 500); die übrigen fehlen hier.',
     allesAuf: 'Alles aufklappen',
     allesZu: 'Alles zuklappen',
@@ -153,7 +153,7 @@ export const TEXTE = {
       `Content of this item: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'material', 'materials', 'en')}`,
     nichtZugeordnet: (n: number, dateien = false) =>
       `Not assigned: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'material', 'materials', 'en')}`,
-    material: (id: string) => `Material ${id}`,
+    material: (id: string, datei = false) => `${datei ? 'file' : 'Material'} ${id}`,
     gekuerztInhalte: 'There are more materials than the draft can hold (at most 500); the rest is missing here.',
     allesAuf: 'Expand all',
     allesZu: 'Collapse all',

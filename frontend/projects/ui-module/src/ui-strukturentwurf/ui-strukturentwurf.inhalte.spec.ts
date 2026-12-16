@@ -135,6 +135,15 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
     expect(namen(el.querySelector<HTMLDetailsElement>('details.ui-strukturentwurf__reste')!)).toEqual(['Material 42']);
   });
 
+  it('TV-8 (Review, NIT 8): aus Ordnern heißt ein Inhalt ohne Namen „Datei“ (en: „file“)', () => {
+    const ordner = mitAngaben({ ...AUS_MATERIALIEN, unassigned: [{ id: '42', reason: 'off_topic' }] }, { quelle: 'ordner', inhalte: {} });
+    const reste = () => namen(document.body.lastElementChild!.shadowRoot!.querySelector<HTMLDetailsElement>('details.ui-strukturentwurf__reste')!);
+    render(ordner);
+    expect(reste()).toEqual(['Datei 42']);
+    render(ordner, { sprache: 'en' });
+    expect(reste()).toEqual(['file 42']);
+  });
+
   it('der Baum zählt Materialien (aus Ordnern bleiben es Dateien)', () => {
     const el = render(AUS_MATERIALIEN);
     const vulkane = items(el)[0];
