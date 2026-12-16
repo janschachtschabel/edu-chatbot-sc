@@ -318,6 +318,22 @@ def _als_wahl(ablauf: AblaufArea, lauf: dict[str, Any], e: TestEingabe) -> bool:
             and e.antwort is None)
 
 
+def _antwort_an_chips(ablauf: AblaufArea, lauf: dict[str, Any], e: TestEingabe) -> TestEingabe:
+    """MS-Fix BE, Befund 7: ist ``ui_entscheidung`` im Studio aus, fragt eine Mehrfachauswahl mit
+    Chips (``wartet_wahl``) — ein Testfall, der wie im Feld mit ``antwort`` (``gewaehlt``,
+    ``freitext``) antwortet, gilt dann als ``optionen`` und ``text``. So hängen Testfälle nicht am
+    globalen Schalter."""
+    s = next((x for x in ablauf.schritte if x.id == lauf.get("schritt")), None)
+    if (lauf.get("status") != treiber.WARTET_WAHL or s is None or not s.mehrfach
+            or e.antwort is None):
+        return e
+    frei = e.antwort.get("freitext")
+    frei = frei.strip() if isinstance(frei, str) else ""
+    gewaehlt = treiber.gewaehlt_aus(e.antwort)
+    return e.model_copy(update={"antwort": None, "optionen": gewaehlt or None,
+                                "text": frei or None})
+
+
 async def _eingeben(ablauf: AblaufArea, lauf: dict[str, Any], e: TestEingabe, stand: _Stand,
                     umgebung: treiber.Umgebung, status: Any = None) -> treiber.Ausgabe | None:
     """Eine Eingabe am wartenden Schritt — wie der Zug des Betriebs sie dem Treiber reicht."""
@@ -343,7 +359,10 @@ async def _eingeben(ablauf: AblaufArea, lauf: dict[str, Any], e: TestEingabe, st
         schritt = next((s for s in ablauf.schritte if s.id == lauf.get("schritt")), None)
         wahl = e.optionen or e.option or (treiber.wahl_aus_text(schritt, e.text, umgebung.sprache)
                                           if schritt else None)
-        return await treiber.weiter_wahl(ablauf, lauf, wahl, None if wahl else e.text, umgebung)
+        # MS-Fix BE, Befund 7: neben ``optionen`` ist der Text die eigene Antwort (wie im Feld)
+        zusatz = e.text if e.optionen and schritt is not None and schritt.mehrfach else None
+        return await treiber.weiter_wahl(ablauf, lauf, wahl, None if wahl else e.text, umgebung,
+                                         zusatz=zusatz)
     if status == treiber.WARTET_SEITE:
         # AS-7a: wie der Seiten-Ping — die Seite dieser Eingabe gilt ab hier (auch für
         # ``wenn_seite`` danach)
@@ -422,6 +441,7 @@ async def testen(ablauf: AblaufArea, test: AblaufTest, lang: str = "de",
             break
         # MS-3: an einer Mehrfachauswahl im Auswahlfeld wählt ein Testfall mit ``option``,
         # ``optionen`` oder ``text`` wie an Chips; mit ``antwort`` wie im Feld
+        e = _antwort_an_chips(ablauf, lauf, e)
         status = (treiber.WARTET_WAHL if _als_wahl(ablauf, lauf, e) else lauf.get("status"))
         if not _passt(status, e):
             was = _ERWARTET.get(str(lauf.get("status")), {})

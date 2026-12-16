@@ -97,7 +97,8 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
              else (b.generation(basis).get("frame") or {}))
     # TV-3: von ``generation`` bleiben nur Rahmen und Chatbot-Angaben — Verlauf, Hinweise und
     # Zählungen eines Laufs gehören nicht in den Entwurf (sie gingen sonst an die Gastseite)
-    meta["generation"] = {"frame": {s: list(frame.get(s) or []) for s in b.FRAME.values()},
+    meta["generation"] = {"frame": _rahmen(frame, hinweise, lang, tree.metadata.title
+                                           or b.titel(basis) or ""),
                           b.BOERDI: angaben}
     meta["title"] = (tree.metadata.title or b.titel(basis)
                      or (daten["collection"][0]["title"] if daten["collection"] else ""))
@@ -107,6 +108,26 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
         baum_bau.rahmen_folgen(daten, b.rahmen(basis))
     meta["vocab_labels"] = baum_bau.vocab_labels(daten)
     return daten
+
+
+def _rahmen(frame: dict[str, Any], hinweise: list[str], lang: Locale,
+            titel: str) -> dict[str, list[str]]:
+    """MS-Fix BE, Befund 12: der Rahmen (aus der Redaktion oder der Basis) vor der Schemaprüfung —
+    nur bekannte URIs des Vokabulars, ohne Doppel, höchstens :data:`se.RAHMEN_WERTE` je Feld (wie
+    die Properties, ``baum_bau.normalisiert``). Sonst schlüge die Prüfung (``$defs/uris``) fehl, und
+    die Person bekäme „Der Baum passt nicht zum Entwurf“ statt einer Kürzung mit Hinweis."""
+    aus: dict[str, list[str]] = {}
+    for feld, s in b.FRAME.items():
+        roh = frame.get(s)
+        roh = roh if isinstance(roh, list) else []
+        bekannt = baum_bau.bekannte(feld, roh)
+        if any(not baum_bau.bekannte(feld, [w]) for w in roh):      # fremd oder kein Text
+            hinweise.append(bot_text(lang, "redaktion.hinweis.werte", titel=titel, schluessel=s))
+        if len(bekannt) > se.RAHMEN_WERTE:
+            hinweise.append(bot_text(lang, "redaktion.hinweis.rahmen", schluessel=s,
+                                     anzahl=se.RAHMEN_WERTE))
+        aus[s] = bekannt[:se.RAHMEN_WERTE]
+    return aus
 
 
 def _rest(rest: list[dict[str, Any]], daten: dict[str, Any], basis: dict[str, Any],

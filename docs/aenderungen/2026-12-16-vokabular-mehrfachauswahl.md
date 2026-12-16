@@ -56,3 +56,24 @@ Plan: `docs/plans/2026-12-16-vokabular-mehrfachauswahl.md` (MS-E1 … MS-E6, Pak
 - Widget: keine Änderung in MS-3 (das Bundle muss nicht neu gebaut werden).
 - Das Werkzeug `ui_strukturentwurf` muss Listen in `fach`/`bildungsstufe` annehmen (MS-2) –
   MS-3 nicht ohne MS-2 ausliefern.
+
+**Nachtrag: Review-Befunde Backend (MS-Fix BE)**
+
+- Sicherheit: Listen von Fach/Stufe/Zielgruppe unter `metadata.generation.boerdi` werden einzeilig
+  (nur Texte bleiben); ein Zeilenumbruch kann in der Kompaktfassung keine Rahmenzeile mehr bilden.
+- Erneut gezeigte Mehrfachauswahl („Hier weitermachen“, „schon mitten drin“, `kein_treffer`):
+  neues Auswahlfeld statt Text ohne Chips; ohne Modul Chips. Leere Antwort → Hinweis
+  `action.ablauf.leereAntwort` (de/en) und die Frage erneut.
+- Vorbelegung: eine eigene Antwort neben Kästchen wird zerlegt („Sek I und Sek II“); Doppel zählen
+  nicht zur Grenze 20; „alle“, „everyone“, „all“, „all levels“ setzen keine Stufe.
+- Werkzeug `ui_strukturentwurf`: Einträge von `fach`/`bildungsstufe`/`zielgruppe` bis 120 Zeichen
+  (Vokabular-URIs sind bis 71 Zeichen lang); ein Text mit „,“/„;“ ohne Treffer wird in Teile
+  zerlegt (Fach-Labels mit Komma treffen zuerst ganz).
+- Mehr als 20 Werte: Hinweis statt stiller Kürzung; der Rahmen aus der Redaktion wird vor der
+  Schemaprüfung normalisiert (nur bekannte URIs, ohne Doppel, höchstens 20, Hinweis
+  `redaktion.hinweis.rahmen`) statt „Der Baum passt nicht zum Entwurf“.
+- Simulation/Datensicht: Testfälle mit `antwort` gelten bei beiden Stellungen des Schalters; die
+  Datensicht nennt `option`/`antwort.gewaehlt` an einer Mehrfachauswahl als Liste.
+- Manifest `ui-strukturentwurf` geändert → `npm run module:register` (Backend-Kopie aktualisiert);
+  Widget-Bundle davon nicht betroffen (nur `dienst.parameter`).
+

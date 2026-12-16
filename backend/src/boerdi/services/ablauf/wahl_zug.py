@@ -266,8 +266,13 @@ async def getippt(session: Any, req: ChatRequest, session_state: dict, *,
             entities[KEIN_TREFFER_KEY] = marke
         text =((schritt.kein_treffer or {}).get(lang) or (schritt.kein_treffer or {}).get("de")
                 or "").strip()
-        return await basis.fester_text(session, req, text, entities,
-                                       knoepfe(ablauf.id, treiber.wahl_angebot(schritt, lang)))
+        # MS-Fix BE, Befund 2: an einer Mehrfachauswahl darunter ein neues Auswahlfeld
+        from boerdi.services.ablauf import frage_erneut, wendung_zug  # zyklenfrei zur Laufzeit
+
+        frage = (await wendung_zug.frage_text(session, req, entities, ablauf, schritt)
+                 if treiber.mehrfach_als_block(schritt) else "")
+        return await frage_erneut.zeigen(session, req, session_state, ablauf, schritt,
+                                         vorspann=text, frage=frage, frage_im_text=False)
     return await _fortsetzen(session, req, session_state, blocked_tools, ablauf_id=ablauf.id,
                              schritt_id=schritt.id, wahl=wahl,
                              text=None if wahl else (req.message or ""))

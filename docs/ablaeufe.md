@@ -702,7 +702,11 @@ auf der die Person ankommt (Eingabe `seite`). „Tests ausführen“ spielt den 
   `{teil.…}` und `{wahl.…}` zeigen sie mit Komma verbunden, `[ABLAUFDATEN]` ebenso. Ist das Modul
   „Entscheidung“ im Studio aus, fragt der Schritt mit Chips (eine Wahl, gespeichert als Liste aus
   einem). Testfälle: `optionen: [a, b]` (oder `option`, `text`, `antwort: {gewaehlt: [...],
-  freitext: ...}`).
+  freitext: ...}`); eine `antwort` gilt auch, wenn das Modul aus ist (die Simulation macht daraus
+  `optionen` und `text`). Zeigt der Ablauf die Frage erneut („Hier weitermachen“, „Du bist schon
+  mitten in …“, Hinweis `kein_treffer`), kommt ein **neues Auswahlfeld**, an den Lauf gebunden
+  (das alte ist mit dem Zug geschlossen); „Antworten“ ohne Wahl und ohne eigene Antwort zeigt die
+  Frage mit einem Hinweis erneut.
 - **Start-Chips** (Plan 2026-12-11, Tour-Rückbau): ein Ablauf startet per Chip, wenn ihn die
   Begrüßung (Studio „Begrüßung“, Start-Chip der Art „Ablauf“) oder eine Seiten-Pill der
   Kontext-Aktionen (Art `ablauf`) anbietet. Der Chip ist die Direktaktion `ablauf_starten` mit

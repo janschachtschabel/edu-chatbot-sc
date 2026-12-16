@@ -70,6 +70,8 @@ STUFEN: Final[dict[str, str | None]] = {
     # Rückmeldung 20.11.: dazu Elementarbereich und Fortbildung (Labels des WLO-Vokabulars)
     "elementarbereich": "Elementarbereich", "fortbildung": "Fortbildung",
     "allgemein": None, "alle, ohne bildungsstufe": None, "für alle": None,
+    # MS-Fix BE, Befund 9: auch kurz und englisch (die Optionen der Abläufe gibt es zweisprachig)
+    "alle": None, "everyone": None, "all": None, "all levels": None, "for everyone": None,
 }
 #: Die Teile, die als Zeile in ``hinweise`` gehen, mit ihrem Vorsatz je Sprache (Review TG-4–6,
 #: MINOR 11). Der Wert bleibt das deutsche Label der Wahl (``treiber.wahl_wert``) bzw. der Text der
@@ -160,11 +162,12 @@ def bildungsstufen(antwort: str | list[str]) -> tuple[list[str], bool, bool]:
     („Sek I und Sek II“, getrennt wie ``treiber.TRENNER``). „Für alle“ schließt die anderen aus."""
     from boerdi.services.ablauf.treiber import TRENNER
 
-    if isinstance(antwort, str):
-        ganz = bildungsstufe(antwort)
-        stuecke = [antwort] if ganz[0] else [t for t in TRENNER.split(antwort) if t.strip()]
-    else:
-        stuecke = [t for t in antwort if isinstance(t, str) and t.strip()]
+    def zerlegt(text: str) -> list[str]:
+        return [text] if bildungsstufe(text)[0] else [t for t in TRENNER.split(text) if t.strip()]
+
+    # MS-Fix BE, Befund 3: auch ein Listeneintrag (die eigene Antwort neben Kästchen) wird zerlegt
+    roh = [antwort] if isinstance(antwort, str) else antwort
+    stuecke = [t for text in roh if isinstance(text, str) and text.strip() for t in zerlegt(text)]
     werte: list[str] = []
     bekannt, alle = True, False
     for stueck in stuecke:
@@ -255,14 +258,16 @@ async def _aus_strukturdokumenten(teile: Callable[[str], Awaitable[Any]]) -> dic
             continue
         # N2 (Plan 2026-11-19): auf das WLO-Vokabular abgebildet; ohne Vokabular wie bisher.
         # MS-3: alle bekannten Werte, nicht nur der erste
+        # MS-Fix BE, Befund 4: ohne Doppel gesammelt — Doppel zählen nicht zur Grenze
         for wert in e.get("faecher") or []:
             if (len(faecher) < WERTE_HOECHSTENS and isinstance(wert, str)
                     and (fach := await vokabular_labels.fach(
-                        _sauber(wert, strukturentwurf.FACH_ZEICHEN + 1)))):
+                        _sauber(wert, strukturentwurf.FACH_ZEICHEN + 1)))
+                    and fach not in faecher):
                 faecher.append(fach)
         for wert in e.get("stufen") or []:
             if (len(stufen) < WERTE_HOECHSTENS and isinstance(wert, str)
-                    and (stufe := await vokabular_labels.stufe(wert))):
+                    and (stufe := await vokabular_labels.stufe(wert)) and stufe not in stufen):
                 stufen.append(stufe)
         titel = e.get("titel")
         if ("thema" not in aus and isinstance(titel, str)

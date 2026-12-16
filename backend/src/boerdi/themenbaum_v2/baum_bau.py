@@ -132,7 +132,7 @@ def rahmen_folgen(baum: dict[str, Any], alter: dict[str, list[str]]) -> None:
 
 # --- Bereinigen --------------------------------------------------------------------------------
 
-def _bekannte(feld: str, werte: list[Any]) -> list[str]:
+def bekannte(feld: str, werte: list[Any]) -> list[str]:
     """Nur URIs des Vokabulars, in der Vergleichsform und ohne Doppel."""
     aus: list[str] = []
     for w in werte:
@@ -157,7 +157,7 @@ def normalisiert(baum: dict[str, Any]) -> dict[str, Any]:
         if isinstance(rahmen, dict):
             for feld, s in b.FRAME.items():
                 if isinstance(rahmen.get(s), list):
-                    rahmen[s] = _bekannte(feld, rahmen[s])
+                    rahmen[s] = bekannte(feld, rahmen[s])
     vokabular_props = {s: feld for feld, s in b.PROPERTY.items()}
     for p in b.punkte(aus):
         for f in ("title", "shorttitle"):
@@ -170,7 +170,7 @@ def normalisiert(baum: dict[str, Any]) -> dict[str, Any]:
                 if not isinstance(werte, list):
                     continue
                 if s in vokabular_props:
-                    bekannt = _bekannte(vokabular_props[s], werte)
+                    bekannt = bekannte(vokabular_props[s], werte)
                     if bekannt:
                         props[s] = bekannt
                     else:
@@ -181,6 +181,8 @@ def normalisiert(baum: dict[str, Any]) -> dict[str, Any]:
     for f, w in list(angaben.items()):
         if isinstance(w, str):
             angaben[f] = _zeile(w)
+        elif isinstance(w, list):     # MS-Fix 1: auch Listen (Fach/Stufe/Zielgruppe) einzeilig
+            angaben[f] = [z for x in w if isinstance(x, str) and (z := _zeile(x))]
     if isinstance(angaben.get("inhalte"), dict):
         angaben["inhalte"] = {n: _zeile(w) for n, w in angaben["inhalte"].items()}
     if isinstance(angaben.get("knoten"), dict):
