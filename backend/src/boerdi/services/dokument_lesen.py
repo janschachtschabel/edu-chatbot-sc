@@ -9,7 +9,7 @@ mir … daraus“ an und riet danach, das Dokument noch einmal hochzuladen. Dies
   Moderation schon beim Hochladen (``dokumente/aufnahme``);
 - **mit** ``abschnitt`` (Kennung oder Titel) den Text des Abschnitts samt Unterabschnitten,
   höchstens :data:`DECKEL` Zeichen je Aufruf. Der Text geht vorher durch die Moderation, wie die
-  Auszüge des Generators (``strukturentwurf_auszug``): beanstandet → nichts; kein Urteil →
+  Texte des Strukturentwurfs (``ui_module/dienst_quellen``): beanstandet → nichts; kein Urteil →
   ``MODERATION_FAILURE_MODE``. Er geht gerahmt an die KI (Daten, keine Anweisung).
 
 Plan 2026-11-17, Paket U7: auch die „hier im Chat“ gelesenen **Inhalte** (Rolle ``inhalt``), nicht
@@ -137,7 +137,7 @@ def _dokumentliste(staende: list[DokumentStand]) -> str:
 
 
 async def _geprueft(text: str, moderieren: Moderieren | None) -> str | None:
-    """Wie ``strukturentwurf_auszug``: beanstandet → ``None``; kein Urteil → Ausfallmodus."""
+    """Wie ``ui_module/dienst_quellen``: beanstandet → ``None``; kein Urteil → Ausfallmodus."""
     if moderieren is None:
         return text
     try:

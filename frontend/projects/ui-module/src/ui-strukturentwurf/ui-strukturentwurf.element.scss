@@ -23,6 +23,73 @@
 
 @include baum.baum('ui-strukturentwurf');
 
+// Plan 2026-12-15, TV-5 (NV-11): Baumlinien wie in einem Dateibaum — nur Zeichnung in der schon
+// vorhandenen Einrückung (`padding-inline-start` der Gruppe, 6–20 px), keine Box wird breiter oder
+// verschoben (gemessen in e2e/strukturentwurf.spec.ts bei 320 px und 200 % Zoom). Senkrecht an der
+// Kante der Gruppe, je Punkt ein Ast zur Mitte der ersten Zeile, beim
+// letzten Punkt endet die Senkrechte dort (└). `outline` hält 3:1 auf `surface` (hell 4,3:1,
+// dunkel 5,8:1; SC 1.4.11 gilt für Zierlinien nicht, sie sollen trotzdem sichtbar sein). Keine
+// Bewegung — nichts für `prefers-reduced-motion`. Logische Eigenschaften: von rechts nach links
+// gespiegelt. `overflow: clip` hält Ast und Abdeckung in der eigenen Einrückung (die Linie der
+// Gruppe darüber bleibt stehen).
+$linie: 1px solid var(--mat-sys-outline);
+// TV-8 (Review, NIT 6): die Mitte der ersten Zeile folgt der Schrift — Zeile mindestens 28 px Inhalt
+// plus 2 px Polster oben (`_baum.scss`), also 16 px, mit größerem Text 2 px + eine halbe Zeilenhöhe
+$ast-mitte: max(16px, calc(2px + .5lh));
+
+.ui-strukturentwurf__gruppe {
+  position: relative;
+  overflow: clip;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-inline-start: $linie;
+    pointer-events: none;
+  }
+
+  > .ui-strukturentwurf__eintrag {
+    position: relative;
+
+    // der Ast: von der Kante der Gruppe bis zum Punkt (breiter gezeichnet, die Gruppe schneidet ab)
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-start: 16px;              // Rückfall ohne `lh` (TV-8, Review 2, NIT 12)
+      inset-block-start: $ast-mitte;
+      inset-inline-end: 100%;
+      inline-size: 20px;
+      border-block-start: $linie;
+      pointer-events: none;
+    }
+
+    // └: unter dem Ast des letzten Punkts deckt die Fläche die Senkrechte ab
+    &:last-child::before {
+      content: '';
+      position: absolute;
+      inset-block: calc($ast-mitte + 1px) 0;
+      inset-inline-end: 100%;
+      inline-size: 20px;
+      background: var(--mat-sys-surface);
+      pointer-events: none;
+    }
+  }
+}
+
+// Erzwungene Farben: die Linien in der Systemfarbe, die Abdeckung in der Fläche
+@media (forced-colors: active) {
+  .ui-strukturentwurf__gruppe::before,
+  .ui-strukturentwurf__gruppe > .ui-strukturentwurf__eintrag::after {
+    border-color: CanvasText;
+  }
+
+  .ui-strukturentwurf__gruppe > .ui-strukturentwurf__eintrag:last-child::before {
+    background: Canvas;
+  }
+}
+
 .ui-strukturentwurf__angaben {
   display: flex;
   flex-wrap: wrap;
@@ -32,10 +99,6 @@
 
 .ui-strukturentwurf__alles {
   align-self: flex-start;
-}
-
-.ui-strukturentwurf__ausstehend {
-  font-style: italic;
 }
 
 .ui-strukturentwurf__status {

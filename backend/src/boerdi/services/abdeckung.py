@@ -21,10 +21,10 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any, Final
 
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import strukturentwurf as se
 
 logger = logging.getLogger(__name__)
@@ -83,47 +83,43 @@ def _text(wert: Any, deckel: int) -> str:
     return " ".join(wert.split())[:deckel] if isinstance(wert, str) else ""
 
 
-def _filter(k: dict[str, Any], erbe: dict[str, str]) -> dict[str, str]:
+def _filter(fach: Any, stufe: Any, erbe: dict[str, str]) -> dict[str, str]:
     eigen = dict(erbe)
-    if fach := se.fach(k.get("fach")):
-        eigen["discipline"] = fach
-    if stufe := se.bildungsstufe(k.get("bildungsstufe")):
-        eigen["educationalContext"] = stufe
+    if wert := se.fach(fach):
+        eigen["discipline"] = wert
+    if wert := se.bildungsstufe(stufe):
+        eigen["educationalContext"] = wert
     return eigen
 
 
-def _knoten(knoten: Any, ebene: int, tiefe: int, erbe: dict[str, str]
-            ) -> Iterator[tuple[dict[str, Any], int, dict[str, str]]]:
-    """Nur Dicts mit Titel, nur Listen als ``kinder``, nicht tiefer als ``tiefe`` (kein
-    ``RecursionError``). Ein Punkt ohne Titel fällt mit allem darunter weg — wie im Abgleich
-    (``domain/strukturabgleich``), sonst würden Punkte gezählt, die dort keine Zeile haben."""
-    if ebene > tiefe or not isinstance(knoten, list):
-        return
-    for k in knoten:
-        if not isinstance(k, dict) or not _text(k.get("titel"), _TITEL):
-            continue
-        eigen = _filter(k, erbe)
-        yield k, ebene, eigen
-        yield from _knoten(k.get("kinder"), ebene + 1, tiefe, eigen)
-
-
 def punkte_aus_entwurf(entwurf: Any, *, tiefe: int = TIEFE) -> list[Punkt]:
-    """Die Punkte eines Entwurfs (``wlo.sammlungsstruktur@1``) bis ``tiefe`` — höchstens
-    :data:`HOECHSTENS`, in Lesereihenfolge; ohne gültige Kennung oder Titel nicht."""
-    if not isinstance(entwurf, dict):
+    """Die Punkte eines Entwurfs (ein Baum v2) bis ``tiefe``
+    — höchstens :data:`HOECHSTENS`, in Lesereihenfolge; ohne gültige Kennung oder Titel nicht.
+    Ein Punkt ohne Titel fällt mit allem darunter weg — wie im Abgleich
+    (``domain/strukturabgleich``), sonst würden Punkte gezählt, die dort keine Zeile haben."""
+    baum = b.lesen(entwurf)
+    if baum is None:
         return []
     punkte: list[Punkt] = []
     gesehen: set[str] = set()
-    for k, ebene, filter_ in _knoten(entwurf.get("knoten"), 1, tiefe, filter_aus_entwurf(entwurf)):
-        kennung = k.get("id") if isinstance(k.get("id"), str) else ""
-        titel = _text(k.get("titel"), _TITEL)
-        if not _KENNUNG.match(kennung) or not titel or kennung in gesehen:
+    # nach Knoten (``id``), nicht nach Schlüssel — der kann in einem Teil fehlen oder doppelt sein
+    oben = filter_aus_entwurf(baum)
+    filter_je: dict[int, dict[str, str]] = {}
+    weg: set[int] = set()
+    for p in b.punkte(baum):
+        titel = _text(p.titel, _TITEL)
+        if p.ebene > tiefe or (p.oben is not None and id(p.oben) in weg) or not titel:
+            weg.add(id(p.knoten))
             continue
-        gesehen.add(kennung)
-        roh = k.get("keywords") if isinstance(k.get("keywords"), list) else []
-        worte = [_text(w, 40) for w in roh if _text(w, 40)][:2]
+        erbe = filter_je.get(id(p.oben), oben) if p.oben is not None else oben
+        filter_ = _filter(p.fach, p.bildungsstufe, erbe)
+        filter_je[id(p.knoten)] = filter_
+        if not _KENNUNG.match(p.key) or p.key in gesehen:
+            continue
+        gesehen.add(p.key)
+        worte = [_text(w, 40) for w in p.schlagworte if _text(w, 40)][:2]
         anfrage = " ".join([titel, *worte])[:500]
-        punkte.append(Punkt(kennung, titel, ebene, anfrage, filter_, persoenlich(anfrage)))
+        punkte.append(Punkt(p.key, titel, p.ebene, anfrage, filter_, persoenlich(anfrage)))
         if len(punkte) >= 4 * HOECHSTENS:
             break
     # Review U5, NIT 9: über dem Deckel erst alle Punkte der oberen Ebenen, in Lesereihenfolge
@@ -151,7 +147,8 @@ def persoenlich(text: str) -> bool:
 def filter_aus_entwurf(entwurf: Any) -> dict[str, str]:
     """Fach und Bildungsstufe des ganzen Entwurfs als Filter (Bildungsstufe nur als WLO-Label;
     das Fach ist ein kurzes Label, ob WLO es kennt, sagt erst der Server)."""
-    return _filter(entwurf, {}) if isinstance(entwurf, dict) else {}
+    baum = b.lesen(entwurf)
+    return _filter(b.fach(baum), b.bildungsstufe(baum), {}) if baum is not None else {}
 
 
 async def zaehlen(punkte: list[Punkt]) -> Zaehlung:

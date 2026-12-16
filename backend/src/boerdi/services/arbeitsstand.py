@@ -250,15 +250,18 @@ async def _entwurf_mit_knoten(s: Any, v: Vorgang, wert: dict[str, Any]) -> dict[
     ``ablage`` kommen node_ids nur, wenn ``struktur`` und ``ablage`` gebunden sind UND zu dieser
     Auswahl gehören — eine neue Auswahl im selben Vorgang vergibt die Nummern ``i`` anders. Sonst
     bleiben die node_ids des zuletzt gespeicherten Entwurfs derselben Auswahl (sie stammen vom
-    Server)."""
+    Server).
+
+    TV-3: der Entwurf ist ein Baum v2 (die Verweise tragen ``nodeId``)."""
+    from boerdi.services.ablauf.metadaten import metadaten_ids
     from boerdi.services.arbeitsstand_teile import gebunden
-    from boerdi.services.strukturentwurf_zuordnung import metadaten_ids
-    from boerdi.ui_module.strukturentwurf import knoten_ids_im_entwurf, mit_knoten_ids
+    from boerdi.themenbaum_v2 import baum as b
+    from boerdi.themenbaum_v2.baum_bau import mit_knoten_ids
     from boerdi.ui_module.strukturentwurf_ordner import knoten_ids
 
     if not _hat_inhalte(wert):
         return wert
-    quelle = wert.get("quelle_block")
+    quelle = b.boerdi(wert).get("quelle_block")
     # Review N3, MINOR 6: der Teil ``metadaten`` derselben Auswahl (``metadaten_lesen``, vom Server)
     # kennt die node_ids eines Entwurfs ``aus_inhalten`` auch ohne gebundene Ablage
     meta = await vorgaenge.teil_wert(s, v, "metadaten")
@@ -269,14 +272,14 @@ async def _entwurf_mit_knoten(s: Any, v: Vorgang, wert: dict[str, Any]) -> dict[
     if (isinstance(quelle, str) and quelle and gebunden(struktur, ablage)
             and struktur.get("block_id") == quelle):
         return mit_knoten_ids(wert, {**ids, **knoten_ids(ablage)})
-    alt = await vorgaenge.teil_wert(s, v, "draft")
-    gleiche_quelle = isinstance(alt, dict) and quelle and alt.get("quelle_block") == quelle
-    return mit_knoten_ids(wert, {**ids, **(knoten_ids_im_entwurf(alt) if gleiche_quelle else {})})
+    alt = b.lesen(await vorgaenge.teil_wert(s, v, "draft"))
+    gleiche_quelle = alt is not None and quelle and b.boerdi(alt).get("quelle_block") == quelle
+    return mit_knoten_ids(wert, {**ids, **(b.knoten_ids(alt) if gleiche_quelle else {})})
 
 
 def _hat_inhalte(wert: dict[str, Any]) -> bool:
-    # Paket N3: auch ``nicht_zugeordnet`` trägt node_ids — die nimmt der Server ebenso nur selbst
-    from boerdi.ui_module.strukturentwurf import hat_inhalte
+    # Paket N3: auch Inhalte ohne Punkt tragen node_ids — die nimmt der Server ebenso nur selbst
+    from boerdi.themenbaum_v2.baum import hat_inhalte
 
     return hat_inhalte(wert)
 

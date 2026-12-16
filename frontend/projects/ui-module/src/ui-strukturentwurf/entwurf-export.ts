@@ -1,41 +1,73 @@
 /**
  * Herunterladen des Strukturentwurfs (Paket U2-e, Plan 2026-11-04 T-12) — ohne Angular.
  *
- * JSON im Dokumenttyp `wlo.sammlungsstruktur@1` (Konzept §6.3; die Felder `vokabular`, `typ`,
- * `konfidenz`, `fuellstand` fehlen noch, siehe Plan „Offen“) und Markdown als
- * eingerückte Liste mit Beschreibung und Schlagworten. Die Übergabe an andere Dienste (Kestra,
- * B-API) bleibt offen; bis dahin ist die Datei die Übergabe.
+ * JSON und Markdown (eingerückte Liste mit Beschreibung und Schlagworten). Die Übergabe an andere
+ * Dienste (Kestra, B-API) bleibt offen; bis dahin ist die Datei die Übergabe.
  *
- * Plan 2026-12-15, TE-4: der Inhalt folgt dem Format v2 (RE-10a: `beschreibung`, `rahmen`, `version`
- * an der Wurzel; je Punkt Kurztitel, Vokabular-URIs, Status). Der Dokumenttyp bleibt
- * `wlo.sammlungsstruktur@1`: das Backend liest ihn als Typ des Vorgangsteils `draft`
- * (`services/ablauf/typen.py`) und das Studio als Anzeige-Art — die neuen Felder sind optional.
+ * Plan 2026-12-15, TV-5 (NV-1/NV-11): die Blockdaten SIND der Baum v2 des Themenbaumgenerators
+ * (`metadata`, `collection`, `unassigned`); die Angaben, die nur der Chatbot braucht, stehen unter
+ * `metadata.generation.boerdi` (NV-2). Das JSON trägt den Dokumenttyp `wlo.themenbaum@2` — wie der
+ * Vorgangsteil `draft` (`services/ablauf/typen.py`) und die Anzeige-Art im Studio.
  */
-import type { Baum, EntwurfInhalt, Rahmen } from './entwurf-regeln';
+import type { Baum, EntwurfRest, Rahmen } from './entwurf-regeln';
 
-export interface EntwurfDaten {
-  readonly titel: string;
-  readonly quelle: 'ki' | 'wlo' | 'ordner' | 'dokument';
-  readonly thema?: string;
+/** Je Punkt, was nur der Chatbot braucht (`boerdi.knoten[key]`). */
+export interface PunktAngaben {
+  /** Fundstelle im Dokument (Anzeige), etwa „S. 3“. */
+  readonly fundstelle?: string;
+  readonly abschnitte?: readonly string[];
+  /** Fach als Freitext ohne Vokabular-URI (nur Anzeige). */
   readonly fach?: string;
-  readonly bildungsstufe?: string;
-  readonly wurzel_wlo_id?: string;
-  readonly gekuerzt?: boolean;
+}
+
+/** Was nur der Chatbot braucht (`metadata.generation.boerdi`, NV-2). */
+export interface BoerdiAngaben {
+  readonly quelle?: 'ki' | 'wlo' | 'ordner' | 'dokument';
   /** Nachprüfung TG-3d–f, MINOR 2: die block_id der Auswahl (`quelle: ordner`). */
   readonly quelle_block?: string;
-  /** TE-4 (Format v2): Beschreibung des Baums, Vorgaben für alle Punkte, Version. */
-  readonly beschreibung?: string;
-  readonly rahmen?: Rahmen;
-  readonly version?: string;
-  readonly knoten: Baum;
-  /** Paket N3: Inhalte aus Materialien, die keinem Punkt zugeordnet sind. */
-  readonly nicht_zugeordnet?: readonly EntwurfInhalt[];
+  readonly thema?: string;
+  readonly wurzel_wlo_id?: string;
+  readonly gekuerzt?: boolean;
+  /** Fach und Bildungsstufe als Freitext (ohne Vokabular-URI). */
+  readonly fach?: string;
+  readonly bildungsstufe?: string;
+  /** Paket N3: Name je Material-Nummer (`contents[].id`, `unassigned[].id`). */
+  readonly inhalte?: Readonly<Record<string, string>>;
+  readonly knoten?: Readonly<Record<string, PunktAngaben>>;
+  readonly ohne_texte?: boolean;
   /** Plan 2026-11-19, A6: was der Entwurf aus dem Dokument gelesen hat — nur Anzeige, nie in Antwort
    *  oder Download. */
   readonly gelesen?: readonly EntwurfGelesen[];
   /** Plan 2026-12-15 (TE-3/TE-4): nur das System — der Stand kam aus der Bearbeitungsansicht der
    *  Redaktion. Steigt `zaehler`, übernimmt das Modul ihn. Nie in Antwort oder Download. */
   readonly uebernahme?: EntwurfUebernahme;
+}
+
+export interface EntwurfGeneration {
+  readonly frame?: Rahmen;
+  readonly boerdi?: BoerdiAngaben;
+}
+
+export interface EntwurfMetadaten {
+  readonly title: string;
+  readonly description?: string;
+  readonly target_audience?: string;
+  readonly created_at?: string;
+  readonly author?: string;
+  readonly schema_version?: string;
+  readonly version?: string;
+  readonly based_on?: string | null;
+  /** URI → Label für alle genutzten URIs. */
+  readonly vocab_labels?: Readonly<Record<string, string>>;
+  readonly generation?: EntwurfGeneration;
+}
+
+/** Die Blockdaten: ein Baum v2. */
+export interface EntwurfDaten {
+  readonly metadata: EntwurfMetadaten;
+  readonly collection: Baum;
+  /** Paket N3: Materialien, die keinem Punkt zugeordnet sind. */
+  readonly unassigned?: readonly EntwurfRest[];
 }
 
 export interface EntwurfUebernahme {
@@ -48,21 +80,29 @@ export interface EntwurfUebernahme {
 export interface EntwurfGelesen {
   readonly name: string;
   readonly zeichen: number;
-  readonly weg: 'ganz' | 'gliederung';
+  readonly weg: 'ganz' | 'gekuerzt' | 'gliederung';
   readonly anfang: string;
   readonly abschnitte: readonly string[];
 }
 
-export const DOKUMENTTYP = 'wlo.sammlungsstruktur@1';
+export const DOKUMENTTYP = 'wlo.themenbaum@2';
+
+/** Die Chatbot-Angaben eines Entwurfs (leer, wenn er keine trägt). */
+export const angaben = (d: EntwurfDaten): BoerdiAngaben => d.metadata?.generation?.boerdi ?? {};
+
+/** Die Metadaten ohne die Systemfelder (`uebernahme`, `gelesen`) — für Antwort und Download. */
+export function ohneSystem(m: EntwurfMetadaten): EntwurfMetadaten {
+  const gen = m.generation;
+  if (!gen?.boerdi) return m;
+  const { uebernahme: _u, gelesen: _g, ...boerdi } = gen.boerdi;
+  return { ...m, generation: { ...gen, boerdi } };
+}
 
 export function alsJson(daten: EntwurfDaten): string {
-  // Paket N3: die Verweise (`inhalte` je Punkt mit node_id, `nicht_zugeordnet`) reisen mit — so
-  // sind die Inhalte in edu-sharing wiederzufinden
-  // TE-4: `uebernahme` und `gelesen` nie — nur die genannten Felder
-  const { titel, quelle, thema, fach, bildungsstufe, wurzel_wlo_id, gekuerzt, beschreibung, rahmen, version, knoten,
-    nicht_zugeordnet } = daten;
-  const dokument = { typ: DOKUMENTTYP, titel, quelle, thema, beschreibung, fach, bildungsstufe, rahmen, version,
-    wurzel_wlo_id, gekuerzt, knoten, nicht_zugeordnet };
+  // Paket N3: die Verweise (`contents` je Punkt, `unassigned`) reisen mit — so sind die Inhalte in
+  // edu-sharing wiederzufinden. TE-4: `uebernahme` und `gelesen` nie
+  const { metadata, collection, unassigned } = daten;
+  const dokument = { typ: DOKUMENTTYP, metadata: ohneSystem(metadata), collection, unassigned: unassigned ?? [] };
   return `${JSON.stringify(dokument, null, 2)}\n`;
 }
 
@@ -73,23 +113,32 @@ function md(text: string): string {
 }
 
 function zeilen(baum: Baum, einzug: string, schlagworte: string): string[] {
-  return baum.flatMap((k) => [
-    `${einzug}- **${md(k.titel)}**${k.beschreibung ? ` — ${md(k.beschreibung)}` : ''}`,
-    ...(k.keywords?.length ? [`${einzug}  ${schlagworte}: ${k.keywords.map(md).join(', ')}`] : []),
-    ...zeilen(k.kinder ?? [], `${einzug}  `, schlagworte),
-  ]);
+  return baum.flatMap((k) => {
+    const beschreibung = k.properties?.['cm:description']?.[0] ?? '';
+    const kw = k.properties?.['cclom:general_keyword'] ?? [];
+    return [
+      `${einzug}- **${md(k.title)}**${beschreibung ? ` — ${md(beschreibung)}` : ''}`,
+      ...(kw.length ? [`${einzug}  ${schlagworte}: ${kw.map(md).join(', ')}`] : []),
+      ...zeilen(k.subcollections ?? [], `${einzug}  `, schlagworte),
+    ];
+  });
 }
 
-/** `beschriftung`: die Wörter der Sprache („Fach“, „Bildungsstufe“, „Schlagworte“). */
+/** `beschriftung`: die Wörter der Sprache („Fach“, „Bildungsstufe“, „Schlagworte“); `fach` und
+ *  `stufe`: die Labels des Rahmens (sonst die Freitexte der Chatbot-Angaben). */
 export function alsMarkdown(
   daten: EntwurfDaten, beschriftung: { readonly fach: string; readonly stufe: string; readonly schlagworte: string },
+  werte: { readonly fach?: string; readonly stufe?: string } = {},
 ): string {
-  const angaben = [
-    daten.fach ? `${beschriftung.fach}: ${md(daten.fach)}` : '',
-    daten.bildungsstufe ? `${beschriftung.stufe}: ${md(daten.bildungsstufe)}` : '',
+  const a = angaben(daten);
+  const fach = werte.fach || a.fach;
+  const stufe = werte.stufe || a.bildungsstufe;
+  const zeile = [
+    fach ? `${beschriftung.fach}: ${md(fach)}` : '',
+    stufe ? `${beschriftung.stufe}: ${md(stufe)}` : '',
   ].filter(Boolean).join(' · ');
-  return [`# ${md(daten.titel)}`, ...(angaben ? ['', angaben] : []), '',
-    ...zeilen(daten.knoten, '', beschriftung.schlagworte), ''].join('\n');
+  return [`# ${md(daten.metadata.title)}`, ...(zeile ? ['', zeile] : []), '',
+    ...zeilen(daten.collection, '', beschriftung.schlagworte), ''].join('\n');
 }
 
 const UMLAUTE: Readonly<Record<string, string>> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' };

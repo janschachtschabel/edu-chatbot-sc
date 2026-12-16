@@ -18,6 +18,6 @@ Regeln:
 - Neue Knoten erhalten Unterknoten bis zur Tiefe ihrer Nachbaräste im „Aktuellen Baum“ (Anzahl nach der Breite im
   Anfragekontext, über Kinder-`add`s wie oben), es sei denn, die Rückmeldung verlangt ausdrücklich nur den einen Knoten.
 - Stelle niemals technische Rückfragen nach Knotenschlüsseln (`key`). Nutze `questions` nur, wenn der fachliche Wunsch selbst mehrdeutig oder widersprüchlich ist.
-{{already}}
+{{already}}{{document}}
 ## Rückmeldung
 {{text}}

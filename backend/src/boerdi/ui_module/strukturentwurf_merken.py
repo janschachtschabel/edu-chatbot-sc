@@ -12,12 +12,16 @@ Zug noch einen Gegenstand hat, merkt sich die Sitzung den letzten Entwurf in
   (``services/strukturentwurf_aktion``) schreibt nichts (Bestandsknoten erreichen die KI erst, wenn
   die Person den Entwurf zurückschickt) und vergisst einen älteren gemerkten Entwurf.
 - **Wie groß:** höchstens :data:`HOECHSTENS_ZEICHEN` als JSON; sonst ohne Beschreibungen und
-  Schlagworte (die gehen ohnehin an kein Modell) und mit der Marke :data:`OHNE_TEXTE` — so
-  gemerkt taugt er zum Vertiefen, aber nicht zum unveränderten Wiederzeigen (``erneut_zeigen``
-  lehnt ab, statt die Texte der Person still zu verlieren).
+  Schlagworte (die gehen ohnehin an kein Modell) und mit der Marke ``boerdi.ohne_texte`` — so
+  gemerkt nimmt der Dienst (``ui_module/dienst``) zum Vertiefen, Ändern und Wiederzeigen
+  denselben Entwurf mit Texten aus dem Teil ``draft`` des Vorgangs; gibt es ihn nicht, lehnt er
+  ab, statt die Texte der Person still zu verlieren (TV-8).
 - **Wie lange:** die :data:`ZUEGE` Züge nach dem, der ihn merkt (:func:`rahmen_fuer_zug` zählt
   herunter; der Zug mit der Antwort selbst zählt nicht, dort steht [ENTWURF DER PERSON]); ein
   neuer Entwurf ersetzt ihn. Die Sitzung unterliegt der Aufbewahrung wie jeder Gesprächsstand.
+
+TV-3 (Plan 2026-12-15): gemerkt wird ein Baum v2 (ohne die Merker einer Antwort); ein früher
+gemerkter Entwurf im alten Format gilt seit TV-6 als keiner (``themenbaum_v2.baum.lesen``).
 
 Rein und ohne I/O; gespeichert wird ``entities`` mit dem übrigen Stand des Zugs.
 """
@@ -30,18 +34,18 @@ from typing import Any, Final
 
 from boerdi.api.schemas_ui import UiBlock
 from boerdi.domain.endmarken import entschaerfe_endmarken
-from boerdi.ui_module import strukturentwurf as se
+from boerdi.themenbaum_v2 import baum as b
+from boerdi.themenbaum_v2 import baum_bau
 from boerdi.ui_module import strukturentwurf_text as st
 from boerdi.ui_module.namen import STRUKTURENTWURF
 
 KEY: Final = "_letzter_entwurf"
 ZUEGE: Final = 5
 HOECHSTENS_ZEICHEN: Final = 60_000
-OHNE_TEXTE: Final = "_ohne_texte"
-_FELDER: Final = ("titel", "quelle", "thema", "fach", "bildungsstufe", "wurzel_wlo_id",
-                  "gekuerzt", "quelle_block", "knoten", se.RESTE,
-                  # Review TE, MAJOR 5: Rahmen, Version und Beschreibung des Baums (Format v2)
-                  "rahmen", "version", "beschreibung")
+#: TV-3: was neben dem Baum nicht mitgemerkt wird — die Merker einer Antwort und die
+#: Rückkontrolle ``gelesen`` (nur Anzeige) bzw. die Übernahme der Redaktion (nur Systemfeld).
+_NICHT_GEMERKT: Final = ("uebernommen", "bearbeitet")
+_NICHT_IN_BOERDI: Final = ("gelesen", "uebernahme")
 RAHMEN_START: Final = (
     "[DEIN LETZTER ENTWURF — so stand die Gliederung zuletzt (Titel und Einrückung). Mit "
     "vorlage: true nimmst du ihn als Grundlage (vertiefen), mit vorlage und erneut_zeigen: true "
@@ -49,25 +53,18 @@ RAHMEN_START: Final = (
 RAHMEN_ENDE: Final = "[ENDE ENTWURF]"
 
 
-def _ohne_texte(knoten: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Plan 2026-11-16, TG-3f: auch ohne ``inhalte`` (bis zu 500 Dateinamen) — sie gehen an kein
-    Modell und stehen im Teil ``draft`` des Vorgangs."""
-    aus = []
-    for k in knoten:
-        neu = {f: w for f, w in k.items()
-               if f not in ("beschreibung", "keywords", "kinder", "inhalte")}
-        if k.get("kinder"):
-            neu["kinder"] = _ohne_texte(k["kinder"])
-        aus.append(neu)
-    return aus
-
-
 def _merken(entities: dict[str, Any], daten: dict[str, Any]) -> None:
-    gemerkt = {f: copy.deepcopy(daten[f]) for f in _FELDER if f in daten}
+    baum = b.lesen(daten)
+    if baum is None:
+        return
+    gemerkt = {f: copy.deepcopy(w) for f, w in baum.items() if f not in _NICHT_GEMERKT}
+    angaben = b.boerdi_schreiben(gemerkt)
+    for f in _NICHT_IN_BOERDI:
+        angaben.pop(f, None)
     if len(json.dumps(gemerkt, ensure_ascii=False)) > HOECHSTENS_ZEICHEN:
-        gemerkt["knoten"] = _ohne_texte(gemerkt.get("knoten") or [])
-        gemerkt.pop(se.RESTE, None)       # Paket N3: wie die ``inhalte`` — sie stehen in ``draft``
-        gemerkt[OHNE_TEXTE] = True
+        # Plan 2026-11-16, TG-3f / Paket N3: auch ohne Inhalte (bis zu 500 Namen) — sie gehen an
+        # kein Modell und stehen im Teil ``draft`` des Vorgangs
+        gemerkt = baum_bau.ohne_texte(gemerkt)
     entities[KEY] = {"daten": gemerkt, "zuege": ZUEGE}
 
 
@@ -87,9 +84,9 @@ def aus_bloecken(entities: dict[str, Any], bloecke: list[UiBlock]) -> None:
 
 
 def vorlage(entities: dict[str, Any]) -> dict[str, Any] | None:
+    """Der gemerkte Entwurf als Baum v2 (ein alter gemerkter Stand wird gewandelt)."""
     gemerkt = entities.get(KEY)
-    daten = gemerkt.get("daten") if isinstance(gemerkt, dict) else None
-    return daten if isinstance(daten, dict) and isinstance(daten.get("knoten"), list) else None
+    return b.lesen(gemerkt.get("daten") if isinstance(gemerkt, dict) else None)
 
 
 def rahmen(entities: dict[str, Any]) -> str:
@@ -105,13 +102,14 @@ def rahmen(entities: dict[str, Any]) -> str:
         entities.pop(KEY, None)
         return ""
     gemerkt["zuege"] = zuege - 1
-    inhalt = entschaerfe_endmarken(st.kompakt(se.normalisiert(daten)))
+    inhalt = entschaerfe_endmarken(st.kompakt(baum_bau.normalisiert(daten)))
     return "\n".join([RAHMEN_START, inhalt, RAHMEN_ENDE])
 
 
 def ohne_texte(daten: dict[str, Any] | None) -> bool:
-    """Ob ``daten`` ein gekürzt gemerkter Entwurf ist (ohne Beschreibungen und Schlagworte)."""
-    return isinstance(daten, dict) and daten.get(OHNE_TEXTE) is True
+    """Ob ``daten`` ein gekürzt gemerkter Entwurf ist (ohne Beschreibungen und Schlagworte, Marke
+    ``boerdi.ohne_texte``)."""
+    return isinstance(daten, dict) and b.boerdi(daten).get("ohne_texte") is True
 
 
 def rahmen_fuer_zug(entities: dict[str, Any], geprueft: dict[str, Any] | None) -> str:

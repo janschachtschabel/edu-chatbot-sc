@@ -26,6 +26,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any, Final
 
 from boerdi.services.teil_verweise import NAME, PFAD, stelle
+from boerdi.themenbaum_v2 import baum as baum_v2
 
 MAX_ZEICHEN: Final = 200
 FEHLT: Final = "—"
@@ -70,6 +71,8 @@ def _als_text(wert: Any) -> str:
         return "ja" if wert else "nein"
     if isinstance(wert, int | float):
         return str(wert)
+    if baum_v2.ist_v2(wert):                 # TV-8 (Review 3, B): ein Entwurf ist ein Baum v2
+        return baum_v2.titel(wert)
     if isinstance(wert, dict) and isinstance(wert.get("titel"), str):
         return wert["titel"]
     return json.dumps(wert, ensure_ascii=False, separators=(",", ":"), default=str)

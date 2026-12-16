@@ -79,9 +79,9 @@ def test_teile_haben_versionen_und_eine_historie(db_url):
             v = await _neu(s)
             v = await vorgaenge.teil_setzen(s, v, "structure", typ="wlo.ordnerbaum@1",
                                             wert=_STRUKTUR, zusammenfassung="3 Ordner", tage=3)
-            v = await vorgaenge.teil_setzen(s, v, "draft", typ="wlo.sammlungsstruktur@1",
+            v = await vorgaenge.teil_setzen(s, v, "draft", typ="wlo.themenbaum@2",
                                             wert={"titel": "A"}, zusammenfassung="1 Punkt", tage=3)
-            v = await vorgaenge.teil_setzen(s, v, "draft", typ="wlo.sammlungsstruktur@1",
+            v = await vorgaenge.teil_setzen(s, v, "draft", typ="wlo.themenbaum@2",
                                             wert={"titel": "B"}, zusammenfassung="2 Punkte", tage=3)
             await s.commit()
             frisch = await vorgaenge.lesen(s, v.id, "person-a")

@@ -18,9 +18,11 @@ import yaml
 from boerdi.api.schemas_debug import ToolOutcome
 from boerdi.domain.config_models.ablauf import AblaufArea
 from boerdi.services.ablauf import pruefung, treiber
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import aufruf
 from boerdi.ui_module.datenquelle import Ergebnis
 from boerdi.ui_module.namen import STRUKTURENTWURF
+from tests.helfer_baum import gueltig, kurzform
 
 _SEEDS = Path(__file__).resolve().parents[1] / "seeds" / "06-ablaeufe"
 
@@ -71,12 +73,9 @@ def test_feste_argumente_gehen_auch_der_vorbelegung_vor():
 
 
 def test_feste_argumente_eines_anderen_werkzeugs_gelten_nicht(monkeypatch):
-    from boerdi.services import strukturentwurf_dienst as dienst
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
-    async def erzeugen(auftrag, **k):
-        return dienst.Erzeugt(None, "test")
-
-    monkeypatch.setattr(dienst, "erzeugen", erzeugen)
+    einsetzen(monkeypatch, grund="test")       # TV-4: erzeugt wird über das Verfahren v2
     erg = _rufe({"thema": "Optik"}, feste_argumente={"ui_upload": {"aus_dokument": True}})
     assert erg.outcome.error == "test"
 
@@ -191,25 +190,24 @@ def test_scan_im_wlo_weg_kein_freier_entwurf_sondern_kein_lesbarer_text():
 
 # ── Review Paket A, MAJOR 1: feste Argumente gelten nur für neue Entwürfe ──────────────────────
 
-_VORLAGE = {"titel": "Physik", "quelle": "dokument", "thema": "Physik",
-            "knoten": [{"id": "k1", "titel": "Optik"}, {"id": "k2", "titel": "Mechanik"}]}
+_VORLAGE = kurzform({"titel": "Physik", "quelle": "dokument", "thema": "Physik",
+                     "knoten": [{"id": "k1", "titel": "Optik"}, {"id": "k2", "titel": "Mechanik"}]})
 
 
 def test_mit_vorlage_wird_vertieft_statt_neu_entworfen(monkeypatch):
-    from boerdi.services import strukturentwurf_dienst as dienst
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
-    gesehen: dict = {}
-
-    async def erzeugen(auftrag, **k):
-        gesehen.update(k, auftrag=auftrag)
-        return dienst.Erzeugt(None, "test")
-
-    monkeypatch.setattr(dienst, "erzeugen", erzeugen)
+    attrappe = einsetzen(monkeypatch, grund="test")
     erg = _rufe({"thema": "Physik", "vorlage": True, "vertiefen": ["Optik"]}, vorlage=_VORLAGE,
                 feste_argumente={STRUKTURENTWURF: {"aus_dokument": True}})
     assert erg.outcome.error == "test"                     # nicht ``dokument_vorlage``
-    assert gesehen["vorlage"] == _VORLAGE and gesehen["dokument"] is None
-    assert gesehen["auftrag"].vertiefen == ("Optik",)
+    # TV-4: refine mit der Vorlage, ohne Dokument; vertieft wird „Optik“
+    # TV-3: die Vorlage kommt als Baum v2
+    vorlage = gueltig(attrappe.letzter["vorlage"])
+    assert [(p.key, p.titel, p.ebene) for p in b.punkte(vorlage)] == [
+        ("k1", "Optik", 1), ("k2", "Mechanik", 1)]
+    assert "items" not in attrappe.anfrage
+    assert attrappe.anfrage["feedback"]["text"].endswith("k1: Optik")
 
 
 def test_mit_vorlage_zeigt_erneut_zeigen_den_entwurf_wieder():

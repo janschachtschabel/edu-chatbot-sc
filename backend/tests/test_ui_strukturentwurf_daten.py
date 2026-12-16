@@ -1,6 +1,6 @@
 """Paket U2-b (Plan 2026-11-04, T-3/T-8/T-9): Daten des Strukturentwurfs.
 
-Dokumenttyp ``wlo.sammlungsstruktur@1``.
+TV-6: die Daten sind ein Baum v2 (``wlo.themenbaum@2``); die Grenzen prüft ``baum_bau.fehler``.
 
 Deckel, die JSON Schema nicht ausdrücken kann (Gesamtzahl, eindeutige Kennungen), die Bereinigung
 eines Knotens aus Modell- oder WLO-Daten, Fach und Bildungsstufe nur, wenn erkannt, sowie die drei
@@ -9,8 +9,11 @@ Texte: Textfassung (ältere Widgets), Kompaktfassung (an die KI, gedeckelt) und 
 
 from __future__ import annotations
 
+from boerdi.themenbaum_v2 import baum as b
+from boerdi.themenbaum_v2 import baum_bau
 from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module import strukturentwurf_text as st
+from tests.helfer_baum import kurzform
 
 
 def _knoten(kennung: str, titel: str, kinder: list | None = None, **mehr) -> dict:
@@ -21,7 +24,8 @@ def _knoten(kennung: str, titel: str, kinder: list | None = None, **mehr) -> dic
 
 
 def _entwurf(knoten: list) -> dict:
-    return {"titel": "Optik", "quelle": "ki", "knoten": knoten}
+    """Ein Baum v2 aus Punkten in Kurzform."""
+    return kurzform({"titel": "Optik", "quelle": "ki", "knoten": knoten})
 
 
 # ── Bildungsstufe und Fach ────────────────────────────────────────────────
@@ -65,23 +69,23 @@ def test_ohne_titel_ist_es_kein_knoten():
 
 def test_ein_gueltiger_entwurf_hat_keine_fehler():
     daten = _entwurf([_knoten("a", "A", [_knoten("a1", "A1", [_knoten("a11", "A11")])])])
-    assert se.fehler(daten) == []
-    assert se.anzahl(daten["knoten"]) == 3
+    assert baum_bau.fehler(daten) == []
+    assert b.anzahl(daten) == 3
 
 
 def test_doppelte_kennungen_werden_gemeldet():
     daten = _entwurf([_knoten("a", "A"), _knoten("b", "B", [_knoten("a", "A2")])])
-    assert any("doppelt" in f for f in se.fehler(daten))
+    assert any("doppelt" in f for f in baum_bau.fehler(daten))
 
 
 def test_zu_tief_und_zu_viele_werden_gemeldet():
     tief = _knoten("e5", "E5")
     for i in range(4, 0, -1):
         tief = _knoten(f"e{i}", f"E{i}", [tief])
-    assert any("tief" in f for f in se.fehler(_entwurf([tief])))
+    assert any("tief" in f for f in baum_bau.fehler(_entwurf([tief])))
     viele = [_knoten(f"o{i}", "O", [_knoten(f"o{i}-{j}", "K") for j in range(15)])
              for i in range(16)]                # 16 + 240 = 256 > 250
-    assert any("Knoten" in f for f in se.fehler(_entwurf(viele)))
+    assert any("Knoten" in f for f in baum_bau.fehler(_entwurf(viele)))
 
 
 def test_neue_kennungen_folgen_dem_pfad_und_bleiben_eindeutig():
@@ -108,16 +112,20 @@ def test_kompaktfassung_ist_gedeckelt_und_nennt_nur_titel():
     assert "lang" not in text and text.startswith("Optik")
 
 
-def test_kompaktfassung_kennzeichnet_ausstehende():
-    daten = _entwurf([_knoten("a", "Licht", ausstehend=True)])
-    assert "Licht (Unterthemen fehlen noch)" in st.kompakt(daten)
+def test_tv7_ohne_ausstehend_keine_marke_mehr():
+    """TV-7: ``ausstehend`` (Ebene-3-Runde des alten Verfahrens) ist entfernt — auch ein alter
+    Merker unter ``boerdi.knoten`` erzeugt keine Marke in Kompaktfassung und Quittung."""
+    daten = _entwurf([_knoten("a", "Licht")])
+    b.boerdi_schreiben(daten)["knoten"] = {"a": {"ausstehend": True}}
+    assert "Unterthemen fehlen" not in st.kompakt(daten)
+    assert "ohne Unterthemen" not in st.quittung(daten)
 
 
 def test_quittung_nennt_zahlen_und_die_erste_ebene():
     daten = _entwurf([_knoten("a", "Licht", [_knoten("a1", "Brechung")]),
-                      _knoten("b", "Farben", ausstehend=True)])
+                      _knoten("b", "Farben")])
     q = st.quittung(daten)
-    assert "2 Themen oben" in q and "3 Punkte" in q and "1 noch ohne Unterthemen" in q
+    assert "2 Themen oben" in q and "3 Punkte)" in q
     assert "Licht; Farben" in q
     assert "Brechung" not in q                   # nur die erste Ebene
     assert "endet hier" in q

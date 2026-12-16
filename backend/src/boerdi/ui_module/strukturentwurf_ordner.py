@@ -20,6 +20,10 @@ Nur Dateien mit der Rolle ``inhalt`` (oder ``beides``, P1): reine Strukturdokume
 Inhalte, ignorierte gehen nicht mit. Die Dateien eines Ordners unter der dritten Ebene gehören
 zum tiefsten Punkt darüber (der Ordner fällt weg, die Inhalte nicht). Dateien direkt in der Wurzel
 haben keinen Punkt. Das spätere Befüllen („Sammlungen 1:1“) liest diese Verweise.
+
+TV-3 (Plan 2026-12-15): das Ergebnis ist ein Baum v2 (``themenbaum_v2.baum_bau``) — die Verweise
+stehen als ``contents`` (``id`` = Nummer, ``nodeId``), die Dateinamen unter
+``metadata.generation.boerdi.inhalte``.
 """
 
 from __future__ import annotations
@@ -27,14 +31,14 @@ from __future__ import annotations
 import re
 from typing import Any, Final
 
+from boerdi.domain.werte import UUID
+from boerdi.themenbaum_v2 import baum_bau
 from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module.rollen import ist_material
 
 #: Ebenen des Entwurfs aus Ordnern (Wurzel nicht mitgezählt); tiefere Ordner fallen weg.
 TIEFE: Final = 3
 _NUMMER: Final = re.compile(r"^\d+(?:[._-]\d+)*[\s._-]+")
-_NODE: Final = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
-                          r"[0-9a-fA-F]{12}$")
 
 
 def sauberer_name(roh: str) -> str:
@@ -52,7 +56,7 @@ def knoten_ids(ablage: Any) -> dict[int, str]:
     return {e["i"]: e["node_id"] for e in ablage.get("inhalte") or []
             if isinstance(e, dict) and e.get("stand") == "stored"
             and isinstance(e.get("i"), int) and not isinstance(e.get("i"), bool)
-            and isinstance(e.get("node_id"), str) and _NODE.match(e["node_id"])}
+            and isinstance(e.get("node_id"), str) and UUID.fullmatch(e["node_id"])}
 
 
 class _Zaehler:
@@ -62,6 +66,8 @@ class _Zaehler:
         self.vergeben: set[str] = set()
         self.ids = knoten
         self.inhalte = 0
+        #: TV-3: Nummer → Dateiname (``boerdi.inhalte``)
+        self.namen: dict[str, str] = {}
 
 
 def _inhalte(ordner: dict[str, Any], z: _Zaehler) -> list[dict[str, Any]]:
@@ -77,10 +83,11 @@ def _inhalte(ordner: dict[str, Any], z: _Zaehler) -> list[dict[str, Any]]:
         if z.inhalte >= se.HOECHSTENS_INHALTE:
             z.gekuerzt = True
             break
-        eintrag: dict[str, Any] = {"i": i, "name": name}
+        eintrag: dict[str, Any] = {"id": str(i), "confidence": 1.0}
         if (node_id := z.ids.get(i)) is not None:
-            eintrag["node_id"] = node_id
+            eintrag["nodeId"] = node_id
         aus.append(eintrag)
+        z.namen.setdefault(str(i), name)
         z.inhalte += 1
     return aus
 
@@ -107,7 +114,7 @@ def _punkte(kinder: Any, eltern: str | None, ebene: int, z: _Zaehler) -> list[di
             break
         if not isinstance(roh, dict) or not (titel := sauberer_name(roh.get("name") or "")):
             continue
-        k: dict[str, Any] = {"id": se.neue_kennung(eltern, z.vergeben), "titel": titel}
+        k = baum_bau.punkt(se.neue_kennung(eltern, z.vergeben), titel)
         z.knoten += 1
         inhalte = _inhalte(roh, z)
         unter = roh.get("kinder")
@@ -115,17 +122,17 @@ def _punkte(kinder: Any, eltern: str | None, ebene: int, z: _Zaehler) -> list[di
             if ebene >= TIEFE:
                 z.gekuerzt = True
                 inhalte += _darunter(unter, z)      # die Ordner fallen weg, ihre Inhalte nicht
-            elif kinder_k := _punkte(unter, k["id"], ebene + 1, z):
-                k["kinder"] = kinder_k
-        if inhalte:
-            k["inhalte"] = inhalte
+            else:
+                k["subcollections"] = _punkte(unter, k["key"], ebene + 1, z)
+        k["contents"] = inhalte
         punkte.append(k)
     return punkte
 
 
 def aus_ordnern(struktur: Any, *, ersatz_titel: str = "Gliederung aus Ordnern",
                 ablage: Any = None, quelle_block: str | None = None) -> dict[str, Any] | None:
-    """Block-Daten von ``ui_strukturentwurf`` (``quelle: ordner``) — ``None`` ohne Unterordner.
+    """Block-Daten von ``ui_strukturentwurf`` (Baum v2, ``quelle: ordner``) — ``None`` ohne
+    Unterordner.
     ``ersatz_titel`` für die künstliche Wurzel (mehrere Ordner gewählt), in der Sprache der
     Person. TG-3f: ``ablage`` (der Teil) ergänzt die node_ids der übertragenen Dateien.
     Nachprüfung TG-3d–f, MINOR 2: ``quelle_block`` (die block_id der Auswahl) steht im Entwurf —
@@ -137,10 +144,11 @@ def aus_ordnern(struktur: Any, *, ersatz_titel: str = "Gliederung aus Ordnern",
     if not knoten:
         return None
     titel = sauberer_name(struktur.get("name") or "") or ersatz_titel
-    daten: dict[str, Any] = {"titel": titel, "quelle": "ordner"}
+    angaben: dict[str, Any] = {}
     if z.gekuerzt:
-        daten["gekuerzt"] = True
+        angaben["gekuerzt"] = True
     if quelle_block:
-        daten["quelle_block"] = quelle_block
-    daten["knoten"] = knoten
-    return daten
+        angaben["quelle_block"] = quelle_block
+    if z.namen:
+        angaben["inhalte"] = z.namen
+    return baum_bau.neuer_baum(titel, knoten, quelle="ordner", angaben=angaben)

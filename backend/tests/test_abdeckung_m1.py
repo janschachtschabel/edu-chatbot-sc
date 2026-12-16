@@ -17,15 +17,16 @@ from boerdi.services import abdeckung
 from boerdi.services.ablauf import werkzeuge
 from boerdi.services.mcp import client
 from boerdi.services.mcp.client import McpAntwort
+from tests.helfer_baum import kurzform, roh_v2
 
 
 def _entwurf(n_oben=3, kinder=2, **mehr):
-    return {"titel": "Optik", "quelle": "ki", "fach": "Physik", "bildungsstufe": "Sek I",
+    return kurzform({"titel": "Optik", "quelle": "ki", "fach": "Physik", "bildungsstufe": "Sek I",
             "knoten": [{"id": f"k{i}", "titel": f"Thema {i}", "keywords": ["Licht", "Linse", "x"],
                         "kinder": [{"id": f"k{i}-{j}", "titel": f"Unterthema {i}.{j}",
                                     "kinder": [{"id": f"k{i}-{j}-0", "titel": "zu tief"}]}
                                    for j in range(kinder)]}
-                       for i in range(n_oben)], **mehr}
+                       for i in range(n_oben)], **mehr})
 
 
 class _Server:
@@ -57,13 +58,16 @@ def test_punkte_aus_dem_entwurf():
     assert [p.id for p in punkte] == ["k0", "k0-0", "k0-1", "k1", "k1-0", "k1-1", "k2", "k2-0",
                                       "k2-1"]
     assert punkte[0].anfrage == "Thema 0 Licht Linse" and punkte[1].ebene == 2
-    assert abdeckung.punkte_aus_entwurf({"knoten": "kaputt"}) == []
+    assert abdeckung.punkte_aus_entwurf({"collection": "kaputt"}) == []
+    # TV-6: ein Entwurf im alten Format ist keiner
+    assert abdeckung.punkte_aus_entwurf({"knoten": [{"id": "a", "titel": "A"}]}) == []
     assert abdeckung.punkte_aus_entwurf(None) == []
     viele = abdeckung.punkte_aus_entwurf(_entwurf(n_oben=30, kinder=3))
     assert len(viele) == abdeckung.HOECHSTENS
     # ohne Kennung oder Titel nicht, doppelte Kennung nur einmal
-    roh = {"knoten": [{"id": "a", "titel": ""}, {"titel": "ohne"}, {"id": "b", "titel": "B"},
-                      {"id": "b", "titel": "B2"}]}
+    roh = {"metadata": {"title": "R"}, "collection": [
+        {"key": "a", "title": ""}, {"title": "ohne"}, {"key": "b", "title": "B"},
+        {"key": "b", "title": "B2"}]}
     assert [p.id for p in abdeckung.punkte_aus_entwurf(roh)] == ["b"]
 
 
@@ -131,33 +135,43 @@ def test_der_ablauf_dienst(server):
                     "top": oben["top"], "luecke": True}
     assert unten["total"] == 4 and unten["luecke"] is False and erg["luecken"] == 1
     assert asyncio.run(werkzeuge.DIENSTE["abdeckung_zaehlen"]({"entwurf": "kein"})) is None
-    assert asyncio.run(abdeckung.fuer_entwurf({"knoten": []})) == {
+    assert asyncio.run(abdeckung.fuer_entwurf(kurzform({"titel": "L", "knoten": []}))) == {
         "punkte": [], "gezaehlt": 0, "luecken": 0, "filter_unaufgeloest": False}
 
 
 # ── Review M1 ─────────────────────────────────────────────────────────────────────────────────
 
 def test_review_ein_kaputter_entwurf_wirft_nicht():
-    for roh in ({"knoten": ["x", 3, None]}, {"knoten": [{"id": "a", "titel": "A", "kinder": "ab"}]},
-                {"knoten": [{"id": "a", "titel": "A", "kinder": {"id": "b"}}]},
-                {"knoten": [{"id": ["x"], "titel": ["y"], "keywords": "Licht"}]}):
+    for roh in (roh_v2(["x", 3, None]), roh_v2([{"id": "a", "titel": "A", "kinder": "ab"}]),
+                roh_v2([{"id": "a", "titel": "A", "kinder": {"id": "b"}}]),
+                roh_v2([{"id": ["x"], "titel": ["y"], "keywords": "Licht"}])):
         abdeckung.punkte_aus_entwurf(roh)
-    tief: dict = {"id": "t", "titel": "T"}
+    tief = {"key": "t", "title": "T"}
     for i in range(5000):
-        tief = {"id": f"t{i}", "titel": "T", "kinder": [tief]}
-    assert len(abdeckung.punkte_aus_entwurf({"knoten": [tief]})) == 2
-    [p] = abdeckung.punkte_aus_entwurf({"knoten": [{"id": "a", "titel": "A",
-                                                    "keywords": "Licht"}]})
-    assert p.anfrage == "A"                      # ein String ist keine Liste von Schlagwörtern
+        tief = {"key": f"t{i}", "title": "T", "subcollections": [tief]}
+    assert len(abdeckung.punkte_aus_entwurf({"metadata": {"title": "X"},
+                                             "collection": [tief]})) == 2
+    [p] = abdeckung.punkte_aus_entwurf(roh_v2([{"id": "a", "titel": "A", "properties": {
+        "cclom:general_keyword": {"x": "Licht"}}}]))
+    assert p.anfrage == "A"                      # kaputte Schlagwörter (keine Liste) zählen nicht
     lang = "x" * 65                              # TE-4: Kennungen bis 64 Zeichen (Format v2)
-    assert abdeckung.punkte_aus_entwurf({"knoten": [{"id": lang, "titel": "A"}]}) == []
+    assert abdeckung.punkte_aus_entwurf(roh_v2([{"id": lang, "titel": "A"}])) == []
 
 
 def test_review_filter_je_punkt_geerbt():
-    entwurf = {"fach": "Mathematik", "bildungsstufe": "Primarstufe", "knoten": [
-        {"id": "a", "titel": "Zahlen", "kinder": [{"id": "a1", "titel": "Brueche"}]},
-        {"id": "b", "titel": "Licht", "fach": "Physik", "kinder": [
-            {"id": "b1", "titel": "Linsen", "bildungsstufe": "Sekundarstufe II"}]}]}
+    # TV-3: Baum v2 — ein Punkt ohne eigenen Wert erbt den seines Elternpunkts
+    from boerdi.themenbaum_v2 import vokabular
+
+    def uri(feld, label):
+        return [vokabular.uri_fuer(feld, label)]
+
+    entwurf = {"metadata": {"title": "M", "generation": {"frame": {
+        "discipline_uri": uri("fach", "Mathematik"),
+        "educational_context_uri": uri("stufe", "Primarstufe")}}}, "collection": [
+        {"key": "a", "title": "Zahlen", "subcollections": [{"key": "a1", "title": "Brueche"}]},
+        {"key": "b", "title": "Licht", "properties": {"ccm:taxonid": uri("fach", "Physik")},
+         "subcollections": [{"key": "b1", "title": "Linsen", "properties": {
+             "ccm:educationalcontext": uri("stufe", "Sekundarstufe II")}}]}]}
     f = {p.id: p.filter_ for p in abdeckung.punkte_aus_entwurf(entwurf)}
     assert f["a1"] == {"discipline": "Mathematik", "educationalContext": "Primarstufe"}
     assert f["b"] == {"discipline": "Physik", "educationalContext": "Primarstufe"}

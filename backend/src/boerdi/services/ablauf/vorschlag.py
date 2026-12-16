@@ -153,9 +153,10 @@ def werkzeuge(lang: str, nur: Collection[str] | None = None,
 
 
 #: TW-6: Argumente, die eine Arbeitsgrundlage nennen — dann nie umlenken (Weiterbearbeiten,
-#: Bestand, Dokument, eigene Inhalte, erneut zeigen).
-_MIT_GRUNDLAGE: Final = ("vorlage", "vertiefen", "wurzel_wlo_id", "aus_dokument", "aus_inhalten",
-                         "erneut_zeigen")
+#: Bestand, Dokument, eigene Inhalte, erneut zeigen). TV-8 (Review 3, H): ``wurzel_wlo_id`` ist
+#: kein Parameter von ``ui_strukturentwurf`` mehr (nur noch im Baum unter ``boerdi``; ein Entwurf
+#: aus dem Bestand kommt als ``vorlage``) — gestrichen.
+_MIT_GRUNDLAGE: Final = ("vorlage", "vertiefen", "aus_dokument", "aus_inhalten", "erneut_zeigen")
 #: TW-6: welche Module ein Ablauf statt der KI anbietet.
 UMLENKBAR: Final = frozenset({"ui_strukturentwurf", "ui_upload"})
 #: Im ``session_state`` (nur dieser Zug, Review TG-2, M3 c): die Nachricht nennt einen Themenbaum
@@ -215,7 +216,7 @@ def umlenkung(modul: str, args: Any, angeboten: Collection[str],
 
     Nie umgelenkt (Review TW-6, Befunde 1–3): nach einem Ausstieg („Ohne Ablauf“), mit
     Arbeitsgrundlage (:func:`arbeitsgrundlage`, Argumente wie ``vorlage`` oder
-    ``wurzel_wlo_id``), und beim zweiten Versuch im selben Zug — ein Fluchtweg: die KI entscheidet
+    ``aus_dokument``), und beim zweiten Versuch im selben Zug — ein Fluchtweg: die KI entscheidet
     ihn, etwa weil die Nachricht dieses Zugs ausdrücklich „ohne Ablauf“ sagt (zweites Review
     TW-6, Befund 8). Für ``ui_strukturentwurf`` zählen Abläufe ohne Upload-Schritt (ein
     Thema) — seit Plan 2026-11-16, TG-6 ohne solche die mit Upload, die ihn nutzen („Themenbaum

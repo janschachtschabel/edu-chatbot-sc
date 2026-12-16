@@ -27,7 +27,10 @@ export const JE_MODUL_GZIP = 20_000;
 // Plan 2026-11-20, P1+P2 (2026-11-20): Rollen „Gliederung / Material / Gliederung und Material“ mit Legende
 // (P1, 24 041 B) und Ort, Vorauswahl, Häkchen „Metadaten von WLO erzeugen lassen“ samt Hinweisen und dem
 // Wortlaut nach §4 je Ort und Knopf (P2), je zweisprachig: also 26 kB. Die Summe bleibt bei 60 kB.
-export const AUSNAHMEN = Object.freeze({ 'ui-upload': 26_000 });
+// Plan 2026-12-15 TV-8 (2026-12-16): `ui_strukturentwurf` auf Baum v2 — Hochschulfächer als genaue
+// URI-Liste, Rückweg der Redaktion ohne Echo, Entprellung beim Tippen, Hinweis bei zu großem Entwurf,
+// Hinweise je Sprache: 20 761 B, also 22 kB. Die Summe bleibt bei 60 kB.
+export const AUSNAHMEN = Object.freeze({ 'ui-upload': 26_000, 'ui-strukturentwurf': 22_000 });
 export const ZUSAMMEN_GZIP = 60_000;
 const DATEI = /^(ui-[a-z0-9-]+)\.[0-9a-f]{8}\.js$/;
 

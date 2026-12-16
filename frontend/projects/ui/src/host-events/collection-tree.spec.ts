@@ -4,10 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatMessage } from '../grouping/message-types';
 import {
   COLLECTION_TREE_PROPOSED, CollectionTreeBruecke, type CollectionTreeDeps, type CollectionTreeUmschlag,
-  ENTPRELLUNG_MS, neuerOffenerEntwurf, standDaten,
+  ENTPRELLUNG_MS, mitUebernahme, neuerOffenerEntwurf, standDaten,
 } from './collection-tree';
 
-const DATEN = { titel: 'Brüche', quelle: 'ki', knoten: [{ id: 'k1', titel: 'Grundlagen' }] };
+/** TV-5: die Blockdaten sind der Baum v2 — mit Kurztitel, Sammlung und Rolle (Nutzer 15.12.). */
+const ROLLE = 'http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher';
+const SAMMLUNG = '11111111-2222-4333-8444-555555555555';
+const DATEN = {
+  metadata: { title: 'Brüche', generation: { frame: { discipline_uri: [] }, boerdi: { quelle: 'ki' } } },
+  collection: [{ key: 'k1', title: 'Grundlagen', shorttitle: 'Grundl.', nodeId: SAMMLUNG,
+    properties: { 'ccm:educationalintendedenduserrole': [ROLLE] } }],
+};
+/** Derselbe Stand mit anderem Titel. */
+const mit = (title: string) => ({ ...DATEN, metadata: { ...DATEN.metadata, title } });
 const BAUM = { metadata: { title: 'Brüche' }, collection: [{ key: 'k1', title: 'Grundlagen' }] };
 
 function nachricht(status = 'offen', ablauf: unknown = null): ChatMessage {
@@ -15,7 +24,7 @@ function nachricht(status = 'offen', ablauf: unknown = null): ChatMessage {
     id: 'm1', sender: 'bot', text: '',
     ui: {
       ablauf,
-      ui_bloecke: [{ block_id: 'b1', modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status, daten: DATEN }],
+      ui_bloecke: [{ block_id: 'b1', modul: 'ui_strukturentwurf', version: 2, art: 'abfragen', status, daten: DATEN }],
     },
   } as unknown as ChatMessage;
 }
@@ -42,7 +51,7 @@ function aufbau(): Aufbau {
     sessionId: () => 'bb-1',
     messages: () => msgs.wert,
     vorschlag: vi.fn(async () => BAUM),
-    ausRedaktion: vi.fn(async () => ({ daten: { ...DATEN, titel: 'Neu' }, hinweise: ['h'] })),
+    ausRedaktion: vi.fn(async () => ({ daten: mit('Neu'), hinweise: ['h'] })),
     blockErsetzen: vi.fn(),
     neuerEntwurf: vi.fn(async () => null),
   };
@@ -89,10 +98,11 @@ describe('CollectionTreeBruecke', () => {
   it('fasst schnelle Änderungen zusammen; edit geht sofort; die Revision zählt', async () => {
     const a = aufbau();
     a.bruecke.melden('m1', 'b1', DATEN, 'update');
-    a.bruecke.melden('m1', 'b1', { ...DATEN, titel: 'B' }, 'update');
+    a.bruecke.melden('m1', 'b1', mit('B'), 'update');
     await warten();
     expect(a.deps.vorschlag).toHaveBeenCalledTimes(1);
-    expect(a.deps.vorschlag).toHaveBeenCalledWith(expect.objectContaining({ titel: 'B' }), expect.anything());
+    expect(a.deps.vorschlag).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ title: 'B' }) }),
+      expect.anything());
     a.bruecke.melden('m1', 'b1', DATEN, 'edit');
     await warten(0);
     expect(a.gefeuert.map((u) => [u.revision, u.intent])).toEqual([[1, 'update'], [2, 'edit']]);
@@ -101,7 +111,7 @@ describe('CollectionTreeBruecke', () => {
   it('trägt in_ablauf und lässt Antwort- und Systemfelder weg', async () => {
     const a = aufbau();
     a.msgs.wert = [nachricht('offen', { id: 'themenbaum', status: 'wartet_person', teile: [] })];
-    a.bruecke.melden('m1', 'b1', { ...DATEN, uebernommen: false, bearbeitet: true, uebernahme: { zaehler: 1 } }, 'edit');
+    a.bruecke.melden('m1', 'b1', { ...mitUebernahme(DATEN, { zaehler: 1 }), uebernommen: false, bearbeitet: true }, 'edit');
     await warten(0);
     expect(a.gefeuert[0].in_ablauf).toBe(true);
     expect(a.deps.vorschlag).toHaveBeenCalledWith(DATEN, expect.anything());
@@ -134,14 +144,16 @@ describe('CollectionTreeBruecke', () => {
       await warten(0);
       expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: true });
       expect(a.deps.ausRedaktion).toHaveBeenCalledWith(DATEN, BAUM, expect.anything());
-      expect(a.deps.blockErsetzen).toHaveBeenLastCalledWith('m1', 'b1', {
-        ...DATEN, titel: 'Neu', uebernahme: { quelle: 'redaktion', zaehler: 1, hinweise: ['h'] },
-      });
+      expect(a.deps.blockErsetzen).toHaveBeenLastCalledWith('m1', 'b1',
+        mitUebernahme(mit('Neu'), { quelle: 'redaktion', zaehler: 1, hinweise: ['h'] }));
       await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM });
       const zweiter = (a.deps.blockErsetzen as ReturnType<typeof vi.fn>).mock.calls[1][2];
-      expect(zweiter.uebernahme.zaehler).toBe(2);
+      expect(zweiter.metadata.generation.boerdi.uebernahme.zaehler).toBe(2);
+      // Kurztitel, Sammlung und Rolle bleiben im Datenstrom (Nutzer 15.12.)
+      expect(zweiter.collection[0]).toMatchObject({ shorttitle: 'Grundl.', nodeId: SAMMLUNG,
+        properties: { 'ccm:educationalintendedenduserrole': [ROLLE] } });
       // Basis des zweiten Rückwegs ist der übernommene Stand
-      expect((a.deps.ausRedaktion as ReturnType<typeof vi.fn>).mock.calls[1][0]).toEqual({ ...DATEN, titel: 'Neu' });
+      expect((a.deps.ausRedaktion as ReturnType<typeof vi.fn>).mock.calls[1][0]).toEqual(mit('Neu'));
     });
 
     it('sendet das Echo des übernommenen Stands nicht zurück', async () => {
@@ -149,10 +161,10 @@ describe('CollectionTreeBruecke', () => {
       a.bruecke.melden('m1', 'b1', DATEN, 'edit');
       await warten(0);
       await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM });
-      a.bruecke.melden('m1', 'b1', { ...DATEN, titel: 'Neu', bearbeitet: true }, 'update');
+      a.bruecke.melden('m1', 'b1', { ...mit('Neu'), bearbeitet: true }, 'update');
       await warten();
       expect(a.gefeuert).toHaveLength(1);
-      a.bruecke.melden('m1', 'b1', { ...DATEN, titel: 'Neuer' }, 'update');
+      a.bruecke.melden('m1', 'b1', mit('Neuer'), 'update');
       await warten();
       expect(a.gefeuert).toHaveLength(2);
     });
@@ -165,9 +177,9 @@ describe('CollectionTreeBruecke', () => {
       await warten();
       expect(a.gefeuert).toHaveLength(1);
       (a.deps.ausRedaktion as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-        daten: { ...DATEN, titel: 'Neu', knoten: [{ id: 'k1', titel: 'Grundlagen', kinder: [] }] }, hinweise: [] });
+        daten: { ...mit('Neu'), collection: [{ ...DATEN.collection[0], subcollections: [], contents: [] }] }, hinweise: [] });
       await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM });
-      a.bruecke.melden('m1', 'b1', { ...DATEN, titel: 'Neu' }, 'update');
+      a.bruecke.melden('m1', 'b1', mit('Neu'), 'update');
       await warten();
       expect(a.gefeuert).toHaveLength(1);
       expect(a.deps.vorschlag).toHaveBeenCalledTimes(1);
@@ -177,7 +189,7 @@ describe('CollectionTreeBruecke', () => {
       const a = aufbau();
       a.bruecke.melden('m1', 'b1', DATEN, 'edit');
       await warten(0);
-      a.bruecke.melden('m1', 'b1', { ...DATEN, titel: 'Zwischen' }, 'update');
+      a.bruecke.melden('m1', 'b1', mit('Zwischen'), 'update');
       await a.bruecke.bestaetigen({ proposal_id: 'b1', based_on_revision: 1, tree: BAUM });
       await warten();
       expect(a.gefeuert).toHaveLength(1);
@@ -197,7 +209,7 @@ describe('CollectionTreeBruecke', () => {
       a.msgs.wert = [nachricht('veraltet')];
       expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: true });
       expect(a.deps.blockErsetzen).not.toHaveBeenCalled();
-      expect(a.deps.neuerEntwurf).toHaveBeenCalledWith({ ...DATEN, titel: 'Neu' });
+      expect(a.deps.neuerEntwurf).toHaveBeenCalledWith(mit('Neu'));
     });
 
     it('Review MAJOR 4: weitere Bäume zum geschlossenen Vorschlag gehen an den Nachfolger', async () => {
@@ -212,16 +224,16 @@ describe('CollectionTreeBruecke', () => {
       expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: false, grund: 'wartet' });
       // ein fremder neuer Entwurf ist NICHT der Nachfolger (Nach-Review MAJOR 2)
       const fremd = { id: 'm3', sender: 'bot', text: '', ui: { ablauf: null, ui_bloecke: [
-        { block_id: 'ki', modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status: 'offen', daten: DATEN }] } } as unknown as ChatMessage;
+        { block_id: 'ki', modul: 'ui_strukturentwurf', version: 2, art: 'abfragen', status: 'offen', daten: DATEN }] } } as unknown as ChatMessage;
       const neu = { id: 'm2', sender: 'bot', text: '', ui: { ablauf: null, ui_bloecke: [
-        { block_id: 'b2', modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status: 'offen', daten: DATEN }] } } as unknown as ChatMessage;
+        { block_id: 'b2', modul: 'ui_strukturentwurf', version: 2, art: 'abfragen', status: 'offen', daten: DATEN }] } } as unknown as ChatMessage;
       a.msgs.wert = [nachricht('veraltet'), fremd, neu];
       a.bruecke.neueBloecke(a.msgs.wert);
       fertig('b2');
       await warten(0);
       expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: true });
       expect(a.deps.neuerEntwurf).toHaveBeenCalledTimes(1);
-      expect(a.deps.blockErsetzen).toHaveBeenCalledWith('m2', 'b2', expect.objectContaining({ titel: 'Neu' }));
+      expect(a.deps.blockErsetzen).toHaveBeenCalledWith('m2', 'b2', expect.objectContaining({ metadata: expect.objectContaining({ title: 'Neu' }) }));
     });
 
     it('Nach-Review MAJOR 2: entsteht kein neuer Entwurf, endet das Warten', async () => {
@@ -235,6 +247,17 @@ describe('CollectionTreeBruecke', () => {
       expect(a.deps.neuerEntwurf).toHaveBeenCalledTimes(2);
     });
 
+    it('TV-8 (Review, NIT 10): nur Entwürfe version 2 — ein alter Block (@1) gilt nicht als Entwurf', () => {
+      const alt = { ...nachricht(), id: 'm9', ui: { ablauf: null, ui_bloecke: [
+        { block_id: 'v1', modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status: 'offen', daten: DATEN }] } } as unknown as ChatMessage;
+      expect(neuerOffenerEntwurf([alt], new Set())).toBeNull();
+      const a = aufbau();
+      a.msgs.wert = [alt];
+      a.bruecke.neueBloecke([alt]);
+      a.bruecke.melden('m9', 'v1', DATEN, 'edit');
+      expect(a.deps.vorschlag).not.toHaveBeenCalled();
+    });
+
     it('neuerOffenerEntwurf nimmt nur Nachrichten nach dem Start', () => {
       const alt = nachricht();
       expect(neuerOffenerEntwurf([alt], new Set(['m1']))).toBeNull();
@@ -245,13 +268,13 @@ describe('CollectionTreeBruecke', () => {
       const a = aufbau();
       let freigeben!: () => void;
       (a.deps.ausRedaktion as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise((ok) => {
-        freigeben = () => ok({ daten: { ...DATEN, titel: 'Neu' }, hinweise: [] });
+        freigeben = () => ok({ daten: mit('Neu'), hinweise: [] });
       }));
       a.bruecke.melden('m1', 'b1', DATEN, 'edit');
       await warten(0);
       const lauf = a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM });
       await warten(0);
-      a.bruecke.melden('m1', 'b1', { ...DATEN, titel: 'Eigene Änderung' }, 'update');
+      a.bruecke.melden('m1', 'b1', mit('Eigene Änderung'), 'update');
       freigeben();
       expect(await lauf).toEqual({ ok: false, grund: 'veraltet' });
       expect(a.deps.blockErsetzen).not.toHaveBeenCalled();
@@ -261,7 +284,7 @@ describe('CollectionTreeBruecke', () => {
       const a = aufbau();
       a.bruecke.melden('m1', 'b1', DATEN, 'edit');
       await warten(0);
-      a.bruecke.melden('m1', 'b1', { ...DATEN, titel: 'Zwei' }, 'edit');
+      a.bruecke.melden('m1', 'b1', mit('Zwei'), 'edit');
       await warten(0);
       expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', based_on_revision: 1, tree: BAUM }))
         .toEqual({ ok: false, grund: 'veraltet' });
@@ -301,6 +324,28 @@ describe('CollectionTreeBruecke', () => {
       expect(a.deps.blockErsetzen).not.toHaveBeenCalled();
     });
 
+    it('TV-8 (Review 2, MINOR 6): 413 (Baum über 1 000 000 Bytes) ist abgelehnt, nicht fehler', async () => {
+      const a = aufbau();
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      (a.deps.ausRedaktion as ReturnType<typeof vi.fn>).mockRejectedValueOnce(Object.assign(new Error('x'), { status: 413 }));
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      expect(await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM })).toEqual({ ok: false, grund: 'abgelehnt' });
+    });
+
+    it('TV-8 (Review 2, MINOR 5): ein Stand über dem Deckel geht nicht hinaus (sonst 413)', async () => {
+      const a = aufbau();
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const gross = { ...DATEN, metadata: { ...DATEN.metadata, description: 'ä'.repeat(500_001) } };
+      a.bruecke.melden('m1', 'b1', gross, 'edit');
+      await warten(0);
+      expect(a.deps.vorschlag).not.toHaveBeenCalled();
+      expect(a.gefeuert).toHaveLength(0);
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      expect(a.deps.vorschlag).toHaveBeenCalledTimes(1);
+    });
+
     it('nach dem Zurücksetzen der Sitzung gilt kein alter Vorschlag', async () => {
       const a = aufbau();
       vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -311,7 +356,18 @@ describe('CollectionTreeBruecke', () => {
     });
   });
 
-  it('standDaten lässt nur Antwort- und Systemfelder weg', () => {
-    expect(standDaten({ a: 1, uebernommen: true, bearbeitet: true, uebernahme: {}, gelesen: [] })).toEqual({ a: 1 });
+  it('standDaten lässt nur Antwort- und Systemfelder weg (TV-5: die Systemfelder unter boerdi)', () => {
+    expect(standDaten({ a: 1, uebernommen: true, bearbeitet: true })).toEqual({ a: 1 });
+    const voll = mitUebernahme({ ...DATEN, uebernommen: true, bearbeitet: false }, { zaehler: 3 });
+    (voll['metadata'] as { generation: { boerdi: Record<string, unknown> } }).generation.boerdi['gelesen'] = [{ name: 'x' }];
+    expect(standDaten(voll)).toEqual(DATEN);
+  });
+
+  it('Nutzer 15.12. (TV-5): Kurztitel, Sammlung und Rolle gehen unverändert an den Vorschlag', async () => {
+    const a = aufbau();
+    a.bruecke.melden('m1', 'b1', { ...DATEN, uebernommen: false, bearbeitet: true }, 'edit');
+    await warten(0);
+    const [gesendet] = (a.deps.vorschlag as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(gesendet.collection[0]).toEqual(DATEN.collection[0]);
   });
 });

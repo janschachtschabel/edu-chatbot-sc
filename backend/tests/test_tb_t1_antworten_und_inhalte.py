@@ -16,6 +16,7 @@ import asyncio
 from boerdi.domain.config_models.ablauf import AblaufArea
 from boerdi.services.ablauf import metadaten, treiber
 from boerdi.services.ablauf.pruefung import pruefe
+from tests.helfer_baum import kurzform
 
 
 def _ablauf(**frage) -> AblaufArea:
@@ -73,7 +74,8 @@ def _moderation(monkeypatch, urteil):
 
     async def moderieren(text):
         gesehen.append(text)
-        return urteil
+        # Backend-Review 2, B9: das Thema geht zuerst durch die Moderation — es besteht hier
+        return {"flagged": False} if text == "Optik" else urteil
 
     monkeypatch.setattr(dienst, "_moderation", lambda: moderieren)
     return gesehen
@@ -98,19 +100,11 @@ def test_die_metadaten_werden_ein_dokument_fuer_den_generator():
 
 
 def test_der_dienst_nimmt_aus_inhalten_den_teil_metadaten(monkeypatch):
-    from boerdi.services import strukturentwurf_dienst
     from boerdi.ui_module import dienst
     from boerdi.ui_module.katalog import katalog
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
-    gesehen: dict = {}
-
-    async def erzeugen(auftrag, *, llm, frist_ende, vorlage=None, dokument=None,
-                       moderieren=None, ganz_moderiert=False,
-                       llm_vorwaermen=None, ergaenzen=None):
-        gesehen["dokument"] = dokument
-        return strukturentwurf_dienst.Erzeugt(daten=None, grund="test")
-
-    monkeypatch.setattr(strukturentwurf_dienst, "erzeugen", erzeugen)
+    attrappe = einsetzen(monkeypatch, grund="test")     # TV-4: über das Verfahren v2
     _moderation(monkeypatch, {"flagged": False})
 
     async def teile(name):
@@ -122,8 +116,11 @@ def test_der_dienst_nimmt_aus_inhalten_den_teil_metadaten(monkeypatch):
     manifest = katalog()["ui_strukturentwurf"]
     asyncio.run(dienst._strukturentwurf(manifest, {"thema": "Optik", "aus_inhalten": True},
                                         umgebung))
-    assert gesehen["dokument"] is not None
-    assert [a.titel for a in gesehen["dokument"].abschnitte] == ["Linsen", "Spiegel"]
+    # die Materialien als Items (Angaben als Eigenschaften), sortiert werden sie ein
+    items = attrappe.anfrage["items"]
+    assert [i["properties"]["cm:title"] for i in items] == [["Linsen"], ["Spiegel"]]
+    assert attrappe.anfrage["use_case"] == "contents"
+    assert attrappe.anfrage["options"]["assign_contents"] is True
 
 
 def test_aus_inhalten_ohne_teil_ist_ein_fehler_fuer_die_ki():
@@ -152,20 +149,8 @@ def test_aus_inhalten_schliesst_vorlage_und_dokument_aus():
     for mehr in ({"aus_dokument": True}, {"vorlage": True}):
         erg = asyncio.run(dienst._strukturentwurf(
             katalog()["ui_strukturentwurf"], {"thema": "Optik", "aus_inhalten": True, **mehr},
-            Umgebung(teile=teile, vorlage={"titel": "x", "knoten": [{"titel": "a"}]})))
+            Umgebung(teile=teile, vorlage=kurzform({"titel": "x", "knoten": [{"titel": "a"}]}))))
         assert erg.block is None and erg.outcome.error == "argumente"
-
-
-def test_die_aufforderung_gruppiert_materialien():
-    from types import SimpleNamespace
-
-    from boerdi.services import strukturentwurf_dokument
-
-    a = SimpleNamespace(thema="Optik", anzahl_oben=5, hinweise="", vorgaben="", zusatz={})
-    nachrichten = strukturentwurf_dokument.aufforderung_oben(
-        a, {}, metadaten.als_dokument(_INHALTE))
-    text = " ".join(str(n.get("content")) for n in nachrichten)
-    assert "AUS DEN MATERIALIEN" in text and "Linsen [a1]" in text
 
 
 # ── Review TB-T1 ──────────────────────────────────────────────────────────────────────────────
@@ -231,15 +216,12 @@ def test_review_4_ein_teil_anderer_form_ist_keine_materialliste():
 
 
 def test_review_1_ebene_eins_wird_moderiert(monkeypatch):
-    from boerdi.services import strukturentwurf_dienst
     from boerdi.ui_module import dienst
     from boerdi.ui_module.aufruf import Umgebung
     from boerdi.ui_module.katalog import katalog
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
-    async def nie(*a, **k):
-        raise AssertionError("ohne Prüfung kein Entwurf")
-
-    monkeypatch.setattr(strukturentwurf_dienst, "erzeugen", nie)
+    attrappe = einsetzen(monkeypatch)
     gesehen = _moderation(monkeypatch, {"flagged": True})
 
     async def teile(name):
@@ -249,15 +231,19 @@ def test_review_1_ebene_eins_wird_moderiert(monkeypatch):
         katalog()["ui_strukturentwurf"], {"thema": "Optik", "aus_inhalten": True},
         Umgebung(teile=teile)))
     assert erg.block is None and erg.outcome.error == "abgewiesen"
-    assert "Linsen [a1]" in gesehen[0] and "Sammellinsen" in gesehen[0]
+    assert not attrappe.aufrufe                      # ohne Prüfung kein Entwurf
+    # TV-4 (NV-8): alle Angaben der Materialien, die an das Modell gingen
+    # (Backend-Review 2, B9: davor das Thema)
+    assert gesehen[0] == "Optik"
+    assert "Linsen" in gesehen[1] and "Sammellinsen" in gesehen[1] and "Brennweite" in gesehen[1]
 
 
 def test_review_1_ohne_urteil_entscheidet_der_ausfallmodus(monkeypatch):
-    from boerdi.services import strukturentwurf_dienst
     from boerdi.settings import get_settings
     from boerdi.ui_module import dienst
     from boerdi.ui_module.aufruf import Umgebung
     from boerdi.ui_module.katalog import katalog
+    from tests.helfer_strukturentwurf_v2 import einsetzen
 
     _moderation(monkeypatch, {})
     monkeypatch.setattr(get_settings(), "moderation_failure_mode", "closed")
@@ -265,14 +251,11 @@ def test_review_1_ohne_urteil_entscheidet_der_ausfallmodus(monkeypatch):
     async def teile(name):
         return _INHALTE
 
-    async def nie(*a, **k):
-        raise AssertionError("geschlossen: kein Entwurf")
-
-    monkeypatch.setattr(strukturentwurf_dienst, "erzeugen", nie)
+    attrappe = einsetzen(monkeypatch)
     erg = asyncio.run(dienst._strukturentwurf(
         katalog()["ui_strukturentwurf"], {"thema": "Optik", "aus_inhalten": True},
         Umgebung(teile=teile)))
-    assert erg.outcome.error == "pruefung_fehlt"
+    assert erg.outcome.error == "pruefung_fehlt" and not attrappe.aufrufe
 
 
 def test_review_9g_der_ausschluss_sagt_was_zu_tun_ist():

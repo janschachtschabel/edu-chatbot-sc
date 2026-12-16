@@ -16,6 +16,7 @@
 import type { AblageRolle, AblageSchritt } from '@boerdi/ui-module';
 
 import { ChatResponse, QueryMetaEntry, UiInfo } from '../grouping/message-types';
+import { jsonBytes, strukturFristMs } from '../host-events/json-groesse';
 import { fehlerKurz } from '../obs/fehler-kurz';
 import { bapiKeyHeaders } from '../session/bapi-key';
 import { accessBlockHeaders, MCP_ACCESS_HEADER, readAccessBlock } from '../session/mcp-access';
@@ -160,8 +161,6 @@ export interface HistoryMessage {
 const ZWEIG_FRIST_MS = 75_000;
 /** K1b: eine Standabfrage ist eine kurze b-api-Abfrage — länger wartet das Modul nicht. */
 const AUFTRAG_FRIST_MS = 25_000;
-/** TE-2/TE-3: Umwandlung und Prüfung eines Themenbaums ohne KI — kurz. */
-const STRUKTUR_FRIST_MS = 20_000;
 const AUFTRAG_STAENDE: ReadonlySet<unknown> = new Set(['laeuft', 'fertig', 'fehler']);
 /** Abmelden (RB-2): der Widerruf am MCP-Server ist eine kurze Anfrage — länger wartet niemand. */
 const ABMELDEN_FRIST_MS = 15_000;
@@ -556,7 +555,8 @@ export class ChatApiClient {
     const antwort = await postChat<{ tree?: unknown }>({
       url: `${this.baseUrl}/ui/strukturentwurf/vorschlag`,
       body: { session_id: sessionId, daten },
-      fetchImpl: this.fetchImpl, fristMs: STRUKTUR_FRIST_MS, signal,
+      // TE-2/TE-3: ohne KI, aber bis 1 MB je Teil — die Frist wächst mit der Größe (TV-8, Review 2, MINOR 5)
+      fetchImpl: this.fetchImpl, fristMs: strukturFristMs(jsonBytes(daten)), signal,
     });
     const baum = antwort?.tree;
     if (!baum || typeof baum !== 'object' || Array.isArray(baum)) throw new Error('Strukturentwurf: Antwort ohne Baum');
@@ -572,8 +572,9 @@ export class ChatApiClient {
     await this.bereit();
     const antwort = await postChat<{ daten?: unknown; hinweise?: unknown }>({
       url: `${this.baseUrl}/ui/strukturentwurf/redaktion`,
-      body: { session_id: sessionId, basis, tree },
-      fetchImpl: this.fetchImpl, fristMs: STRUKTUR_FRIST_MS, signal,
+      // TV-8 (Review 2, MINOR 7): die Hinweise der Übernahme kommen in der Sprache der Oberfläche
+      body: { session_id: sessionId, basis, tree, ...(this.uiLocale ? { locale: this.uiLocale } : {}) },
+      fetchImpl: this.fetchImpl, fristMs: strukturFristMs(jsonBytes(basis) + jsonBytes(tree)), signal,
     });
     const daten = antwort?.daten;
     if (!daten || typeof daten !== 'object' || Array.isArray(daten)) throw new Error('Strukturentwurf: Antwort ohne Daten');

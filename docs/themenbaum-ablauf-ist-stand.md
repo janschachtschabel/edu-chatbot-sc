@@ -24,7 +24,7 @@ Ein geführter Weg zum Themenbaum: zuerst die Grundlage (ein Thema, ein Dokument
    Stufe, Umfang, Hinweise (je Wahl oder Freitext).
 5. **Entwurf** (`zum_entwurf` wählt einen von fünf KI-Schritten): Thema, Dokument (`aus_dokument`), Inhalte
    (`aus_inhalten`), Ordner (`vorlage`, `ordnung=ordner`), Dokument + Ordner (`ordnung=beides`). Jeder ruft das
-   Modul `ui_strukturentwurf` einmal; Ergebnis ist der Teil `draft` (JSON `wlo.sammlungsstruktur@1`).
+   Modul `ui_strukturentwurf` einmal; Ergebnis ist der Teil `draft` (Baum v2, `wlo.themenbaum@2`; seit TV-6 kein `wlo.sammlungsstruktur@1` mehr).
    Scheitert der Entwurf: Auswege `ohne_entwurf`, `dokument_fehlt` → `ohne_dokumenttext*`.
 6. **Abschluss:** Hat dieser Lauf reine Gliederungsdateien frisch in WLO abgelegt, fragt `gliederung_frage`:
    behalten oder löschen (Löschen nur nach Freigabe der Person). Sonst liefert `gliederung_wlo` nichts, und der

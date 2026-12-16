@@ -38,7 +38,8 @@ def test_die_rundreise_zur_bearbeitungsansicht_hat_eine_eigene_grenze():
 
     for pfad in ("/api/ui/strukturentwurf/vorschlag", "/api/ui/strukturentwurf/redaktion"):
         grenze = body_limit_for(pfad)
-        assert grenze is not None and 2 * HOECHSTENS_BYTES < grenze <= 1024 * 1024
+        # TV-8 (Review 3, D): 250 volle Punkte passen — /redaktion trägt Basis und Baum
+        assert grenze is not None and 2 * HOECHSTENS_BYTES < grenze <= 2 * 1024 * 1024
 
 
 def test_uploads_folgen_ihren_fachlichen_deckeln(monkeypatch):

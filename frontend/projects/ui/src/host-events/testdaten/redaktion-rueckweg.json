@@ -1,0 +1,399 @@
+{
+  "einfach": {
+    "basis": {
+      "metadata": {
+        "title": "Bruchrechnung",
+        "description": "",
+        "created_at": "2026-12-16T00:00:00+00:00",
+        "author": "BOERDi",
+        "schema_version": "2.0",
+        "version": "v1",
+        "vocab_labels": {
+          "http://w3id.org/openeduhub/vocabs/discipline/380": "Mathematik"
+        },
+        "generation": {
+          "frame": {
+            "discipline_uri": [
+              "http://w3id.org/openeduhub/vocabs/discipline/380"
+            ],
+            "educational_context_uri": [],
+            "intended_end_user_role_uri": []
+          },
+          "boerdi": {
+            "quelle": "ordner",
+            "quelle_block": "abcdef1234",
+            "inhalte": {
+              "0": "a.pdf"
+            }
+          }
+        }
+      },
+      "collection": [
+        {
+          "key": "k1",
+          "title": "Grundlagen",
+          "shorttitle": "Grundlagen",
+          "status": "new",
+          "properties": {
+            "cm:title": [
+              "Grundlagen"
+            ],
+            "ccm:collectionshorttitle": [
+              "Grundlagen"
+            ],
+            "ccm:taxonid": [
+              "http://w3id.org/openeduhub/vocabs/discipline/380"
+            ]
+          },
+          "contents": [
+            {
+              "id": "0",
+              "nodeId": "0b3c1d2e-1111-2222-3333-444455556666"
+            }
+          ],
+          "subcollections": [
+            {
+              "key": "k1-1",
+              "title": "Zähler",
+              "shorttitle": "Zähler",
+              "status": "new",
+              "properties": {
+                "cm:title": [
+                  "Zähler"
+                ],
+                "ccm:collectionshorttitle": [
+                  "Zähler"
+                ],
+                "ccm:taxonid": [
+                  "http://w3id.org/openeduhub/vocabs/discipline/380"
+                ]
+              },
+              "contents": [],
+              "subcollections": []
+            }
+          ]
+        },
+        {
+          "key": "k2",
+          "title": "Rechnen",
+          "shorttitle": "Rechnen",
+          "status": "new",
+          "properties": {
+            "cm:title": [
+              "Rechnen"
+            ],
+            "ccm:collectionshorttitle": [
+              "Rechnen"
+            ],
+            "ccm:taxonid": [
+              "http://w3id.org/openeduhub/vocabs/discipline/380"
+            ]
+          },
+          "contents": [],
+          "subcollections": []
+        }
+      ],
+      "unassigned": []
+    },
+    "daten": {
+      "metadata": {
+        "title": "Bruchrechnung",
+        "description": "",
+        "target_audience": "",
+        "created_at": "2026-12-16T00:00:00+00:00",
+        "author": "BOERDi",
+        "schema_version": "2.0",
+        "version": "v1",
+        "vocab_labels": {
+          "http://w3id.org/openeduhub/vocabs/discipline/380": "Mathematik"
+        },
+        "generation": {
+          "frame": {
+            "discipline_uri": [
+              "http://w3id.org/openeduhub/vocabs/discipline/380"
+            ],
+            "educational_context_uri": [],
+            "intended_end_user_role_uri": []
+          },
+          "boerdi": {
+            "quelle": "ordner",
+            "quelle_block": "abcdef1234",
+            "inhalte": {
+              "0": "a.pdf"
+            }
+          }
+        }
+      },
+      "collection": [
+        {
+          "key": "k1",
+          "title": "Grundlagen",
+          "shorttitle": "Grundlagen",
+          "status": "new",
+          "properties": {
+            "cm:title": [
+              "Grundlagen"
+            ],
+            "ccm:collectionshorttitle": [
+              "Grundlagen"
+            ],
+            "ccm:taxonid": [
+              "http://w3id.org/openeduhub/vocabs/discipline/380"
+            ]
+          },
+          "contents": [
+            {
+              "id": "0",
+              "confidence": 1.0,
+              "nodeId": "0b3c1d2e-1111-2222-3333-444455556666"
+            }
+          ],
+          "subcollections": [
+            {
+              "key": "k1-1",
+              "title": "Zähler",
+              "shorttitle": "Zähl",
+              "status": "new",
+              "properties": {
+                "cm:title": [
+                  "Zähler"
+                ],
+                "ccm:collectionshorttitle": [
+                  "Zähl"
+                ],
+                "ccm:taxonid": [
+                  "http://w3id.org/openeduhub/vocabs/discipline/380"
+                ]
+              },
+              "contents": [],
+              "subcollections": []
+            }
+          ]
+        },
+        {
+          "key": "k2",
+          "title": "Rechnen mit Brüchen",
+          "shorttitle": "Rechnen",
+          "status": "new",
+          "properties": {
+            "cm:title": [
+              "Rechnen mit Brüchen"
+            ],
+            "ccm:collectionshorttitle": [
+              "Rechnen"
+            ],
+            "ccm:taxonid": [
+              "http://w3id.org/openeduhub/vocabs/discipline/380"
+            ]
+          },
+          "contents": [],
+          "subcollections": []
+        }
+      ],
+      "unassigned": []
+    }
+  },
+  "voll": {
+    "basis": {
+      "metadata": {
+        "title": "Bruchrechnung",
+        "description": "",
+        "created_at": "2026-12-16T00:00:00+00:00",
+        "author": "BOERDi",
+        "schema_version": "2.0",
+        "version": "v1",
+        "vocab_labels": {
+          "http://w3id.org/openeduhub/vocabs/discipline/380": "Mathematik"
+        },
+        "generation": {
+          "frame": {
+            "discipline_uri": [
+              "http://w3id.org/openeduhub/vocabs/discipline/380"
+            ],
+            "educational_context_uri": [],
+            "intended_end_user_role_uri": []
+          },
+          "boerdi": {
+            "quelle": "ordner",
+            "quelle_block": "abcdef1234",
+            "inhalte": {
+              "0": "a.pdf"
+            }
+          }
+        }
+      },
+      "collection": [
+        {
+          "key": "k1",
+          "title": "Grundlagen",
+          "shorttitle": "Grundlagen",
+          "status": "new",
+          "properties": {
+            "cm:title": [
+              "Grundlagen"
+            ],
+            "ccm:collectionshorttitle": [
+              "Grundlagen"
+            ],
+            "ccm:taxonid": [
+              "http://w3id.org/openeduhub/vocabs/discipline/380"
+            ]
+          },
+          "contents": [
+            {
+              "id": "0",
+              "nodeId": "0b3c1d2e-1111-2222-3333-444455556666"
+            }
+          ],
+          "subcollections": [
+            {
+              "key": "k1-1",
+              "title": "Zähler",
+              "shorttitle": "Zähler",
+              "status": "new",
+              "properties": {
+                "cm:title": [
+                  "Zähler"
+                ],
+                "ccm:collectionshorttitle": [
+                  "Zähler"
+                ],
+                "ccm:taxonid": [
+                  "http://w3id.org/openeduhub/vocabs/discipline/380"
+                ]
+              },
+              "contents": [],
+              "subcollections": []
+            }
+          ]
+        },
+        {
+          "key": "k2",
+          "title": "Rechnen",
+          "shorttitle": "Rechnen kurz",
+          "status": "new",
+          "properties": {
+            "cm:title": [
+              "Rechnen"
+            ],
+            "ccm:collectionshorttitle": [
+              "Rechnen kurz"
+            ],
+            "ccm:taxonid": [
+              "http://w3id.org/openeduhub/vocabs/discipline/380"
+            ],
+            "ccm:educationalintendedenduserrole": [
+              "http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher"
+            ]
+          },
+          "contents": [],
+          "subcollections": [],
+          "nodeId": "11111111-2222-4333-8444-555555555555"
+        }
+      ],
+      "unassigned": []
+    },
+    "daten": {
+      "metadata": {
+        "title": "Bruchrechnung",
+        "description": "",
+        "target_audience": "",
+        "created_at": "2026-12-16T00:00:00+00:00",
+        "author": "BOERDi",
+        "schema_version": "2.0",
+        "version": "v1",
+        "vocab_labels": {
+          "http://w3id.org/openeduhub/vocabs/discipline/380": "Mathematik",
+          "http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher": "Lehrer/in"
+        },
+        "generation": {
+          "frame": {
+            "discipline_uri": [
+              "http://w3id.org/openeduhub/vocabs/discipline/380"
+            ],
+            "educational_context_uri": [],
+            "intended_end_user_role_uri": []
+          },
+          "boerdi": {
+            "quelle": "ordner",
+            "quelle_block": "abcdef1234",
+            "inhalte": {
+              "0": "a.pdf"
+            }
+          }
+        }
+      },
+      "collection": [
+        {
+          "key": "k1",
+          "title": "Grundlagen",
+          "shorttitle": "Grundlagen",
+          "status": "new",
+          "properties": {
+            "cm:title": [
+              "Grundlagen"
+            ],
+            "ccm:collectionshorttitle": [
+              "Grundlagen"
+            ],
+            "ccm:taxonid": [
+              "http://w3id.org/openeduhub/vocabs/discipline/380"
+            ]
+          },
+          "contents": [
+            {
+              "id": "0",
+              "confidence": 1.0,
+              "nodeId": "0b3c1d2e-1111-2222-3333-444455556666"
+            }
+          ],
+          "subcollections": [
+            {
+              "key": "k1-1",
+              "title": "Zähler",
+              "shorttitle": "Zähl",
+              "status": "new",
+              "properties": {
+                "cm:title": [
+                  "Zähler"
+                ],
+                "ccm:collectionshorttitle": [
+                  "Zähl"
+                ],
+                "ccm:taxonid": [
+                  "http://w3id.org/openeduhub/vocabs/discipline/380"
+                ]
+              },
+              "contents": [],
+              "subcollections": []
+            }
+          ]
+        },
+        {
+          "key": "k2",
+          "nodeId": "11111111-2222-4333-8444-555555555555",
+          "title": "Rechnen mit Brüchen",
+          "shorttitle": "Rechnen kurz",
+          "status": "new",
+          "properties": {
+            "cm:title": [
+              "Rechnen mit Brüchen"
+            ],
+            "ccm:collectionshorttitle": [
+              "Rechnen kurz"
+            ],
+            "ccm:taxonid": [
+              "http://w3id.org/openeduhub/vocabs/discipline/380"
+            ],
+            "ccm:educationalintendedenduserrole": [
+              "http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher"
+            ]
+          },
+          "contents": [],
+          "subcollections": []
+        }
+      ],
+      "unassigned": []
+    }
+  }
+}

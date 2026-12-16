@@ -112,7 +112,7 @@ def uebernimmt(session_state: dict[str, Any], session_id: str, geprueft: Any
     wert = next((t[2] for t in teile_aus_antwort(geprueft) if t[0] == agent.ausgabe), None)
     # Review der TG-7-Behebung, NIT 6: ein leerer Entwurf ist keine Übernahme — er endete sonst
     # ohne Rückfrage mit „gespeichert“
-    if wert is None or (isinstance(wert, dict) and "knoten" in wert and not wert["knoten"]):
+    if wert is None or (isinstance(wert, dict) and _leerer_entwurf(wert)):
         return None
     return treffer
 
@@ -340,3 +340,13 @@ def weiter_knopf(session_id: str, session_state: dict[str, Any], lang: str,
     if (treffer := fuer_zug(session_state, session_id, safety)) is None:
         return None
     return knopf(treffer[0].id, lang)
+
+
+def _leerer_entwurf(wert: dict[str, Any]) -> bool:
+    """Ein Entwurf ohne Punkte — auch einer im alten Format (``knoten``), der seit TV-6 nicht
+    mehr verarbeitet wird: keine Übernahme."""
+    from boerdi.themenbaum_v2 import baum as b
+
+    if "collection" not in wert and "knoten" not in wert:
+        return False
+    return not b.ist_entwurf(wert)

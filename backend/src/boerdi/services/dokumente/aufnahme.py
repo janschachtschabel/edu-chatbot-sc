@@ -31,9 +31,9 @@ from boerdi.settings import get_settings
 logger = logging.getLogger(__name__)
 
 MAX_NAME: Final = 200
-#: So viel der Übersicht und des Anfangs liest die Moderation — mindestens, was die obere Ebene des
-#: Strukturentwurfs davon sieht (``strukturentwurf_dienst.DOKUMENT_GLIEDERUNG``/``_ANFANG``, Review
-#: U3-2 Befund 6; ein Wächtertest hält beide zusammen).
+#: So viel der Übersicht und des Anfangs liest die Moderation — mindestens, was der Dienst des
+#: Strukturentwurfs davon prüft (``ui_module/dienst_dokument.DOKUMENT_GLIEDERUNG``/``_ANFANG``,
+#: Review U3-2 Befund 6; ein Wächtertest hält beide zusammen).
 MODERATION_UEBERSICHT: Final = 8000
 MODERATION_ANFANG: Final = 4000
 VORSCHAU: Final = 8

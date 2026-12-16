@@ -23,6 +23,7 @@ import yaml
 from boerdi.domain.config_models.ablauf import AblaufArea, AblaufTest
 from boerdi.services.ablauf import simulation, typen
 from boerdi.services.ablauf.pruefung import MAX_SCHRITTE, pruefe, warnungen
+from tests.helfer_baum import kurzform
 
 _SEED = pathlib.Path(__file__).parents[1] / "seeds" / "06-ablaeufe" / "themenbaum.yaml"
 _A = "11111111-1111-4111-8111-111111111111"
@@ -35,8 +36,8 @@ _FRAGEN = [{"bei": "thema_frage", "option": "ableiten"}, {"bei": "wofuer",
                                                               {"bei": "stufe", "option": "sek1"},
            {"bei": "umfang", "option": "mittel"}, {"bei": "hinweise", "option": "keine"}]
 _ENTWURF = {"bei": "entwurf_dokument",
-            "teile": {"draft": {"titel": "Physik", "quelle": "dokument",
-                                "knoten": [{"titel": "Mechanik"}]}}}
+            "teile": {"draft": kurzform({"titel": "Physik", "quelle": "dokument",
+                                        "knoten": [{"titel": "Mechanik"}]})}}
 
 
 def _ablauf() -> AblaufArea:

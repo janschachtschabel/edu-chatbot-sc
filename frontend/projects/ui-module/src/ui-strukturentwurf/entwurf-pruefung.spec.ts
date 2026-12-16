@@ -7,7 +7,7 @@ import type { Baum, EntwurfKnoten } from './entwurf-regeln';
 let nr = 0;
 function k(titel: string, kinder?: EntwurfKnoten[]): EntwurfKnoten {
   nr++;
-  return { id: `k${nr}`, titel, ...(kinder ? { kinder } : {}) };
+  return { key: `k${nr}`, title: titel, ...(kinder ? { subcollections: kinder } : {}) };
 }
 const oben = (n: number, kinder?: () => EntwurfKnoten[]): Baum =>
   Array.from({ length: n }, (_v, i) => k(`Thema ${i + 1}`, kinder?.()));

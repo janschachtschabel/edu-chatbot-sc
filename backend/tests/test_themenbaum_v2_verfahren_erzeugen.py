@@ -234,7 +234,9 @@ async def test_kombination_thema_und_dokument():
     anfrage = _thema(items=_dokument()["items"])
     r = await erzeuge(anfrage, llm=a)
     prompt = a.users("plan_structure")[0]
-    assert "## Ergänzende Eingaben" in prompt and "Auszug: # Lehrplan Physik" in prompt
+    # TV-4b (Nutzer 15.12.): das Gliederungsdokument ganz, nicht als Auszug
+    assert "## Ergänzende Eingaben" in prompt and LEHRPLAN.strip() in prompt
+    assert "Auszug:" not in prompt
     assert je_titel(r)["Elektrik"]["status"] == "suggested"
     assert je_titel(r)["Optik"]["status"] == "new"
 

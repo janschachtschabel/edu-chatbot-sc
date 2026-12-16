@@ -3,8 +3,9 @@ Quellen), mehrere Dokumente in der Antwort von ``ui_upload``, der Generator aus 
 (ein Abschnitt oberster Ebene je Dokument, Kennungen ``d1-a3``, Fundstelle „Dokument › Abschnitt“),
 der Dienst ``bereitgestellt`` und die Prüfung eines Volltexts aus WLO vor Ebene 1.
 
-Mit einem Dokument bleibt alles wie vorher — das prüfen die Bestandstests
-(``test_strukturentwurf_dokument``, ``test_golden_ui_strukturentwurf``)."""
+TV-6: wie mehrere Dokumente an das Verfahren v2 gehen (``dokument``, ``dokument-b`` …), prüft
+``test_themenbaum_v2_tv4b``; die Tests des alten Generators (Präfix-Kennungen in Ebene 1, Deckel
+von Gliederung und Anfang) sind mit ihm entfallen."""
 
 from __future__ import annotations
 
@@ -14,14 +15,12 @@ from types import SimpleNamespace
 from boerdi.api.schemas_ui import UiAntwort, UiBlock
 from boerdi.domain.dokument_gliederung import gliederung, uebersicht, zusammenfuehren
 from boerdi.services import arbeitsstand_teile
-from boerdi.services import strukturentwurf_dienst as dienst
 from boerdi.services.ablauf import typen, werkzeuge
 from boerdi.services.dokumente import stand
 from boerdi.services.dokumente import strukturdokument_teil as sd
 from boerdi.ui_module import antwort, upload_rahmen
 from boerdi.ui_module import upload_antwort as upload
 from boerdi.ui_module.namen import UPLOAD
-from tests.test_strukturentwurf_dienst import Attrappe, _k
 
 _A = "11111111-1111-4111-8111-111111111111"
 _B = "22222222-2222-4222-8222-222222222222"
@@ -178,51 +177,6 @@ def test_zusammenfuehren_gibt_je_dokument_einen_abschnitt_oberster_ebene():
     assert "- Plan B [d2]\n  - Mechanik [d2-a1]\n  - Wärme [d2-a2]" in text
 
 
-def test_der_generator_nimmt_mehrere_dokumente_mit_praefix_und_fundstelle():
-    vereint = stand.vereint([_stand(_A, "Plan A", _MD_A), _stand(_B, "Plan B", _MD_B)])
-    llm = Attrappe([_k("Mechanik", 2, abschnitte=["d1-a1", "d2-a1"]),
-                    _k("Wärme", 0, abschnitte=["d2-a2", "a2"])],
-                   {"Mechanik": [_k("Kräfte"), _k("Hebel")]})
-
-    async def lauf():
-        ende = asyncio.get_running_loop().time() + 60
-        return await dienst.erzeugen(dienst.Auftrag(thema="Physik", tiefe=2), llm=llm,
-                                     frist_ende=ende, dokument=vereint)
-
-    erzeugt = asyncio.run(lauf())
-    mechanik, waerme = erzeugt.daten["knoten"]
-    assert mechanik["abschnitte"] == ["d1-a1", "d2-a1"]
-    assert mechanik["fundstelle"] == "Plan A › Mechanik"
-    assert waerme["abschnitte"] == ["d2-a2"]          # „a2“ ohne Präfix gibt es nicht
-    oben = llm.aufrufe[0]
-    assert "NACH MEHREREN DOKUMENTEN" in oben["aufgabe"]
-    assert "- Plan A [d1]" in oben["auftrag"]["dokument"]["gliederung"]
-    # Zweites Review A, MINOR 5: ohne Zusage der Moderation (``ganz_moderiert``) der Anfang
-    assert oben["auftrag"]["dokument"]["anfang"].startswith("# Plan A")
-    # Ebene 2 liest den Text beider Fundstellen — gedeckelt wie bei einem Dokument
-    kinder = next(a for a in llm.aufrufe if "knoten" in a["auftrag"])
-    assert "Kräfte." in kinder["auftrag"]["auszug"] and "Hebel." in kinder["auftrag"]["auszug"]
-    assert len(kinder["auftrag"]["auszug"]) <= dienst.DOKUMENT_AUSZUG
-
-
-def test_deckel_gelten_insgesamt():
-    lang = "".join(f"# Kapitel {i} mit einem recht langen Namen\n{'Text ' * 50}\n"
-                   for i in range(1, 300))
-    vereint = stand.vereint([_stand(_A, "Plan A", lang), _stand(_B, "Plan B", lang),
-                             _stand("u-3", "Plan C", lang)])
-    llm = Attrappe([_k("Kapitel", 0, abschnitte=["d1-a1"])])
-
-    async def lauf():
-        ende = asyncio.get_running_loop().time() + 60
-        return await dienst.erzeugen(dienst.Auftrag(thema="Physik", tiefe=1), llm=llm,
-                                     frist_ende=ende, dokument=vereint)
-
-    asyncio.run(lauf())
-    dok = llm.aufrufe[0]["auftrag"]["dokument"]
-    assert len(dok["gliederung"]) <= dienst.DOKUMENT_GLIEDERUNG
-    assert len(dok["anfang"]) <= dienst.DOKUMENT_ANFANG
-
-
 # ── Ein Volltext aus WLO geht erst nach der Moderation an Ebene 1 ────────────────────────────────
 
 def test_ein_ungepruefter_volltext_wird_vor_ebene_eins_moderiert(monkeypatch):
@@ -234,7 +188,8 @@ def test_ein_ungepruefter_volltext_wird_vor_ebene_eins_moderiert(monkeypatch):
 
     async def pruefen(text):
         geprueft.append(text)
-        return "abgewiesen"
+        # Backend-Review 2, B9: das Thema geht zuerst durch die Moderation — es besteht hier
+        return None if text == "Physik" else "abgewiesen"
 
     wlo = _stand(_KNOTEN, "Lehrplan WLO", _MD_A)
     wlo = stand.DokumentStand(**{**wlo.__dict__, "ungeprueft": True})
@@ -247,7 +202,7 @@ def test_ein_ungepruefter_volltext_wird_vor_ebene_eins_moderiert(monkeypatch):
     erg = asyncio.run(modul_dienst.aufruf(manifest, {"thema": "Physik", "aus_dokument": True},
                                           Umgebung(dokument=lader)))
     assert erg.block is None and erg.outcome.error == "abgewiesen"
-    assert geprueft and "Mechanik [a1]" in geprueft[0]
+    assert geprueft[0] == "Physik" and "Mechanik [a1]" in geprueft[1]
 
 
 # ── Dienst ``bereitgestellt`` ────────────────────────────────────────────────────────────────────

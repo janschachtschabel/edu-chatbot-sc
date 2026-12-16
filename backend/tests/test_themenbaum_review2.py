@@ -10,13 +10,13 @@ import asyncio
 from typing import Any
 
 from boerdi.domain.config_models.ablauf import AblaufTest
-from boerdi.services import strukturentwurf_prompt as prompt
 from boerdi.services.ablauf import simulation, typen
 from boerdi.services.arbeitsstand_teile import teile_aus_antwort
 from boerdi.services.dokumente import strukturdokument_teil as sd
 from boerdi.ui_module.aufruf import Umgebung
 from boerdi.ui_module.katalog import katalog
 from tests import zuordnung_beispiel as bsp
+from tests.helfer_baum import kurzform
 from tests.test_themenbaum_alle_angaben import (
     _A,
     _B,
@@ -27,7 +27,13 @@ from tests.test_themenbaum_alle_angaben import (
     _datei,
     _flach,
 )
-from tests.test_themenbaum_kombiniert import _STRUKTUR, _VORLAGE, _vorbereiten
+from tests.test_themenbaum_kombiniert import (
+    _STRUKTUR,
+    _VORLAGE,
+    _vorbereiten,
+    materialien,
+    ordner_titel,
+)
 from tests.test_themenbaum_quellen_frage import _GEPRUEFT
 from tests.test_themenbaum_review1 import _rufe, _teile
 
@@ -201,7 +207,7 @@ def test_6_abgewiesene_materialien_lassen_den_entwurf_stehen(monkeypatch):
     monkeypatch.setattr(modul, "_ebene_eins_pruefen", material_abweisen)
     erg = _rufe(dienst, {"aus_dokument": True, "ordnung": "beides"}, _teile())
     assert erg.block is not None
-    assert "materialien" not in gesehen["auftrag"].zusatz and "ordner" in gesehen["auftrag"].zusatz
+    assert materialien(gesehen["anfrage"]) == {} and ordner_titel(gesehen["anfrage"])
     assert "Materialien" in erg.text
 
 
@@ -213,37 +219,33 @@ def test_7_ein_dokument_schritt_vertieft_nie_den_ordner_entwurf(monkeypatch):
 
     dienst_attrappe, gesehen = _vorbereiten(monkeypatch)
     feste = {"ui_strukturentwurf": {"aus_dokument": True, "ordnung": "beides"}}
-    ordner = {**_VORLAGE, "quelle": "ordner"}
+    ordner = _VORLAGE                                       # quelle: ordner
     erg = asyncio.run(dienst.aufruf(katalog()["ui_strukturentwurf"],
                                     {"thema": "Physik", "vorlage": True},
                                     Umgebung(feste_argumente=feste, vorlage=ordner)))
-    assert erg.block is None and erg.outcome.error == "argumente" and "auftrag" not in gesehen
+    assert erg.block is None and erg.outcome.error == "argumente" and "anfrage" not in gesehen
     erg = asyncio.run(dienst.aufruf(katalog()["ui_strukturentwurf"],
                                     {"thema": "Physik", "vorlage": True, "vertiefen": ["Optik"]},
                                     Umgebung(feste_argumente=feste,
-                                             vorlage={**_VORLAGE, "quelle": "dokument"})))
-    assert "auftrag" in gesehen
-
-
-def test_9_die_vertiefung_bekommt_wenige_materialien_vorn():
-    lang = "\n".join(f"- Material {i} — " + "x" * 150 for i in range(60))
-    nachrichten = prompt.unterthemen(entwurf="E", thema="T", fach=None, bildungsstufe=None,
-                                     hinweise="", pfad=["A"], knoten={"titel": "K"},
-                                     geschwister=[], anzahl=3, letzte_ebene=True,
-                                     materialien=lang)
-    nutzer = nachrichten[-1]["content"]
-    assert nutzer.index("materialien") < nutzer.index("pfad")      # stabile Daten vorn
-    assert len(nutzer) < len(lang)
+                                             vorlage=kurzform({
+                                                 "titel": "Physik", "quelle": "dokument",
+                                                 "knoten": [{"id": "k1", "titel": "Mechanik"},
+                                                            {"id": "k2", "titel": "Optik"}]}))))
+    assert "anfrage" in gesehen
 
 
 def test_12_aus_inhalten_nimmt_den_gepruefen_ordner_entwurf(monkeypatch):
     dienst, gesehen = _vorbereiten(monkeypatch)
-    draft = {"titel": "Erdkunde", "quelle": "ordner", "quelle_block": "blockbsp01",
-             "knoten": [{"id": "k1", "titel": "Naturgefahren"}]}
+    draft = kurzform({"titel": "Erdkunde", "quelle": "ordner", "quelle_block": "blockbsp01",
+                      "knoten": [{"id": "k1", "titel": "Naturgefahren",
+                                  "inhalte": [{"i": 0, "name": "schichtvulkan.pdf"}]}]})
     _rufe(dienst, {"aus_inhalten": True}, {"struktur": _STRUKTUR, "metadaten": bsp.teil(),
                                            "draft": draft})
-    assert "Naturgefahren" in gesehen["auftrag"].zusatz["ordner"]
-    assert "Vulkane und Beben" not in gesehen["auftrag"].zusatz["ordner"]
+    # TV-4: der Ordner-Entwurf gibt die Pfade an den Materialien (``Item.path``)
+    assert materialien(gesehen["anfrage"])["Aufbau eines Schichtvulkans"]["path"] == \
+        "Naturgefahren"
+    geprueft = "\n".join(gesehen["geprueft"])
+    assert "Naturgefahren" in geprueft and "Vulkane und Beben" not in geprueft
 
 
 def test_16_ordner_mit_gliederung_nur_mit_namen_sagt_es(monkeypatch):
@@ -252,12 +254,6 @@ def test_16_ordner_mit_gliederung_nur_mit_namen_sagt_es(monkeypatch):
     del teile[sd.TEIL]                     # die Gliederung kam nur mit Namen
     erg = _rufe(dienst, {"vorlage": True, "ordnung": "ordner"}, teile, vorlage=_VORLAGE)
     assert erg.block is not None and "nur mit" in erg.text and "Namen" in erg.text
-
-
-def test_18_die_regeln_legen_kleine_abschnitte_nicht_zusammen():
-    text = prompt.oben_aus_dokument(thema="E", fach=None, bildungsstufe=None, anzahl_oben=10,
-                                    hinweise="", gliederung="- A", anfang="x")[0]["content"]
-    assert "Fasse sehr kleine Abschnitte zusammen" not in text
 
 
 # ── MINOR 8, 10, 11: im Seed ────────────────────────────────────────────────────────────────────

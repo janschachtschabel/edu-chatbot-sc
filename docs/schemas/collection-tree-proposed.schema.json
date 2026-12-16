@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wirlernenonline.de/schemas/boerdi/collection-tree-proposed.schema.json",
   "title": "collectionTreeProposed — detail",
-  "description": "Plan 2026-12-15 (TE-0). Das Widget feuert es am Element <boerdi-chat> (bubbles, composed), nur mit collection-tree-events. tree folgt dem Format v2 des Themenbaumgenerators; Grenzen: Tiefe 4, oben 30, je Punkt 15 Kinder, gesamt 250 Punkte.",
+  "description": "Plan 2026-12-15 (TE-0). Das Widget feuert es am Element <boerdi-chat> (bubbles, composed), immer — außer mit collection-tree-events=\"false\". tree folgt dem Format v2 des Themenbaumgenerators; Grenzen: Tiefe 4, oben 30, je Punkt 15 Kinder, gesamt 250 Punkte.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -69,7 +69,7 @@
                 "object",
                 "null"
               ],
-              "description": "Nur im Vorschlag: frame (Vorgaben), vocab_labels, Herkunft."
+              "description": "Im Vorschlag nur frame (Vorgaben für alle Punkte: discipline_uri, educational_context_uri, intended_end_user_role_uri — nur Vokabular-URIs). Angaben des Chatbots (boerdi) gehen nie hinaus; beim Rückweg wird generation nicht gelesen."
             }
           }
         },

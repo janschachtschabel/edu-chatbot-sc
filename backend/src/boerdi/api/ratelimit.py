@@ -25,6 +25,7 @@ safety config is the editorial team's.
 """
 
 import ipaddress
+from typing import Final
 
 from slowapi import Limiter
 
@@ -105,6 +106,21 @@ limiter = Limiter(
 
 # decorator for the public §5.1 endpoints (chat, stream, speech, history)
 public_rate_limit = limiter.limit(_chat_limit, exempt_when=_limit_disabled)
+
+#: TV-8 (Backend-Review 2, B3): ``/api/ui/strukturentwurf/vorschlag`` und ``…/redaktion`` rechnen
+#: bis zu 1 MB je Teil um (0,2–0,3 s CPU je MB) — enger als die Zug-Routen. Das Widget meldet
+#: einen Entwurf höchstens alle 2 s (``collection-tree.ts``, ``ENTPRELLUNG_MS``) — darunter.
+STRUKTUR_JE_MINUTE: Final = 30
+
+
+def _struktur_limit() -> str:
+    """``RATE_LIMIT_CHAT`` und dazu höchstens :data:`STRUKTUR_JE_MINUTE` je Minute und Adresse."""
+    if _limit_disabled():
+        return _OFF_PLACEHOLDER
+    return f"{get_settings().rate_limit_chat};{STRUKTUR_JE_MINUTE}/minute"
+
+
+struktur_rate_limit = limiter.limit(_struktur_limit, exempt_when=_limit_disabled)
 
 
 # ── Zug-Grenzen (Paket 19, Audit M-4 / Entscheid P19-E3) ───────────────

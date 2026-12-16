@@ -4,9 +4,11 @@
  * Die Optionen stehen in `entwurf-vokabular.generated.ts` (erzeugt aus dem Schnappschuss des
  * Backends, `backend/src/boerdi/themenbaum_v2/daten/`, per `node scripts/entwurf-vokabular.mjs`).
  * Dieselbe Regel wie `themenbaum_v2/vokabular.py`: URIs sind die Wahrheit, verglichen in der Form
- * `http://w3id.org/…` ohne `/` am Ende; Labels folgen der URI.
+ * `http://w3id.org/…` ohne `/` am Ende; Labels folgen der URI. Seit TV-5 (Format v2) stehen die
+ * Werte in `properties` des Punkts bzw. im Rahmen `metadata.generation.frame`; Labels alter
+ * Entwürfe werden nicht mehr erschlossen.
  */
-import { ALT, FACH, ROLLE, STUFE } from './entwurf-vokabular.generated';
+import { FACH, HOCHSCHULFAECHER, ROLLE, STUFE } from './entwurf-vokabular.generated';
 
 export interface VokabularOption {
   readonly uri: string;
@@ -16,12 +18,14 @@ export interface VokabularOption {
 export type VokabularFeld = 'fach' | 'stufe' | 'rolle';
 export const VOKABULAR_FELDER: readonly VokabularFeld[] = ['fach', 'stufe', 'rolle'];
 
-/** Entwurfsfeld der URIs je Vokabular (Wurzel: im `rahmen`, Punkt: am Punkt). */
-export const URI_FELD = { fach: 'fach_uri', stufe: 'stufe_uri', rolle: 'rolle_uri' } as const;
-/** Das Label-Feld (nur Fach und Bildungsstufe haben eins). */
-export const LABEL_FELD: Readonly<Partial<Record<VokabularFeld, 'fach' | 'bildungsstufe'>>> = {
-  fach: 'fach', stufe: 'bildungsstufe',
-};
+/** TV-5 (Format v2): die Property je Vokabular am Punkt … */
+export const PROPERTY = {
+  fach: 'ccm:taxonid', stufe: 'ccm:educationalcontext', rolle: 'ccm:educationalintendedenduserrole',
+} as const;
+/** … und das Feld im Rahmen (`metadata.generation.frame`). */
+export const FRAME = {
+  fach: 'discipline_uri', stufe: 'educational_context_uri', rolle: 'intended_end_user_role_uri',
+} as const;
 
 const LISTEN: Readonly<Record<VokabularFeld, readonly VokabularOption[]>> = { fach: FACH, stufe: STUFE, rolle: ROLLE };
 
@@ -35,13 +39,22 @@ export function normalisiert(uri: string): string {
   return u.startsWith('https://w3id.org/') ? `http://${u.slice('https://'.length)}` : u;
 }
 
-/** Das Backend kennt beim Fach auch die Hochschulfächersystematik (`vokabular._SCHEMATA`); ihre
- *  Labels reisen nicht mit (zu groß fürs Modul) — solche Werte bleiben, das Modul zeigt die URI. */
+/** Das Backend kennt beim Fach auch die Hochschulfächersystematik (`vokabular._SCHEMATA`). TV-8
+ *  (Review, MINOR 3): nur genau ihre URIs aus dem Schnappschuss; ihre Labels reisen nicht mit (zu
+ *  groß fürs Modul-Budget) — das Modul zeigt `vocab_labels` oder die URI. */
 const HOCHSCHULFACH = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/';
+let hochschule: ReadonlySet<string> | null = null;
+
+export function istHochschulfach(uri: string): boolean {
+  const n = normalisiert(uri);
+  if (!n.startsWith(HOCHSCHULFACH)) return false;
+  hochschule ??= new Set(HOCHSCHULFAECHER.split(' '));
+  return hochschule.has(n.slice(HOCHSCHULFACH.length));
+}
 
 export function kennt(feld: VokabularFeld, uri: string): boolean {
   const n = normalisiert(uri);
-  return LISTEN[feld].some((o) => o.uri === n) || (feld === 'fach' && n.startsWith(HOCHSCHULFACH) && n.length > HOCHSCHULFACH.length);
+  return LISTEN[feld].some((o) => o.uri === n) || (feld === 'fach' && istHochschulfach(n));
 }
 
 export function label(feld: VokabularFeld, uri: string): string | null {
@@ -49,14 +62,9 @@ export function label(feld: VokabularFeld, uri: string): string | null {
   return LISTEN[feld].find((o) => o.uri === n)?.label ?? null;
 }
 
-/** Wie Pythons `casefold()` für diese Labels (ß → ss). */
-const falten = (text: string): string => text.toLowerCase().replace(/ß/g, 'ss');
-
-/** Die URI zu einem Label oder Alternativlabel (ohne Groß-/Kleinschreibung) — für alte Entwürfe, die
- *  nur Labels tragen; wie `vokabular.uri_fuer` (die Auswahlliste gewinnt). */
-export function uriFuer(feld: VokabularFeld, text: string | undefined): string | null {
-  const t = falten((text ?? '').replace(/\s+/g, ' ').trim());
-  if (!t) return null;
-  return LISTEN[feld].find((o) => falten(o.label) === t)?.uri
-    ?? ALT[feld]?.find(([a]) => falten(a) === t)?.[1] ?? null;
+/** Nur bekannte Werte, normalisiert und ohne Doppel (Nutzer 15.12.: in `properties` stehen nie
+ *  Freitext oder fremde URIs). */
+export function nurBekannte(feld: VokabularFeld, werte: readonly unknown[] | undefined): string[] {
+  const aus = (werte ?? []).filter((u): u is string => typeof u === 'string' && kennt(feld, u)).map(normalisiert);
+  return [...new Set(aus)];
 }

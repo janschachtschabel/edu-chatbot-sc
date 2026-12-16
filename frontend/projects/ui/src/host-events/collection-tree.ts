@@ -12,17 +12,28 @@
  * Immer an, außer mit `collection-tree-events="false"` (die Shell fragt `aktiv()`); dann gibt es weder
  * Ereignisse noch einen Rückweg. Der Server merkt sich nichts: `proposal_id` ist die Kennung des
  * Blocks, die Revision zählt dieses Widget.
+ *
+ * Plan 2026-12-15, TV-5 (NV-1): die Blockdaten SIND der Baum v2 — keine Umrechnung mehr. Die
+ * Systemfelder des Chatbots stehen unter `metadata.generation.boerdi` (`uebernahme`, `gelesen`); an
+ * die Gastseite geht der Baum ohne `boerdi` (das Backend filtert, `strukturentwurf_redaktion`).
  */
 import type { UiBlock } from '@boerdi/ui-module';
 
 import type { ChatMessage } from '../grouping/message-types';
+import { jsonBytes, STRUKTUR_HOECHSTENS_BYTES } from './json-groesse';
 
 export const COLLECTION_TREE_PROPOSED = 'collectionTreeProposed';
 export const COLLECTION_TREE_CONFIRMED = 'collectionTreeConfirmed';
-export const ENTPRELLUNG_MS = 800;
+/** TV-8 (Backend-Review 2, B3): höchstens alle 2 s — unter der Drossel des Backends (30 je Minute und Adresse). */
+export const ENTPRELLUNG_MS = 2000;
 const MODUL = 'ui_strukturentwurf';
-/** Felder einer Antwort oder Systemfelder — sie gehören nicht zum Stand, den die Gastseite sieht. */
-const NICHT_STAND = new Set(['uebernommen', 'bearbeitet', 'uebernahme', 'gelesen']);
+/** TV-8 (Review, NIT 10): nur Entwürfe im Baum v2 (Manifest-Version 2) — alte Blöcke (@1) verarbeitet
+ *  das Modul nicht mehr, sie gehen auch nicht an die Gastseite. */
+const VERSION = 2;
+/** Felder einer Antwort — sie gehören nicht zum Stand, den die Gastseite sieht. */
+const NICHT_STAND = new Set(['uebernommen', 'bearbeitet']);
+/** Systemfelder unter `metadata.generation.boerdi` — ebenso nicht. */
+const NICHT_STAND_BOERDI = new Set(['uebernahme', 'gelesen']);
 
 export type Absicht = 'update' | 'edit';
 
@@ -74,13 +85,28 @@ interface Stand {
   aenderungen: number;
 }
 
-/** Ein Stand ohne Antwort- und Systemfelder. */
+/** Ein Stand ohne Antwort- und Systemfelder (TV-5: die Systemfelder unter `metadata.generation.boerdi`). */
 export function standDaten(daten: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(daten).filter(([k]) => !NICHT_STAND.has(k)));
+  const stand = Object.fromEntries(Object.entries(daten).filter(([k]) => !NICHT_STAND.has(k)));
+  const meta = stand['metadata'];
+  const gen = reinesObjekt(meta) ? meta['generation'] : undefined;
+  const boerdi = reinesObjekt(gen) ? gen['boerdi'] : undefined;
+  if (!reinesObjekt(meta) || !reinesObjekt(gen) || !reinesObjekt(boerdi)) return stand;
+  const ohne = Object.fromEntries(Object.entries(boerdi).filter(([k]) => !NICHT_STAND_BOERDI.has(k)));
+  return { ...stand, metadata: { ...meta, generation: { ...gen, boerdi: ohne } } };
+}
+
+/** Die Daten mit der Übernahme-Angabe unter `metadata.generation.boerdi.uebernahme` (das Modul liest
+ *  sie dort: steigt der Zähler, übernimmt es den Stand). */
+export function mitUebernahme(daten: Record<string, unknown>, uebernahme: Record<string, unknown>): Record<string, unknown> {
+  const meta = reinesObjekt(daten['metadata']) ? daten['metadata'] : {};
+  const gen = reinesObjekt(meta['generation']) ? meta['generation'] : {};
+  const boerdi = reinesObjekt(gen['boerdi']) ? gen['boerdi'] : {};
+  return { ...daten, metadata: { ...meta, generation: { ...gen, boerdi: { ...boerdi, uebernahme } } } };
 }
 
 /** Ein Stand als Text zum Vergleichen: sortierte Schlüssel, ohne leere Listen und leere Werte —
- *  der Server liefert `kinder: []` an jedem Blatt, das Modul lässt sie weg. */
+ *  der Server liefert `subcollections: []` an jedem Blatt, das Modul lässt sie weg. */
 export function schluessel(wert: unknown): string {
   return JSON.stringify(wert, (_k, v: unknown) => {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
@@ -90,7 +116,8 @@ export function schluessel(wert: unknown): string {
   });
 }
 
-const offenerEntwurf = (b: UiBlock) => b.modul === MODUL && b.art === 'abfragen' && b.status === 'offen';
+const entwurf = (b: UiBlock) => b.modul === MODUL && b.version === VERSION;
+const offenerEntwurf = (b: UiBlock) => entwurf(b) && b.art === 'abfragen' && b.status === 'offen';
 
 /** Der offene Entwurf aus einer Nachricht, die nach `vorher` dazukam — die Antwort der Direktaktion
  *  (die Shell lässt während ihres Zugs keinen anderen laufen). */
@@ -167,6 +194,12 @@ export class CollectionTreeBruecke {
   private async senden(blockId: string, absicht: Absicht): Promise<void> {
     const stand = this.staende.get(blockId);
     if (!stand) return;
+    // TV-8 (Review 2, MINOR 5): über dem Deckel lehnte das Backend mit 413 ab — gar nicht erst senden;
+    // den Grund zeigt das Modul selbst (es misst denselben Stand)
+    if (jsonBytes(stand.daten) > STRUKTUR_HOECHSTENS_BYTES) {
+      console.warn('boerdi: Themenbaum zu groß für die Gastseite — nicht gesendet');
+      return;
+    }
     const revision = ++stand.revision;
     // vor dem Warten festhalten: nach `zuruecksetzen` gilt ein neuer Abbruch (Review TE, NIT 10)
     const signal = this.abbruch.signal;
@@ -194,7 +227,7 @@ export class CollectionTreeBruecke {
 
   private istEntwurf(nachrichtId: string, blockId: string): boolean {
     return this.deps.messages().some((m) => m.id === nachrichtId
-      && (m.ui?.ui_bloecke ?? []).some((b) => b.block_id === blockId && b.modul === MODUL));
+      && (m.ui?.ui_bloecke ?? []).some((b) => b.block_id === blockId && entwurf(b)));
   }
 
   private blockOffen(nachrichtId: string, blockId: string): boolean {
@@ -234,7 +267,8 @@ export class CollectionTreeBruecke {
     } catch (err) {
       const status = (err as { status?: number })?.status;
       console.warn('boerdi: Themenbaum der Gastseite nicht übernommen —', kurz(err));
-      return { ok: false, grund: status === 422 ? 'abgelehnt' : 'fehler' };
+      // TV-8 (Review 2, MINOR 6): auch 413 (über 1 000 000 Bytes) ist eine Ablehnung des Baums
+      return { ok: false, grund: status === 422 || status === 413 ? 'abgelehnt' : 'fehler' };
     }
     if (signal.aborted) return { ok: false, grund: 'fehler' };
     // die Person hat währenddessen weiter bearbeitet: ihr Stand gilt (Review TE, MINOR 7)
@@ -250,7 +284,7 @@ export class CollectionTreeBruecke {
       }
       const uebernahme: Record<string, unknown> = { quelle: 'redaktion', zaehler: stand.zaehler };
       if (ergebnis.hinweise.length) uebernahme['hinweise'] = ergebnis.hinweise.slice(0, 10);
-      this.deps.blockErsetzen(stand.nachrichtId, blockId, { ...ergebnis.daten, uebernahme });
+      this.deps.blockErsetzen(stand.nachrichtId, blockId, mitUebernahme(ergebnis.daten, uebernahme));
     } else {
       if (this.wartetAufNachfolger) return { ok: false, grund: 'wartet' };
       // Nachfolger nur aus der Antwort der Direktaktion; das Warten endet immer, auch ohne Block

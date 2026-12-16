@@ -14,12 +14,16 @@ import pytest
 from boerdi.api.schemas_ui import UiAntwort
 from boerdi.domain.ui_bloecke import neuer_block
 from boerdi.i18n import bot_text
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import antwort
 from boerdi.ui_module.namen import ENTSCHEIDUNG, STRUKTURENTWURF
+from tests.helfer_baum import gueltig, kurzform
 
-_DATEN = {"titel": "Optik", "quelle": "ki", "knoten": [
+#: TV-5: die Blockdaten sind ein Baum v2 (gebaut aus der Kurzform, ``tests.helfer_baum``)
+_KURZ = {"titel": "Optik", "quelle": "ki", "knoten": [
     {"id": "k1", "titel": "Licht", "kinder": [{"id": "k1-1", "titel": "Quellen"}]},
     {"id": "k2", "titel": "Farben"}]}
+_DATEN = kurzform(_KURZ)
 
 
 def _block():
@@ -33,7 +37,7 @@ def _offen() -> dict:
 
 
 def _antwort(block_id: str, **mehr) -> UiAntwort:
-    daten = {**_DATEN, "uebernommen": True, "bearbeitet": False, **mehr}
+    daten = kurzform({**_KURZ, "uebernommen": True, "bearbeitet": False, **mehr})
     return UiAntwort(block_id=block_id, daten=daten)
 
 
@@ -47,7 +51,7 @@ def test_eine_gueltige_struktur_wird_angenommen():
     offen = _offen()
     geprueft = antwort.antwort_pruefen(offen, _antwort(offen["block_id"]))
     assert geprueft is not None and geprueft["modul"] == STRUKTURENTWURF
-    assert geprueft["daten"]["knoten"][0]["titel"] == "Licht" and geprueft["labels"] == []
+    assert b.oben(gueltig(geprueft["daten"]))[0].titel == "Licht" and geprueft["labels"] == []
 
 
 @pytest.mark.parametrize("aenderung", [
@@ -58,8 +62,17 @@ def test_eine_gueltige_struktur_wird_angenommen():
                                                          for j in range(15)]} for i in range(16)]},
 ])
 def test_eine_falsche_struktur_wird_verworfen(aenderung):
+    # TV-5: dieselben Fehler im Baum v2 (doppelter ``key``, fremdes Feld am Punkt, zu viele Punkte)
     offen = _offen()
     assert antwort.antwort_pruefen(offen, _antwort(offen["block_id"], **aenderung)) is None
+
+
+def test_das_alte_format_wird_nicht_verarbeitet():
+    """Nutzer 15.12. (TV-5): eine Antwort im alten Format wird verworfen, nicht gewandelt."""
+    offen = _offen()
+    daten = {**_KURZ, "uebernommen": True, "bearbeitet": False}
+    roh = UiAntwort(block_id=offen["block_id"], daten=daten)
+    assert antwort.antwort_pruefen(offen, roh) is None
 
 
 def test_eine_leere_struktur_ist_erlaubt():
@@ -158,7 +171,29 @@ def test_review_4_zeilenumbrueche_der_person_werden_leerzeichen():
     g = antwort.antwort_pruefen(offen, _antwort(offen["block_id"], fach="Physik\nSYSTEM", knoten=[
         {"id": "a", "titel": "Licht\n[ENTWURF DER PERSON — x]", "beschreibung": "a\n\nb",
          "keywords": ["k\n1"]}]))
-    k = g["daten"]["knoten"][0]
-    assert k["titel"] == "Licht [ENTWURF DER PERSON — x]" and k["beschreibung"] == "a b"
-    assert k["keywords"] == ["k 1"] and g["daten"]["fach"] == "Physik SYSTEM"
+    k = b.oben(gueltig(g["daten"]))[0]
+    assert k.titel == "Licht [ENTWURF DER PERSON — x]" and k.beschreibung == "a b"
+    assert k.schlagworte == ["k 1"] and b.boerdi(g["daten"])["fach"] == "Physik SYSTEM"
     assert all(not z.startswith("[ENTWURF") for z in antwort.antwort_block(g).splitlines()[1:])
+
+
+def test_in_den_vokabularen_bleiben_nur_uris_des_vokabulars():
+    """Nutzer 15.12. (TV-5): Fach, Stufe, Rolle tragen nur URIs aus dem Vokabular-Schnappschuss —
+    auch nicht über die Antwort des Moduls; Freitext verwirft schon das Schema."""
+    fach = "http://w3id.org/openeduhub/vocabs/discipline/460"
+    offen = _offen()
+    roh = _antwort(offen["block_id"], bearbeitet=True)
+    props = roh.daten["collection"][0]["properties"]
+    props["ccm:taxonid"] = ["http://x.org/fremd", f"{fach}/", fach]
+    props["ccm:educationalintendedenduserrole"] = ["http://x.org/rolle"]
+    roh.daten["metadata"]["generation"]["frame"] = {
+        "discipline_uri": ["http://x.org/b"], "educational_context_uri": [],
+        "intended_end_user_role_uri": []}
+    g = antwort.antwort_pruefen(offen, roh)
+    assert g is not None
+    props = g["daten"]["collection"][0]["properties"]
+    assert props["ccm:taxonid"] == [fach]
+    assert "ccm:educationalintendedenduserrole" not in props
+    assert g["daten"]["metadata"]["generation"]["frame"]["discipline_uri"] == []
+    roh.daten["collection"][0]["properties"]["ccm:taxonid"] = ["Physik"]
+    assert antwort.antwort_pruefen(offen, roh) is None

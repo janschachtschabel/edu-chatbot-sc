@@ -9,6 +9,7 @@ und Verlauf landen; große Daten gehören über eine Datenquelle nachgeladen.
 
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from typing import Any, Final
@@ -35,6 +36,24 @@ GENUG_BLOECKE: Final = ("Nicht ausgeführt: Diese Antwort zeigt schon genug Blö
                         "deiner Antwort nicht auf diese Anzeige.")
 #: Zeichen der Daten eines Blocks als JSON (~256 KB, wie die gemerkten Schreib-Argumente).
 DATEN_DECKEL_ZEICHEN: Final = 256_000
+#: TV-8 (Review 3, D): eigene Deckel je Modul, in UTF-8-Bytes der Daten als JSON — genau wie die
+#: Endpunkte der Rundreise messen (``api.ui_strukturentwurf.HOECHSTENS_BYTES``). Ein Entwurf mit
+#: 250 vollen Punkten (jedes Textfeld am Deckel, je eine URI für Fach/Stufe/Rolle, 500 Inhalte
+#: mit Namen) hat rund 510 000 Bytes, mit fünf URIs je Feld rund 700 000; der alte Deckel
+#: (256 000 Zeichen) verwarf ihn still.
+DATEN_DECKEL_BYTES_JE_MODUL: Final[dict[str, int]] = {"ui_strukturentwurf": 1_000_000}
+
+
+def daten_bytes(daten: Any) -> int:
+    """Die Daten als JSON in UTF-8-Bytes (wie ``api.ui_strukturentwurf._groesse``)."""
+    return len(json.dumps(daten, ensure_ascii=False).encode())
+
+
+def zu_gross(modul: str, daten: Any) -> bool:
+    """Liegen die Daten eines Blocks von ``modul`` über seinem Deckel?"""
+    if (deckel := DATEN_DECKEL_BYTES_JE_MODUL.get(modul)) is not None:
+        return daten_bytes(daten) > deckel
+    return len(json.dumps(daten, ensure_ascii=False)) > DATEN_DECKEL_ZEICHEN
 
 
 def neuer_block(modul: str, version: int, art: str, daten: dict[str, Any], text: str) -> UiBlock:
@@ -46,10 +65,12 @@ def neuer_block(modul: str, version: int, art: str, daten: dict[str, Any], text:
 def _nicht_speicherbar(block: UiBlock) -> str | None:
     """Grund, warum der Block nicht in Antwort und Verlauf darf, sonst ``None``."""
     try:
-        groesse = len(block.model_dump_json(include={"daten"}))
+        roh = block.model_dump_json(include={"daten"})
     except PydanticSerializationError:
         return "Daten nicht als JSON darstellbar"
-    return "Daten über dem Deckel" if groesse > DATEN_DECKEL_ZEICHEN else None
+    if (deckel := DATEN_DECKEL_BYTES_JE_MODUL.get(block.modul)) is not None:
+        return "Daten über dem Deckel" if len(roh.encode()) > deckel else None
+    return "Daten über dem Deckel" if len(roh) > DATEN_DECKEL_ZEICHEN else None
 
 
 def _offen_abfragend(block: UiBlock) -> bool:

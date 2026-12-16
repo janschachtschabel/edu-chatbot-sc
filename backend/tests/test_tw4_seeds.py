@@ -20,6 +20,7 @@ import yaml
 
 from boerdi.domain.config_models.ablauf import AblaufArea
 from boerdi.services.ablauf import ausloeser, vorschlag
+from tests.helfer_baum import kurzform
 
 SEEDS = pathlib.Path(__file__).resolve().parents[1] / "seeds" / "06-ablaeufe"
 
@@ -231,7 +232,7 @@ def test_tw6_ohne_arbeitsgrundlage_lenkt_ein_modul_auf_den_ablauf_um(alle_an, mo
     # der zweite Versuch im selben Zug läuft durch (die Person will es ausdrücklich ohne)
     assert vorschlag.umlenkung("ui_strukturentwurf", {"thema": "Optik"}, angeboten, zustand) is None
     # nie mit Arbeitsgrundlage: Argumente, gemerkte Grundlage, Ausstieg, kein Ablauf angeboten
-    for args in ({"thema": "x", "vorlage": {"knoten": []}}, {"thema": "x", "wurzel_wlo_id": "n"},
+    for args in ({"thema": "x", "vorlage": {"knoten": []}}, {"thema": "x", "erneut_zeigen": True},
                  {"thema": "x", "aus_dokument": True}):
         assert vorschlag.umlenkung("ui_strukturentwurf", args, angeboten, {"entities": {}}) is None
     assert vorschlag.umlenkung("ui_strukturentwurf", {"thema": "x"}, angeboten,
@@ -254,7 +255,8 @@ def test_tw6_arbeitsgrundlage(monkeypatch):
     from boerdi.ui_module import strukturentwurf_merken
 
     assert vorschlag.arbeitsgrundlage(
-        {strukturentwurf_merken.KEY: {"daten": {"knoten": []}, "zuege": 3}}, "a") is True
+        {strukturentwurf_merken.KEY: {"daten": kurzform({"titel": "T", "knoten": []}),
+                                      "zuege": 3}}, "a") is True
     monkeypatch.setattr(arbeitsstand_verweis, "verweis",
                         lambda _e, _a: {"teile": {"draft": {"v": 1}}})
     assert vorschlag.arbeitsgrundlage({}, "a")

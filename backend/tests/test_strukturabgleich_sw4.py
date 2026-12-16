@@ -23,6 +23,7 @@ from boerdi.services.mcp.client import McpAntwort
 from boerdi.ui_module import dienst_strukturabgleich as dienst
 from boerdi.ui_module import katalog
 from boerdi.ui_module.aufruf import Umgebung, asynchron
+from tests.helfer_baum import kurzform, roh_v2
 
 MODUL = "ui_strukturabgleich"
 OPTIK = "9e7ae956-e9df-430f-bace-f3db4b910013"
@@ -47,7 +48,7 @@ _LISTE = {
                  "g-l-s", contentCount=0),
     ]}
 
-_ENTWURF = {"titel": "Optik neu", "quelle": "ki", "knoten": [
+_ENTWURF = kurzform({"titel": "Optik neu", "quelle": "ki", "knoten": [
     {"id": "k1", "titel": "Geometrische Optik", "kinder": [
         {"id": "k1-1", "titel": "Linsen", "kinder": [
             {"id": "k1-1-1", "titel": "Sammellinsen", "kinder": [
@@ -56,7 +57,7 @@ _ENTWURF = {"titel": "Optik neu", "quelle": "ki", "knoten": [
             {"id": "k1-1-2", "titel": "Zerstreuungslinsen"}]}]},
     {"id": "k2", "titel": "Quantenoptik", "kinder": [
         {"id": "k2-1", "titel": "Photonen", "kinder": [{"id": "k2-1-1", "titel": "Beugung"}]}]},
-]}
+]})
 #: Die neuen Punkte des Entwurfs gegen ``_LISTE`` mit ihrer Ebene.
 _NEU = {"k1-1-1-2": 4, "k1-1-2": 3, "k2": 1, "k2-1": 2, "k2-1-1": 3}
 
@@ -98,12 +99,13 @@ def test_marken_je_sammlung_zaehlen_nicht():
 
 def test_die_tiefe_des_entwurfs():
     assert sa.tiefe_von(_ENTWURF) == 4
-    assert sa.tiefe_von({"knoten": [{"titel": "A1", "kinder": [{"titel": "B2"}]}]}) == 2
-    tief = {"knoten": [{"titel": "1", "kinder": [{"titel": "2", "kinder": [{"titel": "3",
-            "kinder": [{"titel": "4", "kinder": [{"titel": "5"}]}]}]}]}]}
+    # TV-3: Bäume v2 (``roh_v2``: ohne Prüfung, auch ohne Kennungen)
+    assert sa.tiefe_von(roh_v2([{"titel": "A1", "kinder": [{"titel": "B2"}]}])) == 2
+    tief = roh_v2([{"titel": "1", "kinder": [{"titel": "2", "kinder": [{"titel": "3",
+            "kinder": [{"titel": "4", "kinder": [{"titel": "5"}]}]}]}]}])
     assert sa.tiefe_von(tief) == sa.TIEFE_LISTE
     # Ein Punkt ohne Titel zählt mit allem darunter nicht.
-    assert sa.tiefe_von({"knoten": [{"titel": "", "kinder": [{"titel": "B"}]}]}) == 0
+    assert sa.tiefe_von(roh_v2([{"titel": "", "kinder": [{"titel": "B"}]}])) == 0
     assert sa.tiefe_von(None) == 0 and sa.tiefe_von({"knoten": "x"}) == 0
 
 
@@ -159,12 +161,12 @@ def test_ein_gebundener_punkt_nimmt_nur_kinder_seiner_sammlung():
         _eintrag("b-x", ["Biophysik", "Grundlagen"], "b"),
         _eintrag("a-x-l", ["Akustik", "Grundlagen", "Linsen"], "a-x"),
         _eintrag("b-x-l", ["Biophysik", "Grundlagen", "Linsen"], "b-x")]}
-    entwurf = {"knoten": [
+    entwurf = roh_v2([
         {"id": "n", "titel": "Neu", "kinder": [{"id": "n-y", "titel": "Yttrium", "kinder": [
             {"id": "n-y-l", "titel": "Linsen"}]}]},
         {"id": "b", "titel": "Biophysik", "kinder": [{"id": "b-x", "titel": "Grundlagen",
                                                      "kinder": [{"id": "b-x-l",
-                                                                 "titel": "Linsen"}]}]}]}
+                                                                 "titel": "Linsen"}]}]}])
     erg = sa.abgleichen(entwurf, sa.wlo_aus_liste(liste), tiefe=4)
     art = _arten(erg)
     assert art["b-x"] == ("vorhanden", "b-x") and art["b-x-l"] == ("vorhanden", "b-x-l")
@@ -190,10 +192,10 @@ def test_ein_punkt_ohne_titel_faellt_mit_allem_darunter_weg():
     """Er lässt sich nicht anlegen — und seine Kinder hingen sonst am Geschwister davor (im
     Abgleich wie in der Anzeige)."""
     liste = {"items": [_eintrag("a", ["Akustik"]), _eintrag("a-l", ["Akustik", "Linsen"], "a")]}
-    entwurf = {"knoten": [
+    entwurf = roh_v2([
         {"id": "a", "titel": "Akustik"},
         {"id": "leer", "titel": " ", "kinder": [{"id": "kind", "titel": "Linsen", "kinder": [
-            {"id": "enkel", "titel": "Brennweite"}]}]}]}
+            {"id": "enkel", "titel": "Brennweite"}]}]}])
     for tiefe in (sa.TIEFE_BAUM, sa.TIEFE_LISTE):
         erg = sa.abgleichen(entwurf, sa.wlo_aus_liste(liste), tiefe=tiefe)
         assert _arten(erg) == {"a": ("vorhanden", "a")}, tiefe
@@ -423,10 +425,10 @@ def test_die_liste_wird_nur_so_tief_gelesen_wie_der_entwurf_reicht(monkeypatch):
     """Tiefer zu lesen kostete je Sammlung eine Abfrage (und stieß früher an die Grenze des
     Servers), ohne dass ein Punkt dazu passte — mindestens aber zwei Ebenen, wie bisher."""
     _server_kennt_die_liste()
-    for entwurf, tiefe in (({"knoten": [{"id": "a", "titel": "Geometrische Optik"}]}, 2),
-                           ({"knoten": [{"id": "a", "titel": "Geometrische Optik", "kinder": [
+    for entwurf, tiefe in ((roh_v2([{"id": "a", "titel": "Geometrische Optik"}]), 2),
+                           (roh_v2([{"id": "a", "titel": "Geometrische Optik", "kinder": [
                                {"id": "b", "titel": "Linsen", "kinder": [
-                                   {"id": "c", "titel": "Sammellinsen"}]}]}]}, 3),
+                                   {"id": "c", "titel": "Sammellinsen"}]}]}]), 3),
                            (_ENTWURF, 4)):
         server = _Server(_liste(_LISTE))
         monkeypatch.setattr(client, "call_mcp_tool_antwort", server)

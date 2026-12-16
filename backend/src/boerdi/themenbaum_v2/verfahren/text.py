@@ -54,3 +54,16 @@ def one_line(text: str) -> str:
     """Leerraum samt Umbrüchen zusammenziehen: Text der Person öffnet so keinen eigenen
     Abschnitt im Prompt."""
     return " ".join(text.split())
+
+
+#: TV-8 (Backend-Review 2, B4): jede Folge von drei spitzen Klammern im Text (``<<<``/``>>>``,
+#: auch „daten >>>“ in anderer Schreibung) — Text aus einem Dokument schließt den Abschnitt so nie
+#: und öffnet keinen neuen.
+_MARKEN = re.compile(r"<{3,}|>{3,}")
+
+
+def daten_block(text: str) -> str:
+    """``text`` als Datenabschnitt zwischen ``<<<DATEN`` und ``DATEN>>>``; Marken im Text
+    entschärft (``<<<`` → ``‹‹‹``, ``>>>`` → ``›››``)."""
+    sauber = _MARKEN.sub(lambda m: ("‹" if m.group(0)[0] == "<" else "›") * len(m.group(0)), text)
+    return f"<<<DATEN\n{sauber}\nDATEN>>>"

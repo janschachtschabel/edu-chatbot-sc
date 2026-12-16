@@ -7,7 +7,7 @@
  * Name, Titel und Anfang sind Fremdtext: `textContent`, `dir="auto"`. Ob aufgeklappt, merkt sich der
  * Zustand (das Element zeichnet neu). Nur Anzeige — `gelesen` geht nicht in die Antwort.
  */
-import type { EntwurfGelesen } from './entwurf-export';
+import { angaben, type EntwurfGelesen } from './entwurf-export';
 import { el } from './entwurf-zeichnen';
 import type { EntwurfZustand } from './entwurf-zustand';
 
@@ -54,5 +54,5 @@ function abschnitt(z: EntwurfZustand, g: EntwurfGelesen, nr: number): HTMLDetail
 
 /** Je gelesenem Dokument ein eingeklappter Abschnitt — leer ohne `gelesen`. */
 export function gelesenAbschnitte(z: EntwurfZustand): Node[] {
-  return (z.daten.gelesen ?? []).map((g, nr) => abschnitt(z, g, nr));
+  return (angaben(z.daten).gelesen ?? []).map((g, nr) => abschnitt(z, g, nr));
 }

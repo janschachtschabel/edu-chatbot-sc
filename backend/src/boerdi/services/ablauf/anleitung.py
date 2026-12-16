@@ -44,7 +44,9 @@ DIENST_TEXTE: Final[dict[str, str]] = {
     "struktur_mit_nodeids": (
         "Setzt in einen Entwurf die Kennungen der Sammlungen ein, die "
         "`wlo_create_collection_tree` angelegt hat."),
-    "baum_aus_entwurf": "Baut aus einem Entwurf den Baum für `wlo_create_collection_tree`.",
+    "baum_aus_entwurf": (
+        "Baut aus einem Entwurf den Baum für `wlo_create_collection_tree`. Mehr als 15 Punkte "
+        "oben nimmt WLO nicht: dann sagt der Schritt es der Person und nimmt `bei_fehler`."),
     "metadaten_lesen": (
         "Liest die Metadaten der in WLO abgelegten Dateien (Fach, Stufe, Schlagworte) aus dem "
         "Teil `ablage`."),

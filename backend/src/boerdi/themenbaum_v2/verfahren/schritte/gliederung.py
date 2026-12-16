@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from boerdi.themenbaum_v2.verfahren import prompts
 from boerdi.themenbaum_v2.verfahren.lauf import Lauf
+from boerdi.themenbaum_v2.verfahren.text import daten_block
 
 STEP = "map_outline"
 
@@ -48,10 +49,17 @@ def narrowing(topic: str | None) -> str:
 
 
 async def map_outline(
-    outline: str, lauf: Lauf, topic: str | None = None, *, inputs_block: str = ""
+    outline: str, lauf: Lauf, topic: str | None = None, *, inputs_block: str = "",
+    volltext: str = ""
 ) -> OutlineMapping:
+    """Abweichung vom Generator (Nutzer 15.12., TV-4b): ``volltext`` (der ganze Text der
+    Gliederungsdokumente mit Abschnittskennungen) steht hinter der Gliederungsliste. Das
+    Antwortbudget richtet sich weiter nur nach der Liste — die Antwort ist der Baum, nicht der
+    Text."""
+    # B4 (Backend-Review 2): Gliederung und Volltext stammen aus dem Dokument — als Datenabschnitte
+    gesamt = daten_block(outline) + (f"\n\n{daten_block(volltext)}" if volltext else "")
     prompt = prompts.render(
-        STEP, context=lauf.context, inputs=inputs_block, outline=outline, narrowing=narrowing(topic)
+        STEP, context=lauf.context, inputs=inputs_block, outline=gesamt, narrowing=narrowing(topic)
     )
     line_count = outline.count("\n") + 1
     budget = max(8000, min(32000, 1500 + line_count * 45))
@@ -159,14 +167,27 @@ def _without_front_matter(lines: list[str]) -> list[str]:
     return lines[end + 1 :] if end is not None else lines
 
 
-def parse_outline(text: str, fallback_title: str = "Dokument") -> list[Section]:
+def _parse(text: str) -> _Parser:
     lines = _without_front_matter(_split_form_feeds(text))
     parser = _Parser(any(_PAGE_BREAK.search(line) for line in lines))
     for line in lines:
         parser.feed(line)
+    return parser
+
+
+def parse_outline(text: str, fallback_title: str = "Dokument") -> list[Section]:
+    parser = _parse(text)
     if not parser.sections:
         return [Section("s1", 1, fallback_title, parser.page, parser.preamble)]
     return parser.sections
+
+
+def parse_with_preamble(text: str) -> tuple[str, list[Section]]:
+    """TV-4b (Abweichung vom Generator, Nutzer 15.12.): der Vorspann vor der ersten Überschrift
+    und alle Abschnitte (dieselben Kennungen wie :func:`parse_outline`) — für den Volltext im
+    Planungsaufruf. Ohne Überschriften ist alles Vorspann."""
+    parser = _parse(text)
+    return "\n".join(parser.preamble), parser.sections
 
 
 # --- Rückfall: Überschriften als Baum ---

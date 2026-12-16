@@ -29,12 +29,12 @@ export const TEXTE = {
     gelesenTitel: (n: number): [string, string] => ['Gelesener Text (', `, ${n.toLocaleString('de-DE')} Zeichen)`],
     gelesenWeg: {
       ganz: 'Gelesen: der ganze Text.',
-      gliederung: 'Gelesen: Gliederung, Anfang und Auszüge je Punkt – das Dokument ist für den ganzen Text zu lang.',
+      gekuerzt: 'Gelesen: der Anfang des Texts – das Dokument ist für das KI-Modell zu lang.',
+      gliederung: 'Gelesen: nur die Überschriften – der ganze Text ließ sich nicht rechtzeitig prüfen.',
     } as Record<string, string>,
     gelesenAbschnitte: 'Erkannte Abschnitte',
     gelesenAnfang: (name: string) => `Anfang des gelesenen Texts (${name})`,
     leer: 'Der Entwurf ist leer.',
-    ausstehend: 'Unterthemen fehlen noch',
     // Plan 2026-11-16, TG-3f: die Dateien des Ordners am Punkt — nur ihre Zahl
     dateien: (n: number) => zahl(n, 'Datei', 'Dateien', 'de-DE'),
     // Paket N3: aus Materialien (nicht aus Ordnern) zählt der Baum Materialien; aufklappbar die
@@ -45,6 +45,8 @@ export const TEXTE = {
       `Inhalte dieses Punkts: ${dateien ? zahl(n, 'Datei', 'Dateien', 'de-DE') : zahl(n, 'Material', 'Materialien', 'de-DE')}`,
     nichtZugeordnet: (n: number, dateien = false) =>
       `Nicht zugeordnet: ${dateien ? zahl(n, 'Datei', 'Dateien', 'de-DE') : zahl(n, 'Material', 'Materialien', 'de-DE')}`,
+    // TV-5: ein Material ohne Namen in den Angaben (Baum v2 trägt nur die Nummer); TV-8: aus Ordnern „Datei“
+    material: (id: string, datei = false) => `${datei ? 'Datei' : 'Material'} ${id}`,
     gekuerztInhalte: 'Es gibt mehr Materialien, als der Entwurf aufnehmen kann (höchstens 500); die übrigen fehlen hier.',
     allesAuf: 'Alles aufklappen',
     allesZu: 'Alles zuklappen',
@@ -79,6 +81,7 @@ export const TEXTE = {
       ? 'Ein Punkt hat keinen Titel. Ergänze ihn, dann kannst du übernehmen.'
       : `${n.toLocaleString('de-DE')} Punkte haben keinen Titel. Ergänze sie, dann kannst du übernehmen.`,
     grosseAnsicht: 'In großer Ansicht bearbeiten',
+    zuGross: 'Der Entwurf ist zu groß (über 1 000 000 Bytes): So geht er weder an die große Ansicht noch in den Chat. Kürze Beschreibungen, Schlagworte oder Punkte.',
     uebernahmeHinweise: 'Hinweise zur Übernahme',
     keineBeschreibung: 'Keine Beschreibung.',
     neuerPunkt: 'Neuer Punkt',
@@ -93,6 +96,8 @@ export const TEXTE = {
       uebernommen: 'Übernommen.',
       mitgeschickt: 'Mit deiner Nachricht gesendet.',
       veraltet: 'Dieser Entwurf ist nicht mehr offen.',
+      // TV-8 (Review, NIT 11): Daten, die kein Baum v2 sind
+      ungueltig: 'Dieser Entwurf lässt sich nicht lesen.',
     },
     getan: {
       neu: (t: string) => `Neuer Punkt unter „${t}“. Titel eingeben.`,
@@ -141,18 +146,19 @@ export const TEXTE = {
     gelesenTitel: (n: number): [string, string] => ['Text read (', `, ${n.toLocaleString('en-GB')} characters)`],
     gelesenWeg: {
       ganz: 'Read: the whole text.',
-      gliederung: 'Read: outline, beginning and excerpts per item – the document is too long for the whole text.',
+      gekuerzt: 'Read: the beginning of the text – the document is too long for the AI model.',
+      gliederung: 'Read: the headings only – the whole text could not be checked in time.',
     } as Record<string, string>,
     gelesenAbschnitte: 'Sections found',
     gelesenAnfang: (name: string) => `Beginning of the text read (${name})`,
     leer: 'The draft is empty.',
-    ausstehend: 'subtopics still missing',
     dateien: (n: number) => zahl(n, 'file', 'files', 'en'),
     materialien: (n: number) => zahl(n, 'material', 'materials', 'en'),
     inhalteTitel: (n: number, dateien = false) =>
       `Content of this item: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'material', 'materials', 'en')}`,
     nichtZugeordnet: (n: number, dateien = false) =>
       `Not assigned: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'material', 'materials', 'en')}`,
+    material: (id: string, datei = false) => `${datei ? 'File' : 'Material'} ${id}`,
     gekuerztInhalte: 'There are more materials than the draft can hold (at most 500); the rest is missing here.',
     allesAuf: 'Expand all',
     allesZu: 'Collapse all',
@@ -186,6 +192,7 @@ export const TEXTE = {
       ? 'One item has no title. Add it, then you can accept.'
       : `${n.toLocaleString('en-GB')} items have no title. Add them, then you can accept.`,
     grosseAnsicht: 'Edit in large view',
+    zuGross: 'The draft is too large (over 1,000,000 bytes): it cannot go to the large view or to the chat like this. Shorten descriptions, keywords or items.',
     uebernahmeHinweise: 'Notes on the transfer',
     keineBeschreibung: 'No description.',
     neuerPunkt: 'New item',
@@ -200,6 +207,7 @@ export const TEXTE = {
       uebernommen: 'Accepted.',
       mitgeschickt: 'Sent with your message.',
       veraltet: 'This draft is no longer open.',
+      ungueltig: 'This draft cannot be read.',
     },
     getan: {
       neu: (t: string) => `New item under “${t}”. Enter a title.`,

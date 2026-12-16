@@ -4,76 +4,80 @@
  * Bäume sind unveränderlich: jede Regel gibt einen neuen Baum zurück (unberührte Zweige bleiben
  * dieselben Objekte) oder eine {@link Ablehnung} mit Grund, den die Komponente ansagt. Die
  * Deckel sind die des Manifests (`eingabe`/`antwort`) und des Backends
- * (`ui_module/strukturentwurf.py`): sonst verwürfe der Server die Antwort still.
+ * (`themenbaum_v2/baum_bau.fehler`): sonst verwürfe der Server die Antwort still.
  *
- * Plan 2026-12-15, TE-4 (RE-13/RE-13a): Format v2 — Kurztitel, Vokabular-URIs am Punkt und im
- * Rahmen der Wurzel, `status`. Dieselbe Semantik wie `themenbaum_v2/umwandlung.py`: URIs sind die
- * Wahrheit, die Labels `fach`/`bildungsstufe` folgen der ersten; ein Punktwert gleich dem Rahmen
- * wird nicht gespeichert („wie oben“). Jede Feldänderung an einem Punkt aus dem Bestand oder einem
- * Vorschlag macht ihn `changed`, ein bewegter unveränderter Punkt wird `moved`.
+ * Plan 2026-12-15, TV-5 (NV-11): der Baum ist der Baum v2 des Themenbaumgenerators — Punkte mit
+ * `key`, `title`, `shorttitle`, `status`, `origin`, `confidence`, `nodeId`, `properties`
+ * (`cm:title`, `ccm:collectionshorttitle`, `cm:description`, `cclom:general_keyword`, Vokabulare),
+ * `contents` und `subcollections`. Jeder Punkt trägt die WIRKSAMEN Vokabularwerte (eigene oder die
+ * des Rahmens `metadata.generation.frame`); „wie oben“ heißt: gleich dem Rahmen (wie
+ * `baum_bau.rahmen_folgen`). In den Vokabular-Properties stehen nur Werte aus der Vokabular-Kopie
+ * (Nutzer 15.12.). Jede Feldänderung an einem Punkt aus dem Bestand oder einem Vorschlag macht ihn
+ * `changed`, ein bewegter unveränderter Punkt wird `moved` (TE-4, RE-13a).
  */
 import {
-  kennt, LABEL_FELD, label as vokabularLabel, normalisiert, uriFuer, URI_FELD, VOKABULAR_FELDER, type VokabularFeld,
+  label as vokabularLabel, normalisiert, nurBekannte, PROPERTY, VOKABULAR_FELDER, type VokabularFeld,
 } from './entwurf-vokabular';
 
-/** Plan 2026-11-16, TG-3f: eine Datei des Ordners als Verweis — `i` ist ihre feste Nummer in der
- *  Auswahl, `node_id` steht da, sobald sie nach WLO übertragen ist. Nur angezeigt wird ihre Zahl;
- *  bearbeitet wird sie hier nicht. */
+export const TITEL_PROP = 'cm:title';
+export const KURZTITEL_PROP = 'ccm:collectionshorttitle';
+export const BESCHREIBUNG_PROP = 'cm:description';
+export const SCHLAGWORTE_PROP = 'cclom:general_keyword';
+
+/** Ein Verweis auf ein Material (`contents[]` v2): `id` ist seine feste Nummer in der Auswahl, der
+ *  Name steht unter `metadata.generation.boerdi.inhalte[id]`; `nodeId` setzt nur der Server.
+ *  Bearbeitet wird er hier nicht — er geht mit seinem Punkt mit. */
 export interface EntwurfInhalt {
-  readonly i: number;
-  readonly name: string;
-  readonly node_id?: string;
-  /** TE-4: Konfidenz der Zuordnung (fehlt: 1) — nur mitgetragen. */
-  readonly konfidenz?: number;
+  readonly id: string;
+  readonly nodeId?: string;
+  /** Konfidenz der Zuordnung (fehlt: 1) — nur mitgetragen. */
+  readonly confidence?: number;
 }
 
-/** Änderungsstand wie `status` im Format v2 (fehlt: neu). */
-export type PunktStatus = 'unchanged' | 'changed' | 'moved' | 'suggested';
+/** Ein Material ohne Punkt (`unassigned[]` v2). */
+export interface EntwurfRest {
+  readonly id: string;
+  readonly nodeId?: string;
+  readonly reason?: 'off_topic' | 'low_confidence' | 'no_matching_node' | 'excluded';
+}
 
-/** Herkunft wie `origin` im Format v2 — nur mitgetragen. */
+/** Änderungsstand wie `status` im Format v2. */
+export type PunktStatus = 'new' | 'unchanged' | 'changed' | 'moved' | 'suggested';
+
+/** Herkunft wie `origin` im Format v2 (Fundstelle: `section`, `page`) — nur mitgetragen. */
 export interface EntwurfHerkunft {
-  readonly typ: 'topic' | 'document' | 'folder' | 'cluster' | 'feedback';
+  readonly type: 'topic' | 'document' | 'folder' | 'cluster' | 'feedback';
   readonly id?: string;
   readonly section?: string;
   readonly page?: number;
   readonly path?: string;
 }
 
-/** Die Vorgaben der Wurzel für alle Punkte ohne eigenen Wert (`frame` im Format v2). */
+export type Properties = Readonly<Record<string, readonly string[]>>;
+
+/** Der Rahmen (`metadata.generation.frame`): Vorgaben für alle Punkte ohne eigenen Wert. */
 export interface Rahmen {
-  readonly fach_uri?: readonly string[];
-  readonly stufe_uri?: readonly string[];
-  readonly rolle_uri?: readonly string[];
+  readonly discipline_uri?: readonly string[];
+  readonly educational_context_uri?: readonly string[];
+  readonly intended_end_user_role_uri?: readonly string[];
 }
 
+/** Ein Punkt im Format v2. */
 export interface EntwurfKnoten {
-  readonly id: string;
-  readonly titel: string;
-  /** TE-4: höchstens {@link KURZTITEL_ZEICHEN}; fehlt er, gilt {@link kurztitelAus}. */
-  readonly kurztitel?: string;
-  readonly beschreibung?: string;
-  readonly keywords?: readonly string[];
-  readonly fach?: string;
-  readonly bildungsstufe?: string;
-  /** TE-4: eigene Vokabularwerte, nur wenn vom Rahmen abweichend. */
-  readonly fach_uri?: readonly string[];
-  readonly stufe_uri?: readonly string[];
-  readonly rolle_uri?: readonly string[];
+  readonly key: string;
+  readonly title: string;
+  /** Kurztitel (höchstens {@link KURZTITEL_ZEICHEN}); leer oder gleich {@link kurztitelAus}: abgeleitet. */
+  readonly shorttitle?: string;
+  readonly nodeId?: string;
   readonly status?: PunktStatus;
-  readonly herkunft?: EntwurfHerkunft;
+  readonly origin?: EntwurfHerkunft;
   /** Konfidenz eines Vorschlags (`status: suggested`). */
-  readonly konfidenz?: number;
-  readonly wlo_id?: string;
-  readonly ausstehend?: boolean;
-  /** U3-2b, `quelle: dokument`: Titel und Kennungen der Abschnitte, aus denen der Punkt stammt. */
-  readonly fundstelle?: string;
-  readonly abschnitte?: readonly string[];
-  /** TG-3f, `quelle: ordner`: die Dateien des Ordners (N3: auch die zugeordneten Materialien).
-   *  Alle Regeln hier übernehmen sie mit dem Punkt (`...rest`): umbenennen, verschieben, ein- und
-   *  ausrücken lassen sie am Punkt; beim Löschen gehen sie nach `nicht_zugeordnet`
-   *  ({@link verwaisteInhalte}, Review N3). */
-  readonly inhalte?: readonly EntwurfInhalt[];
-  readonly kinder?: readonly EntwurfKnoten[];
+  readonly confidence?: number;
+  readonly properties?: Properties;
+  /** TG-3f/N3: die Inhalte des Punkts. Alle Regeln hier übernehmen sie mit dem Punkt (`...rest`);
+   *  beim Löschen gehen sie nach `unassigned` ({@link verwaisteInhalte}, Review N3). */
+  readonly contents?: readonly EntwurfInhalt[];
+  readonly subcollections?: readonly EntwurfKnoten[];
 }
 
 export type Baum = readonly EntwurfKnoten[];
@@ -90,11 +94,52 @@ export const KEYWORD_ZEICHEN = 40;
 export const KURZTITEL_ZEICHEN = 20;
 /** Höchstens so viele Werte je Vokabular (Manifest `maxItems`, `pruefung.VOKABULAR_WERTE`). */
 export const VOKABULAR_WERTE = 20;
-/** Länge einer Kennung (Manifest `id`, `pruefung.SCHLUESSEL`). */
+/** Länge einer Kennung (Manifest `key`, `pruefung.SCHLUESSEL`). */
 export const KENNUNG_ZEICHEN = 64;
 
 export type Grund = 'tiefe' | 'kinder' | 'gesamt' | 'oben' | 'unten' | 'erster' | 'oberste' | 'fehlt' | 'wert';
 export interface Ablehnung { readonly grund: Grund }
+
+// ── Lesen ────────────────────────────────────────────────────────────────────
+
+export const kinder = (k: EntwurfKnoten): Baum => k.subcollections ?? [];
+
+/** Die Texte einer Property (nur Texte). */
+export function werte(k: EntwurfKnoten, prop: string): string[] {
+  const w = k.properties?.[prop];
+  return Array.isArray(w) ? w.filter((x): x is string => typeof x === 'string') : [];
+}
+
+export const beschreibung = (k: EntwurfKnoten): string => werte(k, BESCHREIBUNG_PROP)[0] ?? '';
+export const schlagwortListe = (k: EntwurfKnoten): string[] => werte(k, SCHLAGWORTE_PROP);
+const zeile = (text: string): string => text.replace(/\s+/g, ' ').trim();
+/** Zeichen wie in Python (`len`): Codepunkte, nicht UTF-16-Einheiten. */
+const laenge = (text: string): number => [...text].length;
+
+/** Wie `baum_bau.kurztitel`: ganze Wörter bis 20 Zeichen, sonst hart gekürzt — Zeichen sind
+ *  Codepunkte wie im Backend (TV-8, Review 2, MAJOR 1: sonst wiche der Stand nach einer Übernahme ab). */
+export function kurztitelAus(titel: string): string {
+  if (laenge(titel) <= KURZTITEL_ZEICHEN) return titel;
+  let aus = '';
+  for (const wort of titel.split(/\s+/).filter(Boolean)) {
+    const mehr = `${aus} ${wort}`.trim();
+    if (laenge(mehr) > KURZTITEL_ZEICHEN) break;
+    aus = mehr;
+  }
+  return aus || [...titel].slice(0, KURZTITEL_ZEICHEN).join('');
+}
+
+/** Der Kurztitel des Punkts: `shorttitle`, sonst die Property `ccm:collectionshorttitle` (TV-8, Review 2,
+ *  MINOR 3 — eine Gastseite darf ihn nur dort tragen). */
+function kurztitelVon(k: EntwurfKnoten): string {
+  return k.shorttitle || werte(k, KURZTITEL_PROP)[0] || '';
+}
+
+/** Der eigene Kurztitel — leer, wenn der Punkt keinen trägt oder er nur aus dem Titel abgeleitet ist. */
+export function eigenerKurztitel(k: EntwurfKnoten): string {
+  const s = kurztitelVon(k).trim();
+  return s && s !== kurztitelAus(zeile(k.title)) ? s : '';
+}
 
 export interface Fund {
   readonly knoten: EntwurfKnoten;
@@ -104,37 +149,34 @@ export interface Fund {
   readonly geschwister: Baum;
 }
 
-export function finde(baum: Baum, id: string, ebene = 1, eltern: string | null = null): Fund | null {
+export function finde(baum: Baum, key: string, ebene = 1, eltern: string | null = null): Fund | null {
   for (const [index, knoten] of baum.entries()) {
-    if (knoten.id === id) return { knoten, ebene, eltern, index, geschwister: baum };
-    const tiefer = finde(knoten.kinder ?? [], id, ebene + 1, knoten.id);
+    if (knoten.key === key) return { knoten, ebene, eltern, index, geschwister: baum };
+    const tiefer = finde(kinder(knoten), key, ebene + 1, knoten.key);
     if (tiefer) return tiefer;
   }
   return null;
 }
 
 export function anzahl(baum: Baum): number {
-  return baum.reduce((n, k) => n + 1 + anzahl(k.kinder ?? []), 0);
+  return baum.reduce((n, k) => n + 1 + anzahl(kinder(k)), 0);
 }
 
 /** Ebenen eines Zweigs samt ihm selbst (ein Blatt: 1). */
 function hoehe(k: EntwurfKnoten): number {
-  return 1 + Math.max(0, ...(k.kinder ?? []).map(hoehe));
+  return 1 + Math.max(0, ...kinder(k).map(hoehe));
 }
 
 const grenze = (ebene: number): number => (ebene === 1 ? HOECHSTENS_OBEN : HOECHSTENS_KINDER);
 
-function mitKindern(k: EntwurfKnoten, kinder: Baum): EntwurfKnoten {
-  const { kinder: _alt, ausstehend: _offen, ...rest } = k;
-  return kinder.length ? { ...rest, kinder } : rest;
-}
+const mitKindern = (k: EntwurfKnoten, neu: Baum): EntwurfKnoten => ({ ...k, subcollections: neu });
 
-/** Die Geschwisterliste, in der `id` steht, durch `f` ersetzen — der Rest bleibt gleich. */
-function inListe(baum: Baum, id: string, f: (liste: Baum, i: number) => Baum): Baum | null {
-  const i = baum.findIndex((k) => k.id === id);
+/** Die Geschwisterliste, in der `key` steht, durch `f` ersetzen — der Rest bleibt gleich. */
+function inListe(baum: Baum, key: string, f: (liste: Baum, i: number) => Baum): Baum | null {
+  const i = baum.findIndex((k) => k.key === key);
   if (i >= 0) return f(baum, i);
   for (const [j, k] of baum.entries()) {
-    const neu = k.kinder ? inListe(k.kinder, id, f) : null;
+    const neu = k.subcollections ? inListe(k.subcollections, key, f) : null;
     if (neu) return baum.map((x, n) => (n === j ? mitKindern(x, neu) : x));
   }
   return null;
@@ -143,23 +185,30 @@ function inListe(baum: Baum, id: string, f: (liste: Baum, i: number) => Baum): B
 const ersetzt = (liste: Baum, i: number, ...neu: EntwurfKnoten[]): Baum =>
   [...liste.slice(0, i), ...neu, ...liste.slice(i + 1)];
 
+type Offen = { -readonly [K in keyof EntwurfKnoten]: EntwurfKnoten[K] };
+
 /** TE-4 (RE-13a): eine Feldänderung an einem Punkt aus dem Bestand oder einem Vorschlag macht ihn
- *  `changed`; ein Vorschlag verliert dabei seine Konfidenz. Neue Punkte bleiben ohne Status, ein
+ *  `changed`; ein Vorschlag verliert dabei seine Konfidenz. Neue Punkte bleiben `new`, ein
  *  bewegter bleibt `moved` — wie im Format v2 hat „Eltern geändert“ Vorrang (`status.py`). */
-function geaendert(k: Record<string, unknown>): void {
-  const status = k['status'];
-  if (status === 'unchanged' || status === 'suggested') {
-    k['status'] = 'changed';
-    if (status === 'suggested') delete k['konfidenz'];
+function geaendert(k: Offen): void {
+  if (k.status === 'unchanged' || k.status === 'suggested') {
+    if (k.status === 'suggested') delete k.confidence;
+    k.status = 'changed';
   }
 }
 
 /** Ein Punkt aus dem Bestand mit neuem Elternpunkt wird `moved` (Format v2: „Eltern geändert“, mit
  *  Vorrang vor `changed`). Umsortieren unter Geschwistern ändert den Status nicht (Review TE). */
-function bewegt(baum: Baum, id: string): Baum {
-  return inListe(baum, id, (liste, i) =>
+function bewegt(baum: Baum, key: string): Baum {
+  return inListe(baum, key, (liste, i) =>
     liste[i].status === 'unchanged' || liste[i].status === 'changed'
       ? ersetzt(liste, i, { ...liste[i], status: 'moved' }) : liste) ?? baum;
+}
+
+/** Eine Property setzen (leere Liste: entfernen). */
+function setzeProp(props: Record<string, readonly string[]>, prop: string, liste: readonly string[]): void {
+  if (liste.length) props[prop] = [...liste];
+  else delete props[prop];
 }
 
 export interface Felder {
@@ -167,208 +216,211 @@ export interface Felder {
   readonly kurztitel?: string;
   readonly beschreibung?: string;
   readonly keywords?: readonly string[];
+  /** TV-8 (Review 2, MINOR 2): ob der Kurztitel beim Betreten des Titelfelds abgeleitet war — gilt
+   *  für die ganze Feldsitzung (sonst ginge „Bio“ beim Neutippen B→Bi→Bio→Bioc verloren). Fehlt:
+   *  der Stand vor dieser Änderung entscheidet. */
+  readonly kurztitelAbgeleitet?: boolean;
 }
 
-/** Felder setzen — gedeckelt wie im Manifest; leere Beschreibung, leerer Kurztitel und leere
- *  Schlagworte fallen weg. Der Titel darf beim Tippen leer sein (Feldfehler, {@link leereTitel}). */
-export function setzeFelder(baum: Baum, id: string, felder: Felder): Baum | Ablehnung {
-  const neu = inListe(baum, id, (liste, i) => {
-    const k: Record<string, unknown> = { ...liste[i], ...felder };
-    if (typeof felder.titel === 'string') k['titel'] = felder.titel.slice(0, TITEL_ZEICHEN);
-    if (typeof felder.beschreibung === 'string') k['beschreibung'] = felder.beschreibung.slice(0, BESCHREIBUNG_ZEICHEN);
-    if (typeof felder.kurztitel === 'string') k['kurztitel'] = felder.kurztitel.replace(/\s+/g, ' ').trimStart().slice(0, KURZTITEL_ZEICHEN);
-    if (k['beschreibung'] === '') delete k['beschreibung'];
-    if (typeof k['kurztitel'] === 'string' && !(k['kurztitel'] as string).trim()) delete k['kurztitel'];
-    if (Array.isArray(k['keywords']) && !(k['keywords'] as unknown[]).length) delete k['keywords'];
+/** Felder setzen — gedeckelt wie im Manifest; leere Beschreibung und leere Schlagworte fallen weg.
+ *  Der Titel darf beim Tippen leer sein (Feldfehler, {@link leereTitel}). Ein abgeleiteter Kurztitel
+ *  folgt dem Titel; ein leerer eigener Kurztitel heißt wieder „abgeleitet“. `cm:title` und
+ *  `ccm:collectionshorttitle` folgen `title` und `shorttitle`, wo der Punkt sie trägt.
+ *
+ *  TV-8 (Review, MAJOR 1): ein kurz leerer Titel verliert nichts — ein leerer Kurztitel gilt als
+ *  abgeleitet (er folgt dem nächsten Titel wieder), und die beiden Properties bleiben stehen (leer bis
+ *  zum nächsten Titel; {@link bereinigt} füllt sie für die Antwort). */
+export function setzeFelder(baum: Baum, key: string, felder: Felder): Baum | Ablehnung {
+  const neu = inListe(baum, key, (liste, i) => {
+    const alt = liste[i];
+    const k: Offen = { ...alt };
+    const props: Record<string, readonly string[]> = { ...(alt.properties ?? {}) };
+    if (typeof felder.titel === 'string') {
+      k.title = felder.titel.slice(0, TITEL_ZEICHEN);
+      const abgeleitet = felder.kurztitelAbgeleitet ?? !eigenerKurztitel(alt);
+      if (!abgeleitet) k.shorttitle = kurztitelVon(alt) || alt.shorttitle;
+      else if (alt.shorttitle !== undefined) k.shorttitle = kurztitelAus(zeile(k.title));
+    }
+    if (typeof felder.kurztitel === 'string') {
+      const kurz = felder.kurztitel.replace(/\s+/g, ' ').trimStart().slice(0, KURZTITEL_ZEICHEN);
+      k.shorttitle = kurz.trim() ? kurz : kurztitelAus(zeile(k.title));
+    }
+    if (typeof felder.beschreibung === 'string') {
+      const text = felder.beschreibung.slice(0, BESCHREIBUNG_ZEICHEN);
+      setzeProp(props, BESCHREIBUNG_PROP, text ? [text] : []);
+    }
+    if (felder.keywords) setzeProp(props, SCHLAGWORTE_PROP, felder.keywords);
+    if (TITEL_PROP in props) props[TITEL_PROP] = [k.title];
+    if (KURZTITEL_PROP in props || felder.kurztitel !== undefined) props[KURZTITEL_PROP] = [k.shorttitle ?? ''];
+    k.properties = props;
     geaendert(k);
-    return ersetzt(liste, i, k as unknown as EntwurfKnoten);
+    return ersetzt(liste, i, k);
   });
   return neu ?? { grund: 'fehlt' };
 }
 
-/** Wie `umwandlung.kurztitel`: ganze Wörter bis 20 Zeichen, sonst hart gekürzt. */
-export function kurztitelAus(titel: string): string {
-  if (titel.length <= KURZTITEL_ZEICHEN) return titel;
-  let aus = '';
-  for (const wort of titel.split(/\s+/).filter(Boolean)) {
-    const mehr = `${aus} ${wort}`.trim();
-    if (mehr.length > KURZTITEL_ZEICHEN) break;
-    aus = mehr;
-  }
-  return aus || titel.slice(0, KURZTITEL_ZEICHEN);
-}
-
 /** Kennungen der Punkte ohne Titel (nur Leerzeichen zählt als leer) — sperren „Übernehmen“. */
 export function leereTitel(baum: Baum): string[] {
-  return baum.flatMap((k) => [...(k.titel.trim() ? [] : [k.id]), ...leereTitel(k.kinder ?? [])]);
+  return baum.flatMap((k) => [...(k.title.trim() ? [] : [k.key]), ...leereTitel(kinder(k))]);
 }
 
 // ── Vokabular (RE-12/RE-13) ───────────────────────────────────────────────────
 
 /** Die Angaben der Wurzel, die das Modul bearbeitet (Vorgaben-Kopf, Übernahme aus der Redaktion). */
 export interface Wurzel {
-  readonly titel: string;
-  readonly beschreibung?: string;
-  readonly fach?: string;
-  readonly bildungsstufe?: string;
-  readonly rahmen?: Rahmen;
+  readonly title: string;
+  readonly description?: string;
   readonly version?: string;
+  readonly frame?: Rahmen;
 }
 
+const FRAME_FELD = {
+  fach: 'discipline_uri', stufe: 'educational_context_uri', rolle: 'intended_end_user_role_uri',
+} as const;
+
+/** Gleiche Werte, gleich welche Reihenfolge (wie das Backend: `sorted(...) == sorted(...)`). */
 const gleich = (a: readonly string[], b: readonly string[]): boolean =>
-  a.length === b.length && a.every((x, i) => x === b[i]);
+  a.length === b.length && [...a].sort().every((x, i) => x === [...b].sort()[i]);
 
-/** Die URIs an einem Ort (Wurzel: `rahmen` samt Labels, Punkt: eigene Felder); aus einem alten
- *  Entwurf, der nur das Label trägt, aus dem Label erschlossen — wie `umwandlung._uris`. */
-function uris(uriListe: readonly string[] | undefined, labelText: string | undefined, feld: VokabularFeld): string[] {
-  // nur bekannte Werte, wie `umwandlung._uris` (Review TE, MINOR 7)
-  if (Array.isArray(uriListe)) return [...new Set(uriListe.filter((u) => typeof u === 'string' && kennt(feld, u)).map(normalisiert))];
-  const uri = LABEL_FELD[feld] ? uriFuer(feld, labelText) : null;
-  return uri ? [uri] : [];
-}
-
-/** Der wirksame Rahmen der Wurzel je Feld (leer, wo keiner gesetzt ist). */
+/** Der Rahmen eines Felds (nur bekannte Werte; leer, wo keiner gesetzt ist). */
 export function rahmenWerte(w: Wurzel, feld: VokabularFeld): string[] {
-  const l = LABEL_FELD[feld];
-  return uris(w.rahmen?.[URI_FELD[feld]], l ? w[l] : undefined, feld);
+  return nurBekannte(feld, w.frame?.[FRAME_FELD[feld]]);
 }
 
-/** Die eigenen Werte eines Punkts je Feld (leer: „wie oben“). */
-export function eigeneWerte(k: EntwurfKnoten, feld: VokabularFeld): string[] {
-  const l = LABEL_FELD[feld];
-  return uris(k[URI_FELD[feld]], l ? k[l] : undefined, feld);
+/** Die Werte am Punkt (nur bekannte). */
+export function punktWerte(k: EntwurfKnoten, feld: VokabularFeld): string[] {
+  return nurBekannte(feld, k.properties?.[PROPERTY[feld]]);
 }
 
-/** Die wirksamen Werte eines Punkts: eigene, sonst der Rahmen. */
+/** Die eigenen Werte eines Punkts — leer heißt „wie oben“ (keine oder dieselben wie der Rahmen). */
+export function eigeneWerte(k: EntwurfKnoten, w: Wurzel, feld: VokabularFeld): string[] {
+  const p = punktWerte(k, feld);
+  return p.length && !gleich(p, rahmenWerte(w, feld)) ? p : [];
+}
+
+/** Die wirksamen Werte eines Punkts: seine, sonst der Rahmen. */
 export function wirksameWerte(k: EntwurfKnoten, w: Wurzel, feld: VokabularFeld): string[] {
-  const eigene = eigeneWerte(k, feld);
-  return eigene.length ? eigene : rahmenWerte(w, feld);
+  const p = punktWerte(k, feld);
+  return p.length ? p : rahmenWerte(w, feld);
 }
 
-/** URIs an einen Ort schreiben; das Label folgt der ersten (wie `umwandlung._setze`), ohne URIs
- *  fallen URIs und Label weg (`_entfernen` — sonst erschlösse das Backend das Label neu). */
-function setzeOrt(ort: Record<string, unknown>, feld: VokabularFeld, liste: readonly string[]): void {
-  const l = LABEL_FELD[feld];
-  if (liste.length) ort[URI_FELD[feld]] = [...liste];
-  else delete ort[URI_FELD[feld]];
-  if (!l) return;
-  const erstes = liste.length ? vokabularLabel(feld, liste[0]) : null;
-  if (erstes) ort[l] = erstes;
-  else if (!liste.length) delete ort[l];
-}
-
-/** Den eigenen Wert eines Punkts setzen: `uri: null` oder gleich dem Rahmen heißt „wie oben“ (nichts
- *  gespeichert). Nur Werte aus der Liste. */
+/** Den Wert eines Punkts setzen: `uri: null` heißt „wie oben“ (der Punkt trägt den Rahmen). Nur Werte
+ *  aus der Vokabular-Kopie — alles andere lehnt die Regel ab (`wert`). */
 export function setzeVokabular(
-  baum: Baum, id: string, feld: VokabularFeld, uri: string | null, w: Wurzel,
+  baum: Baum, key: string, feld: VokabularFeld, uri: string | null, w: Wurzel,
 ): Baum | Ablehnung {
   const wert = uri === null ? null : normalisiert(uri);
   if (wert !== null && !vokabularLabel(feld, wert)) return { grund: 'wert' };
-  const liste = wert === null || gleich([wert], rahmenWerte(w, feld)) ? [] : [wert];
-  const neu = inListe(baum, id, (l, i) => {
-    const k: Record<string, unknown> = { ...l[i] };
-    setzeOrt(k, feld, liste);
+  const liste = wert === null ? rahmenWerte(w, feld) : [wert];
+  const neu = inListe(baum, key, (l, i) => {
+    const k: Offen = { ...l[i] };
+    const props: Record<string, readonly string[]> = { ...(k.properties ?? {}) };
+    setzeProp(props, PROPERTY[feld], liste);
+    k.properties = props;
     geaendert(k);
-    return ersetzt(l, i, k as unknown as EntwurfKnoten);
+    return ersetzt(l, i, k);
   });
   return neu ?? { grund: 'fehlt' };
 }
 
-/** Den Rahmen eines Felds setzen (`uri: null` = keine Vorgabe): `rahmen.*_uri = [uri]`, die Labels
- *  der Wurzel folgen. Punkte, deren eigener Wert jetzt gleich dem Rahmen ist, verlieren ihn (wie
- *  `umwandlung.vokabular_angleichen`). Punkte aus dem Bestand ohne eigenen Wert ändern damit ihren
- *  wirksamen Wert — sie werden `changed` (Vorschläge bleiben, sie sind ohnehin neu). */
+/** Den Rahmen eines Felds setzen (`uri: null` = keine Vorgabe). Punkte „wie oben“ (ohne Wert oder mit
+ *  genau dem alten Rahmen) folgen ihm — wie `baum_bau.rahmen_folgen`; ändert sich so ihr wirksamer
+ *  Wert, ist das eine Feldänderung wie in {@link setzeFelder}: Bestand und Vorschläge werden `changed`,
+ *  `moved` und `new` bleiben (TV-8, Review NIT 7). */
 export function setzeRahmen(
   baum: Baum, w: Wurzel, feld: VokabularFeld, uri: string | null,
 ): { readonly baum: Baum; readonly wurzel: Wurzel } | Ablehnung {
   const wert = uri === null ? null : normalisiert(uri);
   if (wert !== null && !vokabularLabel(feld, wert)) return { grund: 'wert' };
-  const liste = wert === null ? [] : [wert];
-  const rahmen: Record<string, unknown> = {};
-  for (const f of VOKABULAR_FELDER) {
-    const werte = f === feld ? liste : rahmenWerte(w, f);
-    if (werte.length) rahmen[URI_FELD[f]] = werte;
-  }
-  const wurzel: Record<string, unknown> = { ...w };
-  setzeOrt(wurzel, feld, liste);
-  delete wurzel[URI_FELD[feld]];                      // an der Wurzel stehen URIs nur im Rahmen
-  if (Object.keys(rahmen).length) wurzel['rahmen'] = rahmen;
-  else delete wurzel['rahmen'];
+  const neu = wert === null ? [] : [wert];
   const vorher = rahmenWerte(w, feld);
+  const frame: Record<string, readonly string[]> = {};
+  for (const f of VOKABULAR_FELDER) frame[FRAME_FELD[f]] = f === feld ? neu : rahmenWerte(w, f);
+  const wurzel: Wurzel = { ...w, frame: frame as Rahmen };
+  if (gleich(vorher, neu)) return { baum, wurzel };
   const punkt = (k: EntwurfKnoten): EntwurfKnoten => {
-    const eigene = eigeneWerte(k, feld);
-    let neu: EntwurfKnoten = k;
-    if (eigene.length && gleich(eigene, liste)) {
-      const o: Record<string, unknown> = { ...k };
-      setzeOrt(o, feld, []);
-      neu = o as unknown as EntwurfKnoten;
-    } else if (!eigene.length && !gleich(vorher, liste) && k.status === 'unchanged') {
-      neu = { ...k, status: 'changed' };
+    const p = punktWerte(k, feld);
+    let n = k;
+    if (!p.length || gleich(p, vorher)) {
+      const props: Record<string, readonly string[]> = { ...(k.properties ?? {}) };
+      setzeProp(props, PROPERTY[feld], neu);
+      const o: Offen = { ...k, properties: props };
+      geaendert(o);
+      n = o;
     }
-    const kinder = k.kinder?.map(punkt);
-    return kinder && kinder.some((c, i) => c !== k.kinder?.[i]) ? { ...neu, kinder } : neu;
+    const unten = k.subcollections?.map(punkt);
+    return unten && unten.some((c, i) => c !== k.subcollections?.[i]) ? { ...n, subcollections: unten } : n;
   };
-  return { baum: baum.map(punkt), wurzel: wurzel as unknown as Wurzel };
+  return { baum: baum.map(punkt), wurzel };
 }
 
-/** Einen Punkt einfügen: als letzten Unterpunkt von `id` (`kind`) oder direkt nach `id`
- *  (`danach`); `id: null` hängt ihn oben an. */
+// ── Struktur ─────────────────────────────────────────────────────────────────
+
+/** Ein neuer Punkt: Titel, abgeleiteter Kurztitel und die Werte des Rahmens (wie `baum_bau.punkt`). */
+export function neuerPunkt(key: string, titel: string, w: Wurzel): EntwurfKnoten {
+  const kurz = kurztitelAus(titel);
+  const props: Record<string, readonly string[]> = { [TITEL_PROP]: [titel], [KURZTITEL_PROP]: [kurz] };
+  for (const f of VOKABULAR_FELDER) setzeProp(props, PROPERTY[f], rahmenWerte(w, f));
+  return { key, title: titel, shorttitle: kurz, status: 'new', properties: props, contents: [], subcollections: [] };
+}
+
+/** Einen Punkt einfügen: als letzten Unterpunkt von `key` (`kind`) oder direkt nach `key`
+ *  (`danach`); `key: null` hängt ihn oben an. */
 export function hinzufuegen(
-  baum: Baum, id: string | null, wo: 'kind' | 'danach', neu: EntwurfKnoten,
-): { readonly baum: Baum; readonly id: string } | Ablehnung {
+  baum: Baum, key: string | null, wo: 'kind' | 'danach', neu: EntwurfKnoten,
+): { readonly baum: Baum; readonly key: string } | Ablehnung {
   if (anzahl(baum) >= HOECHSTENS_KNOTEN) return { grund: 'gesamt' };
-  if (id === null) return baum.length >= HOECHSTENS_OBEN ? { grund: 'kinder' } : { baum: [...baum, neu], id: neu.id };
-  const fund = finde(baum, id);
+  if (key === null) return baum.length >= HOECHSTENS_OBEN ? { grund: 'kinder' } : { baum: [...baum, neu], key: neu.key };
+  const fund = finde(baum, key);
   if (!fund) return { grund: 'fehlt' };
   if (wo === 'kind') {
     if (fund.ebene >= HOECHSTE_TIEFE) return { grund: 'tiefe' };
-    if ((fund.knoten.kinder?.length ?? 0) >= HOECHSTENS_KINDER) return { grund: 'kinder' };
-    const ergebnis = inListe(baum, id, (liste, i) =>
-      ersetzt(liste, i, mitKindern(liste[i], [...(liste[i].kinder ?? []), neu])));
-    return { baum: ergebnis ?? baum, id: neu.id };
+    if (kinder(fund.knoten).length >= HOECHSTENS_KINDER) return { grund: 'kinder' };
+    const ergebnis = inListe(baum, key, (liste, i) =>
+      ersetzt(liste, i, mitKindern(liste[i], [...kinder(liste[i]), neu])));
+    return { baum: ergebnis ?? baum, key: neu.key };
   }
   if (fund.geschwister.length >= grenze(fund.ebene)) return { grund: 'kinder' };
-  const ergebnis = inListe(baum, id, (liste, i) => ersetzt(liste, i, liste[i], neu));
-  return { baum: ergebnis ?? baum, id: neu.id };
+  const ergebnis = inListe(baum, key, (liste, i) => ersetzt(liste, i, liste[i], neu));
+  return { baum: ergebnis ?? baum, key: neu.key };
 }
 
 /** Einen Punkt samt Unterpunkten löschen; `fokus`: der nächste, sonst der vorige Geschwister,
  *  sonst der Elternpunkt. */
-export function loeschen(baum: Baum, id: string): { readonly baum: Baum; readonly fokus: string | null } | Ablehnung {
-  const fund = finde(baum, id);
+export function loeschen(baum: Baum, key: string): { readonly baum: Baum; readonly fokus: string | null } | Ablehnung {
+  const fund = finde(baum, key);
   if (!fund) return { grund: 'fehlt' };
   const g = fund.geschwister;
-  const fokus = g[fund.index + 1]?.id ?? g[fund.index - 1]?.id ?? fund.eltern;
-  return { baum: inListe(baum, id, (liste, i) => ersetzt(liste, i)) ?? baum, fokus };
+  const fokus = g[fund.index + 1]?.key ?? g[fund.index - 1]?.key ?? fund.eltern;
+  return { baum: inListe(baum, key, (liste, i) => ersetzt(liste, i)) ?? baum, fokus };
 }
 
 /** Review N3, MINOR 9: die Inhalte, die nach dem Löschen eines Punkts (samt Unterpunkten) an
  *  keinem Punkt mehr hängen — angehängt an `rest` (die schon nicht zugeordneten), ohne Doppel nach
- *  `i`. Abgeleitet aus Ausgangs- und jetzigem Stand: so holt „Rückgängig“ sie von selbst zurück. */
-export function verwaisteInhalte(ausgang: Baum, rest: readonly EntwurfInhalt[], jetzt: Baum): readonly EntwurfInhalt[] {
-  const nummern = (baum: Baum): number[] => baum.flatMap((k) => [...(k.inhalte ?? []).map((e) => e.i), ...nummern(k.kinder ?? [])]);
-  const alle = (baum: Baum): EntwurfInhalt[] => baum.flatMap((k) => [...(k.inhalte ?? []), ...alle(k.kinder ?? [])]);
-  const imBaum = new Set(nummern(jetzt));
+ *  `id`. Abgeleitet aus Ausgangs- und jetzigem Stand: so holt „Rückgängig“ sie von selbst zurück. */
+export function verwaisteInhalte(ausgang: Baum, rest: readonly EntwurfRest[], jetzt: Baum): readonly EntwurfRest[] {
+  const alle = (baum: Baum): EntwurfInhalt[] => baum.flatMap((k) => [...(k.contents ?? []), ...alle(kinder(k))]);
+  const imBaum = new Set(alle(jetzt).map((e) => e.id));
   // zweites Review, MINOR 3: was wieder im Baum hängt (etwa nach „Rückgängig“), nicht doppelt
-  const bleibt = rest.filter((e) => !imBaum.has(e.i));
-  const vergeben = new Set([...imBaum, ...bleibt.map((e) => e.i)]);
-  const neu: EntwurfInhalt[] = [];
+  const bleibt = rest.filter((e) => !imBaum.has(e.id));
+  const vergeben = new Set([...imBaum, ...bleibt.map((e) => e.id)]);
+  const neu: EntwurfRest[] = [];
   for (const e of alle(ausgang)) {
-    if (!vergeben.has(e.i)) {
-      vergeben.add(e.i);
-      neu.push(e);
+    if (!vergeben.has(e.id)) {
+      vergeben.add(e.id);
+      neu.push({ id: e.id, ...(e.nodeId ? { nodeId: e.nodeId } : {}), reason: 'no_matching_node' });
     }
   }
   return neu.length || bleibt.length !== rest.length ? [...bleibt, ...neu] : rest;
 }
 
-export function verschieben(baum: Baum, id: string, richtung: -1 | 1): Baum | Ablehnung {
-  const fund = finde(baum, id);
+export function verschieben(baum: Baum, key: string, richtung: -1 | 1): Baum | Ablehnung {
+  const fund = finde(baum, key);
   if (!fund) return { grund: 'fehlt' };
   const ziel = fund.index + richtung;
   if (ziel < 0) return { grund: 'oben' };
   if (ziel >= fund.geschwister.length) return { grund: 'unten' };
-  return inListe(baum, id, (liste, i) => {
+  return inListe(baum, key, (liste, i) => {
     const neu = [...liste];
     [neu[i], neu[ziel]] = [neu[ziel], neu[i]];
     return neu;
@@ -376,32 +428,31 @@ export function verschieben(baum: Baum, id: string, richtung: -1 | 1): Baum | Ab
 }
 
 /** Zum letzten Unterpunkt des Punkts davor machen — der ganze Zweig muss in die Tiefe passen. */
-export function einruecken(baum: Baum, id: string): Baum | Ablehnung {
-  const fund = finde(baum, id);
+export function einruecken(baum: Baum, key: string): Baum | Ablehnung {
+  const fund = finde(baum, key);
   if (!fund) return { grund: 'fehlt' };
   if (fund.index === 0) return { grund: 'erster' };
   if (fund.ebene + hoehe(fund.knoten) > HOECHSTE_TIEFE) return { grund: 'tiefe' };
   const davor = fund.geschwister[fund.index - 1];
-  if ((davor.kinder?.length ?? 0) >= HOECHSTENS_KINDER) return { grund: 'kinder' };
-  return bewegt(inListe(baum, id, (liste, i) => [
+  if (kinder(davor).length >= HOECHSTENS_KINDER) return { grund: 'kinder' };
+  return bewegt(inListe(baum, key, (liste, i) => [
     ...liste.slice(0, i - 1),
-    mitKindern(davor, [...(davor.kinder ?? []), liste[i]]),
+    mitKindern(davor, [...kinder(davor), liste[i]]),
     ...liste.slice(i + 1),
-  ]) ?? baum, id);
+  ]) ?? baum, key);
 }
 
 /** Zum Geschwister direkt nach seinem Elternpunkt machen. */
-export function ausruecken(baum: Baum, id: string): Baum | Ablehnung {
-  const fund = finde(baum, id);
+export function ausruecken(baum: Baum, key: string): Baum | Ablehnung {
+  const fund = finde(baum, key);
   if (!fund) return { grund: 'fehlt' };
   if (fund.eltern === null) return { grund: 'oberste' };
   const eltern = finde(baum, fund.eltern) as Fund;
   if (eltern.geschwister.length >= grenze(eltern.ebene)) return { grund: 'kinder' };
-  return bewegt(inListe(baum, eltern.knoten.id, (liste, i) => {
-    const ohne = (liste[i].kinder ?? []).filter((k) => k.id !== id);
-    const elternNeu = ohne.length ? { ...liste[i], kinder: ohne } : (({ kinder: _k, ...rest }) => rest)(liste[i]);
+  return bewegt(inListe(baum, eltern.knoten.key, (liste, i) => {
+    const elternNeu = mitKindern(liste[i], kinder(liste[i]).filter((k) => k.key !== key));
     return ersetzt(liste, i, elternNeu, fund.knoten);
-  }) ?? baum, id);
+  }) ?? baum, key);
 }
 
 let zaehler = 0;
@@ -409,7 +460,7 @@ let zaehler = 0;
 /** Eine neue Kennung, die im Baum noch nicht vorkommt (Form wie im Manifest). */
 export function neueKennung(baum: Baum): string {
   const vergeben = new Set<string>();
-  const sammeln = (b: Baum): void => b.forEach((k) => { vergeben.add(k.id); sammeln(k.kinder ?? []); });
+  const sammeln = (b: Baum): void => b.forEach((k) => { vergeben.add(k.key); sammeln(kinder(k)); });
   sammeln(baum);
   let kennung: string;
   do {
@@ -420,18 +471,26 @@ export function neueKennung(baum: Baum): string {
 }
 
 /** Für die Antwort: Titel ohne überzählige Leerzeichen und nie leer (das Schema verlangt einen —
- *  sonst verwürfe der Server die Antwort still), Beschreibungen ohne Rand. */
+ *  sonst verwürfe der Server die Antwort still), Kurztitel und Beschreibungen ohne Rand, in den
+ *  Vokabular-Properties nur bekannte Werte (Nutzer 15.12.). Ein leerer Kurztitel eines Punkts, der
+ *  einen trägt, wird aus dem Titel abgeleitet (TV-8, Review MAJOR 1). */
 export function bereinigt(baum: Baum, ersatz: string): Baum {
   return baum.map((k) => {
-    const titel = k.titel.replace(/\s+/g, ' ').trim().slice(0, TITEL_ZEICHEN) || ersatz;
-    const beschreibung = k.beschreibung?.trim().slice(0, BESCHREIBUNG_ZEICHEN);
-    const kurztitel = k.kurztitel?.trim().slice(0, KURZTITEL_ZEICHEN);
-    const { beschreibung: _b, kurztitel: _kt, kinder, ...rest } = k;
+    const title = zeile(k.title).slice(0, TITEL_ZEICHEN) || ersatz;
+    const kurz = [...kurztitelVon(k).trim()].slice(0, KURZTITEL_ZEICHEN).join('');
+    const props: Record<string, readonly string[]> = { ...(k.properties ?? {}) };
+    const traegt = k.shorttitle !== undefined || KURZTITEL_PROP in props;
+    const shorttitle = kurz && kurz !== kurztitelAus(zeile(k.title)) ? kurz : kurz || traegt ? kurztitelAus(title) : '';
+    if (TITEL_PROP in props) setzeProp(props, TITEL_PROP, [title]);
+    if (KURZTITEL_PROP in props) setzeProp(props, KURZTITEL_PROP, shorttitle ? [shorttitle] : []);
+    const text = beschreibung(k).trim().slice(0, BESCHREIBUNG_ZEICHEN);
+    if (BESCHREIBUNG_PROP in props) setzeProp(props, BESCHREIBUNG_PROP, text ? [text] : []);
+    for (const f of VOKABULAR_FELDER) {
+      if (PROPERTY[f] in props) setzeProp(props, PROPERTY[f], punktWerte(k, f));
+    }
     return {
-      ...rest, titel,
-      ...(kurztitel ? { kurztitel } : {}),
-      ...(beschreibung ? { beschreibung } : {}),
-      ...(kinder?.length ? { kinder: bereinigt(kinder, ersatz) } : {}),
+      ...k, title, ...(k.shorttitle !== undefined || shorttitle ? { shorttitle } : {}), properties: props,
+      subcollections: bereinigt(kinder(k), ersatz),
     };
   });
 }

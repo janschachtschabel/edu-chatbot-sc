@@ -101,10 +101,10 @@ def test_der_name_wird_eine_zeile_ohne_pfad():
 
 
 def test_die_moderation_sieht_mindestens_was_der_entwurf_sieht():
-    from boerdi.services import strukturentwurf_dienst
+    from boerdi.ui_module import dienst_dokument
 
-    assert aufnahme.MODERATION_UEBERSICHT >= strukturentwurf_dienst.DOKUMENT_GLIEDERUNG
-    assert aufnahme.MODERATION_ANFANG >= strukturentwurf_dienst.DOKUMENT_ANFANG
+    assert aufnahme.MODERATION_UEBERSICHT >= dienst_dokument.DOKUMENT_GLIEDERUNG
+    assert aufnahme.MODERATION_ANFANG >= dienst_dokument.DOKUMENT_ANFANG
 
 
 @pytest.mark.parametrize(("modus", "erwartet"), [("open", Aufbereitet), ("closed", Abweisung)])

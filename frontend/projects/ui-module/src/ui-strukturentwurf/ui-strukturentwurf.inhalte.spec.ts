@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ModulKontext } from '../_vertrag/ui-block';
-import { alsJson, type EntwurfDaten } from './entwurf-export';
+import { alsJson, angaben, type EntwurfDaten } from './entwurf-export';
 import manifest from './manifest.json';
 import { definiere, ELEMENT, UiStrukturentwurfElement } from './ui-strukturentwurf.element';
 
@@ -37,14 +37,19 @@ function render(daten: EntwurfDaten, kontext: Partial<ModulKontext> = {}): Shado
 }
 
 const NODE = '11111111-2222-3333-4444-555555555555';
-const AUS_MATERIALIEN = {
-  titel: 'Erdkunde', quelle: 'ki', quelle_block: 'bauswahl1', knoten: [
-    { id: 'k1', titel: 'Vulkane', inhalte: [{ i: 0, name: 'Aufbau eines Schichtvulkans', node_id: NODE },
-                                            { i: 1, name: 'Der Ausbruch des Vesuv' }] },
-    { id: 'k2', titel: 'Klima' },
+/** TV-5: Baum v2 — die Verweise tragen nur die Nummer, die Namen stehen unter `boerdi.inhalte`. */
+const AUS_MATERIALIEN: EntwurfDaten = {
+  metadata: { title: 'Erdkunde', generation: { boerdi: { quelle: 'ki', quelle_block: 'bauswahl1', inhalte: {
+    0: 'Aufbau eines Schichtvulkans', 1: 'Der Ausbruch des Vesuv', 5: 'Bruchrechnung', 6: 'Present Perfect',
+    9: 'Ätna heute' } } } },
+  collection: [
+    { key: 'k1', title: 'Vulkane', contents: [{ id: '0', nodeId: NODE }, { id: '1' }] },
+    { key: 'k2', title: 'Klima' },
   ],
-  nicht_zugeordnet: [{ i: 5, name: 'Bruchrechnung' }, { i: 6, name: 'Present Perfect', node_id: NODE }],
-} as unknown as EntwurfDaten;
+  unassigned: [{ id: '5', reason: 'off_topic' }, { id: '6', nodeId: NODE, reason: 'low_confidence' }],
+};
+const mitAngaben = (d: EntwurfDaten, mehr: Record<string, unknown>): EntwurfDaten =>
+  ({ ...d, metadata: { ...d.metadata, generation: { ...d.metadata.generation, boerdi: { ...angaben(d), ...mehr } } } });
 
 const items = (el: ShadowRoot) => [...el.querySelectorAll<HTMLElement>('[role="treeitem"]')];
 const offenbar = (el: ShadowRoot) => [...el.querySelectorAll<HTMLDetailsElement>('details.ui-strukturentwurf__inhalte')];
@@ -109,19 +114,34 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
   });
 
   it('ohne nicht zugeordnete kein Abschnitt', () => {
-    const el = render({ ...AUS_MATERIALIEN, nicht_zugeordnet: undefined } as unknown as EntwurfDaten);
+    const el = render({ ...AUS_MATERIALIEN, unassigned: [] });
     expect(el.querySelector('details.ui-strukturentwurf__reste')).toBeNull();
   });
 
-  it('die Antwort und der Export behalten nicht_zugeordnet und die node_ids', () => {
+  it('die Antwort und der Export behalten unassigned, die nodeIds und die Namen', () => {
     const el = render(AUS_MATERIALIEN);
     [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Übernehmen')!.click();
     const [daten] = h.antworten.mock.calls[0];
-    expect(daten.nicht_zugeordnet).toEqual(AUS_MATERIALIEN.nicht_zugeordnet);
-    expect(daten.knoten[0].inhalte[0].node_id).toBe(NODE);
+    expect(daten.unassigned).toEqual(AUS_MATERIALIEN.unassigned);
+    expect(daten.collection[0].contents[0].nodeId).toBe(NODE);
+    expect(daten.metadata.generation.boerdi.inhalte).toEqual(angaben(AUS_MATERIALIEN).inhalte);
     const json = JSON.parse(alsJson(AUS_MATERIALIEN));
-    expect(json.nicht_zugeordnet).toEqual(AUS_MATERIALIEN.nicht_zugeordnet);
-    expect(json.knoten[0].inhalte[0].node_id).toBe(NODE);
+    expect(json.unassigned).toEqual(AUS_MATERIALIEN.unassigned);
+    expect(json.collection[0].contents[0].nodeId).toBe(NODE);
+  });
+
+  it('ein Material ohne Namen in den Angaben heißt nach seiner Nummer', async () => {
+    const el = render({ ...AUS_MATERIALIEN, unassigned: [{ id: '42', reason: 'off_topic' }] });
+    expect(namen(el.querySelector<HTMLDetailsElement>('details.ui-strukturentwurf__reste')!)).toEqual(['Material 42']);
+  });
+
+  it('TV-8 (Review, NIT 8): aus Ordnern heißt ein Inhalt ohne Namen „Datei“ (en: „file“)', () => {
+    const ordner = mitAngaben({ ...AUS_MATERIALIEN, unassigned: [{ id: '42', reason: 'off_topic' }] }, { quelle: 'ordner', inhalte: {} });
+    const reste = () => namen(document.body.lastElementChild!.shadowRoot!.querySelector<HTMLDetailsElement>('details.ui-strukturentwurf__reste')!);
+    render(ordner);
+    expect(reste()).toEqual(['Datei 42']);
+    render(ordner, { sprache: 'en' });
+    expect(reste()).toEqual(['File 42']);
   });
 
   it('der Baum zählt Materialien (aus Ordnern bleiben es Dateien)', () => {
@@ -134,12 +154,12 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
   // ── Review N3 ──────────────────────────────────────────────────────────────────────────────
 
   it('MINOR 9: Löschen schiebt die Inhalte des Punkts (und seiner Unterpunkte) nach „nicht zugeordnet“', async () => {
-    const daten = {
-      ...AUS_MATERIALIEN, knoten: [
-        { ...AUS_MATERIALIEN.knoten[0], kinder: [{ id: 'k1-1', titel: 'Ätna', inhalte: [{ i: 9, name: 'Ätna heute' }] }] },
-        AUS_MATERIALIEN.knoten[1],
+    const daten: EntwurfDaten = {
+      ...AUS_MATERIALIEN, collection: [
+        { ...AUS_MATERIALIEN.collection[0], subcollections: [{ key: 'k1-1', title: 'Ätna', contents: [{ id: '9' }] }] },
+        AUS_MATERIALIEN.collection[1],
       ],
-    } as unknown as EntwurfDaten;
+    };
     const el = render(daten);
     const vulkane = items(el)[0];
     await waehle(el, vulkane);
@@ -150,15 +170,14 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
       'Der Ausbruch des Vesuv', 'Ätna heute']);
     [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Übernehmen')!.click();
     const [antwort] = h.antworten.mock.calls[0];
-    expect(antwort.nicht_zugeordnet.map((e: { i: number }) => e.i)).toEqual([5, 6, 0, 1, 9]);
-    expect(antwort.nicht_zugeordnet[2].node_id).toBe(NODE);
+    expect(antwort.unassigned.map((e: { id: string }) => e.id)).toEqual(['5', '6', '0', '1', '9']);
+    expect(antwort.unassigned[2]).toEqual({ id: '0', nodeId: NODE, reason: 'no_matching_node' });
   });
 
   it('MINOR 9: Rückgängig holt sie zurück; ein Material an zwei Punkten bleibt beim anderen', async () => {
-    const doppelt = {
-      ...AUS_MATERIALIEN, knoten: [AUS_MATERIALIEN.knoten[0],
-        { id: 'k2', titel: 'Klima', inhalte: [{ i: 1, name: 'Der Ausbruch des Vesuv' }] }],
-    } as unknown as EntwurfDaten;
+    const doppelt: EntwurfDaten = {
+      ...AUS_MATERIALIEN, collection: [AUS_MATERIALIEN.collection[0], { key: 'k2', title: 'Klima', contents: [{ id: '1' }] }],
+    };
     const el = render(doppelt);
     const vulkane = items(el)[0];
     await waehle(el, vulkane);
@@ -171,7 +190,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
   });
 
   it('NIT 10: gekürzte Inhalte eines Entwurfs aus Materialien haben einen eigenen Satz', () => {
-    const el = render({ ...AUS_MATERIALIEN, gekuerzt: true } as unknown as EntwurfDaten);
+    const el = render(mitAngaben(AUS_MATERIALIEN, { gekuerzt: true }));
     const hinweis = el.querySelector('.ui-strukturentwurf__hinweis')?.textContent ?? '';
     expect(hinweis).toContain('Materialien');
     expect(hinweis).not.toContain('Sammlung in WLO');
@@ -184,7 +203,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
   });
 
   it('zweites Review, NIT 6: aus Ordnern heißen sie „Dateien“', async () => {
-    const el = render({ ...AUS_MATERIALIEN, quelle: 'ordner' } as unknown as EntwurfDaten);
+    const el = render(mitAngaben(AUS_MATERIALIEN, { quelle: 'ordner' }));
     await waehle(el, items(el)[0]);
     const texte = offenbar(el).map(zusammenfassung);
     expect(texte).toContain('Nicht zugeordnet: 2 Dateien');
@@ -201,11 +220,11 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
     }
   });
 
-  it('das Manifest kennt nicht_zugeordnet in Eingabe und Antwort', () => {
+  it('das Manifest kennt unassigned in Eingabe und Antwort', () => {
     for (const teil of [manifest.eingabe, manifest.antwort] as unknown as
       { properties: Record<string, { items?: { $ref?: string }; maxItems?: number }> }[]) {
-      expect(teil.properties['nicht_zugeordnet'].items?.$ref).toBe('#/$defs/inhalt');
-      expect(teil.properties['nicht_zugeordnet'].maxItems).toBe(500);
+      expect(teil.properties['unassigned'].items?.$ref).toBe('#/$defs/rest');
+      expect(teil.properties['unassigned'].maxItems).toBe(500);
     }
   });
 });

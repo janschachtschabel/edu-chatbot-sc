@@ -16,13 +16,14 @@
  * (`aria-invalid` + `aria-describedby`), eine gesperrte Aktion sagt ihren Grund sichtbar (RE-13a).
  */
 import type { EntwurfEintrag } from './entwurf-ansicht';
+import { angaben as angabenVon } from './entwurf-export';
 import { inhalteDesPunkts, nichtZugeordnet } from './entwurf-inhalte';
 import { strukturHinweise } from './entwurf-pruefung';
 import {
-  BESCHREIBUNG_ZEICHEN, eigeneWerte, type EntwurfKnoten, KURZTITEL_ZEICHEN, kurztitelAus, rahmenWerte, TITEL_ZEICHEN,
-  wirksameWerte,
+  beschreibung as beschreibungVon, BESCHREIBUNG_ZEICHEN, eigeneWerte, eigenerKurztitel, type EntwurfKnoten,
+  KURZTITEL_ZEICHEN, kurztitelAus, rahmenWerte, schlagwortListe, TITEL_ZEICHEN, wirksameWerte,
 } from './entwurf-regeln';
-import { kennt, optionen, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
+import { optionen, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 import { PFEIL, SYMBOL, svgSymbol, type Zeichen } from './entwurf-symbole';
 import type { EntwurfZustand } from './entwurf-zustand';
 
@@ -35,6 +36,13 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, klasse = '', t
   const e = document.createElement(tag);
   if (klasse) e.className = klasse;
   if (text) e.textContent = text;
+  return e;
+}
+
+/** TV-8 (Review, NIT 12): Fremdtext (Titel, Beschreibung, Schlagworte) mit eigener Schreibrichtung. */
+function fremd<K extends keyof HTMLElementTagNameMap>(tag: K, klasse: string, text: string): HTMLElementTagNameMap[K] {
+  const e = el(tag, klasse, text);
+  e.dir = 'auto';
   return e;
 }
 
@@ -57,14 +65,17 @@ function vorgabenText(z: EntwurfZustand): HTMLSpanElement[] {
   const t = z.texte;
   return VOKABULAR_FELDER.flatMap((feld) => {
     const werte = rahmenWerte(z.wurzel, feld);
-    const frei = feld === 'fach' ? z.wurzel.fach : feld === 'stufe' ? z.wurzel.bildungsstufe : undefined;
+    const a = angabenVon(z.daten);
+    const frei = feld === 'fach' ? a.fach : feld === 'stufe' ? a.bildungsstufe : undefined;
     const text = werte.length ? z.labels(feld, werte).join(', ') : frei;
     return text ? [el('span', '', `${t.vokabular[feld]}: ${text}`)] : [];
   });
 }
 
-/** Ein Auswahlfeld für ein Vokabular: erste Option `erste` (Wert leer), dann — falls der jetzige Wert
- *  nicht in der Liste steht — er selbst (bleibt, bis etwas anderes gewählt wird), dann die Liste. */
+/** Ein Auswahlfeld für ein Vokabular: erste Option `erste` (Wert leer), dann die Liste. Nur Werte aus der
+ *  Vokabular-Kopie (Nutzer 15.12., TV-5) — die Werte des Punkts sind schon auf bekannte gefiltert. Ein
+ *  bekannter Wert außerhalb der Liste (ein Hochschulfach) steht als eigene Option, sonst zeigte das
+ *  Feld leer (TV-8, Review MINOR 4). */
 function auswahl(z: EntwurfZustand, feld: VokabularFeld, werte: readonly string[], erste: string): HTMLSelectElement {
   const s = el('select');
   const option = (wert: string, text: string): HTMLOptionElement => {
@@ -74,8 +85,9 @@ function auswahl(z: EntwurfZustand, feld: VokabularFeld, werte: readonly string[
   };
   s.append(option('', erste));
   const jetzt = werte[0];
-  if (jetzt && !kennt(feld, jetzt)) s.append(option(jetzt, z.labels(feld, [jetzt])[0]));
-  for (const o of optionen(feld)) s.append(option(o.uri, o.label));
+  const liste = optionen(feld);
+  if (jetzt && !liste.some((o) => o.uri === jetzt)) s.append(option(jetzt, z.labels(feld, [jetzt])[0]));
+  for (const o of liste) s.append(option(o.uri, o.label));
   s.value = jetzt ?? '';
   return s;
 }
@@ -120,7 +132,14 @@ function uebernahmeHinweise(z: EntwurfZustand): HTMLElement {
 function punktAngaben(z: EntwurfZustand, knoten: EntwurfKnoten): HTMLParagraphElement[] {
   const t = z.texte;
   const aus: HTMLParagraphElement[] = [];
-  if (knoten.kurztitel) aus.push(el('p', `${P}__neben`, `${t.kurztitel}: ${knoten.kurztitel}`));
+  const kurz = eigenerKurztitel(knoten);
+  if (kurz) {
+    // TV-8 (Review 2, NIT 10): Fremdtext isoliert — ein Kurztitel von rechts nach links verdreht die Zeile nicht
+    const zeile = el('p', `${P}__neben`, `${t.kurztitel}: `);
+    const bdi = el('bdi', '', kurz);
+    zeile.append(bdi);
+    aus.push(zeile);
+  }
   for (const feld of VOKABULAR_FELDER) {
     const werte = wirksameWerte(knoten, z.wurzel, feld);
     if (werte.length) aus.push(el('p', `${P}__neben`, `${t.vokabular[feld]}: ${z.labels(feld, werte).join(', ')}`));
@@ -131,12 +150,12 @@ function punktAngaben(z: EntwurfZustand, knoten: EntwurfKnoten): HTMLParagraphEl
 /** Kopf, Angaben, Kürzungshinweis und „Alles auf-/zuklappen“ — alles vor dem Baum. */
 export function vorDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
   const t = z.texte;
-  const d = z.daten;
+  const d = angabenVon(z.daten);
   const kopf = el('div', `${P}__kopf`);
   kopf.id = k('kopf');
   const icon = symbol(SYMBOL);
   icon.setAttribute('aria-hidden', 'true');
-  kopf.append(icon, el('span', `${P}__marke`, t.marke[d.quelle] ?? ''), ` ${d.titel}`);
+  kopf.append(icon, el('span', `${P}__marke`, t.marke[d.quelle ?? 'ki'] ?? ''), ' ', fremd('span', '', z.wurzel.title));
   const angaben = el('p', `${P}__neben ${P}__angaben`);
   // TE-4: nur lesend die Vorgaben als Text — bearbeitbar stehen sie im Vorgaben-Kopf darunter
   if (z.nurLesen) angaben.append(...vorgabenText(z));
@@ -187,8 +206,8 @@ export function nachDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
   if (!z.nurLesen && a) {
     const leiste = el('div', `${P}__aktionen`);
     leiste.setAttribute('role', 'group');
-    leiste.setAttribute('aria-label', t.bearbeiten(a.knoten.titel));
-    const ziel = el('span', `${P}__ziel`, a.knoten.titel);
+    leiste.setAttribute('aria-label', t.bearbeiten(a.knoten.title));
+    const ziel = fremd('span', `${P}__ziel`, a.knoten.title);
     ziel.setAttribute('aria-hidden', 'true');
     // Review U2, Befund 10/14: der Fokus bleibt am Knopf; die Tasten gelten im Baum (Hinweis unten).
     leiste.append(ziel, knopf(t.unterpunkt, 'kind'), knopf(t.danach, 'danach'), knopf(t.hoch, 'hoch'),
@@ -203,8 +222,14 @@ export function nachDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
     teile.push(leiste);
   } else if (a) {
     const lesen = el('div', `${P}__details ${P}__details--lesen`);
-    lesen.append(el('p', `${P}__ziel`, a.knoten.titel), el('p', '', a.knoten.beschreibung || t.keineBeschreibung));
-    if (a.knoten.keywords?.length) lesen.append(el('p', `${P}__neben`, `${t.schlagworte}: ${a.knoten.keywords.join(', ')}`));
+    const text = beschreibungVon(a.knoten);
+    lesen.append(fremd('p', `${P}__ziel`, a.knoten.title), text ? fremd('p', '', text) : el('p', '', t.keineBeschreibung));
+    const kw = schlagwortListe(a.knoten);
+    if (kw.length) {
+      const zeile = el('p', `${P}__neben`, `${t.schlagworte}: `);
+      zeile.append(fremd('span', '', kw.join(', ')));
+      lesen.append(zeile);
+    }
     lesen.append(...punktAngaben(z, a.knoten), ...inhalteDesPunkts(z, a.knoten));
     teile.push(lesen);
   }
@@ -225,22 +250,26 @@ export function details(z: EntwurfZustand, k: Kennung): Node[] {
   const t = z.texte;
   const box = el('div', `${P}__details`);
   box.setAttribute('role', 'group');
-  box.setAttribute('aria-label', t.details(a.knoten.titel));
+  box.setAttribute('aria-label', t.details(a.knoten.title));
+  // TV-8 (Review 2, NIT 10): Eingaben in eigener Schreibrichtung wie ihr Text in der Leseansicht
   const titel = el('input');
+  titel.dir = 'auto';
   titel.type = 'text';
   titel.id = k('titel');
-  titel.value = a.knoten.titel;
+  titel.value = a.knoten.title;
   titel.maxLength = TITEL_ZEICHEN;
   titel.dataset['feld'] = 'titel';
   const beschreibung = el('textarea');
+  beschreibung.dir = 'auto';
   beschreibung.rows = 2;
-  beschreibung.value = a.knoten.beschreibung ?? '';
+  beschreibung.value = beschreibungVon(a.knoten);
   beschreibung.maxLength = BESCHREIBUNG_ZEICHEN;
   beschreibung.dataset['feld'] = 'beschreibung';
   beschreibung.dataset['fokus'] = 'beschreibung';
   const kw = el('input');
+  kw.dir = 'auto';
   kw.type = 'text';
-  kw.value = z.kwText ?? (a.knoten.keywords ?? []).join(', ');
+  kw.value = z.kwText ?? schlagwortListe(a.knoten).join(', ');
   kw.setAttribute('aria-describedby', k('kw-hinweis'));
   kw.dataset['feld'] = 'keywords';
   kw.dataset['fokus'] = 'keywords';
@@ -251,8 +280,9 @@ export function details(z: EntwurfZustand, k: Kennung): Node[] {
   const fehler = el('span', `${P}__fehler`, t.titelFehlt);
   fehler.id = k('titel-fehler');
   const kurz = el('input');
+  kurz.dir = 'auto';
   kurz.type = 'text';
-  kurz.value = a.knoten.kurztitel ?? '';
+  kurz.value = eigenerKurztitel(a.knoten);
   kurz.maxLength = KURZTITEL_ZEICHEN;
   kurz.setAttribute('aria-describedby', k('kurztitel-hinweis'));
   kurz.dataset['feld'] = 'kurztitel';
@@ -262,7 +292,7 @@ export function details(z: EntwurfZustand, k: Kennung): Node[] {
   const vokabular = VOKABULAR_FELDER.map((f) => {
     const oben = rahmenWerte(z.wurzel, f);
     const erste = oben.length ? t.wieObenMit(z.labels(f, oben).join(', ')) : t.wieObenMit(t.keineVorgabe);
-    return auswahlFeld(z, k, f, eigeneWerte(a.knoten, f), erste, 'vokabular');
+    return auswahlFeld(z, k, f, eigeneWerte(a.knoten, z.wurzel, f), erste, 'vokabular');
   });
   box.append(feld_(t.titel, titel, fehler), feld_(t.beschreibung, beschreibung), feld_(t.keywords, kw, hinweis),
     feld_(t.kurztitel, kurz, kurzHinweis), ...vokabular, ...inhalteDesPunkts(z, a.knoten));
@@ -277,7 +307,7 @@ export function aktualisiereDetails(box: Element, z: EntwurfZustand, k: Kennung)
   if (!a) return;
   const titel = box.querySelector<HTMLInputElement>('[data-feld="titel"]');
   const fehler = box.querySelector<HTMLElement>(`#${k('titel-fehler')}`);
-  const leer = !a.knoten.titel.trim();
+  const leer = !a.knoten.title.trim();
   if (titel) {
     if (leer) {
       titel.setAttribute('aria-invalid', 'true');
@@ -289,7 +319,7 @@ export function aktualisiereDetails(box: Element, z: EntwurfZustand, k: Kennung)
   }
   if (fehler) fehler.hidden = !leer;
   const kurz = box.querySelector<HTMLInputElement>('[data-feld="kurztitel"]');
-  if (kurz) kurz.placeholder = kurztitelAus(a.knoten.titel.replace(/\s+/g, ' ').trim());
+  if (kurz) kurz.placeholder = kurztitelAus(a.knoten.title.replace(/\s+/g, ' ').trim());
 }
 
 /** Bedienhinweis und Abschluss (Übernehmen, große Ansicht, Herunterladen). `gross`: gibt es die
@@ -310,10 +340,18 @@ export function abschluss(z: EntwurfZustand, beschaeftigt: boolean, k: Kennung, 
       haupt.setAttribute('aria-describedby', grund.id);
       teile.push(grund);
     }
+    if (z.zuGross) {
+      // TV-8 (Review 2, MINOR 5): über dem Deckel lehnte der Server ab — der Grund steht hier
+      const grund = el('p', `${P}__fehler`, t.zuGross);
+      grund.id = k('zu-gross');
+      haupt.setAttribute('aria-describedby', [haupt.getAttribute('aria-describedby'), grund.id].filter(Boolean).join(' '));
+      teile.push(grund);
+    }
     ende.append(haupt);
-    if (gross) ende.append(knopf(t.grosseAnsicht, 'gross'));
+    if (gross && !z.zuGross) ende.append(knopf(t.grosseAnsicht, 'gross'));
   }
-  ende.append(knopf(t.json, 'json'), knopf(t.markdown, 'md'));
+  // TV-8 (Review 2, NIT 11): ungültige Daten (kein Baum v2) gibt es nicht zum Herunterladen
+  if (!z.ungueltig) ende.append(knopf(t.json, 'json'), knopf(t.markdown, 'md'));
   teile.push(ende);
   return teile;
 }
@@ -321,11 +359,14 @@ export function abschluss(z: EntwurfZustand, beschaeftigt: boolean, k: Kennung, 
 /** Gleicht den Baum mit der Ansicht ab: Einträge bleiben dieselben Elemente je Punkt. */
 export class BaumZeichner {
   private readonly eintraege = new Map<string, HTMLLIElement>();
+  /** TV-8 (Review 2, MINOR 4): was ein Eintrag zuletzt zeigte — gleich: nichts anfassen (beim Tippen
+   *  ändert sich nur eine Zeile von bis zu 250). */
+  private readonly gezeigt = new WeakMap<HTMLLIElement, string>();
 
   constructor(readonly wurzel: HTMLUListElement) {}
 
   zeichne(z: EntwurfZustand, k: Kennung): void {
-    const aktiv = z.aktiv?.knoten.id ?? null;
+    const aktiv = z.aktiv?.knoten.key ?? null;
     const gesehen = new Set<string>();
     this.liste(this.wurzel, z.baum, z, k, aktiv, gesehen);
     for (const id of [...this.eintraege.keys()]) if (!gesehen.has(id)) this.eintraege.delete(id);
@@ -342,7 +383,7 @@ export class BaumZeichner {
   private liste(ul: HTMLUListElement, liste: readonly EntwurfEintrag[], z: EntwurfZustand, k: Kennung,
                 aktiv: string | null, gesehen: Set<string>): void {
     liste.forEach((e, i) => {
-      gesehen.add(e.knoten.id);
+      gesehen.add(e.knoten.key);
       const li = this.eintrag(e, z, k, aktiv, gesehen);
       const jetzt = ul.children[i] ?? null;
       if (jetzt !== li) ul.insertBefore(li, jetzt);
@@ -352,7 +393,7 @@ export class BaumZeichner {
 
   private eintrag(e: EntwurfEintrag, z: EntwurfZustand, k: Kennung, aktiv: string | null,
                   gesehen: Set<string>): HTMLLIElement {
-    const id = e.knoten.id;
+    const id = e.knoten.key;
     let li = this.eintraege.get(id);
     if (!li) {
       li = el('li', `${P}__eintrag`);
@@ -360,47 +401,21 @@ export class BaumZeichner {
       li.dataset['id'] = id;
       this.eintraege.set(id, li);
     }
-    li.id = k(`k-${id}`);
-    li.setAttribute('aria-labelledby', k(`n-${id}`));
-    // TG-3f: die Zahl der Dateien beschreibt den Punkt wie „Unterthemen fehlen noch“
-    const dateien = e.knoten.inhalte?.length ?? 0;
-    const beschrieben = [
-      ...(e.knoten.ausstehend ? [k(`a-${id}`)] : []), ...(dateien ? [k(`d-${id}`)] : []),
-    ];
-    if (beschrieben.length) li.setAttribute('aria-describedby', beschrieben.join(' '));
-    else li.removeAttribute('aria-describedby');
-    li.setAttribute('aria-level', String(e.ebene));
-    li.setAttribute('aria-setsize', String(e.setsize));
-    li.setAttribute('aria-posinset', String(e.posinset));
+    // TG-3f: die Zahl der Dateien beschreibt den Punkt
+    const dateien = e.knoten.contents?.length ?? 0;
     const offen = e.aufklappbar && z.istOffen(e);
-    if (e.aufklappbar) li.setAttribute('aria-expanded', String(offen));
-    else li.removeAttribute('aria-expanded');
-    li.tabIndex = id === aktiv ? 0 : -1;
-    li.setAttribute('aria-selected', String(id === aktiv));
-
-    const zeile = el('span', `${P}__zeile`);
-    const pfeil = el('span', `${P}__pfeil${offen ? ` ${P}__pfeil--offen` : ''}`);
-    pfeil.setAttribute('aria-hidden', 'true');
-    if (e.aufklappbar) pfeil.append(symbol(PFEIL));
-    const titel = el('span', `${P}__titel`, e.knoten.titel);
-    titel.id = k(`n-${id}`);
-    zeile.append(pfeil, titel);
-    if (dateien) {
-      // Plan 2026-11-16, TG-3f: nur die Zahl; die Namen zeigt der gewählte Punkt aufklappbar (N3)
-      const zahl = el('span', `${P}__neben ${P}__dateien`,
-        z.daten.quelle === 'ordner' ? z.texte.dateien(dateien) : z.texte.materialien(dateien));
-      zahl.id = k(`d-${id}`);
-      zeile.append(zahl);
+    const dateienText = !dateien ? ''
+      : angabenVon(z.daten).quelle === 'ordner' ? z.texte.dateien(dateien) : z.texte.materialien(dateien);
+    const inhalt = JSON.stringify([k(`k-${id}`), e.knoten.title, e.ebene, e.setsize, e.posinset, e.aufklappbar, offen,
+      dateienText]);
+    if (this.gezeigt.get(li) !== inhalt) {
+      this.gezeigt.set(li, inhalt);
+      this.zeile(li, e, k, offen, dateienText);
     }
-    if (e.knoten.ausstehend) {
-      const aus = el('span', `${P}__neben ${P}__ausstehend`, z.texte.ausstehend);
-      aus.id = k(`a-${id}`);
-      zeile.append(aus);
-    }
-    const alt = li.firstElementChild;
-    if (alt) li.replaceChild(zeile, alt);
-    else li.append(zeile);
-
+    // die Markierung setzt auch `markiere` — sie gehört nicht zum gemerkten Inhalt
+    const tab = id === aktiv ? 0 : -1;
+    if (li.getAttribute('tabindex') !== String(tab)) li.tabIndex = tab;   // ohne Attribut nicht fokussierbar
+    if (li.getAttribute('aria-selected') !== String(id === aktiv)) li.setAttribute('aria-selected', String(id === aktiv));
     // Direkt unter dem Eintrag (nicht per `:scope`-Selektor — den werten nicht alle Umgebungen aus).
     let gruppe = [...li.children].find((c): c is HTMLUListElement => c.tagName === 'UL');
     if (e.kinder.length) {
@@ -414,5 +429,35 @@ export class BaumZeichner {
       gruppe?.remove();
     }
     return li;
+  }
+
+  private zeile(li: HTMLLIElement, e: EntwurfEintrag, k: Kennung, offen: boolean, dateienText: string): void {
+    const id = e.knoten.key;
+    li.id = k(`k-${id}`);
+    li.setAttribute('aria-labelledby', k(`n-${id}`));
+    const dateien = !!dateienText;
+    if (dateien) li.setAttribute('aria-describedby', k(`d-${id}`));
+    else li.removeAttribute('aria-describedby');
+    li.setAttribute('aria-level', String(e.ebene));
+    li.setAttribute('aria-setsize', String(e.setsize));
+    li.setAttribute('aria-posinset', String(e.posinset));
+    if (e.aufklappbar) li.setAttribute('aria-expanded', String(offen));
+    else li.removeAttribute('aria-expanded');
+    const zeile = el('span', `${P}__zeile`);
+    const pfeil = el('span', `${P}__pfeil${offen ? ` ${P}__pfeil--offen` : ''}`);
+    pfeil.setAttribute('aria-hidden', 'true');
+    if (e.aufklappbar) pfeil.append(symbol(PFEIL));
+    const titel = fremd('span', `${P}__titel`, e.knoten.title);
+    titel.id = k(`n-${id}`);
+    zeile.append(pfeil, titel);
+    if (dateien) {
+      // Plan 2026-11-16, TG-3f: nur die Zahl; die Namen zeigt der gewählte Punkt aufklappbar (N3)
+      const zahl = el('span', `${P}__neben ${P}__dateien`, dateienText);
+      zahl.id = k(`d-${id}`);
+      zeile.append(zahl);
+    }
+    const alt = li.firstElementChild;
+    if (alt && alt.tagName !== 'UL') li.replaceChild(zeile, alt);
+    else li.prepend(zeile);
   }
 }

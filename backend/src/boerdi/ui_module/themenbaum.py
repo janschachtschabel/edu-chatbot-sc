@@ -30,6 +30,7 @@ import re
 import unicodedata
 from typing import Any, Final
 
+from boerdi.domain.werte import UUID_MUSTER
 from boerdi.ui_module.abgeleitet import http_url, md_link
 
 HOECHSTENS_OBEN: Final = 30
@@ -41,8 +42,8 @@ KENNUNG: Final = r"^[A-Za-z0-9-]{1,80}$"
 #: Eingabe des Aufklappens (U1-h, ``api/ui_themenbaum``): nur die Form einer edu-sharing-Kennung
 #: (UUID). Review U1-h, Befund 8 — die weite Form ließe Namen und Sonderkennungen des
 #: Repositoriums (``-userhome-``, ``-inbox-``) über den öffentlichen Endpunkt zum MCP-Server.
-KNOTEN_UUID: Final = (r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}"
-                      r"-[0-9a-fA-F]{12}$")
+#: TV-8 (Review 3, H): die eine Form einer Knotenkennung (``domain.werte``).
+KNOTEN_UUID: Final = UUID_MUSTER
 _KENNUNG: Final = re.compile(KENNUNG)
 #: Kennzeichen des Servers → Wert von ``nicht_lesbar``. Abgelehnt geht vor: es bleibt so.
 _NICHT_LESBAR: Final = (("childrenRefused", "gesperrt"), ("childrenUnread", "ausfall"))

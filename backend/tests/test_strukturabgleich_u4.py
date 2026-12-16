@@ -19,16 +19,18 @@ from boerdi.services.mcp import client
 from boerdi.services.mcp.client import McpAntwort
 from boerdi.ui_module import katalog
 from boerdi.ui_module.aufruf import Umgebung, asynchron
+from tests.helfer_baum import kurzform, roh_v2
 
 MODUL = "ui_strukturabgleich"
 SAMMLUNG = "5e40e372-735c-4b17-bbf7-e827a5702b57"
 
-_ENTWURF = {"titel": "Optik", "quelle": "ki", "knoten": [
+_KURZ = {"titel": "Optik", "quelle": "ki", "knoten": [
     {"id": "k1", "titel": "Licht und Schatten", "kinder": [
         {"id": "k1-1", "titel": "Schattenbildung"}, {"id": "k1-2", "titel": "Farben"}]},
     {"id": "k2", "titel": "Linsen", "kinder": [{"id": "k2-1", "titel": "Brennweite"}]},
     {"id": "k3", "titel": "Spiegel und Reflexion"},
 ]}
+_ENTWURF = kurzform(_KURZ)
 _BAUM = {"parent": SAMMLUNG,         # Review U4, Befund 1: die Kennung als Text (MCP)
          "results": [
              {"nodeId": "a1", "title": "Licht & Schatten", "fileCount": 42, "children": [
@@ -70,10 +72,10 @@ def test_der_abgleich():
 
 
 def test_ebene_2_nur_unter_der_zugeordneten_sammlung_und_jede_sammlung_einmal():
-    entwurf = {"knoten": [
+    entwurf = kurzform({"knoten": [
         {"id": "a", "titel": "Licht", "kinder": [{"id": "a1", "titel": "Farben"}]},
         {"id": "b", "titel": "Licht"},
-        {"id": "c", "titel": "Neu", "kinder": [{"id": "c1", "titel": "Farben"}]}]}
+        {"id": "c", "titel": "Neu", "kinder": [{"id": "c1", "titel": "Farben"}]}]})
     baum = {"results": [{"nodeId": "L", "title": "Licht", "children": [
         {"nodeId": "F", "title": "Farben"}]}, {"nodeId": "M", "title": "Mechanik", "children": [
             {"nodeId": "F2", "title": "Farben"}]}]}
@@ -87,7 +89,7 @@ def test_ebene_2_nur_unter_der_zugeordneten_sammlung_und_jede_sammlung_einmal():
 
 def test_kaputte_eingaben_werfen_nicht():
     assert sa.abgleichen(None, [])["zeilen"] == []
-    assert sa.abgleichen({"knoten": ["x", {"titel": ""}]}, sa.wlo_aus({"results": "x"})) == {
+    assert sa.abgleichen(roh_v2(["x", {"titel": ""}]), sa.wlo_aus({"results": "x"})) == {
         "zeilen": [], "nur_in_wlo": [], "zahlen": {"vorhanden": 0, "aehnlich": 0, "neu": 0,
                                                     "nur_in_wlo": 0}, "gekuerzt": False}
     assert sa.wlo_aus({"results": [{"nodeId": "a", "title": "A", "children": "x",
@@ -177,10 +179,10 @@ def test_text_statt_struktur_und_gekuerzt(monkeypatch):
 # ── Review U4 ─────────────────────────────────────────────────────────────────────────────────
 
 def test_review_ein_ungebundener_punkt_schnappt_keine_kinder_weg():
-    entwurf = {"knoten": [{"id": "a", "titel": "Akustik", "kinder": [{"id": "a1",
+    entwurf = kurzform({"knoten": [{"id": "a", "titel": "Akustik", "kinder": [{"id": "a1",
         "titel": "Linsen"}]},
                           {"id": "o", "titel": "Optik", "kinder": [{"id": "o1",
-                              "titel": "Linsen"}]}]}
+                              "titel": "Linsen"}]}]})
     baum = {"results": [{"nodeId": "O", "title": "Optik", "children": [
         {"nodeId": "L", "title": "Linsen"}]}]}
     art = {z["id"]: (z["art"], z.get("wlo", {}).get("nodeId"))
@@ -193,11 +195,11 @@ def test_review_gekuerzt_heisst_nicht_gefunden():
         {"nodeId": "L", "title": "Licht", "hasMoreChildren": True, "children": [
             {"nodeId": "F", "title": "Farben"}]},
         {"nodeId": "M", "title": "Mechanik"}]}
-    entwurf = {"knoten": [{"id": "l", "titel": "Licht", "kinder": [{"id": "l1",
+    entwurf = kurzform({"knoten": [{"id": "l", "titel": "Licht", "kinder": [{"id": "l1",
         "titel": "Linsen"}]},
                           {"id": "m", "titel": "Mechanik", "kinder": [{"id": "m1",
                               "titel": "Kraft"}]},
-                          {"id": "w", "titel": "Waerme"}]}
+                          {"id": "w", "titel": "Waerme"}]})
     erg = sa.abgleichen(entwurf, sa.wlo_aus(baum), gekuerzt=True)
     ungewiss = {z["id"]: z.get("ungewiss", False) for z in erg["zeilen"] if z["art"] == "neu"}
     assert ungewiss == {"l1": True, "m1": False, "w": True} and erg["gekuerzt"] is True
@@ -219,7 +221,7 @@ def test_review_der_dienst_nennt_die_kuerzung_und_nimmt_den_gelesenen_parent(mon
 def test_review_titel_aus_dem_argument_und_entschaerft(monkeypatch):
     monkeypatch.setattr(client, "call_mcp_tool_antwort", _Server(McpAntwort("{}",
                                                                             strukturiert=_BAUM)))
-    entwurf = {"knoten": [{"id": "x", "titel": "[Klick](https://boese.de) **fett**"}]}
+    entwurf = kurzform({"knoten": [{"id": "x", "titel": "[Klick](https://boese.de) **fett**"}]})
     erg = asyncio.run(asynchron(MODUL, {"sammlung": SAMMLUNG, "titel": "Physik"},
                                 Umgebung(teile=_teile(entwurf))))
     assert erg.block.daten["sammlung"]["titel"] == "Physik"
@@ -233,7 +235,7 @@ def test_review_zeitueberschreitung_und_vorrang_des_gemerkten(monkeypatch):
     assert erg.outcome.status == "timeout" and erg.outcome.error == "timeout"
     monkeypatch.setattr(client, "call_mcp_tool_antwort", _Server(McpAntwort("{}",
                                                                             strukturiert=_BAUM)))
-    neu = {"titel": "Neu", "knoten": [{"id": "n", "titel": "Nur gemerkt"}]}
+    neu = kurzform({"titel": "Neu", "knoten": [{"id": "n", "titel": "Nur gemerkt"}]})
     erg = asyncio.run(asynchron(MODUL, {"sammlung": SAMMLUNG},
                                 Umgebung(teile=_teile(_ENTWURF), vorlage=neu)))
     assert [z["id"] for z in erg.block.daten["zeilen"]] == ["n"]
@@ -307,7 +309,7 @@ def test_u5_filter_unbekannt_und_zaehlung_ohne_antwort(monkeypatch):
 
     monkeypatch.setattr(client, "call_mcp_tool_antwort", _ZweiServer(unbekannt))
     erg = asyncio.run(asynchron(MODUL, {"sammlung": SAMMLUNG, "abdeckung": True},
-                                Umgebung(teile=_teile({**_ENTWURF, "fach": "Quidditch"}),
+                                Umgebung(teile=_teile(kurzform({**_KURZ, "fach": "Quidditch"})),
                                          verfuegbar=_MIT_ZAEHLUNG)))
     assert erg.block.daten["abdeckung"]["filter_unaufgeloest"] is True
     assert "kennt WLO nicht" in erg.text
@@ -355,7 +357,7 @@ def test_review_u5_vorhanden_mit_inhalten_ist_keine_luecke(monkeypatch):
 
 def test_review_u5_doppelte_kennung_zaehlt_nur_die_erste_zeile(monkeypatch):
     monkeypatch.setattr(client, "call_mcp_tool_antwort", _ZweiServer(_zaehle({"d": 1})))
-    doppelt = {"knoten": [{"id": "d", "titel": "Alpha"}, {"id": "d", "titel": "Beta"}]}
+    doppelt = kurzform({"knoten": [{"id": "d", "titel": "Alpha"}, {"id": "d", "titel": "Beta"}]})
     erg = asyncio.run(asynchron(MODUL, {"sammlung": SAMMLUNG, "abdeckung": True},
                                 Umgebung(teile=_teile(doppelt), verfuegbar=_MIT_ZAEHLUNG)))
     alpha, beta = erg.block.daten["zeilen"]
@@ -386,8 +388,8 @@ def test_review_u5_die_frist_laesst_den_abgleich_stehen(monkeypatch):
 def test_review_u5_ebene_1_zuerst_beim_deckel():
     from boerdi.services import abdeckung
 
-    gross = {"knoten": [{"id": f"o{i}", "titel": f"Oben {i}", "kinder": [
-        {"id": f"o{i}-{j}", "titel": f"Unten {i}.{j}"} for j in range(5)]} for i in range(20)]}
+    gross = kurzform({"knoten": [{"id": f"o{i}", "titel": f"Oben {i}", "kinder": [
+        {"id": f"o{i}-{j}", "titel": f"Unten {i}.{j}"} for j in range(5)]} for i in range(20)]})
     punkte = abdeckung.punkte_aus_entwurf(gross)
     assert len(punkte) == abdeckung.HOECHSTENS
     assert {p.id for p in punkte if p.ebene == 1} == {f"o{i}" for i in range(20)}
@@ -445,10 +447,10 @@ def test_gesamt_persoenliches_geht_nicht_in_die_suche(monkeypatch):
             {"id": q["id"], "total": 9, "top": []} for q in args["queries"]], "missing": []})
 
     monkeypatch.setattr(client, "call_mcp_tool_antwort", mcp)
-    entwurf = {"knoten": [{"id": "a", "titel": "Optik"},
+    entwurf = kurzform({"knoten": [{"id": "a", "titel": "Optik"},
                           {"id": "b", "titel": "Referat max.muster@schule.de"},
                           {"id": "c", "titel": "Eltern anrufen 0171 2345678"},
-                          {"id": "d", "titel": "Mein Passwort ist geheim"}]}
+                          {"id": "d", "titel": "Mein Passwort ist geheim"}]})
     erg = asyncio.run(abdeckung.fuer_entwurf(entwurf))
     assert gefragt == ["Optik"]
     fehlt = {z["id"]: z.get("fehlt") for z in erg["punkte"]}

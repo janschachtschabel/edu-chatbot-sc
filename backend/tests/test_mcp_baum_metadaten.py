@@ -17,6 +17,7 @@ from boerdi.services import agent_tools, response_tool_selection
 from boerdi.services.ablauf import werkzeuge
 from boerdi.services.mcp import angebot, arg_resolvers, baum_metadaten, faehigkeiten, tool_args
 from boerdi.services.mcp.tool_defs_curation import CURATION_TOOL_DEFINITIONS
+from tests.helfer_baum import kurzform
 from tests.test_mcp_client import (  # noqa: F401 — ``mcp_state`` ist eine Fixture
     _text_part,
     _wire_tool_url,
@@ -200,15 +201,18 @@ def test_fach_und_stufe_des_entwurfs_gelten_fuer_jeden_punkt_der_keine_eigenen_n
 
     async def _bekannt(vocab: str, wert: str) -> bool:
         gefragt.append((vocab, wert))
-        return wert == "Physik"
+        # TV-8 (Review 3, C): die Stufen prüft der Dienst wie das Fach (hier bekannt)
+        return wert == "Physik" or vocab == "educationalContext"
 
     monkeypatch.setattr(arg_resolvers, "bezeichnung_bekannt", _bekannt)
-    entwurf = {"titel": "Lehrplan Physik 8", "fach": "Physik", "bildungsstufe": "Sekundarstufe I",
-               "knoten": [
-                   {"id": "a", "titel": "Optik", "keywords": ["Licht", " ", 7], "kinder": [
-                       {"id": "a1", "titel": "Farben", "fach": "Kunst und Gestaltung"},
-                       {"id": "a2", "titel": "Linsen", "bildungsstufe": "Sekundarstufe II"}]},
-                   {"id": "b", "titel": "Mechanik"}]}
+    entwurf = kurzform({"titel": "Lehrplan Physik 8", "fach": "Physik",
+                        "bildungsstufe": "Sekundarstufe I", "knoten": [
+                            {"id": "a", "titel": "Optik", "keywords": ["Licht", " "], "kinder": [
+                                {"id": "a1", "titel": "Farben", "fach": "Kunst und Gestaltung"},
+                                {"id": "a2", "titel": "Linsen",
+                                 "bildungsstufe": "Sekundarstufe II"}]},
+                            {"id": "b", "titel": "Mechanik"}]})
+    entwurf["collection"][0]["properties"]["cclom:general_keyword"].append(7)   # kaputter Wert
     baum = asyncio.run(werkzeuge.DIENSTE["baum_aus_entwurf"]({"entwurf": entwurf}))
     assert baum == [
         {"title": "Optik", "discipline": "Physik", "educationalContext": _SEK1,
@@ -217,7 +221,9 @@ def test_fach_und_stufe_des_entwurfs_gelten_fuer_jeden_punkt_der_keine_eigenen_n
              {"title": "Linsen", "discipline": "Physik",
               "educationalContext": "Sekundarstufe II"}]},
         {"title": "Mechanik", "discipline": "Physik", "educationalContext": _SEK1}]
-    assert sorted(gefragt) == [("discipline", "Kunst und Gestaltung"), ("discipline", "Physik")]
+    assert sorted(gefragt) == [("discipline", "Kunst und Gestaltung"), ("discipline", "Physik"),
+                               ("educationalContext", "Sekundarstufe I"),
+                               ("educationalContext", "Sekundarstufe II")]
     # Das Argumentmodell nimmt genau diese Form an.
     aus = tool_args.validate_tool_args(NAME, {"parentCollectionId": _ELTERN, "tree": baum})
     assert aus["tree"] == baum
@@ -229,7 +235,7 @@ def test_ohne_vokabular_reist_kein_fach_mit(monkeypatch):
                         {**arg_resolvers._label_cache_loaded, "discipline": True})
     monkeypatch.setattr(arg_resolvers, "_label_to_uri_cache",
                         {**arg_resolvers._label_to_uri_cache, "discipline": {}})
-    entwurf = {"fach": "Physik", "knoten": [{"id": "a", "titel": "Optik"}]}
+    entwurf = kurzform({"titel": "P", "fach": "Physik", "knoten": [{"id": "a", "titel": "Optik"}]})
     assert asyncio.run(werkzeuge.DIENSTE["baum_aus_entwurf"]({"entwurf": entwurf})) == [
         {"title": "Optik"}]
 

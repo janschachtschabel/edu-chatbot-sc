@@ -1,18 +1,19 @@
 """Volltext-Regel des Nutzers (22.11.) — je Zeile ein Test.
 
 - Inhalt, in WLO verarbeitet → nur Metadaten (Titel, Beschreibung, Schlagworte), nie der Volltext.
-- Inhalt, hier im Chat (lokal) verarbeitet → der lokal gewandelte Volltext, gebunden an die Auswahl
-  und gedeckelt, dazu die Kurzangaben.
+- Inhalt, hier im Chat (lokal) verarbeitet → TV-4b (Nutzer 15.12.): ebenfalls nur Metadaten; der
+  lokal gewandelte Text wird nicht mehr gelesen (früher: als ``fulltext`` des Materials).
 - Gliederung / beides → Volltext und die Metadaten der Datei, falls gebildet (auch in WLO).
 """
 
 from __future__ import annotations
 
+import pytest
+
 from boerdi.services.ablauf import metadaten
 from boerdi.services.dokumente import strukturdokument_teil as sd
-from boerdi.ui_module import dienst_quellen
 from tests import zuordnung_beispiel as bsp
-from tests.test_themenbaum_kombiniert import _STRUKTUR, _vorbereiten
+from tests.test_themenbaum_kombiniert import _STRUKTUR, _vorbereiten, dokument_item
 from tests.test_themenbaum_review1 import _rufe
 
 _KNOTEN = "33333333-3333-4333-8333-333333333333"
@@ -44,51 +45,27 @@ def test_inhalt_aus_wlo_bekommt_nie_einen_volltext(monkeypatch):
     gefragt = _mit_texten(monkeypatch, {})
     _rufe(dienst, {"aus_inhalten": True}, {"struktur": _STRUKTUR,
                                            "metadaten": bsp.teil(mit_node_ids=True)})
-    assert gefragt == [] and "texte" not in gesehen["auftrag"].zusatz
+    assert gefragt == [] and all("fulltext" not in i for i in gesehen["anfrage"]["items"])
     # kein Volltext-Weg: ein Inhalt in WLO ist nie ein Strukturdokument
     ablage = {"inhalte": [{"i": 0, "rolle": "inhalt", "stand": "stored", "node_id": _KNOTEN,
                            "titel": "Linsen.pdf"}]}
     assert sd.aus_ablage(ablage) == []
 
 
-# ── Inhalt hier im Chat: der lokale Volltext, gebunden und gedeckelt ────────────────────────────
+# ── Inhalt hier im Chat: TV-4b (Nutzer 15.12.) nur Metadaten ────────────────────────────────────
 
-def test_inhalt_lokal_bekommt_seinen_text_gebunden(monkeypatch):
+@pytest.mark.parametrize("args", [{"aus_inhalten": True}, {"aus_dokument": True}])
+def test_inhalt_lokal_geht_nur_mit_metadaten(monkeypatch, args):
+    """Früher ging der lokal gewandelte Text als ``fulltext`` am Material (gedeckelt, geprüft);
+    jetzt wird er gar nicht erst gelesen — weder geprüft noch gesendet."""
     dienst, gesehen = _vorbereiten(monkeypatch)
-    gefragt = _mit_texten(monkeypatch, {"up0000": "Schichtvulkan: Magma steigt auf.",
-                                        "fremd": "GEHÖRT NICHT ZUR AUSWAHL"})
-    _rufe(dienst, {"aus_inhalten": True}, {"struktur": _STRUKTUR, "metadaten": bsp.teil()})
-    assert gefragt and set(gefragt[0]) == {f"up{n:04d}" for n in range(16)}
-    texte = gesehen["auftrag"].zusatz["texte"]
-    assert "Magma steigt auf" in texte and "GEHÖRT NICHT" not in texte
-    # eine andere Auswahl: kein Text
-    gefragt.clear()
-    _rufe(dienst, {"aus_inhalten": True},
-          {"struktur": _STRUKTUR, "metadaten": bsp.teil(block_id="anderes01")})
+    gefragt = _mit_texten(monkeypatch, {f"up{n:04d}": "Schichtvulkan: Magma steigt auf."
+                                        for n in range(16)})
+    _rufe(dienst, args, {"struktur": _STRUKTUR, "metadaten": bsp.teil()})
     assert gefragt == []
-
-
-def test_inhalt_lokal_ist_gedeckelt_und_sagt_es(monkeypatch):
-    dienst, gesehen = _vorbereiten(monkeypatch)
-    _mit_texten(monkeypatch, {f"up{n:04d}": "x" * 30_000 for n in range(16)})
-    erg = _rufe(dienst, {"aus_inhalten": True}, {"struktur": _STRUKTUR, "metadaten": bsp.teil()})
-    texte = gesehen["auftrag"].zusatz["texte"]
-    assert len(texte) <= dienst_quellen.INHALTE_TEXT_ZEICHEN + 2000     # samt Überschriften
-    assert "Kurzangaben" in erg.text
-
-
-def test_inhalt_lokal_abgewiesen_bleibt_bei_den_kurzangaben(monkeypatch):
-    from boerdi.ui_module import dienst as modul
-
-    dienst, gesehen = _vorbereiten(monkeypatch)
-    _mit_texten(monkeypatch, {"up0000": "VERBOTEN"})
-
-    async def text_abweisen(text, *_a, **_k):
-        return "abgewiesen" if "VERBOTEN" in text else None
-
-    monkeypatch.setattr(modul, "_ganztext_pruefen", text_abweisen)
-    erg = _rufe(dienst, {"aus_inhalten": True}, {"struktur": _STRUKTUR, "metadaten": bsp.teil()})
-    assert erg.block is not None and "texte" not in gesehen["auftrag"].zusatz
+    materialien = [i for i in gesehen["anfrage"]["items"] if i.get("use") != ["structure"]]
+    assert len(materialien) == 16 and all("fulltext" not in i for i in materialien)
+    assert not any("Magma steigt auf" in t for t in gesehen["geprueft"])
 
 
 # ── Gliederung / beides: Volltext und Metadaten ─────────────────────────────────────────────────
@@ -100,9 +77,35 @@ def test_gliederung_aus_wlo_bringt_ihre_metadaten_mit(monkeypatch):
                             "titel": "Rahmenlehrplan Erdkunde", "beschreibung": "Sek I, Hessen",
                             "schlagworte": ["Lehrplan"]})
     _rufe(dienst, {"aus_dokument": True}, {"struktur": _STRUKTUR, "metadaten": teil})
-    angaben = gesehen["auftrag"].zusatz["angaben"]
+    # TV-4: als Angaben am Strukturdokument der Anfrage — vorher moderiert
+    props = dokument_item(gesehen["anfrage"])["properties"]
+    angaben = props["cm:description"][0]
     assert "Rahmenlehrplan Erdkunde" in angaben and "Sek I, Hessen" in angaben
+    assert props["cclom:general_keyword"] == ["Lehrplan"]
     assert "Schichtvulkans" not in angaben          # nur die der Gliederung
+    assert any("Sek I, Hessen" in t and "Schichtvulkans" not in t for t in gesehen["geprueft"])
+
+
+def test_abgewiesene_angaben_der_gliederung_fallen_allein_weg(monkeypatch):
+    """TV-4 (NV-8, Review-Runde 2, MINOR 6): die Angaben der Gliederung sind ein eigener Zusatz —
+    abgewiesen fallen nur sie weg, die Materialien bleiben."""
+    from boerdi.ui_module import dienst as modul
+    from tests.test_themenbaum_kombiniert import materialien
+
+    dienst, gesehen = _vorbereiten(monkeypatch)
+
+    async def angaben_abweisen(text, *_a, **_k):
+        return "abgewiesen" if "Sek I, Hessen" in text else None
+
+    monkeypatch.setattr(modul, "_ebene_eins_pruefen", angaben_abweisen)
+    teil = bsp.teil(mit_node_ids=True)
+    teil["inhalte"].append({"node_id": _KNOTEN, "i": 16, "rolle": "struktur",
+                            "titel": "Rahmenlehrplan Erdkunde", "beschreibung": "Sek I, Hessen"})
+    erg = _rufe(dienst, {"aus_dokument": True}, {"struktur": _STRUKTUR, "metadaten": teil})
+    assert erg.block is not None
+    assert "cm:description" not in dokument_item(gesehen["anfrage"])["properties"]
+    assert len(materialien(gesehen["anfrage"])) == 16
+    assert "Die Angaben zur Gliederung" in erg.text
 
 
 def test_beides_ist_volltext_und_material():

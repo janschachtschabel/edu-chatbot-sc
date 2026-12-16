@@ -155,6 +155,28 @@ BOT_TEXT: Final[Catalogue] = {
             "Entwürfe sind hier abgeschaltet — den Themenbaum aus der Bearbeitungsansicht kann ich "
             "nicht öffnen."
         ),
+        "action.redaktion.tooLarge": (
+            "Der Themenbaum aus der Bearbeitungsansicht ist zu groß für einen Entwurf im Chat und "
+            "wurde nicht übernommen — mit weniger Punkten oder kürzeren Beschreibungen geht es."
+        ),
+        # TV-8 (Review 2, MINOR 7): Hinweise der Übernahme (``themenbaum_v2/pruefung``).
+        "redaktion.hinweis.titel": "Titel von „{titel}“ auf {deckel} Zeichen gekürzt.",
+        "redaktion.hinweis.kurztitel": "Kurztitel von „{titel}“ auf {deckel} Zeichen gekürzt.",
+        "redaktion.hinweis.beschreibung": (
+            "Beschreibung von „{titel}“ auf {deckel} Zeichen gekürzt."
+        ),
+        "redaktion.hinweis.baumtitel": "Titel des Baums auf {deckel} Zeichen gekürzt.",
+        "redaktion.hinweis.baumbeschreibung": (
+            "Beschreibung des Baums auf {deckel} Zeichen gekürzt."
+        ),
+        "redaktion.hinweis.angabe": "„{titel}“: Angabe „{schluessel}“ wird nicht übernommen.",
+        "redaktion.hinweis.schlagworte": (
+            "„{titel}“: Schlagworte auf {anzahl} × {zeichen} Zeichen begrenzt."
+        ),
+        "redaktion.hinweis.werte": "„{titel}“: unbekannte Werte bei {schluessel} entfernt.",
+        "redaktion.hinweis.inhalte": (
+            "{anzahl} Inhalte sind dem Chat nicht bekannt und wurden nicht übernommen."
+        ),
         # Paket A1: Abläufe aus dem Katalog (``services/ablauf/zug``).
         "action.ablauf.unbekannt": "Diesen Ablauf gibt es hier nicht oder er ist ausgeschaltet.",
         "action.ablauf.wahlVeraltet": (
@@ -387,6 +409,10 @@ BOT_TEXT: Final[Catalogue] = {
         # Durchtest Paket K (19.11.): md/txt gehen nicht an den Metadaten-Flow
         "action.ablauf.metadatenOhneText": (
             "Für Markdown- und Textdateien kann WLO gerade keine Angaben erzeugen."),
+        # TV-8 (Review 3, C): ``wlo_create_collection_tree`` nimmt oben höchstens {max} Punkte
+        "action.ablauf.baumZuBreit": (
+            "Der Entwurf hat oben {n} Punkte – WLO legt in einem Schritt höchstens {max} an. "
+            "Fasse oben Punkte zusammen, dann geht es."),
         # Durchtest Paket K (19.11.): eine Wendung des laufenden Ablaufs an einer offenen Frage
         "action.ablauf.schonMitten": (
             "Du bist schon mitten in „{titel}“ – hier geht es weiter – oder „Neu starten“."),
@@ -1045,6 +1071,27 @@ BOT_TEXT: Final[Catalogue] = {
         "action.redaktion.inactive": (
             "Drafts are switched off here — I cannot open the topic tree from the editing view."
         ),
+        "action.redaktion.tooLarge": (
+            "The topic tree from the editing view is too large for a draft in the chat and was not "
+            "applied — it works with fewer items or shorter descriptions."
+        ),
+        "redaktion.hinweis.titel": 'Title of "{titel}" shortened to {deckel} characters.',
+        "redaktion.hinweis.kurztitel": 'Short title of "{titel}" shortened to {deckel} characters.',
+        "redaktion.hinweis.beschreibung": (
+            'Description of "{titel}" shortened to {deckel} characters.'
+        ),
+        "redaktion.hinweis.baumtitel": "Title of the tree shortened to {deckel} characters.",
+        "redaktion.hinweis.baumbeschreibung": (
+            "Description of the tree shortened to {deckel} characters."
+        ),
+        "redaktion.hinweis.angabe": '"{titel}": the field "{schluessel}" is not taken over.',
+        "redaktion.hinweis.schlagworte": (
+            '"{titel}": keywords limited to {anzahl} × {zeichen} characters.'
+        ),
+        "redaktion.hinweis.werte": '"{titel}": unknown values removed from {schluessel}.',
+        "redaktion.hinweis.inhalte": (
+            "{anzahl} materials are not known to the chat and were not taken over."
+        ),
         "action.ablauf.unbekannt": "This workflow does not exist here or is switched off.",
         "action.ablauf.wahlVeraltet": "This choice no longer applies — the workflow has moved on.",
         "action.ablauf.anmeldung": "Please sign in to WLO for this workflow.",
@@ -1234,6 +1281,9 @@ BOT_TEXT: Final[Catalogue] = {
             "Feel free to check back later – then tap “Check status”."),
         "action.ablauf.metadatenOhneText": (
             "WLO can't create details for Markdown and text files right now."),
+        "action.ablauf.baumZuBreit": (
+            "The draft has {n} top-level points – WLO creates at most {max} in one step. "
+            "Merge some top-level points, then it works."),
         "action.ablauf.schonMitten": (
             "You're already in the middle of “{titel}” – let's continue here, or “Restart”."),
         "action.ablauf.hierWeiter": "Continue here",

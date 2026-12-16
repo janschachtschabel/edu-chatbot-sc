@@ -54,12 +54,17 @@ def test_die_rechtliche_pruefung_nennt_json_in_der_nachricht(monkeypatch):
 
 
 async def test_der_strukturentwurf_nennt_json_in_der_nachricht(monkeypatch):
-    from boerdi.services import strukturentwurf_dienst as dienst
+    """TV-6: der Strukturentwurf läuft über das Verfahren v2 (``verfahren.llm_json_dienst``)."""
+    from pydantic import BaseModel
+
+    from boerdi.themenbaum_v2.verfahren import llm_json_dienst
+
+    class Antwort(BaseModel):
+        titel: str
 
     gesehen: list = []
-    monkeypatch.setattr(llm, "chat_completion", _fake(gesehen, json.dumps({"knoten": []})))
-    await dienst.llm_json(None)(dienst.prompt.oben(
-        thema="Optik", fach=None, bildungsstufe=None, anzahl_oben=5, hinweise=""), 100, 10.0, 10.0)
+    monkeypatch.setattr(llm, "chat_completion", _fake(gesehen, json.dumps({"titel": "Optik"})))
+    await llm_json_dienst()("plan_structure", "System", "Thema: Optik", Antwort, 100)
     assert "json" in _nicht_system(gesehen[0]).lower()
 
 

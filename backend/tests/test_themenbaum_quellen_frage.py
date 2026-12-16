@@ -17,6 +17,7 @@ from typing import Any
 from boerdi.domain.config_models.ablauf import AblaufTest
 from boerdi.services.ablauf import simulation
 from boerdi.services.ablauf.pruefung import MAX_SCHRITTE, pruefe, warnungen
+from tests.helfer_baum import kurzform
 from tests.test_themenbaum_alle_angaben import (
     _A,
     _B,
@@ -36,9 +37,11 @@ _ORDNER = {"name": "Physik", "dateien": 0, "alle_dateien": 2, "dateiliste": [], 
      "dateiliste": [_datei(0, "Linsen.pdf", "inhalt")]},
     {"name": "Mechanik", "dateien": 1, "alle_dateien": 1, "kinder": [],
      "dateiliste": [_datei(1, "Hebel.pdf", "inhalt")]}]}
-_GEPRUEFT = {"titel": "Physik", "quelle": "ordner", "uebernommen": True, "bearbeitet": False,
-             "knoten": [{"id": "k1", "titel": "Optik"}, {"id": "k2", "titel": "Mechanik"}]}
-_ENTWURF = {"draft": {"titel": "Physik", "quelle": "dokument", "knoten": [{"titel": "Optik"}]}}
+_GEPRUEFT = kurzform({"titel": "Physik", "quelle": "ordner", "uebernommen": True,
+                     "bearbeitet": False, "knoten": [{"id": "k1", "titel": "Optik"},
+                                                     {"id": "k2", "titel": "Mechanik"}]})
+_ENTWURF = {"draft": kurzform({"titel": "Physik", "quelle": "dokument",
+                              "knoten": [{"titel": "Optik"}]})}
 
 
 def _lauf(antwort: dict[str, Any], weiter: list[dict[str, Any]], **fall: Any

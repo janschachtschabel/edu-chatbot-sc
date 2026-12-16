@@ -29,9 +29,9 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from typing import TYPE_CHECKING, Any, Final
 
+from boerdi.domain.werte import UUID, nummer
 from boerdi.ui_module.rollen import BEIDES, INHALT, STRUKTUR, ist_material
 
 if TYPE_CHECKING:
@@ -56,13 +56,6 @@ _MAX_TEXT: Final = 120
 _MAX_TEIL: Final = 60_000
 #: Plan 2026-11-16, TG-4: dieselbe Grenze für den Teil aus Dateinamen (``inhalte_aus_dateien``).
 MAX_TEIL: Final = _MAX_TEIL
-_UUID: Final = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
-                          r"[0-9a-fA-F]{12}$")
-
-
-def _nummer(e: dict[str, Any]) -> int | None:
-    i = e.get("i")
-    return i if isinstance(i, int) and not isinstance(i, bool) and i >= 0 else None
 
 
 def _kennungen(ablage: Any) -> dict[str, tuple[str, int | None]]:
@@ -75,10 +68,10 @@ def _kennungen(ablage: Any) -> dict[str, tuple[str, int | None]]:
     aus: dict[str, tuple[str, int | None]] = {}
     for e in eintraege:
         kennung = e.get("node_id")
-        if isinstance(kennung, str) and _UUID.fullmatch(kennung) and kennung not in aus:
+        if isinstance(kennung, str) and UUID.fullmatch(kennung) and kennung not in aus:
             # P1 (Plan 2026-11-20): ``beides`` bleibt — Strukturdokument und Inhalt zugleich
             rolle = e.get("rolle") if e.get("rolle") in (INHALT, STRUKTUR, BEIDES) else INHALT
-            aus[kennung] = (rolle, _nummer(e))
+            aus[kennung] = (rolle, nummer(e.get("i")))
     return aus
 
 
@@ -239,14 +232,28 @@ def materialien(teil: Any) -> list[dict[str, Any]] | None:
             and ("rolle" not in i or ist_material(i.get("rolle")))]
 
 
+def metadaten_ids(teil: Any) -> dict[int, str]:
+    """``i`` → node_id der Materialien des Teils (nach ``metadaten_lesen``; ein lokaler Teil trägt
+    keine) — nur gültige Nummern und Kennungen. TV-6: aus dem alten
+    ``strukturentwurf_zuordnung`` hierher (``arbeitsstand``)."""
+    aus: dict[int, str] = {}
+    for e in materialien(teil) or []:
+        i, kennung = e.get("i"), e.get("node_id")
+        if (isinstance(i, int) and not isinstance(i, bool) and 0 <= i <= 4999
+                and isinstance(kennung, str) and UUID.fullmatch(kennung)):
+            aus[i] = kennung
+    return aus
+
+
 def als_dokument(teil: Any) -> DokumentStand | None:
     """TB-T1: der Teil ``wlo.metadaten@1`` als Dokument für ``ui_strukturentwurf``
     (``aus_inhalten``) — je Material ein Abschnitt (Titel, Beschreibung, Schlagworte …).
     ``None`` ohne Materialien oder bei einem Teil anderer Form (Review TB-T1, Befund 4). Die
     Werte stammen von WLO (vom Metadaten-Agenten oder der Person) oder — lokal, ``quelle:
     chatbot`` (Paket U) — aus den Kurzangaben des Chat-Modells über den moderierten Anfang des
-    Inhalts; der Dienst moderiert Übersicht und Anfang (:func:`moderationstext`), der Entwurf die
-    Auszüge."""
+    Inhalts. TV-8: der Dienst ``ui_strukturentwurf`` moderiert den GANZEN Text (``markdown``) vor
+    dem Entwurf — er enthält jeden Wert, der als Metadaten eines Materials an das Modell geht (die
+    Titel in derselben Länge, ``anfrage_quellen.MATERIAL_TITEL_ZEICHEN``)."""
     from boerdi.domain.dokument_gliederung import TITEL_ZEICHEN, Abschnitt
     from boerdi.services.dokumente.stand import DokumentStand
 
@@ -272,14 +279,3 @@ def als_dokument(teil: Any) -> DokumentStand | None:
         return None
     return DokumentStand(upload_id="", name="Materialien", format=DOKUMENT_FORMAT, befund={},
                          abschnitte=abschnitte, markdown="".join(teile))
-
-
-def moderationstext(dokument: DokumentStand) -> str:
-    """Review TB-T1, Befund 1: was Ebene 1 sieht (Übersicht und Anfang) — geht vor dem Entwurf
-    durch die Moderation, wie ein Dokument der Person beim Hochladen (``dokumente/aufnahme``)."""
-    from boerdi.domain.dokument_gliederung import uebersicht
-    from boerdi.services.dokumente.aufnahme import MODERATION_ANFANG, MODERATION_UEBERSICHT
-
-    kurz, _ = uebersicht(dokument.abschnitte, MODERATION_UEBERSICHT)
-    return kurz + "\n\n" + dokument.markdown[:MODERATION_ANFANG]
-

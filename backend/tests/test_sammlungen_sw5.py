@@ -21,7 +21,9 @@ import asyncio
 import pytest
 
 from boerdi.services.mcp import angebot, baum_lesen, faehigkeiten, tool_args
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import datenquelle, katalog, themenbaum
+from tests.helfer_baum import gueltig
 from tests.test_strukturabgleich_sw4 import (
     _LISTE,
     _NEU,
@@ -174,12 +176,13 @@ def test_der_entwurf_aus_dem_baum_steht_in_derselben_reihenfolge():
     vom_server = ("Farben", "Wellenoptik", "Kompendium_Fachinhalte")
     roh = _baum(*vom_server, childrenPositioned=False, kinder={
         "Farben": (("Spektrum", "Additiv"), False), "Wellenoptik": (("Beugung", "Abbe"), True)})
-    entwurf = strukturentwurf_bestand.aus_bestand(roh, "Optik")
+    entwurf = gueltig(strukturentwurf_bestand.aus_bestand(roh, "Optik"))
     baum = themenbaum.daten_aus(roh)
-    assert _titel(entwurf["knoten"]) == _titel(baum["knoten"]) == [
+    oben = b.oben(entwurf)
+    assert [p.titel for p in oben] == _titel(baum["knoten"]) == [
         "Farben", "Kompendium_Fachinhalte", "Wellenoptik"]
-    assert _titel(entwurf["knoten"][0]["kinder"]) == ["Additiv", "Spektrum"]
-    assert _titel(entwurf["knoten"][2]["kinder"]) == ["Beugung", "Abbe"]      # gesetzt
+    assert [k["title"] for k in oben[0].kinder] == ["Additiv", "Spektrum"]
+    assert [k["title"] for k in oben[2].kinder] == ["Beugung", "Abbe"]      # gesetzt
     # Der Eingang bleibt, wie er war (der Rohbaum liegt im Cache des Clients).
     assert [k["title"] for k in roh["results"]] == list(vom_server)
 

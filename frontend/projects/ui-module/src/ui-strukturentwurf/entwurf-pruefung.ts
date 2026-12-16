@@ -37,18 +37,18 @@ const QUER = new RegExp([
 ].join('|'), 'i');
 
 function tiefe(baum: Baum): number {
-  return baum.reduce((max, k) => Math.max(max, 1 + tiefe(k.kinder ?? [])), 0);
+  return baum.reduce((max, k) => Math.max(max, 1 + tiefe(k.subcollections ?? [])), 0);
 }
 
 function zweige(baum: Baum, hinweise: Hinweis[]): void {
   const gesehen = new Set<string>();
   for (const k of baum) {
-    const titel = k.titel.trim();
+    const titel = k.title.trim();
     const schluessel = titel.toLocaleLowerCase('de');
     if (gesehen.has(schluessel)) hinweise.push({ code: 'doppelt', titel });
     gesehen.add(schluessel);
     if (QUER.test(titel)) hinweise.push({ code: 'name', titel });
-    const kinder = k.kinder ?? [];
+    const kinder = k.subcollections ?? [];
     if (kinder.length === 1) hinweise.push({ code: 'einzelkind', titel });
     if (kinder.length > KINDER_MAX) hinweise.push({ code: 'breit', titel, anzahl: kinder.length });
     zweige(kinder, hinweise);

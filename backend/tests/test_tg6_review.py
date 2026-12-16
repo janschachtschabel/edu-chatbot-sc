@@ -21,6 +21,7 @@ from boerdi.services import arbeitsstand
 from boerdi.services.ablauf import treiber, werkzeuge, zug_basis
 from boerdi.services.ablauf.pruefung import pruefe
 from boerdi.ui_module.namen import STRUKTURENTWURF, UPLOAD
+from tests.helfer_baum import kurzform
 from tests.test_ablauf_zug import (
     _S,
     _starte,
@@ -194,8 +195,9 @@ _ORDNER = {"aktion": "erfasst", "struktur": {"name": "Physik", "dateien": 0, "al
     {"name": "Mechanik", "dateien": 1, "alle_dateien": 1, "kinder": []},
     {"name": "Optik", "dateien": 1, "alle_dateien": 1, "kinder": []}]},
     "zahlen": {"ordner": 3, "inhalte": 2}}
-_ENTWURF = {"titel": "Physik", "quelle": "ordner", "knoten": [{"id": "k1", "titel": "Optik"}],
-            "uebernommen": True, "bearbeitet": True}
+_ENTWURF = kurzform({"titel": "Physik", "quelle": "ordner",
+                     "knoten": [{"id": "k1", "titel": "Optik"}],
+                     "uebernommen": True, "bearbeitet": True})
 
 
 def _frei(state, modul, daten):

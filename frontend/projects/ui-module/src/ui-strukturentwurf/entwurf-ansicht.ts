@@ -2,7 +2,7 @@
  * Der sichtbare Baum des Strukturentwurfs (Paket U2-e) — ohne Angular. Anders als im Bestand gibt
  * es kein Nachladen: alle Kinder sind bekannt; aufklappbar ist, wer Unterpunkte hat. Ebene,
  * Position und Größe je Gruppe für `aria-level`/`aria-posinset`/`aria-setsize`. Der Zustand
- * (offen, aktiv) gilt je Knoten-Kennung, damit er Verschieben und Einrücken übersteht.
+ * (offen, aktiv) gilt je Knoten-Kennung (`key`, Baum v2), damit er Verschieben und Einrücken übersteht.
  */
 import type { BaumEintrag } from '../_baum/baum-tasten';
 import type { Baum, EntwurfKnoten } from './entwurf-regeln';
@@ -20,24 +20,24 @@ export function ansicht(
 ): EntwurfEintrag[] {
   return baum.map((knoten, i) => {
     const pfad = eltern === null ? `${i}` : `${eltern}-${i}`;
-    const aufklappbar = (knoten.kinder?.length ?? 0) > 0;
+    const aufklappbar = (knoten.subcollections?.length ?? 0) > 0;
     return {
       pfad, knoten, ebene, eltern, posinset: i + 1, setsize: baum.length, aufklappbar,
-      kinder: aufklappbar && offen.has(knoten.id) ? ansicht(knoten.kinder ?? [], offen, ebene + 1, pfad) : [],
+      kinder: aufklappbar && offen.has(knoten.key) ? ansicht(knoten.subcollections ?? [], offen, ebene + 1, pfad) : [],
     };
   });
 }
 
 /** Alle Kennungen mit Unterpunkten — für „Alles aufklappen“. */
 export function alleMitKindern(baum: Baum): string[] {
-  return baum.flatMap((k) => (k.kinder?.length ? [k.id, ...alleMitKindern(k.kinder)] : []));
+  return baum.flatMap((k) => (k.subcollections?.length ? [k.key, ...alleMitKindern(k.subcollections)] : []));
 }
 
 /** Die Vorfahren einer Kennung (zum Aufklappen, damit ein verschobener Punkt sichtbar bleibt). */
 export function vorfahren(baum: Baum, id: string, pfad: readonly string[] = []): string[] | null {
   for (const k of baum) {
-    if (k.id === id) return [...pfad];
-    const tiefer = vorfahren(k.kinder ?? [], id, [...pfad, k.id]);
+    if (k.key === id) return [...pfad];
+    const tiefer = vorfahren(k.subcollections ?? [], id, [...pfad, k.key]);
     if (tiefer) return tiefer;
   }
   return null;

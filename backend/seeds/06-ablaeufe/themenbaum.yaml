@@ -919,7 +919,7 @@ tests:
       - {bei: umfang, option: ausfuehrlich}
       - {bei: hinweise, option: keine}
       - bei: entwurf_thema
-        teile: {draft: {titel: Optik, quelle: ki, knoten: [{titel: Linsen}, {titel: Spiegel}]}}
+        teile: {draft: {metadata: {title: Optik, generation: {boerdi: {quelle: ki}}}, collection: [{key: k1, title: Linsen}, {key: k2, title: Spiegel}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, wofuer, stufe, umfang, hinweise,
             zum_entwurf, entwurf_thema, gliederung_wlo, ende]
@@ -991,7 +991,7 @@ tests:
       - {bei: umfang, option: mittel}
       - {bei: hinweise, option: keine}
       - bei: entwurf_dokument
-        teile: {draft: {titel: Augenoptik, quelle: dokument, knoten: [{titel: Kundenberatung}]}}
+        teile: {draft: {metadata: {title: Augenoptik, generation: {boerdi: {quelle: dokument}}}, collection: [{key: k1, title: Kundenberatung}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload, fragen_da, thema_frage, wofuer, stufe,
             umfang, hinweise, zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
@@ -1035,7 +1035,7 @@ tests:
       - {bei: umfang, option: kompakt}
       - {bei: hinweise, option: keine}
       - bei: entwurf_dokument
-        teile: {draft: {titel: Lehrpläne, quelle: dokument, knoten: [{titel: Mechanik}]}}
+        teile: {draft: {metadata: {title: Lehrpläne, generation: {boerdi: {quelle: dokument}}}, collection: [{key: k1, title: Mechanik}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload, fragen_da, thema_frage, wofuer, stufe,
             umfang, hinweise, zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
@@ -1070,7 +1070,7 @@ tests:
       - {bei: umfang, option: mittel}
       - {bei: hinweise, option: keine}
       - bei: entwurf_dokument
-        teile: {draft: {titel: Augenoptik, quelle: dokument, knoten: [{titel: Kundenberatung}]}}
+        teile: {draft: {metadata: {title: Augenoptik, generation: {boerdi: {quelle: dokument}}}, collection: [{key: k1, title: Kundenberatung}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg_mit, daten, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise,
             zum_entwurf, entwurf_dokument, gliederung_wlo, ende]
@@ -1142,7 +1142,7 @@ tests:
           strukturdokument: null
           warnungen: []
       - bei: ordner_pruefen
-        antwort: &geprueft {titel: Physik, quelle: ordner, knoten: [{id: k1, titel: Optik}, {id: k2, titel: Mechanik}],
+        antwort: &geprueft {metadata: {title: Physik, generation: {boerdi: {quelle: ordner}}}, collection: [{key: k1, title: Optik}, {key: k2, title: Mechanik}],
                             uebernommen: true, bearbeitet: false}
       - {bei: ordner_weiter, text: "Passt so"}
       - {bei: ordner_weiter, option: uebernehmen}
@@ -1178,7 +1178,7 @@ tests:
       - {bei: umfang, option: ausfuehrlich}
       - {bei: hinweise, text: "Experimente nicht vergessen"}
       - bei: entwurf_ordner
-        teile: {draft: {titel: Physik, quelle: ordner, knoten: [{titel: Optik}, {titel: Mechanik}]}}
+        teile: {draft: {metadata: {title: Physik, generation: {boerdi: {quelle: ordner}}}, collection: [{key: k1, title: Optik}, {key: k2, title: Mechanik}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, nach_upload, aus_ordnern,
             ordner_pruefen, ordner_frage, ordner_weiter, angaben_da, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise, zum_entwurf,
@@ -1237,7 +1237,7 @@ tests:
       - {bei: hinweise, option: keine}
       - {bei: soll_wenig, option: ist}
       - bei: entwurf_inhalte
-        teile: {draft: {titel: Optik, quelle: dokument, knoten: [{titel: Linsen}]}}
+        teile: {draft: {metadata: {title: Optik, generation: {boerdi: {quelle: dokument}}}, collection: [{key: k1, title: Linsen}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, nach_upload,
             aus_dateien, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise,
@@ -1267,7 +1267,7 @@ tests:
       - {bei: hinweise, text: "Experimente"}
       - {bei: soll_ist, option: soll}
       - bei: entwurf_inhalte
-        teile: {draft: {titel: Optik, quelle: dokument, knoten: [{titel: Linsen}]}}
+        teile: {draft: {metadata: {title: Optik, generation: {boerdi: {quelle: dokument}}}, collection: [{key: k1, title: Linsen}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dateien_laden, nach_upload, aus_dateien, fragen_da, thema_frage, wofuer,
             stufe, umfang, hinweise, zum_entwurf, inhalte_menge, soll_ist, entwurf_inhalte, gliederung_wlo, ende]
@@ -1299,7 +1299,7 @@ tests:
       - {bei: hinweise, option: keine}
       - {bei: soll_wenig, option: ist}
       - bei: entwurf_inhalte
-        teile: {draft: {titel: Optik, quelle: dokument, knoten: [{titel: Linsen}]}}
+        teile: {draft: {metadata: {title: Optik, generation: {boerdi: {quelle: dokument}}}, collection: [{key: k1, title: Linsen}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg_mit, daten, nach_upload, aus_dateien,
             fragen_da, thema_frage, wofuer, stufe, umfang, hinweise, zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, gliederung_wlo, ende]
@@ -1342,7 +1342,7 @@ tests:
       - {bei: hinweise, option: keine}
       - {bei: soll_wenig, option: soll}
       - bei: entwurf_inhalte
-        teile: {draft: {titel: Optik, quelle: dokument, knoten: [{titel: Linsen}]}}
+        teile: {draft: {metadata: {title: Optik, generation: {boerdi: {quelle: dokument}}}, collection: [{key: k1, title: Linsen}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dateien_laden, nach_upload, erschliessen_weg,
             metadaten, lesen, nach_lesen, angaben_da, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise,
@@ -1403,7 +1403,7 @@ tests:
       - {bei: umfang, option: mittel}
       - {bei: hinweise, option: keine}
       - bei: entwurf_dokument
-        teile: {draft: {titel: Physik, quelle: dokument, knoten: [{titel: Mechanik}]}}
+        teile: {draft: {metadata: {title: Physik, generation: {boerdi: {quelle: dokument}}}, collection: [{key: k1, title: Mechanik}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, ordner_laden, nach_upload, ohne_daten, daten,
             ordner_laden, nach_upload, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise, zum_entwurf,
@@ -1433,7 +1433,7 @@ tests:
       - {bei: entwurf_thema}
       - {bei: ohne_entwurf, option: nochmal}
       - bei: entwurf_thema
-        teile: {draft: {titel: Optik, quelle: ki, knoten: [{titel: Linsen}]}}
+        teile: {draft: {metadata: {title: Optik, generation: {boerdi: {quelle: ki}}}, collection: [{key: k1, title: Linsen}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload, ohne_daten,
             grundlage, wofuer, stufe, umfang, hinweise, zum_entwurf, entwurf_thema, ohne_entwurf,
@@ -1486,7 +1486,7 @@ tests:
       - {bei: umfang, option: mittel}
       - {bei: hinweise, option: keine}
       - bei: entwurf_thema
-        teile: {draft: {titel: Optik, quelle: ki, knoten: [{titel: Linsen}, {titel: Spiegel}]}}
+        teile: {draft: {metadata: {title: Optik, generation: {boerdi: {quelle: ki}}}, collection: [{key: k1, title: Linsen}, {key: k2, title: Spiegel}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload, ohne_dokumenttext,
             dokument_chat, nach_upload, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise,
@@ -1532,7 +1532,7 @@ tests:
       - {bei: umfang, option: mittel}
       - {bei: hinweise, option: keine}
       - bei: entwurf_dokument
-        teile: {draft: {titel: Physik, quelle: dokument, knoten: [{titel: Mechanik}]}}
+        teile: {draft: {metadata: {title: Physik, generation: {boerdi: {quelle: dokument}}}, collection: [{key: k1, title: Mechanik}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload,
             erschliessen_weg, metadaten, lesen, nach_lesen, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise,
@@ -1557,7 +1557,7 @@ tests:
       - {bei: umfang, option: kompakt}
       - {bei: hinweise, option: keine}
       - bei: entwurf_dokument
-        teile: {draft: {titel: Physik, quelle: dokument, knoten: [{titel: Mechanik}]}}
+        teile: {draft: {metadata: {title: Physik, generation: {boerdi: {quelle: dokument}}}, collection: [{key: k1, title: Mechanik}]}}
     erwartet:
       weg: [bereit, vorhanden, einstieg, grundlage, dokument_laden, nach_upload,
             erschliessen_weg, lesen, nach_lesen, fragen_da, thema_frage, wofuer, stufe, umfang, hinweise, zum_entwurf,

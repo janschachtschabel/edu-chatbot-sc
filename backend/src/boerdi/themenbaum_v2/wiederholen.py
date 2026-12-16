@@ -1,10 +1,13 @@
-"""Vorübergehende Fehler des Anbieters beim Strukturentwurf (Plan 2026-11-19, A1, E3).
+"""Vorübergehende Fehler des Anbieters: einmal wiederholen (Plan 2026-12-15, TV-1, NV-9).
 
-Befund S1: ein 503 beim Aufruf für Ebene 1 wurde zum Sammelgrund ``fehler`` — dessen Text schickt
-die KI in die Sackgasse („antworte ohne Entwurf“). ``gpt-6-luna`` läuft über die Responses-Brücke,
-dort wiederholt das SDK nur 1–2 Mal (``services/llm``, Modulkopf). Deshalb hier: **einmal** nach
-:data:`PAUSE_S` wiederholen, wenn die Frist es erlaubt; bleibt der Fehler, entscheidet der Aufrufer
-(Ebene 1: Grund ``voruebergehend``, tiefer: ``ausstehend``).
+Aus ``services/strukturentwurf_wiederholen`` hierher verlegt (Plan 2026-11-19, A1, E3), damit das
+Verfahren v2 dieselbe Regel nutzt, wenn das alte Verfahren entfällt (TV-6). Der alte Modulname
+bleibt bis dahin als Hülle; die Texterkennung (``services/dokumente/ocr``) nutzt jetzt diese.
+
+Befund S1: ein 503 beim Aufruf wurde zum Sammelgrund ``fehler`` — dessen Text schickt die KI in
+die Sackgasse („antworte ohne Entwurf“). ``gpt-6-luna`` läuft über die Responses-Brücke, dort
+wiederholt das SDK nur 1–2 Mal (``services/llm``, Modulkopf). Deshalb: **einmal** nach
+:data:`PAUSE_S` wiederholen, wenn die Frist es erlaubt; bleibt der Fehler, entscheidet der Aufrufer.
 
 Eine Zeitüberschreitung der eigenen Frist (``TimeoutError``) gehört nicht dazu — sie ist ``frist``.
 
@@ -40,13 +43,15 @@ def voruebergehend(fehler: BaseException) -> bool:
 
 
 async def einmal_wiederholt[T](aufruf: Callable[[], Awaitable[T]], rest: Callable[[], float],
-                               mindest_rest_s: float) -> T:
-    """``aufruf()`` — bei einem vorübergehenden Fehler genau ein zweites Mal nach
-    :data:`PAUSE_S`, sofern danach noch ``mindest_rest_s`` bleiben. Sonst geht der Fehler weiter."""
+                               mindest_rest_s: float, *, pause_s: float | None = None) -> T:
+    """``aufruf()`` — bei einem vorübergehenden Fehler genau ein zweites Mal nach ``pause_s``
+    (ohne Angabe :data:`PAUSE_S`), sofern danach noch ``mindest_rest_s`` bleiben. Sonst geht der
+    Fehler weiter."""
+    pause = PAUSE_S if pause_s is None else pause_s
     try:
         return await aufruf()
     except Exception as e:
-        if not voruebergehend(e) or rest() - PAUSE_S < mindest_rest_s:
+        if not voruebergehend(e) or rest() - pause < mindest_rest_s:
             raise
-    await asyncio.sleep(PAUSE_S)
+    await asyncio.sleep(pause)
     return await aufruf()

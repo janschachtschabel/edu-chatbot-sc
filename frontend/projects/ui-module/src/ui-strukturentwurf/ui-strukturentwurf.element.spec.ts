@@ -5,9 +5,10 @@ import { ICONS } from '@boerdi/ui/icons/icons';
 
 import type { ModulKontext } from '../_vertrag/ui-block';
 import { PFEIL, SYMBOL } from './entwurf-symbole';
-import type { EntwurfDaten } from './entwurf-export';
+import { angaben, type BoerdiAngaben, type EntwurfDaten } from './entwurf-export';
+import type { EntwurfKnoten, Rahmen } from './entwurf-regeln';
 import manifest from './manifest.json';
-import { definiere, ELEMENT, UiStrukturentwurfElement } from './ui-strukturentwurf.element';
+import { definiere, ELEMENT, UiStrukturentwurfElement, VORMERKEN_MS } from './ui-strukturentwurf.element';
 
 /**
  * Paket U2-e (Plan 2026-11-04, T-10 … T-12): der Strukturentwurf — Baum nach APG wie der Bestand,
@@ -53,6 +54,20 @@ async function render(daten: EntwurfDaten, kontext: Partial<ModulKontext> = {}) 
 
 const BEISPIEL = manifest.beispiele[0].daten as unknown as EntwurfDaten;
 
+/** TV-5: Testdaten in der Kurzform (`id`, `titel`, `kinder`, weitere Felder wie im Baum v2) als Baum v2. */
+type Kurz = { readonly id: string; readonly titel: string; readonly kinder?: readonly Kurz[]; readonly [f: string]: unknown };
+const punktV2 = ({ id, titel, kinder, ...rest }: Kurz): EntwurfKnoten =>
+  ({ key: id, title: titel, ...rest, ...(kinder ? { subcollections: kinder.map(punktV2) } : {}) }) as EntwurfKnoten;
+const v2 = (titel: string, knoten: readonly Kurz[], boerdi: BoerdiAngaben = { quelle: 'ki' }): EntwurfDaten =>
+  ({ metadata: { title: titel, generation: { boerdi } }, collection: knoten.map(punktV2), unassigned: [] });
+const mitPunkten = (d: EntwurfDaten, knoten: readonly Kurz[]): EntwurfDaten => ({ ...d, collection: knoten.map(punktV2) });
+const mitAngaben = (d: EntwurfDaten, boerdi: Record<string, unknown>): EntwurfDaten =>
+  ({ ...d, metadata: { ...d.metadata, generation: { ...d.metadata.generation, boerdi: { ...angaben(d), ...boerdi } } } });
+const mitRahmen = (d: EntwurfDaten, frame: Rahmen): EntwurfDaten =>
+  ({ ...d, metadata: { ...d.metadata, generation: { ...d.metadata.generation, frame } } });
+const FACH = 'ccm:taxonid';
+const ROLLE = 'ccm:educationalintendedenduserrole';
+
 const items = (el: ShadowRoot) => [...el.querySelectorAll<HTMLElement>('[role="treeitem"]')];
 const name = (el: ShadowRoot, item: HTMLElement) =>
   el.querySelector(`#${item.getAttribute('aria-labelledby')}`)?.textContent?.trim();
@@ -79,8 +94,8 @@ describe('ui_strukturentwurf (Element)', () => {
     it(`rendert das Beispiel „${beispiel.titel}“`, async () => {
       const daten = beispiel.daten as unknown as EntwurfDaten;
       const { el } = await render(daten);
-      expect(items(el).length).toBe(daten.knoten.length);            // zugeklappt: erste Ebene
-      expect(text(el)).toContain(daten.titel);
+      expect(items(el).length).toBe(daten.collection.length);        // zugeklappt: erste Ebene
+      expect(text(el)).toContain(daten.metadata.title);
     });
   }
 
@@ -93,13 +108,13 @@ describe('ui_strukturentwurf (Element)', () => {
   });
 
   it('Review U3-1, Befund 5: ein Entwurf aus Ordnern sagt seine Herkunft und kürzt ohne WLO-Satz', async () => {
-    const { el } = await render({ ...BEISPIEL, quelle: 'ordner', gekuerzt: true } as EntwurfDaten);
+    const { el } = await render(mitAngaben(BEISPIEL, { quelle: 'ordner', gekuerzt: true }));
     expect(el.querySelector('.ui-strukturentwurf__marke')?.textContent).toBe('Entwurf (aus Ordnern)');
     expect(text(el)).toContain('Der Ordner hat mehr Ebenen oder Unterordner');
     expect(text(el)).not.toContain('Sammlung in WLO');
   });
 
-  it('Baum mit Ebene, Position, Zustand; ausstehende Punkte sagen es am Eintrag', async () => {
+  it('Baum mit Ebene, Position, Zustand; ohne Dateien keine Beschreibung am Eintrag', async () => {
     const { el } = await render(manifest.beispiele[2].daten as unknown as EntwurfDaten);
     const [ursachen, folgen] = items(el);
     expect(el.querySelector('[role="tree"]')?.getAttribute('aria-labelledby')).toBe('se-b0000001-kopf');
@@ -107,7 +122,8 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(ursachen.getAttribute('aria-level')).toBe('1');
     expect(folgen.getAttribute('aria-posinset')).toBe('2');
     expect(folgen.getAttribute('aria-expanded')).toBeNull();
-    expect(el.querySelector(`#${folgen.getAttribute('aria-describedby')}`)?.textContent).toBe('Unterthemen fehlen noch');
+    expect(folgen.getAttribute('aria-describedby')).toBeNull();
+    expect(el.querySelector('.ui-strukturentwurf__ausstehend')).toBeNull();
     expect(ursachen.getAttribute('tabindex')).toBe('0');
   });
 
@@ -190,7 +206,17 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(kw.value).toBe('Licht, ');
     knopf(el, 'Übernehmen').click();
     const [daten] = h.antworten.mock.calls[0];
-    expect(daten.knoten[0]).toMatchObject({ beschreibung: 'Neu beschrieben.', keywords: ['Licht'] });
+    expect(daten.collection[0].properties).toMatchObject({ 'cm:description': ['Neu beschrieben.'],
+      'cclom:general_keyword': ['Licht'] });
+  });
+
+  it('TV-7: ein alter Merker `ausstehend` geht nicht mit der Antwort zurück, die Fundstelle schon', async () => {
+    const k1 = BEISPIEL.collection[0].key;
+    const { el } = await render(mitAngaben(BEISPIEL, { knoten: { [k1]: { fundstelle: 'S. 3', ausstehend: true } } }));
+    expect(el.querySelector('.ui-strukturentwurf__ausstehend')).toBeNull();
+    knopf(el, 'Übernehmen').click();
+    const [daten] = h.antworten.mock.calls[0];
+    expect(angaben(daten).knoten).toEqual({ [k1]: { fundstelle: 'S. 3' } });
   });
 
   it('Übernehmen antwortet mit dem bereinigten Stand und einem lesbaren Satz', async () => {
@@ -204,14 +230,15 @@ describe('ui_strukturentwurf (Element)', () => {
     // TE-4 (RE-13a): ein leerer Titel sperrt „Übernehmen“; die Vormerkung bleibt nie leer (Schema)
     knopf(el, 'Übernehmen').click();
     expect(h.antworten).not.toHaveBeenCalled();
-    expect(h.vormerken.mock.calls.at(-1)![0].knoten[1].titel).toBe('Neuer Punkt');
+    expect(h.vormerken.mock.calls.at(-1)![0].collection[1].title).toBe('Neuer Punkt');
     feld.value = '  Linsen ';
     feld.dispatchEvent(new Event('input'));
     await f.whenStable();
     knopf(el, 'Übernehmen').click();
     const [daten, text] = h.antworten.mock.calls[0];
-    expect(daten).toMatchObject({ titel: 'Optik in Klasse 8', quelle: 'ki', uebernommen: true, bearbeitet: true });
-    expect(daten.knoten[1].titel).toBe('Linsen');                // ohne Rand
+    expect(daten).toMatchObject({ metadata: { title: 'Optik in Klasse 8', generation: { boerdi: { quelle: 'ki' } } },
+      uebernommen: true, bearbeitet: true });
+    expect(daten.collection[1].title).toBe('Linsen');            // ohne Rand
     expect(text).toBe('Entwurf „Optik in Klasse 8“ übernommen (7 Punkte).');
   });
 
@@ -230,7 +257,7 @@ describe('ui_strukturentwurf (Element)', () => {
     await f.whenStable();
     const letzte = h.vormerken.mock.calls.at(-1)![0];
     expect(letzte).toMatchObject({ bearbeitet: true });
-    expect(letzte.knoten).toHaveLength(2);
+    expect(letzte.collection).toHaveLength(2);
   });
 
   it('herunterladen als JSON und Markdown', async () => {
@@ -239,7 +266,7 @@ describe('ui_strukturentwurf (Element)', () => {
     knopf(el, 'Als Markdown herunterladen').click();
     const [[datei, mime, json], [md]] = h.herunterladen.mock.calls;
     expect([datei, mime]).toEqual(['optik-in-klasse-8.json', 'application/json']);
-    expect(JSON.parse(json).typ).toBe('wlo.sammlungsstruktur@1');
+    expect(JSON.parse(json).typ).toBe('wlo.themenbaum@2');
     expect(md).toBe('optik-in-klasse-8.md');
   });
 
@@ -255,6 +282,21 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(h.vormerken.mock.calls.every(([d]) => d === null)).toBe(true);
   });
 
+  it('TV-8 (Review, NIT 11): ungültige Daten (kein Baum v2) — nur lesend, mit Grund, nichts vorgemerkt', async () => {
+    const { el } = await render({ version: 1, struktur: [{ id: 'a', titel: 'A' }] } as unknown as EntwurfDaten);
+    expect(el.querySelector('input, select, textarea')).toBeNull();
+    expect(knopf(el, 'Übernehmen')).toBeUndefined();
+    expect(knopf(el, 'Punkt hinzufügen')).toBeUndefined();
+    expect(text(el)).toContain('Dieser Entwurf lässt sich nicht lesen.');
+    expect(h.vormerken.mock.calls.every(([d]) => d === null)).toBe(true);
+    // TV-8 (Review 2, NIT 11): nichts zum Herunterladen — es gäbe nur einen leeren Baum
+    expect(knopf(el, 'Als JSON herunterladen')).toBeUndefined();
+    expect(knopf(el, 'Als Markdown herunterladen')).toBeUndefined();
+    document.body.innerHTML = '';
+    const en = await render({} as EntwurfDaten, { sprache: 'en' });
+    expect(text(en.el)).toContain('This draft cannot be read.');
+  });
+
   it('veraltet ohne Antwort: der ursprüngliche Entwurf, nur lesend', async () => {
     const { f, el } = await render(BEISPIEL, { nurLesen: true });
     expect(text(el)).toContain('Dieser Entwurf ist nicht mehr offen.');
@@ -263,7 +305,7 @@ describe('ui_strukturentwurf (Element)', () => {
   });
 
   it('leer: ein Knopf für den ersten Punkt', async () => {
-    const { f, el } = await render({ titel: 'Leer', quelle: 'ki', knoten: [{ id: 'k1', titel: 'Nur' }] });
+    const { f, el } = await render(v2('Leer', [{ id: 'k1', titel: 'Nur' }]));
     knopf(el, 'Löschen').click();
     await f.whenStable();
     expect(text(el)).toContain('Der Entwurf ist leer.');
@@ -379,7 +421,7 @@ describe('ui_strukturentwurf (Element) — Review U2 (Frontend)', () => {
   });
 
   it('Befund 15: wer den letzten Punkt löscht, landet auf „Punkt hinzufügen“', async () => {
-    const { f, el } = await render({ titel: 'Leer', quelle: 'ki', knoten: [{ id: 'k1', titel: 'Nur' }] });
+    const { f, el } = await render(v2('Leer', [{ id: 'k1', titel: 'Nur' }]));
     const [nur] = items(el);
     nur.focus();
     await taste(f, nur, 'Delete');
@@ -561,17 +603,17 @@ describe('ui_strukturentwurf (Element) — Review BU-2', () => {
   });
 
   it('Befund 6: eine unbekannte Herkunft zeigt keine falsche Marke', async () => {
-    const { el } = await render({ ...BEISPIEL, quelle: 'unbekannt' } as unknown as EntwurfDaten);
+    const { el } = await render(mitAngaben(BEISPIEL, { quelle: 'unbekannt' }));
     expect(el.querySelector('.ui-strukturentwurf__marke')?.textContent).toBe('');
   });
 });
 
 describe('R4: Hinweise zur Struktur (Leitfaden, nur Warnungen)', () => {
   it('nennt Abweichungen in einem zugeklappten Abschnitt', async () => {
-    const daten = { ...BEISPIEL, knoten: [
+    const daten = mitPunkten(BEISPIEL, [
       { id: 'a', titel: 'Optik', kinder: [{ id: 'a1', titel: 'Linsen' }] },
       { id: 'b', titel: 'Arbeitsblätter' },
-    ] } as unknown as EntwurfDaten;
+    ]);
     const { el } = await render(daten);
     const abschnitt = el.querySelector('details.ui-strukturentwurf__hinweise') as HTMLDetailsElement;
     expect(abschnitt).toBeTruthy();
@@ -584,13 +626,13 @@ describe('R4: Hinweise zur Struktur (Leitfaden, nur Warnungen)', () => {
 
   it('Querschnitts-Review, Befund 5: die Überschrift nennt ALLE Hinweise, nicht nur die gezeigten', async () => {
     const knoten = Array.from({ length: 14 }, (_v, i) => ({ id: `k${i}`, titel: `Klasse ${i + 1}` }));
-    const { el } = await render({ ...BEISPIEL, knoten } as unknown as EntwurfDaten);
+    const { el } = await render(mitPunkten(BEISPIEL, knoten));
     expect(el.querySelector('details.ui-strukturentwurf__hinweise summary')?.textContent).toBe('Hinweise zur Struktur (14)');
   });
 
   it('ohne Abweichung kein Abschnitt', async () => {
     const knoten = ['A', 'B', 'C', 'D', 'E'].map((t) => ({ id: t, titel: `Thema ${t}` }));
-    const { el } = await render({ ...BEISPIEL, knoten } as unknown as EntwurfDaten);
+    const { el } = await render(mitPunkten(BEISPIEL, knoten));
     expect(el.querySelector('details.ui-strukturentwurf__hinweise')).toBeNull();
   });
 });
@@ -598,14 +640,11 @@ describe('R4: Hinweise zur Struktur (Leitfaden, nur Warnungen)', () => {
 // ── Plan 2026-11-16, TG-3f: Inhalte (Dateien des Ordners) am Punkt ─────────────────────────────
 
 const NODE = '11111111-2222-3333-4444-555555555555';
-const AUS_ORDNERN = {
-  titel: 'Physik', quelle: 'ordner', knoten: [
-    { id: 'k1', titel: 'Mechanik', inhalte: [{ i: 0, name: 'hebel.pdf' }, { i: 1, name: 'kraft.pdf', node_id: NODE },
-                                             { i: 2, name: 'arbeit.pdf' }] },
-    { id: 'k2', titel: 'Optik', inhalte: [{ i: 3, name: 'linsen.pdf' }] },
-    { id: 'k3', titel: 'Akustik' },
-  ],
-} as unknown as EntwurfDaten;
+const AUS_ORDNERN = v2('Physik', [
+  { id: 'k1', titel: 'Mechanik', contents: [{ id: '0' }, { id: '1', nodeId: NODE }, { id: '2' }] },
+  { id: 'k2', titel: 'Optik', contents: [{ id: '3' }] },
+  { id: 'k3', titel: 'Akustik' },
+], { quelle: 'ordner', inhalte: { 0: 'hebel.pdf', 1: 'kraft.pdf', 2: 'arbeit.pdf', 3: 'linsen.pdf' } });
 
 describe('ui_strukturentwurf: Inhalte am Punkt (TG-3f)', () => {
   it('zeigt je Punkt die Zahl seiner Dateien — Namen nicht im Baum —, beschreibt den Eintrag damit', async () => {
@@ -642,35 +681,38 @@ describe('ui_strukturentwurf: Inhalte am Punkt (TG-3f)', () => {
     await taste(f, optik, 'Delete');
     knopf(el, 'Übernehmen').click();
     const [daten] = h.antworten.mock.calls[0];
-    expect(daten.knoten.map((k: { titel: string }) => k.titel)).toEqual(['Kräfte', 'Akustik']);
-    expect(daten.knoten[0].inhalte).toEqual(AUS_ORDNERN.knoten[0].inhalte);
+    expect(daten.collection.map((k: { title: string }) => k.title)).toEqual(['Kräfte', 'Akustik']);
+    expect(daten.collection[0].contents).toEqual(AUS_ORDNERN.collection[0].contents);
     // Review N3, MINOR 9: die Dateien des gelöschten Punkts gehen nicht verloren
-    expect(JSON.stringify(daten.knoten)).not.toContain('linsen.pdf');
-    expect(daten.nicht_zugeordnet).toEqual([{ i: 3, name: 'linsen.pdf' }]);
+    expect(JSON.stringify(daten.collection)).not.toContain('"3"');
+    expect(daten.unassigned).toEqual([{ id: '3', reason: 'no_matching_node' }]);
+    // die Namen bleiben unter den Chatbot-Angaben
+    expect(daten.metadata.generation.boerdi.inhalte['3']).toBe('linsen.pdf');
   });
 
-  it('das Manifest kennt inhalte an jedem Punkt (Eingabe und Antwort), optional', () => {
+  it('das Manifest kennt contents an jedem Punkt (Eingabe und Antwort), optional', () => {
     for (const teil of [manifest.eingabe, manifest.antwort] as unknown as
       { $defs: Record<string, { properties: Record<string, { items?: { $ref?: string } }>; required?: string[] }> }[]) {
-      expect(teil.$defs['felder'].properties['inhalte'].items?.$ref).toBe('#/$defs/inhalt');
-      expect(teil.$defs['felder'].required).not.toContain('inhalte');
-      expect(teil.$defs['inhalt'].required).toEqual(['i', 'name']);
+      expect(teil.$defs['felder'].properties['contents'].items?.$ref).toBe('#/$defs/verweis');
+      expect(teil.$defs['felder'].required).not.toContain('contents');
+      expect(teil.$defs['verweis'].required).toEqual(['id']);
     }
   });
 });
 
 describe('ui_strukturentwurf: Auswahl des Entwurfs (Nachprüfung TG-3d–f, MINOR 2)', () => {
   it('`quelle_block` geht mit der Antwort unverändert zurück', async () => {
-    const { el } = await render({ ...AUS_ORDNERN, quelle_block: 'bauswahl1' } as unknown as EntwurfDaten);
+    const { el } = await render(mitAngaben(AUS_ORDNERN, { quelle_block: 'bauswahl1' }));
     knopf(el, 'Übernehmen').click();
     const [daten] = h.antworten.mock.calls[0];
-    expect(daten.quelle_block).toBe('bauswahl1');
+    expect(daten.metadata.generation.boerdi.quelle_block).toBe('bauswahl1');
   });
 
   it('das Manifest kennt `quelle_block` in Eingabe und Antwort', () => {
-    for (const teil of [manifest.eingabe, manifest.antwort] as unknown as
-      { properties: Record<string, { pattern?: string }> }[]) {
-      expect(teil.properties['quelle_block'].pattern).toBe('^[a-z0-9]{8,32}$');
+    for (const teil of [manifest.eingabe, manifest.antwort] as unknown as { $defs: { metadata: { properties: {
+      generation: { properties: { boerdi: { properties: Record<string, { pattern?: string }> } } } } } } }[]) {
+      expect(teil.$defs.metadata.properties.generation.properties.boerdi.properties['quelle_block'].pattern)
+        .toBe('^[a-z0-9]{8,32}$');
     }
   });
 });
@@ -694,8 +736,10 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     await f.whenStable();
   };
   const vorgemerkt = () => h.vormerken.mock.calls.at(-1)![0] as Record<string, any>;
+  const rahmen = (d: Record<string, any>) => d['metadata'].generation.frame;
+  const props = (d: Record<string, any>, i: number) => d['collection'][i].properties ?? {};
 
-  it('Vorgaben-Kopf: Fach/Bildungsstufe aus den Labels erschlossen, Zielgruppe „keine Vorgabe“', async () => {
+  it('Vorgaben-Kopf: Fach/Bildungsstufe aus dem Rahmen, Zielgruppe „keine Vorgabe“', async () => {
     const { el } = await render(BEISPIEL);
     expect(el.querySelector('[role="group"][aria-label="Vorgaben für alle Punkte"]')).not.toBeNull();
     expect(vorgabe(el, 'fach').value).toBe(PHYSIK);
@@ -705,39 +749,56 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(vorgabe(el, 'fach').closest('label')?.textContent).toContain('Fach');
   });
 
-  it('Vorgabe ändern: Rahmen + Label, angesagt, vorgemerkt, ein Rückgängig-Schritt', async () => {
+  it('Vorgabe ändern: Rahmen, angesagt, vorgemerkt, ein Rückgängig-Schritt', async () => {
     const { f, el } = await render(BEISPIEL);
     vorgabe(el, 'fach').focus();
     await waehle(f, vorgabe(el, 'fach'), CHEMIE);
     expect(ansage(el)).toBe('Vorgabe Fach: Chemie. Gilt für alle Punkte ohne eigenen Wert.');
-    expect(vorgemerkt()).toMatchObject({ fach: 'Chemie', bearbeitet: true, rahmen: { fach_uri: [CHEMIE], stufe_uri: [SEK1] } });
+    expect(vorgemerkt()).toMatchObject({ bearbeitet: true });
+    expect(rahmen(vorgemerkt())).toMatchObject({ discipline_uri: [CHEMIE], educational_context_uri: [SEK1] });
+    expect(props(vorgemerkt(), 0)[FACH]).toEqual([CHEMIE]);           // die Punkte „wie oben“ folgen
+    expect(vorgemerkt()['metadata'].vocab_labels[CHEMIE]).toBe('Chemie');
     expect(el.activeElement).toBe(vorgabe(el, 'fach'));             // der Fokus findet zurück
     knopf(el, 'Rückgängig').click();
     await f.whenStable();
     expect(vorgabe(el, 'fach').value).toBe(PHYSIK);
-    expect(vorgemerkt()).toMatchObject({ fach: 'Physik', bearbeitet: false });
+    expect(vorgemerkt()).toMatchObject({ bearbeitet: false });
+    expect(rahmen(vorgemerkt()).discipline_uri).toEqual([PHYSIK]);
     await waehle(f, vorgabe(el, 'rolle'), LEHRER);
-    expect(vorgemerkt().rahmen.rolle_uri).toEqual([LEHRER]);
+    expect(rahmen(vorgemerkt()).intended_end_user_role_uri).toEqual([LEHRER]);
     await waehle(f, vorgabe(el, 'fach'), '');
     expect(ansage(el)).toBe('Keine Vorgabe mehr für Fach.');
-    expect(vorgemerkt()).not.toHaveProperty('fach', expect.anything());
-    expect(vorgemerkt().rahmen).not.toHaveProperty('fach_uri');
+    expect(rahmen(vorgemerkt()).discipline_uri).toEqual([]);
+    expect(props(vorgemerkt(), 0)).not.toHaveProperty(FACH);
   });
 
   it('mehrere Werte im Rahmen: gezeigt, eine neue Wahl ersetzt sie', async () => {
-    const { f, el } = await render({ ...BEISPIEL, rahmen: { fach_uri: [PHYSIK, CHEMIE] } });
+    const { f, el } = await render(mitRahmen(BEISPIEL, { discipline_uri: [PHYSIK, CHEMIE] }));
     const s = vorgabe(el, 'fach');
     expect(el.querySelector(`#${s.getAttribute('aria-describedby')}`)?.textContent).toBe(
       'Bisher mehrere Werte: Physik, Chemie. Eine neue Wahl ersetzt sie.');
     knopf(el, 'Übernehmen').click();
-    expect(h.antworten.mock.calls[0][0].rahmen.fach_uri).toEqual([PHYSIK, CHEMIE]);   // unverändert: bleibt
+    expect(rahmen(h.antworten.mock.calls[0][0]).discipline_uri).toEqual([PHYSIK, CHEMIE]);   // unverändert: bleibt
     await waehle(f, vorgabe(el, 'fach'), CHEMIE);
-    expect(vorgemerkt().rahmen.fach_uri).toEqual([CHEMIE]);
+    expect(rahmen(vorgemerkt()).discipline_uri).toEqual([CHEMIE]);
     expect(vorgabe(el, 'fach').hasAttribute('aria-describedby')).toBe(false);
   });
 
+  it('TV-8 (Review, MINOR 3): der Rahmen geht nur mit bekannten URIs hinaus (Antwort, Vormerkung, Download)', async () => {
+    const HS = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/';
+    const { f, el } = await render(mitRahmen(BEISPIEL, {
+      discipline_uri: [PHYSIK, 'Physik', `${HS}erfunden`, `${PHYSIK}/`], intended_end_user_role_uri: ['http://example.org/x'],
+    }));
+    knopf(el, 'Übernehmen').click();
+    expect(rahmen(h.antworten.mock.calls[0][0])).toEqual({ discipline_uri: [PHYSIK], intended_end_user_role_uri: [] });
+    await waehle(f, vorgabe(el, 'stufe'), SEK1);
+    expect(rahmen(vorgemerkt())).toEqual({ discipline_uri: [PHYSIK], educational_context_uri: [SEK1],
+      intended_end_user_role_uri: [] });
+  });
+
   it('nur lesend: keine Auswahl, die Vorgaben als Text', async () => {
-    const { el } = await render({ ...BEISPIEL, rahmen: { rolle_uri: [LEHRER] } }, { nurLesen: true });
+    const { el } = await render(mitRahmen(BEISPIEL, { discipline_uri: [PHYSIK], intended_end_user_role_uri: [LEHRER] }),
+      { nurLesen: true });
     expect(el.querySelector('select')).toBeNull();
     expect(text(el)).toContain('Fach: Physik');
     expect(text(el)).toContain('Zielgruppe: Lehrer/in');
@@ -754,38 +815,102 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(kurz.placeholder).toBe('Licht');
     titelFeld.dispatchEvent(new Event('blur'));
     await tippe(f, kurz, 'Lichtweg');
-    expect(vorgemerkt().knoten[0]).toMatchObject({ titel: 'Licht', kurztitel: 'Lichtweg' });
+    kurz.dispatchEvent(new Event('blur'));               // TV-8: beim Tippen entprellt, beim Verlassen sofort
+    expect(vorgemerkt()['collection'][0]).toMatchObject({ title: 'Licht', shorttitle: 'Lichtweg' });
+    expect(props(vorgemerkt(), 0)).toMatchObject({ 'cm:title': ['Licht'], 'ccm:collectionshorttitle': ['Lichtweg'] });
   });
 
-  it('Vokabular je Punkt: „wie oben (…)“, abweichend wählbar, gleich dem Rahmen = nichts gespeichert', async () => {
+  it('Vokabular je Punkt: „wie oben (…)“, abweichend wählbar, gleich dem Rahmen = „wie oben“', async () => {
     const { f, el } = await render(BEISPIEL);
     expect(vokabular(el, 'fach').options[0].textContent).toBe('wie oben (Physik)');
     expect(vokabular(el, 'rolle').options[0].textContent).toBe('wie oben (keine Vorgabe)');
     expect(vokabular(el, 'fach').value).toBe('');
     await waehle(f, vokabular(el, 'fach'), CHEMIE);
     expect(ansage(el)).toBe('Fach von „Ausbreitung des Lichts“: Chemie.');
-    expect(vorgemerkt().knoten[0]).toMatchObject({ fach_uri: [CHEMIE], fach: 'Chemie' });
+    expect(props(vorgemerkt(), 0)[FACH]).toEqual([CHEMIE]);
     expect(vokabular(el, 'fach').value).toBe(CHEMIE);
     await waehle(f, vokabular(el, 'fach'), PHYSIK);              // gleich dem Rahmen
-    expect(vorgemerkt().knoten[0]).not.toHaveProperty('fach_uri');
-    expect(vorgemerkt().knoten[0]).not.toHaveProperty('fach');
+    expect(props(vorgemerkt(), 0)[FACH]).toEqual([PHYSIK]);       // der Punkt trägt den wirksamen Wert
+    expect(vokabular(el, 'fach').value).toBe('');
     await waehle(f, vokabular(el, 'rolle'), LEHRER);
     await waehle(f, vokabular(el, 'rolle'), '');
     expect(ansage(el)).toBe('Zielgruppe von „Ausbreitung des Lichts“: wie oben.');
-    expect(vorgemerkt().knoten[0]).not.toHaveProperty('rolle_uri');
+    expect(props(vorgemerkt(), 0)).not.toHaveProperty(ROLLE);
+  });
+
+  it('TV-8 (Review, MINOR 4): ein bekannter Wert außerhalb der Liste steht als eigene Option', async () => {
+    const HS = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/n044';
+    const HS2 = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/n0';
+    const d = mitRahmen(BEISPIEL, { discipline_uri: [HS2] });
+    const mitLabel: EntwurfDaten = { ...d, metadata: { ...d.metadata, vocab_labels: { [HS]: 'Osteuropa-Studien' } },
+      collection: d.collection.map((k, i) => (i ? k : { ...k, properties: { ...k.properties, [FACH]: [HS] } })) };
+    const { el } = await render(mitLabel);
+    const s = vokabular(el, 'fach');
+    expect(s.value).toBe(HS);
+    expect(s.selectedOptions[0].textContent).toBe('Osteuropa-Studien');
+    expect(vorgabe(el, 'fach').value).toBe(HS2);
+    expect(vorgabe(el, 'fach').selectedOptions[0].textContent).toBe(HS2);   // ohne Label: die URI
+    expect(s.options[0].textContent).toBe(`wie oben (${HS2})`);
+  });
+
+  it('TV-8 (Review, NIT 12): Fremdtext trägt dir="auto" (Baum, Leiste, Kopf, Leseansicht)', async () => {
+    const { el } = await render(BEISPIEL);
+    expect(el.querySelector('.ui-strukturentwurf__titel')?.getAttribute('dir')).toBe('auto');
+    expect(el.querySelector('.ui-strukturentwurf__ziel')?.getAttribute('dir')).toBe('auto');
+    expect(el.querySelector('.ui-strukturentwurf__kopf [dir="auto"]')?.textContent).toBe(BEISPIEL.metadata.title);
+    document.body.innerHTML = '';
+    const lesen = await render(BEISPIEL, { nurLesen: true });
+    const details = lesen.el.querySelector('.ui-strukturentwurf__details--lesen')!;
+    expect([...details.querySelectorAll('p')].slice(0, 2).map((p) => p.getAttribute('dir'))).toEqual(['auto', 'auto']);
   });
 
   it('ein neuer Rahmen gleich dem Punktwert nimmt den Punktwert zurück (wie das Backend)', async () => {
     const { f, el } = await render(BEISPIEL);
     await waehle(f, vokabular(el, 'fach'), CHEMIE);
     await waehle(f, vorgabe(el, 'fach'), CHEMIE);
-    expect(vorgemerkt().knoten[0]).not.toHaveProperty('fach_uri');
+    expect(props(vorgemerkt(), 0)[FACH]).toEqual([CHEMIE]);
+    expect(vokabular(el, 'fach').value).toBe('');
     expect(vokabular(el, 'fach').options[0].textContent).toBe('wie oben (Chemie)');
   });
 
+  it('Nutzer 15.12. (TV-5): Freitext oder fremde URIs landen nie in den Properties', async () => {
+    // was die Daten an Fremdem tragen, bietet die Auswahl nicht an und die Antwort lässt es weg
+    const daten = mitPunkten(BEISPIEL, [{ id: 'k1', titel: 'Licht',
+      properties: { [FACH]: ['Physik frei', 'http://example.org/fremd'], [ROLLE]: ['Lehrer'] } }]);
+    const { f, el } = await render(daten);
+    const s = vokabular(el, 'fach');
+    expect([...s.options].map((o) => o.value)).not.toContain('Physik frei');
+    expect([...s.options].map((o) => o.value)).not.toContain('http://example.org/fremd');
+    expect(props(vorgemerkt(), 0)).not.toHaveProperty(FACH);
+    expect(props(vorgemerkt(), 0)).not.toHaveProperty(ROLLE);
+    // eine untergeschobene Option mit Freitext wird abgelehnt (der Grund angesagt), nichts gespeichert
+    for (const [feld, wert] of [['fach', 'Physik frei'], ['rolle', 'http://example.org/fremd']] as const) {
+      const auswahl = vokabular(el, feld);
+      const fremd = document.createElement('option');
+      fremd.value = wert;
+      auswahl.append(fremd);
+      await waehle(f, auswahl, wert);
+      // derselbe Satz ein zweites Mal kommt nach einer kurzen Pause (Ansage-Kern) — der erste sofort
+      if (feld === 'fach') expect(ansage(el)).toBe('Diesen Wert gibt es in der Liste nicht.');
+    }
+    expect(JSON.stringify(vorgemerkt())).not.toContain('Physik frei');
+    expect(JSON.stringify(vorgemerkt())).not.toContain('example.org');
+    const kopf = vorgabe(el, 'stufe');
+    const fremd = document.createElement('option');
+    fremd.value = 'Oberstufe';
+    kopf.append(fremd);
+    await waehle(f, kopf, 'Oberstufe');
+    expect(JSON.stringify(vorgemerkt())).not.toContain('Oberstufe');
+    knopf(el, 'Übernehmen').click();
+    const [antwort] = h.antworten.mock.calls[0];
+    expect(props(antwort, 0)).not.toHaveProperty(FACH);
+    expect(JSON.stringify(antwort)).not.toMatch(/Physik frei|example\.org|Oberstufe|"Lehrer"/);
+  });
+
   it('Leseansicht zeigt die wirksamen Werte und den Kurztitel', async () => {
-    const daten = { ...BEISPIEL, rahmen: { rolle_uri: [LEHRER] },
-      knoten: [{ id: 'k1', titel: 'Licht', kurztitel: 'Li', fach_uri: [CHEMIE] }] } as EntwurfDaten;
+    const daten = mitPunkten(mitRahmen(BEISPIEL, { discipline_uri: [PHYSIK], educational_context_uri: [SEK1],
+      intended_end_user_role_uri: [LEHRER] }),
+    [{ id: 'k1', titel: 'Licht', shorttitle: 'Li', properties: { [FACH]: [CHEMIE] } }]);
     const { el } = await render(daten, { nurLesen: true });
     const lesen = el.querySelector('.ui-strukturentwurf__details--lesen')?.textContent ?? '';
     expect(lesen).toContain('Kurztitel: Li');
@@ -814,53 +939,60 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(knopf(el, 'Übernehmen').hasAttribute('aria-disabled')).toBe(false);
   });
 
-  it('Status: Feldänderung macht unchanged → changed, Umsortieren lässt den Status, neue Punkte ohne', async () => {
-    const daten = { titel: 'T', quelle: 'wlo', knoten: [
+  it('Status: Feldänderung macht unchanged → changed, Umsortieren lässt den Status, neue Punkte new', async () => {
+    const daten = v2('T', [
       { id: 'a', titel: 'A', status: 'unchanged' }, { id: 'b', titel: 'B', status: 'unchanged' },
-      { id: 'c', titel: 'C', status: 'suggested', konfidenz: 0.3 }] } as EntwurfDaten;
+      { id: 'c', titel: 'C', status: 'suggested', confidence: 0.3 }], { quelle: 'wlo' });
     const { f, el } = await render(daten);
     await tippe(f, el.querySelector<HTMLInputElement>('#se-b0000001-titel')!, 'A2');
-    expect(vorgemerkt().knoten[0].status).toBe('changed');
+    el.querySelector<HTMLInputElement>('#se-b0000001-titel')!.dispatchEvent(new Event('blur'));
+    expect(vorgemerkt()['collection'][0].status).toBe('changed');
     items(el)[1].focus();
     await taste(f, items(el)[1], 'ArrowUp', { altKey: true, shiftKey: true });
-    expect(vorgemerkt().knoten.map((k: { id: string; status?: string }) => [k.id, k.status])).toEqual(
+    expect(vorgemerkt()['collection'].map((k: { key: string; status?: string }) => [k.key, k.status])).toEqual(
       [['b', 'unchanged'], ['a', 'changed'], ['c', 'suggested']]);
     items(el)[2].focus();
     await waehle(f, vokabular(el, 'fach'), CHEMIE);
-    expect(vorgemerkt().knoten[2]).toMatchObject({ status: 'changed', fach_uri: [CHEMIE] });
-    expect(vorgemerkt().knoten[2]).not.toHaveProperty('konfidenz');
+    expect(vorgemerkt()['collection'][2]).toMatchObject({ status: 'changed', properties: { [FACH]: [CHEMIE] } });
+    expect(vorgemerkt()['collection'][2]).not.toHaveProperty('confidence');
     knopf(el, 'Punkt danach').click();
     await f.whenStable();
-    expect(vorgemerkt().knoten[3]).not.toHaveProperty('status');
+    expect(vorgemerkt()['collection'][3].status).toBe('new');
   });
 
-  it('Antwort und Download tragen beschreibung, rahmen, version — nie uebernahme und gelesen', async () => {
-    const daten = { ...BEISPIEL, beschreibung: 'Ein Baum.', version: 'v3', rahmen: { rolle_uri: [LEHRER] },
+  it('Antwort und Download tragen Beschreibung, Rahmen, Version — nie uebernahme und gelesen', async () => {
+    const basis = mitRahmen(BEISPIEL, { intended_end_user_role_uri: [LEHRER] });
+    const daten = mitAngaben({ ...basis, metadata: { ...basis.metadata, description: 'Ein Baum.', version: 'v3' } }, {
       uebernahme: { quelle: 'redaktion', zaehler: 1 },
-      gelesen: [{ name: 'd.pdf', zeichen: 1, weg: 'ganz', anfang: 'x', abschnitte: [] }] } as unknown as EntwurfDaten;
+      gelesen: [{ name: 'd.pdf', zeichen: 1, weg: 'ganz', anfang: 'x', abschnitte: [] }] });
     const { el } = await render(daten);
     knopf(el, 'Als JSON herunterladen').click();
     knopf(el, 'Übernehmen').click();
     const json = JSON.parse(h.herunterladen.mock.calls[0][2]);
     const [antwort] = h.antworten.mock.calls[0];
     for (const d of [json, antwort]) {
-      expect(d).toMatchObject({ beschreibung: 'Ein Baum.', version: 'v3', rahmen: { rolle_uri: [LEHRER] } });
-      expect(d).not.toHaveProperty('uebernahme');
-      expect(d).not.toHaveProperty('gelesen');
+      expect(d.metadata).toMatchObject({ description: 'Ein Baum.', version: 'v3',
+        generation: { frame: { intended_end_user_role_uri: [LEHRER] } } });
+      expect(d.metadata.generation.boerdi).not.toHaveProperty('uebernahme');
+      expect(d.metadata.generation.boerdi).not.toHaveProperty('gelesen');
     }
-    expect(json.typ).toBe('wlo.sammlungsstruktur@1');
+    expect(json.typ).toBe('wlo.themenbaum@2');
     // die Antwort hält das Schema ein (keine unbekannten Felder)
     for (const feld of Object.keys(antwort).filter((k) => antwort[k] !== undefined)) {
       expect(Object.keys(manifest.antwort.properties)).toContain(feld);
+    }
+    for (const feld of Object.keys(antwort.metadata).filter((k) => antwort.metadata[k] !== undefined)) {
+      expect(Object.keys(manifest.antwort.$defs.metadata.properties)).toContain(feld);
     }
   });
 
   it('Übernahme aus der Redaktion: steigt der Zähler, gilt der neue Stand (Rückgängig, Hinweise, vorgemerkt)', async () => {
     const { f, el } = await render(BEISPIEL);
     items(el)[1].focus();                                          // aktiv: Reflexion (k2)
-    const neu = { ...BEISPIEL, titel: 'Optik neu', beschreibung: 'Aus der Redaktion.', rahmen: { fach_uri: [CHEMIE] },
-      fach: 'Chemie', knoten: [{ id: 'k2', titel: 'Reflexion', status: 'unchanged' }, { id: 'x1', titel: 'Neu' }],
-      uebernahme: { quelle: 'redaktion', zaehler: 1, hinweise: ['Titel von „Neu“ auf 120 Zeichen gekürzt.'] } };
+    const basis = mitRahmen(mitPunkten(BEISPIEL, [{ id: 'k2', titel: 'Reflexion', status: 'unchanged' },
+      { id: 'x1', titel: 'Neu' }]), { discipline_uri: [CHEMIE] });
+    const neu = mitAngaben({ ...basis, metadata: { ...basis.metadata, title: 'Optik neu', description: 'Aus der Redaktion.' } },
+      { uebernahme: { quelle: 'redaktion', zaehler: 1, hinweise: ['Titel von „Neu“ auf 120 Zeichen gekürzt.'] } });
     f.knoten.daten = neu as unknown as Record<string, unknown>;
     await f.whenStable();
     expect(titel(el)).toEqual(['Reflexion', 'Neu']);
@@ -870,11 +1002,11 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect([...el.querySelectorAll('.ui-strukturentwurf__hinweis li')].map((li) => li.textContent)).toEqual(
       ['Titel von „Neu“ auf 120 Zeichen gekürzt.']);
     expect(vorgabe(el, 'fach').value).toBe(CHEMIE);
-    expect(vorgemerkt()).toMatchObject({ titel: 'Optik neu', beschreibung: 'Aus der Redaktion.', fach: 'Chemie',
-      bearbeitet: true, rahmen: { fach_uri: [CHEMIE] } });
-    expect(vorgemerkt()).not.toHaveProperty('uebernahme');
+    expect(vorgemerkt()).toMatchObject({ bearbeitet: true, metadata: { title: 'Optik neu',
+      description: 'Aus der Redaktion.', generation: { frame: { discipline_uri: [CHEMIE] } } } });
+    expect(vorgemerkt()['metadata'].generation.boerdi).not.toHaveProperty('uebernahme');
     // derselbe Zähler noch einmal (neues Setzen): kein zweites Übernehmen
-    f.knoten.daten = { ...neu, knoten: [{ id: 'y', titel: 'Anders' }] } as unknown as Record<string, unknown>;
+    f.knoten.daten = mitPunkten(neu, [{ id: 'y', titel: 'Anders' }]) as unknown as Record<string, unknown>;
     await f.whenStable();
     expect(titel(el)).toEqual(['Reflexion', 'Neu']);
     // die nächste Bearbeitung nimmt die Hinweise weg; Rückgängig holt den Stand davor
@@ -883,16 +1015,17 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(text(el)).not.toContain('Hinweise zur Übernahme');
     expect(titel(el)).toEqual(['Ausbreitung des Lichts', 'Reflexion', 'Brechung']);
     expect(vorgabe(el, 'fach').value).toBe(PHYSIK);
-    expect(vorgemerkt()).toMatchObject({ titel: 'Optik in Klasse 8' });
+    expect(vorgemerkt()).toMatchObject({ metadata: { title: 'Optik in Klasse 8' } });
   });
 
   it('Übernahme: nur lesend nichts, und der erste Stand übernimmt still', async () => {
-    const mit = { ...BEISPIEL, uebernahme: { quelle: 'redaktion', zaehler: 2, hinweise: ['h'] } } as unknown as EntwurfDaten;
+    const mit = mitAngaben(BEISPIEL, { uebernahme: { quelle: 'redaktion', zaehler: 2, hinweise: ['h'] } });
     const { f, el } = await render(mit);
     expect(text(el)).not.toContain('Hinweise zur Übernahme');
     expect(vorgemerkt().bearbeitet).toBe(false);
     f.setzeKontext({ ...KONTEXT, nurLesen: true });
-    f.knoten.daten = { ...mit, knoten: [{ id: 'z', titel: 'Z' }], uebernahme: { quelle: 'redaktion', zaehler: 3 } } as unknown as Record<string, unknown>;
+    f.knoten.daten = mitAngaben(mitPunkten(mit, [{ id: 'z', titel: 'Z' }]), { uebernahme: { quelle: 'redaktion', zaehler: 3 } }) as
+      unknown as Record<string, unknown>;
     await f.whenStable();
     expect(ansage(el)).not.toBe('Aus der Bearbeitungsansicht übernommen.');
   });
@@ -913,8 +1046,8 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     knopf(el, 'Löschen').click();
     knopf(el, 'In großer Ansicht bearbeiten').click();
     expect(gross).toHaveBeenCalledTimes(1);
-    expect(gross.mock.calls[0][0]).toMatchObject({ uebernommen: false, bearbeitet: true, titel: 'Optik in Klasse 8' });
-    expect(gross.mock.calls[0][0].knoten).toHaveLength(2);
+    expect(gross.mock.calls[0][0]).toMatchObject({ uebernommen: false, bearbeitet: true, metadata: { title: 'Optik in Klasse 8' } });
+    expect(gross.mock.calls[0][0].collection).toHaveLength(2);
     knoten.kontext = { ...KONTEXT, nurLesen: true };
     expect(knopf(el, 'In großer Ansicht bearbeiten')).toBeUndefined();
     const nein = await render(BEISPIEL);
@@ -929,5 +1062,112 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(vokabular(el, 'fach').options[0].textContent).toBe('as above (Physik)');
     expect(text(el)).toContain('Target group');
     expect(text(el)).toContain('Short title');
+  });
+});
+
+describe('TV-8 (Review 2, MINOR 4): Vormerken beim Tippen entprellt — nichts geht verloren', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+  });
+  const feld = (el: ShadowRoot) => el.querySelector<HTMLInputElement>('#se-b0000001-titel')!;
+  const tippen = (el: ShadowRoot, ...werte: string[]) => {
+    feld(el).dispatchEvent(new Event('focus'));
+    for (const w of werte) {
+      feld(el).value = w;
+      feld(el).dispatchEvent(new Event('input'));
+    }
+  };
+  const letzte = () => h.vormerken.mock.calls.at(-1)![0] as Record<string, any>;
+
+  it('je Pause einmal, mit dem letzten Stand', async () => {
+    vi.useFakeTimers();
+    const { el } = await render(BEISPIEL);
+    const vorher = h.vormerken.mock.calls.length;
+    tippen(el, 'L', 'Li', 'Lic', 'Licht');
+    expect(h.vormerken.mock.calls.length).toBe(vorher);
+    vi.advanceTimersByTime(VORMERKEN_MS);
+    expect(h.vormerken.mock.calls.length).toBe(vorher + 1);
+    expect(letzte()['collection'][0].title).toBe('Licht');
+  });
+
+  it('Verlassen des Felds gibt den Stand sofort ab — kein zweites Mal danach', async () => {
+    vi.useFakeTimers();
+    const { el } = await render(BEISPIEL);
+    tippen(el, 'Licht', 'Lichtweg');
+    feld(el).dispatchEvent(new Event('blur'));
+    expect(letzte()['collection'][0].title).toBe('Lichtweg');
+    const zahl = h.vormerken.mock.calls.length;
+    vi.advanceTimersByTime(VORMERKEN_MS * 2);
+    expect(h.vormerken.mock.calls.length).toBe(zahl);
+  });
+
+  it('Übernehmen direkt nach dem Tippen antwortet mit dem letzten Stand', async () => {
+    vi.useFakeTimers();
+    const { el } = await render(BEISPIEL);
+    tippen(el, 'Licht', 'Lichtweg');
+    knopf(el, 'Übernehmen').click();
+    expect(h.antworten.mock.calls.at(-1)![0]['collection'][0].title).toBe('Lichtweg');
+    expect(letzte()['collection'][0].title).toBe('Lichtweg');
+  });
+
+  it('beim Tippen bleiben andere Zeilen und der Vorgaben-Kopf dieselben Elemente', async () => {
+    const { el } = await render(BEISPIEL);
+    const zeile = (id: string) => el.querySelector(`#se-b0000001-k-${id} > span`);
+    const andere = zeile('k2');
+    const eigene = zeile('k1');
+    const kopf = el.querySelector('[data-vorgabe="fach"]');
+    tippen(el, 'Licht');
+    expect(zeile('k2')).toBe(andere);
+    expect(el.querySelector('[data-vorgabe="fach"]')).toBe(kopf);
+    expect(zeile('k1')).not.toBe(eigene);
+    expect(el.querySelector('#se-b0000001-n-k1')?.textContent).toBe('Licht');
+  });
+
+  it('nach dem Aushängen geht keine verspätete Vormerkung mehr hinaus', async () => {
+    vi.useFakeTimers();
+    const { f, el } = await render(BEISPIEL);
+    tippen(el, 'Licht');
+    f.destroy();
+    vi.advanceTimersByTime(VORMERKEN_MS * 2);
+    expect(h.vormerken).toHaveBeenLastCalledWith(null);
+  });
+});
+
+describe('TV-8 (Review 2, MINOR 5 / NIT 8): zu großer Entwurf, Texte', () => {
+  afterEach(() => { document.body.innerHTML = ''; });
+
+  it('über 1 000 000 Bytes: Grund am Übernehmen-Knopf, keine große Ansicht', async () => {
+    const gross = { ...BEISPIEL, metadata: { ...BEISPIEL.metadata, description: 'x'.repeat(1_000_001) } } as EntwurfDaten;
+    const { el } = await render(gross);
+    const grund = el.querySelector('#se-b0000001-zu-gross');
+    expect(grund?.textContent).toContain('zu groß');
+    expect(knopf(el, 'Übernehmen').getAttribute('aria-describedby')).toContain('se-b0000001-zu-gross');
+    expect([...el.querySelectorAll('[data-tat="gross"]')]).toHaveLength(0);
+    const { el: klein } = await render(BEISPIEL);
+    expect(klein.querySelector('#se-b0000001-zu-gross')).toBeNull();
+  });
+
+  it('englisch: „File 3“ groß wie „Material 3“', async () => {
+    const { TEXTE } = await import('./entwurf-texte');
+    expect(TEXTE.en.material('3', true)).toBe('File 3');
+    expect(TEXTE.en.material('3')).toBe('Material 3');
+  });
+});
+
+describe('TV-8 (Review 2, NIT 10): Schreibrichtung der Eingaben und des Kurztitels', () => {
+  afterEach(() => { document.body.innerHTML = ''; });
+
+  it('Titel, Beschreibung, Schlagworte und Kurztitel mit dir="auto"; Kurztitel lesend in <bdi>', async () => {
+    const { el } = await render(BEISPIEL);
+    for (const f of ['titel', 'beschreibung', 'keywords', 'kurztitel']) {
+      expect(el.querySelector(`[data-feld="${f}"]`)?.getAttribute('dir')).toBe('auto');
+    }
+    document.body.innerHTML = '';
+    const lesend = mitPunkten(BEISPIEL, [{ id: 'a', titel: 'Arabisch', shorttitle: 'عربي' }]);
+    const { el: l } = await render(lesend, { nurLesen: true });
+    const bdi = l.querySelector('bdi');
+    expect(bdi?.textContent).toBe('عربي');
+    expect(bdi?.parentElement?.textContent).toBe('Kurztitel: عربي');
   });
 });

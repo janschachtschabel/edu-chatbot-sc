@@ -10,26 +10,30 @@ import { expect, test } from '@playwright/test';
 import { chatResponse } from './fixtures/backend-payloads';
 import { mount } from './fixtures/harness';
 
+// Plan 2026-12-15, TV-5: der Entwurf ist der Baum v2 (`wlo.themenbaum@2`, Manifest-Version 2)
 const ENTWURF = {
-  titel: 'Optik in Klasse 8', quelle: 'ki', fach: 'Physik',
-  knoten: [
-    { id: 'k1', titel: 'Ausbreitung des Lichts', kinder: [{ id: 'k1-1', titel: 'Lichtquellen' }] },
-    { id: 'k2', titel: 'Reflexion' },
-    { id: 'k3', titel: 'Brechung', ausstehend: true },
+  metadata: {
+    title: 'Optik in Klasse 8',
+    generation: { boerdi: { quelle: 'ki', fach: 'Physik' } },
+  },
+  collection: [
+    { key: 'k1', title: 'Ausbreitung des Lichts', subcollections: [{ key: 'k1-1', title: 'Lichtquellen' }] },
+    { key: 'k2', title: 'Reflexion' },
+    { key: 'k3', title: 'Brechung' },
   ],
 };
 
-function entwurfBlock(blockId = 'e1e2e3e4e5e6e7e8') {
+function entwurfBlock(blockId = 'e1e2e3e4e5e6e7e8', daten: Record<string, unknown> = ENTWURF) {
   return {
-    block_id: blockId, modul: 'ui_strukturentwurf', version: 1, art: 'abfragen', status: 'offen',
-    daten: ENTWURF, text: '**Entwurf (KI): Optik in Klasse 8**', antwort: null,
+    block_id: blockId, modul: 'ui_strukturentwurf', version: 2, art: 'abfragen', status: 'offen',
+    daten, text: '**Entwurf (KI): Optik in Klasse 8**', antwort: null,
   };
 }
 
-async function entwurfZeigen(page: import('@playwright/test').Page) {
+async function entwurfZeigen(page: import('@playwright/test').Page, daten: Record<string, unknown> = ENTWURF) {
   const w = await mount(page);
   w.enqueue(
-    chatResponse({ content: 'Hier ist ein Entwurf zur Optik.', ui: { ui_bloecke: [entwurfBlock()] } }),
+    chatResponse({ content: 'Hier ist ein Entwurf zur Optik.', ui: { ui_bloecke: [entwurfBlock(undefined, daten)] } }),
     chatResponse({ content: 'Gut, damit arbeite ich weiter.' }),
   );
   await w.open();
@@ -81,7 +85,7 @@ test('bearbeiten per Tastatur, dann übernehmen: der Stand geht als ui_antwort m
   expect(zug.message).toBe('Entwurf „Optik in Klasse 8“ übernommen (4 Punkte).');
   expect(zug.ui_antwort.block_id).toBe('e1e2e3e4e5e6e7e8');
   expect(zug.ui_antwort.daten).toMatchObject({ uebernommen: true, bearbeitet: true });
-  expect(zug.ui_antwort.daten.knoten.map((k: { titel: string }) => k.titel))
+  expect(zug.ui_antwort.daten.collection.map((k: { title: string }) => k.title))
     .toEqual(['Reflexion', 'Licht und Schatten', 'Brechung']);
   expect(w.turnRequests()[0].environment.ui_module).toContain('ui_strukturentwurf');
 
@@ -116,7 +120,7 @@ test('eine getippte Nachricht nimmt den offenen Entwurf mit (T-10)', async ({ pa
   const zug = w.turnRequests()[1];
   expect(zug.message).toBe('Bitte die Brechung vertiefen');
   expect(zug.ui_antwort.daten).toMatchObject({ uebernommen: false, bearbeitet: true });
-  expect(zug.ui_antwort.daten.knoten).toHaveLength(2);
+  expect(zug.ui_antwort.daten.collection).toHaveLength(2);
   await expect(page.locator('.ui-strukturentwurf__status')).toHaveText('Mit deiner Nachricht gesendet.');
 });
 
@@ -155,4 +159,191 @@ test('320 px: kein waagerechtes Scrollen, Felder und Knöpfe bleiben erreichbar'
   expect(seite).toBeLessThanOrEqual(1);
   await expect(page.getByRole('textbox', { name: 'Titel', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
+});
+
+// Plan 2026-12-15, TV-5 (NV-11): Baumlinien nur in der vorhandenen Einrückung — mit und ohne Linien
+// stehen alle Zeilen, Pfeile und Titel an derselben Stelle, auch auf Ebene 3; bei 320 px und bei
+// 200 % Zoom (1280 × 720 Fenster = 640 × 360 CSS-Pixel bei doppelter Pixeldichte).
+const TIEF = {
+  ...ENTWURF,
+  collection: [
+    { key: 'k1', title: 'Ausbreitung des Lichts', subcollections: [
+      { key: 'k1-1', title: 'Lichtquellen', subcollections: [
+        { key: 'k1-1-1', title: 'Selbstleuchtende Körper und beleuchtete Körper im Alltag' },
+        { key: 'k1-1-2', title: 'Sonne' },
+      ] },
+      { key: 'k1-2', title: 'Schatten' },
+    ] },
+    { key: 'k2', title: 'Reflexion' },
+  ],
+};
+
+/** Lage und Größe je Zeile, Pfeil und Titel — relativ zur Baumwurzel (TV-8, Review MAJOR 2: scrollt
+ *  der Verlauf zwischen zwei Messungen, wichen Viewport-Koordinaten um die Scrollweite ab). */
+async function einmalMessen(page: import('@playwright/test').Page) {
+  return page.locator('.ui-strukturentwurf__eintrag').evaluateAll((lis) => lis.map((li) => {
+    const wurzel = li.closest('.ui-strukturentwurf__baum')!.getBoundingClientRect();
+    const box = (s: string) => {
+      const r = li.querySelector(`:scope > .ui-strukturentwurf__zeile ${s}`)?.getBoundingClientRect()
+        ?? li.querySelector(':scope > .ui-strukturentwurf__zeile')!.getBoundingClientRect();
+      return [r.x - wurzel.x, r.y - wurzel.y, r.width, r.height].map((v) => Math.round(v * 100) / 100);
+    };
+    return { ebene: li.getAttribute('aria-level'), zeile: box(''), pfeil: box('.ui-strukturentwurf__pfeil'),
+      titel: box('.ui-strukturentwurf__titel') };
+  }));
+}
+
+/** Erst messen, wenn das Layout steht: zwei Messungen über zwei Bildwechsel hinweg sind gleich. */
+async function masse(page: import('@playwright/test').Page) {
+  let vorher = '';
+  let jetzt = '';
+  await expect.poll(async () => {
+    vorher = jetzt;
+    await page.evaluate(() => new Promise((fertig) => requestAnimationFrame(() => requestAnimationFrame(fertig))));
+    jetzt = JSON.stringify(await einmalMessen(page));
+    return jetzt === vorher;
+  }).toBe(true);
+  return JSON.parse(jetzt) as Awaited<ReturnType<typeof einmalMessen>>;
+}
+
+async function linienPruefen(page: import('@playwright/test').Page,
+                             vorbereiten: () => Promise<unknown> = async () => undefined) {
+  await entwurfZeigen(page, TIEF);
+  await vorbereiten();
+  await page.getByRole('button', { name: 'Alles aufklappen' }).click();
+  await expect(page.getByRole('treeitem', { name: 'Sonne' })).toBeVisible();
+  // die Linien sind da: Senkrechte der Gruppe, Ast je Punkt, └ beim letzten
+  const linie = await page.locator('.ui-strukturentwurf__gruppe').first().evaluate((g) => {
+    const s = getComputedStyle(g, '::before');
+    const ast = getComputedStyle(g.querySelector('.ui-strukturentwurf__eintrag')!, '::after');
+    const ende = getComputedStyle(g.querySelector('.ui-strukturentwurf__eintrag:last-child')!, '::before');
+    return { senkrecht: s.borderInlineStartWidth, ast: ast.borderBlockStartWidth, ende: ende.content };
+  });
+  expect(linie).toEqual({ senkrecht: '1px', ast: '1px', ende: '""' });
+  const mit = await masse(page);
+  expect(mit.some((m) => m.ebene === '3')).toBe(true);
+  // dieselbe Seite ohne die Linien
+  await page.locator('.ui-strukturentwurf').evaluate((el) => {
+    const s = document.createElement('style');
+    s.id = 'ohne-linien';
+    s.textContent = `.ui-strukturentwurf__gruppe, .ui-strukturentwurf__eintrag { position: static !important;
+      overflow: visible !important; } .ui-strukturentwurf__gruppe::before,
+      .ui-strukturentwurf__eintrag::before, .ui-strukturentwurf__eintrag::after { content: none !important; }`;
+    (el.getRootNode() as ShadowRoot | Document).appendChild(s);
+  });
+  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe').first()
+    .evaluate((g) => getComputedStyle(g, '::before').content)).toBe('none');
+  expect(await masse(page)).toEqual(mit);
+  // kein waagerechtes Scrollen
+  const ueber = await page.locator('.ui-strukturentwurf').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(ueber).toBeLessThanOrEqual(1);
+  return mit;
+}
+
+test('Baumlinien: 320 px — kein Platzverlust, Ebene 3 steht wie ohne Linien', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const mit = await linienPruefen(page);
+  test.info().annotations.push({ type: 'masse-320', description: JSON.stringify(mit) });
+});
+
+test('Baumlinien: 200 % Zoom — kein Platzverlust, Ebene 3 steht wie ohne Linien', async ({ browser }) => {
+  const kontext = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 2,
+    baseURL: 'https://host.test' });
+  const page = await kontext.newPage();
+  try {
+    const mit = await linienPruefen(page);
+    test.info().annotations.push({ type: 'masse-200', description: JSON.stringify(mit) });
+  } finally {
+    await kontext.close();
+  }
+});
+
+// TV-8 (Review, MINOR 5): die Linien unter `dir="rtl"`, erzwungenen Farben und dunklem Farbschema
+async function gruppenStil(page: import('@playwright/test').Page) {
+  return page.locator('.ui-strukturentwurf__gruppe').first().evaluate((g) => {
+    const probe = (wert: string, eigenschaft: 'color' | 'backgroundColor') => {
+      const p = document.createElement('span');
+      p.style[eigenschaft] = wert;
+      g.append(p);
+      const aus = getComputedStyle(p)[eigenschaft];
+      p.remove();
+      return aus;
+    };
+    const senkrecht = getComputedStyle(g, '::before');
+    const ast = getComputedStyle(g.querySelector('.ui-strukturentwurf__eintrag')!, '::after');
+    const ende = getComputedStyle(g.querySelector('.ui-strukturentwurf__eintrag:last-child')!, '::before');
+    const flaeche = getComputedStyle(g.closest('.ui-strukturentwurf')!).backgroundColor;
+    const li = g.querySelector<HTMLElement>('.ui-strukturentwurf__eintrag')!;
+    return {
+      links: senkrecht.borderLeftWidth, rechts: senkrecht.borderRightWidth,
+      astLinks: parseFloat(ast.left), liBreite: li.getBoundingClientRect().width,
+      linie: senkrecht.borderLeftWidth === '0px' ? senkrecht.borderRightColor : senkrecht.borderLeftColor,
+      astFarbe: ast.borderTopColor, ende: ende.backgroundColor, flaeche,
+      canvasText: probe('CanvasText', 'color'), canvas: probe('Canvas', 'backgroundColor'),
+    };
+  });
+}
+
+test('Baumlinien: dir="rtl" — gespiegelt, kein Platzverlust, kein waagerechtes Scrollen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await linienPruefen(page, () => page.evaluate(() => { document.documentElement.dir = 'rtl'; }));
+  await page.locator('.ui-strukturentwurf').evaluate((el) => (el.getRootNode() as ShadowRoot).getElementById('ohne-linien')?.remove());
+  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe').first()
+    .evaluate((g) => getComputedStyle(g, '::before').content)).toBe('""');
+  const stil = await gruppenStil(page);
+  expect({ links: stil.links, rechts: stil.rechts }).toEqual({ links: '0px', rechts: '1px' });
+  // der Ast beginnt rechts vom Punkt (inline-end = links: 100 %) und läuft zur Kante der Gruppe
+  expect(Math.abs(stil.astLinks - stil.liBreite)).toBeLessThanOrEqual(1);
+  const seite = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(seite).toBeLessThanOrEqual(1);
+});
+
+test('Baumlinien: erzwungene Farben — Linien in CanvasText, Abdeckung in Canvas', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await linienPruefen(page);
+  await page.locator('.ui-strukturentwurf').evaluate((el) => (el.getRootNode() as ShadowRoot).getElementById('ohne-linien')?.remove());
+  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe').first()
+    .evaluate((g) => getComputedStyle(g, '::before').content)).toBe('""');
+  const stil = await gruppenStil(page);
+  expect(stil.linie).toBe(stil.canvasText);
+  expect(stil.astFarbe).toBe(stil.canvasText);
+  expect(stil.ende).toBe(stil.canvas);
+  expect(stil.ende).toBe(stil.flaeche);                   // die Abdeckung trifft die Fläche
+});
+
+test('Baumlinien: dunkles Farbschema — die Abdeckung des letzten Punkts trifft die Fläche', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await linienPruefen(page, () => page.evaluate(() => { document.documentElement.style.colorScheme = 'dark'; }));
+  await page.locator('.ui-strukturentwurf').evaluate((el) => (el.getRootNode() as ShadowRoot).getElementById('ohne-linien')?.remove());
+  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe').first()
+    .evaluate((g) => getComputedStyle(g, '::before').content)).toBe('""');
+  const stil = await gruppenStil(page);
+  expect(stil.ende).toBe(stil.flaeche);
+  const [r, gr, b] = stil.flaeche.match(/\d+/g)!.map(Number);
+  expect(r + gr + b, 'die Fläche ist dunkel').toBeLessThan(3 * 100);
+});
+
+// TV-8 (Review, NIT 6): der Ast trifft die Mitte der ersten Zeile auch bei vergrößertem Text
+test('Baumlinien: größerer Text — der Ast bleibt mittig an der ersten Zeile', async ({ page }) => {
+  await entwurfZeigen(page, TIEF);
+  await page.getByRole('button', { name: 'Alles aufklappen' }).click();
+  await expect(page.getByRole('treeitem', { name: 'Sonne' })).toBeVisible();
+  const abstand = (skala: string) => page.locator('.ui-strukturentwurf').evaluate((box, s) => {
+    (box as HTMLElement).style.fontSize = s;
+    // einzeilige Titel (ein umbrechender Titel macht die Zeile höher — dann zielt der Ast weiter auf
+    // die erste Zeile, nur die Mitte des Titels liegt tiefer)
+    return [...box.querySelectorAll('.ui-strukturentwurf__gruppe > .ui-strukturentwurf__eintrag')].flatMap((li) => {
+      const titel = li.querySelector(':scope > .ui-strukturentwurf__zeile .ui-strukturentwurf__titel')!;
+      const zeile = parseFloat(getComputedStyle(titel).lineHeight);
+      const r = titel.getBoundingClientRect();
+      if (r.height > zeile * 1.5) return [];
+      const mitte = r.top - li.getBoundingClientRect().top + zeile / 2;
+      return [Math.abs(parseFloat(getComputedStyle(li, '::after').top) - mitte)];
+    });
+  }, skala);
+  for (const skala of ['.82rem', '1.6rem', '2.4rem']) {
+    const ab = await abstand(skala);
+    expect(ab.length).toBeGreaterThan(0);
+    expect(Math.max(...ab), `Ast bei ${skala}`).toBeLessThanOrEqual(1.5);
+  }
 });

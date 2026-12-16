@@ -3284,6 +3284,18 @@
             "title": "Basis",
             "type": "object"
           },
+          "locale": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
+          },
           "session_id": {
             "pattern": "^[A-Za-z0-9_-]{1,128}$",
             "title": "Session Id",

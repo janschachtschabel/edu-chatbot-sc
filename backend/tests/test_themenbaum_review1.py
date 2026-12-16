@@ -4,20 +4,16 @@ zu ``einstieg``, je ein Test, der das gemeldete Verhalten nachstellt."""
 from __future__ import annotations
 
 import asyncio
-import copy
-import json
 from typing import Any
 
 from boerdi.domain.config_models.ablauf import AblaufTest
-from boerdi.services import strukturentwurf_dienst
-from boerdi.services import strukturentwurf_quellen as quellen
-from boerdi.services import strukturentwurf_zuordnung as zuordnung
 from boerdi.services.ablauf import pruefung, simulation, typen
 from boerdi.services.dokumente import stand
 from boerdi.services.dokumente import strukturdokument_teil as sd
 from boerdi.ui_module.aufruf import Umgebung
 from boerdi.ui_module.katalog import katalog
 from tests import zuordnung_beispiel as bsp
+from tests.helfer_baum import kurzform
 from tests.test_themenbaum_alle_angaben import (
     _A,
     _B,
@@ -28,7 +24,15 @@ from tests.test_themenbaum_alle_angaben import (
     _datei,
     _flach,
 )
-from tests.test_themenbaum_kombiniert import _STRUKTUR, _VORLAGE, _dokument, _vorbereiten
+from tests.test_themenbaum_kombiniert import (
+    _STRUKTUR,
+    _VORLAGE,
+    _dokument,
+    _vorbereiten,
+    dokument_item,
+    materialien,
+    ordner_titel,
+)
 from tests.test_themenbaum_quellen_frage import _GEPRUEFT
 
 _BLOCK = "blockbsp01"
@@ -108,30 +112,14 @@ def test_1_der_chat_ausweg_mit_ordnern_verwirft_nichts_still():
 def test_2_ordner_gibt_die_materialien_an_die_vertiefung(monkeypatch):
     dienst, gesehen = _vorbereiten(monkeypatch)
     _rufe(dienst, {"vorlage": True, "ordnung": "ordner"}, _teile(), vorlage=_VORLAGE)
-    assert "Aufbau eines Schichtvulkans" in gesehen["auftrag"].zusatz["materialien"]
+    # TV-4: die Materialien als Inhalte der Anfrage (refine sortiert sie ein)
+    assert "Aufbau eines Schichtvulkans" in materialien(gesehen["anfrage"])
+    assert gesehen["anfrage"]["options"]["assign_contents"] is True
     assert any("Schichtvulkans" in t for t in gesehen["geprueft"])   # moderiert
     # gebunden: Materialien einer anderen Auswahl nicht
     _rufe(dienst, {"vorlage": True, "ordnung": "ordner"},
           _teile(metadaten=bsp.teil(block_id="anderes01")), vorlage=_VORLAGE)
-    assert "materialien" not in gesehen["auftrag"].zusatz
-
-
-def test_2_die_vertiefung_sieht_die_materialien_als_daten():
-    gesehen: list[str] = []
-
-    async def llm(nachrichten, *_a):
-        gesehen.append(nachrichten[-1]["content"])
-        return {"knoten": [{"titel": "A"}, {"titel": "B"}]}
-
-    loop = asyncio.new_event_loop()
-    try:
-        loop.run_until_complete(strukturentwurf_dienst.erzeugen(
-            strukturentwurf_dienst.Auftrag(thema="Physik", tiefe=2,
-                                           zusatz={"materialien": "- Linsen im Alltag"}),
-            llm=llm, frist_ende=loop.time() + 600, vorlage=_VORLAGE))
-    finally:
-        loop.close()
-    assert gesehen and all("Linsen im Alltag" in t for t in gesehen)
+    assert materialien(gesehen["anfrage"]) == {}
 
 
 def test_2_der_text_von_e7_passt_zum_label():
@@ -149,7 +137,7 @@ def test_3_ordner_ohne_volltext_sagt_es(monkeypatch):
     ohne = stand.OhneVolltext((("LP.pdf", "not_extracted"),))
     erg = _rufe(dienst, {"vorlage": True, "ordnung": "ordner"}, _teile(), vorlage=_VORLAGE,
                 dokument=ohne)
-    assert erg.block is not None and gesehen["kw"].get("ergaenzen") is None
+    assert erg.block is not None and dokument_item(gesehen["anfrage"]) is None
     assert ohne_volltext(ohne.fehlend) in erg.text
 
 
@@ -164,7 +152,8 @@ def test_4_abgewiesene_gliederung_ergaenzt_nicht_und_der_entwurf_bleibt(monkeypa
 
     monkeypatch.setattr(modul, "_ebene_eins_pruefen", nur_die_gliederung_abweisen)
     erg = _rufe(dienst, {"vorlage": True, "ordnung": "ordner"}, _teile(), vorlage=_VORLAGE)
-    assert erg.block is not None and gesehen["kw"].get("ergaenzen") is None
+    assert erg.block is not None and dokument_item(gesehen["anfrage"]) is None
+    assert "Ergänze" not in gesehen["anfrage"]["feedback"]["text"]
     assert "Gliederung" in erg.text
 
 
@@ -172,28 +161,18 @@ def test_4_abgewiesene_gliederung_ergaenzt_nicht_und_der_entwurf_bleibt(monkeypa
 
 def test_5_beides_nimmt_den_bearbeiteten_ordner_entwurf(monkeypatch):
     dienst, gesehen = _vorbereiten(monkeypatch)
-    draft = {"titel": "Erdkunde", "quelle": "ordner", "quelle_block": _BLOCK,
-             "knoten": [{"id": "k1", "titel": "Naturgefahren",
-                         "kinder": [{"id": "k1-1", "titel": "Vulkane"}]}]}
+    roh = {"titel": "Erdkunde", "quelle": "ordner", "quelle_block": _BLOCK,
+           "knoten": [{"id": "k1", "titel": "Naturgefahren",
+                       "kinder": [{"id": "k1-1", "titel": "Vulkane"}]}]}
+    draft = kurzform(roh)
     _rufe(dienst, {"aus_dokument": True, "ordnung": "beides"}, _teile(draft=draft))
-    umriss = gesehen["auftrag"].zusatz["ordner"]
-    assert "Naturgefahren" in umriss and "  - Vulkane" in umriss
-    assert "Vulkane und Beben" not in umriss            # nicht der rohe Ordnerbaum
-    # ein Entwurf einer anderen Auswahl zählt nicht
+    # TV-4: als ``folders`` der Anfrage — und so moderiert
+    assert ordner_titel(gesehen["anfrage"]) == ["Naturgefahren", "Vulkane"]
+    assert any("- Naturgefahren\n  - Vulkane" in t for t in gesehen["geprueft"])
+    # ein Entwurf einer anderen Auswahl zählt nicht (dann der rohe Ordnerbaum)
     _rufe(dienst, {"aus_dokument": True, "ordnung": "beides"},
-          _teile(draft={**draft, "quelle_block": "anderes01"}))
-    assert "Vulkane und Beben" in gesehen["auftrag"].zusatz["ordner"]
-
-
-# ── 6 (MINOR): beim Einsortieren zählen die Ordner ──────────────────────────────────────────────
-
-def test_6_der_ordnerpfad_geht_in_den_text_der_materialien():
-    struktur = {"block_id": _BLOCK, "struktur": {"name": "Erdkunde", "dateiliste": [], "kinder": [
-        {"name": "Vulkane", "kinder": [], "dateiliste": [
-            {"i": 0, "name": "a.pdf", "rolle": "inhalt"}]}]}}
-    mats = zuordnung.materialien(bsp.teil(), pfade=zuordnung.ordnerpfade(struktur))
-    assert "Ordner: Erdkunde / Vulkane" in mats[0].text
-    assert "Ordner" not in mats[1].text                  # nicht in der Auswahl gefunden
+          _teile(draft=kurzform({**roh, "quelle_block": "anderes01"})))
+    assert "Vulkane und Beben" in ordner_titel(gesehen["anfrage"])
 
 
 # ── 7 (MINOR): eine Gliederung nur mit Namen ────────────────────────────────────────────────────
@@ -258,31 +237,3 @@ def test_einstieg_verwirft_die_antworten_eines_frueheren_laufs():
     for sid, oid in (("einstieg", "neu"), ("einstieg_mit", "andere")):
         option = next(o for o in je[sid].optionen if o.id == oid)
         assert {"ordnerweg", "ordnung", "soll_ist"} <= set(option.verwirft), (sid, oid)
-
-
-# ── Deckel; Inhalte nur mit Metadaten (kein Volltext) ───────────────────────────────────────────
-
-def test_deckel_des_umrisses_nach_laenge_und_tiefe():
-    def tief(n: int) -> dict:
-        return {"name": f"Ebene {n}", "dateiliste": [], "kinder": [tief(n + 1)] if n < 9 else []}
-
-    umriss = quellen.ordner_umriss({"struktur": {"name": "W", "dateiliste": [],
-                                                 "kinder": [tief(1)]}})
-    assert "Ebene 4" in umriss and "Ebene 5" not in umriss
-    breit = {"struktur": {"name": "W", "dateiliste": [], "kinder": [
-        {"name": f"Ordner {i:04d} " + "x" * 80, "kinder": [], "dateiliste": []}
-        for i in range(200)]}}
-    assert len(quellen.ordner_umriss(breit)) <= quellen.UMRISS_ZEICHEN
-
-
-def test_deckel_der_uebersicht_und_nie_volltext():
-    teil = copy.deepcopy(bsp.teil())
-    for e in teil["inhalte"]:
-        e["text"] = "GEHEIMER VOLLTEXT " * 50
-        e["volltext"] = "NOCH EIN VOLLTEXT"
-        e["beschreibung"] = "b" * 900
-    teil["inhalte"] *= 20
-    uebersicht = quellen.material_uebersicht(teil)
-    assert "VOLLTEXT" not in uebersicht and len(uebersicht) <= quellen.UEBERSICHT_ZEICHEN
-    assert max(len(z) for z in uebersicht.splitlines()) < 600   # Beschreibung gekürzt
-    assert json.dumps(uebersicht)                                 # reiner Text

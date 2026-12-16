@@ -13,15 +13,17 @@ import pytest
 
 from boerdi.domain.ui_bloecke import neuer_block
 from boerdi.graph.nodes.respond_agent import respond_agent
-from boerdi.services import strukturentwurf_dienst as dienst
+from boerdi.services import strukturentwurf_v2
 from boerdi.services.agent_loop import AgentRun
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import antwort, aufruf
 from boerdi.ui_module import strukturentwurf_merken as merken
 from boerdi.ui_module.namen import STRUKTURENTWURF
+from tests.helfer_baum import gueltig, kurzform, titel_oben
 from tests.test_respond_agent import _ctx, _patch
 
-_DATEN = {"titel": "Optik", "quelle": "ki", "knoten": [
-    {"id": "k1", "titel": "Licht"}, {"id": "k2", "titel": "Farben"}]}
+_DATEN = kurzform({"titel": "Optik", "quelle": "ki", "knoten": [
+    {"id": "k1", "titel": "Licht"}, {"id": "k2", "titel": "Farben"}]})
 
 
 @pytest.mark.anyio
@@ -33,7 +35,7 @@ async def test_ein_spaeterer_zug_bekommt_den_gemerkten_entwurf_als_vorlage_und_r
         "modul": STRUKTURENTWURF, "daten": {**_DATEN, "uebernommen": True, "bearbeitet": False}})
     await respond_agent(ctx)
     lauf = seen["run_agent_loop"]
-    assert lauf["modul_vorlage"]["knoten"][0]["titel"] == "Licht"
+    assert titel_oben(gueltig(lauf["modul_vorlage"]))[0] == "Licht"
     letzte = lauf["messages"][-1]["content"]
     assert "[DEIN LETZTER ENTWURF" in letzte and letzte.endswith("Vertiefe bitte Licht")
 
@@ -46,7 +48,7 @@ async def test_ein_erzeugter_entwurf_wird_nach_dem_lauf_gemerkt(monkeypatch):
                                              ui_bloecke=[block]))
     ctx = _ctx(message="Entwirf Optik")
     await respond_agent(ctx)
-    assert merken.vorlage(ctx.session_state["entities"])["titel"] == "Optik"
+    assert b.titel(gueltig(merken.vorlage(ctx.session_state["entities"]))) == "Optik"
 
 
 def test_mit_antwort_auf_den_entwurf_steht_kein_zweiter_rahmen():
@@ -68,12 +70,12 @@ async def test_erneut_zeigen_ergibt_den_entwurf_unveraendert_ohne_llm(monkeypatc
     async def kein_llm(*_a, **_k):
         raise AssertionError("kein LLM-Aufruf")
 
-    monkeypatch.setattr(dienst, "llm_json", lambda *_a, **_k: kein_llm)
+    monkeypatch.setattr(strukturentwurf_v2, "erzeugen", kein_llm)
     erg = await aufruf.asynchron(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True,
                                                    "erneut_zeigen": True},
                                  aufruf.Umgebung(vorlage=dict(_DATEN)))
     assert erg.block is not None and erg.block.status == "offen"
-    assert [k["titel"] for k in erg.block.daten["knoten"]] == ["Licht", "Farben"]
+    assert titel_oben(gueltig(erg.block.daten)) == ["Licht", "Farben"]
 
 
 async def test_erneut_zeigen_ohne_vorlage_ist_ein_fehler():
@@ -100,4 +102,4 @@ def test_der_muster_weg_nimmt_den_gemerkten_entwurf(monkeypatch):
     asyncio.run(tool_loop_module.nimm_module_an(
         _aufrufe(_tool_call(STRUKTURENTWURF, {"thema": "Optik", "vorlage": True})),
         [STRUKTURENTWURF], state, [], tools_called=[], outcomes=[]))
-    assert gesehen["vorlage"]["titel"] == "Optik"
+    assert b.titel(gueltig(gesehen["vorlage"])) == "Optik"

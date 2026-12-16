@@ -35,8 +35,8 @@ from boerdi.services.mcp.auth import aufrufer_kennung, has_personal_auth
 
 logger = logging.getLogger(__name__)
 
-#: TG-3e: der Anfang für Ebene 1 — insgesamt so lang wie bei einem Dokument
-#: (``strukturentwurf_dokument.DOKUMENT_ANFANG``), bei mehreren gleich verteilt.
+#: TG-3e: der Anfang — insgesamt so lang wie bei einem Dokument
+#: (``ui_module/dienst_dokument.DOKUMENT_ANFANG``), bei mehreren gleich verteilt.
 ANFANG_ZEICHEN: Final = 1500
 
 
@@ -59,6 +59,10 @@ class DokumentStand:
     #: Review TG-3d–f, MINOR 3: Strukturdokumente aus WLO, die (noch) keinen Volltext haben — je
     #: ``(Name, Grund)``. Die KI bekommt dazu eine Zeile, statt dass sie still fehlen.
     fehlend: tuple[tuple[str, str], ...] = ()
+    #: TV-4b (Nutzer 15.12.): bei mehreren Dokumenten je Dokument ``(Name, Markdown)`` — sie gehen
+    #: einzeln (höchstens drei) als Gliederungsdokumente an das Verfahren v2
+    #: (``themenbaum_v2.anfrage_quellen.gliederungsteile``). Leer: ein Dokument (``markdown``).
+    einzeln: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -110,7 +114,8 @@ def vereint(staende: list[DokumentStand],
         upload_id=staende[0].upload_id, name=namen[:200], format=staende[0].format,
         befund={"abschnitte": len(abschnitte), "dokumente": len(staende)},
         abschnitte=abschnitte, markdown=markdown, anfang=anfang, dokumente=len(staende),
-        ungeprueft=any(d.ungeprueft for d in staende), fehlend=tuple(fehlend or ()))
+        ungeprueft=any(d.ungeprueft for d in staende), fehlend=tuple(fehlend or ()),
+        einzeln=tuple((d.name, d.markdown) for d in staende))
 
 
 async def _sitzungsdokumente(session: Any, session_id: str, rolle: str | None = "struktur"

@@ -59,6 +59,7 @@ from boerdi.services.ablauf.pruefung import (
 from boerdi.services.ablauf.treiber_bloecke import fortschritt as _fortschritt
 from boerdi.services.ablauf.treiber_bloecke import modul_block as _modul_block
 from boerdi.services.arbeitsstand_teile import Teil  # R2-h: eine Definition
+from boerdi.themenbaum_v2 import baum as baum_v2
 from boerdi.ui_module.namen import UPLOAD as UPLOAD_MODUL  # "ui_upload" (NIT 6)
 
 logger = logging.getLogger(__name__)
@@ -352,6 +353,9 @@ def _leere_auswahl(definition: dict[str, Any] | None, args: dict[str, Any]) -> b
 
 
 def _zusammenfassung(wert: Any) -> str:
+    # TV-8 (Review 3, B): ein Entwurf ist ein Baum v2 (Titel unter ``metadata.title``)
+    if baum_v2.ist_v2(wert):
+        return baum_v2.titel(wert)[:80]
     if isinstance(wert, dict) and isinstance(wert.get("titel"), str):
         return wert["titel"][:80]
     return type(wert).__name__
@@ -504,6 +508,10 @@ async def _rechne_schritte(ablauf: AblaufArea, lauf: dict[str, Any], start: int,
             args, fehlt = await teil_verweise.einsetzen(args, teile, ziel)
             fehlt = fehlt or kaputt
             wert = None if fehlt else await _werkzeug(s, args, umgebung, lauf)
+            if isinstance(wert, werkzeuge.Absage):
+                # TV-8 (Review 3, C): der Dienst sagt, warum nichts entstand (fester Satz)
+                aus.texte.append(wert.text)
+                wert = None
             if (s.werkzeug in werkzeuge.SAGT and isinstance(wert, dict)
                     and isinstance(wert.get("text"), str) and wert["text"].strip()):
                 # Paket H: ein Dienst, der selbst etwas sagt (Dateinamen der Person: kein fester

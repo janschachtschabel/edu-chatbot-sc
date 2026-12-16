@@ -8,6 +8,9 @@
  *   rolle) die Optionen `{uri, label}`, nach Label sortiert (casefold, wie `vokabular.optionen` im
  *   Backend). So wählt das Modul ohne Netz aus genau den Werten, die das Backend prüft. Dazu
  *   `ALT`: Alternativlabels je Feld als `[label, uri]` (wie `vokabular.uri_fuer` im Backend).
+ *   `HOCHSCHULFAECHER` (TV-8, Review MINOR 3): die Kennungen der Hochschulfächersystematik
+ *   (`hochschulfaechersystematik.json`), die das Backend beim Fach ebenfalls kennt — nur die
+ *   URI-Enden, durch Leerzeichen getrennt, ohne Labels (die wären fürs Modul-Budget zu groß).
  *
  * Aufruf: node scripts/entwurf-vokabular.mjs [--pruefen]
  *   --pruefen schreibt nichts und endet mit 1, wenn die Ausgabe veraltet ist (CI).
@@ -31,6 +34,9 @@ export function optionen(eintraege) {
     });
 }
 
+/** Gemeinsamer Anfang aller URIs der Hochschulfächersystematik. */
+export const HOCHSCHUL_PRAEFIX = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/';
+
 export function erzeugeText(daten) {
   const zeilen = [
     '// ERZEUGT von `node scripts/entwurf-vokabular.mjs` aus backend/src/boerdi/themenbaum_v2/daten/ — nicht von Hand ändern.',
@@ -52,6 +58,12 @@ export function erzeugeText(daten) {
     zeilen.push(`  ${feld}: [`, ...paare.map((x) => `    ${JSON.stringify(x)},`), '  ],');
   }
   zeilen.push('};', '');
+  const hochschule = (daten.hochschulfaechersystematik?.entries ?? []).map((e) => {
+    if (!e.uri.startsWith(HOCHSCHUL_PRAEFIX)) throw new Error(`Hochschulfach außerhalb des Schemas: ${e.uri}`);
+    return e.uri.slice(HOCHSCHUL_PRAEFIX.length);
+  });
+  zeilen.push('/** Die URI-Enden der Hochschulfächersystematik (Fach), durch Leerzeichen getrennt. */',
+    `export const HOCHSCHULFAECHER = ${JSON.stringify([...new Set(hochschule)].sort().join(' '))};`, '');
   zeilen.push(`/** Ältestes \`generated_at\` der Schnappschüsse. */`, `export const STAND = ${JSON.stringify(staende.sort()[0])};`, '');
   return zeilen.join('\n');
 }
@@ -60,7 +72,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const frontend = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const quelle = join(frontend, '..', 'backend', 'src', 'boerdi', 'themenbaum_v2', 'daten');
   const ziel = join(frontend, 'projects', 'ui-module', 'src', 'ui-strukturentwurf', 'entwurf-vokabular.generated.ts');
-  const daten = Object.fromEntries(Object.values(FELDER).map((name) =>
+  const daten = Object.fromEntries([...Object.values(FELDER), 'hochschulfaechersystematik'].map((name) =>
     [name, JSON.parse(readFileSync(join(quelle, `${name}.json`), 'utf8').replace(/^\uFEFF/, ''))]));
   const text = erzeugeText(daten);
   const alt = existsSync(ziel) ? readFileSync(ziel, 'utf8').replace(/\r\n/g, '\n') : null;

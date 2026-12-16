@@ -26,12 +26,15 @@
  * der Zustand ihn, und das Element merkt ihn wie jede Änderung vor. „In großer Ansicht bearbeiten“
  * gibt den Stand an die Gastseite (`host.grosseAnsicht`), nur wenn es sie gibt.
  */
+import { jsonBytes, STRUKTUR_HOECHSTENS_BYTES } from '@boerdi/ui/host-events/json-groesse';
+
 import { AnsageKern } from '../_baum/ansage-kern';
 import { tastenAktion } from '../_baum/baum-tasten';
 import type { ElementHost, NachladeElement } from '../_nachladen/element-vertrag';
 import type { ModulKontext } from '../_vertrag/ui-block';
 import { alsJson, alsMarkdown, dateiname } from './entwurf-export';
 import { gelesenAbschnitte } from './entwurf-gelesen';
+import { rahmenWerte, schlagwortListe } from './entwurf-regeln';
 import { abschluss, aktualisiereDetails, BaumZeichner, details, el, nachDemBaum, vorDemBaum } from './entwurf-zeichnen';
 import { VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 import { type Bewegung, EntwurfZustand, type Feld, type Fokus } from './entwurf-zustand';
@@ -40,6 +43,10 @@ import { STIL } from './ui-strukturentwurf.stil.generated';
 export const ELEMENT = 'boerdi-ui-strukturentwurf';
 
 const P = 'ui-strukturentwurf';
+/** TV-8 (Review 2, MINOR 4): beim Tippen geht der Stand gesammelt an den Host (Vormerkung und Brücke
+ *  zur Gastseite) — sofort bei Verlassen des Felds, Übernehmen, großer Ansicht und jedem anderen Zeichnen. */
+export const VORMERKEN_MS = 200;
+
 const BEWEGUNG: Readonly<Record<string, Bewegung>> = { ArrowUp: 'hoch', ArrowDown: 'runter', ArrowRight: 'ein', ArrowLeft: 'aus' };
 
 /** Ein Bereich ohne eigenes Kästchen: seine Kinder sind Glieder der Spalte (`display: contents`). */
@@ -63,6 +70,10 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   private detailsFuer = '';
   private statusFokus = false;
   private zeichnet = false;
+  /** Die ausstehende, entprellte Vormerkung (beim Tippen). */
+  private vormerkUhr: ReturnType<typeof setTimeout> | null = null;
+  /** Wofür der Bereich vor dem Baum zuletzt gebaut wurde (Vorgaben-Kopf nur bei neuer Wurzel neu). */
+  private vorFuer: readonly unknown[] = [];
 
   constructor() {
     super();
@@ -123,6 +134,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
 
   /** Nach dem Aushängen gilt keine Vormerkung mehr (Review U2, Befund 12). */
   disconnectedCallback(): void {
+    this.uhrAus();
     this.ansage.aufraeumen();
     this.host?.vormerken(null);
   }
@@ -144,7 +156,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
 
   /** `feldStehen`: nur aus dem eigenen Tippen oder einem neuen Setzen ohne neuen Stand — dann bleibt
    *  ein bearbeitetes Detailfeld stehen; sonst zeigt es neu den Stand (Review BU-2, Befund 1). */
-  private zeichne(fokus: Fokus = null, feldStehen = false): void {
+  private zeichne(fokus: Fokus = null, feldStehen = false, getippt = false): void {
     if (!this._kontext) return;
     const z = this.zustand;
     const k = (t: string) => this.kennung(t);
@@ -153,7 +165,13 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     this.zeichnet = true;
     try {
       // Plan 2026-11-19, A6: „Gelesener Text“ unter dem Kopf, vor dem Baum
-      this.teile.vor.replaceChildren(...vorDemBaum(z, k), ...gelesenAbschnitte(z));
+      // TV-8 (Review 2, MINOR 4): nur neu, wenn sich etwas davon änderte — nicht bei jedem Tastendruck
+      const vorFuer = [z.wurzel, z.daten, z.zahl, z.nurLesen, z.texte, this._kontext.blockId, z.uebernahmeHinweise,
+        z.struktur.length > 0 && z.hatKinder, z.allesOffen, z.gelesenOffen];
+      if (vorFuer.length !== this.vorFuer.length || vorFuer.some((w, i) => w !== this.vorFuer[i])) {
+        this.vorFuer = vorFuer;
+        this.teile.vor.replaceChildren(...vorDemBaum(z, k), ...gelesenAbschnitte(z));
+      }
       this.baum.wurzel.setAttribute('aria-labelledby', k('kopf'));
       this.baum.wurzel.hidden = !z.struktur.length;
       this.baum.zeichne(z, k);
@@ -171,7 +189,8 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     } finally {
       this.zeichnet = false;
     }
-    this.merkeVor();
+    if (getippt) this.merkeVorSpaeter();
+    else this.merkeVor();
   }
 
   /** Das Detailfeld bleibt stehen, solange in ihm getippt wird und es demselben Punkt gilt. Jede andere
@@ -179,10 +198,10 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   private zeichneDetails(feldStehen: boolean): void {
     const z = this.zustand;
     const a = z.aktiv;
-    const fuer = `${a?.knoten.id ?? ''}|${z.nurLesen}|${this._kontext?.sprache}|${this._kontext?.blockId}`;
+    const fuer = `${a?.knoten.key ?? ''}|${z.nurLesen}|${this._kontext?.sprache}|${this._kontext?.blockId}`;
     const box = this.teile.details.firstElementChild;
     if (feldStehen && this.feld && fuer === this.detailsFuer && box) {
-      if (a) box.setAttribute('aria-label', z.texte.details(a.knoten.titel));
+      if (a) box.setAttribute('aria-label', z.texte.details(a.knoten.title));
       aktualisiereDetails(box, z, (t) => this.kennung(t));
       return;
     }
@@ -196,14 +215,39 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     return this.host?.grosseAnsichtMoeglich?.() === true;
   }
 
+  private uhrAus(): void {
+    if (this.vormerkUhr !== null) clearTimeout(this.vormerkUhr);
+    this.vormerkUhr = null;
+  }
+
+  private merkeVorSpaeter(): void {
+    this.uhrAus();
+    this.vormerkUhr = setTimeout(() => this.merkeVor(), VORMERKEN_MS);
+  }
+
+  /** Eine ausstehende Vormerkung jetzt abgeben (Verlassen des Felds). */
+  private merkeVorJetzt(): void {
+    if (this.vormerkUhr !== null) this.merkeVor();
+  }
+
   private merkeVor(): void {
+    this.uhrAus();
     if (!this.isConnected || !this.host) return;
-    this.host.vormerken(this.zustand.nurLesen ? null : this.zustand.antwortDaten(false));
+    const z = this.zustand;
+    const daten = z.nurLesen ? null : z.antwortDaten(false);
+    // TV-8 (Review 2, MINOR 5): über dem Deckel ein sichtbarer Grund (die Shell sendet dann nicht)
+    const zuGross = !!daten && jsonBytes(daten) > STRUKTUR_HOECHSTENS_BYTES;
+    if (zuGross !== z.zuGross) {
+      z.zuGross = zuGross;
+      this.teile.ende.replaceChildren(...abschluss(z, this._beschaeftigt, (t) => this.kennung(t), this.grossMoeglich()));
+      if (zuGross) this.ansage.sagen(z.texte.zuGross);
+    }
+    this.host.vormerken(daten);
   }
 
   private fokussiere(fokus: Fokus): void {
     if (fokus === 'baum') {
-      const id = this.zustand.aktiv?.knoten.id;
+      const id = this.zustand.aktiv?.knoten.key;
       if (id) this.wurzel.getElementById(this.kennung(`k-${id}`))?.focus();
     } else if (fokus === 'titel') {
       const feld = this.wurzel.getElementById(this.kennung('titel')) as HTMLInputElement | null;
@@ -231,7 +275,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     const li = ziel.closest<HTMLElement>('[role="treeitem"]');
     const id = li?.dataset['id'];
     if (!id) return;
-    const eintrag = this.zustand.sichtbar.find((s) => s.knoten.id === id);
+    const eintrag = this.zustand.sichtbar.find((s) => s.knoten.key === id);
     this.zustand.aktivieren(id);
     if (eintrag?.aufklappbar) this.zustand.setzeOffen([id], !this.zustand.istOffen(eintrag));
     this.zeichne();
@@ -248,15 +292,18 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       case 'rueckgaengig': return this.zeichne(z.rueckgaengig(this.fokusInBaum()));
       case 'uebernehmen': return this.uebernehmen();
       case 'gross':
+        this.merkeVorJetzt();
+        if (z.zuGross) return this.ansage.sagen(z.texte.zuGross);
         if (!z.nurLesen && this.grossMoeglich()) this.host.grosseAnsicht(z.antwortDaten(false));
         return;
-      case 'json': case 'md': return this.herunterladen(tat);
+      case 'json': case 'md': return z.ungueltig ? undefined : this.herunterladen(tat);
     }
   }
 
   private uebernehmen(): void {
     const z = this.zustand;
     // Live am Host wie zuvor — der Spiegel `beschaeftigt` kommt erst mit dem Effekt des Platzhalters.
+    this.merkeVorJetzt();                                  // kein Tastendruck geht verloren, auch abgelehnt
     if (this._beschaeftigt || this.host.beschaeftigt() || z.nurLesen) return;
     // RE-13a: ein Punkt ohne Titel sperrt — der Grund steht am Knopf und wird angesagt
     const leer = z.leereTitel.length;
@@ -267,14 +314,18 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     // Review U2, Befund 4 (wie `ui-entscheidung`): der Knopf verschwindet mit dem neuen Kontext,
     // die Statuszeile erscheint — und bekommt dann den Fokus.
     this.statusFokus = true;
-    this.host.antworten(z.antwortDaten(true), z.texte.uebernommenText(z.daten.titel, z.zahl));
+    this.host.antworten(z.antwortDaten(true), z.texte.uebernommenText(z.wurzel.title, z.zahl));
   }
 
   private herunterladen(art: 'json' | 'md'): void {
     const daten = this.zustand.herunterladDaten();
     const t = this.zustand.texte;
-    this.host.herunterladen(dateiname(daten.titel, art), art === 'json' ? 'application/json' : 'text/markdown;charset=utf-8',
-      art === 'json' ? alsJson(daten) : alsMarkdown(daten, { fach: t.fach, stufe: t.stufe, schlagworte: t.schlagworte }));
+    const z = this.zustand;
+    const labels = (f: VokabularFeld): string => z.labels(f, rahmenWerte(z.wurzel, f)).join(', ');
+    this.host.herunterladen(dateiname(daten.metadata.title, art), art === 'json' ? 'application/json' : 'text/markdown;charset=utf-8',
+      art === 'json' ? alsJson(daten)
+        : alsMarkdown(daten, { fach: t.fach, stufe: t.stufe, schlagworte: t.schlagworte },
+          { fach: labels('fach'), stufe: labels('stufe') }));
   }
 
   private taste(e: KeyboardEvent): void {
@@ -298,13 +349,13 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       switch (aktion.art) {
         case 'fokus': {
           const neu = z.sichtbar.find((s) => s.pfad === aktion.pfad);
-          if (neu) z.aktivieren(neu.knoten.id);
+          if (neu) z.aktivieren(neu.knoten.key);
           this.fokussiere('baum');                         // der Fokus-Handler setzt Markierung und Leiste
           break;
         }
-        case 'aufklappen': z.setzeOffen([aktion.eintrag.knoten.id], true); this.zeichne(); break;
-        case 'zuklappen': z.setzeOffen([aktion.eintrag.knoten.id], false); this.zeichne(); break;
-        case 'umschalten': z.setzeOffen([aktion.eintrag.knoten.id], !z.istOffen(aktion.eintrag)); this.zeichne(); break;
+        case 'aufklappen': z.setzeOffen([aktion.eintrag.knoten.key], true); this.zeichne(); break;
+        case 'zuklappen': z.setzeOffen([aktion.eintrag.knoten.key], false); this.zeichne(); break;
+        case 'umschalten': z.setzeOffen([aktion.eintrag.knoten.key], !z.istOffen(aktion.eintrag)); this.zeichne(); break;
         // Enter auf einem Blatt: umbenennen — die Standardaktion eines Entwurfs.
         case 'inhalte': if (!z.nurLesen) this.fokussiere('titel'); break;
         case 'nichts': break;
@@ -332,7 +383,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     if (!feld) return;
     this.feld ??= feld;
     this.zustand.feldAendern(feld, ziel.value);
-    this.zeichne(null, true);
+    this.zeichne(null, true, true);
   }
 
   /** TE-4: ein Auswahlfeld (Vorgabe des Kopfs oder Vokabular des aktiven Punkts) wurde geändert. */
@@ -361,7 +412,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     const id = ziel.getAttribute?.('role') === 'treeitem' ? ziel.dataset['id'] : undefined;
     if (!id || this.zeichnet) return;
     this.zustand.aktivieren(id);
-    this.baum.markiere(this.zustand.aktiv?.knoten.id ?? null);
+    this.baum.markiere(this.zustand.aktiv?.knoten.key ?? null);
     this.teile.nach.replaceChildren(...nachDemBaum(this.zustand, (t) => this.kennung(t)));
     this.zeichneDetails(false);
   }
@@ -369,13 +420,14 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   private verlassen(e: Event): void {
     const feld = (e.target as HTMLElement).dataset?.['feld'];
     if (!feld) return;
+    this.merkeVorJetzt();
     const z = this.zustand;
     const warSchlagworte = z.kwText !== null;
     z.feldGeschlossen();
     this.feld = null;
     // Die Schlagworte zeigen wieder die bereinigte Liste (ohne leere und doppelte).
     if (warSchlagworte && feld === 'keywords') {
-      (e.target as HTMLInputElement).value = (z.aktiv?.knoten.keywords ?? []).join(', ');
+      (e.target as HTMLInputElement).value = z.aktiv ? schlagwortListe(z.aktiv.knoten).join(', ') : '';
     }
   }
 }
