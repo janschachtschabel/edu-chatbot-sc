@@ -191,7 +191,8 @@ Selten gebrauchte oder große Module kommen deshalb **nicht** ins Haupt-Bündel,
   `ui/ui-bloecke/nachlade-index.build.ts` (Datei + SRI `sha384`, **nicht eingecheckt**), den der Build per
   `fileReplacements` statt des leeren `nachlade-index.ts` einbindet. Zuletzt setzt
   `scripts/build-widget-huelle.mjs` das Haupt-Bündel in eine Hülle (der Angular-Builder schreibt es ohne;
-  Prüfung `npm run check:huelle`, auch für die Module). Budget: je Modul ≤ 20 kB gzip (seit U3-3b, vorher 15),
+  Prüfung `npm run check:huelle`, auch für die Module). Budget: je Modul ≤ 20 kB gzip (seit U3-3b, vorher 15; benannte
+  Ausnahmen `ui-upload` 26 kB und `ui-strukturentwurf` 22 kB),
   zusammen ≤ 60 kB (`scripts/check-module-budget.mjs`, auch in CI).
 - **Laden:** `ui/ui-bloecke/nachladen.ts` hängt beim ersten Block ein `<script>` mit `integrity` und
   `crossorigin="anonymous"` an; Adresse = API-Basis ohne `/api` + `/widget/module/<datei>`, jede Adresse
