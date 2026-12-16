@@ -89,9 +89,10 @@ try {
  *
  * `redaktion-demo.html` ebenso (Plan 2026-12-15, TE-0): die Beispielseite zur Rundreise
  * `collectionTreeProposed` / `collectionTreeConfirmed`, aufgerufen unter
- * `/widget/redaktion-demo.html` (docs/browser-plugin-einbindung.md §6b).
+ * `/widget/redaktion-demo.html` (docs/browser-plugin-einbindung.md §6b). Dazu
+ * `redaktion-baum-demo.html` (2026-12-16): derselbe Vertrag mit einer bearbeitbaren Baumansicht.
  */
-const ERLAUBTE_BEIGABEN = new Set(['oauth-callback.html', 'edu-sharing-demo.html', 'redaktion-demo.html']);
+const ERLAUBTE_BEIGABEN = new Set(['oauth-callback.html', 'edu-sharing-demo.html', 'redaktion-demo.html', 'redaktion-baum-demo.html']);
 
 const chunks = readdirSync(dirname(bundle));
 const embed = chunks.filter((f) => !ERLAUBTE_BEIGABEN.has(f));

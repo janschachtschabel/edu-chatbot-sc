@@ -1,0 +1,385 @@
+<!doctype html>
+<!--
+  Beispielseite: Themenbaum der Redaktion als Baumansicht bearbeiten und an den Chat zurückgeben.
+  Ergänzt redaktion-demo.html (dort der Baum als JSON). Gleicher Vertrag:
+  collectionTreeProposed raus, collectionTreeConfirmed bzw. confirmCollectionTree() zurück
+  (docs/browser-plugin-einbindung.md §6b, docs/redaktion-themenbaum-anbindung.md,
+  Schemas docs/schemas/collection-tree-*.json).
+
+  Aufruf:  https://<backend>/widget/redaktion-baum-demo.html   (Asset des Widget-Builds)
+  Fremdes Backend:  …/redaktion-baum-demo.html?api=https://anderes.backend
+
+  Bearbeitbar: Titel, Kurztitel, Beschreibung, Schlagworte; Punkte hinzufügen, löschen,
+  verschieben, ein- und ausrücken. Fach, Stufe und Rolle (Vokabular-URIs) bleiben unverändert
+  erhalten. Keine fremden Schriften, keine Netz-Dienste.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BOERDi — Themenbaum in der Redaktion bearbeiten</title>
+<style>
+  :root { color-scheme: light dark; --linie: color-mix(in srgb, currentColor 22%, transparent); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 440px;
+    grid-template-rows: minmax(0, 1fr); overflow: hidden;
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { padding: 1rem 1.25rem; overflow: auto; display: flex; flex-direction: column; gap: .75rem; }
+  aside { border-inline-start: 1px solid var(--linie); min-height: 0; }
+  h1 { font-size: 1.2rem; margin: 0; }
+  h2 { font-size: 1rem; margin: .5rem 0 0; }
+  .zeile { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  button { font: inherit; padding: .3rem .75rem; min-height: 2rem; cursor: pointer; }
+  button.klein { padding: .1rem .45rem; min-height: 1.75rem; min-width: 1.75rem; }
+  input, textarea { font: inherit; width: 100%; padding: .25rem .4rem; }
+  textarea { min-height: 2.6rem; resize: vertical; }
+  label { font-size: .8rem; opacity: .85; }
+  #hinweis { padding: .5rem .75rem; border: 1px solid; border-radius: 4px; }
+  #hinweis[hidden] { display: none; }
+  ul.baum, ul.baum ul { list-style: none; margin: 0; padding: 0; }
+  ul.baum ul { margin-inline-start: 1rem; padding-inline-start: .9rem; border-inline-start: 2px solid var(--linie); }
+  li.punkt { margin: .35rem 0; }
+  .karte { border: 1px solid var(--linie); border-radius: 6px; padding: .45rem .6rem; }
+  .kopf { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+  .kopf .titel { flex: 1 1 14rem; font-weight: 600; }
+  .kopf .titel input { font-weight: 600; }
+  .marke { font-size: .75rem; padding: 0 .4rem; border: 1px solid var(--linie); border-radius: 999px; white-space: nowrap; }
+  .felder { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: .3rem .6rem; margin-top: .4rem; }
+  .felder > div { display: flex; flex-direction: column; }
+  .felder .breit { grid-column: 1 / -1; }
+  details.mehr > summary { cursor: pointer; font-size: .8rem; margin-top: .25rem; }
+  .knoepfe { display: flex; gap: .25rem; flex-wrap: wrap; margin-top: .4rem; }
+  pre { margin: 0; max-height: 20rem; overflow: auto; font: 12px/1.45 ui-monospace, Consolas, monospace; }
+  #protokoll { margin: 0; padding-inline-start: 1.2rem; max-height: 9rem; overflow: auto; }
+  @media (max-width: 900px) { body { grid-template-columns: 1fr; grid-template-rows: auto 70vh; overflow: auto; height: auto; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Themenbaum in der Redaktion bearbeiten (Beispiel)</h1>
+  <p id="stand" role="status" aria-live="polite">Noch kein Vorschlag. Lassen Sie im Chat einen Themenbaum entwerfen.</p>
+  <p id="hinweis" role="status" aria-live="polite" hidden>
+    Der Chat hat einen neuen Stand geschickt; Ihre Änderungen hier sind noch nicht zurückgegeben.
+    <button id="neu-laden" type="button">Neuen Stand laden (eigene Änderungen verwerfen)</button>
+  </p>
+
+  <div class="zeile">
+    <button id="zurueck" type="button" disabled>An den Chat zurückgeben</button>
+    <label class="zeile" style="font-size:inherit;opacity:1"><input id="sofort" type="checkbox" style="width:auto"> Änderungen sofort zurückgeben</label>
+    <button id="oben-neu" type="button" disabled>Punkt oben hinzufügen</button>
+    <span id="antwort" role="status" aria-live="polite"></span>
+  </div>
+
+  <div id="titelbereich" hidden>
+    <div class="felder">
+      <div class="breit"><label for="baum-titel">Titel des Baums</label><input id="baum-titel" maxlength="120"></div>
+    </div>
+  </div>
+
+  <ul class="baum" id="baum" aria-label="Themenbaum"></ul>
+
+  <details>
+    <summary>Was zurückgegeben wird (JSON)</summary>
+    <pre id="json"></pre>
+  </details>
+
+  <h2>Ereignisse</h2>
+  <ol id="protokoll"></ol>
+</main>
+<aside id="halter"></aside>
+<script src="/widget/boerdi-widget.js" defer></script>
+<script>
+  const chat = document.createElement('boerdi-chat');
+  chat.setAttribute('api-url', new URLSearchParams(location.search).get('api') || location.origin);
+  chat.setAttribute('embed-mode', 'frameless');
+  chat.setAttribute('initial-state', 'expanded');
+  document.getElementById('halter').appendChild(chat);
+
+  const $ = (id) => document.getElementById(id);
+  const MAX_OBEN = 30, MAX_KINDER = 15, MAX_TIEFE = 4;
+  const BESCHREIBUNG = 'cm:description', SCHLAGWORTE = 'cclom:general_keyword';
+  const FACH = 'ccm:taxonid', STUFE = 'ccm:educationalcontext', ROLLE = 'ccm:educationalintendedenduserrole';
+
+  let vorschlag = null;      // letzter collectionTreeProposed
+  let baum = null;           // Arbeitskopie von vorschlag.tree
+  let geaendert = false;     // eigene Änderungen, noch nicht zurückgegeben
+  let wartend = null;        // neuer Vorschlag, während eigene Änderungen offen sind
+  let sofortZeit = 0;
+
+  function vermerken(text) {
+    const li = document.createElement('li');
+    li.textContent = new Date().toLocaleTimeString() + ' — ' + text;
+    $('protokoll').prepend(li);
+  }
+
+  function letzteSilbe(uri) { return String(uri).replace(/\/+$/, '').split('/').pop(); }
+  function bezeichnung(uri) {
+    const l = baum?.metadata?.vocab_labels?.[uri];
+    if (!l) return letzteSilbe(uri);
+    return typeof l === 'string' ? l : (l.de || l.en || Object.values(l)[0] || letzteSilbe(uri));
+  }
+
+  function neuerSchluessel() { return 'neu-' + Math.random().toString(36).slice(2, 10); }
+
+  function markieren(p, art) {
+    if (art === 'new') { p.status = 'new'; return; }
+    if (p.status === 'new') return;
+    if (art === 'moved' && p.status === 'changed') return;
+    p.status = art;
+  }
+
+  // Liefert [liste, index, eltern, tiefe] des Punkts mit diesem Schlüssel.
+  function finden(key, liste = baum.collection, eltern = null, tiefe = 1) {
+    for (let i = 0; i < liste.length; i++) {
+      if (liste[i].key === key) return [liste, i, eltern, tiefe];
+      const t = finden(key, liste[i].subcollections || [], liste[i], tiefe + 1);
+      if (t) return t;
+    }
+    return null;
+  }
+  function hoehe(p) { return 1 + Math.max(0, ...(p.subcollections || []).map(hoehe)); }
+  function grenze(liste, eltern) { return eltern ? MAX_KINDER : MAX_OBEN; }
+
+  function geaendertSetzen() {
+    geaendert = true;
+    $('zurueck').disabled = false;
+    $('json').textContent = JSON.stringify(baum, null, 2);
+    if ($('sofort').checked) {
+      clearTimeout(sofortZeit);
+      sofortZeit = setTimeout(zurueckgeben, 1000);
+    }
+  }
+
+  // ---- Aktionen --------------------------------------------------------
+  function aendern(key, aktion) {
+    const t = finden(key);
+    if (!t) return;
+    const [liste, i, eltern, tiefe] = t;
+    const p = liste[i];
+    let fokus = key;
+    if (aktion === 'loeschen') {
+      if (!eltern && baum.collection.length === 1) return melden('Der Baum braucht mindestens einen Punkt.');
+      liste.splice(i, 1);
+      fokus = (liste[i] || liste[i - 1] || eltern || {}).key;
+    } else if (aktion === 'hoch' || aktion === 'runter') {
+      const j = aktion === 'hoch' ? i - 1 : i + 1;
+      if (j < 0 || j >= liste.length) return;
+      [liste[i], liste[j]] = [liste[j], liste[i]];
+      markieren(p, 'moved');
+    } else if (aktion === 'kind') {
+      if (tiefe >= MAX_TIEFE) return melden(`Höchstens ${MAX_TIEFE} Ebenen.`);
+      p.subcollections = p.subcollections || [];
+      if (p.subcollections.length >= MAX_KINDER) return melden(`Höchstens ${MAX_KINDER} Unterpunkte.`);
+      const neu = { key: neuerSchluessel(), nodeId: null, title: 'Neuer Punkt', shorttitle: '', status: 'new', properties: {}, contents: [], subcollections: [] };
+      p.subcollections.push(neu);
+      fokus = neu.key;
+    } else if (aktion === 'einruecken') {
+      if (i === 0) return melden('Zum Einrücken braucht es einen Punkt davor.');
+      const ziel = liste[i - 1];
+      ziel.subcollections = ziel.subcollections || [];
+      if (tiefe + hoehe(p) > MAX_TIEFE) return melden(`Höchstens ${MAX_TIEFE} Ebenen.`);
+      if (ziel.subcollections.length >= MAX_KINDER) return melden(`Höchstens ${MAX_KINDER} Unterpunkte.`);
+      liste.splice(i, 1);
+      ziel.subcollections.push(p);
+      markieren(p, 'moved');
+    } else if (aktion === 'ausruecken') {
+      if (!eltern) return;
+      const [eListe, ei, eEltern] = finden(eltern.key);
+      if (eListe.length >= grenze(eListe, eEltern)) return melden('Auf der Ebene darüber ist kein Platz mehr.');
+      liste.splice(i, 1);
+      eListe.splice(ei + 1, 0, p);
+      markieren(p, 'moved');
+    }
+    zeichnen(fokus, aktion);
+    geaendertSetzen();
+  }
+
+  function obenNeu() {
+    if (baum.collection.length >= MAX_OBEN) return melden(`Höchstens ${MAX_OBEN} Punkte oben.`);
+    const neu = { key: neuerSchluessel(), nodeId: null, title: 'Neuer Punkt', shorttitle: '', status: 'new', properties: {}, contents: [], subcollections: [] };
+    baum.collection.push(neu);
+    zeichnen(neu.key, 'kind');
+    geaendertSetzen();
+  }
+
+  function feld(p, name, wert) {
+    if (name === 'title') p.title = wert;
+    else if (name === 'shorttitle') p.shorttitle = wert;
+    else if (name === 'beschreibung') {
+      p.properties = p.properties || {};
+      if (wert.trim()) p.properties[BESCHREIBUNG] = [wert]; else delete p.properties[BESCHREIBUNG];
+    } else if (name === 'schlagworte') {
+      p.properties = p.properties || {};
+      const liste = wert.split(',').map((s) => s.trim()).filter(Boolean);
+      if (liste.length) p.properties[SCHLAGWORTE] = liste; else delete p.properties[SCHLAGWORTE];
+    }
+    markieren(p, 'changed');
+    const marke = document.querySelector(`[data-marke="${p.key}"]`);
+    if (marke) marke.textContent = p.status;
+    geaendertSetzen();
+  }
+
+  function melden(text) { $('antwort').textContent = text; }
+
+  // ---- Zeichnen --------------------------------------------------------
+  function knopf(text, beschriftung, onclick) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'klein'; b.textContent = text;
+    b.setAttribute('aria-label', beschriftung); b.title = beschriftung;
+    b.addEventListener('click', onclick);
+    return b;
+  }
+
+  function eingabe(p, name, wert, beschriftung, mehrzeilig, max) {
+    const id = `f-${p.key}-${name}`;
+    const div = document.createElement('div');
+    const label = document.createElement('label');
+    label.htmlFor = id; label.textContent = beschriftung;
+    const e = document.createElement(mehrzeilig ? 'textarea' : 'input');
+    e.id = id; e.value = wert || ''; e.dir = 'auto';
+    if (max) e.maxLength = max;
+    e.addEventListener('input', () => feld(p, name, e.value));
+    div.append(label, e);
+    return div;
+  }
+
+  function punktZeichnen(p, tiefe) {
+    const li = document.createElement('li');
+    li.className = 'punkt';
+    const karte = document.createElement('div');
+    karte.className = 'karte';
+    karte.dataset.key = p.key;
+
+    const kopf = document.createElement('div');
+    kopf.className = 'kopf';
+    const titel = eingabe(p, 'title', p.title, 'Titel', false, 120);
+    titel.className = 'titel';
+    const marke = document.createElement('span');
+    marke.className = 'marke'; marke.dataset.marke = p.key; marke.textContent = p.status || '–';
+    marke.title = 'Status im Format v2';
+    kopf.append(titel, marke);
+    if (p.nodeId) {
+      const id = document.createElement('span');
+      id.className = 'marke'; id.textContent = 'WLO ' + p.nodeId.slice(0, 8) + '…'; id.title = p.nodeId;
+      kopf.append(id);
+    }
+
+    const felder = document.createElement('div');
+    felder.className = 'felder';
+    felder.append(eingabe(p, 'shorttitle', p.shorttitle, 'Kurztitel', false, 20));
+    const props = p.properties || {};
+    felder.append(eingabe(p, 'schlagworte', (props[SCHLAGWORTE] || []).join(', '), 'Schlagworte (mit Komma)', false));
+
+    const mehr = document.createElement('details');
+    mehr.className = 'mehr';
+    const sum = document.createElement('summary');
+    sum.textContent = 'Beschreibung und Vokabular';
+    const innen = document.createElement('div');
+    innen.className = 'felder';
+    const beschr = eingabe(p, 'beschreibung', (props[BESCHREIBUNG] || [])[0], 'Beschreibung', true);
+    beschr.className = 'breit';
+    innen.append(beschr);
+    const vok = [[FACH, 'Fach'], [STUFE, 'Stufe'], [ROLLE, 'Rolle']]
+      .filter(([k]) => (props[k] || []).length)
+      .map(([k, n]) => `${n}: ${props[k].map(bezeichnung).join(', ')}`);
+    const v = document.createElement('div');
+    v.className = 'breit';
+    v.textContent = vok.length ? vok.join(' · ') + ' (bleibt unverändert)' : 'Kein Fach, keine Stufe, keine Rolle gesetzt.';
+    innen.append(v);
+    mehr.append(sum, innen);
+
+    const knoepfe = document.createElement('div');
+    knoepfe.className = 'knoepfe';
+    const name = p.title || p.key;
+    knoepfe.append(
+      knopf('↑', `„${name}“ nach oben`, () => aendern(p.key, 'hoch')),
+      knopf('↓', `„${name}“ nach unten`, () => aendern(p.key, 'runter')),
+      knopf('→', `„${name}“ einrücken`, () => aendern(p.key, 'einruecken')),
+      knopf('←', `„${name}“ ausrücken`, () => aendern(p.key, 'ausruecken')),
+      knopf('+ Unterpunkt', `Unterpunkt zu „${name}“ hinzufügen`, () => aendern(p.key, 'kind')),
+      knopf('Löschen', `„${name}“ samt Unterpunkten löschen`, () => aendern(p.key, 'loeschen')),
+    );
+
+    karte.append(kopf, felder, mehr, knoepfe);
+    li.append(karte);
+    if ((p.subcollections || []).length) {
+      const ul = document.createElement('ul');
+      for (const k of p.subcollections) ul.append(punktZeichnen(k, tiefe + 1));
+      li.append(ul);
+    }
+    return li;
+  }
+
+  function zeichnen(fokusKey, aktion) {
+    const ul = $('baum');
+    ul.replaceChildren(...baum.collection.map((p) => punktZeichnen(p, 1)));
+    $('titelbereich').hidden = false;
+    $('baum-titel').value = baum.metadata?.title || '';
+    $('oben-neu').disabled = false;
+    $('json').textContent = JSON.stringify(baum, null, 2);
+    if (fokusKey) {
+      const karte = ul.querySelector(`[data-key="${fokusKey}"]`);
+      const ziel = aktion === 'kind' ? karte?.querySelector('input') : karte?.querySelector('button');
+      (ziel || karte)?.focus();
+    }
+  }
+
+  $('baum-titel').addEventListener('input', (e) => {
+    baum.metadata = baum.metadata || {};
+    baum.metadata.title = e.target.value;
+    geaendertSetzen();
+  });
+  $('oben-neu').addEventListener('click', obenNeu);
+
+  // ---- Rundreise -------------------------------------------------------
+  function uebernehmen(v) {
+    // Gleicher Baum wie hier (z. B. nach dem Zurückgeben): nur den Stand nachziehen, nicht neu
+    // zeichnen — sonst verliert das Feld, in dem gerade getippt wird, den Fokus.
+    const gleich = baum && JSON.stringify(baum) === JSON.stringify(v.tree);
+    vorschlag = v;
+    if (gleich) {
+      $('stand').textContent = `Vorschlag ${v.proposal_id}, Revision ${v.revision}` + (v.in_ablauf ? ' (im Ablauf)' : '');
+      return;
+    }
+    baum = structuredClone(v.tree);
+    geaendert = false;
+    wartend = null;
+    $('hinweis').hidden = true;
+    $('zurueck').disabled = true;
+    $('stand').textContent = `Vorschlag ${v.proposal_id}, Revision ${v.revision}` + (v.in_ablauf ? ' (im Ablauf)' : '');
+    zeichnen();
+  }
+
+  document.body.addEventListener('collectionTreeProposed', (e) => {
+    vermerken(`collectionTreeProposed (${e.detail.intent}, Revision ${e.detail.revision})`);
+    if (geaendert && vorschlag && e.detail.proposal_id === vorschlag.proposal_id) {
+      wartend = e.detail;
+      $('hinweis').hidden = false;
+      return;
+    }
+    uebernehmen(e.detail);
+  });
+  $('neu-laden').addEventListener('click', () => wartend && uebernehmen(wartend));
+
+  async function zurueckgeben() {
+    if (!vorschlag || !baum) return;
+    clearTimeout(sofortZeit);
+    const detail = { proposal_id: vorschlag.proposal_id, based_on_revision: vorschlag.revision, tree: baum };
+    $('antwort').textContent = 'Wird zurückgegeben …';
+    const ergebnis = await chat.confirmCollectionTree(detail);
+    if (ergebnis.ok) {
+      geaendert = false;
+      $('zurueck').disabled = true;
+      $('antwort').textContent = 'Im Chat übernommen — der Entwurf im Chat zeigt jetzt diesen Stand.';
+    } else {
+      $('antwort').textContent = `Nicht übernommen (${ergebnis.grund}).`
+        + (ergebnis.grund === 'veraltet' ? ' Der Chat hat inzwischen einen neueren Stand.' : '');
+    }
+    vermerken(`collectionTreeConfirmed → ${ergebnis.ok ? 'ok' : ergebnis.grund}`);
+  }
+  $('zurueck').addEventListener('click', zurueckgeben);
+</script>
+</body>
+</html>

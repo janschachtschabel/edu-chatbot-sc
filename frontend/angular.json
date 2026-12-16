@@ -107,6 +107,11 @@
                 "glob": "redaktion-demo.html",
                 "input": "projects/widget/src",
                 "output": "."
+              },
+              {
+                "glob": "redaktion-baum-demo.html",
+                "input": "projects/widget/src",
+                "output": "."
               }
             ],
             "styles": [],
