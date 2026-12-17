@@ -43,6 +43,9 @@ export interface McpServer {
   /** Paket 7 (S5): Werkzeuge, die das Modell nicht bekommt — der GET liefert die
    *  wirksame Liste (Vorgabe: `search_skill`), gespeichert wird sie so. */
   werkzeuge_aus?: string[];
+  /** Plan 2026-12-17, Teil B (nur Hauptserver): unbekannte SCHREIBENDE Werkzeuge, die das Modell
+   *  bekommen darf — ab Werk keines. */
+  werkzeuge_an?: string[];
   /** Nur diese Werkzeuge kennt der Chatbot; nur sie tragen einen Schalter. */
   werkzeuge_im_katalog?: string[];
   /** Paket 11 (E): übernommene Werkzeuge eines weiteren Servers. */
@@ -115,6 +118,22 @@ export class McpRegistryStore {
   /** Ein Schalter nur, wo er wirkt: bei Werkzeugen, die der Chatbot kennt. */
   hasSwitch(server: McpServer, name: string): boolean {
     return (server.werkzeuge_im_katalog ?? []).includes(name);
+  }
+
+  /** Teil B: ein schreibendes unbekanntes Werkzeug des Hauptservers ist nur in `werkzeuge_an` an. */
+  isSwitchedOn(server: McpServer, name: string, liste: 'aus' | 'an'): boolean {
+    return liste === 'an' ? (server.werkzeuge_an ?? []).includes(name) : this.isOffered(server, name);
+  }
+
+  setSwitchedOn(index: number, name: string, an: boolean, liste: 'aus' | 'an'): void {
+    if (liste === 'aus') {
+      this.setOffered(index, name, an);
+      return;
+    }
+    const ein = new Set(this.servers()[index]?.werkzeuge_an ?? []);
+    if (an) ein.add(name);
+    else ein.delete(name);
+    this.edit(index, { werkzeuge_an: [...ein].sort() });
   }
 
   setOffered(index: number, name: string, offered: boolean): void {

@@ -39,6 +39,7 @@ const GROUP_KEYS: ReadonlyMap<string, string> = new Map([
   ['read', 'agentTools.group.read'],
   ['curation', 'agentTools.group.curation'],
   ['external', 'agentTools.group.external'],
+  ['server_extra', 'agentTools.group.server_extra'],
   ['virtual', 'agentTools.group.virtual'],
   ['workflow', 'agentTools.group.workflow'],
 ]);
@@ -157,11 +158,25 @@ export class AgentToolsComponent {
   /** Bietet der Chatbot das Werkzeug laut (bearbeiteter) Server-Liste an? */
   an(schalter: Schalter): boolean {
     const server = this.reg.servers()[schalter.index];
-    return !!server && this.reg.isOffered(server, schalter.name);
+    return !!server && this.reg.isSwitchedOn(server, schalter.name, schalter.liste ?? 'aus');
   }
 
-  setze(schalter: Schalter, an: boolean): void {
-    this.reg.setOffered(schalter.index, schalter.name, an);
+  /** Teil B: ein schreibendes unbekanntes Werkzeug fragt vor dem Einschalten nach; abgelehnt
+   *  springt der Haken zurück. */
+  setze(schalter: Schalter, an: boolean, feld?: HTMLInputElement): void {
+    if (an && schalter.liste === 'an' && !window.confirm(this.t('agentTools.warn.schreibendEin'))) {
+      if (feld) feld.checked = false;
+      return;
+    }
+    this.reg.setSwitchedOn(schalter.index, schalter.name, an, schalter.liste ?? 'aus');
+  }
+
+  /** Teil B: was ein schreibendes Werkzeug des Hauptservers tut — eine Zeile unter der
+   *  Beschreibung. */
+  schreibHinweis(tool: AgentTool): string {
+    const art = this.t(tool.destructive ? 'agentTools.writes.destructive' : 'agentTools.writes');
+    const weg = this.t(tool.two_step ? 'agentTools.writes.twoStep' : 'agentTools.writes.ownStep');
+    return `${art} · ${weg}`;
   }
 
   /** W1: Box und Ergebnis fragen vor dem Abschalten nach; abgelehnt springt der Haken zurück. */

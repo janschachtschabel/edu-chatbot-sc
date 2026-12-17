@@ -26,6 +26,10 @@ export interface AgentToolLock {
   readonly tools?: readonly string[];
   /** `server_params`: Parameter unserer Beschreibung, die der Server nicht kennt. */
   readonly params?: readonly string[];
+  /** `over_budget` (Plan 2026-12-17, Teil B): die Obergrenze weiterer Werkzeuge. */
+  readonly limit?: number;
+  /** `discarded` (Teil B): warum der Chatbot das Werkzeug verwirft. */
+  readonly reason?: string;
 }
 
 export interface AgentTool {
@@ -41,6 +45,11 @@ export interface AgentTool {
    *  und gekürzt, aus ihm ließe sich der Schalter nicht sicher zurückfinden. */
   readonly server_id?: string;
   readonly tool?: string;
+  /** `server_extra` (Plan 2026-12-17, Teil B): schreibt es, ist es vom Server als zerstörend
+   *  gekennzeichnet, führt es den Bestätigungsschlüssel selbst (`two_step`)? */
+  readonly writes?: boolean;
+  readonly destructive?: boolean;
+  readonly two_step?: boolean;
   /** Plan 2026-12-11 (W2): die Parameter, wie das Modell sie sieht (JSON-Schema); `null`, wo es
    *  keine gibt. */
   readonly parameters?: Record<string, unknown> | null;
