@@ -59,8 +59,9 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   und ist EINE Zeile: „Unterknoten“ und „Knoten danach“ (Symbol und Wort, das Wort erst ab rund 520 px
   Modulbreite — schmaler nur für Vorleser), dann Hoch, Runter, Einrücken, Ausrücken, Löschen, Rückgängig
   (20 Schritte) als Symbolknöpfe. Jeder Knopf trägt seinen Namen als `aria-label` und zeigt ihn als
-  Hinweis bei Hover und Tastaturfokus (`data-hinweis`, CSS `::after`; Esc blendet ihn aus, ein zweites Esc
-  geht an das Widget). Größe 24–32 px je nach Breite (Container-Abfrage auf die Leiste), Ein-/Ausrücken,
+  Hinweis bei Hover und Tastaturfokus (`data-hinweis`, CSS `::after`). Esc blendet nur einen sichtbaren
+  Hinweis aus (auch einen Hover-Hinweis bei Fokus anderswo; ein Feld hat Vorrang), sonst und beim zweiten
+  Esc geht es an das Widget. Gruppenname der Leiste „Umbauen: <Titel>“; Strg+Z wirkt auch in der Leiste. Größe 24–32 px je nach Breite (Container-Abfrage auf die Leiste), Ein-/Ausrücken,
   Unterknoten und Rückgängig von rechts nach links gespiegelt; erst unter 8 × 24 px bricht die Leiste um.
   „Knoten bearbeiten“ enthält Titel, Kurztitel, Beschreibung, Schlagworte (durch Komma), darunter
   zugeklappt „Fach, Bildungsstufe, Zielgruppe: wie oben“ bzw. „… eigene Wahl bei …“ und die Inhalte des

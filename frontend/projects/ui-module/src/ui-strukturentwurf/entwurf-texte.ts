@@ -50,7 +50,8 @@ export const TEXTE = {
     gekuerztInhalte: 'Es gibt mehr Materialien, als der Entwurf aufnehmen kann (höchstens 500); die übrigen fehlen hier.',
     allesAuf: 'Alles aufklappen',
     allesZu: 'Alles zuklappen',
-    bearbeiten: (t: string) => `Bearbeiten: ${t}`,
+    // Review-Befund 6: der Gruppenname der Leiste klingt nicht wie „Knoten bearbeiten“
+    bearbeiten: (t: string) => `Umbauen: ${t}`,
     // Gestaltung 2026-12-17: die zugeklappten Bereiche unter dem Baum (der Titel folgt als eigener Text)
     knotenBearbeiten: 'Knoten bearbeiten: ',
     vorgabenKeine: 'keine',
@@ -176,7 +177,7 @@ export const TEXTE = {
     gekuerztInhalte: 'There are more materials than the draft can hold (at most 500); the rest is missing here.',
     allesAuf: 'Expand all',
     allesZu: 'Collapse all',
-    bearbeiten: (t: string) => `Edit: ${t}`,
+    bearbeiten: (t: string) => `Restructure: ${t}`,
     knotenBearbeiten: 'Edit node: ',
     vorgabenKeine: 'none',
     vokabularGruppe: 'Subject, educational level, target group',

@@ -53,6 +53,15 @@ export const VORMERKEN_MS = 200;
 
 const BEWEGUNG: Readonly<Record<string, Bewegung>> = { ArrowUp: 'hoch', ArrowDown: 'runter', ArrowRight: 'ein', ArrowLeft: 'aus' };
 
+/** `matches` ohne Ausnahme: eine Umgebung ohne den Selektor (alt, jsdom) sagt nein. */
+function passt(e: Element, selektor: string): boolean {
+  try {
+    return e.matches(selektor);
+  } catch {
+    return false;
+  }
+}
+
 /** Ein Bereich ohne eigenes Kästchen: seine Kinder sind Glieder der Spalte (`display: contents`). */
 function bereich(): HTMLDivElement {
   return el('div', 'se-teil');
@@ -81,6 +90,8 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   private vormerkUhr: ReturnType<typeof setTimeout> | null = null;
   /** Wofür der Bereich vor dem Baum zuletzt gebaut wurde (Vorgaben-Kopf nur bei neuer Wurzel neu). */
   private vorFuer: readonly unknown[] = [];
+  /** Esc für die Hinweise der Symbolknöpfe (am Fenster, im Einfangen). */
+  private readonly escHinweis: (e: KeyboardEvent) => void;
   /** Wofür die Vorgaben zuletzt gebaut wurden (beim Tippen bleiben sie dieselben Elemente). */
   private rahmenFuer: readonly unknown[] = [];
 
@@ -114,6 +125,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     section.addEventListener('blur', (e) => this.verlassen(e), true);
     // der mit Esc ausgeblendete Hinweis eines Symbolknopfs kommt beim nächsten Zeigen wieder
     section.addEventListener('mouseleave', (e) => (e.target as HTMLElement).removeAttribute?.('data-still'), true);
+    this.escHinweis = (e) => this.hinweisAusblenden(e);
   }
 
   set daten(d: Record<string, unknown>) {
@@ -143,11 +155,15 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   get beschaeftigt(): boolean { return this._beschaeftigt; }
 
   connectedCallback(): void {
+    // Review-Befund 2: im Einfangen am Fenster — ein Hover-Hinweis lässt sich auch ausblenden, wenn der
+    // Fokus woanders liegt (das Widget hört Esc erst an seinem Host)
+    window.addEventListener('keydown', this.escHinweis, true);
     this.zeichne();
   }
 
   /** Nach dem Aushängen gilt keine Vormerkung mehr (Review U2, Befund 12). */
   disconnectedCallback(): void {
+    window.removeEventListener('keydown', this.escHinweis, true);
     this.uhrAus();
     this.ansage.aufraeumen();
     this.host?.vormerken(null);
@@ -380,9 +396,13 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       }
       return;
     }
-    if (e.key === 'Escape' && this.hinweisAusblenden(ziel)) {
+    // Review-Befund 7: Strg+Z auch mit dem Fokus in der Leiste (nach „Löschen“ steht er auf dem Knopf, die
+    // Ansage nennt Strg+Z); der Fokus bleibt am Knopf
+    if (ziel.closest(`.${P}__aktionen`) && !this.zustand.nurLesen && (e.ctrlKey || e.metaKey) && !e.shiftKey
+      && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       e.stopPropagation();
+      this.zeichne(this.zustand.rueckgaengig(false));
       return;
     }
     if (ziel.getAttribute('role') !== 'treeitem') return;
@@ -409,16 +429,27 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     e.stopPropagation();
   }
 
-  /** Gestaltung 2026-12-17 (WCAG 1.4.13): Esc blendet den sichtbaren Hinweis eines Symbolknopfs aus — nur
-   *  dann endet die Taste hier; ein zweites Esc geht wie bisher an das Widget. */
-  private hinweisAusblenden(knopf: HTMLElement): boolean {
-    if (knopf.dataset['hinweis'] === undefined || knopf.hasAttribute('data-still')) return false;
-    // breit tragen die Hinzufügen-Knöpfe ihr Wort und keinen Hinweis (`content: none`)
-    if (knopf.classList.contains(`${P}__hinzu`) && ['none', 'normal'].includes(getComputedStyle(knopf, '::after').content)) {
-      return false;
-    }
-    knopf.setAttribute('data-still', '');
-    return true;
+  /** Gestaltung 2026-12-17 (WCAG 1.4.13): Esc blendet die SICHTBAREN Hinweise der Symbolknöpfe aus (bei
+   *  Hover oder Tastaturfokus, nicht `content: none`) — nur dann endet die Taste hier (Review-Befund 1/2); ein
+   *  zweites Esc geht wie bisher an das Widget. Im Feld hat dessen Esc (zurück in den Baum) Vorrang. */
+  private hinweisAusblenden(e: KeyboardEvent): void {
+    if (e.key !== 'Escape') return;
+    // Der Tastaturfokus zählt nur, wenn er es schon beim Fokussieren war (`data-tastatur`): Chrome setzt
+    // :focus-visible bei JEDEM Tastendruck — auch bei diesem Esc auf einem per Maus fokussierten Knopf.
+    const aktiv = this.wurzel.activeElement;
+    const sichtbar = [...this.wurzel.querySelectorAll<HTMLElement>('[data-hinweis]:not([data-still])')].filter((k) => {
+      if (!passt(k, ':hover') && !(k === aktiv && k.hasAttribute('data-tastatur'))) return false;
+      const inhalt = getComputedStyle(k, '::after');
+      return inhalt.visibility === 'visible' && !['', 'none', 'normal'].includes(inhalt.content);
+    });
+    if (!sichtbar.length) return;
+    for (const k of sichtbar) k.setAttribute('data-still', '');
+    if ((e.composedPath()[0] as HTMLElement | undefined)?.dataset?.['feld']) return;
+    // nur Tasten aus dem Widget enden hier — Esc auf der Gastseite gehört ihr
+    const wurzel = this.getRootNode();
+    if (wurzel instanceof ShadowRoot && !e.composedPath().includes(wurzel)) return;
+    e.preventDefault();
+    e.stopPropagation();
   }
 
   private bearbeitungsTaste(e: KeyboardEvent): boolean {
@@ -474,6 +505,8 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
 
   private fokus(e: Event): void {
     const ziel = e.target as HTMLElement;
+    // Review-Befund 1: zeigt der Knopf seinen Hinweis wegen des Tastaturfokus? (siehe `hinweisAusblenden`)
+    if (ziel.dataset?.['hinweis'] !== undefined) ziel.toggleAttribute('data-tastatur', passt(ziel, ':focus-visible'));
     const feld = ziel.dataset?.['feld'] as Feld | undefined;
     if (feld) {
       this.feld = feld;

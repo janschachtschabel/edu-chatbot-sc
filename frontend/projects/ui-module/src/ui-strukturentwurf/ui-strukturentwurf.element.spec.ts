@@ -534,7 +534,7 @@ describe('ui_strukturentwurf (Element) — Paket BU-2', () => {
     expect(el.querySelector('#se-b0000001-titel')).toBe(feld);
     expect(el.activeElement).toBe(feld);
     expect(titel(el)[0]).toBe('Licht');
-    expect(el.querySelector('.ui-strukturentwurf__aktionen')?.getAttribute('aria-label')).toBe('Bearbeiten: Licht');
+    expect(el.querySelector('.ui-strukturentwurf__aktionen')?.getAttribute('aria-label')).toBe('Umbauen: Licht');
   });
 
   it('„beschäftigt“ schaltet nur den Übernehmen-Knopf, ein Feld bleibt beim Tippen stehen', async () => {
@@ -1432,7 +1432,7 @@ describe('ui_strukturentwurf (Element) — Gestaltung 2026-12-17', () => {
     const { el } = await render(BEISPIEL);
     const leiste = el.querySelector('.ui-strukturentwurf__aktionen')!;
     expect(leiste.getAttribute('role')).toBe('group');
-    expect(leiste.getAttribute('aria-label')).toBe('Bearbeiten: Ausbreitung des Lichts');
+    expect(leiste.getAttribute('aria-label')).toBe('Umbauen: Ausbreitung des Lichts');
     const knoepfe = [...leiste.querySelectorAll<HTMLButtonElement>('button')];
     expect(knoepfe.map((b) => b.dataset['tat'])).toEqual(['kind', 'danach', 'hoch', 'runter', 'ein', 'aus', 'loeschen', 'rueckgaengig']);
     for (const b of knoepfe) {
@@ -1448,22 +1448,72 @@ describe('ui_strukturentwurf (Element) — Gestaltung 2026-12-17', () => {
       ['Löschen', 'Löschen', ''], ['Rückgängig', 'Rückgängig', '']]);
   });
 
-  it('Esc an einem Symbolknopf blendet nur den Hinweis aus (das Chat-Fenster bleibt)', async () => {
+  it('Esc an einem Symbolknopf ohne sichtbaren Hinweis geht weiter an das Widget (Review-Befund 1)', async () => {
     const { el } = await render(BEISPIEL);
     const hoch = knopf(el, 'Hoch');
-    hoch.focus();
+    hoch.focus();                                          // per Skript: kein :focus-visible, kein Hinweis
     const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true });
     hoch.dispatchEvent(esc);
-    expect(esc.defaultPrevented).toBe(true);
-    expect(hoch.hasAttribute('data-still')).toBe(true);
-    hoch.dispatchEvent(new Event('blur'));
+    expect(esc.defaultPrevented).toBe(false);
     expect(hoch.hasAttribute('data-still')).toBe(false);
-    // ein zweites Esc (Hinweis schon still) geht weiter an das Widget
-    hoch.focus();
-    hoch.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
-    const zweites = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true });
-    hoch.dispatchEvent(zweites);
-    expect(zweites.defaultPrevented).toBe(false);
+  });
+
+  it('Strg+Z wirkt auch mit dem Fokus in der Leiste (Review-Befund 7)', async () => {
+    const { f, el } = await render(BEISPIEL);
+    const loeschen = knopf(el, 'Löschen');
+    loeschen.focus();
+    loeschen.click();
+    await f.whenStable();
+    expect(titel(el)).toEqual(['Reflexion', 'Brechung']);
+    const z = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, composed: true, cancelable: true });
+    (el.activeElement as HTMLElement).dispatchEvent(z);
+    await f.whenStable();
+    expect(z.defaultPrevented).toBe(true);
+    expect(titel(el)).toEqual(['Ausbreitung des Lichts', 'Reflexion', 'Brechung']);
+    expect(ansage(el)).toBe('Rückgängig gemacht.');
+  });
+
+  it('Vorgabe ändern und Rückgängig: Zusammenfassung folgt, der Bereich bleibt offen (Review-Befund 3c)', async () => {
+    const CHEMIE = 'http://w3id.org/openeduhub/vocabs/discipline/100';
+    const { f, el } = await render(BEISPIEL);
+    umschalten(vorgabenBox(el), true);
+    el.querySelector<HTMLInputElement>(`fieldset[data-vorgabe="fach"] input[value="${CHEMIE}"]`)!.click();
+    await f.whenStable();
+    expect(vorgabenBox(el).open).toBe(true);
+    expect(vorgabenBox(el).querySelector('summary')?.textContent).toBe('Vorgaben für alle Knoten: Physik, Chemie +1');
+    knopf(el, 'Rückgängig').click();
+    await f.whenStable();
+    expect(vorgabenBox(el).open).toBe(true);
+    expect(vorgabenBox(el).querySelector('summary')?.textContent).toBe('Vorgaben für alle Knoten: Physik · Sekundarstufe I');
+  });
+
+  it('Fokus auf „Knoten bearbeiten“ bleibt, wenn Kontext und Daten neu gesetzt werden (Review-Befund 3d)', async () => {
+    const { f, el } = await render(BEISPIEL);
+    bearbeiten(el).querySelector('summary')!.focus();
+    f.setzeKontext({ ...KONTEXT });
+    f.knoten.daten = { ...BEISPIEL } as unknown as Record<string, unknown>;
+    await f.whenStable();
+    expect(el.activeElement).toBe(bearbeiten(el).querySelector('summary'));
+  });
+
+  it('Fokus auf der Zusammenfassung „Hinweise zur Struktur“ übersteht das Neuzeichnen (Review-Befund 8)', async () => {
+    const { f, el } = await render(BEISPIEL);
+    for (const s of ['details.ui-strukturentwurf__hinweise > summary']) {   // „nicht zugeordnet“: gleiche `liste`
+      el.querySelector<HTMLElement>(s)!.focus();
+      f.setzeKontext({ ...KONTEXT });
+      await f.whenStable();
+      expect(el.activeElement).toBe(el.querySelector(s));
+    }
+  });
+
+  it('Vorgaben: Kürzen je Feld mit „ · “; Werte isoliert in eigener Schreibrichtung (Review-Befund 4)', async () => {
+    const PHYSIK = 'http://w3id.org/openeduhub/vocabs/discipline/460';
+    const SEK1 = 'http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1';
+    const SEK2 = 'http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_2';
+    const { el } = await render(mitRahmen(BEISPIEL, { discipline_uri: [PHYSIK], educational_context_uri: [SEK1, SEK2] }));
+    const kopf = vorgabenBox(el).querySelector('summary')!;
+    expect(kopf.textContent).toBe('Vorgaben für alle Knoten: Physik · Sekundarstufe I +1');
+    expect(kopf.querySelector('bdi')?.textContent).toBe('Physik · Sekundarstufe I +1');
   });
 
   it('englisch: Leiste und Bereiche', async () => {

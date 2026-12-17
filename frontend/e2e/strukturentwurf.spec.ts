@@ -733,7 +733,7 @@ for (const [name, breite, rahmenlos, woerter] of [['320', 320, false, false], ['
     }
     // die Namen bleiben (auch wenn das Wort nur für Vorleser steht)
     for (const n of ['Unterknoten', 'Knoten danach', 'Hoch', 'Runter', 'Einrücken', 'Ausrücken', 'Löschen', 'Rückgängig']) {
-      await expect(page.getByRole('group', { name: /^Bearbeiten:/ }).getByRole('button', { name: n, exact: true })).toBeVisible();
+      await expect(page.getByRole('group', { name: /^Umbauen:/ }).getByRole('button', { name: n, exact: true })).toBeVisible();
     }
   });
 }
@@ -828,4 +828,47 @@ test('Gestaltung: nur Tastatur — Unterknoten anlegen, benennen, zurück in den
   await w.waitForTurns(2);
   const daten = w.turnRequests()[1].ui_antwort.daten;
   expect(daten.collection[1].subcollections.map((k: { title: string }) => k.title)).toEqual(['Spiegel']);
+});
+
+// Review-Befunde 1–3 (WCAG 1.4.13): Esc blendet nur einen SICHTBAREN Hinweis aus — sonst geht es wie bisher
+// an das Widget (schließt das Fenster). Ein Hover-Hinweis lässt sich auch ausblenden, wenn der Fokus woanders ist.
+const fensterOffen = (page: import('@playwright/test').Page) => page.locator('.chat-input');
+
+test('Review: Mausklick auf „Hoch“, Maus weg, Esc — das Widget schließt', async ({ page }) => {
+  await entwurfIn(page, 320, false);
+  await page.getByRole('button', { name: 'Hoch', exact: true }).click();
+  await page.mouse.move(1, 1);
+  await page.keyboard.press('Escape');
+  await expect(fensterOffen(page)).toBeHidden();
+});
+
+test('Review: Hover-Hinweis bei Fokus im Eingabefeld — Esc blendet ihn aus, das zweite Esc schließt', async ({ page }) => {
+  await entwurfIn(page, 320, false);
+  const hoch = page.locator('.ui-strukturentwurf__aktionen [data-tat="hoch"]');
+  await hoch.hover();
+  const sichtbar = () => hoch.evaluate((b) => getComputedStyle(b, '::after').visibility === 'visible');
+  expect(await sichtbar()).toBe(true);
+  await expect(page.locator('.chat-input')).toBeFocused();
+  await page.keyboard.press('Escape');
+  expect(await sichtbar()).toBe(false);
+  await expect(fensterOffen(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(fensterOffen(page)).toBeHidden();
+});
+
+test('Review: breiter Hinzufügen-Knopf (mit Wort, ohne Hinweis) — Esc geht an das Widget', async ({ page }) => {
+  await entwurfIn(page, 1100, true);
+  await page.getByRole('treeitem', { name: 'Ausbreitung des Lichts' }).focus();
+  await page.keyboard.press('Tab');
+  const kind = page.locator('.ui-strukturentwurf__aktionen [data-tat="kind"]');
+  await expect(kind).toBeFocused();
+  expect(await kind.evaluate((b) => getComputedStyle(b, '::after').content)).toBe('none');
+  // kommt Esc unverändert bis zum Fenster (Blasenphase)? Geschluckt käme es nie an
+  await page.evaluate(() => {
+    const w = window as unknown as { __esc?: boolean };
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') w.__esc = !e.defaultPrevented; });
+  });
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __esc?: boolean }).__esc)).toBe(true);
+  await expect(kind).not.toHaveAttribute('data-still', '');
 });

@@ -182,14 +182,21 @@ function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: Vokabul
 /** Gestaltung 2026-12-17: so viele Werte nennt die Zusammenfassung der Vorgaben, der Rest als „+n“. */
 const VORGABEN_ZEIGEN = 2;
 
-/** Die Zusammenfassung der Vorgaben: je Feld seine Werte („Physik · Sekundarstufe I“); hat ein Feld
- *  mehrere und sind es zusammen mehr als {@link VORGABEN_ZEIGEN}, gekürzt („Physik, Chemie +2“). */
+/** Die Zusammenfassung der Vorgaben: je Feld seine Werte, die Felder mit „ · “ getrennt („Physik ·
+ *  Sekundarstufe I“); hat ein Feld mehrere und sind es zusammen mehr als {@link VORGABEN_ZEIGEN}, gekürzt —
+ *  die Trennung je Feld bleibt („Physik · Sekundarstufe I +1“, „Physik, Chemie +2“). */
 function vorgabenKurz(z: EntwurfZustand): string {
   const felder = VOKABULAR_FELDER.map((f) => z.labels(f, rahmenWerte(z.wurzel, f))).filter((l) => l.length);
-  const alle = felder.flat();
-  if (!alle.length) return z.texte.vorgabenKeine;
-  if (felder.every((l) => l.length === 1) || alle.length <= VORGABEN_ZEIGEN) return felder.map((l) => l.join(', ')).join(' · ');
-  return `${alle.slice(0, VORGABEN_ZEIGEN).join(', ')} +${alle.length - VORGABEN_ZEIGEN}`;
+  const alle = felder.flat().length;
+  if (!alle) return z.texte.vorgabenKeine;
+  if (felder.every((l) => l.length === 1) || alle <= VORGABEN_ZEIGEN) return felder.map((l) => l.join(', ')).join(' · ');
+  let rest = VORGABEN_ZEIGEN;
+  const gezeigt = felder.flatMap((l) => {
+    const teil = l.slice(0, rest);
+    rest -= teil.length;
+    return teil.length ? [teil.join(', ')] : [];
+  });
+  return `${gezeigt.join(' · ')} +${alle - VORGABEN_ZEIGEN}`;
 }
 
 /** Ein zugeklappter Bereich, dessen Offen-Zustand der Zustand hält (das Element zeichnet neu). */
@@ -211,7 +218,8 @@ export function vorgaben(z: EntwurfZustand): Node[] {
   if (z.nurLesen) return [];
   const t = z.texte;
   const auf = bereich(`${P}__vorgaben-box`, z.vorgabenOffen, (o) => { z.vorgabenOffen = o; }, 'vorgaben',
-    `${t.vorgaben}: ${vorgabenKurz(z)}`);
+    // Review-Befund 4: die Werte (auch Freitext) isoliert, in eigener Schreibrichtung
+    `${t.vorgaben}: `, el('bdi', '', vorgabenKurz(z)));
   const box = el('div', `${P}__vorgaben`);
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', t.vorgaben);
@@ -289,7 +297,9 @@ function hinweise(z: EntwurfZustand): Node[] {
   // Querschnitts-Review, Befund 5: die Überschrift zählt ALLE Hinweise, auch die nicht gezeigten
   const letzter = liste.at(-1);
   const gesamt = letzter?.code === 'weitere' ? liste.length - 1 + letzter.anzahl : liste.length;
-  abschnitt.append(el('summary', '', t.hinweiseTitel(gesamt)), ul);
+  const kopf = el('summary', '', t.hinweiseTitel(gesamt));
+  kopf.dataset['fokus'] = 'hinweise';                   // der Fokus findet nach dem Neuzeichnen zurück
+  abschnitt.append(kopf, ul);
   return [abschnitt];
 }
 

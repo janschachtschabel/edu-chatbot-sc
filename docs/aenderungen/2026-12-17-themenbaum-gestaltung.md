@@ -33,3 +33,25 @@ Bestehende E2E klappen die Bereiche vor dem Zugriff auf.
 
 **Deploy:** Widget-Bundle neu bauen (Modulstil `ui-strukturentwurf.stil.generated.ts` erzeugt). Modul
 24,5 kB gzip (Grenze 30 kB).
+
+## Review-Befunde (unabhängiges Review, 0 CRITICAL/MAJOR)
+
+- **Esc und Hinweise (WCAG 1.4.13):** Esc blendet nur einen wirklich sichtbaren Hinweis aus — bei Hover
+  oder Tastaturfokus. Ein Knopf, der nach einem Mausklick den Fokus per Skript bekam, zeigt keinen Hinweis;
+  dort schließt Esc wie bisher das Widget. Chrome setzt `:focus-visible` bei jedem Tastendruck, darum merkt
+  sich der Knopf beim Fokussieren, ob es ein Tastaturfokus war (`data-tastatur`). Ein Hover-Hinweis lässt
+  sich auch dann ausblenden, wenn der Fokus woanders liegt (Fenster-Hörer im Einfangen). Im Feld hat dessen
+  Esc Vorrang, Esc auf der Gastseite bleibt ihr. Ein breiter Hinzufügen-Knopf (mit Wort, ohne Hinweis)
+  lässt Esc durch.
+- **Strg+Z** wirkt auch mit dem Fokus in der Leiste (nach „Löschen“ steht er auf dem Knopf, die Ansage nennt
+  Strg+Z); der Fokus bleibt am Knopf.
+- **Gruppenname der Leiste** „Umbauen: <Titel>“ / „Restructure: <Titel>“ (vorher „Bearbeiten: …“, klang
+  wie „Knoten bearbeiten“).
+- **Zusammenfassung der Vorgaben** kürzt je Feld mit „ · “ („Physik · Sekundarstufe I +1“); die Werte
+  stehen isoliert in `<bdi>`.
+- **Ohne Container-Abfragen** feste 32 px große Knöpfe (die Zeile bricht dann notfalls um); die
+  breitenabhängige Größe nur unter `@supports (container-type: inline-size)`.
+- **Fokus** auf den Zusammenfassungen „Hinweise zur Struktur“ und „Nicht zugeordnet“/„Inhalte dieses
+  Knotens“ übersteht das Neuzeichnen (`data-fokus`).
+- Tests: E2E Mausklick → Esc schließt, Hover-Hinweis bei Fokus im Eingabefeld, breiter Hinzufügen-Knopf;
+  Unit Strg+Z in der Leiste, Vorgabe ändern/Rückgängig bei offenem Bereich, Fokus bei neuem Kontext.
