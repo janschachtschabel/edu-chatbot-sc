@@ -43,6 +43,18 @@ async function entwurfZeigen(page: import('@playwright/test').Page, daten: Recor
   return w;
 }
 
+/** Gestaltung 2026-12-17: „Vorgaben“, „Knoten bearbeiten“ und Fach/Stufe/Zielgruppe am Knoten sind ab Werk
+ *  zugeklappt — aufklappen über die Zusammenfassung (Anfang des Texts). */
+async function aufklappen(page: import('@playwright/test').Page, anfang: string) {
+  const summary = page.locator('.ui-strukturentwurf summary').filter({ hasText: new RegExp(`^${anfang}`) }).first();
+  const details = summary.locator('xpath=..');
+  if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open))) await summary.click();
+  await expect.poll(() => details.evaluate((d) => (d as HTMLDetailsElement).open)).toBe(true);
+}
+const VORGABEN = 'Vorgaben für alle Knoten:';
+const BEARBEITEN = 'Knoten bearbeiten:';
+const VOKABULAR = 'Fach, Bildungsstufe, Zielgruppe:';
+
 test('bearbeiten per Tastatur, dann übernehmen: der Stand geht als ui_antwort mit', async ({ page }) => {
   const w = await entwurfZeigen(page);
   await expect(page.locator('.ui-strukturentwurf__marke')).toHaveText('Entwurf (KI)');
@@ -157,6 +169,7 @@ test('320 px: kein waagerechtes Scrollen, Felder und Knöpfe bleiben erreichbar'
   expect(ueber).toBeLessThanOrEqual(1);
   const seite = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(seite).toBeLessThanOrEqual(1);
+  await aufklappen(page, BEARBEITEN);
   await expect(page.getByRole('textbox', { name: 'Titel', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
 });
@@ -173,6 +186,7 @@ for (const richtung of ['ltr', 'rtl'] as const) {
     const w = await entwurfZeigen(page);
     if (richtung === 'rtl') await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
     await expect(page.locator('.chat-input')).toBeFocused();
+    await aufklappen(page, VORGABEN);
     const vorgaben = page.getByRole('group', { name: 'Vorgaben für alle Knoten' });
     const fach = vorgaben.locator('summary', { hasText: 'Fach:' });
     await expect(fach).toHaveText('Fach: keine Vorgabe');
@@ -211,10 +225,12 @@ for (const richtung of ['ltr', 'rtl'] as const) {
     await expect(page.locator('.chat-input')).toBeVisible();
 
     // am Punkt: „wie oben“, eigene Wahl, „Wie die Vorgaben“
+    await aufklappen(page, BEARBEITEN);
+    await aufklappen(page, VOKABULAR);
     const angaben = page.getByRole('group', { name: 'Angaben zu Ausbreitung des Lichts' });
-    const rolle = angaben.locator('summary', { hasText: 'Zielgruppe:' });
+    const rolle = angaben.locator('summary', { hasText: /^Zielgruppe:/ });
     await expect(rolle).toHaveText('Zielgruppe: wie oben (keine Vorgabe)');
-    await expect(angaben.locator('summary', { hasText: 'Fach:' })).toHaveText('Fach: wie oben (Chemie, Biologie)');
+    await expect(angaben.locator('summary', { hasText: /^Fach:/ })).toHaveText('Fach: wie oben (Chemie, Biologie)');
     await rolle.focus();
     await page.keyboard.press('Space');
     const rollen = angaben.getByRole('group', { name: 'Zielgruppe' });
@@ -246,6 +262,9 @@ test('Mehrfachauswahl: ein Klick tief in der Liste lässt sie stehen (Vorgaben u
   // 2026-12-17: erst wenn der Zug fertig ist (der Verlauf rollt danach ans Ende) — seit die Vorgaben
   // untereinander stehen, ist der Block höher, und das Rollen des Verlaufs traf sonst die offene Liste
   await expect(page.locator('.chat-input')).toBeFocused();
+  await aufklappen(page, VORGABEN);
+  await aufklappen(page, BEARBEITEN);
+  await aufklappen(page, VOKABULAR);
   for (const name of ['Vorgaben für alle Knoten', 'Angaben zu Ausbreitung des Lichts']) {
     const bereich = page.getByRole('group', { name });
     await bereich.locator('summary', { hasText: 'Fach:' }).click();
@@ -277,6 +296,7 @@ test('Mehrfachauswahl: ein Klick tief in der Liste lässt sie stehen (Vorgaben u
 test('Mehrfachauswahl: erzwungene Farben und dunkles Schema — Rand sichtbar, Kästchen sichtbar', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
   await entwurfZeigen(page);
+  await aufklappen(page, VORGABEN);
   const fach = page.getByRole('group', { name: 'Vorgaben für alle Knoten' }).locator('summary', { hasText: 'Fach:' });
   await fach.click();
   const chemie = page.getByRole('group', { name: 'Fach', exact: true }).getByRole('checkbox', { name: 'Chemie', exact: true });
@@ -576,6 +596,7 @@ for (const [name, breite, rahmenlos] of [['460', 460, true], ['660', 660, true],
     await page.locator('.chat-input').fill('Entwirf eine Gliederung zur Optik');
     await page.locator('.btn-send').click();
     await w.waitForTurns(1);
+    await aufklappen(page, VORGABEN);
     const vorgaben = page.getByRole('group', { name: 'Vorgaben für alle Knoten' });
     const felder = vorgaben.locator('.ui-strukturentwurf__mehrfach');
     await expect(felder).toHaveCount(3);
@@ -635,3 +656,176 @@ for (const [name, breite, rahmenlos] of [['460', 460, true], ['660', 660, true],
     expect(liste.ersteOben).toBeGreaterThanOrEqual(liste.oben);
   });
 }
+
+// Gestaltung 2026-12-17 (Nutzer-Entscheide A–E): Kopf → Baum → Umbau-Leiste → zugeklappte Bereiche. Die
+// Leiste ist EINE Zeile (bei 320 px, in der 460-px-Seitenleiste, bei 200 % Zoom, von rechts nach links);
+// Symbolknöpfe haben einen Namen und zeigen ihn bei Hover und Tastaturfokus.
+async function leisteMessen(page: import('@playwright/test').Page) {
+  return page.locator('.ui-strukturentwurf__aktionen').evaluate((leiste) => {
+    const box = leiste.closest('.ui-strukturentwurf')!;
+    const knoepfe = [...leiste.querySelectorAll('button')].map((b) => {
+      const r = b.getBoundingClientRect();
+      const wort = b.querySelector('.ui-strukturentwurf__wort')?.getBoundingClientRect();
+      return { tat: b.dataset['tat'], oben: r.top, links: r.left, rechts: r.right, breite: r.width, hoehe: r.height,
+        wort: wort ? wort.width : -1 };
+    });
+    const l = leiste.getBoundingClientRect();
+    return { knoepfe, links: l.left, rechts: l.right, ueber: box.scrollWidth - box.clientWidth,
+      seite: document.documentElement.scrollWidth - window.innerWidth };
+  });
+}
+
+function einzeilig(m: Awaited<ReturnType<typeof leisteMessen>>) {
+  expect(m.knoepfe.map((k) => k.tat)).toEqual(['kind', 'danach', 'hoch', 'runter', 'ein', 'aus', 'loeschen', 'rueckgaengig']);
+  for (const k of m.knoepfe) {
+    expect(Math.abs(k.oben - m.knoepfe[0]!.oben), `${k.tat}: in einer Zeile`).toBeLessThanOrEqual(1);
+    expect(k.breite, `${k.tat}: mindestens 24 px breit`).toBeGreaterThanOrEqual(24);
+    expect(k.hoehe, `${k.tat}: mindestens 24 px hoch`).toBeGreaterThanOrEqual(24);
+    expect(k.links, `${k.tat}: in der Leiste`).toBeGreaterThanOrEqual(m.links - .5);
+    expect(k.rechts, `${k.tat}: in der Leiste`).toBeLessThanOrEqual(m.rechts + .5);
+  }
+  expect(m.ueber, 'kein waagerechtes Scrollen im Modul').toBeLessThanOrEqual(1);
+  expect(m.seite, 'kein waagerechtes Scrollen der Seite').toBeLessThanOrEqual(1);
+}
+
+async function entwurfIn(page: import('@playwright/test').Page, breite: number, rahmenlos: boolean, hoehe = 900) {
+  await page.setViewportSize({ width: breite, height: hoehe });
+  const w = await mount(page, { frameless: rahmenlos });
+  w.enqueue(chatResponse({ content: 'Hier ist ein Entwurf zur Optik.', ui: { ui_bloecke: [entwurfBlock()] } }));
+  await w.open();
+  await page.locator('.chat-input').fill('Entwirf eine Gliederung zur Optik');
+  await page.locator('.btn-send').click();
+  await w.waitForTurns(1);
+  await expect(page.locator('.chat-input')).toBeFocused();
+  return w;
+}
+
+test('Gestaltung: Reihenfolge Kopf, Baum, Leiste, Bearbeiten, Vorgaben — beide ab Werk zugeklappt', async ({ page }) => {
+  await entwurfIn(page, 460, true);
+  const oben = (s: string) => page.locator(s).first().evaluate((e) => e.getBoundingClientRect().top);
+  const folge = [await oben('.ui-strukturentwurf__kopf'), await oben('[role="tree"]'), await oben('.ui-strukturentwurf__aktionen'),
+    await oben('.ui-strukturentwurf__bearbeiten'), await oben('.ui-strukturentwurf__vorgaben-box'),
+    await oben('.ui-strukturentwurf__abschluss')];
+  for (let i = 1; i < folge.length; i += 1) expect(folge[i]!).toBeGreaterThan(folge[i - 1]!);
+  await expect(page.getByRole('textbox', { name: 'Titel', exact: true })).toBeHidden();
+  await expect(page.getByRole('group', { name: 'Vorgaben für alle Knoten' })).toBeHidden();
+  await expect(page.locator('.ui-strukturentwurf__bearbeiten > summary')).toHaveText('Knoten bearbeiten: Ausbreitung des Lichts');
+  await expect(page.locator('.ui-strukturentwurf__vorgaben-box > summary')).toHaveText('Vorgaben für alle Knoten: keine');
+  // einmal aufgeklappt bleibt Bearbeiten offen und folgt der Auswahl
+  await aufklappen(page, BEARBEITEN);
+  await page.getByRole('treeitem', { name: 'Reflexion' }).click();
+  await expect(page.locator('.ui-strukturentwurf__bearbeiten > summary')).toHaveText('Knoten bearbeiten: Reflexion');
+  await expect(page.getByRole('textbox', { name: 'Titel', exact: true })).toHaveValue('Reflexion');
+});
+
+for (const [name, breite, rahmenlos, woerter] of [['320', 320, false, false], ['460', 460, true, false], ['1100', 1100, true, true]] as const) {
+  test(`Gestaltung: Umbau-Leiste einzeilig (${name} px)${woerter ? ', Hinzufügen mit Wort' : ', nur Symbole'}`, async ({ page }) => {
+    await entwurfIn(page, breite, rahmenlos);
+    const m = await leisteMessen(page);
+    einzeilig(m);
+    const [kind, danach] = m.knoepfe;
+    if (woerter) {
+      expect(kind!.wort).toBeGreaterThan(20);
+      expect(danach!.wort).toBeGreaterThan(20);
+    } else {
+      expect(kind!.wort, 'Wort nur für Vorleser').toBeLessThanOrEqual(1);
+      expect(kind!.breite).toBeLessThanOrEqual(40);
+    }
+    // die Namen bleiben (auch wenn das Wort nur für Vorleser steht)
+    for (const n of ['Unterknoten', 'Knoten danach', 'Hoch', 'Runter', 'Einrücken', 'Ausrücken', 'Löschen', 'Rückgängig']) {
+      await expect(page.getByRole('group', { name: /^Bearbeiten:/ }).getByRole('button', { name: n, exact: true })).toBeVisible();
+    }
+  });
+}
+
+test('Gestaltung: Umbau-Leiste einzeilig bei 200 % Zoom und von rechts nach links', async ({ browser }) => {
+  const kontext = await browser.newContext({ viewport: { width: 640, height: 720 }, deviceScaleFactor: 2,
+    baseURL: 'https://host.test' });
+  const page = await kontext.newPage();
+  try {
+    await entwurfIn(page, 640, false, 720);
+    einzeilig(await leisteMessen(page));
+    await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+    const m = await leisteMessen(page);
+    einzeilig(m);
+    // von rechts nach links: der erste Knopf steht rechts, Ein-/Ausrücken und Rückgängig gespiegelt
+    expect(m.knoepfe[0]!.links).toBeGreaterThan(m.knoepfe[7]!.links);
+    const gespiegelt = await page.locator('.ui-strukturentwurf__aktionen [data-tat="ein"] .bb-icon')
+      .evaluate((s) => getComputedStyle(s).transform);
+    expect(gespiegelt).toMatch(/^matrix\(-1/);
+  } finally {
+    await kontext.close();
+  }
+});
+
+test('Gestaltung: Symbolknopf zeigt seinen Namen bei Tastaturfokus und Hover, im Modul, lesbar im dunklen Schema', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await entwurfIn(page, 320, false);
+  await page.evaluate(() => { document.documentElement.style.colorScheme = 'dark'; });
+  const hinweis = (tat: string) => page.locator(`.ui-strukturentwurf__aktionen [data-tat="${tat}"]`).evaluate((b) => {
+    const c = getComputedStyle(b, '::after');
+    const r = b.getBoundingClientRect();
+    const box = b.closest('.ui-strukturentwurf')!.getBoundingClientRect();
+    // die Lage des Hinweises aus seinem berechneten Versatz (absolut zum Knopf)
+    const links = r.left + parseFloat(c.left);
+    const breite = parseFloat(c.width) + parseFloat(c.paddingLeft) + parseFloat(c.paddingRight);
+    return { inhalt: c.content, sichtbar: c.visibility === 'visible' && c.opacity === '1', farbe: c.color,
+      flaeche: c.backgroundColor, links, rechts: links + breite, boxLinks: box.left, boxRechts: box.right };
+  });
+  expect((await hinweis('hoch')).sichtbar).toBe(false);
+  // nur Tastatur: vom Baum mit Tab in die Leiste
+  await page.getByRole('treeitem', { name: 'Ausbreitung des Lichts' }).focus();
+  for (const tat of ['kind', 'danach', 'hoch']) {
+    await page.keyboard.press('Tab');
+    await expect(page.locator(`.ui-strukturentwurf__aktionen [data-tat="${tat}"]`)).toBeFocused();
+  }
+  const h = await hinweis('hoch');
+  expect(h.inhalt).toBe('"Hoch"');
+  expect(h.sichtbar).toBe(true);
+  // lesbar: Kontrast Text zu Fläche mindestens 4,5:1
+  const kanal = (v: number) => { const c = v / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+  const lum = (rgb: string) => { const [r, g, b] = rgb.match(/[\d.]+/g)!.map(Number); return .2126 * kanal(r!) + .7152 * kanal(g!) + .0722 * kanal(b!); };
+  const [hell, dunkel] = [lum(h.farbe), lum(h.flaeche)].sort((a, b) => b - a);
+  expect((hell! + .05) / (dunkel! + .05)).toBeGreaterThanOrEqual(4.5);
+  // Esc blendet den Hinweis aus, das Chat-Fenster bleibt offen
+  await page.keyboard.press('Escape');
+  expect((await hinweis('hoch')).sichtbar).toBe(false);
+  await expect(page.locator('.chat-input')).toBeVisible();
+  // die Hinweise am Rand bleiben im Modul (kein Überstand, kein waagerechtes Scrollen)
+  for (const tat of ['kind', 'rueckgaengig']) {
+    await page.locator(`.ui-strukturentwurf__aktionen [data-tat="${tat}"]`).hover();
+    const r = await hinweis(tat);
+    expect(r.sichtbar, `${tat}: Hinweis bei Hover`).toBe(true);
+    expect(r.links, `${tat}: im Modul`).toBeGreaterThanOrEqual(r.boxLinks - .5);
+    expect(r.rechts, `${tat}: im Modul`).toBeLessThanOrEqual(r.boxRechts + .5);
+  }
+  const ueber = await page.locator('.ui-strukturentwurf').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(ueber).toBeLessThanOrEqual(1);
+});
+
+test('Gestaltung: nur Tastatur — Unterknoten anlegen, benennen, zurück in den Baum, übernehmen', async ({ page }) => {
+  const w = await entwurfIn(page, 460, true);
+  await page.getByRole('treeitem', { name: 'Reflexion' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Unterknoten', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  const titel = page.getByRole('textbox', { name: 'Titel', exact: true });
+  await expect(titel).toBeFocused();
+  await expect(page.locator('.ui-strukturentwurf__bearbeiten')).toHaveAttribute('open', '');
+  await page.keyboard.type('Spiegel');
+  await expect(page.locator('.ui-strukturentwurf__bearbeiten > summary')).toHaveText('Knoten bearbeiten: Spiegel');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('treeitem', { name: 'Spiegel' })).toBeFocused();
+  // F2 → Titel, Tab → Kurztitel (Reihenfolge der Felder)
+  await page.keyboard.press('F2');
+  await expect(titel).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('textbox', { name: 'Kurztitel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('treeitem', { name: 'Spiegel' })).toBeFocused();
+  await page.getByRole('button', { name: 'Übernehmen' }).focus();
+  await page.keyboard.press('Enter');
+  await w.waitForTurns(2);
+  const daten = w.turnRequests()[1].ui_antwort.daten;
+  expect(daten.collection[1].subcollections.map((k: { title: string }) => k.title)).toEqual(['Spiegel']);
+});
