@@ -51,6 +51,22 @@ Die zugehörigen Pläne:
   `.gitlab-ci.yml`) per `--ignore-vuln` ausgenommen. **Streichen**, sobald orjson eine bereinigte
   Version bringt: `uv lock --upgrade-package orjson`, Ausnahmen entfernen, CI grün.
 
+- **MCP-core-Abgleich (17.12.2026), offen:** Plan
+  [`plans/2026-12-17-mcp-core-abgleich.md`](plans/2026-12-17-mcp-core-abgleich.md).
+  - **Teil B nicht gebaut:** unbekannte Werkzeuge des Hauptservers (künftig z. B. QA-Paare) sieht
+    das Modell nicht; geplant als B1–B6 (lesende generisch, schreibende ab Werk aus und nur mit
+    persönlicher Anmeldung). Bis dahin braucht jedes neue Werkzeug einen Katalogeintrag.
+  - **Schreibprobe mit Anmeldung fehlt:** gemessen nur als Gast (Ablehnung `auth_required`).
+    Vorschau/Plan der Stapel-Werkzeuge mit Konto (`complete`, `continuationToken`,
+    `confirmToken`/`expiresAt`) ist ungeprüft — braucht eine vom Nutzer freigegebene Probe gegen
+    Staging (nur Vorschau, nicht einlösen).
+  - **`compendiumPossible`** (nur Repository 12.0) wertet der Chatbot nicht aus.
+  - **Weitere Codes des core** nicht übersetzt: `rejected` (1.8 meist `refused`) und
+    `nothing_to_do`; bisher zeigen sie den allgemeinen Ablehnungssatz.
+  - **Fragen an den MCP-Entwickler** stehen im Plan (Stapel-Antwortform, einstufiges
+    `delete_own_content`, `confirm_invalid` dauerhaft, `/auth/status`, move/order/Vorschläge,
+    QA-Paar-Werkzeuge).
+
 - **Chat-Auswertung 10.12. (generische MCP-Anbindung): Schwächen, die schon vorher bestanden.**
   Auf beiden Hauptservern gleich, unabhängig vom Umschalten (Rohdaten der 42 Züge nicht im Repo):
   - **Muster-Modus:** Er antwortet auf eine Suche mit „schauen Sie in die Suche unten“, obwohl
