@@ -145,6 +145,19 @@ Weitere Entscheide:
     Ablage reicht ihn bewusst weiter).
   - NIT-4: die Signatur des eigenen Schlüssels bindet auch den Namen beim Server und die Adresse
     des Hauptservers.
+- **EB-11 Drittes Review Teil B (Anzeigestrecke im Widget)** (1 MAJOR, 1 MINOR, 2 NIT), behoben:
+  - MAJOR-1/MINOR-1: der Widget-Renderer ersetzte Canvas-Marker, LaTeX und `@@ICON:…@@` vor
+    `marked` auch in Code-Zäunen — Angaben in der Box konnten verschwinden oder anders aussehen,
+    als gesendet wird. Zwei Schichten: (a) Backend — `<`, `\` und `@@` werden in Namen, Werten und
+    Beschreibung markiert, damit die Box auch mit einem alten Widget-Bündel stimmt; (b) Widget —
+    die Vorverarbeitung läuft nur außerhalb von Zäunen (CommonMark: gleiches Zeichen, mindestens
+    so lang) und Code-Spans (`ui/markdown/code-bereiche.ts`).
+  - NIT-1: der Werkzeugname steht als Code-Span; ein Servertext, der mit dem eigenen Kopf beginnt,
+    bekommt „Antwort des Servers:“ davor und wird wie jeder Servertext geschnitten.
+  - NIT-2 (nur dokumentiert): ein Wert mit Homoglyphen (`confirmТoken` mit kyrillischem Т) oder
+    ein verschachteltes Schlüsselfeld in den Angaben wird nicht markiert, aber konsistent gezeigt
+    und genau so gesendet — die Person sieht, was hinausgeht; die Redaktion greift nur das
+    lateinische `confirmToken:`.
 - **EB-8 keine Migration:** `werkzeuge_an` ist ein neues Feld im Registry-Eintrag (Konfiguration,
   `McpServer.werkzeuge_an`, Vorgabe leer).
 

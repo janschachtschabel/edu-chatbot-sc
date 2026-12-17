@@ -34,8 +34,13 @@ Branch `mcp-unbekannte-werkzeuge` (auf `mcp-core-abgleich`, PR #127). Plan
   sie mehr abschneiden oder einen Teil als Schlüssel verdecken. Die Beschreibung des Servers steht
   als reiner Text darin.
 
+- Drittes Review: Das Widget wandelt in Code-Blöcken nichts mehr um (Formeln, Icons, interne
+  Marker) — auch nicht in den Angaben der Bestätigungs-Box.
+
 **Betrieb**
 
+- **Widget neu bauen** (das Image baut es mit): erst dann wirkt die Änderung am Renderer. Die
+  Bestätigungs-Box ist dank Markierung im Backend auch mit dem alten Bündel richtig.
 - Keine Migration. Neues Feld `werkzeuge_an` im Eintrag des Hauptservers (Wissen → MCP-Server;
   geschaltet auf der Seite „Werkzeuge“).
 - Der Bestätigungsschlüssel für Werkzeuge ohne eigenen Server-Schlüssel wird aus `STUDIO_API_KEY`

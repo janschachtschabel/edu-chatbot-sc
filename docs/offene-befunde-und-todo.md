@@ -76,6 +76,8 @@ Die zugehörigen Pläne:
       Kuratier-Werkzeug (QA-Paare) im Browser-Plugin ggf. lockern.
     - `auth_status` des core (outputSchema `mode`, `authenticated`) statt `/auth/status` —
       notiert, nicht umgebaut.
+    - **Homoglyphen und verschachtelte Schlüsselfelder in den Angaben** (3. Review, NIT-2): werden
+      nicht markiert, aber wörtlich gezeigt und genau so gesendet. Bewusst so belassen.
   - **Schreibprobe mit Anmeldung fehlt:** gemessen nur als Gast (Ablehnung `auth_required`).
     Vorschau/Plan der Stapel-Werkzeuge mit Konto (`complete`, `continuationToken`,
     `confirmToken`/`expiresAt`) ist ungeprüft — braucht eine vom Nutzer freigegebene Probe gegen
