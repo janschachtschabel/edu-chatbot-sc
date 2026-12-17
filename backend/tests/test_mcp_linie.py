@@ -309,3 +309,44 @@ def test_der_fehlercode_des_core_kommt_intern_an(monkeypatch):
     faehigkeiten.uebernehmen(_liste("add_to_collection"), software="edu-sharing-mcp")
     ergebnis = asyncio.run(transport.call_tool("wlo_add_to_collection", {}))
     assert ergebnis["error"]["structured"]["error"]["code"] == "confirm_expired"
+
+
+def test_die_gemessene_ablehnung_ohne_anmeldung_kommt_intern_an(monkeypatch):
+    """Drahtform gemessen am lokalen core ``b360678`` (Gast, 17.12.): ``auth_required`` heißt bei
+    uns ``login_required`` — die Abnahme bittet dann um die Anmeldung."""
+    import copy
+    import json
+    from pathlib import Path
+
+    gemessen = json.loads((Path(__file__).parent / "fixtures" / "mcp_core"
+                           / "schreiben_ohne_anmeldung.json").read_text(encoding="utf-8"))
+    gesendet: list[str] = []
+
+    async def _rufen(name, arguments, target_url, *, nachholen=False):
+        gesendet.append(name)
+        return copy.deepcopy(gemessen["antwort"])
+
+    monkeypatch.setattr(transport, "_call_tool", _rufen)
+    faehigkeiten.uebernehmen(_liste(gemessen["werkzeug"]), software="edu-sharing-mcp")
+    ergebnis = asyncio.run(transport.call_tool("wlo_add_to_collections", {"pairs": []}))
+    assert gesendet == ["add_to_collections"]
+    fehler = ergebnis["error"]["structured"]["error"]
+    assert fehler["code"] == "login_required" and fehler["outcomeOpen"] is False
+
+
+def test_das_einstufige_loeschen_des_core_bleibt_kein_offener_plan():
+    """Plan 2026-12-17 (E5): core ``delete_own_content`` führt keinen ``continuationToken`` — als
+    Plan behandelt, endet es nach dem Einlösen ohne offenen Plan; gelöschte Knoten liest der
+    Ablauf aus ``items`` (Antwortform aus ``curation-delete-own.ts``)."""
+    from boerdi.services import plan_fortsetzen
+    from boerdi.services.ablauf.gliederung_loeschen import geloeschte
+    from boerdi.services.mcp.client import McpAntwort
+
+    entities: dict = {}
+    sc = {"items": [{"nodeId": "n1", "status": "deleted"},
+                    {"nodeId": "n2", "status": "kept", "code": "in_use"}]}
+    offen = plan_fortsetzen.merke(entities, "wlo_delete_own_content", {"nodeIds": ["n1", "n2"]},
+                                  McpAntwort("Eigene Inhalte löschen: 1 von 1 gelöscht.",
+                                             strukturiert=sc), caller="c", now=0.0)
+    assert offen is False and plan_fortsetzen.KEY not in entities
+    assert geloeschte(sc) == ["n1"]
