@@ -18,6 +18,9 @@ core `fb77f3c`) bringt zehn neue Werkzeuge; der Chatbot kannte sie nicht. Plan
   `auth_required` → Bitte um Anmeldung.
 - `write_unverified` (geschrieben, Rücklesen widerspricht) heißt „bitte nachsehen“, nie
   „abgelehnt, nichts geändert“.
+- Nach dem Review: die Regel gilt nur für bekannte interne Namen; die Ablage-Werkzeuge haben einen
+  Rückweg; Volltext-Ablehnungen (`rejected` + Grund) und `nothing_to_do` heißen wie bei wlo-1.8;
+  eine schon benutzte Freigabe bekommt einen eigenen Satz („Diese Freigabe ist schon benutzt …“).
 - Die Menge der internen Werkzeugnamen steht in `services/mcp/katalog_namen.py` (vorher in
   `tool_descriptions`).
 

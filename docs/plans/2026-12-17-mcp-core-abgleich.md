@@ -60,6 +60,21 @@ aufnehmen. Vorarbeiten: `2026-12-09-generische-mcp-anbindung.md`, Konzept
 | A5 | `write_unverified` → offener Ausgang (E4) | Client-Test |
 | A6 | Messung am lokalen core (`b360678`): je Stapel-Werkzeug nur Vorschau/Plan; Drahtform als Fixture | Fixture + Test |
 
+## Review 17.12. (unabhängig) — behoben
+
+| # | Befund | Behebung |
+|---|---|---|
+| R1 | MINOR: `fuer_server` wandte die Regel auf jeden Namen an (`add_wlo_to_collection` → `add_to_collection`) | Regel nur für bekannte interne Namen, sonst roh; `eigene_loeschung` sperrt auch `delete_own_content` |
+| R2 | MINOR: Ablage-Werkzeuge (`wlo_prepare_file_batch` …) ohne Rückweg | `katalog_namen.rueckweg_namen` (ohne Studio-Schalter) |
+| R3 | MINOR: `rejected`+Grund und `nothing_to_do` des core unübersetzt | Volltext-Gründe → Code wie wlo-1.8; `nothing_to_do` → `no_change` |
+| R4 | MINOR: `confirm_invalid`/`unknown` ohne Grund vor der Person | eigener Satz `write.grund.confirmUsed` (de/en), weiter nicht neu vorgelegt |
+
+NITs (nicht behoben, nur festgehalten): `write_unverified` mit `reason: dropped` (Repository hat
+verworfen) gilt wie jedes `write_unverified` als offen — strenger als nötig, aber sicher;
+`_zurueck`/`_wort`/`_familie` sind per `@cache` je Prozess eingefroren (neuer Katalogname erst nach
+Neustart, in Tests ggf. `cache_clear`); `_familie` wächst mit jeder umbenannten Regel-Zuordnung (für
+`zur_familie` unschädlich, solange kein fremder Server diese Namen führt).
+
 ## Teil B — unbekannte Werkzeuge des Hauptservers (geplant, nicht gebaut)
 
 | # | Inhalt | Entscheid |

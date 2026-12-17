@@ -61,8 +61,11 @@ Die zugehörigen Pläne:
     `confirmToken`/`expiresAt`) ist ungeprüft — braucht eine vom Nutzer freigegebene Probe gegen
     Staging (nur Vorschau, nicht einlösen).
   - **`compendiumPossible`** (nur Repository 12.0) wertet der Chatbot nicht aus.
-  - **Weitere Codes des core** nicht übersetzt: `rejected` (1.8 meist `refused`) und
-    `nothing_to_do`; bisher zeigen sie den allgemeinen Ablehnungssatz.
+  - **`rejected` ohne bekannten Grund** zeigt nur den allgemeinen Ablehnungssatz (übersetzt
+    sind nur die Volltext-Gründe). Fundstellen im core `b360678`: Sammlungen
+    (`curation-collections.ts:268/285/291`, u. a. „in dieser Betriebsart nicht vorbereitbar“),
+    Sammlungstext (`curation-compendium.ts:88`, „kein Sammlungstext“), Themenseite
+    (`topic-page.ts:110/140/175`), Aufträge (`bapi-flows.ts`, `not_allowed` → `rejected`).
   - **Fragen an den MCP-Entwickler** stehen im Plan (Stapel-Antwortform, einstufiges
     `delete_own_content`, `confirm_invalid` dauerhaft, `/auth/status`, move/order/Vorschläge,
     QA-Paar-Werkzeuge).
