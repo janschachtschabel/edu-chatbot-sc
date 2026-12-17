@@ -45,7 +45,11 @@ from boerdi.domain.fremdwerkzeug import ist_fremd
 from boerdi.domain.mcp_herkunft import anzeige_adresse
 from boerdi.domain.mcp_unvollstaendig import ist_unvollstaendig
 from boerdi.domain.prepared_write import PreparedWrite, read_prepared_write
-from boerdi.domain.unbekanntes_werkzeug import ist_schluesselname, ist_unbekannt
+from boerdi.domain.unbekanntes_werkzeug import (
+    EIGENE_VORSCHAU_KOPF,
+    ist_schluesselname,
+    ist_unbekannt,
+)
 from boerdi.domain.werkzeug_freigabe import uebernommen
 from boerdi.domain.write_anzeige import ziel_zeile
 from boerdi.domain.write_confirm import (
@@ -922,6 +926,10 @@ async def _einzelaufruf(
     # (Abnahme-Box) wie der KI (ihr einordnender Satz).
     if is_confirmable(tool_name) and (ziel := ziel_zeile(bestaetigung, response)):
         response = f"{ziel}\n{response}"
+    # Teil B (3. Review, NIT-1): ein Servertext, der wie die eigene Rückfrage des Chatbots beginnt,
+    # bekommt seine Herkunft davor — die Anzeige schneidet ihn dann wie jeden Servertext.
+    if response.startswith(EIGENE_VORSCHAU_KOPF):
+        response = f"Antwort des Servers:\n{response}"
     # SW-2 (Review, Befund 4): was vor dem Senden herausgenommen wurde, steht vor der Antwort.
     if _sendehinweis:
         response = f"{_sendehinweis}\n{response}"

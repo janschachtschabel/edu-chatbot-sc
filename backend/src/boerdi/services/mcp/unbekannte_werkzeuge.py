@@ -183,8 +183,9 @@ _MARKE_AUF, _MARKE_ZU = "⟦", "⟧"
 _UNSICHTBAR: Final = frozenset({"Cc", "Cf", "Co", "Cs", "Cn", "Zl", "Zp", "Zs"})
 
 
-#: 2. Review, MINOR-1: die Klammern eines Zeichenkettenwerts — im Wert gekennzeichnet.
-_ANFUEHRUNG: Final = frozenset("„“")
+#: 2. Review, MINOR-1: die Klammern eines Zeichenkettenwerts — im Wert gekennzeichnet. 3. Review:
+#: dazu ``<`` und ``\`` — ein altes Widget ersetzt Canvas-Marker und LaTeX auch im Code-Zaun.
+_ANFUEHRUNG: Final = frozenset("„“<\\")
 #: 2. Review, MAJOR-1: ``confirmToken`` & Co. in jeder Schreibweise — das ``t`` wird markiert,
 #: damit weder die Redaktion des Schlüssels noch der Schnitt der Anzeige im Wert anschlägt.
 _SCHLUESSELWORT: Final = re.compile(r"(?i)(confirm|continuation|batch)([_\s-]*)(t)(oken)")
@@ -208,6 +209,8 @@ def _sichtbar(text: str, *, name: bool = False) -> str:
     täuscht sonst eine weitere Zeile vor)."""
     zeichen = "".join(_zeichen(c, umbruch=not name) for c in text)
     zeichen = _SCHLUESSELWORT.sub(lambda m: m[1] + m[2] + _marke(m[3]) + m[4], zeichen)
+    # 3. Review: ``@@`` (Icon-Marker des Widgets) nie am Stück
+    zeichen = re.sub("@(?=@)", lambda _m: _marke("@"), zeichen)
     zeilen = []
     for zeile in zeichen.split("\n"):
         rest = zeile.rstrip(" ")
@@ -239,6 +242,14 @@ def _codeblock(text: str) -> str:
     return f"{zaun}text\n{text}\n{zaun}"
 
 
+def _inline_code(text: str) -> str:
+    """3. Review, NIT-1: ``text`` als Code-Span — Zaun länger als jeder Rückstrich-Lauf darin."""
+    laengster = max((len(lauf) for lauf in re.findall(r"`+", text)), default=0)
+    zaun = "`" * (laengster + 1)
+    rand = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{zaun}{rand}{text}{rand}{zaun}"
+
+
 def vorschau(werkzeug: uw.Unbekannt, args: Mapping[str, Any]) -> str | None:
     """Die Rückfrage vor dem einzigen Aufruf: Werkzeug, Angaben (verlustfrei), was danach
     geschieht. ``None``, wenn sie länger als :data:`VORSCHAU_HOECHSTENS` würde — dann gibt es
@@ -250,8 +261,9 @@ def vorschau(werkzeug: uw.Unbekannt, args: Mapping[str, Any]) -> str | None:
     zeilen = [uw.EIGENE_VORSCHAU_KOPF, ""]
     if werkzeug.zerstoerend:
         zeilen += [ZERSTOEREND_HINWEIS, ""]
-    zeilen += [f"Das Werkzeug „{_sichtbar(werkzeug.name, name=True)}“ des Repository-Servers "
-               "soll einmal mit genau diesen Angaben laufen:", "", _codeblock(_angaben(args))]
+    zeilen += [f"Das Werkzeug {_inline_code(_sichtbar(werkzeug.name, name=True))} des "
+               "Repository-Servers soll einmal mit genau diesen Angaben laufen:", "",
+               _codeblock(_angaben(args))]
     beschreibung = ""
     if werkzeug.definition is not None:
         beschreibung = flach(werkzeug.definition["function"].get("description"), 300)
