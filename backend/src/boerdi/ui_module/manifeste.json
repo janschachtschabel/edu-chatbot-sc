@@ -1240,7 +1240,7 @@
         },
         "uris": {
           "type": "array",
-          "maxItems": 20,
+          "maxItems": 500,
           "items": {
             "type": "string",
             "minLength": 1,
@@ -1648,7 +1648,7 @@
             },
             "ccm:taxonid": {
               "type": "array",
-              "maxItems": 20,
+              "maxItems": 500,
               "items": {
                 "type": "string",
                 "minLength": 1,
@@ -1659,7 +1659,7 @@
             },
             "ccm:educationalcontext": {
               "type": "array",
-              "maxItems": 20,
+              "maxItems": 500,
               "items": {
                 "type": "string",
                 "minLength": 1,
@@ -1670,7 +1670,7 @@
             },
             "ccm:educationalintendedenduserrole": {
               "type": "array",
-              "maxItems": 20,
+              "maxItems": 500,
               "items": {
                 "type": "string",
                 "minLength": 1,
@@ -1872,7 +1872,7 @@
         },
         "uris": {
           "type": "array",
-          "maxItems": 20,
+          "maxItems": 500,
           "items": {
             "type": "string",
             "minLength": 1,
@@ -2195,7 +2195,7 @@
             },
             "ccm:taxonid": {
               "type": "array",
-              "maxItems": 20,
+              "maxItems": 500,
               "items": {
                 "type": "string",
                 "minLength": 1,
@@ -2206,7 +2206,7 @@
             },
             "ccm:educationalcontext": {
               "type": "array",
-              "maxItems": 20,
+              "maxItems": 500,
               "items": {
                 "type": "string",
                 "minLength": 1,
@@ -2217,7 +2217,7 @@
             },
             "ccm:educationalintendedenduserrole": {
               "type": "array",
-              "maxItems": 20,
+              "maxItems": 500,
               "items": {
                 "type": "string",
                 "minLength": 1,

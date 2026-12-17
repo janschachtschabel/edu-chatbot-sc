@@ -90,8 +90,10 @@ export const KEYWORDS = 8;
 export const KEYWORD_ZEICHEN = 40;
 /** TE-4 (RE-13a): wie `themenbaum_v2/pruefung.KURZTITEL_ZEICHEN`. */
 export const KURZTITEL_ZEICHEN = 20;
-/** Höchstens so viele Werte je Vokabular (Manifest `maxItems`, `pruefung.VOKABULAR_WERTE`). */
-export const VOKABULAR_WERTE = 20;
+/** Höchstens so viele Werte je Vokabular im gespeicherten Entwurf (Manifest `maxItems`,
+ *  `pruefung.VOKABULAR_WERTE`; MS-E7: von Hand und vom Rückweg der Redaktion bis 500 — nur die
+ *  Generierung nimmt höchstens 20, das prüft das Backend). */
+export const VOKABULAR_WERTE = 500;
 /** Länge einer Kennung (Manifest `key`, `pruefung.SCHLUESSEL`). */
 export const KENNUNG_ZEICHEN = 64;
 

@@ -66,8 +66,8 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Prüfen (Backend `baum_bau.normalisiert`). **Mehrfachauswahl (MS-1, Plan 2026-12-16):** Fach,
   Bildungsstufe und Zielgruppe sind Listen — je Feld ein `<details>` (Zusammenfassung der gewählten
   Werte als `<summary>`), darin ein `<fieldset>` mit Legende und Kästchen; beim Fach (lange Liste) ein
-  Filterfeld (ohne Treffer: „Keine Treffer“). Ein Kästchen nimmt seinen Wert hinzu oder heraus; höchstens 20 Werte je Feld (sonst
-  Ansage, nichts geändert). Aufklappen, Filter (je Punkt), Rollposition und Fokus bleiben beim
+  Filterfeld (ohne Treffer: „Keine Treffer“). Ein Kästchen nimmt seinen Wert hinzu oder heraus; höchstens 500 Werte je Feld (sonst
+  Ansage, nichts geändert; MS-E7: nur die Generierung nimmt höchstens 20). Aufklappen, Filter (je Punkt), Rollposition und Fokus bleiben beim
   Neuzeichnen — die Rollposition auch, wenn ein Klick keinen Fokus gibt (Safari); Esc klappt die Liste
   zu (Fokus auf die Zusammenfassung) und schließt nicht das Chat-Fenster. **Vorgaben-Kopf** (RE-13):
   `rahmen.*_uri` = die gewählte Liste (leer = „keine Vorgabe“); Punkte ohne Wert oder mit genau dem

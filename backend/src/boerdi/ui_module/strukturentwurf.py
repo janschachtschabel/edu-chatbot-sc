@@ -64,8 +64,13 @@ def fach(wert: Any) -> str | None:
     return text if text and len(text) <= FACH_ZEICHEN else None
 
 
-#: Plan 2026-12-16 (MS-E1): höchstens so viele Werte je Feld (wie ``frame`` und der MCP).
+#: Plan 2026-12-16 (MS-E1, MS-E7): höchstens so viele Werte je Feld in der GENERIERUNG —
+#: Werkzeug-Argumente, KI-Text, Anfrage an das Verfahren (``frame``).
 RAHMEN_WERTE: Final = 20
+#: MS-E7 (Nutzer 17.12.): höchstens so viele Werte je Feld im GESPEICHERTEN Entwurf — von Hand
+#: gesetzt oder vom Rückweg der Redaktion. Eine Schutzgrenze über der Größe der Vokabulare
+#: (Fach 70 + Hochschulfächer 344); nichts davon geht verloren.
+GESPEICHERT_WERTE: Final = 500
 #: MS-E3: Argument des Werkzeugs → Feld des Vokabulars (``themenbaum_v2.vokabular``).
 RAHMEN_FELDER: Final = {"fach": "fach", "bildungsstufe": "stufe", "zielgruppe": "rolle"}
 #: MS-Fix BE, Befund 6: so trennt ein Text mehrere Werte („Sekundarstufe I, Sekundarstufe II“).

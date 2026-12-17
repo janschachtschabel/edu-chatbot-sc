@@ -132,7 +132,7 @@ export const TEXTE = {
       oberste: 'Schon auf der obersten Ebene.',
       fehlt: 'Dieser Punkt fehlt.',
       wert: 'Diesen Wert gibt es in der Liste nicht.',
-      werte: 'Höchstens 20 Werte je Feld.',
+      werte: 'Höchstens 500 Werte je Feld.',
     } satisfies Record<Grund, string>,
   },
   en: {
@@ -248,7 +248,7 @@ export const TEXTE = {
       oberste: 'Already on the top level.',
       fehlt: 'This item is missing.',
       wert: 'This value is not in the list.',
-      werte: 'At most 20 values per field.',
+      werte: 'At most 500 values per field.',
     } satisfies Record<Grund, string>,
   },
 } as const;

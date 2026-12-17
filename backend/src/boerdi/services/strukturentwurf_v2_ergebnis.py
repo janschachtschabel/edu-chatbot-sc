@@ -119,9 +119,10 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
 def _rahmen(frame: dict[str, Any], hinweise: list[str], lang: Locale,
             titel: str) -> dict[str, list[str]]:
     """MS-Fix BE, Befund 12: der Rahmen (aus der Redaktion oder der Basis) vor der Schemaprüfung —
-    nur bekannte URIs des Vokabulars, ohne Doppel, höchstens :data:`se.RAHMEN_WERTE` je Feld (wie
-    die Properties, ``baum_bau.normalisiert``). Sonst schlüge die Prüfung (``$defs/uris``) fehl, und
-    die Person bekäme „Der Baum passt nicht zum Entwurf“ statt einer Kürzung mit Hinweis."""
+    nur bekannte URIs des Vokabulars, ohne Doppel, höchstens :data:`se.GESPEICHERT_WERTE` je Feld
+    (MS-E7; wie die Properties, ``baum_bau.normalisiert``). Sonst schlüge die Prüfung
+    (``$defs/uris``) fehl, und die Person bekäme „Der Baum passt nicht zum Entwurf“ statt einer
+    Kürzung mit Hinweis."""
     aus: dict[str, list[str]] = {}
     for feld, s in b.FRAME.items():
         roh = frame.get(s)
@@ -129,10 +130,10 @@ def _rahmen(frame: dict[str, Any], hinweise: list[str], lang: Locale,
         bekannt = baum_bau.bekannte(feld, roh)
         if any(not baum_bau.bekannte(feld, [w]) for w in roh):      # fremd oder kein Text
             hinweise.append(bot_text(lang, "redaktion.hinweis.werte", titel=titel, schluessel=s))
-        if len(bekannt) > se.RAHMEN_WERTE:
+        if len(bekannt) > se.GESPEICHERT_WERTE:
             hinweise.append(bot_text(lang, "redaktion.hinweis.rahmen", schluessel=s,
-                                     anzahl=se.RAHMEN_WERTE))
-        aus[s] = bekannt[:se.RAHMEN_WERTE]
+                                     anzahl=se.GESPEICHERT_WERTE))
+        aus[s] = bekannt[:se.GESPEICHERT_WERTE]
     return aus
 
 

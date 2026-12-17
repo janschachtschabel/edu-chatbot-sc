@@ -30,8 +30,9 @@ from boerdi.ui_module import strukturentwurf as se
 #: Wie ``ui_module.strukturentwurf.KENNUNG`` — ein Schlüssel ist die Kennung des Punkts.
 SCHLUESSEL: Final = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 KURZTITEL_ZEICHEN: Final = 20
-#: Höchstens so viele Werte je Vokabular-Property (wie ``frame`` beim Generator).
-VOKABULAR_WERTE: Final = 20
+#: Höchstens so viele Werte je Vokabular-Property — die Grenze des gespeicherten Entwurfs (MS-E7:
+#: der Rückweg der Redaktion verliert nichts; die Generierung nimmt höchstens ``se.RAHMEN_WERTE``).
+VOKABULAR_WERTE: Final = se.GESPEICHERT_WERTE
 
 
 @dataclass

@@ -4,7 +4,8 @@ Gegenstück zu :mod:`.baum` (Lesen): alle Schreiber — das Verfahren (``struktu
 Ordner ohne LLM (``strukturentwurf_ordner``), der Bestand (``strukturentwurf_bestand``), der
 Rückweg der Redaktion, die Vormerkung — bauen hierüber einen Baum v2 und prüfen ihn mit
 :func:`fehler` gegen dieselben Grenzen wie bisher (Tiefe 4, 30 oben, 15 Kinder, 250 Punkte,
-Titel 120, Kurztitel 20, Beschreibung 300, Schlagworte 8 × 40, 20 Vokabularwerte, 500 Inhalte).
+Titel 120, Kurztitel 20, Beschreibung 300, Schlagworte 8 × 40, 500 Vokabularwerte je Feld
+(MS-E7), 500 Inhalte).
 
 Rein und ohne I/O.
 """

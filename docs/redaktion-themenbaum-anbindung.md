@@ -280,7 +280,9 @@ Zum Rahmen (`generation.frame`, die „Vorgaben für alle Punkte“):
 **Mehrere Werte je Feld** (seit 16.12.2026 auch im Chat wählbar):
 - Rahmen und Punkte können mehrere Fächer, Stufen und Zielgruppen tragen, z. B. Sekundarstufe I
   **und** II. Das Format ist dafür unverändert — die Felder waren schon immer Listen.
-- Der Chat nimmt beim Rückweg alle Werte an: bis 20 je Feld, doppelte fallen weg.
+- Der Chat nimmt beim Rückweg alle Werte an: bis 500 je Feld (mehr als jedes Vokabular hat),
+  doppelte fallen weg. Nur wenn der Chat den Baum neu erzeugen oder vertiefen lässt, gibt er dem
+  Verfahren höchstens 20 je Feld mit (mit Hinweis im Chat); der Entwurf selbst behält alle.
 - Bitte alle Werte anzeigen und alle zurückgeben, nicht nur den ersten — sonst gehen die übrigen
   beim Zurückspielen verloren.
 
@@ -326,9 +328,9 @@ Reihenfolge zählt nicht: „Physik, Mathematik“ = „Mathematik, Physik“. W
 | `ccm:collectionshorttitle` | gleich `shorttitle` | – |
 | `cm:description` | Beschreibung, ein Eintrag | 300 Zeichen |
 | `cclom:general_keyword` | Schlagworte | 8 Stück à 40 Zeichen |
-| `ccm:taxonid` | Fach: URIs aus `discipline` oder der Hochschulfächersystematik | 20 Werte |
-| `ccm:educationalcontext` | Bildungsstufe: URIs aus `educationalContext` | 20 Werte |
-| `ccm:educationalintendedenduserrole` | Zielgruppe: URIs aus `intendedEndUserRole` | 20 Werte |
+| `ccm:taxonid` | Fach: URIs aus `discipline` oder der Hochschulfächersystematik | 500 Werte |
+| `ccm:educationalcontext` | Bildungsstufe: URIs aus `educationalContext` | 500 Werte |
+| `ccm:educationalintendedenduserrole` | Zielgruppe: URIs aus `intendedEndUserRole` | 500 Werte |
 
 Zu den `properties`:
 - Weitere Schlüssel dürfen im Baum stehen. Der Chat übernimmt sie aber nicht in seinen Entwurf.

@@ -102,7 +102,9 @@ class Gebaut:
 def _frame(e: Eingaben, hinweise: list[str]) -> dict[str, list[str]]:
     """Fach/Stufe/Zielgruppe der Argumente als URIs — jeder Wert einzeln, nur Vokabularwerte
     (MS-E3, ``strukturentwurf.abbilden``); ohne Angabe der Rahmen der Vorlage. Mehr als
-    ``se.RAHMEN_WERTE`` Werte werden gekürzt — mit Satz in ``hinweise`` (MS-Fix2 BE, Befund 9)."""
+    ``se.RAHMEN_WERTE`` Werte werden gekürzt — mit Satz in ``hinweise`` (MS-Fix2 BE, Befund 9);
+    auch der Rahmen der Vorlage, der seit MS-E7 bis ``se.GESPEICHERT_WERTE`` trägt (die
+    Anfrage nimmt je Feld höchstens 20; der Entwurf selbst behält alle)."""
     oben: dict[str, list[str]] = {}
     for a, w in (("fach", e.fach), ("bildungsstufe", e.bildungsstufe),
                  ("zielgruppe", e.zielgruppe)):
@@ -112,7 +114,12 @@ def _frame(e: Eingaben, hinweise: list[str]) -> dict[str, list[str]]:
             hinweise.append(se.gekuerzt_satz(a))
     if (vorlage := baum.lesen(e.vorlage)) is not None:
         vorher = baum.rahmen(vorlage)
-        oben = {f: oben[f] or vorher[f] for f in oben}
+        for a, f in se.RAHMEN_FELDER.items():
+            if oben[f] or not vorher[f]:
+                continue
+            oben[f] = vorher[f][:se.RAHMEN_WERTE]
+            if len(vorher[f]) > se.RAHMEN_WERTE:
+                hinweise.append(se.gekuerzt_satz(a))
     return {"discipline_uri": oben["fach"], "educational_context_uri": oben["stufe"],
             "intended_end_user_role_uri": oben["rolle"]}
 

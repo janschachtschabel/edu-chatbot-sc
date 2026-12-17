@@ -45,3 +45,27 @@ aufgeklappte Kästchenliste wurde rund 140 px schmal, Beschriftungen brachen mit
 **Tests:** `e2e/strukturentwurf.spec.ts` „Vorgaben (460/660/320 px)“: Felder in gleicher Flucht
 untereinander und voll breit; in der Bildungsstufen-Liste kein Überlappen, kein Wort über zwei Zeilen
 (Range-Rechtecke je Wort), Kästchen an der ersten Zeile, Ziel ≥ 24 px, Liste nicht höher als vorher.
+
+## Grenze 20 nur für die Generierung (MS-E7, Nutzer 17.12.)
+
+Bisher galten höchstens 20 Werte je Feld (Fach, Bildungsstufe, Zielgruppe) überall – von Hand
+gesetzte Werte und Werte vom Rückweg der Redaktion wurden gekürzt bzw. abgelehnt.
+
+- **Generierung bleibt bei 20** (`se.RAHMEN_WERTE`): Werkzeug-Argumente `ui_strukturentwurf`,
+  KI-Text (`se.abbildung`), Anfrage an das Verfahren (`anfrage_bau._frame`, gekürzt mit Hinweis –
+  jetzt auch der Rahmen einer Vorlage, der vorher die Anfrage-Prüfung gesprengt hätte).
+- **Gespeichert bis 500** (`se.GESPEICHERT_WERTE`, Schutzgrenze über den Vokabularen): Rückweg der
+  Redaktion (`pruefung.VOKABULAR_WERTE`), Prüfung des Baums (`baum_bau.fehler`), Rahmen aus dem
+  Verfahren (`strukturentwurf_v2_ergebnis._rahmen`), Modul-Schemas (`frame`, `properties` in
+  `eingabe`/`antwort`), Modul-Regel `VOKABULAR_WERTE` (von Hand).
+- KI-Angaben hängen höchstens 20 Werte an; ein vorhandener Rahmen (von Hand, aus der Redaktion)
+  bleibt ganz (`strukturentwurf_vokabular._in_rahmen`).
+- Unverändert 20: Anlegen in WLO über den MCP (`strukturentwurf_bestand.WERTE_JE_FELD`, Grenze des
+  MCP).
+- Doku: `docs/redaktion-themenbaum-anbindung.md` (bis 500 je Feld; Generierung höchstens 20),
+  Plan MS-E7, README des Moduls.
+
+**Tests:** `backend/tests/test_ms_e7_grenzen.py` (Rückweg mit 30 Fächern behält alle, Prüfung ohne
+Fehler, Rahmen des Verfahrens behält 30, Anfrage aus Vorlage/Argumenten mit 30 → 20 + Hinweis,
+KI-Angabe hängt an 30 vorhandene an); Frontend `entwurf-regeln.spec.ts` (alle bekannten Fächer
+setzbar), Element-Spec (31. Fach von Hand).

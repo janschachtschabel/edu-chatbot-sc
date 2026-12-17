@@ -131,19 +131,21 @@ async def angleichen(daten: dict[str, Any]) -> Angeglichen:
 
 
 def _in_rahmen(baum: dict[str, Any], feld: str, uris: list[str]) -> bool:
-    """Die URIs zum Rahmen dazu (ohne Doppel, höchstens 20, MS-E1); Punkte ohne eigenen Wert oder
-    mit genau dem alten Rahmen folgen ihm (wie „wie oben“ im alten Format). ``True``, wenn Werte
-    über die Grenze wegfielen."""
+    """Die URIs zum Rahmen dazu (ohne Doppel, MS-E1); Punkte ohne eigenen Wert oder mit genau dem
+    alten Rahmen folgen ihm (wie „wie oben“ im alten Format). ``True``, wenn Werte über die Grenze
+    wegfielen. MS-E7: von der KI kommen höchstens :data:`se.RAHMEN_WERTE` dazu; der vorhandene
+    Rahmen (von Hand, aus der Redaktion) bleibt ganz — bis :data:`se.GESPEICHERT_WERTE`."""
     alter = b.rahmen(baum)[feld]
     meta = baum.setdefault("metadata", {})
     if not isinstance(meta.get("generation"), dict):
         meta["generation"] = {}
     frame = meta["generation"].setdefault("frame", {})
-    alle = list(dict.fromkeys([*alter, *uris]))
-    liste = alle[:se.RAHMEN_WERTE]
+    neu = list(dict.fromkeys(uris))
+    alle = list(dict.fromkeys([*alter, *neu[:se.RAHMEN_WERTE]]))
+    liste = alle[:se.GESPEICHERT_WERTE]
     frame[b.FRAME[feld]] = liste
     for p in b.punkte(baum):
         props = p.knoten.setdefault("properties", {})
         if not p.uris(feld) or sorted(p.uris(feld)) == sorted(alter):
             props[b.PROPERTY[feld]] = list(liste)
-    return len(alle) > len(liste)
+    return len(neu) > se.RAHMEN_WERTE or len(alle) > len(liste)

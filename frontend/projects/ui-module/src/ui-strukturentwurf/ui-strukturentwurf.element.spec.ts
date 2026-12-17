@@ -806,7 +806,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(rahmen(vorgemerkt()).discipline_uri).toEqual([PHYSIK, CHEMIE, BIO]);
   });
 
-  it('MS-1: Filter bei langer Liste (bleibt beim Neuzeichnen), Esc schließt nur die Liste, höchstens 20', async () => {
+  it('MS-1: Filter bei langer Liste (bleibt beim Neuzeichnen), Esc schließt nur die Liste, von Hand mehr als 20 (MS-E7)', async () => {
     const { f, el } = await render(BEISPIEL);
     const sichtbar = () => [...vorgabe(el, 'fach').querySelectorAll<HTMLLabelElement>('label')]
       .filter((l) => !l.hidden).map((l) => l.textContent);
@@ -832,12 +832,13 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(details.open).toBe(false);
     expect(el.activeElement).toBe(details.querySelector('summary'));
     expect(draussen).not.toHaveBeenCalled();                          // das Chat-Fenster bleibt offen
-    // höchstens 20 Werte je Feld: das 21. wird abgelehnt und angesagt
-    const zwanzig = optionen('fach').slice(0, 20).map((o) => o.uri);
-    const voll = await render(mitRahmen(BEISPIEL, { discipline_uri: zwanzig }));
-    await schalte(voll.f, vorgabe(voll.el, 'fach'), optionen('fach')[20].uri);
-    expect(ansage(voll.el)).toBe('Höchstens 20 Werte je Feld.');
-    expect(gewaehlt(vorgabe(voll.el, 'fach'))).toHaveLength(20);
+    // MS-E7 (Nutzer 17.12.): von Hand gehen mehr als 20 Werte je Feld — das 31. kommt dazu, nichts fällt weg
+    const dreissig = optionen('fach').slice(0, 30).map((o) => o.uri);
+    const voll = await render(mitRahmen(BEISPIEL, { discipline_uri: dreissig }));
+    expect(gewaehlt(vorgabe(voll.el, 'fach'))).toHaveLength(30);
+    await schalte(voll.f, vorgabe(voll.el, 'fach'), optionen('fach')[30].uri);
+    expect(ansage(voll.el)).not.toBe('Höchstens 500 Werte je Feld.');
+    expect(gewaehlt(vorgabe(voll.el, 'fach'))).toHaveLength(31);
   });
 
   it('TV-8 (Review, MINOR 3): der Rahmen geht nur mit bekannten URIs hinaus (Antwort, Vormerkung, Download)', async () => {

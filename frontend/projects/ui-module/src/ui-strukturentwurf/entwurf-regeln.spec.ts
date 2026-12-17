@@ -8,6 +8,7 @@ import {
   verschieben, verwaisteInhalte, VOKABULAR_WERTE, wirksameWerte, type Wurzel,
 } from './entwurf-regeln';
 import { optionen } from './entwurf-vokabular';
+import { HOCHSCHULFAECHER } from './entwurf-vokabular.generated';
 import { EntwurfZustand } from './entwurf-zustand';
 import manifest from './manifest.json';
 
@@ -360,12 +361,18 @@ describe('entwurf-regeln — Vokabular und Rahmen (RE-12/RE-13)', () => {
     expect(k.properties?.[FACH]).toEqual([CHEMIE]);
   });
 
-  it('MS-1: höchstens 20 Werte je Feld; ein bekanntes Hochschulfach bleibt wählbar', () => {
-    const viele = optionen('fach').slice(0, VOKABULAR_WERTE + 1).map((o) => o.uri);
-    expect(setzeVokabular(BAUM, 'b', 'fach', viele, W)).toEqual({ grund: 'werte' });
-    expect(setzeRahmen(BAUM, W, 'fach', viele)).toEqual({ grund: 'werte' });
-    const zwanzig = ok(setzeRahmen(BAUM, W, 'fach', viele.slice(0, VOKABULAR_WERTE)));
-    expect(zwanzig.wurzel.frame?.discipline_uri).toHaveLength(VOKABULAR_WERTE);
+  it('MS-E7: von Hand bis 500 Werte je Feld (die Generierung nimmt 20); ein bekanntes Hochschulfach bleibt wählbar', () => {
+    expect(VOKABULAR_WERTE).toBe(500);
+    // jedes bekannte Fach (70 + Hochschulfächer, rund 410) — weniger als die Grenze, nichts lehnt ab
+    const alle = [...optionen('fach').map((o) => o.uri),
+      ...HOCHSCHULFAECHER.split(' ').map((n) => `http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/${n}`)];
+    expect(alle.length).toBeGreaterThan(30);
+    expect(alle.length).toBeLessThanOrEqual(VOKABULAR_WERTE);
+    const dreissig = alle.slice(0, 30);
+    const gesetzt = ok(setzeVokabular(BAUM, 'b', 'fach', dreissig, W));
+    expect(finde(gesetzt, 'b')!.knoten.properties?.[FACH]).toHaveLength(30);
+    expect(ok(setzeRahmen(BAUM, W, 'fach', dreissig)).wurzel.frame?.discipline_uri).toHaveLength(30);
+    expect(ok(setzeRahmen(BAUM, W, 'fach', alle)).wurzel.frame?.discipline_uri).toHaveLength(alle.length);
     const HS = 'http://w3id.org/openeduhub/vocabs/hochschulfaechersystematik/n0';
     const hs = finde(ok(setzeVokabular(BAUM, 'b', 'fach', [HS, CHEMIE], W)), 'b')!.knoten;
     expect(hs.properties?.[FACH]).toEqual([HS, CHEMIE]);

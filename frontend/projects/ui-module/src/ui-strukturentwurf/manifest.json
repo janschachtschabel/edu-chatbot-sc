@@ -137,7 +137,7 @@
       },
       "uris": {
         "type": "array",
-        "maxItems": 20,
+        "maxItems": 500,
         "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"}
       },
       "metadata": {
@@ -347,19 +347,19 @@
           },
           "ccm:taxonid": {
             "type": "array",
-            "maxItems": 20,
+            "maxItems": 500,
             "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"},
             "description": "Faecher als Vokabular-URIs (wirksam: eigene oder die des Rahmens)."
           },
           "ccm:educationalcontext": {
             "type": "array",
-            "maxItems": 20,
+            "maxItems": 500,
             "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"},
             "description": "Bildungsstufen als Vokabular-URIs (wirksam)."
           },
           "ccm:educationalintendedenduserrole": {
             "type": "array",
-            "maxItems": 20,
+            "maxItems": 500,
             "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"},
             "description": "Zielgruppen als Vokabular-URIs (wirksam)."
           }
@@ -457,7 +457,7 @@
       },
       "uris": {
         "type": "array",
-        "maxItems": 20,
+        "maxItems": 500,
         "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"}
       },
       "metadata": {
@@ -625,19 +625,19 @@
           },
           "ccm:taxonid": {
             "type": "array",
-            "maxItems": 20,
+            "maxItems": 500,
             "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"},
             "description": "Faecher als Vokabular-URIs (wirksam: eigene oder die des Rahmens)."
           },
           "ccm:educationalcontext": {
             "type": "array",
-            "maxItems": 20,
+            "maxItems": 500,
             "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"},
             "description": "Bildungsstufen als Vokabular-URIs (wirksam)."
           },
           "ccm:educationalintendedenduserrole": {
             "type": "array",
-            "maxItems": 20,
+            "maxItems": 500,
             "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"},
             "description": "Zielgruppen als Vokabular-URIs (wirksam)."
           }
