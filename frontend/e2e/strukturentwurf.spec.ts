@@ -558,3 +558,76 @@ test('Baumlinien: größerer Text — der Ast bleibt mittig an der ersten Zeile'
     expect(Math.max(...ab), `Ast bei ${skala}`).toBeLessThanOrEqual(1.5);
   }
 });
+
+// Plan 2026-12-17 (Seitenleiste): die Vorgaben stehen immer untereinander, je volle Breite; in der
+// aufgeklappten Kästchenliste wachsen die Zeilen mit zweizeiligen Beschriftungen, nichts überlappt, und
+// ein Wort bricht nicht mitten durch. 460 px rahmenlos wie eine Seitenleiste, 660 px rahmenlos (dort
+// standen vorher drei Felder nebeneinander, die Liste rund 140 px schmal) und 320 px schwebend.
+for (const [name, breite, rahmenlos] of [['460', 460, true], ['660', 660, true], ['320', 320, false]] as const) {
+  test(`Vorgaben (${name} px): untereinander, Kästchenliste ohne Überlappen und ohne Wortbruch`, async ({ page }) => {
+    await page.setViewportSize({ width: breite, height: 900 });
+    const w = await mount(page, { frameless: rahmenlos });
+    w.enqueue(chatResponse({ content: 'Hier ist ein Entwurf zur Optik.', ui: { ui_bloecke: [entwurfBlock()] } }));
+    await w.open();
+    await page.locator('.chat-input').fill('Entwirf eine Gliederung zur Optik');
+    await page.locator('.btn-send').click();
+    await w.waitForTurns(1);
+    const vorgaben = page.getByRole('group', { name: 'Vorgaben für alle Punkte' });
+    const felder = vorgaben.locator('.ui-strukturentwurf__mehrfach');
+    await expect(felder).toHaveCount(3);
+    await vorgaben.locator('summary', { hasText: 'Bildungsstufe:' }).click();
+    const kasten = await felder.evaluateAll((ds) => ds.map((d) => {
+      const r = d.getBoundingClientRect();
+      return { x: r.left, oben: r.top, unten: r.bottom, breite: r.width };
+    }));
+    const gesamt = await vorgaben.evaluate((v) => v.getBoundingClientRect().width);
+    for (let i = 1; i < kasten.length; i += 1) {
+      expect(Math.abs(kasten[i]!.x - kasten[0]!.x), 'gleiche Flucht').toBeLessThanOrEqual(.5);
+      expect(kasten[i]!.oben, 'untereinander').toBeGreaterThanOrEqual(kasten[i - 1]!.unten);
+    }
+    for (const k of kasten) expect(k.breite, 'volle Breite').toBeGreaterThanOrEqual(gesamt - 1);
+
+    const zeilen = await felder.nth(1).locator('.ui-strukturentwurf__wahl').evaluateAll((ls) => ls.map((l) => {
+      const r = l.getBoundingClientRect();
+      const text = [...l.childNodes].find((n) => n.nodeType === Node.TEXT_NODE)!;
+      const bereich = document.createRange();
+      bereich.selectNodeContents(text);
+      const t = bereich.getBoundingClientRect();
+      const ersteZeile = bereich.getClientRects()[0]!;
+      // je Wort ein Bereich: über zwei Zeilen gebrochen hätte es zwei Rechtecke
+      const gebrochen: string[] = [];
+      const inhalt = text.textContent ?? '';
+      for (const m of inhalt.matchAll(/\S+/g)) {
+        const wort = document.createRange();
+        wort.setStart(text, m.index);
+        wort.setEnd(text, m.index + m[0].length);
+        if (wort.getClientRects().length > 1) gebrochen.push(m[0]);
+      }
+      const k = l.querySelector('input')!.getBoundingClientRect();
+      return { name: inhalt, oben: r.top, unten: r.bottom, hoehe: r.height, textOben: t.top, textUnten: t.bottom,
+        gebrochen, kaestchenMitte: (k.top + k.bottom) / 2, ersteZeileMitte: (ersteZeile.top + ersteZeile.bottom) / 2 };
+    }));
+    expect(zeilen.length).toBeGreaterThan(5);
+    for (const [i, z] of zeilen.entries()) {
+      const wo = `„${z.name}“`;
+      expect(z.gebrochen, `${wo}: kein Wort mitten getrennt`).toEqual([]);
+      expect(z.hoehe, `${wo}: Ziel mindestens 24 px`).toBeGreaterThanOrEqual(24);
+      expect(z.textOben, `${wo}: Text in der Zeile`).toBeGreaterThanOrEqual(z.oben - .5);
+      expect(z.textUnten, `${wo}: Text in der Zeile`).toBeLessThanOrEqual(z.unten + .5);
+      expect(Math.abs(z.kaestchenMitte - z.ersteZeileMitte), `${wo}: Kästchen an der ersten Zeile`).toBeLessThanOrEqual(2);
+      const naechste = zeilen[i + 1];
+      if (naechste) expect(naechste.oben, `${wo}: kein Überlappen`).toBeGreaterThanOrEqual(z.unten - .5);
+    }
+    // die Liste rollt weiter in ihrer Höhe, die oberste Zeile steht ganz darin
+    const liste = await felder.nth(1).locator('fieldset').evaluate((f) => {
+      const r = f.getBoundingClientRect();
+      const erste = f.querySelector('.ui-strukturentwurf__wahl')!.getBoundingClientRect();
+      const c = getComputedStyle(f);
+      const rand = ['borderTopWidth', 'borderBottomWidth', 'paddingTop', 'paddingBottom']
+        .reduce((s, k) => s + parseFloat(c[k as 'paddingTop']), 0);
+      return { hoehe: r.height, max: parseFloat(c.maxBlockSize) + rand, oben: r.top, ersteOben: erste.top };
+    });
+    expect(liste.hoehe).toBeLessThanOrEqual(liste.max + .5);
+    expect(liste.ersteOben).toBeGreaterThanOrEqual(liste.oben);
+  });
+}

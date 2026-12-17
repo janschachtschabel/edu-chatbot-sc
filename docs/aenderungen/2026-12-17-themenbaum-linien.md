@@ -27,3 +27,21 @@ Eltern-Pfeil, Ast ab der Senkrechten, Spitze 4–5 px, höchstens 2 px vor dem I
 bei 320 px, 200 % Zoom, rtl, erzwungenen Farben und dunklem Schema; neu: zugeklappter Punkt.
 
 **Deploy:** Widget-Bundle neu bauen (Modulstil `ui-strukturentwurf.stil.generated.ts` erzeugt).
+
+## Vorgaben-Felder in der Seitenleiste
+
+Anlass: In der Seitenleiste (~460 px) standen Fach, Bildungsstufe und Zielgruppe nebeneinander; die
+aufgeklappte Kästchenliste wurde rund 140 px schmal, Beschriftungen brachen mitten im Wort
+(„Elementarbereic|h“) und zweizeilige Beschriftungen liefen in die nächste Zeile.
+
+- Die drei Vorgaben-Felder stehen **immer untereinander** in voller Breite (auch bei breitem Widget).
+  Die Felder je Punkt standen schon untereinander.
+- Kästchenliste: die Zeilen wachsen mit ihrer Beschriftung (`grid-auto-rows: max-content` – vorher
+  schrumpften sie in der rollenden Liste auf 24 px), Umbruch an Wortgrenzen (`overflow-wrap:
+  break-word`, ein überlanges Wort notfalls mitten), das Kästchen steht an der ersten Zeile, jede
+  Zeile mindestens 24 px. Die Liste behält ihre Höhe.
+- Funktion und ARIA unverändert (nur Stil).
+
+**Tests:** `e2e/strukturentwurf.spec.ts` „Vorgaben (460/660/320 px)“: Felder in gleicher Flucht
+untereinander und voll breit; in der Bildungsstufen-Liste kein Überlappen, kein Wort über zwei Zeilen
+(Range-Rechtecke je Wort), Kästchen an der ersten Zeile, Ziel ≥ 24 px, Liste nicht höher als vorher.

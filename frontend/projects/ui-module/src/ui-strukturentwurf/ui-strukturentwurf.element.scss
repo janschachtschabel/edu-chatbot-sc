@@ -236,15 +236,11 @@ $ziel-blatt: calc(#{$titel-anfang} - #{$luecke});
   outline-offset: 1px;
 }
 
-// TE-4 (RE-13): der Vorgaben-Kopf — drei Auswahlfelder, ab genug Breite nebeneinander
+// TE-4 (RE-13): der Vorgaben-Kopf — drei Auswahlfelder, immer untereinander in voller Breite
+// (2026-12-17: nebeneinander wurde die aufgeklappte Liste in der Seitenleiste rund 140 px schmal)
 .ui-strukturentwurf__vorgaben {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 6px 10px;
-
-  > .ui-strukturentwurf__neben {
-    grid-column: 1 / -1;
-  }
+  gap: 6px;
 }
 
 // MS-1 (Plan 2026-12-16): Mehrfachauswahl je Vokabular — die Zusammenfassung als Feld (mind. 32 px,
@@ -272,6 +268,9 @@ $ziel-blatt: calc(#{$titel-anfang} - #{$luecke});
     overflow-y: auto;
     border: 1px solid var(--mat-sys-outline-variant);
     border-radius: var(--mat-sys-corner-extra-small);
+    // die Zeilen so hoch wie ihr Inhalt: sonst schrumpften sie in der rollenden Liste auf ihre
+    // Mindesthöhe, und zweizeilige Beschriftungen liefen in die nächste Zeile (2026-12-17)
+    grid-auto-rows: max-content;
   }
 
   p {
@@ -290,20 +289,27 @@ $ziel-blatt: calc(#{$titel-anfang} - #{$luecke});
   margin-block: 6px 2px;
 }
 
+// Kästchen und Beschriftung als zwei Spalten: die Beschriftung darf schmaler werden als ihr längstes
+// Wort und bricht an Wortgrenzen (`break-word`), nur ein überlanges Wort notfalls mitten. Das Kästchen
+// steht an der ersten Zeile (Zeilenhöhe 1.4 → Mitte bei .7em); die Zeile ist mindestens 24 px hoch.
 .ui-strukturentwurf__wahl {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
   gap: 6px;
+  box-sizing: border-box;
   min-block-size: 24px;
+  padding-block: 3px;
   color: var(--mat-sys-on-surface);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   cursor: pointer;
 
   input {
-    flex: none;
     inline-size: 16px;
     block-size: 16px;
     margin: 0;
+    margin-block-start: calc(.7em - 8px);
+    font-size: inherit;
     accent-color: var(--mat-sys-primary);
   }
 }
