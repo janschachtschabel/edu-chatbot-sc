@@ -272,20 +272,36 @@ Was mit dem Baum geschieht, hängt vom Entwurf im Chat ab:
 | `vocab_labels` | Anzeigenamen der vorkommenden Vokabular-URIs. Nur zur Anzeige; zählen tun die URIs |
 | `generation.frame` | Die **einmaligen Vorgaben für alle Punkte**: Fach (`discipline_uri`), Bildungsstufe (`educational_context_uri`), Zielgruppe (`intended_end_user_role_uri`), je eine Liste von URIs |
 
-Zum Rahmen (`generation.frame`):
+Zum Rahmen (`generation.frame`, die „Vorgaben für alle Punkte“):
 - Der Chat schreibt die Rahmenwerte zusätzlich an jeden Punkt, der keinen eigenen Wert hat. Wer nur
   die Punkte liest, sieht also schon die vollständigen Werte.
-- Ändert die Redaktion den Rahmen, folgen ihm alle Punkte, die noch genau den alten Rahmenwert
-  tragen. Ein Punkt mit eigenem, anderem Wert behält ihn. Wer also das Fach für alle Punkte ändern
-  will, ändert es nur in `generation.frame`.
-- Ein vorhandener, aber leerer Rahmen (alle drei Listen leer) **löscht die Vorgaben**: Punkte, die
-  genau dem alten Rahmen folgten, verlieren den Wert. Fehlt `generation.frame` ganz, bleibt der
-  Rahmen des Chats.
 - Ändert die Redaktion den Wert an einem einzelnen Punkt, gilt er nur dort.
-- **Mehrere Werte je Feld** (seit 16.12.2026 auch im Chat bedienbar): Rahmen und Punkte können
-  mehrere Fächer, Stufen und Zielgruppen tragen, z. B. Sekundarstufe I **und** II. Bitte alle Werte
-  anzeigen und zurückgeben, nicht nur den ersten. „Folgt dem Rahmen“ heißt: der Punkt trägt genau
-  dieselbe Menge wie der alte Rahmen (Reihenfolge egal).
+
+**Mehrere Werte je Feld** (seit 16.12.2026 auch im Chat wählbar):
+- Rahmen und Punkte können mehrere Fächer, Stufen und Zielgruppen tragen, z. B. Sekundarstufe I
+  **und** II. Das Format ist dafür unverändert — die Felder waren schon immer Listen.
+- Der Chat nimmt beim Rückweg alle Werte an: bis 20 je Feld, doppelte fallen weg.
+- Bitte alle Werte anzeigen und alle zurückgeben, nicht nur den ersten — sonst gehen die übrigen
+  beim Zurückspielen verloren.
+
+**Wann ein Punkt dem Rahmen folgt** — Beispiel: der Rahmen sagt Fach = Mathematik, die Redaktion
+ändert ihn auf Mathematik + Physik:
+
+| Punkt | Wert am Punkt | Ergebnis |
+|---|---|---|
+| A | nichts eingetragen | übernimmt Mathematik + Physik |
+| B | genau Mathematik (= der alte Rahmen) | übernimmt Mathematik + Physik |
+| C | Chemie (eigener Wert) | bleibt Chemie |
+
+Ein Punkt folgt also, wenn er leer ist oder genau dieselben Werte trägt wie der alte Rahmen. Die
+Reihenfolge zählt nicht: „Physik, Mathematik“ = „Mathematik, Physik“. Wer das Fach für alle Punkte
+ändern will, ändert es deshalb nur in `generation.frame`.
+
+**Leere Listen:**
+- Rahmen mitgeschickt, alle drei Listen leer → die Vorgaben werden **gelöscht**. Punkte, die nur dem
+  Rahmen folgten (A und B), verlieren den Wert; Punkte mit eigenem Wert (C) behalten ihn.
+- Rahmen gar nicht mitgeschickt → nichts ändert sich, der Rahmen des Chats bleibt.
+- Leere Liste an einem einzelnen Punkt → löscht nichts, sondern heißt „wie der Rahmen“.
 
 ### Ein Punkt (`collection[]`, `subcollections[]`)
 
@@ -318,8 +334,7 @@ Zu den `properties`:
 - Weitere Schlüssel dürfen im Baum stehen. Der Chat übernimmt sie aber nicht in seinen Entwurf.
 - Die URIs stammen aus den OEH-Vokabularen (`http://w3id.org/openeduhub/vocabs/...`).
 - `ccm:taxonid`, `ccm:educationalcontext` und `ccm:educationalintendedenduserrole` tragen oft mehr
-  als einen Wert. Der Chat übernimmt beim Rückweg alle (bis 20 je Feld, ohne Doppel); ein leerer Wert
-  an einem Punkt heißt „wie der Rahmen“.
+  als einen Wert (siehe oben „Mehrere Werte je Feld“ und „Leere Listen“).
 
 Zu `contents`:
 - Einträge haben die Form `{ "id": "3", "nodeId": "…", "confidence": 0.8 }`.
