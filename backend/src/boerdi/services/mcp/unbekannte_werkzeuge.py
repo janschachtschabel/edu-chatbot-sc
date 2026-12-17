@@ -53,10 +53,10 @@ if TYPE_CHECKING:
 HOECHSTENS_ZEICHEN: Final = 30_000
 #: Ein Wert im flachen strukturierten Teil höchstens so lang.
 _STRUKTUR_ZEICHEN: Final = 2_000
-#: Die Angaben in der eigenen Vorschau höchstens so lang (dargestellt): darüber kein Schlüssel.
+#: Die eigene Vorschau höchstens so lang (dargestellt, ganz): darüber kein Schlüssel.
 #: Unter dem Deckel der gemerkten Vorschau-Kopie (``write_anzeige._KOPIE_ZEICHEN``, 4000), damit
 #: auch eine erneut gezeigte Vorschau ganz ist und einen Chip bekommt.
-VORSCHAU_HOECHSTENS: Final = 3_000
+VORSCHAU_HOECHSTENS: Final = 3_800
 #: Wie lange ein eigener Schlüssel gilt — wie der des Servers (``write_confirm``).
 _FRIST_S: Final = 600
 #: Geheimnis je Prozess — nur ohne geteiltes (:func:`_geteiltes_geheimnis`).
@@ -146,23 +146,25 @@ def _geheimnis() -> bytes:
     return _hkdf(geteilt.encode()) if geteilt else _ZUFALL
 
 
-def _signatur(zeit: int, modellname: str, args: Mapping[str, Any]) -> str:
+def _signatur(zeit: int, modellname: str, args: Mapping[str, Any], beim_server: str) -> str:
     from boerdi.domain.write_confirm import change_fingerprint
-    from boerdi.services.mcp import auth
+    from boerdi.services.mcp import auth, transport
 
-    roh = "|".join((str(zeit), auth.aufrufer_kennung(),
-                    change_fingerprint(modellname, dict(args)))).encode()
+    # 2. Review, NIT-4: auch der Name beim Server und die Adresse des Hauptservers
+    roh = json.dumps([zeit, auth.aufrufer_kennung(), beim_server, transport.resolve_mcp_url(),
+                      change_fingerprint(modellname, dict(args))], ensure_ascii=False).encode()
     digest = hmac.new(_geheimnis(), roh, hashlib.sha256).digest()[:18]
     return base64.urlsafe_b64encode(digest).decode().rstrip("=")
 
 
-def schluessel(modellname: str, args: Mapping[str, Any]) -> str:
+def schluessel(modellname: str, args: Mapping[str, Any], *, beim_server: str = "") -> str:
     """Ein Schlüssel für genau diesen Aufruf, zehn Minuten gültig."""
     zeit = int(time.time())
-    return f"{_VORSATZ}-{zeit}-{_signatur(zeit, modellname, args)}"
+    return f"{_VORSATZ}-{zeit}-{_signatur(zeit, modellname, args, beim_server)}"
 
 
-def schluessel_gilt(token: str, modellname: str, args: Mapping[str, Any]) -> bool:
+def schluessel_gilt(token: str, modellname: str, args: Mapping[str, Any], *,
+                    beim_server: str = "") -> bool:
     teile = token.split("-", 2) if isinstance(token, str) else []
     if (len(teile) != 3 or teile[0] != _VORSATZ or not teile[1].isascii()
             or not teile[1].isdigit()):
@@ -170,7 +172,8 @@ def schluessel_gilt(token: str, modellname: str, args: Mapping[str, Any]) -> boo
     zeit = int(teile[1])
     if not 0 <= time.time() - zeit < _FRIST_S:
         return False
-    return hmac.compare_digest(teile[2].encode(), _signatur(zeit, modellname, args).encode())
+    erwartet = _signatur(zeit, modellname, args, beim_server)
+    return hmac.compare_digest(teile[2].encode(), erwartet.encode())
 
 
 #: Zeichen, die in der Vorschau eine Marke bekommen: die Marken-Klammern selbst (sonst täuschte
@@ -180,20 +183,35 @@ _MARKE_AUF, _MARKE_ZU = "⟦", "⟧"
 _UNSICHTBAR: Final = frozenset({"Cc", "Cf", "Co", "Cs", "Cn", "Zl", "Zp", "Zs"})
 
 
-def _zeichen(c: str) -> str:
-    if c in "\n " or (c not in (_MARKE_AUF, _MARKE_ZU)
-                      and unicodedata.category(c) not in _UNSICHTBAR):
-        return c
+#: 2. Review, MINOR-1: die Klammern eines Zeichenkettenwerts — im Wert gekennzeichnet.
+_ANFUEHRUNG: Final = frozenset("„“")
+#: 2. Review, MAJOR-1: ``confirmToken`` & Co. in jeder Schreibweise — das ``t`` wird markiert,
+#: damit weder die Redaktion des Schlüssels noch der Schnitt der Anzeige im Wert anschlägt.
+_SCHLUESSELWORT: Final = re.compile(r"(?i)(confirm|continuation|batch)([_\s-]*)(t)(oken)")
+
+
+def _marke(c: str) -> str:
     return f"{_MARKE_AUF}U+{ord(c):04X}{_MARKE_ZU}"
 
 
-def _sichtbar(text: str) -> str:
-    """``text`` verlustfrei lesbar: jede Zeile mit gekennzeichneten unsichtbaren Zeichen, auch ein
-    Leerzeichen am Zeilenende."""
+def _zeichen(c: str, *, umbruch: bool) -> str:
+    if c == " " or (c == "\n" and umbruch):
+        return c
+    if c in (_MARKE_AUF, _MARKE_ZU) or c in _ANFUEHRUNG or unicodedata.category(c) in _UNSICHTBAR:
+        return _marke(c)
+    return c
+
+
+def _sichtbar(text: str, *, name: bool = False) -> str:
+    """``text`` verlustfrei lesbar: unsichtbare Zeichen, Anführungen „“ und Schlüsselwörter
+    gekennzeichnet, auch ein Leerzeichen am Zeilenende. ``name``: auch der Umbruch (ein Name
+    täuscht sonst eine weitere Zeile vor)."""
+    zeichen = "".join(_zeichen(c, umbruch=not name) for c in text)
+    zeichen = _SCHLUESSELWORT.sub(lambda m: m[1] + m[2] + _marke(m[3]) + m[4], zeichen)
     zeilen = []
-    for zeile in "".join(_zeichen(c) for c in text).split("\n"):
+    for zeile in zeichen.split("\n"):
         rest = zeile.rstrip(" ")
-        zeilen.append(rest + "⟦U+0020⟧" * (len(zeile) - len(rest)))
+        zeilen.append(rest + _marke(" ") * (len(zeile) - len(rest)))
     return "\n".join(zeilen)
 
 
@@ -202,15 +220,14 @@ def _angaben(args: Mapping[str, Any]) -> str:
     mehrzeiliger Wert eingerückt unter seinem Namen."""
     teile = []
     for k, v in args.items():
-        roh = (f"„{v}“" if isinstance(v, str)
-               else json.dumps(v, ensure_ascii=False, indent=2, default=str))
-        wert = _sichtbar(roh)
+        wert = (f"„{_sichtbar(v)}“" if isinstance(v, str)
+                else _sichtbar(json.dumps(v, ensure_ascii=False, indent=2, default=str)))
         if "\n" in wert:
             # jede Folgezeile eingerückt — ein Wert kann keine weitere Angabe vortäuschen
             wert = "\n" + "\n".join(f"  │ {zeile}" for zeile in wert.split("\n"))
         else:
             wert = f" {wert}"
-        teile.append(f"{_sichtbar(str(k))}:{wert}")
+        teile.append(f"{_sichtbar(str(k), name=True)}:{wert}")
     return "\n".join(teile) if teile else "(keine Angaben)"
 
 
@@ -224,23 +241,28 @@ def _codeblock(text: str) -> str:
 
 def vorschau(werkzeug: uw.Unbekannt, args: Mapping[str, Any]) -> str | None:
     """Die Rückfrage vor dem einzigen Aufruf: Werkzeug, Angaben (verlustfrei), was danach
-    geschieht. ``None``, wenn die Angaben dargestellt länger als :data:`VORSCHAU_HOECHSTENS`
-    sind — dann gibt es keine Rückfrage und keinen Schlüssel."""
-    angaben = _angaben(args)
-    if len(angaben) > VORSCHAU_HOECHSTENS:
-        return None
-    zeilen = ["Bitte prüfen — bisher wurde nichts geändert:", ""]
+    geschieht. ``None``, wenn sie länger als :data:`VORSCHAU_HOECHSTENS` würde — dann gibt es
+    keine Rückfrage und keinen Schlüssel.
+
+    Beginnt mit :data:`~boerdi.domain.unbekanntes_werkzeug.EIGENE_VORSCHAU_KOPF`: die Anzeige
+    schneidet sie nie (2. Review, MAJOR-1). Kein Teil enthält ``confirmToken`` o. Ä. (markiert),
+    die Redaktion des Schlüssels findet darin also nichts."""
+    zeilen = [uw.EIGENE_VORSCHAU_KOPF, ""]
     if werkzeug.zerstoerend:
         zeilen += [ZERSTOEREND_HINWEIS, ""]
-    zeilen += [f"Das Werkzeug „{_sichtbar(werkzeug.name)}“ des Repository-Servers soll einmal mit "
-               "genau diesen Angaben laufen:", "", _codeblock(angaben)]
+    zeilen += [f"Das Werkzeug „{_sichtbar(werkzeug.name, name=True)}“ des Repository-Servers "
+               "soll einmal mit genau diesen Angaben laufen:", "", _codeblock(_angaben(args))]
     beschreibung = ""
     if werkzeug.definition is not None:
         beschreibung = flach(werkzeug.definition["function"].get("description"), 300)
     zeilen += ["", "Es stammt nicht aus dem geprüften Katalog des Chatbots; was es genau ändert, "
-               f"beschreibt nur der Server: {beschreibung}".rstrip(": "),
-               "Ausgeführt wird es erst nach Ihrer Bestätigung, genau einmal."]
-    return "\n".join(zeilen)
+               "beschreibt nur der Server" + (":" if beschreibung else ".")]
+    if beschreibung:
+        # 2. Review, NIT-1: im Zaun — Markdown des Servers gestaltet die Box nicht
+        zeilen += ["", _codeblock(_sichtbar(beschreibung))]
+    zeilen += ["", "Ausgeführt wird es erst nach Ihrer Bestätigung, genau einmal."]
+    text = "\n".join(zeilen)
+    return None if len(text) > VORSCHAU_HOECHSTENS else text
 
 
 # ── Aufbereitung der Antwort (B5) ──────────────────────────────────────────────────────────

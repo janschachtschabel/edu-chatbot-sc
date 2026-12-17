@@ -45,7 +45,7 @@ from boerdi.domain.fremdwerkzeug import ist_fremd
 from boerdi.domain.mcp_herkunft import anzeige_adresse
 from boerdi.domain.mcp_unvollstaendig import ist_unvollstaendig
 from boerdi.domain.prepared_write import PreparedWrite, read_prepared_write
-from boerdi.domain.unbekanntes_werkzeug import ist_unbekannt
+from boerdi.domain.unbekanntes_werkzeug import ist_schluesselname, ist_unbekannt
 from boerdi.domain.werkzeug_freigabe import uebernommen
 from boerdi.domain.write_anzeige import ziel_zeile
 from boerdi.domain.write_confirm import (
@@ -507,7 +507,10 @@ async def _unbekannter_aufruf(name: str, arguments: dict[str, Any],
         logger.warning("Unbekanntes Werkzeug %s nicht angeboten — nicht gerufen", name)
         return McpAntwort(f"{_MCP_ERROR_PREFIX}: Werkzeug {name} ist nicht verfügbar", "tool")
     einmalig = vorschau = False
-    if not werkzeug.lesend:
+    if werkzeug.lesend:
+        # 2. Review, NIT-2: ein lesendes nimmt keinen Schlüssel — keiner geht hinaus
+        arguments = {k: v for k, v in arguments.items() if not ist_schluesselname(k)}
+    else:
         if not auth.has_personal_auth():
             logger.warning("Unbekanntes Werkzeug %s ohne persönliche Anmeldung — nicht gerufen",
                            name)
@@ -516,7 +519,7 @@ async def _unbekannter_aufruf(name: str, arguments: dict[str, Any],
         schluessel = arguments.get(CONFIRM_TOKEN_FIELD)
         vorschau = not schluessel
         if not werkzeug.zweistufig:
-            sauber = {k: v for k, v in arguments.items() if k != CONFIRM_TOKEN_FIELD}
+            sauber = {k: v for k, v in arguments.items() if not ist_schluesselname(k)}
             if not schluessel:
                 rueckfrage = unbekannte_werkzeuge.vorschau(werkzeug, sauber)
                 if rueckfrage is None:
@@ -525,13 +528,15 @@ async def _unbekannter_aufruf(name: str, arguments: dict[str, Any],
                     gesendet.append({})
                     return McpAntwort(f"{_MCP_ERROR_PREFIX}: {unbekannte_werkzeuge.ZU_GROSS}",
                                       "tool")
-                gepraegt = unbekannte_werkzeuge.schluessel(name, sauber)
+                gepraegt = unbekannte_werkzeuge.schluessel(name, sauber,
+                                                           beim_server=werkzeug.name)
                 merker = _bestaetigungen.get([])
                 merker.append((name, change_fingerprint(name, arguments), gepraegt))
                 _bestaetigungen.set(merker)
                 gesendet.append({})
                 return McpAntwort(rueckfrage)
-            if not unbekannte_werkzeuge.schluessel_gilt(schluessel, name, sauber):
+            if not unbekannte_werkzeuge.schluessel_gilt(schluessel, name, sauber,
+                                                        beim_server=werkzeug.name):
                 # wie ein abgelaufener Schlüssel des Servers: der Vorlauf legt neu vor
                 gesendet.append({})
                 return McpAntwort(

@@ -57,6 +57,21 @@ NICHT_ANBIETEN: Final = frozenset({"search", "fetch"})
 
 #: Felder, die eine Änderung auslösen — nie im Angebot an das Modell.
 _SCHLUESSEL: Final = ("confirmToken", "continuationToken", "batchToken")
+#: … in jeder Schreibweise (2. Review, NIT-2): klein, ohne ``_``/``-``.
+_SCHLUESSEL_NORMAL: Final = frozenset(f.lower() for f in _SCHLUESSEL)
+
+#: Erste Zeile jeder eigenen Vorschau (``services/mcp/unbekannte_werkzeuge.vorschau``). Die
+#: Anzeige (``write_anzeige.preview_for_display``) schneidet einen so beginnenden Text nie — er
+#: trägt keinen Anschluss an den Aufrufer, und ein Wert darin darf ihn nicht vortäuschen.
+EIGENE_VORSCHAU_KOPF: Final = (
+    "Rückfrage des Chatbots — bisher wurde nichts gesendet und nichts geändert:")
+
+
+def ist_schluesselname(name: Any) -> bool:
+    """``confirmToken``/``continuationToken``/``batchToken`` in jeder Schreibweise
+    (``confirm_token``, ``Batch-Token`` …)."""
+    return (isinstance(name, str)
+            and name.lower().replace("_", "").replace("-", "") in _SCHLUESSEL_NORMAL)
 
 _HINWEIS_SCHREIBEND: Final = (" Schreibt erst nach Bestätigung durch die Person (Vorschau mit "
                               "Bestätigungs-Knopf); rufe es, um die Vorschau vorzulegen.")
@@ -84,9 +99,19 @@ def ist_unbekannt(name: str) -> bool:
     return isinstance(name, str) and name.startswith(PRAEFIX)
 
 
-def _mit_schluesselfeld(schema: Any) -> bool:
-    eigenschaften = schema.get("properties") if isinstance(schema, Mapping) else None
-    return isinstance(eigenschaften, Mapping) and any(f in eigenschaften for f in _SCHLUESSEL)
+def _mit_schluesselfeld(schema: Any, tiefe: int = 0) -> bool:
+    """Führt ``schema`` irgendwo (auch verschachtelt, in jeder Schreibweise) ein Schlüsselfeld?"""
+    if tiefe > 32:
+        return True                      # zu tief verschachtelt: im Zweifel schreibend
+    if isinstance(schema, list):
+        return any(_mit_schluesselfeld(s, tiefe + 1) for s in schema)
+    if not isinstance(schema, Mapping):
+        return False
+    eigenschaften = schema.get("properties")
+    if isinstance(eigenschaften, Mapping) and any(ist_schluesselname(k) for k in eigenschaften):
+        return True
+    return any(_mit_schluesselfeld(v, tiefe + 1) for v in schema.values()
+               if isinstance(v, Mapping | list))
 
 
 def lesend(annotations: Any, schema: Any = None) -> bool:
@@ -135,10 +160,10 @@ def _ohne_schluessel(definition: dict[str, Any], schreibend: bool) -> dict[str, 
     fn = definition["function"]
     schema = dict(fn.get("parameters") or {})
     eigenschaften = {k: v for k, v in (schema.get("properties") or {}).items()
-                     if k not in _SCHLUESSEL}
+                     if not ist_schluesselname(k)}
     schema["properties"] = eigenschaften
     if isinstance(schema.get("required"), list):
-        schema["required"] = [p for p in schema["required"] if p not in _SCHLUESSEL]
+        schema["required"] = [p for p in schema["required"] if not ist_schluesselname(p)]
     beschreibung = fn.get("description") or ""
     if schreibend:
         beschreibung = (beschreibung[:1024 - len(_HINWEIS_SCHREIBEND)] + _HINWEIS_SCHREIBEND)

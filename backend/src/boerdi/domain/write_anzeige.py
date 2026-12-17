@@ -12,6 +12,7 @@ import re
 import unicodedata
 from typing import Any
 
+from boerdi.domain.unbekanntes_werkzeug import EIGENE_VORSCHAU_KOPF
 from boerdi.domain.write_confirm import (
     OFFENER_PLAN_KEY,
     TOKEN_PLACEHOLDER,
@@ -56,6 +57,12 @@ def preview_for_display(text: str) -> str:
     die jemand anderes geschrieben haben kann. Dieselbe Wurzel trifft
     :func:`extract_confirm_token`, dort mit anderer Folge.
     """
+    if (text or "").startswith(EIGENE_VORSCHAU_KOPF):
+        # Teil B (2. Review, MAJOR-1): die eigene Vorschau eines unbekannten Werkzeugs trägt
+        # keinen Anschluss — ein Wert darin, der ihn nachahmt, schnitte sonst die Box ab. Ein
+        # Server, der den Kopf nachahmt, bekommt nur eine ungeschnittene Box (zu viel, nie zu
+        # wenig); der Schlüssel in seinem Text wird trotzdem redigiert.
+        return text.rstrip()
     stelle = (text or "").rfind(_DISPLAY_TAIL_MARKER)
     if stelle < 0:
         return (text or "").rstrip()
