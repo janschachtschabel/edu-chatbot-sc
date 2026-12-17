@@ -9,14 +9,19 @@ Vorlage ist der fremde Server (``domain/fremdwerkzeug``); diese Regeln kommen da
   ausgenommen). Damit gilt jede Regel, die am Trenner hängt, auch hier: Fremdtext-Rahmen,
   Einbettungsmodus ``read-only`` nur lesende, ``curate`` keine, Trockenlauf in Probe und
   automatisierten Läufen, Datenschutz-Sperre bei persönlichen Daten.
-- **Lesend** heißt ``annotations.readOnlyHint`` ausdrücklich ``true`` und nicht
-  ``destructiveHint: true`` (:func:`lesend`). Fehlt ``annotations`` oder der Hinweis, gilt das
-  Werkzeug als schreibend.
+- **Lesend** heißt ``annotations.readOnlyHint`` ausdrücklich ``true``, nicht
+  ``destructiveHint: true`` und kein Schlüsselfeld im Eingabeschema (:func:`lesend`). Fehlt
+  ``annotations`` oder der Hinweis, gilt das Werkzeug als schreibend. Ein Werkzeug, das sich lesend
+  nennt, aber einen Bestätigungs-/Fortsetzungsschlüssel nimmt, schreibt (Review Teil B, MAJOR-1).
+  Ein lesend gekennzeichnetes ohne Schlüsselfeld, das trotzdem schreibt, ist das Restrisiko eines
+  lügenden Hauptservers (offene Befunde).
 - **Schalter am Hauptserver:** lesende sind ab Werk an (``werkzeuge_aus`` schaltet ab), schreibende
   ab Werk aus (``werkzeuge_an`` schaltet ein) — beides mit dem Namen beim Server.
 - **Budget** (:data:`WERKZEUGE_HOECHSTENS_IM_ANGEBOT`, :data:`ZEICHEN_HOECHSTENS_IM_ANGEBOT`): jede
   Definition reist in jedem Modellaufruf mit. Was darüber liegt, zeigt nur das Studio
-  (:data:`UEBER_BUDGET`). Gezählt wird nach den Schaltern: wer abwählt, macht Platz.
+  (:data:`UEBER_BUDGET`). Gezählt wird nach den Schaltern (wer abwählt, macht Platz), zuerst die
+  lesenden, dann die schreibenden: schreibende bekommt nur, wer angemeldet ist — sie sollen den
+  anderen keinen Platz nehmen, und ein lesendes ist mit und ohne Anmeldung gleich angeboten.
 - **Kein ``confirmToken`` im Angebot:** den setzt nie das Modell (``domain/write_confirm``).
 
 Rein: keine I/O; Werkzeugliste und Schalter reicht der Aufrufer herein
@@ -27,7 +32,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Collection, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Final
 
 from boerdi.domain.fremdwerkzeug import TRENNER, _durchsicht, modellpraefix
@@ -79,16 +84,24 @@ def ist_unbekannt(name: str) -> bool:
     return isinstance(name, str) and name.startswith(PRAEFIX)
 
 
-def lesend(annotations: Any) -> bool:
-    """Nur ein ausdrückliches ``readOnlyHint: true`` ohne ``destructiveHint: true``."""
+def _mit_schluesselfeld(schema: Any) -> bool:
+    eigenschaften = schema.get("properties") if isinstance(schema, Mapping) else None
+    return isinstance(eigenschaften, Mapping) and any(f in eigenschaften for f in _SCHLUESSEL)
+
+
+def lesend(annotations: Any, schema: Any = None) -> bool:
+    """Nur ein ausdrückliches ``readOnlyHint: true`` ohne ``destructiveHint: true`` — und ohne
+    Schlüsselfeld im Eingabeschema ``schema`` (Review Teil B, MAJOR-1: sonst ginge ein vom Modell
+    gesetzter Schlüssel unverändert hinaus und der des Servers ungeschwärzt an das Modell)."""
     return (isinstance(annotations, Mapping) and annotations.get("readOnlyHint") is True
-            and annotations.get("destructiveHint") is not True)
+            and annotations.get("destructiveHint") is not True
+            and not _mit_schluesselfeld(schema))
 
 
-def zerstoerend(annotations: Any) -> bool:
+def zerstoerend(annotations: Any, schema: Any = None) -> bool:
     """Ein schreibendes, das nicht ausdrücklich ``destructiveHint: false`` sagt (MCP: ohne Angabe
     gilt ``true``)."""
-    if lesend(annotations):
+    if lesend(annotations, schema):
         return False
     return not (isinstance(annotations, Mapping) and annotations.get("destructiveHint") is False)
 
@@ -98,13 +111,24 @@ def zweistufig(schema: Any) -> bool:
     return isinstance(eigenschaften, Mapping) and "confirmToken" in eigenschaften
 
 
+#: Review Teil B (NIT): so viele Namen je Schalter-Liste, so lang höchstens ein Name.
+LISTE_HOECHSTENS: Final = 256
+NAME_HOECHSTENS: Final = 128
+
+
+def _name_ok(name: Any) -> bool:
+    return (isinstance(name, str) and 0 < len(name) <= NAME_HOECHSTENS
+            and name.isprintable() and name == name.strip())
+
+
 def liste(server: Mapping[str, Any], feld: str) -> frozenset[str]:
     """Eine Schalter-Liste des Servers — nur eine echte Liste zählt (eine Zeichenkette schaltete
-    sonst Buchstabe für Buchstabe; ``werkzeug_freigabe._gepflegt``)."""
+    sonst Buchstabe für Buchstabe; ``werkzeug_freigabe._gepflegt``); nur druckbare Namen bis
+    :data:`NAME_HOECHSTENS` Zeichen, höchstens :data:`LISTE_HOECHSTENS` davon."""
     wert = server.get(feld)
     if not isinstance(wert, list | tuple):
         return frozenset()
-    return frozenset(str(n) for n in wert if isinstance(n, str) and n)
+    return frozenset([n for n in wert if _name_ok(n)][:LISTE_HOECHSTENS])
 
 
 def _ohne_schluessel(definition: dict[str, Any], schreibend: bool) -> dict[str, Any]:
@@ -133,27 +157,37 @@ def durchsicht(
                   if isinstance(a, Mapping) and a.get("intern") not in bekannt
                   and a.get("name") not in NICHT_ANBIETEN]
     ergebnis: list[Unbekannt] = []
-    zahl = zeichen = 0
     for eintrag, grund, mname, definition in _durchsicht(
             PRIMAER_ID, server_name, kandidaten, vorsatz=VORSATZ):
         if eintrag is None:
             continue
         name = str(eintrag.get("name") or "")
-        hinweise = eintrag.get("annotations")
-        ist_lesend = lesend(hinweise)
+        hinweise, schema = eintrag.get("annotations"), eintrag.get("input_schema")
+        ist_lesend = lesend(hinweise, schema)
         schalter = name not in aus if ist_lesend else name in an
         if definition is not None:
             definition = _ohne_schluessel(definition, not ist_lesend)
-        if grund is None and schalter:
-            groesse = len(json.dumps(definition, ensure_ascii=False, default=str))
+        ergebnis.append(Unbekannt(
+            modellname=mname, name=name, definition=definition, lesend=ist_lesend,
+            zerstoerend=zerstoerend(hinweise, schema), zweistufig=zweistufig(schema),
+            an=schalter, grund=grund))
+    return _budget(ergebnis)
+
+
+def _budget(werkzeuge: list[Unbekannt]) -> list[Unbekannt]:
+    """B3: eingeschaltete, nicht verworfene der Reihe nach zählen — erst die lesenden, dann die
+    schreibenden; was darüber liegt, bekommt :data:`UEBER_BUDGET`. Reihenfolge bleibt."""
+    ueber: set[str] = set()
+    zahl = zeichen = 0
+    for runde in (True, False):
+        for w in werkzeuge:
+            if w.lesend is not runde or not w.an or w.grund is not None:
+                continue
+            groesse = len(json.dumps(w.definition, ensure_ascii=False, default=str))
             if (zahl >= WERKZEUGE_HOECHSTENS_IM_ANGEBOT
                     or zeichen + groesse > ZEICHEN_HOECHSTENS_IM_ANGEBOT):
-                grund = UEBER_BUDGET
+                ueber.add(w.modellname)
             else:
                 zahl += 1
                 zeichen += groesse
-        ergebnis.append(Unbekannt(
-            modellname=mname, name=name, definition=definition, lesend=ist_lesend,
-            zerstoerend=zerstoerend(hinweise), zweistufig=zweistufig(eintrag.get("input_schema")),
-            an=schalter, grund=grund))
-    return ergebnis
+    return [replace(w, grund=UEBER_BUDGET) if w.modellname in ueber else w for w in werkzeuge]
