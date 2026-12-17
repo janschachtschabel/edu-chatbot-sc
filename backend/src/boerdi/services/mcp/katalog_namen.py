@@ -29,3 +29,13 @@ def interne_namen() -> frozenset[str]:
     return frozenset(t["function"]["name"] for t in (*TOOL_DEFINITIONS,
                                                      *CURATION_TOOL_DEFINITIONS)
                      ) | nur_wenn_am_server()
+
+
+@cache
+def rueckweg_namen() -> frozenset[str]:
+    """:func:`interne_namen` plus Werkzeuge, die nur der Code ruft und die in keinem Katalog stehen
+    (Ablage, Paket M6) — für die Zuordnung der Server-Linien, nicht für Studio-Schalter (Review
+    17.12., MINOR 2)."""
+    from boerdi.services.ablage.mcp_ablage import WERKZEUGE as ABLAGE
+
+    return interne_namen() | ABLAGE

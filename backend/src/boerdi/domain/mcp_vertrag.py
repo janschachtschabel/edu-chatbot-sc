@@ -61,9 +61,9 @@ REGEL: Final = {WLO_18: lambda name: name, CORE: _ohne_vorsatz}
 
 def _interne_namen() -> frozenset[str]:
     # zur Laufzeit: der Katalog liegt in ``services`` (dieses Modul bleibt ohne I/O)
-    from boerdi.services.mcp.katalog_namen import interne_namen
+    from boerdi.services.mcp.katalog_namen import rueckweg_namen
 
-    return interne_namen()
+    return rueckweg_namen()
 
 
 @cache
@@ -175,8 +175,13 @@ def zur_familie(software: str | None, werkzeuge: Iterable[str]) -> bool:
 
 
 def fuer_server(intern: str, linie: str) -> str:
-    """Der Name, unter dem der Server der Linie das Werkzeug führt."""
-    return ABWEICHEND[_pruefe(linie)].get(intern) or REGEL[linie](intern)
+    """Der Name, unter dem der Server der Linie das Werkzeug führt. Die Regel gilt nur für bekannte
+    interne Namen (Review 17.12., MINOR 1): ein fremder oder verschriebener geht roh hinaus —
+    spiegelbildlich zu :func:`intern`."""
+    abweichend = ABWEICHEND[_pruefe(linie)].get(intern)
+    if abweichend:
+        return abweichend
+    return REGEL[linie](intern) if intern in _interne_namen() else intern
 
 
 def intern(server_name: str, linie: str) -> str:

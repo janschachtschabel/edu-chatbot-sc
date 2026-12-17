@@ -164,3 +164,18 @@ def test_fehlercodes_des_core_werden_intern(fehler, code):
     assert neu["code"] == code
     assert neu.get("reason") == fehler.get("reason")
     assert v.fehler_intern(fehler, v.WLO_18) == fehler
+
+
+@pytest.mark.parametrize("name", ["delete_own_wlo_content", "add_wlo_to_collection",
+                                  "wlo_gibt_es_nicht"])
+def test_die_regel_gilt_nur_fuer_bekannte_interne_namen(name):
+    """Review 17.12. (MINOR 1): ein fremder oder verschriebener Name geht roh hinaus —
+    spiegelbildlich zum Rückweg, der nur bekannte Namen übersetzt."""
+    assert v.fuer_server(name, v.CORE) == name
+
+
+def test_die_ablage_werkzeuge_haben_einen_rueckweg():
+    """Review 17.12. (MINOR 2): die Ablage ruft ihre Werkzeuge direkt — sie stehen in keinem
+    Katalog, brauchen aber den Rückweg (sonst kennt ``faehigkeiten`` sie beim core nicht)."""
+    assert v.fuer_server("wlo_prepare_file_batch", v.CORE) == "prepare_file_batch"
+    assert v.intern("prepare_file_batch", v.CORE) == "wlo_prepare_file_batch"

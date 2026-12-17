@@ -350,3 +350,16 @@ def test_das_einstufige_loeschen_des_core_bleibt_kein_offener_plan():
                                              strukturiert=sc), caller="c", now=0.0)
     assert offen is False and plan_fortsetzen.KEY not in entities
     assert geloeschte(sc) == ["n1"]
+
+
+def test_ein_ablage_werkzeug_des_core_ist_bekannt():
+    faehigkeiten.uebernehmen(_liste("prepare_file_batch"), software="edu-sharing-mcp")
+    assert faehigkeiten.kennt_werkzeug("wlo_prepare_file_batch")
+
+
+def test_eigene_loeschung_sperrt_auch_den_servernamen():
+    """Review 17.12. (MINOR 1): ohne Werkzeugliste darf auch der Name des core nicht ohne
+    Erlaubnis des Ablaufs hinaus."""
+    from boerdi.services.mcp import eigene_loeschung
+
+    assert eigene_loeschung.nicht_moeglich("delete_own_content", {"nodeIds": ["n1"]})
