@@ -10,8 +10,10 @@
  */
 
 const _OEFFNEN = /^ {0,3}(`{3,}|~{3,})/;
-// Ein Code-Span: ein Lauf von n Backticks, beendet von einem Lauf von genau n Backticks.
-const _SPAN = /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g;
+// Ein Code-Span: ein Lauf von n Backticks, beendet von einem Lauf von genau n Backticks — nur
+// innerhalb eines Absatzes; ein maskierter Rückstrich (ungerade viele `\` davor) öffnet nichts
+// (Nach-Review MINOR-A: sonst galt Text als Code, den marked als Text zeigt).
+const _SPAN = /(?<=(?:^|[^\\`])(?:\\\\)*)(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)\1(?!`)/g;
 
 function _ohneSpans(text: string, fn: (s: string) => string): string {
   let aus = '';
@@ -25,7 +27,8 @@ function _ohneSpans(text: string, fn: (s: string) => string): string {
 
 /** `md` mit `fn` auf alles außerhalb von Code-Zäunen und Code-Spans angewandt. */
 export function ausserhalbVonCode(md: string, fn: (s: string) => string): string {
-  const zeilen = md.split('\n');
+  // CRLF wie marked: als Zeilenende (Nach-Review MINOR-A — sonst schloss kein Zaun).
+  const zeilen = md.replace(/\r\n?/g, '\n').split('\n');
   const teile: string[] = [];
   let frei: string[] = [];
   let zaun: { zeichen: string; laenge: number } | null = null;
