@@ -53,9 +53,19 @@ Die zugehörigen Pläne:
 
 - **MCP-core-Abgleich (17.12.2026), offen:** Plan
   [`plans/2026-12-17-mcp-core-abgleich.md`](plans/2026-12-17-mcp-core-abgleich.md).
-  - **Teil B nicht gebaut:** unbekannte Werkzeuge des Hauptservers (künftig z. B. QA-Paare) sieht
-    das Modell nicht; geplant als B1–B6 (lesende generisch, schreibende ab Werk aus und nur mit
-    persönlicher Anmeldung). Bis dahin braucht jedes neue Werkzeug einen Katalogeintrag.
+  - **Teil B umgesetzt** (Branch `mcp-unbekannte-werkzeuge`, nicht gepusht), offen:
+    - **Review Pflicht** (sicherheitsrelevant: Schreiben über Werkzeuge außerhalb des Katalogs).
+    - **Live-Probe fehlt:** am core `b360678` ist kein Werkzeug unbekannt (`search`/`fetch`
+      bewusst ausgenommen) — erst ein neues Werkzeug des Servers (Probe mit Anmeldung, nur
+      Vorschau) zeigt den Weg Ende zu Ende im Widget.
+    - **Eigener Schlüssel je Prozess** (EB-7): bei mehreren Repliken öfter „neue Vorschau“ statt
+      Ausführung; ein gemeinsames Geheimnis (Umgebung) wäre der nächste Schritt.
+    - **Karten** für unbekannte Werkzeuge erst mit `outputSchema` (B6, EB-4); 22 core-Lesewerkzeuge
+      führen eins.
+    - **Modus `curate`** sperrt sie wie fremde Server (Trenner-Regel) — für ein künftiges
+      Kuratier-Werkzeug (QA-Paare) im Browser-Plugin ggf. lockern.
+    - `auth_status` des core (outputSchema `mode`, `authenticated`) statt `/auth/status` —
+      notiert, nicht umgebaut.
   - **Schreibprobe mit Anmeldung fehlt:** gemessen nur als Gast (Ablehnung `auth_required`).
     Vorschau/Plan der Stapel-Werkzeuge mit Konto (`complete`, `continuationToken`,
     `confirmToken`/`expiresAt`) ist ungeprüft — braucht eine vom Nutzer freigegebene Probe gegen

@@ -45,9 +45,8 @@ aufnehmen. Vorarbeiten: `2026-12-09-generische-mcp-anbindung.md`, Konzept
   bei `propose` (`enforce_write_mode`) — und jedes Schreibwerkzeug beider Linien ist zweistufig
   (`confirmToken`, am Fixture geprüft: 22/22 bei core). Ohne Schlüssel entsteht nur die Vorschau.
   Für unbekannte Schreibwerkzeuge (Teil B) gilt das nicht → dort `has_personal_auth()` Pflicht.
-- **E8 Teil B wird geplant, nicht gebaut** (siehe unten): sicherheitsrelevant (unbekannte
-  Schreibwerkzeuge), braucht eine Freigabe-Semantik „ab Werk aus“ (heute nur `werkzeuge_aus`),
-  Studio-Anzeige und eigenes Review. A + 2–4 sind ohne B vollständig wirksam.
+- **E8 Teil B** zuerst nur geplant; am 17.12. auf Branch `mcp-unbekannte-werkzeuge` (auf diesem
+  Branch aufbauend) umgesetzt — siehe unten. A + 2–4 sind ohne B vollständig wirksam.
 
 ## Schritte (A + Befunde 2–4)
 
@@ -75,16 +74,41 @@ verworfen) gilt wie jedes `write_unverified` als offen — strenger als nötig, 
 Neustart, in Tests ggf. `cache_clear`); `_familie` wächst mit jeder umbenannten Regel-Zuordnung (für
 `zur_familie` unschädlich, solange kein fremder Server diese Namen führt).
 
-## Teil B — unbekannte Werkzeuge des Hauptservers (geplant, nicht gebaut)
+## Teil B — unbekannte Werkzeuge des Hauptservers (umgesetzt 17.12., Branch `mcp-unbekannte-werkzeuge`)
 
-| # | Inhalt | Entscheid |
+Ziel: ein Werkzeug, das der core führt und der Katalog nicht kennt (künftige Fähigkeiten), ohne
+Code-Änderung nutzen — sicher. Vorlage: fremde Server (`domain/fremdwerkzeug`). Regeln in
+`domain/unbekanntes_werkzeug.py`, Laufzeit in `services/mcp/unbekannte_werkzeuge.py`, Aufruf in
+`services/mcp/client._unbekannter_aufruf`.
+
+| # | Umgesetzt | Entscheid (Begründung) |
 |---|---|---|
-| B1 | `faehigkeiten` merkt je Werkzeug Beschreibung, `inputSchema`, `annotations` (heute nur Parameternamen) | gekürzt wie bei Fremdwerkzeugen (`SCHEMA_HOECHSTENS`, `BESCHREIBUNG_HOECHSTENS`) |
-| B2 | Unbekannte **lesende** Werkzeuge (`readOnlyHint:true`, nicht `destructiveHint`) im Agent-Angebot unter ihrem Servernamen (kollisionsfrei: nicht im Katalog), Antwort als Text/`structuredContent` gekürzt (`HOECHSTENS_ZEICHEN`); Muster nur, wenn ein Muster sie nennt | ab Werk an, im Studio abwählbar (`werkzeuge_aus`) |
-| B3 | Budget: unbekannte Werkzeuge zählen gegen eine Obergrenze (Vorschlag 8 Werkzeuge / 3k Tokens), darüber nur im Studio sichtbar | an `check-module-budget`/Werkzeugübersicht anlehnen |
-| B4 | Unbekannte **schreibende** (oder ohne `annotations`): im Studio sichtbar, ab Werk **aus** (neue Liste `werkzeuge_an` am Hauptserver), eingeschaltet nur mit `has_personal_auth()`; Bestätigung über den bestehenden Weg, wenn das Schema `confirmToken` führt (`is_confirmable` aus dem Schema), sonst eigene Rückfrage (Box + Chip) vor dem einzigen Aufruf | Review Pflicht (sicherheitsrelevant) |
-| B5 | Datenschutz-Kürzung (`tool_result_redaction`) für unbekannte: pauschal Text kürzen, `structuredContent` nur flach | wie Fremdwerkzeuge |
-| B6 | Karten nur bei passender Antwortform (Konzept 12-10, Vorschlag A) | erst mit `outputSchema` des Servers |
+| B1 | `faehigkeiten.angaben()`: je Werkzeug Servername, interner Name, Beschreibung (gekürzt auf `BESCHREIBUNG_HOECHSTENS`), `input_schema`, `annotations` (nur Wahrheitswerte); `transport.discover_server` liefert `annotations` mit | Schema-Prüfung und -Grenzen beim Anbieten über `fremdwerkzeug._durchsicht` (dieselbe Regel wie fremde Server) |
+| B2 | Lesende (`readOnlyHint: true`, nicht `destructiveHint: true`) als `wlo-mcp__<name>` im Agent-Angebot; im Musterweg nur, wenn ein Muster sie nennt | **EB-1 Namensraum statt rohem Namen:** kollisionsfrei per Bau, und jede Regel am Trenner gilt mit (Fremdtext-Rahmen, `read-only` nur lesende, `curate` keine, Trockenlauf, Datenschutz-Sperre). Ab Werk an, abwählbar über `werkzeuge_aus` (Servername) |
+| B3 | Budget 8 Werkzeuge / 12 000 Zeichen Definition (≈ 3k Tokens), gezählt nach den Schaltern in Serverreihenfolge; darüber `over_budget` im Studio | **EB-2:** jede Definition reist in jedem Modellaufruf mit; 8 mittelgroße ≈ ein Sechstel des Katalogs. Nach den Schaltern gezählt, damit Abwählen Platz macht (anders als bei fremden Servern, wo Grenzen vor der Abwahl greifen) |
+| B4 | Schreibende (alles ohne ausdrückliches `readOnlyHint: true`): Studio-Schalter `werkzeuge_an` am Hauptserver, ab Werk leer; im Angebot nur mit `allow_curation`, persönlicher Anmeldung (`has_personal_auth`) und nicht bei `fremd_nur_lesend`; nie im Musterweg; nie aus einem Ablauf; `write_mode: execute` bestätigt sie nie im selben Lauf; eingelöst nur per Chip (getipptes „ja“ zählt nicht, wie `NUR_IM_ABLAUF`); Vorlauf verwirft die Abnahme, wenn das Werkzeug abgeschaltet oder die Anmeldung weg ist | **EB-3 zwei Wege, eine Abnahme:** mit `confirmToken` im Schema der bestehende zweistufige Weg (Vorschau des Servers). Ohne: der erste Aufruf geht **nicht** hinaus, sondern liefert eine eigene Vorschau der Angaben und einen HMAC-Schlüssel (Werkzeug + Angaben + Zeit, 10 Min., Geheimnis je Prozess); erst der Aufruf mit diesem Schlüssel geht hinaus — genau einmal, ohne Wiederholung. Beide laufen über `is_confirmable` (jeder nicht nachweislich lesende Name des Namensraums), also über denselben Wall (Schlüssel entfernt/redigiert, Box + Chip, gebundene Kennung). `destructiveHint` (oder fehlend) → ⚠-Hinweis in der Vorschau |
+| B5 | Antwort auf 30 000 Zeichen gekürzt; `structuredContent` ohne Text flach (je Schlüssel eine Zeile, Wert ≤ 2 000 Zeichen); kein Cache | wie fremde Werkzeuge; die Antwort kann personenbezogen sein (Anmeldung der Person geht mit) |
+| B6 | Keine Karten | **EB-4:** erst mit `outputSchema` des Servers und einem Kachel-Konzept; bis dahin nur Text |
+
+Weitere Entscheide:
+
+- **EB-5 nur Linie `core`.** Bei `wlo-1.8` bleibt alles, wie es ist: seine Werkzeuge außerhalb des
+  Katalogs (`wlo_*_flow`, `resolve_wlo_filters`, `search`, `fetch`) steuert der Chatbot bewusst
+  nicht über die KI.
+- **EB-6 `search`/`fetch` nicht anbieten** (`NICHT_ANBIETEN`): Dubletten der Katalogsuche in
+  OpenAI-Connector-Form, ohne Karten — sie lenkten das Modell weg von `search_wlo_all`. Damit ist
+  am core-Stand `b360678` heute **kein** Werkzeug unbekannt; Teil B greift erst bei neuen.
+- **EB-7 Schlüssel je Prozess:** nach einem Neustart oder in einem anderen Prozess gilt ein eigener
+  Schlüssel nicht — der Vorlauf legt die Vorschau neu vor (`confirm_expired`). Ein Ausfall, kein
+  Loch; bei mehreren Repliken häufiger (heute `BACKEND_REPLICAS=1`).
+- **EB-8 keine Migration:** `werkzeuge_an` ist ein neues Feld im Registry-Eintrag (Konfiguration,
+  `McpServer.werkzeuge_an`, Vorgabe leer).
+
+Zusatz (Recherche im core-Code, 17.12.): der core legt den Bestätigungsschlüssel bei
+`update_contents`, `attach_fulltexts`, `add_to_collections` oben in `structuredContent`
+(`confirmToken`, `expiresAt`) statt in `confirm` ab; der Client las dann „kein Schlüssel“ und
+sperrte den Text-Rückfall — keine Abnahme. Behoben (zweite Quelle, Schlüssel aus dem
+weitergereichten strukturierten Teil entfernt), Fixture `tests/fixtures/mcp_core/vorschau_formen.json`.
 
 ## Fragen an den MCP-Entwickler
 
