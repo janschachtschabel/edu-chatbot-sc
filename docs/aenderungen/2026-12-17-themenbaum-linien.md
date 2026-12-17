@@ -87,3 +87,20 @@ WLO-Sammlungen; Bezeichner im Code bleiben unverändert.
   `sammlung_pruefen.yaml` — **Deploy: Seeds-Werksabgleich**.
 - Studio: „Abdeckung je Knoten“; Demo `redaktion-baum-demo.html`; `docs/redaktion-themenbaum-anbindung.md`.
 - Tests auf die neuen Texte umgestellt.
+
+## Review-Befunde (17.12.)
+
+1. **Vorlage mit mehr als 20 Werten nach Überarbeiten/Vertiefen** (MAJOR): Das Verfahren gab den
+   auf 20 gekürzten Rahmen der Anfrage zurück, und alle Knoten mit den alten Werten wurden auf 20
+   umgeschrieben. Jetzt behält `strukturentwurf_v2_ergebnis.aus_verfahren` den vollen Rahmen der
+   Basis, wenn der gelieferte Rahmen genau ihren ersten 20 entspricht; neue Knoten der KI mit
+   diesen 20 folgen dem vollen Rahmen. Der Redaktionsweg bleibt unverändert. Der Hinweis sagt
+   jetzt „für die Erzeugung nur die ersten 20 berücksichtigt; der Entwurf behält alle“.
+2. **`current_tree`** kürzt den früheren Rahmen auf 20, statt die ganze frühere `generation` zu
+   verwerfen (vorher kam „passten nicht“).
+3. **Englische Seed-Texte** (`themenbaum.yaml`, `sammlung_pruefen.yaml`): „node(s)“ /
+   „child nodes“.
+4. **`_in_rahmen`** meldet nur noch die Kürzung der KI-Werte auf 20; die Kürzung auf 500 ist
+   unerreichbar (die Vokabulare haben weniger Werte).
+
+Tests: `test_ms_e7_grenzen.py` (vier neue).

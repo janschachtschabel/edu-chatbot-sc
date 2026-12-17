@@ -148,4 +148,6 @@ def _in_rahmen(baum: dict[str, Any], feld: str, uris: list[str]) -> bool:
         props = p.knoten.setdefault("properties", {})
         if not p.uris(feld) or sorted(p.uris(feld)) == sorted(alter):
             props[b.PROPERTY[feld]] = list(liste)
-    return len(neu) > se.RAHMEN_WERTE or len(alle) > len(liste)
+    # Review-Befund 4: nur die Kürzung der KI-Werte auf 20 meldet sich (der Satz nennt 20); die
+    # Kürzung auf GESPEICHERT_WERTE ist unerreichbar — die Vokabulare haben weniger Werte.
+    return len(neu) > se.RAHMEN_WERTE

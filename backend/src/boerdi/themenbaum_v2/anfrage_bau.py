@@ -119,7 +119,7 @@ def _frame(e: Eingaben, hinweise: list[str]) -> dict[str, list[str]]:
                 continue
             oben[f] = vorher[f][:se.RAHMEN_WERTE]
             if len(vorher[f]) > se.RAHMEN_WERTE:
-                hinweise.append(se.gekuerzt_satz(a))
+                hinweise.append(se.gekuerzt_satz(a, vorlage=True))
     return {"discipline_uri": oben["fach"], "educational_context_uri": oben["stufe"],
             "intended_end_user_role_uri": oben["rolle"]}
 

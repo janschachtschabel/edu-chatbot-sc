@@ -282,7 +282,9 @@ Zum Rahmen (`generation.frame`, die „Vorgaben für alle Knoten“):
   **und** II. Das Format ist dafür unverändert — die Felder waren schon immer Listen.
 - Der Chat nimmt beim Rückweg alle Werte an: bis 500 je Feld (mehr als jedes Vokabular hat),
   doppelte fallen weg. Nur wenn der Chat den Baum neu erzeugen oder vertiefen lässt, gibt er dem
-  Verfahren höchstens 20 je Feld mit (mit Hinweis im Chat); der Entwurf selbst behält alle.
+  Verfahren höchstens 20 je Feld mit (mit Hinweis im Chat); der Entwurf selbst behält alle —
+  auch wenn das Verfahren die gekürzten 20 als Rahmen zurückgibt, und neue Knoten mit diesen 20
+  bekommen die vollen Werte.
 - Bitte alle Werte anzeigen und alle zurückgeben, nicht nur den ersten — sonst gehen die übrigen
   beim Zurückspielen verloren.
 

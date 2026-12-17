@@ -43,6 +43,12 @@ def current_tree(vorlage: dict[str, Any], hinweise: list[str]) -> dict[str, Any]
     if version := zeile(meta.get("version"), 50):
         tree["version"] = version
     if isinstance(gen := meta.get("generation"), dict):
+        # Review-Befund 2 (MS-E7): ein gespeicherter Rahmen trägt bis ``se.GESPEICHERT_WERTE``,
+        # die Anfrage je Feld höchstens ``se.RAHMEN_WERTE`` — gekürzt statt ganz verworfen (der
+        # maßgebliche Rahmen der Anfrage steht ohnehin in ``frame``, ``anfrage_bau._frame``)
+        if isinstance(frame := gen.get("frame"), dict):
+            gen["frame"] = {s: (w[:se.RAHMEN_WERTE] if isinstance(w, list) else w)
+                            for s, w in frame.items()}
         try:
             tree["generation"] = GenerationIn.model_validate(gen).model_dump(
                 mode="json", by_alias=True, exclude_unset=True)

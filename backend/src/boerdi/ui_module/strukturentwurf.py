@@ -101,10 +101,13 @@ def werte(wert: Any, hoechstens: int | None = RAHMEN_WERTE) -> list[str]:
 #: ``strukturentwurf_vokabular``).
 NAME: Final = {"fach": "Fach", "bildungsstufe": "Bildungsstufe", "zielgruppe": "Zielgruppe"}
 GEKUERZT: Final = "{name}: mehr als {n} Werte – nur die ersten {n} übernommen."
+#: Review-Befund 1 (MS-E7): der Rahmen einer Vorlage wird nur für die Erzeugung gekürzt.
+GEKUERZT_VORLAGE: Final = ("{name}: mehr als {n} Werte – für die Erzeugung nur die ersten {n} "
+                           "berücksichtigt; der Entwurf behält alle.")
 
 
-def gekuerzt_satz(argument: str) -> str:
-    return GEKUERZT.format(name=NAME[argument], n=RAHMEN_WERTE)
+def gekuerzt_satz(argument: str, *, vorlage: bool = False) -> str:
+    return (GEKUERZT_VORLAGE if vorlage else GEKUERZT).format(name=NAME[argument], n=RAHMEN_WERTE)
 
 
 def abbilden(argument: str, wert: Any) -> tuple[list[str], list[str]]:
