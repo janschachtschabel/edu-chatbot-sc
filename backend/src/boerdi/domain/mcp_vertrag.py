@@ -77,9 +77,10 @@ def _zurueck(linie: str) -> Mapping[str, str]:
     return tabelle
 
 
-#: Ein Werkzeugname als ganzes Wort (kein Buchstabe, keine Ziffer, kein ``_`` davor oder danach).
 @cache
 def _wort(linie: str) -> re.Pattern[str] | None:
+    """Ein Servername der Linie als ganzes Wort (kein Buchstabe, keine Ziffer, kein ``_`` davor
+    oder danach); ``None``, wenn die Linie nichts umbenennt."""
     tabelle = _zurueck(linie)
     if not tabelle:
         return None
