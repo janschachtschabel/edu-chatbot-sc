@@ -245,6 +245,15 @@ def _durchsicht(
         yield eintrag, None, mname, definition
 
 
+#: Grund: die Kennung des Servers fällt in den Namensraum des Hauptservers (Teil B).
+NAMENSRAUM_BELEGT = "namensraum_hauptserver"
+
+
+def _im_namensraum_des_hauptservers(sid: str, primaer_id: str) -> bool:
+    eigener, haupt = modellpraefix(sid) + TRENNER, modellpraefix(primaer_id) + TRENNER
+    return eigener.startswith(haupt) or haupt.startswith(eigener)
+
+
 def _auswahl(
     servers: Iterable[Mapping[str, Any]], *, primaer_id: str, primaer_url: str,
 ) -> Iterator[tuple[str, str, Mapping[str, Any] | None, str | None, str, dict[str, Any] | None]]:
@@ -262,6 +271,13 @@ def _auswahl(
         server_name = flach(server.get("name")) or flach(sid)
         eintraege = [e for e in server.get("tool_schemas") or []
                      if isinstance(e, Mapping) and angebotsfaehig(server, e)]
+        if _im_namensraum_des_hauptservers(sid, primaer_id):
+            # Plan 2026-12-17, Teil B (Review MINOR-2): ``wlo-mcp__…`` gehört den unbekannten
+            # Werkzeugen des Hauptservers — ein weiterer Server darf ihn nicht teilen, sonst
+            # liefe sein Werkzeug über deren Weg (Anmeldung der Person, Hauptserver-Adresse).
+            for eintrag in eintraege:
+                yield sid, url, eintrag, NAMENSRAUM_BELEGT, "", None
+            continue
         for eintrag, grund, mname, definition in _durchsicht(sid, server_name, eintraege,
                                                              vergeben):
             yield sid, url, eintrag, grund, mname, definition
