@@ -20,6 +20,7 @@ import { marked } from 'marked';
 
 import { ICONS } from '../icons/icons';
 import type { TranslateFn } from '../i18n/i18n';
+import { ausserhalbVonCode } from './code-bereiche';
 import { formelnEinsetzen, formelnHerausnehmen, formelNonce } from './formel';
 import { alsCodeWennLeer, markiereExtern, ohneFremdeMarker } from './markdown-nachbearbeitung';
 import { stripLatex } from './latex';
@@ -139,23 +140,26 @@ export class MarkdownRenderer {
     // das angehängte Markdown via Print-Button als PDF abgreifbar ist. Im
     // Render-Output sind sie nicht erwünscht — DOMPurify würde HTML-Kommentare
     // zwar abräumen, aber sicherer ist sie hier schon vor marked zu entfernen.
-    const withoutCanvasSentinel = text.replace(
+    // Plan 2026-12-17, Teil B (3. Review): alle Vorverarbeitung nur außerhalb von Code — in einem
+    // Zaun steht wörtlicher Text (etwa die Angaben in der Bestätigungs-Box).
+    const withoutCanvasSentinel = ausserhalbVonCode(text, (teil) => teil.replace(
       /<!--\s*boerdi:printable-canvas\|[^|]*\|[^>]*?\s*-->\s*/g,
       '',
-    );
+    ));
     // LaTeX-Stripping via gemeinsamen Helper — wandelt ``\frac12``,
     // ``\frac{1}{2}``, ``\sqrt{2}`` und ``$x$`` in lesbaren Text.
     // TB-E4: Formeln in \(…\), \[…\], $$…$$, $…$ zuerst herausnehmen — sie werden MathML; nur
     // LaTeX außerhalb davon wandelt `stripLatex` (vorher zerlegte es die Formeln, „(⅔\cdot…)“).
     const nonce = formelNonce();
     const { text: ohneFormeln, formeln } = formelnHerausnehmen(withoutCanvasSentinel, nonce);
-    const withoutLatex = stripLatex(ohneFormeln, { dollar: false });
+    const withoutLatex = ausserhalbVonCode(ohneFormeln,
+      (teil) => stripLatex(teil, { dollar: false }));
     // Backend-Sentinel ``@@ICON:NAME@@`` durch Inline-SVG-Span ersetzen,
     // bevor marked parsed. Ersatz passiert VOR marked, damit das Span IN den
     // ``<a>``-Tag wandert (Sentinel steht innerhalb der Link-Klammern beim
     // Backend). ``data-bb-type`` trägt das deutsche Label, aus dem der
     // ``<a>``-Post-Process einen ``title``-Tooltip baut.
-    const withIcons = withoutLatex.replace(/@@ICON:([a-z_]+)@@/g, (_match, name) => {
+    const icon = (_match: string, name: string): string => {
       const key = name as keyof typeof ICONS;
       const svg = ICONS[key];
       if (!svg) return '';
@@ -163,7 +167,9 @@ export class MarkdownRenderer {
       const label = labelKey ? this.ctx.t(labelKey) : '';
       const attr = label ? ` data-bb-type="${label}"` : '';
       return `<span class="bb-inline-icon"${attr}>${svg}</span>`;
-    });
+    };
+    const withIcons = ausserhalbVonCode(withoutLatex,
+      (teil) => teil.replace(/@@ICON:([a-z_]+)@@/g, icon));
     // Use marked to parse Markdown to HTML, then DOMPurify to defang any
     // injected HTML/JS coming from bot output, persisted history, or tool
     // results. NEVER bypass sanitization on raw text — replace-based regex
