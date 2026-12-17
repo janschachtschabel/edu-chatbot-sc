@@ -115,7 +115,14 @@ FEHLERCODES: Final[Mapping[str, Mapping[tuple[str, str | None], str]]] = {
     WLO_18: {},
     CORE: {("confirm_invalid", "expired"): "confirm_expired",
            ("confirm_invalid", "mismatch"): "confirm_mismatch",
-           ("auth_required", None): "login_required"},
+           ("auth_required", None): "login_required",
+           # Review 17.12. (MINOR 3): Volltexte (``fulltext.ts``) — bei wlo-1.8 ist der Grund der
+           # Code; ``write_approval`` zeigt für sie den Grund bzw. legt neu vor.
+           **{("rejected", grund): grund for grund in (
+               "would_replace_file", "link_record", "exists", "not_a_record",
+               "changed_since_preview")},
+           # „nichts zu ändern“ heißt bei wlo-1.8 ``no_change`` (Satz ``write.grund.noChange``)
+           ("nothing_to_do", None): "no_change"},
 }
 
 

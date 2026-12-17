@@ -158,6 +158,15 @@ def test_text_intern_laesst_adressen_stehen():
     ({"code": "confirm_invalid", "reason": "unknown"}, "confirm_invalid"),
     ({"code": "auth_required", "reason": "personal_login_required"}, "login_required"),
     ({"code": "not_found"}, "not_found"),
+    # Review 17.12. (MINOR 3): Volltexte — der Grund ist bei wlo-1.8 der Code
+    ({"code": "rejected", "reason": "would_replace_file"}, "would_replace_file"),
+    ({"code": "rejected", "reason": "link_record"}, "link_record"),
+    ({"code": "rejected", "reason": "exists"}, "exists"),
+    ({"code": "rejected", "reason": "not_a_record"}, "not_a_record"),
+    ({"code": "rejected", "reason": "changed_since_preview"}, "changed_since_preview"),
+    ({"code": "rejected"}, "rejected"),
+    ({"code": "nothing_to_do", "reason": "nothing_to_change"}, "no_change"),
+    ({"code": "nothing_to_do"}, "no_change"),
 ])
 def test_fehlercodes_des_core_werden_intern(fehler, code):
     neu = v.fehler_intern(fehler, v.CORE)
