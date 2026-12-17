@@ -90,6 +90,11 @@ export class EntwurfZustand {
   offen: ReadonlySet<string> = new Set();
   /** R4: ist der Abschnitt „Hinweise zur Struktur“ aufgeklappt? (das Element zeichnet neu) */
   hinweiseOffen = false;
+  /** Gestaltung 2026-12-17: sind „Knoten bearbeiten“, „Vorgaben für alle Knoten“ und Fach/Stufe/Zielgruppe
+   *  am Knoten aufgeklappt? Ab Werk zu; einmal offen, bleibt es beim Wechsel der Auswahl offen. */
+  bearbeitenOffen = false;
+  vorgabenOffen = false;
+  vokabularOffen = false;
   /** MS-1: welche Mehrfachauswahl aufgeklappt ist und was im Filter steht (je `vorgabe-fach` …) — das
    *  Element zeichnet neu. */
   auswahlOffen: ReadonlySet<string> = new Set();
