@@ -842,6 +842,9 @@ BOT_TEXT: Final[Catalogue] = {
         "write.grund.noPendingProposal": (
             "Zu diesem Material gibt es keinen offenen Vorschlag an diese Sammlung."),
         "write.grund.noChange": "Es gibt nichts zu ändern: Der gewünschte Stand besteht schon.",
+        "write.grund.confirmUsed": (
+            "Diese Freigabe ist schon benutzt oder WLO kennt sie nicht mehr. Bitte die Änderung "
+            "noch einmal anfragen."),
         # MR-1 (MCP-Stand 14.11.2026): Ablehnungen des Repositorys — der Satz statt dessen Text
         "write.grund.forbidden": "Dafür fehlt dieser Anmeldung in WLO das Recht.",
         "write.grund.notInCollection": "Das Material liegt nicht in dieser Sammlung.",
@@ -1601,6 +1604,9 @@ BOT_TEXT: Final[Catalogue] = {
         "write.grund.noPendingProposal": (
             "There is no open proposal for this item in this collection."),
         "write.grund.noChange": "There is nothing to change: it is already as requested.",
+        "write.grund.confirmUsed": (
+            "This approval has already been used or WLO no longer knows it. Please request the "
+            "change again."),
         "write.grund.forbidden": "This sign-in does not have the permission for that in WLO.",
         "write.grund.notInCollection": "The item is not in this collection.",
         "write.grund.notFound": (

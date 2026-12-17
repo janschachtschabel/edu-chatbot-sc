@@ -64,7 +64,11 @@ def _vorschau(schluessel: str = "NeuerSchluessel-0123456789ab") -> McpAntwort:
     ("not_found", "getNodeMetadata failed: 404 Not Found", "write.grund.notFound"),
     # angenommen, aber nichts gespeichert — meist fehlt das Recht (Review MR, Befund 1)
     ("not_stored", "Er wurde also NICHT eingereicht — bitte die Rechte an diesem Datensatz "
-                   "prüfen.", "write.grund.notStored")])
+                   "prüfen.", "write.grund.notStored"),
+    # Plan 2026-12-17 (Review MINOR 4): core, Schlüssel schon benutzt (``reason: unknown``) —
+    # nicht neu vorlegen, aber ein eigener Satz statt des Servertexts
+    ("confirm_invalid", "Der Bestätigungsschlüssel ist unbekannt oder wurde bereits benutzt.",
+     "write.grund.confirmUsed")])
 async def test_eine_ablehnung_des_repositorys_zeigt_ihren_grund_statt_einer_neuen_vorschau(
         _rand, monkeypatch, lang, code, text, satz):  # noqa: F811
     """Vorher: neue Vorschau, „die Freigabe war nicht mehr gültig … bestätige sie erneut“ — bei

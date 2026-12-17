@@ -200,6 +200,9 @@ def test_ein_offener_ausgang_ist_kein_abgelehnt(mcp_state, monkeypatch):  # noqa
             (_fehler("timeout", "zu langsam"), "timeout"),
             (_fehler("not_visible", "nicht sichtbar"), "timeout"),
             (_fehler("unverified", "nicht prüfbar"), "timeout"),
+            # Plan 2026-12-17 (E4): core — geschrieben, das Rücklesen widerspricht; auch mit
+            # ``outcomeOpen: false`` nie „nichts geändert“.
+            (_fehler("write_unverified", "teils entfernt", outcomeOpen=False), "timeout"),
             (_fehler("timeout", "zu langsam", outcomeOpen=False), "tool")):
         _wire_tool_url(monkeypatch)
         _wire_transport(monkeypatch, [antwort_server])

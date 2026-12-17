@@ -39,6 +39,8 @@ from typing import Any, Final
 from boerdi.services.mcp import faehigkeiten
 
 WERKZEUG: Final = "wlo_delete_own_content"
+#: Derselbe Name bei der Linie core (``domain/mcp_vertrag``).
+_NAME_BEIM_CORE: Final = "delete_own_content"
 #: So viele Knoten nimmt der Server je Aufruf (``OWN_DELETE_MAX``).
 HOECHSTENS: Final = 10
 
@@ -85,7 +87,9 @@ def nicht_moeglich(werkzeug: str, argumente: dict[str, Any]) -> str | None:
     """Ein Satz, wenn der Aufruf nicht hinausgehen darf — sonst ``None``. Jedes andere Werkzeug
     bleibt unberührt. Auch ein Aufruf mit einem Schlüssel des Servers (Bestätigung, Fortsetzung)
     braucht die Erlaubnis: gerade er löscht."""
-    if werkzeug != WERKZEUG:
+    # Review 17.12. (MINOR 1): auch unter dem Namen des core — falls ihn ein Weg ohne Übersetzung
+    # nennt (etwa vor der ersten Werkzeugliste)
+    if werkzeug not in (WERKZEUG, _NAME_BEIM_CORE):
         return None
     schein = _ERLAUBT.get()
     kennungen = argumente.get("nodeIds")

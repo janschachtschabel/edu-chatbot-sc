@@ -10,9 +10,12 @@ Der Chatbot spricht intern die Namen des WLO-MCP 1.8 (``search_wlo_all``, ``wlo_
 - im Antworttext (:func:`text_intern`), damit der Server dem Modell keine Namen nennt, die es so
   nicht angeboten bekommt.
 
-Eine Linie, die hier fehlt, braucht nur einen Eintrag in :data:`UMBENANNT` — fehlende Werkzeuge
-erkennt die Laufzeit an der Werkzeugliste des Servers (``faehigkeiten``). :data:`FEHLT` ist die
-geprüfte Liste dazu (Testwächter und Anzeige), keine Sperre.
+Zuordnung per Regel (Plan 2026-12-17): je Linie ergibt sich der Name beim Server aus dem
+internen (:data:`REGEL`); gelistet sind nur echte Umbenennungen (:data:`ABWEICHEND`). Ob ein
+Werkzeug da ist, entscheidet die Werkzeugliste des Servers (``faehigkeiten``), keine Liste hier —
+zieht der Server ein Werkzeug nach, wird es ohne Code-Änderung genutzt. Der Rückweg kennt die
+internen Namen aus ``services/mcp/katalog_namen`` (zur Laufzeit geladen); ein Servername, den die
+Regel aus keinem internen ergibt, bleibt, wie er ist.
 
 Rein: keine I/O.
 """
@@ -21,6 +24,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
+from functools import cache
 from typing import Any, Final
 
 #: Der heutige WLO-MCP (``serverInfo.name`` ``wlo-mcp``, Stand 1.6–1.8).
@@ -32,63 +36,60 @@ LINIEN: Final = (WLO_18, CORE)
 #: ``serverInfo.name`` → Linie. Unbekannt heißt: der heutige Server (es ändert sich nichts).
 _AUS_SERVERINFO: Final[Mapping[str, str]] = {"edu-sharing-mcp": CORE, "wlo-mcp": WLO_18}
 
-_SCHREIBEN_OHNE_VORSATZ: Final = (
-    "add_to_collection", "remove_from_collection", "create_collection", "rename_collection",
-    "delete_collection", "create_content", "update_content", "delete_content", "submit_content",
-    "suggest_metadata", "list_suggestions", "decide_suggestion", "set_topic_page",
-    "auth_status", "health_check",
-)
-
-#: Interner Name → Name beim Server, je Linie. Nicht genannt heißt: gleicher Name.
-#: Geprüft am Code ``4458722`` (tests/fixtures/mcp_core/tools_list.json).
-UMBENANNT: Final[Mapping[str, Mapping[str, str]]] = {
+#: Interner Name → Name beim Server, je Linie: nur, was die Regel nicht ergibt.
+#: Geprüft am Code ``b360678`` (tests/fixtures/mcp_core/tools_list.json).
+ABWEICHEND: Final[Mapping[str, Mapping[str, str]]] = {
     WLO_18: {},
     CORE: {
-        "search_wlo_all": "search_all",
-        "search_wlo_content": "search_content",
-        "search_wlo_collections": "search_collections",
-        "search_wlo_topic_pages": "search_topic_pages",
-        "search_wlo_within_collection": "search_within_collection",
-        "count_wlo_content_matches": "count_content_matches",
-        "lookup_wlo_vocabulary": "lookup_vocabulary",
-        "lookup_wlo_publishers": "lookup_publishers",
         "get_compendium_text": "get_collection_text",
         "wlo_update_compendium": "update_collection_text",
-        "get_wlo_content_text": "get_content_text",
         "get_subject_portals": "list_top_collections",
-        **{f"wlo_{name}": name for name in _SCHREIBEN_OHNE_VORSATZ},
     },
 }
 
-#: Katalogwerkzeuge, die die Linie (noch) nicht führt — Stand ``4458722``. Nur Doku und Wächter:
-#: was angeboten wird, entscheidet die Werkzeugliste des Servers.
-FEHLT: Final[Mapping[str, frozenset[str]]] = {
-    WLO_18: frozenset(),
-    CORE: frozenset({
-        "get_url_text",
-        "wlo_create_collection_tree", "wlo_move_collection", "wlo_order_collection",
-        "wlo_list_collection_proposals", "wlo_decide_collection_proposal",
-        "wlo_attach_fulltext", "wlo_attach_fulltexts", "wlo_delete_own_content",
-        "wlo_add_to_collections", "wlo_remove_from_collections", "wlo_delete_collections",
-        "wlo_update_contents", "wlo_submit_contents",
-    }),
-}
+#: ``wlo_`` vorn oder ``_wlo`` mitten im Namen (``search_wlo_all``, ``get_wlo_content_text``).
+_VORSATZ: Final = re.compile(r"^wlo_|_wlo(?=_)")
 
-_ZURUECK: Final[Mapping[str, Mapping[str, str]]] = {
-    linie: {server: intern for intern, server in tabelle.items()}
-    for linie, tabelle in UMBENANNT.items()
-}
-#: Ein Werkzeugname als ganzes Wort (kein Buchstabe, keine Ziffer, kein ``_`` davor oder danach).
-_WORT: Final[Mapping[str, re.Pattern[str] | None]] = {
-    linie: (re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(
+
+def _ohne_vorsatz(name: str) -> str:
+    return _VORSATZ.sub("", name, count=1)
+
+
+#: Die Regel je Linie: interner Name → Name beim Server, wenn :data:`ABWEICHEND` nichts sagt.
+REGEL: Final = {WLO_18: lambda name: name, CORE: _ohne_vorsatz}
+
+
+def _interne_namen() -> frozenset[str]:
+    # zur Laufzeit: der Katalog liegt in ``services`` (dieses Modul bleibt ohne I/O)
+    from boerdi.services.mcp.katalog_namen import rueckweg_namen
+
+    return rueckweg_namen()
+
+
+@cache
+def _zurueck(linie: str) -> Mapping[str, str]:
+    """Name beim Server → interner Name, nur wo sie sich unterscheiden."""
+    tabelle = {}
+    for name in _interne_namen():
+        server = fuer_server(name, linie)
+        if server != name:
+            tabelle[server] = name
+    return tabelle
+
+
+@cache
+def _wort(linie: str) -> re.Pattern[str] | None:
+    """Ein Servername der Linie als ganzes Wort (kein Buchstabe, keine Ziffer, kein ``_`` davor
+    oder danach); ``None``, wenn die Linie nichts umbenennt."""
+    tabelle = _zurueck(linie)
+    if not tabelle:
+        return None
+    return re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(
         re.escape(n) for n in sorted(tabelle, key=len, reverse=True)) + r")(?![A-Za-z0-9_])")
-        if tabelle else None)
-    for linie, tabelle in _ZURUECK.items()
-}
 
 
 def _pruefe(linie: str) -> str:
-    if linie not in UMBENANNT:
+    if linie not in ABWEICHEND:
         raise ValueError(f"unbekannte Server-Linie: {linie!r}")
     return linie
 
@@ -104,6 +105,36 @@ WERTE: Final[Mapping[str, Mapping[tuple[str, str], Mapping[str, str]]]] = {
     WLO_18: {},
     CORE: {("get_collection_overview", "include"): {"compendium": "collectionText"}},
 }
+
+
+#: Fehlercodes, die eine Linie anders schreibt: Linie → (Code, ``reason`` oder ``None`` für jeden)
+#: → interner Code (Plan 2026-12-17, E3). Gemessen am Code von ``edu-sharing-mcp``
+#: (``curation-shared.ts`` ``confirmOrExplain``, ``failure-code.ts``). ``confirm_invalid`` mit
+#: ``unknown`` (Schlüssel schon benutzt) bleibt bewusst: er wird nicht neu vorgelegt.
+FEHLERCODES: Final[Mapping[str, Mapping[tuple[str, str | None], str]]] = {
+    WLO_18: {},
+    CORE: {("confirm_invalid", "expired"): "confirm_expired",
+           ("confirm_invalid", "mismatch"): "confirm_mismatch",
+           ("auth_required", None): "login_required",
+           # Review 17.12. (MINOR 3): Volltexte (``fulltext.ts``) — bei wlo-1.8 ist der Grund der
+           # Code; ``write_approval`` zeigt für sie den Grund bzw. legt neu vor.
+           **{("rejected", grund): grund for grund in (
+               "would_replace_file", "link_record", "exists", "not_a_record",
+               "changed_since_preview")},
+           # „nichts zu ändern“ heißt bei wlo-1.8 ``no_change`` (Satz ``write.grund.noChange``)
+           ("nothing_to_do", None): "no_change"},
+}
+
+
+def fehler_intern(fehler: Mapping[str, Any], linie: str) -> dict[str, Any]:
+    """``structuredContent.error`` mit dem internen Code (eine Kopie; sonst unverändert)."""
+    tabelle = FEHLERCODES[_pruefe(linie)]
+    code, grund = fehler.get("code"), fehler.get("reason")
+    if not isinstance(code, str):
+        return dict(fehler)
+    neu = tabelle.get((code, grund if isinstance(grund, str) else None)) or tabelle.get(
+        (code, None))
+    return {**fehler, "code": neu} if neu else dict(fehler)
 
 
 def argumente_fuer_server(intern: str, argumente: Mapping[str, Any] | None,
@@ -128,33 +159,41 @@ def erkennen(software: str | None, werkzeuge: Iterable[str]) -> str:
     if (software or "").strip() in _AUS_SERVERINFO:
         return aus_serverinfo(software)
     namen = set(werkzeuge)
-    for linie, tabelle in UMBENANNT.items():
-        if any(server in namen and intern not in namen for intern, server in tabelle.items()):
+    for linie in LINIEN:
+        if any(server in namen and intern not in namen
+               for server, intern in _zurueck(linie).items()):
             return linie
     return WLO_18
 
 
-#: Werkzeugnamen, an denen ein Server der edu-sharing-Familie erkennbar ist — intern wie beim
-#: Server.
-_FAMILIE: Final[frozenset[str]] = frozenset(
-    name for tabelle in UMBENANNT.values() for paar in tabelle.items() for name in paar)
+@cache
+def _familie() -> frozenset[str]:
+    """Werkzeugnamen, an denen ein Server der edu-sharing-Familie erkennbar ist — intern wie beim
+    Server (nur die, die eine Linie umbenennt; ``search`` oder ``fetch`` führt jeder)."""
+    return frozenset(name for linie in LINIEN for paar in _zurueck(linie).items()
+                     for name in paar)
 
 
 def zur_familie(software: str | None, werkzeuge: Iterable[str]) -> bool:
     """Kann der Server Hauptserver sein (Vorschlag C, Review 10.12.)? Ja, wenn er sich als eine
     bekannte Linie meldet oder Werkzeuge einer Linie führt (etwa ein Vorschaltrechner mit eigenem
     Namen). Ein beliebiger anderer MCP-Server gehört unter die weiteren Server."""
-    return (software or "").strip() in _AUS_SERVERINFO or not _FAMILIE.isdisjoint(werkzeuge)
+    return (software or "").strip() in _AUS_SERVERINFO or not _familie().isdisjoint(werkzeuge)
 
 
 def fuer_server(intern: str, linie: str) -> str:
-    """Der Name, unter dem der Server der Linie das Werkzeug führt."""
-    return UMBENANNT[_pruefe(linie)].get(intern, intern)
+    """Der Name, unter dem der Server der Linie das Werkzeug führt. Die Regel gilt nur für bekannte
+    interne Namen (Review 17.12., MINOR 1): ein fremder oder verschriebener geht roh hinaus —
+    spiegelbildlich zu :func:`intern`."""
+    abweichend = ABWEICHEND[_pruefe(linie)].get(intern)
+    if abweichend:
+        return abweichend
+    return REGEL[linie](intern) if intern in _interne_namen() else intern
 
 
 def intern(server_name: str, linie: str) -> str:
     """Der interne Name zu einem Namen des Servers (unbekannte bleiben, wie sie sind)."""
-    return _ZURUECK[_pruefe(linie)].get(server_name, server_name)
+    return _zurueck(_pruefe(linie)).get(server_name, server_name)
 
 
 #: Eine Adresse im Text (Schema, ``://``, bis Leerraum oder spitze Klammer) — darin bleibt ein
@@ -164,10 +203,10 @@ _ADRESSE: Final = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^\s<>]*")
 
 def text_intern(text: str, linie: str) -> str:
     """Werkzeugnamen des Servers in einem Text durch die internen ersetzen — außer in Adressen."""
-    muster = _WORT[_pruefe(linie)]
+    muster = _wort(_pruefe(linie))
     if muster is None or not text:
         return text
-    zurueck = _ZURUECK[linie]
+    zurueck = _zurueck(linie)
     teile: list[str] = []
     anfang = 0
     for adresse in _ADRESSE.finditer(text):

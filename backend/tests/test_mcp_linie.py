@@ -102,7 +102,7 @@ def test_auch_eine_fehlermeldung_nennt_interne_namen(monkeypatch):
         return {"error": {"message": "Unbekannt; meinten Sie search_all?", "kind": "tool"}}
 
     monkeypatch.setattr(transport, "_call_tool", _rufen)
-    faehigkeiten.uebernehmen(_liste("search_all"), software="edu-sharing-mcp")
+    faehigkeiten.uebernehmen(_liste("search_all", "search_content"), software="edu-sharing-mcp")
     ergebnis = asyncio.run(transport.call_tool("search_wlo_content", {}))
     assert ergebnis["error"]["message"] == "Unbekannt; meinten Sie search_wlo_all?"
 
@@ -213,13 +213,30 @@ def test_ein_fehlendes_werkzeug_geht_nicht_hinaus(monkeypatch):
     assert "wlo_create_collection_tree" in ergebnis["error"]["message"]
 
 
+def test_auch_was_keine_liste_kennt_geht_nicht_hinaus(monkeypatch):
+    """Plan 2026-12-17 (E2): vorhanden ist, was ``tools/list`` nennt — nicht eine Liste im Code."""
+    gesendet = _mitschnitt(monkeypatch)
+    faehigkeiten.uebernehmen(_liste("search_all"), software="edu-sharing-mcp")
+    ergebnis = asyncio.run(transport.call_tool("search_wlo_content", {}))
+    assert gesendet == []
+    assert ergebnis["error"]["kind"] == "tool"
+
+
+def test_ein_nachgezogenes_werkzeug_geht_ohne_code_aenderung_hinaus(monkeypatch):
+    gesendet = _mitschnitt(monkeypatch)
+    faehigkeiten.uebernehmen(_liste("search_all", "move_collection"), software="edu-sharing-mcp")
+    assert faehigkeiten.kennt_werkzeug("wlo_move_collection")
+    asyncio.run(transport.call_tool("wlo_move_collection", {}))
+    assert gesendet == [("move_collection", transport.resolve_mcp_url())]
+
+
 def test_der_strukturierte_fehler_nennt_interne_namen(monkeypatch):
     async def _rufen(name, arguments, target_url, *, nachholen=False):
         return {"error": {"message": "x", "kind": "tool",
                           "structured": {"hinweis": "nimm search_all"}}}
 
     monkeypatch.setattr(transport, "_call_tool", _rufen)
-    faehigkeiten.uebernehmen(_liste("search_all"), software="edu-sharing-mcp")
+    faehigkeiten.uebernehmen(_liste("search_all", "search_content"), software="edu-sharing-mcp")
     ergebnis = asyncio.run(transport.call_tool("search_wlo_content", {}))
     assert ergebnis["error"]["structured"] == {"hinweis": "nimm search_wlo_all"}
 
@@ -279,3 +296,70 @@ def test_das_studio_wartet_vor_dem_ersten_handschlag_auf_die_linie(monkeypatch):
         {"id": "wlo-mcp", "url": "https://haupt.example/mcp"}))
     assert live == {"search_wlo_all": "Suche"}
     tool_descriptions._TOOL_DESC_CACHE.clear()
+
+
+def test_der_fehlercode_des_core_kommt_intern_an(monkeypatch):
+    """Plan 2026-12-17 (E3): ``confirm_invalid`` + ``expired`` heißt bei uns ``confirm_expired`` —
+    so legt die Abnahme neu vor, wie beim heutigen Server."""
+    async def _rufen(name, arguments, target_url, *, nachholen=False):
+        return {"error": {"message": "abgelaufen", "kind": "tool", "structured": {
+            "error": {"code": "confirm_invalid", "reason": "expired", "outcomeOpen": False}}}}
+
+    monkeypatch.setattr(transport, "_call_tool", _rufen)
+    faehigkeiten.uebernehmen(_liste("add_to_collection"), software="edu-sharing-mcp")
+    ergebnis = asyncio.run(transport.call_tool("wlo_add_to_collection", {}))
+    assert ergebnis["error"]["structured"]["error"]["code"] == "confirm_expired"
+
+
+def test_die_gemessene_ablehnung_ohne_anmeldung_kommt_intern_an(monkeypatch):
+    """Drahtform gemessen am lokalen core ``b360678`` (Gast, 17.12.): ``auth_required`` heißt bei
+    uns ``login_required`` — die Abnahme bittet dann um die Anmeldung."""
+    import copy
+    import json
+    from pathlib import Path
+
+    gemessen = json.loads((Path(__file__).parent / "fixtures" / "mcp_core"
+                           / "schreiben_ohne_anmeldung.json").read_text(encoding="utf-8"))
+    gesendet: list[str] = []
+
+    async def _rufen(name, arguments, target_url, *, nachholen=False):
+        gesendet.append(name)
+        return copy.deepcopy(gemessen["antwort"])
+
+    monkeypatch.setattr(transport, "_call_tool", _rufen)
+    faehigkeiten.uebernehmen(_liste(gemessen["werkzeug"]), software="edu-sharing-mcp")
+    ergebnis = asyncio.run(transport.call_tool("wlo_add_to_collections", {"pairs": []}))
+    assert gesendet == ["add_to_collections"]
+    fehler = ergebnis["error"]["structured"]["error"]
+    assert fehler["code"] == "login_required" and fehler["outcomeOpen"] is False
+
+
+def test_das_einstufige_loeschen_des_core_bleibt_kein_offener_plan():
+    """Plan 2026-12-17 (E5): core ``delete_own_content`` führt keinen ``continuationToken`` — als
+    Plan behandelt, endet es nach dem Einlösen ohne offenen Plan; gelöschte Knoten liest der
+    Ablauf aus ``items`` (Antwortform aus ``curation-delete-own.ts``)."""
+    from boerdi.services import plan_fortsetzen
+    from boerdi.services.ablauf.gliederung_loeschen import geloeschte
+    from boerdi.services.mcp.client import McpAntwort
+
+    entities: dict = {}
+    sc = {"items": [{"nodeId": "n1", "status": "deleted"},
+                    {"nodeId": "n2", "status": "kept", "code": "in_use"}]}
+    offen = plan_fortsetzen.merke(entities, "wlo_delete_own_content", {"nodeIds": ["n1", "n2"]},
+                                  McpAntwort("Eigene Inhalte löschen: 1 von 1 gelöscht.",
+                                             strukturiert=sc), caller="c", now=0.0)
+    assert offen is False and plan_fortsetzen.KEY not in entities
+    assert geloeschte(sc) == ["n1"]
+
+
+def test_ein_ablage_werkzeug_des_core_ist_bekannt():
+    faehigkeiten.uebernehmen(_liste("prepare_file_batch"), software="edu-sharing-mcp")
+    assert faehigkeiten.kennt_werkzeug("wlo_prepare_file_batch")
+
+
+def test_eigene_loeschung_sperrt_auch_den_servernamen():
+    """Review 17.12. (MINOR 1): ohne Werkzeugliste darf auch der Name des core nicht ohne
+    Erlaubnis des Ablaufs hinaus."""
+    from boerdi.services.mcp import eigene_loeschung
+
+    assert eigene_loeschung.nicht_moeglich("delete_own_content", {"nodeIds": ["n1"]})

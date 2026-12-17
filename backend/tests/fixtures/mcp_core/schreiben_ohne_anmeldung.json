@@ -1,0 +1,17 @@
+{
+ "_quelle": "edu-sharing-mcp b360678 (core fb77f3c), PROFILE=wlo, lokal, Gast, add_to_collections ohne confirmToken am 2026-12-17 (Rohform von transport._call_tool)",
+ "werkzeug": "add_to_collections",
+ "antwort": {
+  "error": {
+   "message": "Zum Ändern von Inhalten ist eine Anmeldung mit einem eigenen Konto des Repositorys nötig. Bitte anmelden — oder die eigenen Zugangsdaten in den Verbindungseinstellungen hinterlegen — und den Vorgang danach wiederholen.",
+   "kind": "tool",
+   "structured": {
+    "error": {
+     "code": "auth_required",
+     "message": "Zum Ändern von Inhalten ist eine Anmeldung mit einem eigenen Konto des Repositorys nötig. Bitte anmelden — oder die eigenen Zugangsdaten in den Verbindungseinstellungen hinterlegen — und den Vorgang danach wiederholen.",
+     "outcomeOpen": false
+    }
+   }
+  }
+ }
+}

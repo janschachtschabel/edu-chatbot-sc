@@ -906,6 +906,10 @@ _EIGENER_GRUND = {"already_decided": "write.grund.alreadyDecided",
                   "already_proposed": "write.grund.alreadyProposed",
                   "no_pending_proposal": "write.grund.noPendingProposal",
                   "no_change": "write.grund.noChange",
+                  # Linie core (Plan 2026-12-17, Review MINOR 4): ``confirm_invalid`` mit
+                  # ``reason: unknown`` — Schlüssel schon benutzt; nicht neu vorlegen (vielleicht
+                  # ist schon geschrieben), aber sagen, warum
+                  "confirm_invalid": "write.grund.confirmUsed",
                   # MR-1 (MCP-Stand 14.11.2026): ``forbidden`` trägt Text des Repositorys und
                   # hatte deshalb keinen Grund; ``not_in_collection`` kommt schon in der Vorschau.
                   "forbidden": "write.grund.forbidden",
