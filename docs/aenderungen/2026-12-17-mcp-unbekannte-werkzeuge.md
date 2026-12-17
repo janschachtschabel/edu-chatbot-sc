@@ -30,6 +30,9 @@ Branch `mcp-unbekannte-werkzeuge` (auf `mcp-core-abgleich`, PR #127). Plan
 - Kein Bestätigungsschlüssel mehr im Text an die KI, auch nicht tief im strukturierten Teil.
 - Ein weiterer MCP-Server mit einer Kennung, die wie die des Hauptservers beginnt, wird verworfen.
 - Lesende Werkzeuge haben beim Budget Vorrang vor schreibenden.
+- Zweites Review: Die Bestätigungs-Box zeigt die Rückfrage des Chatbots wortgleich; kein Wert kann
+  sie mehr abschneiden oder einen Teil als Schlüssel verdecken. Die Beschreibung des Servers steht
+  als reiner Text darin.
 
 **Betrieb**
 

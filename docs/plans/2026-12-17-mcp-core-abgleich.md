@@ -127,6 +127,24 @@ Weitere Entscheide:
   - NITs: nur ASCII-Ziffern als Zeit im Schlüssel; Aufrufer in der Signatur; `werkzeuge_an` nur
     druckbare Namen bis 128 Zeichen, höchstens 256; das Budget zählt erst die lesenden, dann die
     schreibenden (schreibende ohne Anmeldung nehmen lesenden keinen Platz).
+- **EB-10 Zweites Review Teil B** (0 CRITICAL, 1 MAJOR, 1 MINOR, 4 NIT), behoben:
+  - MAJOR-1: die eigene Vorschau lief durch die Anzeige-Kette des Servertexts
+    (`redact_confirm_token`, Schnitt am letzten „Dazu denselben Aufruf mit confirmToken:“) — ein
+    Wert konnte die Box abschneiden oder als Schlüssel-Platzhalter erscheinen. Jetzt doppelt:
+    (a) sie beginnt mit `EIGENE_VORSCHAU_KOPF`, `preview_for_display` schneidet einen so
+    beginnenden Text nie (ein Server, der den Kopf nachahmt, bekommt nur eine ungeschnittene Box,
+    sein Schlüssel wird weiter redigiert); (b) `confirmToken`, `continuationToken`, `batchToken`
+    in jeder Schreibweise werden in Namen, Werten und Beschreibung markiert (`confirm⟦U+0054⟧oken`)
+    — Redaktion und Schlüssel-Suche finden darin nichts. Die ganze Vorschau ist höchstens 3 800
+    Zeichen (unter dem Deckel der gemerkten Kopie, 4 000), sonst kein Schlüssel.
+  - MINOR-1: in Angabennamen auch der Umbruch markiert; „ und “ in Zeichenkettenwerten markiert.
+  - NIT-1: die Beschreibung des Servers steht in der Vorschau im Codeblock.
+  - NIT-2: Schlüsselfelder in jeder Schreibweise (`confirm_token`, `Batch-Token`) und Tiefe
+    machen ein Werkzeug schreibend; unbekannte verlieren beim Senden jedes Schlüsselfeld (lesende
+    ganz, schreibende bis auf den eingelösten). `batchToken` bleibt bei Katalog-Werkzeugen (die
+    Ablage reicht ihn bewusst weiter).
+  - NIT-4: die Signatur des eigenen Schlüssels bindet auch den Namen beim Server und die Adresse
+    des Hauptservers.
 - **EB-8 keine Migration:** `werkzeuge_an` ist ein neues Feld im Registry-Eintrag (Konfiguration,
   `McpServer.werkzeuge_an`, Vorgabe leer).
 
