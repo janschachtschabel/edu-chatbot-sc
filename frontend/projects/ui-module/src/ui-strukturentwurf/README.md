@@ -104,9 +104,10 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   (Vertiefen geht weiter).
 - **Herunterladen:** JSON (`{"typ": "wlo.themenbaum@2", metadata, collection, unassigned}`, ohne
   `uebernahme`/`gelesen`) und Markdown — auch nur lesend.
-- **Baumlinien** (TV-5, NV-11): wie in einem Dateibaum — Senkrechte an der Kante jeder Gruppe, Ast
-  je Punkt, └ beim letzten; nur in der vorhandenen Einrückung gezeichnet (Pseudo-Elemente,
-  `--mat-sys-outline`, keine Box verschiebt sich; Maß-Test in `e2e/strukturentwurf.spec.ts`).
+- **Baumlinien** (TV-5, NV-11; 2026-12-17): wie in einem Dateibaum — Senkrechte unter der Mitte des
+  Eltern-Pfeils, je Punkt ein Ast bis knapp vor Zeichen bzw. Titel mit Pfeilspitze, └ beim letzten;
+  nur Zeichnung (Pseudo-Elemente, `--mat-sys-outline`, keine Box verschiebt sich; Maß-Test in
+  `e2e/strukturentwurf.spec.ts`).
 - **Nur lesend** (`beantwortet`/`veraltet`): zeigt die Antwort der Person bzw. den ursprünglichen
   Entwurf mit „Übernommen.“, „Mit deiner Nachricht gesendet.“ oder „nicht mehr offen“.
 - **Grenzen / offen:** keine Übergabe an Kestra/B-API (die Datei ist die Übergabe), kein Drag &

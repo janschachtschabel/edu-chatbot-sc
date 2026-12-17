@@ -1,0 +1,29 @@
+# 2026-12-17 – Baumlinien im Strukturentwurf wie im Dateibaum
+
+Branch `themenbaum-linien`. Anlass: Rückmeldung zur Optik der Linien im UI-Modul „Strukturentwurf“
+(Themenbaum-Entwurf im Widget): die Senkrechte stand links vom Pfeil des Elternpunkts (wirkte wie
+eine Klammer „[“), die Äste endeten mit Lücke vor dem Text und ohne Pfeilspitze, und die Abdeckfläche
+des letzten Punkts schnitt in die Hervorhebung.
+
+**Was neu ist** (nur Zeichnung, Pseudo-Elemente; kein neuer DOM-Knoten)
+
+- Die Senkrechte einer Gruppe läuft genau unter der Mitte des Aufklapp-Pfeils des Elternpunkts und
+  beginnt knapp unter ihm. Sie ist jetzt je Punkt gezeichnet (`::before` am Eintrag); beim letzten
+  Punkt endet sie am Ast (└) – ohne Abdeckfläche, die Hervorhebung (Hover/aktiv) bleibt ganz.
+- Jeder Ast läuft von dort bis knapp (1,5 px) vor den Inhalt des Unterpunkts – vor das Zeichen ⌄/›,
+  bei Blättern vor den Titel – und endet in einer Pfeilspitze (4 px, Ränder-Dreieck am `::before`
+  der Zeile, Farbe `outline`; in erzwungenen Farben `CanvasText`).
+- Das Pfeil-Zeichen sitzt jetzt genau mittig, auch gedreht (vorher 1,7 px versetzt, weil sein Kasten
+  zeilenhoch war).
+- Ein langer Titel rutscht im Entwurf nicht mehr unter den Pfeil (bei 320 px auf tiefer Ebene),
+  sondern bricht neben ihm um.
+- `_baum.scss` (gemeinsam mit dem Themenbaum-Bestand): Polster der Zeile logisch – von rechts nach
+  links steht der Pfeil ebenso 2 px vom Anfang. Von links nach rechts unverändert.
+- Unverändert: die oberste Ebene hat keine Linien (Wurzeln wie im Dateibaum); die Einrückung je Ebene
+  und alle Boxen stehen wie ohne Linien.
+
+**Tests:** `e2e/strukturentwurf.spec.ts` misst je Punkt die Lage (Senkrechte ±1 px unter dem
+Eltern-Pfeil, Ast ab der Senkrechten, Spitze 4–5 px, höchstens 2 px vor dem Inhalt, └ endet am Ast)
+bei 320 px, 200 % Zoom, rtl, erzwungenen Farben und dunklem Schema; neu: zugeklappter Punkt.
+
+**Deploy:** Widget-Bundle neu bauen (Modulstil `ui-strukturentwurf.stil.generated.ts` erzeugt).

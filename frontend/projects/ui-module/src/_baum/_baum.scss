@@ -80,7 +80,9 @@
     flex-wrap: wrap;
     gap: 2px 6px;
     min-block-size: 28px;
-    padding: 2px 6px 2px 2px;
+    // logisch: von rechts nach links steht der Pfeil ebenso 2 px vom Anfang (Themenbaum-Linien 17.12.)
+    padding-block: 2px;
+    padding-inline: 2px 6px;
     border-radius: var(--mat-sys-corner-extra-small);
 
     &:hover {
