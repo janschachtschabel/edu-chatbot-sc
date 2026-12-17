@@ -68,6 +68,10 @@ Die zugehörigen Pläne:
       Lesewerkzeuge statt Hinweis; Abgleich mit `outputSchema`/Namensmuster.
     - **Karten** für unbekannte Werkzeuge erst mit `outputSchema` (B6, EB-4); 22 core-Lesewerkzeuge
       führen eins.
+    - **Vorschau nur strukturiert** (2. Review, NIT-3): Liefert ein zweistufiges unbekanntes
+      Werkzeug seine Vorschau nur im strukturierten Teil (ohne Text), sieht die Person die flache,
+      je Wert auf 2.000 Zeichen gekürzte Form (`client.py`, `_STRUKTUR_ZEICHEN`). Der core schickt
+      heute immer Text (Fixture `vorschau_formen.json`); angehen, falls sich das ändert.
     - **Modus `curate`** sperrt sie wie fremde Server (Trenner-Regel) — für ein künftiges
       Kuratier-Werkzeug (QA-Paare) im Browser-Plugin ggf. lockern.
     - `auth_status` des core (outputSchema `mode`, `authenticated`) statt `/auth/status` —
