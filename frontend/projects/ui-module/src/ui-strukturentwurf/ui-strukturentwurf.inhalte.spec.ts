@@ -81,7 +81,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
     const el = render(AUS_MATERIALIEN);
     await waehle(el, items(el)[0]);
     const punkt = offenbar(el).find((d) => d.classList.contains('ui-strukturentwurf__punktinhalte'))!;
-    expect(zusammenfassung(punkt)).toBe('Inhalte dieses Punkts: 2 Materialien');
+    expect(zusammenfassung(punkt)).toBe('Inhalte dieses Knotens: 2 Materialien');
     expect(namen(punkt)).toEqual(['Aufbau eines Schichtvulkans', 'Der Ausbruch des Vesuv']);
     expect(items(el)[0].querySelector('details, button, summary')).toBeNull();
     await waehle(el, items(el)[1]);
@@ -93,7 +93,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
     await waehle(el, items(el)[0]);
     const texte = offenbar(el).map(zusammenfassung);
     expect(texte).toContain('Nicht zugeordnet: 2 Materialien');
-    expect(texte).toContain('Inhalte dieses Punkts: 2 Materialien');
+    expect(texte).toContain('Inhalte dieses Knotens: 2 Materialien');
   });
 
   it('auf Englisch', async () => {
@@ -101,7 +101,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
     await waehle(el, items(el)[0]);
     const texte = offenbar(el).map(zusammenfassung);
     expect(texte).toContain('Not assigned: 2 materials');
-    expect(texte).toContain('Content of this item: 2 materials');
+    expect(texte).toContain('Content of this node: 2 materials');
   });
 
   it('aufgeklappt bleibt aufgeklappt, auch nach dem Neuzeichnen', async () => {
@@ -207,7 +207,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
     await waehle(el, items(el)[0]);
     const texte = offenbar(el).map(zusammenfassung);
     expect(texte).toContain('Nicht zugeordnet: 2 Dateien');
-    expect(texte).toContain('Inhalte dieses Punkts: 2 Dateien');
+    expect(texte).toContain('Inhalte dieses Knotens: 2 Dateien');
   });
 
   it('zweites Review, NIT 7: die rollbare Liste ist per Tastatur erreichbar und benannt', async () => {

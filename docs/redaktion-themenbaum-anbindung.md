@@ -59,7 +59,7 @@ kann ihn bearbeitet zurückschicken.
 Eine zweite Beispielseite zeigt den Baum so, wie eine Redaktionsumgebung ihn zeigen könnte:
 `https://<chatbot-host>/widget/redaktion-baum-demo.html`
 (`frontend/projects/widget/src/redaktion-baum-demo.html`). Links steht der Baum zum Bearbeiten
-(Titel, Kurztitel, Beschreibung, Schlagworte; Punkte hinzufügen, löschen, verschieben, ein- und
+(Titel, Kurztitel, Beschreibung, Schlagworte; Knoten hinzufügen, löschen, verschieben, ein- und
 ausrücken), rechts der Chat. „An den Chat zurückgeben“ ruft `confirmCollectionTree()`; das
 Ergebnis steht neben dem Knopf, der Entwurf im Chat zeigt danach den bearbeiteten Stand. Mit
 „Änderungen sofort zurückgeben“ geht jede Änderung nach einer Sekunde Ruhe zurück. Kommt aus dem
@@ -248,7 +248,7 @@ Was mit dem Baum geschieht, hängt vom Entwurf im Chat ab:
 
 ### Was mitgeht und was nicht
 
-- **Mit:** der ganze Baum v2, wie der Chat ihn hält — je Punkt `key`, `title`, `shorttitle`,
+- **Mit:** der ganze Baum v2, wie der Chat ihn hält — je Knoten `key`, `title`, `shorttitle`,
   `nodeId` (falls die Sammlung in WLO schon besteht), `status`, `confidence`, `origin`,
   `properties` (auch die Zielgruppe `ccm:educationalintendedenduserrole`), `contents`; dazu
   `metadata` mit `vocab_labels` und dem Rahmen `generation.frame` (Fach, Stufe, Zielgruppe) sowie
@@ -270,37 +270,57 @@ Was mit dem Baum geschieht, hängt vom Entwurf im Chat ab:
 | `description` | Beschreibung des Baums (bis 300 Zeichen) oder fehlt |
 | `version` | Fassung des Entwurfs |
 | `vocab_labels` | Anzeigenamen der vorkommenden Vokabular-URIs. Nur zur Anzeige; zählen tun die URIs |
-| `generation.frame` | Die **einmaligen Vorgaben für alle Punkte**: Fach (`discipline_uri`), Bildungsstufe (`educational_context_uri`), Zielgruppe (`intended_end_user_role_uri`), je eine Liste von URIs |
+| `generation.frame` | Die **einmaligen Vorgaben für alle Knoten**: Fach (`discipline_uri`), Bildungsstufe (`educational_context_uri`), Zielgruppe (`intended_end_user_role_uri`), je eine Liste von URIs |
 
-Zum Rahmen (`generation.frame`):
-- Der Chat schreibt die Rahmenwerte zusätzlich an jeden Punkt, der keinen eigenen Wert hat. Wer nur
-  die Punkte liest, sieht also schon die vollständigen Werte.
-- Ändert die Redaktion den Rahmen, folgen ihm alle Punkte, die noch genau den alten Rahmenwert
-  tragen. Ein Punkt mit eigenem, anderem Wert behält ihn. Wer also das Fach für alle Punkte ändern
-  will, ändert es nur in `generation.frame`.
-- Ein vorhandener, aber leerer Rahmen (alle drei Listen leer) **löscht die Vorgaben**: Punkte, die
-  genau dem alten Rahmen folgten, verlieren den Wert. Fehlt `generation.frame` ganz, bleibt der
-  Rahmen des Chats.
-- Ändert die Redaktion den Wert an einem einzelnen Punkt, gilt er nur dort.
-- **Mehrere Werte je Feld** (seit 16.12.2026 auch im Chat bedienbar): Rahmen und Punkte können
-  mehrere Fächer, Stufen und Zielgruppen tragen, z. B. Sekundarstufe I **und** II. Bitte alle Werte
-  anzeigen und zurückgeben, nicht nur den ersten. „Folgt dem Rahmen“ heißt: der Punkt trägt genau
-  dieselbe Menge wie der alte Rahmen (Reihenfolge egal).
+Zum Rahmen (`generation.frame`, die „Vorgaben für alle Knoten“):
+- Der Chat schreibt die Rahmenwerte zusätzlich an jeden Knoten, der keinen eigenen Wert hat. Wer nur
+  die Knoten liest, sieht also schon die vollständigen Werte.
+- Ändert die Redaktion den Wert an einem einzelnen Knoten, gilt er nur dort.
 
-### Ein Punkt (`collection[]`, `subcollections[]`)
+**Mehrere Werte je Feld** (seit 16.12.2026 auch im Chat wählbar):
+- Rahmen und Knoten können mehrere Fächer, Stufen und Zielgruppen tragen, z. B. Sekundarstufe I
+  **und** II. Das Format ist dafür unverändert — die Felder waren schon immer Listen.
+- Der Chat nimmt beim Rückweg alle Werte an: bis 500 je Feld (mehr als jedes Vokabular hat),
+  doppelte fallen weg. Nur wenn der Chat den Baum neu erzeugen oder vertiefen lässt, gibt er dem
+  Verfahren höchstens 20 je Feld mit (mit Hinweis im Chat); der Entwurf selbst behält alle —
+  auch wenn das Verfahren die gekürzten 20 als Rahmen zurückgibt, und neue Knoten mit diesen 20
+  bekommen die vollen Werte.
+- Bitte alle Werte anzeigen und alle zurückgeben, nicht nur den ersten — sonst gehen die übrigen
+  beim Zurückspielen verloren.
+
+**Wann ein Knoten dem Rahmen folgt** — Beispiel: der Rahmen sagt Fach = Mathematik, die Redaktion
+ändert ihn auf Mathematik + Physik:
+
+| Knoten | Wert am Knoten | Ergebnis |
+|---|---|---|
+| A | nichts eingetragen | übernimmt Mathematik + Physik |
+| B | genau Mathematik (= der alte Rahmen) | übernimmt Mathematik + Physik |
+| C | Chemie (eigener Wert) | bleibt Chemie |
+
+Ein Knoten folgt also, wenn er leer ist oder genau dieselben Werte trägt wie der alte Rahmen. Die
+Reihenfolge zählt nicht: „Physik, Mathematik“ = „Mathematik, Physik“. Wer das Fach für alle Knoten
+ändern will, ändert es deshalb nur in `generation.frame`.
+
+**Leere Listen:**
+- Rahmen mitgeschickt, alle drei Listen leer → die Vorgaben werden **gelöscht**. Knoten, die nur dem
+  Rahmen folgten (A und B), verlieren den Wert; Knoten mit eigenem Wert (C) behalten ihn.
+- Rahmen gar nicht mitgeschickt → nichts ändert sich, der Rahmen des Chats bleibt.
+- Leere Liste an einem einzelnen Knoten → löscht nichts, sondern heißt „wie der Rahmen“.
+
+### Ein Knoten (`collection[]`, `subcollections[]`)
 
 | Feld | Bedeutung |
 |---|---|
-| `key` | Kennung des Punkts, `^[A-Za-z0-9_-]{1,64}$`, eindeutig im Baum. **Bitte beim Bearbeiten behalten**: Daran erkennt der Chat einen Punkt wieder, auch wenn er umbenannt oder verschoben wurde. Neue Punkte bekommen eine neue, freie Kennung |
+| `key` | Kennung des Knotens, `^[A-Za-z0-9_-]{1,64}$`, eindeutig im Baum. **Bitte beim Bearbeiten behalten**: Daran erkennt der Chat einen Knoten wieder, auch wenn er umbenannt oder verschoben wurde. Neue Knoten bekommen eine neue, freie Kennung |
 | `nodeId` | UUID der Sammlung in WLO, falls es sie schon gibt; sonst fehlt das Feld |
 | `title` | Titel (bis 120 Zeichen). Wird im Repository zu `cm:title` |
 | `shorttitle` | Kurztitel (bis 20 Zeichen). Ohne Angabe bildet der Chat ihn aus dem Titel. Wird zu `ccm:collectionshorttitle` |
 | `status` | Bearbeitungsstand gegenüber dem Ausgangsbaum: `new`, `unchanged`, `changed`, `moved` (anderer Elternpunkt), `suggested` (Vorschlag der KI, noch nicht bestätigt) |
 | `confidence` | 0–1, nur bei `suggested`: wie sicher die KI ist |
-| `origin` | Herkunft des Punkts (z. B. aus welcher Gliederung), wenn bekannt |
+| `origin` | Herkunft des Knotens (z. B. aus welcher Gliederung), wenn bekannt |
 | `properties` | edu-sharing-Eigenschaften, **jeder Wert eine Liste von Strings** (unten) |
 | `contents` | Zugeordnete Materialien (unten) |
-| `subcollections` | Unterpunkte, gleiche Form |
+| `subcollections` | Unterknoten, gleiche Form |
 
 `properties`, die der Chat setzt und liest:
 
@@ -310,25 +330,24 @@ Zum Rahmen (`generation.frame`):
 | `ccm:collectionshorttitle` | gleich `shorttitle` | – |
 | `cm:description` | Beschreibung, ein Eintrag | 300 Zeichen |
 | `cclom:general_keyword` | Schlagworte | 8 Stück à 40 Zeichen |
-| `ccm:taxonid` | Fach: URIs aus `discipline` oder der Hochschulfächersystematik | 20 Werte |
-| `ccm:educationalcontext` | Bildungsstufe: URIs aus `educationalContext` | 20 Werte |
-| `ccm:educationalintendedenduserrole` | Zielgruppe: URIs aus `intendedEndUserRole` | 20 Werte |
+| `ccm:taxonid` | Fach: URIs aus `discipline` oder der Hochschulfächersystematik | 500 Werte |
+| `ccm:educationalcontext` | Bildungsstufe: URIs aus `educationalContext` | 500 Werte |
+| `ccm:educationalintendedenduserrole` | Zielgruppe: URIs aus `intendedEndUserRole` | 500 Werte |
 
 Zu den `properties`:
 - Weitere Schlüssel dürfen im Baum stehen. Der Chat übernimmt sie aber nicht in seinen Entwurf.
 - Die URIs stammen aus den OEH-Vokabularen (`http://w3id.org/openeduhub/vocabs/...`).
 - `ccm:taxonid`, `ccm:educationalcontext` und `ccm:educationalintendedenduserrole` tragen oft mehr
-  als einen Wert. Der Chat übernimmt beim Rückweg alle (bis 20 je Feld, ohne Doppel); ein leerer Wert
-  an einem Punkt heißt „wie der Rahmen“.
+  als einen Wert (siehe oben „Mehrere Werte je Feld“ und „Leere Listen“).
 
 Zu `contents`:
 - Einträge haben die Form `{ "id": "3", "nodeId": "…", "confidence": 0.8 }`.
 - `id` ist die Nummer, unter der der Chat das Material kennt. Die Redaktion kann Einträge zwischen
-  Punkten **verschieben oder entfernen**, aber keine neuen anlegen: Einträge, deren `id` der Chat
+  Knoten **verschieben oder entfernen**, aber keine neuen anlegen: Einträge, deren `id` der Chat
   nicht kennt, fallen mit einem Hinweis weg.
 - `nodeId` setzt immer der Chat aus seinem eigenen Stand. Ein Wert aus der Redaktion zählt nicht.
 
-`unassigned` enthält Materialien ohne Punkt, in derselben Form wie `contents`.
+`unassigned` enthält Materialien ohne Knoten, in derselben Form wie `contents`.
 
 `changes`, `questions` und `warnings` kann der Generator liefern. Beim Rückweg liest der Chat sie
 nicht.
@@ -340,7 +359,7 @@ Der zurückgegebene Baum gilt als Eingabe der Person, nicht als Anweisung. Das B
 | Prüfung | Folge bei Verstoß |
 |---|---|
 | Form v2 (Pflichtfelder, Typen) | `abgelehnt` |
-| Tiefe höchstens 4 Ebenen, oben höchstens 30 Punkte, je Punkt höchstens 15 Unterpunkte, insgesamt höchstens 250 | `abgelehnt` |
+| Tiefe höchstens 4 Ebenen, oben höchstens 30 Knoten, je Knoten höchstens 15 Unterknoten, insgesamt höchstens 250 | `abgelehnt` |
 | `key` nach Muster und eindeutig | `abgelehnt` |
 | Größe des ganzen Baums (höchstens 1 000 000 Bytes als JSON in UTF-8) | `abgelehnt` |
 | Texte zu lang (Titel, Kurztitel, Beschreibung, Schlagworte) | gekürzt, mit Hinweis |
@@ -358,7 +377,7 @@ Ein abgelehnter Baum ändert nichts am Entwurf im Chat.
 3. In der Ansicht benennt jemand „Farben“ in „Farben und Spektrum“ um. Die Redaktion ruft
    `confirmCollectionTree({proposal_id: "b-123", based_on_revision: 2, tree})` und bekommt
    `{ok: true}`. Der Entwurf im Chat zeigt den neuen Titel.
-4. Die Person ändert parallel im Chat einen anderen Punkt. Die nächste Rückgabe der Redaktion mit
+4. Die Person ändert parallel im Chat einen anderen Knoten. Die nächste Rückgabe der Redaktion mit
    `based_on_revision: 2` bekommt deshalb `{ok: false, grund: "veraltet"}`. Kurz darauf kommt
    `revision: 3` mit dem Stand aus dem Chat, und die Redaktion arbeitet auf ihm weiter.
 

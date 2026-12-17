@@ -4,7 +4,7 @@
   "laden": "bei_bedarf",
   "art": "abfragen",
   "titel": {"de": "Strukturentwurf", "en": "Structure draft"},
-  "beschreibung": "Entwirft eine NEUE Gliederung (Themenbaum), die es so in WLO noch nicht gibt — etwa fuer eine Unterrichtsreihe, eine neue Sammlung oder ein Thema ohne WLO-Sammlung. Du nennst nur den Auftrag; das System erzeugt die Ebenen von oben nach unten (je Punkt Titel, Beschreibung, Schlagworte). Die Person bearbeitet den Entwurf im Chat (umbenennen, ergaenzen, loeschen, verschieben, ein- und ausruecken), laedt ihn herunter oder uebernimmt ihn; ihr Stand kommt im naechsten Zug zurueck. Beendet deinen Zug: den kurzen Begleitsatz in derselben Runde ueber respond_to_user, keine Aufzaehlung.",
+  "beschreibung": "Entwirft eine NEUE Gliederung (Themenbaum), die es so in WLO noch nicht gibt — etwa fuer eine Unterrichtsreihe, eine neue Sammlung oder ein Thema ohne WLO-Sammlung. Du nennst nur den Auftrag; das System erzeugt die Ebenen von oben nach unten (je Knoten Titel, Beschreibung, Schlagworte). Die Person bearbeitet den Entwurf im Chat (umbenennen, ergaenzen, loeschen, verschieben, ein- und ausruecken), laedt ihn herunter oder uebernimmt ihn; ihr Stand kommt im naechsten Zug zurueck. Beendet deinen Zug: den kurzen Begleitsatz in derselben Runde ueber respond_to_user, keine Aufzaehlung.",
   "wann": [
     "die Person will eine neue Gliederung: 'entwirf', 'gliedere', 'neue Struktur', 'Unterrichtsreihe', 'Sammlung aufbauen zu Thema X'",
     "ein Thema ohne WLO-Sammlung soll gegliedert werden",
@@ -59,13 +59,13 @@
           "type": "integer",
           "minimum": 5,
           "maximum": 20,
-          "description": "Höchstzahl der Punkte auf der oberen Ebene, 5-20; ohne Angabe 10. Nach den Anforderungen der Person; will sie genau so viele, sag es in hinweise."
+          "description": "Höchstzahl der Knoten auf der oberen Ebene, 5-20; ohne Angabe 10. Nach den Anforderungen der Person; will sie genau so viele, sag es in hinweise."
         },
         "tiefe": {
           "type": "integer",
           "minimum": 1,
           "maximum": 3,
-          "description": "Ebenen, 1-3; ohne Angabe 2. 3 nur fuer eine feine Gliederung; nicht jeder Punkt bekommt alle Ebenen."
+          "description": "Ebenen, 1-3; ohne Angabe 2. 3 nur fuer eine feine Gliederung; nicht jeder Knoten bekommt alle Ebenen."
         },
         "hinweise": {
           "type": "string",
@@ -74,17 +74,17 @@
         },
         "vorlage": {
           "type": "boolean",
-          "description": "true: den Entwurf aus [ENTWURF DER PERSON] (mit dieser Nachricht geschickt), [DEIN LETZTER ENTWURF] oder den Teil draft aus [ARBEITSSTAND] als Grundlage nehmen — seine Punkte bleiben, es wird nur vertieft (oder mit erneut_zeigen unveraendert gezeigt)."
+          "description": "true: den Entwurf aus [ENTWURF DER PERSON] (mit dieser Nachricht geschickt), [DEIN LETZTER ENTWURF] oder den Teil draft aus [ARBEITSSTAND] als Grundlage nehmen — seine Knoten bleiben, es wird nur vertieft (oder mit erneut_zeigen unveraendert gezeigt)."
         },
         "erneut_zeigen": {
           "type": "boolean",
-          "description": "Nur mit vorlage: den Entwurf unveraendert erneut als bearbeitbares Feld zeigen (ohne neue Punkte), etwa wenn die Person weiter bearbeiten will."
+          "description": "Nur mit vorlage: den Entwurf unveraendert erneut als bearbeitbares Feld zeigen (ohne neue Knoten), etwa wenn die Person weiter bearbeiten will."
         },
         "vertiefen": {
           "type": "array",
           "maxItems": 20,
           "items": {"type": "string", "minLength": 1, "maxLength": 120},
-          "description": "Nur mit vorlage: Titel der Punkte (wie im Entwurf), die Unterthemen bekommen sollen; ohne Angabe alle Punkte ohne Unterthemen."
+          "description": "Nur mit vorlage: Titel der Knoten (wie im Entwurf), die Unterthemen bekommen sollen; ohne Angabe alle Knoten ohne Unterthemen."
         },
         "aendern": {
           "type": "string",
@@ -137,7 +137,7 @@
       },
       "uris": {
         "type": "array",
-        "maxItems": 20,
+        "maxItems": 500,
         "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"}
       },
       "metadata": {
@@ -347,19 +347,19 @@
           },
           "ccm:taxonid": {
             "type": "array",
-            "maxItems": 20,
+            "maxItems": 500,
             "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"},
             "description": "Faecher als Vokabular-URIs (wirksam: eigene oder die des Rahmens)."
           },
           "ccm:educationalcontext": {
             "type": "array",
-            "maxItems": 20,
+            "maxItems": 500,
             "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"},
             "description": "Bildungsstufen als Vokabular-URIs (wirksam)."
           },
           "ccm:educationalintendedenduserrole": {
             "type": "array",
-            "maxItems": 20,
+            "maxItems": 500,
             "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"},
             "description": "Zielgruppen als Vokabular-URIs (wirksam)."
           }
@@ -457,7 +457,7 @@
       },
       "uris": {
         "type": "array",
-        "maxItems": 20,
+        "maxItems": 500,
         "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"}
       },
       "metadata": {
@@ -625,19 +625,19 @@
           },
           "ccm:taxonid": {
             "type": "array",
-            "maxItems": 20,
+            "maxItems": 500,
             "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"},
             "description": "Faecher als Vokabular-URIs (wirksam: eigene oder die des Rahmens)."
           },
           "ccm:educationalcontext": {
             "type": "array",
-            "maxItems": 20,
+            "maxItems": 500,
             "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"},
             "description": "Bildungsstufen als Vokabular-URIs (wirksam)."
           },
           "ccm:educationalintendedenduserrole": {
             "type": "array",
-            "maxItems": 20,
+            "maxItems": 500,
             "items": {"type": "string", "minLength": 1, "maxLength": 300, "pattern": "^https?://\\S+$"},
             "description": "Zielgruppen als Vokabular-URIs (wirksam)."
           }

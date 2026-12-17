@@ -105,7 +105,7 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(el.querySelector('.ui-strukturentwurf__marke')?.textContent).toBe('Entwurf (KI)');
     const wlo = await render(manifest.beispiele[1].daten as unknown as EntwurfDaten);
     expect(wlo.el.querySelector('.ui-strukturentwurf__marke')?.textContent).toBe('Entwurf (aus WLO)');
-    expect(text(wlo.el)).toContain('mehr Punkte, als der Entwurf übernommen hat');
+    expect(text(wlo.el)).toContain('mehr Knoten, als der Entwurf übernommen hat');
   });
 
   it('Review U3-1, Befund 5: ein Entwurf aus Ordnern sagt seine Herkunft und kürzt ohne WLO-Satz', async () => {
@@ -140,19 +140,19 @@ describe('ui_strukturentwurf (Element)', () => {
 
   it('Unterpunkt und Punkt danach; das Titelfeld bekommt den Fokus', async () => {
     const { f, el } = await render(BEISPIEL);
-    knopf(el, 'Punkt danach').click();
+    knopf(el, 'Knoten danach').click();
     await f.whenStable();
-    expect(titel(el)).toEqual(['Ausbreitung des Lichts', 'Neuer Punkt', 'Reflexion', 'Brechung']);
+    expect(titel(el)).toEqual(['Ausbreitung des Lichts', 'Neuer Knoten', 'Reflexion', 'Brechung']);
     expect(el.activeElement?.id).toBe('se-b0000001-titel');
-    expect(ansage(el)).toBe('Neuer Punkt. Titel eingeben.');
+    expect(ansage(el)).toBe('Neuer Knoten. Titel eingeben.');
     const feld = el.activeElement as HTMLInputElement;
     feld.value = 'Linsen';
     feld.dispatchEvent(new Event('input'));
     await f.whenStable();
     expect(titel(el)[1]).toBe('Linsen');
-    knopf(el, 'Unterpunkt').click();
+    knopf(el, 'Unterknoten').click();
     await f.whenStable();
-    expect(titel(el)).toEqual(['Ausbreitung des Lichts', 'Linsen', 'Neuer Punkt', 'Reflexion', 'Brechung']);
+    expect(titel(el)).toEqual(['Ausbreitung des Lichts', 'Linsen', 'Neuer Knoten', 'Reflexion', 'Brechung']);
     expect(items(el)[2].getAttribute('aria-level')).toBe('2');
   });
 
@@ -180,7 +180,7 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(ansage(el)).toBe('Schon ganz oben.');
     knopf(el, 'Einrücken').click();
     await f.whenStable();
-    expect(ansage(el)).toBe('Der erste Punkt lässt sich nicht einrücken.');
+    expect(ansage(el)).toBe('Der erste Knoten lässt sich nicht einrücken.');
     expect(titel(el)).toEqual(['Ausbreitung des Lichts', 'Reflexion', 'Brechung']);
   });
 
@@ -222,7 +222,7 @@ describe('ui_strukturentwurf (Element)', () => {
 
   it('Übernehmen antwortet mit dem bereinigten Stand und einem lesbaren Satz', async () => {
     const { f, el } = await render(BEISPIEL);
-    knopf(el, 'Punkt danach').click();
+    knopf(el, 'Knoten danach').click();
     await f.whenStable();
     const feld = el.querySelector<HTMLInputElement>('#se-b0000001-titel')!;
     feld.value = '   ';
@@ -231,7 +231,7 @@ describe('ui_strukturentwurf (Element)', () => {
     // TE-4 (RE-13a): ein leerer Titel sperrt „Übernehmen“; die Vormerkung bleibt nie leer (Schema)
     knopf(el, 'Übernehmen').click();
     expect(h.antworten).not.toHaveBeenCalled();
-    expect(h.vormerken.mock.calls.at(-1)![0].collection[1].title).toBe('Neuer Punkt');
+    expect(h.vormerken.mock.calls.at(-1)![0].collection[1].title).toBe('Neuer Knoten');
     feld.value = '  Linsen ';
     feld.dispatchEvent(new Event('input'));
     await f.whenStable();
@@ -240,7 +240,7 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(daten).toMatchObject({ metadata: { title: 'Optik in Klasse 8', generation: { boerdi: { quelle: 'ki' } } },
       uebernommen: true, bearbeitet: true });
     expect(daten.collection[1].title).toBe('Linsen');            // ohne Rand
-    expect(text).toBe('Entwurf „Optik in Klasse 8“ übernommen (7 Punkte).');
+    expect(text).toBe('Entwurf „Optik in Klasse 8“ übernommen (7 Knoten).');
   });
 
   it('während eines Zugs geht nichts hinaus', async () => {
@@ -287,7 +287,7 @@ describe('ui_strukturentwurf (Element)', () => {
     const { el } = await render({ version: 1, struktur: [{ id: 'a', titel: 'A' }] } as unknown as EntwurfDaten);
     expect(el.querySelector('input, select, textarea')).toBeNull();
     expect(knopf(el, 'Übernehmen')).toBeUndefined();
-    expect(knopf(el, 'Punkt hinzufügen')).toBeUndefined();
+    expect(knopf(el, 'Knoten hinzufügen')).toBeUndefined();
     expect(text(el)).toContain('Dieser Entwurf lässt sich nicht lesen.');
     expect(h.vormerken.mock.calls.every(([d]) => d === null)).toBe(true);
     // TV-8 (Review 2, NIT 11): nichts zum Herunterladen — es gäbe nur einen leeren Baum
@@ -310,16 +310,16 @@ describe('ui_strukturentwurf (Element)', () => {
     knopf(el, 'Löschen').click();
     await f.whenStable();
     expect(text(el)).toContain('Der Entwurf ist leer.');
-    knopf(el, 'Punkt hinzufügen').click();
+    knopf(el, 'Knoten hinzufügen').click();
     await f.whenStable();
-    expect(titel(el)).toEqual(['Neuer Punkt']);
+    expect(titel(el)).toEqual(['Neuer Knoten']);
   });
 
   it('englisch', async () => {
     const { el } = await render(BEISPIEL, { sprache: 'en' });
     expect(el.querySelector('.ui-strukturentwurf__marke')?.textContent).toBe('Draft (AI)');
     expect(knopf(el, 'Accept')).toBeDefined();
-    expect(text(el)).toContain('6 items');
+    expect(text(el)).toContain('6 nodes');
   });
 });
 
@@ -363,14 +363,14 @@ describe('ui_strukturentwurf (Element) — Review U2 (Frontend)', () => {
     await f.whenStable();
     expect(el.activeElement?.id).toBe('se-b0000001-k-k3');
     expect(brechung().getAttribute('aria-level')).toBe('1');
-    knopf(el, 'Punkt danach').click();
+    knopf(el, 'Knoten danach').click();
     await f.whenStable();
-    const neu = items(el).find((i) => name(el, i) === 'Neuer Punkt')!;
+    const neu = items(el).find((i) => name(el, i) === 'Neuer Knoten')!;
     neu.focus();
     await taste(f, neu, 'z', { ctrlKey: true });
     await f.whenStable();
     expect(el.activeElement?.getAttribute('role')).toBe('treeitem');
-    expect(titel(el)).not.toContain('Neuer Punkt');
+    expect(titel(el)).not.toContain('Neuer Knoten');
   });
 
   it('Befund 4: nach „Übernehmen“ steht der Fokus auf der Statuszeile', async () => {
@@ -427,7 +427,7 @@ describe('ui_strukturentwurf (Element) — Review U2 (Frontend)', () => {
     nur.focus();
     await taste(f, nur, 'Delete');
     await f.whenStable();
-    expect(el.activeElement).toBe(knopf(el, 'Punkt hinzufügen'));
+    expect(el.activeElement).toBe(knopf(el, 'Knoten hinzufügen'));
   });
 });
 
@@ -621,8 +621,8 @@ describe('R4: Hinweise zur Struktur (Leitfaden, nur Warnungen)', () => {
     expect(abschnitt.open).toBe(false);
     expect(abschnitt.querySelector('summary')?.textContent).toBe('Hinweise zur Struktur (3)');
     const saetze = [...abschnitt.querySelectorAll('li')].map((li) => li.textContent);
-    expect(saetze).toContain('„Optik“ hat genau einen Unterpunkt – fasse ihn mit dem Punkt zusammen oder ergänze weitere.');
-    expect(saetze.some((s) => s?.startsWith('Oben stehen 2 Punkte'))).toBe(true);
+    expect(saetze).toContain('„Optik“ hat genau einen Unterknoten – fasse ihn mit dem übergeordneten Knoten zusammen oder ergänze weitere.');
+    expect(saetze.some((s) => s?.startsWith('Oben stehen 2 Knoten'))).toBe(true);
   });
 
   it('Querschnitts-Review, Befund 5: die Überschrift nennt ALLE Hinweise, nicht nur die gezeigten', async () => {
@@ -748,7 +748,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
 
   it('Vorgaben-Kopf (MS-1): je Feld eine Mehrfachauswahl aus dem Rahmen, Zusammenfassung sichtbar', async () => {
     const { el } = await render(BEISPIEL);
-    expect(el.querySelector('[role="group"][aria-label="Vorgaben für alle Punkte"]')).not.toBeNull();
+    expect(el.querySelector('[role="group"][aria-label="Vorgaben für alle Knoten"]')).not.toBeNull();
     expect(gewaehlt(vorgabe(el, 'fach'))).toEqual([PHYSIK]);
     expect(gewaehlt(vorgabe(el, 'stufe'))).toEqual([SEK1]);
     expect(gewaehlt(vorgabe(el, 'rolle'))).toEqual([]);
@@ -769,7 +769,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     vorgabe(el, 'fach').closest('details')!.dispatchEvent(new Event('toggle'));
     kaestchen(vorgabe(el, 'fach'), CHEMIE).focus();
     await schalte(f, vorgabe(el, 'fach'), CHEMIE);
-    expect(ansage(el)).toBe('Vorgabe Fach: Physik, Chemie. Gilt für alle Punkte ohne eigenen Wert.');
+    expect(ansage(el)).toBe('Vorgabe Fach: Physik, Chemie. Gilt für alle Knoten ohne eigenen Wert.');
     expect(vorgemerkt()).toMatchObject({ bearbeitet: true });
     expect(rahmen(vorgemerkt())).toMatchObject({ discipline_uri: [PHYSIK, CHEMIE], educational_context_uri: [SEK1] });
     expect(props(vorgemerkt(), 0)[FACH]).toEqual([PHYSIK, CHEMIE]);    // die Punkte „wie oben“ folgen
@@ -806,7 +806,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(rahmen(vorgemerkt()).discipline_uri).toEqual([PHYSIK, CHEMIE, BIO]);
   });
 
-  it('MS-1: Filter bei langer Liste (bleibt beim Neuzeichnen), Esc schließt nur die Liste, höchstens 20', async () => {
+  it('MS-1: Filter bei langer Liste (bleibt beim Neuzeichnen), Esc schließt nur die Liste, von Hand mehr als 20 (MS-E7)', async () => {
     const { f, el } = await render(BEISPIEL);
     const sichtbar = () => [...vorgabe(el, 'fach').querySelectorAll<HTMLLabelElement>('label')]
       .filter((l) => !l.hidden).map((l) => l.textContent);
@@ -832,12 +832,13 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(details.open).toBe(false);
     expect(el.activeElement).toBe(details.querySelector('summary'));
     expect(draussen).not.toHaveBeenCalled();                          // das Chat-Fenster bleibt offen
-    // höchstens 20 Werte je Feld: das 21. wird abgelehnt und angesagt
-    const zwanzig = optionen('fach').slice(0, 20).map((o) => o.uri);
-    const voll = await render(mitRahmen(BEISPIEL, { discipline_uri: zwanzig }));
-    await schalte(voll.f, vorgabe(voll.el, 'fach'), optionen('fach')[20].uri);
-    expect(ansage(voll.el)).toBe('Höchstens 20 Werte je Feld.');
-    expect(gewaehlt(vorgabe(voll.el, 'fach'))).toHaveLength(20);
+    // MS-E7 (Nutzer 17.12.): von Hand gehen mehr als 20 Werte je Feld — das 31. kommt dazu, nichts fällt weg
+    const dreissig = optionen('fach').slice(0, 30).map((o) => o.uri);
+    const voll = await render(mitRahmen(BEISPIEL, { discipline_uri: dreissig }));
+    expect(gewaehlt(vorgabe(voll.el, 'fach'))).toHaveLength(30);
+    await schalte(voll.f, vorgabe(voll.el, 'fach'), optionen('fach')[30].uri);
+    expect(ansage(voll.el)).not.toBe('Höchstens 500 Werte je Feld.');
+    expect(gewaehlt(vorgabe(voll.el, 'fach'))).toHaveLength(31);
   });
 
   it('TV-8 (Review, MINOR 3): der Rahmen geht nur mit bekannten URIs hinaus (Antwort, Vormerkung, Download)', async () => {
@@ -1058,10 +1059,10 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     const haupt = knopf(el, 'Übernehmen');
     expect(haupt.getAttribute('aria-disabled')).toBe('true');
     expect(el.querySelector(`#${haupt.getAttribute('aria-describedby')}`)?.textContent).toBe(
-      'Ein Punkt hat keinen Titel. Ergänze ihn, dann kannst du übernehmen.');
+      'Ein Knoten hat keinen Titel. Ergänze ihn, dann kannst du übernehmen.');
     haupt.click();
     expect(h.antworten).not.toHaveBeenCalled();
-    expect(ansage(el)).toBe('Ein Punkt hat keinen Titel. Ergänze ihn, dann kannst du übernehmen.');
+    expect(ansage(el)).toBe('Ein Knoten hat keinen Titel. Ergänze ihn, dann kannst du übernehmen.');
     f.knoten.beschaeftigt = false;                                // der Spiegel hebt die Sperre nicht auf
     expect(knopf(el, 'Übernehmen').getAttribute('aria-disabled')).toBe('true');
     await tippe(f, feld, 'Licht');
@@ -1085,7 +1086,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     await schalte(f, vokabular(el, 'fach'), CHEMIE);
     expect(vorgemerkt()['collection'][2]).toMatchObject({ status: 'changed', properties: { [FACH]: [CHEMIE] } });
     expect(vorgemerkt()['collection'][2]).not.toHaveProperty('confidence');
-    knopf(el, 'Punkt danach').click();
+    knopf(el, 'Knoten danach').click();
     await f.whenStable();
     expect(vorgemerkt()['collection'][3].status).toBe('new');
   });

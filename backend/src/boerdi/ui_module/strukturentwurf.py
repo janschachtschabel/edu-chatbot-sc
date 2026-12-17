@@ -64,8 +64,13 @@ def fach(wert: Any) -> str | None:
     return text if text and len(text) <= FACH_ZEICHEN else None
 
 
-#: Plan 2026-12-16 (MS-E1): höchstens so viele Werte je Feld (wie ``frame`` und der MCP).
+#: Plan 2026-12-16 (MS-E1, MS-E7): höchstens so viele Werte je Feld in der GENERIERUNG —
+#: Werkzeug-Argumente, KI-Text, Anfrage an das Verfahren (``frame``).
 RAHMEN_WERTE: Final = 20
+#: MS-E7 (Nutzer 17.12.): höchstens so viele Werte je Feld im GESPEICHERTEN Entwurf — von Hand
+#: gesetzt oder vom Rückweg der Redaktion. Eine Schutzgrenze über der Größe der Vokabulare
+#: (Fach 70 + Hochschulfächer 344); nichts davon geht verloren.
+GESPEICHERT_WERTE: Final = 500
 #: MS-E3: Argument des Werkzeugs → Feld des Vokabulars (``themenbaum_v2.vokabular``).
 RAHMEN_FELDER: Final = {"fach": "fach", "bildungsstufe": "stufe", "zielgruppe": "rolle"}
 #: MS-Fix BE, Befund 6: so trennt ein Text mehrere Werte („Sekundarstufe I, Sekundarstufe II“).
@@ -96,10 +101,13 @@ def werte(wert: Any, hoechstens: int | None = RAHMEN_WERTE) -> list[str]:
 #: ``strukturentwurf_vokabular``).
 NAME: Final = {"fach": "Fach", "bildungsstufe": "Bildungsstufe", "zielgruppe": "Zielgruppe"}
 GEKUERZT: Final = "{name}: mehr als {n} Werte – nur die ersten {n} übernommen."
+#: Review-Befund 1 (MS-E7): der Rahmen einer Vorlage wird nur für die Erzeugung gekürzt.
+GEKUERZT_VORLAGE: Final = ("{name}: mehr als {n} Werte – für die Erzeugung nur die ersten {n} "
+                           "berücksichtigt; der Entwurf behält alle.")
 
 
-def gekuerzt_satz(argument: str) -> str:
-    return GEKUERZT.format(name=NAME[argument], n=RAHMEN_WERTE)
+def gekuerzt_satz(argument: str, *, vorlage: bool = False) -> str:
+    return (GEKUERZT_VORLAGE if vorlage else GEKUERZT).format(name=NAME[argument], n=RAHMEN_WERTE)
 
 
 def abbilden(argument: str, wert: Any) -> tuple[list[str], list[str]]:

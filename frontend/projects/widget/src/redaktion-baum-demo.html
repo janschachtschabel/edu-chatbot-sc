@@ -9,9 +9,9 @@
   Aufruf:  https://<backend>/widget/redaktion-baum-demo.html   (Asset des Widget-Builds)
   Fremdes Backend:  …/redaktion-baum-demo.html?api=https://anderes.backend
 
-  Bearbeitbar: Titel, Kurztitel, Beschreibung, Schlagworte; Punkte hinzufügen, löschen,
+  Bearbeitbar: Titel, Kurztitel, Beschreibung, Schlagworte; Knoten hinzufügen, löschen,
   verschieben, ein- und ausrücken; Fach, Bildungsstufe und Zielgruppe (Vokabular-URIs, je mehrere)
-  als Vorgaben für alle Punkte (metadata.generation.frame) und je Punkt. Punkte, die genau die alten
+  als Vorgaben für alle Knoten (metadata.generation.frame) und je Knoten. Knoten, die genau die alten
   Vorgaben tragen oder keinen eigenen Wert haben, folgen geänderten Vorgaben.
   Auswahl je Feld als zugeklappte Zeile mit den gewählten Werten; aufgeklappt Suchfeld und
   scrollbare Kästchenliste (Gewähltes oben). Eingebettet sind die vollständigen Listen aus
@@ -93,7 +93,7 @@
   <div class="zeile">
     <button id="zurueck" type="button" disabled>An den Chat zurückgeben</button>
     <label class="zeile" style="font-size:inherit;opacity:1"><input id="sofort" type="checkbox" style="width:auto"> Änderungen sofort zurückgeben</label>
-    <button id="oben-neu" type="button" disabled>Punkt oben hinzufügen</button>
+    <button id="oben-neu" type="button" disabled>Knoten oben hinzufügen</button>
     <span id="antwort" role="status" aria-live="polite"></span>
   </div>
 
@@ -104,9 +104,9 @@
   </div>
 
   <section id="rahmenbereich" hidden aria-labelledby="rahmen-titel">
-    <h2 id="rahmen-titel">Vorgaben für alle Punkte</h2>
-    <p class="klein-text">Je Feld sind mehrere Werte möglich. Punkte, die genau die bisherigen Vorgaben tragen
-      oder keinen eigenen Wert haben, folgen einer Änderung hier; Punkte mit eigenen Werten behalten sie.</p>
+    <h2 id="rahmen-titel">Vorgaben für alle Knoten</h2>
+    <p class="klein-text">Je Feld sind mehrere Werte möglich. Knoten, die genau die bisherigen Vorgaben tragen
+      oder keinen eigenen Wert haben, folgen einer Änderung hier; Knoten mit eigenen Werten behalten sie.</p>
     <div class="vokabeln" id="rahmen"></div>
   </section>
 
@@ -220,7 +220,7 @@
     const p = liste[i];
     let fokus = key;
     if (aktion === 'loeschen') {
-      if (!eltern && baum.collection.length === 1) return melden('Der Baum braucht mindestens einen Punkt.');
+      if (!eltern && baum.collection.length === 1) return melden('Der Baum braucht mindestens einen Knoten.');
       liste.splice(i, 1);
       fokus = (liste[i] || liste[i - 1] || eltern || {}).key;
     } else if (aktion === 'hoch' || aktion === 'runter') {
@@ -231,16 +231,16 @@
     } else if (aktion === 'kind') {
       if (tiefe >= MAX_TIEFE) return melden(`Höchstens ${MAX_TIEFE} Ebenen.`);
       p.subcollections = p.subcollections || [];
-      if (p.subcollections.length >= MAX_KINDER) return melden(`Höchstens ${MAX_KINDER} Unterpunkte.`);
-      const neu = { key: neuerSchluessel(), nodeId: null, title: 'Neuer Punkt', shorttitle: '', status: 'new', properties: {}, contents: [], subcollections: [] };
+      if (p.subcollections.length >= MAX_KINDER) return melden(`Höchstens ${MAX_KINDER} Unterknoten.`);
+      const neu = { key: neuerSchluessel(), nodeId: null, title: 'Neuer Knoten', shorttitle: '', status: 'new', properties: {}, contents: [], subcollections: [] };
       p.subcollections.push(neu);
       fokus = neu.key;
     } else if (aktion === 'einruecken') {
-      if (i === 0) return melden('Zum Einrücken braucht es einen Punkt davor.');
+      if (i === 0) return melden('Zum Einrücken braucht es einen Knoten davor.');
       const ziel = liste[i - 1];
       ziel.subcollections = ziel.subcollections || [];
       if (tiefe + hoehe(p) > MAX_TIEFE) return melden(`Höchstens ${MAX_TIEFE} Ebenen.`);
-      if (ziel.subcollections.length >= MAX_KINDER) return melden(`Höchstens ${MAX_KINDER} Unterpunkte.`);
+      if (ziel.subcollections.length >= MAX_KINDER) return melden(`Höchstens ${MAX_KINDER} Unterknoten.`);
       liste.splice(i, 1);
       ziel.subcollections.push(p);
       markieren(p, 'moved');
@@ -257,8 +257,8 @@
   }
 
   function obenNeu() {
-    if (baum.collection.length >= MAX_OBEN) return melden(`Höchstens ${MAX_OBEN} Punkte oben.`);
-    const neu = { key: neuerSchluessel(), nodeId: null, title: 'Neuer Punkt', shorttitle: '', status: 'new', properties: {}, contents: [], subcollections: [] };
+    if (baum.collection.length >= MAX_OBEN) return melden(`Höchstens ${MAX_OBEN} Knoten oben.`);
+    const neu = { key: neuerSchluessel(), nodeId: null, title: 'Neuer Knoten', shorttitle: '', status: 'new', properties: {}, contents: [], subcollections: [] };
     baum.collection.push(neu);
     zeichnen(neu.key, 'kind');
     geaendertSetzen();
@@ -330,7 +330,7 @@
     }
     zeichnen();
     geaendertSetzen();
-    melden(`${v.name} der Vorgaben geändert; ${n} Punkt${n === 1 ? '' : 'e'} folg${n === 1 ? 't' : 'en'} mit.`);
+    melden(`${v.name} der Vorgaben geändert; ${n} Knoten folg${n === 1 ? 't' : 'en'} mit.`);
   }
 
   // Wirksam ist der eigene Wert, ohne ihn der Rahmen. Nur eine geänderte wirksame Menge zählt als Änderung.
@@ -338,7 +338,7 @@
     const rahmen = rahmenListe(v);
     const eigen = p.properties?.[v.prop] || [];
     if (gleicheMenge(eigen.length ? eigen : rahmen, neu.length ? neu : rahmen)) {
-      return melden('Ohne eigenen Wert gelten die Vorgaben für alle Punkte.');
+      return melden('Ohne eigenen Wert gelten die Vorgaben für alle Knoten.');
     }
     p.properties = p.properties || {};
     if (neu.length) p.properties[v.prop] = neu; else delete p.properties[v.prop];
@@ -493,7 +493,7 @@
     div.className = 'breit vokabeln';
     const hinweis = document.createElement('p');
     hinweis.className = 'klein-text';
-    hinweis.textContent = 'Mehrere Werte möglich. Ohne eigenen Wert gelten die Vorgaben für alle Punkte.';
+    hinweis.textContent = 'Mehrere Werte möglich. Ohne eigenen Wert gelten die Vorgaben für alle Knoten.';
     div.append(hinweis, ...VOKABELN.map((v) => {
       const eigen = () => p.properties?.[v.prop] || [];
       return auswahl(p.key, v,
@@ -573,8 +573,8 @@
       knopf('↓', `„${name}“ nach unten`, () => aendern(p.key, 'runter')),
       knopf('→', `„${name}“ einrücken`, () => aendern(p.key, 'einruecken')),
       knopf('←', `„${name}“ ausrücken`, () => aendern(p.key, 'ausruecken')),
-      knopf('+ Unterpunkt', `Unterpunkt zu „${name}“ hinzufügen`, () => aendern(p.key, 'kind')),
-      knopf('Löschen', `„${name}“ samt Unterpunkten löschen`, () => aendern(p.key, 'loeschen')),
+      knopf('+ Unterknoten', `Unterknoten zu „${name}“ hinzufügen`, () => aendern(p.key, 'kind')),
+      knopf('Löschen', `„${name}“ samt Unterknoten löschen`, () => aendern(p.key, 'loeschen')),
     );
 
     karte.append(kopf, felder, mehr, knoepfe);

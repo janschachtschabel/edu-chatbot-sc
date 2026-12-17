@@ -82,7 +82,7 @@ test('bearbeiten per Tastatur, dann übernehmen: der Stand geht als ui_antwort m
   await page.getByRole('button', { name: 'Übernehmen' }).click();
   await w.waitForTurns(2);
   const zug = w.turnRequests()[1];
-  expect(zug.message).toBe('Entwurf „Optik in Klasse 8“ übernommen (4 Punkte).');
+  expect(zug.message).toBe('Entwurf „Optik in Klasse 8“ übernommen (4 Knoten).');
   expect(zug.ui_antwort.block_id).toBe('e1e2e3e4e5e6e7e8');
   expect(zug.ui_antwort.daten).toMatchObject({ uebernommen: true, bearbeitet: true });
   expect(zug.ui_antwort.daten.collection.map((k: { title: string }) => k.title))
@@ -173,7 +173,7 @@ for (const richtung of ['ltr', 'rtl'] as const) {
     const w = await entwurfZeigen(page);
     if (richtung === 'rtl') await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
     await expect(page.locator('.chat-input')).toBeFocused();
-    const vorgaben = page.getByRole('group', { name: 'Vorgaben für alle Punkte' });
+    const vorgaben = page.getByRole('group', { name: 'Vorgaben für alle Knoten' });
     const fach = vorgaben.locator('summary', { hasText: 'Fach:' });
     await expect(fach).toHaveText('Fach: keine Vorgabe');
     await fach.focus();
@@ -243,10 +243,14 @@ for (const richtung of ['ltr', 'rtl'] as const) {
 // ein Klick keinen Fokus gibt (Safari, Firefox macOS)
 test('Mehrfachauswahl: ein Klick tief in der Liste lässt sie stehen (Vorgaben und Punkt)', async ({ page }) => {
   await entwurfZeigen(page);
-  for (const name of ['Vorgaben für alle Punkte', 'Angaben zu Ausbreitung des Lichts']) {
+  // 2026-12-17: erst wenn der Zug fertig ist (der Verlauf rollt danach ans Ende) — seit die Vorgaben
+  // untereinander stehen, ist der Block höher, und das Rollen des Verlaufs traf sonst die offene Liste
+  await expect(page.locator('.chat-input')).toBeFocused();
+  for (const name of ['Vorgaben für alle Knoten', 'Angaben zu Ausbreitung des Lichts']) {
     const bereich = page.getByRole('group', { name });
     await bereich.locator('summary', { hasText: 'Fach:' }).click();
     const liste = bereich.getByRole('group', { name: 'Fach', exact: true });
+    await liste.scrollIntoViewIfNeeded();                               // die ganze Liste im Fenster
     await liste.evaluate((e) => { e.scrollTop = e.scrollHeight / 2; });
     const oben = await liste.evaluate((e) => e.scrollTop);
     expect(oben).toBeGreaterThan(100);
@@ -273,7 +277,7 @@ test('Mehrfachauswahl: ein Klick tief in der Liste lässt sie stehen (Vorgaben u
 test('Mehrfachauswahl: erzwungene Farben und dunkles Schema — Rand sichtbar, Kästchen sichtbar', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
   await entwurfZeigen(page);
-  const fach = page.getByRole('group', { name: 'Vorgaben für alle Punkte' }).locator('summary', { hasText: 'Fach:' });
+  const fach = page.getByRole('group', { name: 'Vorgaben für alle Knoten' }).locator('summary', { hasText: 'Fach:' });
   await fach.click();
   const chemie = page.getByRole('group', { name: 'Fach', exact: true }).getByRole('checkbox', { name: 'Chemie', exact: true });
   await expect(chemie).toBeVisible();
@@ -332,20 +336,87 @@ async function masse(page: import('@playwright/test').Page) {
   return JSON.parse(jetzt) as Awaited<ReturnType<typeof einmalMessen>>;
 }
 
+/** Plan 2026-12-17 (Themenbaum-Linien): Lage der Linien je Punkt einer Gruppe, waagerecht in der
+ *  Leserichtung gemessen (rtl: von rechts) — Senkrechte unter der Mitte des Eltern-Pfeils, Ast von dort
+ *  bis knapp vor den Inhalt (Pfeil-Zeichen bzw. Titel bei Blättern), Pfeilspitze am Ende, └ beim letzten. */
+async function linienLage(page: import('@playwright/test').Page) {
+  const lage = await page.locator('.ui-strukturentwurf__gruppe > .ui-strukturentwurf__eintrag').evaluateAll((lis) => {
+    const rtl = getComputedStyle(lis[0]!).direction === 'rtl';
+    // Abstand ab der Anfangskante (links bzw. rechts) des Baums
+    const wurzel = lis[0]!.closest('.ui-strukturentwurf__baum')!.getBoundingClientRect();
+    const x = (v: number) => (rtl ? wurzel.right - v : v - wurzel.left);
+    const px = (v: string) => parseFloat(v) || 0;
+    /** Anfang und Ende eines absolut gesetzten Pseudo-Elements in Leserichtung (inklusive Rand). */
+    const pseudo = (el: Element, bezug: Element, art: '::before' | '::after') => {
+      const c = getComputedStyle(el, art);
+      const b = bezug.getBoundingClientRect();
+      const links = b.left + px(c.left);
+      const rechts = links + px(c.borderLeftWidth) + px(c.width) + px(c.borderRightWidth);
+      return { von: Math.min(x(links), x(rechts)), bis: Math.max(x(links), x(rechts)),
+        oben: b.top + px(c.top), hoehe: px(c.borderTopWidth) + px(c.height) + px(c.borderBottomWidth),
+        spitze: rtl ? px(c.borderRightWidth) : px(c.borderLeftWidth), inhalt: c.content };
+    };
+    return lis.map((li) => {
+      const eltern = li.parentElement!.closest('.ui-strukturentwurf__eintrag')!;
+      const ep = eltern.querySelector(':scope > .ui-strukturentwurf__zeile .ui-strukturentwurf__pfeil')!
+        .getBoundingClientRect();
+      const zeile = li.querySelector(':scope > .ui-strukturentwurf__zeile')!;
+      const pfad = zeile.querySelector('.ui-strukturentwurf__pfeil path');
+      const ziel = (pfad ?? zeile.querySelector('.ui-strukturentwurf__titel')!).getBoundingClientRect();
+      const senk = pseudo(li, li, '::before');
+      const ast = pseudo(li, li, '::after');
+      const spitze = pseudo(zeile, li, '::before');
+      return {
+        name: zeile.querySelector('.ui-strukturentwurf__titel')!.textContent,
+        letzter: !li.nextElementSibling,
+        senkrechtMitte: (senk.von + senk.bis) / 2,
+        elternPfeilMitte: x((ep.left + ep.right) / 2),
+        astVon: ast.von,
+        astBis: ast.bis,
+        spitzeVon: spitze.von,
+        spitzeBis: spitze.bis,
+        spitzeLaenge: spitze.spitze,
+        spitzeInhalt: spitze.inhalt,
+        inhalt: rtl ? x(ziel.right) : x(ziel.left),
+        senkrechtEnde: senk.oben + senk.hoehe,
+        astUnten: ast.oben + ast.hoehe,
+      };
+    });
+  });
+  expect(lage.length).toBeGreaterThan(0);
+  for (const l of lage) {
+    const wo = `Punkt „${l.name}“`;
+    expect(Math.abs(l.senkrechtMitte - l.elternPfeilMitte), `${wo}: Senkrechte unter dem Eltern-Pfeil`).toBeLessThanOrEqual(1);
+    expect(Math.abs(l.astVon - l.senkrechtMitte), `${wo}: Ast beginnt an der Senkrechten`).toBeLessThanOrEqual(1);
+    expect(l.spitzeInhalt, `${wo}: Pfeilspitze`).toBe('""');
+    expect(l.spitzeLaenge, `${wo}: Pfeilspitze 4–5 px`).toBeGreaterThanOrEqual(4);
+    expect(l.spitzeLaenge, `${wo}: Pfeilspitze 4–5 px`).toBeLessThanOrEqual(5);
+    expect(l.astBis, `${wo}: Ast läuft bis in die Spitze`).toBeGreaterThan(l.spitzeVon);
+    expect(l.astBis, `${wo}: Ast ragt nicht über die Spitze`).toBeLessThanOrEqual(l.spitzeBis + .5);
+    const luecke = l.inhalt - l.spitzeBis;
+    expect(luecke, `${wo}: Spitze vor dem Inhalt`).toBeGreaterThanOrEqual(0);
+    expect(luecke, `${wo}: Spitze höchstens 2 px vor dem Inhalt`).toBeLessThanOrEqual(2);
+    if (l.letzter) expect(Math.abs(l.senkrechtEnde - l.astUnten), `${wo}: └ endet am Ast`).toBeLessThanOrEqual(1);
+  }
+  return lage;
+}
+
 async function linienPruefen(page: import('@playwright/test').Page,
                              vorbereiten: () => Promise<unknown> = async () => undefined) {
   await entwurfZeigen(page, TIEF);
   await vorbereiten();
   await page.getByRole('button', { name: 'Alles aufklappen' }).click();
   await expect(page.getByRole('treeitem', { name: 'Sonne' })).toBeVisible();
-  // die Linien sind da: Senkrechte der Gruppe, Ast je Punkt, └ beim letzten
+  // die Linien sind da: Senkrechte je Punkt, Ast mit Pfeilspitze, └ beim letzten (Geometrie: linienLage)
   const linie = await page.locator('.ui-strukturentwurf__gruppe').first().evaluate((g) => {
-    const s = getComputedStyle(g, '::before');
-    const ast = getComputedStyle(g.querySelector('.ui-strukturentwurf__eintrag')!, '::after');
-    const ende = getComputedStyle(g.querySelector('.ui-strukturentwurf__eintrag:last-child')!, '::before');
-    return { senkrecht: s.borderInlineStartWidth, ast: ast.borderBlockStartWidth, ende: ende.content };
+    const li = g.querySelector('.ui-strukturentwurf__eintrag')!;
+    const s = getComputedStyle(li, '::before');
+    const ast = getComputedStyle(li, '::after');
+    const spitze = getComputedStyle(li.querySelector('.ui-strukturentwurf__zeile')!, '::before');
+    return { senkrecht: s.borderInlineStartWidth, ast: ast.borderBlockStartWidth, spitze: spitze.content };
   });
-  expect(linie).toEqual({ senkrecht: '1px', ast: '1px', ende: '""' });
+  expect(linie).toEqual({ senkrecht: '1px', ast: '1px', spitze: '""' });
+  await linienLage(page);
   const mit = await masse(page);
   expect(mit.some((m) => m.ebene === '3')).toBe(true);
   // dieselbe Seite ohne die Linien
@@ -354,11 +425,12 @@ async function linienPruefen(page: import('@playwright/test').Page,
     s.id = 'ohne-linien';
     s.textContent = `.ui-strukturentwurf__gruppe, .ui-strukturentwurf__eintrag { position: static !important;
       overflow: visible !important; } .ui-strukturentwurf__gruppe::before,
-      .ui-strukturentwurf__eintrag::before, .ui-strukturentwurf__eintrag::after { content: none !important; }`;
+      .ui-strukturentwurf__eintrag::before, .ui-strukturentwurf__eintrag::after,
+      .ui-strukturentwurf__zeile::before { content: none !important; }`;
     (el.getRootNode() as ShadowRoot | Document).appendChild(s);
   });
-  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe').first()
-    .evaluate((g) => getComputedStyle(g, '::before').content)).toBe('none');
+  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe .ui-strukturentwurf__eintrag').first()
+    .evaluate((li) => getComputedStyle(li, '::before').content)).toBe('none');
   expect(await masse(page)).toEqual(mit);
   // kein waagerechtes Scrollen
   const ueber = await page.locator('.ui-strukturentwurf').evaluate((el) => el.scrollWidth - el.clientWidth);
@@ -384,6 +456,19 @@ test('Baumlinien: 200 % Zoom — kein Platzverlust, Ebene 3 steht wie ohne Linie
   }
 });
 
+// Plan 2026-12-17: zugeklappt steht das Zeichen › schmaler als ⌄ — die Spitze folgt ihm
+test('Baumlinien: zugeklappter Punkt — die Spitze steht knapp vor dem Zeichen ›', async ({ page }) => {
+  await page.setViewportSize({ width: 520, height: 720 });
+  await entwurfZeigen(page, TIEF);
+  await page.getByRole('button', { name: 'Alles aufklappen' }).click();
+  const punkt = page.getByRole('treeitem', { name: 'Lichtquellen' });
+  await punkt.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(punkt).toHaveAttribute('aria-expanded', 'false');
+  const lage = await linienLage(page);
+  expect(lage.find((l) => l.name === 'Lichtquellen')).toBeTruthy();
+});
+
 // TV-8 (Review, MINOR 5): die Linien unter `dir="rtl"`, erzwungenen Farben und dunklem Farbschema
 async function gruppenStil(page: import('@playwright/test').Page) {
   return page.locator('.ui-strukturentwurf__gruppe').first().evaluate((g) => {
@@ -395,16 +480,18 @@ async function gruppenStil(page: import('@playwright/test').Page) {
       p.remove();
       return aus;
     };
-    const senkrecht = getComputedStyle(g, '::before');
-    const ast = getComputedStyle(g.querySelector('.ui-strukturentwurf__eintrag')!, '::after');
-    const ende = getComputedStyle(g.querySelector('.ui-strukturentwurf__eintrag:last-child')!, '::before');
-    const flaeche = getComputedStyle(g.closest('.ui-strukturentwurf')!).backgroundColor;
     const li = g.querySelector<HTMLElement>('.ui-strukturentwurf__eintrag')!;
+    const senkrecht = getComputedStyle(li, '::before');
+    const ast = getComputedStyle(li, '::after');
+    const spitze = getComputedStyle(li.querySelector('.ui-strukturentwurf__zeile')!, '::before');
+    const flaeche = getComputedStyle(g.closest('.ui-strukturentwurf')!).backgroundColor;
     return {
       links: senkrecht.borderLeftWidth, rechts: senkrecht.borderRightWidth,
-      astLinks: parseFloat(ast.left), liBreite: li.getBoundingClientRect().width,
+      spitzeLinks: spitze.borderLeftWidth, spitzeRechts: spitze.borderRightWidth,
       linie: senkrecht.borderLeftWidth === '0px' ? senkrecht.borderRightColor : senkrecht.borderLeftColor,
-      astFarbe: ast.borderTopColor, ende: ende.backgroundColor, flaeche,
+      astFarbe: ast.borderTopColor,
+      spitzeFarbe: spitze.borderLeftWidth === '0px' ? spitze.borderRightColor : spitze.borderLeftColor,
+      flaeche, outline: probe('var(--mat-sys-outline)', 'color'),
       canvasText: probe('CanvasText', 'color'), canvas: probe('Canvas', 'backgroundColor'),
     };
   });
@@ -414,37 +501,39 @@ test('Baumlinien: dir="rtl" — gespiegelt, kein Platzverlust, kein waagerechtes
   await page.setViewportSize({ width: 320, height: 720 });
   await linienPruefen(page, () => page.evaluate(() => { document.documentElement.dir = 'rtl'; }));
   await page.locator('.ui-strukturentwurf').evaluate((el) => (el.getRootNode() as ShadowRoot).getElementById('ohne-linien')?.remove());
-  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe').first()
-    .evaluate((g) => getComputedStyle(g, '::before').content)).toBe('""');
+  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe .ui-strukturentwurf__eintrag').first()
+    .evaluate((li) => getComputedStyle(li, '::before').content)).toBe('""');
   const stil = await gruppenStil(page);
   expect({ links: stil.links, rechts: stil.rechts }).toEqual({ links: '0px', rechts: '1px' });
-  // der Ast beginnt rechts vom Punkt (inline-end = links: 100 %) und läuft zur Kante der Gruppe
-  expect(Math.abs(stil.astLinks - stil.liBreite)).toBeLessThanOrEqual(1);
+  // die Spitze zeigt nach links (Rand rechts), die Lage misst linienLage in Leserichtung
+  expect(stil.spitzeLinks).toBe('0px');
+  expect(parseFloat(stil.spitzeRechts)).toBeGreaterThanOrEqual(4);
   const seite = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(seite).toBeLessThanOrEqual(1);
 });
 
-test('Baumlinien: erzwungene Farben — Linien in CanvasText, Abdeckung in Canvas', async ({ page }) => {
+test('Baumlinien: erzwungene Farben — Linien und Spitze in CanvasText', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   await linienPruefen(page);
   await page.locator('.ui-strukturentwurf').evaluate((el) => (el.getRootNode() as ShadowRoot).getElementById('ohne-linien')?.remove());
-  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe').first()
-    .evaluate((g) => getComputedStyle(g, '::before').content)).toBe('""');
+  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe .ui-strukturentwurf__eintrag').first()
+    .evaluate((li) => getComputedStyle(li, '::before').content)).toBe('""');
   const stil = await gruppenStil(page);
   expect(stil.linie).toBe(stil.canvasText);
   expect(stil.astFarbe).toBe(stil.canvasText);
-  expect(stil.ende).toBe(stil.canvas);
-  expect(stil.ende).toBe(stil.flaeche);                   // die Abdeckung trifft die Fläche
+  expect(stil.spitzeFarbe).toBe(stil.canvasText);
 });
 
-test('Baumlinien: dunkles Farbschema — die Abdeckung des letzten Punkts trifft die Fläche', async ({ page }) => {
+test('Baumlinien: dunkles Farbschema — Linien und Spitze in outline auf dunkler Fläche', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await linienPruefen(page, () => page.evaluate(() => { document.documentElement.style.colorScheme = 'dark'; }));
   await page.locator('.ui-strukturentwurf').evaluate((el) => (el.getRootNode() as ShadowRoot).getElementById('ohne-linien')?.remove());
-  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe').first()
-    .evaluate((g) => getComputedStyle(g, '::before').content)).toBe('""');
+  await expect.poll(() => page.locator('.ui-strukturentwurf__gruppe .ui-strukturentwurf__eintrag').first()
+    .evaluate((li) => getComputedStyle(li, '::before').content)).toBe('""');
   const stil = await gruppenStil(page);
-  expect(stil.ende).toBe(stil.flaeche);
+  expect(stil.linie).toBe(stil.outline);
+  expect(stil.astFarbe).toBe(stil.outline);
+  expect(stil.spitzeFarbe).toBe(stil.outline);
   const [r, gr, b] = stil.flaeche.match(/\d+/g)!.map(Number);
   expect(r + gr + b, 'die Fläche ist dunkel').toBeLessThan(3 * 100);
 });
@@ -473,3 +562,76 @@ test('Baumlinien: größerer Text — der Ast bleibt mittig an der ersten Zeile'
     expect(Math.max(...ab), `Ast bei ${skala}`).toBeLessThanOrEqual(1.5);
   }
 });
+
+// Plan 2026-12-17 (Seitenleiste): die Vorgaben stehen immer untereinander, je volle Breite; in der
+// aufgeklappten Kästchenliste wachsen die Zeilen mit zweizeiligen Beschriftungen, nichts überlappt, und
+// ein Wort bricht nicht mitten durch. 460 px rahmenlos wie eine Seitenleiste, 660 px rahmenlos (dort
+// standen vorher drei Felder nebeneinander, die Liste rund 140 px schmal) und 320 px schwebend.
+for (const [name, breite, rahmenlos] of [['460', 460, true], ['660', 660, true], ['320', 320, false]] as const) {
+  test(`Vorgaben (${name} px): untereinander, Kästchenliste ohne Überlappen und ohne Wortbruch`, async ({ page }) => {
+    await page.setViewportSize({ width: breite, height: 900 });
+    const w = await mount(page, { frameless: rahmenlos });
+    w.enqueue(chatResponse({ content: 'Hier ist ein Entwurf zur Optik.', ui: { ui_bloecke: [entwurfBlock()] } }));
+    await w.open();
+    await page.locator('.chat-input').fill('Entwirf eine Gliederung zur Optik');
+    await page.locator('.btn-send').click();
+    await w.waitForTurns(1);
+    const vorgaben = page.getByRole('group', { name: 'Vorgaben für alle Knoten' });
+    const felder = vorgaben.locator('.ui-strukturentwurf__mehrfach');
+    await expect(felder).toHaveCount(3);
+    await vorgaben.locator('summary', { hasText: 'Bildungsstufe:' }).click();
+    const kasten = await felder.evaluateAll((ds) => ds.map((d) => {
+      const r = d.getBoundingClientRect();
+      return { x: r.left, oben: r.top, unten: r.bottom, breite: r.width };
+    }));
+    const gesamt = await vorgaben.evaluate((v) => v.getBoundingClientRect().width);
+    for (let i = 1; i < kasten.length; i += 1) {
+      expect(Math.abs(kasten[i]!.x - kasten[0]!.x), 'gleiche Flucht').toBeLessThanOrEqual(.5);
+      expect(kasten[i]!.oben, 'untereinander').toBeGreaterThanOrEqual(kasten[i - 1]!.unten);
+    }
+    for (const k of kasten) expect(k.breite, 'volle Breite').toBeGreaterThanOrEqual(gesamt - 1);
+
+    const zeilen = await felder.nth(1).locator('.ui-strukturentwurf__wahl').evaluateAll((ls) => ls.map((l) => {
+      const r = l.getBoundingClientRect();
+      const text = [...l.childNodes].find((n) => n.nodeType === Node.TEXT_NODE)!;
+      const bereich = document.createRange();
+      bereich.selectNodeContents(text);
+      const t = bereich.getBoundingClientRect();
+      const ersteZeile = bereich.getClientRects()[0]!;
+      // je Wort ein Bereich: über zwei Zeilen gebrochen hätte es zwei Rechtecke
+      const gebrochen: string[] = [];
+      const inhalt = text.textContent ?? '';
+      for (const m of inhalt.matchAll(/\S+/g)) {
+        const wort = document.createRange();
+        wort.setStart(text, m.index);
+        wort.setEnd(text, m.index + m[0].length);
+        if (wort.getClientRects().length > 1) gebrochen.push(m[0]);
+      }
+      const k = l.querySelector('input')!.getBoundingClientRect();
+      return { name: inhalt, oben: r.top, unten: r.bottom, hoehe: r.height, textOben: t.top, textUnten: t.bottom,
+        gebrochen, kaestchenMitte: (k.top + k.bottom) / 2, ersteZeileMitte: (ersteZeile.top + ersteZeile.bottom) / 2 };
+    }));
+    expect(zeilen.length).toBeGreaterThan(5);
+    for (const [i, z] of zeilen.entries()) {
+      const wo = `„${z.name}“`;
+      expect(z.gebrochen, `${wo}: kein Wort mitten getrennt`).toEqual([]);
+      expect(z.hoehe, `${wo}: Ziel mindestens 24 px`).toBeGreaterThanOrEqual(24);
+      expect(z.textOben, `${wo}: Text in der Zeile`).toBeGreaterThanOrEqual(z.oben - .5);
+      expect(z.textUnten, `${wo}: Text in der Zeile`).toBeLessThanOrEqual(z.unten + .5);
+      expect(Math.abs(z.kaestchenMitte - z.ersteZeileMitte), `${wo}: Kästchen an der ersten Zeile`).toBeLessThanOrEqual(2);
+      const naechste = zeilen[i + 1];
+      if (naechste) expect(naechste.oben, `${wo}: kein Überlappen`).toBeGreaterThanOrEqual(z.unten - .5);
+    }
+    // die Liste rollt weiter in ihrer Höhe, die oberste Zeile steht ganz darin
+    const liste = await felder.nth(1).locator('fieldset').evaluate((f) => {
+      const r = f.getBoundingClientRect();
+      const erste = f.querySelector('.ui-strukturentwurf__wahl')!.getBoundingClientRect();
+      const c = getComputedStyle(f);
+      const rand = ['borderTopWidth', 'borderBottomWidth', 'paddingTop', 'paddingBottom']
+        .reduce((s, k) => s + parseFloat(c[k as 'paddingTop']), 0);
+      return { hoehe: r.height, max: parseFloat(c.maxBlockSize) + rand, oben: r.top, ersteOben: erste.top };
+    });
+    expect(liste.hoehe).toBeLessThanOrEqual(liste.max + .5);
+    expect(liste.ersteOben).toBeGreaterThanOrEqual(liste.oben);
+  });
+}

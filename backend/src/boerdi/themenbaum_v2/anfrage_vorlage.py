@@ -43,6 +43,12 @@ def current_tree(vorlage: dict[str, Any], hinweise: list[str]) -> dict[str, Any]
     if version := zeile(meta.get("version"), 50):
         tree["version"] = version
     if isinstance(gen := meta.get("generation"), dict):
+        # Review-Befund 2 (MS-E7): ein gespeicherter Rahmen trägt bis ``se.GESPEICHERT_WERTE``,
+        # die Anfrage je Feld höchstens ``se.RAHMEN_WERTE`` — gekürzt statt ganz verworfen (der
+        # maßgebliche Rahmen der Anfrage steht ohnehin in ``frame``, ``anfrage_bau._frame``)
+        if isinstance(frame := gen.get("frame"), dict):
+            gen["frame"] = {s: (w[:se.RAHMEN_WERTE] if isinstance(w, list) else w)
+                            for s, w in frame.items()}
         try:
             tree["generation"] = GenerationIn.model_validate(gen).model_dump(
                 mode="json", by_alias=True, exclude_unset=True)
@@ -70,7 +76,7 @@ def vertiefen_text(tree: dict[str, Any], e: Eingaben, hinweise: list[str],
         ziele = [k for k, _ in alle if " ".join(str(k.get("title")).split()).casefold() in gesucht]
         gefunden = {" ".join(str(k.get("title")).split()).casefold() for k in ziele}
         if fehlt := sorted(gesucht - gefunden):
-            hinweise.append(f"{len(fehlt)} der genannten Punkte stehen nicht im Entwurf.")
+            hinweise.append(f"{len(fehlt)} der genannten Knoten stehen nicht im Entwurf.")
     else:
         ziele = [k for k, n in alle if not k.get("subcollections") and n < tiefe]
     ziele = [k for k in ziele if len(k.get("subcollections") or []) < se.HOECHSTENS_KINDER
@@ -88,7 +94,7 @@ def vertiefen_text(tree: dict[str, Any], e: Eingaben, hinweise: list[str],
         eintraege.append(eintrag)
         laenge += zuwachs
     if len(eintraege) < len(ziele):
-        hinweise.append(f"Nur {len(eintraege)} von {len(ziele)} Punkten wurden vertieft (Grenze "
+        hinweise.append(f"Nur {len(eintraege)} von {len(ziele)} Knoten wurden vertieft (Grenze "
                         "der Anfrage); die übrigen lassen sich danach vertiefen.")
     return VERTIEFEN + "; ".join(eintraege) if eintraege else None
 

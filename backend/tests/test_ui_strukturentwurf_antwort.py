@@ -101,7 +101,7 @@ def test_titel_der_person_schliessen_den_rahmen_nicht():
 
 def test_ohne_antwort_nennt_der_rahmen_den_letzten_entwurf():
     text = antwort.vorsatz(None, _offen())
-    assert text.startswith("[DEIN LETZTER ENTWURF") and "Optik" in text and "3 Punkte" in text
+    assert text.startswith("[DEIN LETZTER ENTWURF") and "Optik" in text and "3 Knoten" in text
     assert text.endswith("[ENDE ENTWURF]")
 
 

@@ -125,7 +125,7 @@ def test_quittung_nennt_zahlen_und_die_erste_ebene():
     daten = _entwurf([_knoten("a", "Licht", [_knoten("a1", "Brechung")]),
                       _knoten("b", "Farben")])
     q = st.quittung(daten)
-    assert "2 Themen oben" in q and "3 Punkte)" in q
+    assert "2 Themen oben" in q and "3 Knoten)" in q
     assert "Licht; Farben" in q
     assert "Brechung" not in q                   # nur die erste Ebene
     assert "endet hier" in q

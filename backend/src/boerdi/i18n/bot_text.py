@@ -157,7 +157,7 @@ BOT_TEXT: Final[Catalogue] = {
         ),
         "action.redaktion.tooLarge": (
             "Der Themenbaum aus der Bearbeitungsansicht ist zu groß für einen Entwurf im Chat und "
-            "wurde nicht übernommen — mit weniger Punkten oder kürzeren Beschreibungen geht es."
+            "wurde nicht übernommen — mit weniger Knoten oder kürzeren Beschreibungen geht es."
         ),
         # TV-8 (Review 2, MINOR 7): Hinweise der Übernahme (``themenbaum_v2/pruefung``).
         "redaktion.hinweis.titel": "Titel von „{titel}“ auf {deckel} Zeichen gekürzt.",
@@ -413,8 +413,8 @@ BOT_TEXT: Final[Catalogue] = {
             "Für Markdown- und Textdateien kann WLO gerade keine Angaben erzeugen."),
         # TV-8 (Review 3, C): ``wlo_create_collection_tree`` nimmt oben höchstens {max} Punkte
         "action.ablauf.baumZuBreit": (
-            "Der Entwurf hat oben {n} Punkte – WLO legt in einem Schritt höchstens {max} an. "
-            "Fasse oben Punkte zusammen, dann geht es."),
+            "Der Entwurf hat oben {n} Knoten – WLO legt in einem Schritt höchstens {max} an. "
+            "Fasse oben Knoten zusammen, dann geht es."),
         # Durchtest Paket K (19.11.): eine Wendung des laufenden Ablaufs an einer offenen Frage
         "action.ablauf.schonMitten": (
             "Du bist schon mitten in „{titel}“ – hier geht es weiter – oder „Neu starten“."),
@@ -1075,7 +1075,7 @@ BOT_TEXT: Final[Catalogue] = {
         ),
         "action.redaktion.tooLarge": (
             "The topic tree from the editing view is too large for a draft in the chat and was not "
-            "applied — it works with fewer items or shorter descriptions."
+            "applied — it works with fewer nodes or shorter descriptions."
         ),
         "redaktion.hinweis.titel": 'Title of "{titel}" shortened to {deckel} characters.',
         "redaktion.hinweis.kurztitel": 'Short title of "{titel}" shortened to {deckel} characters.',
@@ -1285,8 +1285,8 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.metadatenOhneText": (
             "WLO can't create details for Markdown and text files right now."),
         "action.ablauf.baumZuBreit": (
-            "The draft has {n} top-level points – WLO creates at most {max} in one step. "
-            "Merge some top-level points, then it works."),
+            "The draft has {n} top-level nodes – WLO creates at most {max} in one step. "
+            "Merge some top-level nodes, then it works."),
         "action.ablauf.schonMitten": (
             "You're already in the middle of “{titel}” – let's continue here, or “Restart”."),
         "action.ablauf.hierWeiter": "Continue here",

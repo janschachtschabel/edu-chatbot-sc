@@ -27,6 +27,7 @@ Listen (`frame.*_uri` bis 20, Properties `ccm:taxonid`, `ccm:educationalcontext`
 | MS-E4 | Ablauf-Steuerung: Schritt `nachricht` bekommt `mehrfach: true`. Optionen werden umschaltbar; geschrieben wird eine Liste. *Umgesetzt:* keine eigene Oberfläche, sondern die vorhandene `ui_entscheidung` (Kästchen, Knopf „Antworten“) – siehe `docs/aenderungen/2026-12-16-vokabular-mehrfachauswahl.md`. Freitext bleibt möglich. Studio-Editor, Import/Export und KI-Anleitung kennen das Feld. Die Frage `stufe` im Seed nutzt es. |
 | MS-E5 | Keine neuen Fragen im Ablauf (Fach kommt weiter aus Thema/Unterlagen/Vorbelegung). |
 | MS-E6 | Budget: ~~Modul-Grenzen bleiben (Summe 60 kB)~~ – Nutzer-Entscheid 16.12.: je Modul bis 30 000 B gzip, Summe 70 000 B. |
+| MS-E7 | Nutzer 17.12.: zwei Grenzen je Feld. **Generierung höchstens 20** (Werkzeug-Argumente, KI-Text, Anfrage an das Verfahren — auch der Rahmen einer Vorlage, gekürzt mit Hinweis). **Gespeichert bis 500** (`se.GESPEICHERT_WERTE`): von Hand gesetzt, Rückweg der Redaktion, Prüfung des Baums, Modul-Schemas (`frame`, `properties`). Werte der KI kommen höchstens 20 dazu, vorhandene bleiben. Ausnahme bleibt der MCP beim Anlegen in WLO (`WERTE_JE_FELD` 20, seine Grenze). |
 
 ## Pakete
 

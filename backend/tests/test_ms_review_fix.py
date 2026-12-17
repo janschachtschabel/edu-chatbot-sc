@@ -326,7 +326,9 @@ def _basis() -> dict:
     return bb.neuer_baum("Bruchrechnung", [k1], quelle="ki", rahmen={"fach": [mathe]})
 
 
-def test_befund12_zu_langer_rahmen_wird_gekuerzt_mit_hinweis():
+def test_befund12_rahmen_der_redaktion_normalisiert_ohne_kuerzung():
+    # MS-E7 (Nutzer 17.12.): der Rückweg behält alle bekannten Werte (bis 500); Fremdes und Doppel
+    # fallen weiter mit Hinweis weg
     basis = _basis()
     baum = redaktion.vorschlag(copy.deepcopy(basis))
     faecher = [o["uri"] for o in vok.optionen("fach")][:25]
@@ -335,7 +337,7 @@ def test_befund12_zu_langer_rahmen_wird_gekuerzt_mit_hinweis():
     ergebnis = redaktion.aus_redaktion(baum, basis)
     assert ergebnis.daten is not None, ergebnis.fehler
     rahmen = b.rahmen(ergebnis.daten)["fach"]
-    assert len(rahmen) == 20 and len(set(rahmen)) == 20
+    assert rahmen == faecher
     assert "http://x.org/fremd" not in rahmen
-    assert any("20" in h for h in ergebnis.hinweise), ergebnis.hinweise
+    assert not any("20" in h for h in ergebnis.hinweise), ergebnis.hinweise
     assert any("discipline_uri" in h for h in ergebnis.hinweise), ergebnis.hinweise

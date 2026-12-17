@@ -101,6 +101,9 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
     geliefert = isinstance(oben, dict) and (
         rahmen_wie_geliefert or any(oben.get(s) for s in b.FRAME.values()))
     frame = oben if geliefert else (b.generation(basis).get("frame") or {})
+    gekuerzt: dict[str, list[str]] = {}
+    if geliefert and not rahmen_wie_geliefert:
+        frame, gekuerzt = _rahmen_der_anfrage(dict(frame), b.rahmen(basis))
     # TV-3: von ``generation`` bleiben nur Rahmen und Chatbot-Angaben — Verlauf, Hinweise und
     # Zählungen eines Laufs gehören nicht in den Entwurf (sie gingen sonst an die Gastseite)
     meta["generation"] = {"frame": _rahmen(frame, hinweise, lang, tree.metadata.title
@@ -112,16 +115,38 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
     _rahmen_fuellen(daten)
     if b.rahmen(basis) and any(b.rahmen(basis).values()):
         baum_bau.rahmen_folgen(daten, b.rahmen(basis))
+    if gekuerzt:                 # neue Punkte der KI mit dem gekürzten Rahmen → der volle
+        baum_bau.rahmen_folgen(daten, gekuerzt)
     meta["vocab_labels"] = baum_bau.vocab_labels(daten)
     return daten
+
+
+def _rahmen_der_anfrage(frame: dict[str, Any], basis: dict[str, list[str]]
+                        ) -> tuple[dict[str, Any], dict[str, list[str]]]:
+    """Review-Befund 1 (MS-E7): die Anfrage nimmt je Feld höchstens :data:`se.RAHMEN_WERTE`
+    (``anfrage_bau._frame``), das Verfahren liefert diesen gekürzten Rahmen zurück. Gleicht er
+    den ersten Werten der Basis, bleibt der volle Rahmen der Basis — sonst gingen gespeicherte
+    Werte verloren. Dazu je solchem Feld die gekürzte Liste (Punkte, die genau sie tragen, folgen
+    danach dem vollen Rahmen). Ein anderer Rahmen des Verfahrens gilt unverändert."""
+    gekuerzt: dict[str, list[str]] = {}
+    for feld, s in b.FRAME.items():
+        voll = basis[feld]
+        geliefert = frame.get(s)
+        if (len(voll) > se.RAHMEN_WERTE and isinstance(geliefert, list)
+                and set(baum_bau.bekannte(feld, geliefert))
+                == set(baum_bau.bekannte(feld, voll[:se.RAHMEN_WERTE]))):
+            frame[s] = list(voll)
+            gekuerzt[feld] = list(voll[:se.RAHMEN_WERTE])
+    return frame, gekuerzt
 
 
 def _rahmen(frame: dict[str, Any], hinweise: list[str], lang: Locale,
             titel: str) -> dict[str, list[str]]:
     """MS-Fix BE, Befund 12: der Rahmen (aus der Redaktion oder der Basis) vor der Schemaprüfung —
-    nur bekannte URIs des Vokabulars, ohne Doppel, höchstens :data:`se.RAHMEN_WERTE` je Feld (wie
-    die Properties, ``baum_bau.normalisiert``). Sonst schlüge die Prüfung (``$defs/uris``) fehl, und
-    die Person bekäme „Der Baum passt nicht zum Entwurf“ statt einer Kürzung mit Hinweis."""
+    nur bekannte URIs des Vokabulars, ohne Doppel, höchstens :data:`se.GESPEICHERT_WERTE` je Feld
+    (MS-E7; wie die Properties, ``baum_bau.normalisiert``). Sonst schlüge die Prüfung
+    (``$defs/uris``) fehl, und die Person bekäme „Der Baum passt nicht zum Entwurf“ statt einer
+    Kürzung mit Hinweis."""
     aus: dict[str, list[str]] = {}
     for feld, s in b.FRAME.items():
         roh = frame.get(s)
@@ -129,10 +154,10 @@ def _rahmen(frame: dict[str, Any], hinweise: list[str], lang: Locale,
         bekannt = baum_bau.bekannte(feld, roh)
         if any(not baum_bau.bekannte(feld, [w]) for w in roh):      # fremd oder kein Text
             hinweise.append(bot_text(lang, "redaktion.hinweis.werte", titel=titel, schluessel=s))
-        if len(bekannt) > se.RAHMEN_WERTE:
+        if len(bekannt) > se.GESPEICHERT_WERTE:
             hinweise.append(bot_text(lang, "redaktion.hinweis.rahmen", schluessel=s,
-                                     anzahl=se.RAHMEN_WERTE))
-        aus[s] = bekannt[:se.RAHMEN_WERTE]
+                                     anzahl=se.GESPEICHERT_WERTE))
+        aus[s] = bekannt[:se.GESPEICHERT_WERTE]
     return aus
 
 

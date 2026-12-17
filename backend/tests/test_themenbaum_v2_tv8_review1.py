@@ -293,7 +293,7 @@ def test_minor7_vertiefen_nur_ganze_eintraege_mit_satz():
     eintraege = text.removeprefix(avl.VERTIEFEN).split("; ")
     alle = {f"{p.key}: {' '.join(p.titel.split())}" for p in b.punkte(vorlage)}
     assert all(e in alle for e in eintraege)                          # keiner angeschnitten
-    assert any("Punkten wurden vertieft" in h for h in g.hinweise)
+    assert any("Knoten wurden vertieft" in h for h in g.hinweise)
     geschuetzt = copy.deepcopy(g.anfrage)
     schutz.schuetzen(geschuetzt, vorlage)                                # Ersatzkennungen länger
     AnfrageV2.model_validate(geschuetzt)

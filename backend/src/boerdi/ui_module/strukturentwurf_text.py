@@ -96,10 +96,10 @@ def quittung(daten: dict[str, Any]) -> str:
     titel = "; ".join(p.titel for p in oben)
     # Paket N3: nur die Zahl, nie Namen (wie ``_dateien``)
     rest = len(baum.get("unassigned") or [])
-    rest_satz = (f" {rest} {'Material' if rest == 1 else 'Materialien'} keinem Punkt "
+    rest_satz = (f" {rest} {'Material' if rest == 1 else 'Materialien'} keinem Knoten "
                  "zugeordnet (die Person sieht sie im Entwurf)." if rest else "")
     return (f"OK: Der Entwurf „{b.titel(baum)}“ steht unter deiner Antwort als "
-            f"bearbeitbare Gliederung ({len(oben)} Themen oben, {b.anzahl(baum)} Punkte). "
+            f"bearbeitbare Gliederung ({len(oben)} Themen oben, {b.anzahl(baum)} Knoten). "
             f"Erste Ebene: {titel}.{rest_satz} Die Person bearbeitet ihn dort und übernimmt ihn "
             "oder schreibt dir; dann bekommst du ihren Stand. Dein Zug endet hier — rufe kein "
             "weiteres Werkzeug.")
