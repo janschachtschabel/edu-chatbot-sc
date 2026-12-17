@@ -61,7 +61,7 @@ def test_der_entwurf_ohne_antwort_merker():
     assert (name, typ) == ("draft", "wlo.themenbaum@2")          # TV-3: Baum v2
     assert "uebernommen" not in wert and "bearbeitet" not in wert
     assert b.titel(gueltig(wert)) == "Optik"
-    assert zf == "„Optik“, 2 Punkte"
+    assert zf == "„Optik“, 2 Knoten"
 
 
 def test_andere_module_und_keine_antwort_ergeben_nichts():

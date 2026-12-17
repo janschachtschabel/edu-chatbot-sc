@@ -266,7 +266,7 @@ def test_8_verbessern_holt_erst_die_angaben():
 
 def test_10_e6_benennt_den_unterschied():
     text = next(s for s in _ablauf().schritte if s.id == "ordnung_frage").text["de"]
-    assert "eigene Punkte" in text and "nur die Punkte der Gliederung" in text
+    assert "eigene Knoten" in text and "nur die Knoten der Gliederung" in text
 
 
 def test_11_nochmal_auswaehlen_verwirft_auch_die_antworten():

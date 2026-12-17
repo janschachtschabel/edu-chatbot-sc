@@ -69,3 +69,21 @@ gesetzte Werte und Werte vom Rückweg der Redaktion wurden gekürzt bzw. abgeleh
 Fehler, Rahmen des Verfahrens behält 30, Anfrage aus Vorlage/Argumenten mit 30 → 20 + Hinweis,
 KI-Angabe hängt an 30 vorhandene an); Frontend `entwurf-regeln.spec.ts` (alle bekannten Fächer
 setzbar), Element-Spec (31. Fach von Hand).
+
+## „Knoten“ statt „Punkt“ (Nutzer 17.12.)
+
+Nutzersichtbar heißt ein Eintrag im Themenbaum jetzt einheitlich **Knoten** (Plural gleich:
+„1 Knoten“, „91 Knoten“; Unterpunkt → Unterknoten), englisch **node(s)**. „Sammlung“ bleibt für
+WLO-Sammlungen; Bezeichner im Code bleiben unverändert.
+
+- Module: `ui-strukturentwurf/entwurf-texte.ts` (Kopf, Leiste, Vorgaben, Hinweise, „übernommen
+  (n Knoten)“), `ui-strukturabgleich/abgleich-texte.ts`, Werkzeugbeschreibungen im
+  `manifest.json` (→ `manifeste.json` neu erzeugt), Modul-READMEs.
+- Backend: Bot-Texte (`i18n/bot_text.py`), Fehler-/Hinweistexte in `themenbaum_v2`
+  (`baum_bau`, `pruefung`, `anfrage_vorlage`, `verfahren/abschluss`), `ui_module`
+  (`dienst_fehler`, `dienst_strukturabgleich`, `strukturentwurf_antwort`, `strukturentwurf_text`),
+  `arbeitsstand_teile`, `ablauf/anleitung`.
+- Seeds (nur sichtbare Texte, keine Prompt-Anweisungen): `06-ablaeufe/themenbaum.yaml`,
+  `sammlung_pruefen.yaml` — **Deploy: Seeds-Werksabgleich**.
+- Studio: „Abdeckung je Knoten“; Demo `redaktion-baum-demo.html`; `docs/redaktion-themenbaum-anbindung.md`.
+- Tests auf die neuen Texte umgestellt.

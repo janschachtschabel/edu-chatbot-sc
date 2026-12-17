@@ -3,7 +3,7 @@
 Gegenstück zu :mod:`.baum` (Lesen): alle Schreiber — das Verfahren (``strukturentwurf_v2``),
 Ordner ohne LLM (``strukturentwurf_ordner``), der Bestand (``strukturentwurf_bestand``), der
 Rückweg der Redaktion, die Vormerkung — bauen hierüber einen Baum v2 und prüfen ihn mit
-:func:`fehler` gegen dieselben Grenzen wie bisher (Tiefe 4, 30 oben, 15 Kinder, 250 Punkte,
+:func:`fehler` gegen dieselben Grenzen wie bisher (Tiefe 4, 30 oben, 15 Kinder, 250 Knoten,
 Titel 120, Kurztitel 20, Beschreibung 300, Schlagworte 8 × 40, 500 Vokabularwerte je Feld
 (MS-E7), 500 Inhalte).
 
@@ -272,7 +272,7 @@ def _punkt_fehler(p: b.Punkt) -> list[str]:
     aus = _text_fehler(f"Titel von {wer}", k.get("title"), se.TITEL_ZEICHEN, pflicht=True)
     aus += _text_fehler(f"Kurztitel von {wer}", k.get("shorttitle"), KURZTITEL_ZEICHEN)
     if len(p.kinder) > se.HOECHSTENS_KINDER:
-        aus.append(f"{wer}: {len(p.kinder)} Unterpunkte, höchstens {se.HOECHSTENS_KINDER}")
+        aus.append(f"{wer}: {len(p.kinder)} Unterknoten, höchstens {se.HOECHSTENS_KINDER}")
     if p.ebene > se.HOECHSTE_TIEFE:
         aus.append(f"{wer}: zu tief (Ebene {p.ebene}, höchstens {se.HOECHSTE_TIEFE})")
     if len(p.beschreibung) > se.BESCHREIBUNG_ZEICHEN:
@@ -296,9 +296,9 @@ def fehler(baum: Any, *, leer: bool = False) -> list[str]:
     aus: list[str] = []
     collection = baum["collection"]
     if not collection and not leer:
-        aus.append("Der Baum hat keinen Punkt.")
+        aus.append("Der Baum hat keinen Knoten.")
     if len(collection) > se.HOECHSTENS_OBEN:
-        aus.append(f"{len(collection)} Punkte oben, höchstens {se.HOECHSTENS_OBEN}")
+        aus.append(f"{len(collection)} Knoten oben, höchstens {se.HOECHSTENS_OBEN}")
     aus += _text_fehler("Titel des Baums", b.titel(baum), se.TITEL_ZEICHEN, pflicht=True)
     aus += _text_fehler("Beschreibung des Baums", b.beschreibung(baum), se.BESCHREIBUNG_ZEICHEN)
     gesehen: set[str] = set()

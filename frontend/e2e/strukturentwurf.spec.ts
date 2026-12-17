@@ -82,7 +82,7 @@ test('bearbeiten per Tastatur, dann übernehmen: der Stand geht als ui_antwort m
   await page.getByRole('button', { name: 'Übernehmen' }).click();
   await w.waitForTurns(2);
   const zug = w.turnRequests()[1];
-  expect(zug.message).toBe('Entwurf „Optik in Klasse 8“ übernommen (4 Punkte).');
+  expect(zug.message).toBe('Entwurf „Optik in Klasse 8“ übernommen (4 Knoten).');
   expect(zug.ui_antwort.block_id).toBe('e1e2e3e4e5e6e7e8');
   expect(zug.ui_antwort.daten).toMatchObject({ uebernommen: true, bearbeitet: true });
   expect(zug.ui_antwort.daten.collection.map((k: { title: string }) => k.title))
@@ -173,7 +173,7 @@ for (const richtung of ['ltr', 'rtl'] as const) {
     const w = await entwurfZeigen(page);
     if (richtung === 'rtl') await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
     await expect(page.locator('.chat-input')).toBeFocused();
-    const vorgaben = page.getByRole('group', { name: 'Vorgaben für alle Punkte' });
+    const vorgaben = page.getByRole('group', { name: 'Vorgaben für alle Knoten' });
     const fach = vorgaben.locator('summary', { hasText: 'Fach:' });
     await expect(fach).toHaveText('Fach: keine Vorgabe');
     await fach.focus();
@@ -246,7 +246,7 @@ test('Mehrfachauswahl: ein Klick tief in der Liste lässt sie stehen (Vorgaben u
   // 2026-12-17: erst wenn der Zug fertig ist (der Verlauf rollt danach ans Ende) — seit die Vorgaben
   // untereinander stehen, ist der Block höher, und das Rollen des Verlaufs traf sonst die offene Liste
   await expect(page.locator('.chat-input')).toBeFocused();
-  for (const name of ['Vorgaben für alle Punkte', 'Angaben zu Ausbreitung des Lichts']) {
+  for (const name of ['Vorgaben für alle Knoten', 'Angaben zu Ausbreitung des Lichts']) {
     const bereich = page.getByRole('group', { name });
     await bereich.locator('summary', { hasText: 'Fach:' }).click();
     const liste = bereich.getByRole('group', { name: 'Fach', exact: true });
@@ -277,7 +277,7 @@ test('Mehrfachauswahl: ein Klick tief in der Liste lässt sie stehen (Vorgaben u
 test('Mehrfachauswahl: erzwungene Farben und dunkles Schema — Rand sichtbar, Kästchen sichtbar', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
   await entwurfZeigen(page);
-  const fach = page.getByRole('group', { name: 'Vorgaben für alle Punkte' }).locator('summary', { hasText: 'Fach:' });
+  const fach = page.getByRole('group', { name: 'Vorgaben für alle Knoten' }).locator('summary', { hasText: 'Fach:' });
   await fach.click();
   const chemie = page.getByRole('group', { name: 'Fach', exact: true }).getByRole('checkbox', { name: 'Chemie', exact: true });
   await expect(chemie).toBeVisible();
@@ -576,7 +576,7 @@ for (const [name, breite, rahmenlos] of [['460', 460, true], ['660', 660, true],
     await page.locator('.chat-input').fill('Entwirf eine Gliederung zur Optik');
     await page.locator('.btn-send').click();
     await w.waitForTurns(1);
-    const vorgaben = page.getByRole('group', { name: 'Vorgaben für alle Punkte' });
+    const vorgaben = page.getByRole('group', { name: 'Vorgaben für alle Knoten' });
     const felder = vorgaben.locator('.ui-strukturentwurf__mehrfach');
     await expect(felder).toHaveCount(3);
     await vorgaben.locator('summary', { hasText: 'Bildungsstufe:' }).click();

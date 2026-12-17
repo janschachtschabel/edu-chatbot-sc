@@ -248,7 +248,7 @@ def test_ein_ausfall_macht_nur_unter_der_genannten_sammlung_ungewiss(monkeypatch
     daten = erg.block.daten
     assert _ungewiss(daten["zeilen"]) == {"k1-1-2", "k2-1-1"}
     assert daten["unvollstaendig"] is True and daten["gekuerzt"] is True
-    assert "nicht vollständig gelesen: 2 der neuen Punkte" in erg.text
+    assert "nicht vollständig gelesen: 2 der neuen Knoten" in erg.text
     assert not katalog.daten_fehler(katalog.katalog()["ui_strukturabgleich"], daten)
 
 

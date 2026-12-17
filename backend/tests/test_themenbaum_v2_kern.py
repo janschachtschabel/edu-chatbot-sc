@@ -76,8 +76,8 @@ def test_form_fehler_weisen_ab():
     assert pruefung.pruefe(doppelt).fehler == ["Schlüssel „a“ kommt doppelt vor."]
     assert pruefung.pruefe({"collection": [_knoten("a b")]}).fehler
     zu_viele = {"collection": [_knoten("a", [_knoten(f"b{i}") for i in range(16)])]}
-    assert any("16 Unterpunkte" in f for f in pruefung.pruefe(zu_viele).fehler)
-    assert pruefung.pruefe({"collection": []}).fehler == ["Der Baum hat keinen Punkt."]
+    assert any("16 Unterknoten" in f for f in pruefung.pruefe(zu_viele).fehler)
+    assert pruefung.pruefe({"collection": []}).fehler == ["Der Baum hat keinen Knoten."]
     assert pruefung.pruefe([]).fehler
     assert pruefung.pruefe({"collection": [{"key": "a"}]}).fehler   # ohne Titel
 

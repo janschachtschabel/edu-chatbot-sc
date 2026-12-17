@@ -95,7 +95,7 @@ def _teile(geprueft: dict[str, Any]) -> list[Teil]:
         # TV-3: der Teil ``draft`` ist ein Baum v2 (``wlo.themenbaum@2``) ohne die Merker
         wert = {k: v for k, v in baum.items() if k not in _ANTWORT_MERKER}
         return [("draft", b.TYP, wert,
-                 f"„{zeile(b.titel(baum), 60)}“, {b.anzahl(baum)} Punkte")]
+                 f"„{zeile(b.titel(baum), 60)}“, {b.anzahl(baum)} Knoten")]
     return []
 
 

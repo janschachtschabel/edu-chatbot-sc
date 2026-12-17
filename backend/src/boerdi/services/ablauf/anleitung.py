@@ -38,14 +38,14 @@ DIENST_TEXTE: Final[dict[str, str]] = {
         "Macht aus der Ordnerstruktur eines Uploads (`{$teil: structure}`) einen "
         "Themenbaum-Entwurf, ohne Sprachmodell. Ohne Unterordner kein Ergebnis → `bei_fehler`."),
     "abdeckung_zaehlen": (
-        "Zählt je Punkt eines Entwurfs (`{$teil: draft}`) die WLO-Inhalte; Ergebnis mit "
+        "Zählt je Knoten eines Entwurfs (`{$teil: draft}`) die WLO-Inhalte; Ergebnis mit "
         "`gezaehlt` und `luecken`. Liefert auch bei einem Ausfall ein Ergebnis (`gezaehlt: 0`) — "
         "prüfe den Wert mit `wenn_wert`."),
     "struktur_mit_nodeids": (
         "Setzt in einen Entwurf die Kennungen der Sammlungen ein, die "
         "`wlo_create_collection_tree` angelegt hat."),
     "baum_aus_entwurf": (
-        "Baut aus einem Entwurf den Baum für `wlo_create_collection_tree`. Mehr als 15 Punkte "
+        "Baut aus einem Entwurf den Baum für `wlo_create_collection_tree`. Mehr als 15 Knoten "
         "oben nimmt WLO nicht: dann sagt der Schritt es der Person und nimmt `bei_fehler`."),
     "metadaten_lesen": (
         "Liest die Metadaten der in WLO abgelegten Dateien (Fach, Stufe, Schlagworte) aus dem "

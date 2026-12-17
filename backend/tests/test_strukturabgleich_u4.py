@@ -137,7 +137,7 @@ def test_der_dienst_gleicht_ab_und_sagt_der_ki_nur_zahlen(monkeypatch):
     assert daten["sammlung"]["nodeId"] == SAMMLUNG and daten["sammlung"]["titel"] == ""
     assert daten["zahlen"]["vorhanden"] == 1 and daten["gekuerzt"] is False
     # Titel nur im Modul, nicht im Text an die KI
-    assert "Licht" not in erg.text and "1 Punkte vorhanden" in erg.text
+    assert "Licht" not in erg.text and "1 Knoten vorhanden" in erg.text
     assert "Linsen" in erg.block.text                       # neue Punkte in der Textfassung
 
 

@@ -70,7 +70,7 @@ def vertiefen_text(tree: dict[str, Any], e: Eingaben, hinweise: list[str],
         ziele = [k for k, _ in alle if " ".join(str(k.get("title")).split()).casefold() in gesucht]
         gefunden = {" ".join(str(k.get("title")).split()).casefold() for k in ziele}
         if fehlt := sorted(gesucht - gefunden):
-            hinweise.append(f"{len(fehlt)} der genannten Punkte stehen nicht im Entwurf.")
+            hinweise.append(f"{len(fehlt)} der genannten Knoten stehen nicht im Entwurf.")
     else:
         ziele = [k for k, n in alle if not k.get("subcollections") and n < tiefe]
     ziele = [k for k in ziele if len(k.get("subcollections") or []) < se.HOECHSTENS_KINDER
@@ -88,7 +88,7 @@ def vertiefen_text(tree: dict[str, Any], e: Eingaben, hinweise: list[str],
         eintraege.append(eintrag)
         laenge += zuwachs
     if len(eintraege) < len(ziele):
-        hinweise.append(f"Nur {len(eintraege)} von {len(ziele)} Punkten wurden vertieft (Grenze "
+        hinweise.append(f"Nur {len(eintraege)} von {len(ziele)} Knoten wurden vertieft (Grenze "
                         "der Anfrage); die übrigen lassen sich danach vertiefen.")
     return VERTIEFEN + "; ".join(eintraege) if eintraege else None
 

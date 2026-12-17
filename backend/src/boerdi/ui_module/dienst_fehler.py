@@ -105,19 +105,19 @@ FEHLER: Final = {
                 "Rufe {name} mit vorlage und aendern auf."),
     # TV-8 (Review 3, D): über dem Deckel der Blockdaten (``ui_bloecke``)
     "zu_gross": ("Fehler: Der Entwurf ist zu groß zum Anzeigen. Rufe {name} nicht noch einmal "
-                 "auf; sag der Person, der Entwurf ist zu groß geworden — mit weniger Punkten, "
-                 "kürzeren Beschreibungen oder weniger Fächern und Stufen je Punkt geht es."),
+                 "auf; sag der Person, der Entwurf ist zu groß geworden — mit weniger Knoten, "
+                 "kürzeren Beschreibungen oder weniger Fächern und Stufen je Knoten geht es."),
     "abweichung": ("Fehler: Das Verfahren ergab keinen gültigen Entwurf. Rufe {name} nicht noch "
                    "einmal auf; sag der Person, der Entwurf bleibt wie er ist (bei einer Änderung: "
                    "frag nach einer einfacheren)."),
     "vertiefen": ("Fehler: vertiefen gilt nur mit vorlage: true (dem Entwurf, den die Person "
                   "mitgeschickt hat). Rufe {name} mit vorlage auf oder ohne vertiefen."),
     "nichts_zu_vertiefen": ("Fehler: Im mitgeschickten Entwurf gibt es nichts zu vertiefen: kein "
-                            "Punkt trägt einen der genannten Titel, oder alle haben schon genug "
-                            "Unterpunkte. Nenne in vertiefen Titel genau wie im Entwurf "
+                            "Knoten trägt einen der genannten Titel, oder alle haben schon genug "
+                            "Unterknoten. Nenne in vertiefen Titel genau wie im Entwurf "
                             "([ENTWURF DER PERSON]) oder antworte in Prosa."),
     "frist": ("Fehler: Für den Entwurf reichte die Zeit nicht. Rufe {name} nicht noch einmal auf; "
-              "biete an, es mit weniger Punkten (anzahl_oben) oder tiefe 1 zu versuchen."),
+              "biete an, es mit weniger Knoten (anzahl_oben) oder tiefe 1 zu versuchen."),
 }
 FEHLER_SONST: Final = ("Fehler: Der Entwurf ließ sich nicht erzeugen. Rufe {name} nicht noch "
                         "einmal auf; antworte ohne Entwurf.")

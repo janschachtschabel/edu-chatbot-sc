@@ -51,9 +51,9 @@ def _alle(knoten: list[v2.NodeOut], ebene: int = 1):
 def _form(baum: v2.TopicTree) -> list[str]:
     fehler: list[str] = []
     if not baum.collection:
-        fehler.append("Der Baum hat keinen Punkt.")
+        fehler.append("Der Baum hat keinen Knoten.")
     if len(baum.collection) > se.HOECHSTENS_OBEN:
-        fehler.append(f"{len(baum.collection)} Punkte oben, höchstens {se.HOECHSTENS_OBEN}.")
+        fehler.append(f"{len(baum.collection)} Knoten oben, höchstens {se.HOECHSTENS_OBEN}.")
     gesehen: set[str] = set()
     zahl = 0
     for k, ebene in _alle(baum.collection):
@@ -62,7 +62,7 @@ def _form(baum: v2.TopicTree) -> list[str]:
             fehler.append(f"„{k.title[:40]}“ liegt auf Ebene {ebene}, "
                           f"höchstens {se.HOECHSTE_TIEFE}.")
         if len(k.subcollections) > se.HOECHSTENS_KINDER:
-            fehler.append(f"„{k.title[:40]}“ hat {len(k.subcollections)} Unterpunkte, "
+            fehler.append(f"„{k.title[:40]}“ hat {len(k.subcollections)} Unterknoten, "
                           f"höchstens {se.HOECHSTENS_KINDER}.")
         if not SCHLUESSEL.fullmatch(k.key):
             fehler.append(f"Schlüssel „{k.key[:40]}“ ist ungültig.")
@@ -70,7 +70,7 @@ def _form(baum: v2.TopicTree) -> list[str]:
             fehler.append(f"Schlüssel „{k.key}“ kommt doppelt vor.")
         gesehen.add(k.key)
     if zahl > se.HOECHSTENS_KNOTEN:
-        fehler.append(f"{zahl} Punkte, höchstens {se.HOECHSTENS_KNOTEN}.")
+        fehler.append(f"{zahl} Knoten, höchstens {se.HOECHSTENS_KNOTEN}.")
     return fehler
 
 

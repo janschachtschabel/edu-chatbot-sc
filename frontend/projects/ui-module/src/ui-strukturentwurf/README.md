@@ -10,7 +10,7 @@ sieht nie aus wie Bestand.
 **Seit Paket BU-2 nachgeladen** (`laden: "bei_bedarf"`): ein rahmenloses Custom Element
 `boerdi-ui-strukturentwurf` in einem eigenen Bündel statt einer Angular-Komponente im Widget
 (−8 kB gzip im Haupt-Bündel). Aufteilung: `entwurf-zustand.ts` (Zustand und Bearbeitung, ohne DOM),
-`entwurf-zeichnen.ts` (die Teile als DOM; der Baum wird je Punkt abgeglichen, nicht neu gebaut),
+`entwurf-zeichnen.ts` (die Teile als DOM; der Baum wird je Knoten abgeglichen, nicht neu gebaut),
 `ui-strukturentwurf.element.ts` (Eigenschaften, Ereignisse, Fokus, Vormerken). Der Stil kommt aus
 `ui-strukturentwurf.element.scss` (erzeugt nach `ui-strukturentwurf.stil.generated.ts`), die
 Symbole aus `entwurf-symbole.ts` (gleich `ICONS`, per Spec geprüft). Das Verhalten ist unverändert;
@@ -26,7 +26,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
 - **Eingabe — Baum v2** (`wlo.themenbaum@2`, Manifest-Version 2; Plan 2026-12-15, TV-5/NV-1):
   `metadata{title, description?, version?, vocab_labels?, generation{frame{discipline_uri[],
   educational_context_uri[], intended_end_user_role_uri[]}, boerdi{…}}}`, `collection[]`,
-  `unassigned[]?`. Je Punkt `key`, `title` (≤ 120), `shorttitle?` (≤ 20), `nodeId?`, `status?`,
+  `unassigned[]?`. Je Knoten `key`, `title` (≤ 120), `shorttitle?` (≤ 20), `nodeId?`, `status?`,
   `origin?`, `confidence?`, `properties{cm:title, ccm:collectionshorttitle, cm:description,
   cclom:general_keyword, ccm:taxonid, ccm:educationalcontext, ccm:educationalintendedenduserrole}?`,
   `contents[{id, nodeId?, confidence?}]?`, `subcollections[]?`. Deckel: oben ≤ 30, Kinder ≤ 15,
@@ -37,11 +37,11 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   abschnitte?, fach?}}`, `ohne_texte?`, dazu die Systemfelder `gelesen` und
   `uebernahme` (`x-nur-system`). Alte Blöcke (`wlo.sammlungsstruktur@1`, Version 1) verarbeitet das
   Modul nicht: im Verlauf zeigt das Widget nur ihre Textfassung (Nutzer 15.12.).
-  Dateien und Materialien eines Punkts stehen in `contents` (höchstens 500 im Entwurf); der Baum
+  Dateien und Materialien eines Knotens stehen in `contents` (höchstens 500 im Entwurf); der Baum
   zeigt nur ihre Zahl („3 Dateien“, als Beschreibung des Eintrags), die Namen aufklappbar
-  (`<details>`, Höhe begrenzt) beim gewählten Punkt und unter dem Baum („Nicht zugeordnet:
+  (`<details>`, Höhe begrenzt) beim gewählten Knoten und unter dem Baum („Nicht zugeordnet:
   n Materialien“, `unassigned`) — ein Material ohne Namen heißt nach seiner Nummer. Bearbeitet
-  werden sie nicht; sie bleiben beim Umbenennen und Verschieben am Punkt, Löschen schiebt sie nach
+  werden sie nicht; sie bleiben beim Umbenennen und Verschieben am Knoten, Löschen schiebt sie nach
   `unassigned` (`reason: no_matching_node`, „Rückgängig“ holt sie zurück).
   Plan 2026-11-19, A6: mit `quelle: dokument` steht unter `boerdi.gelesen[]` (höchstens 10) je
   Dokument `name`, `zeichen`, `weg` (`ganz`/`gliederung`), `anfang` (≤ 2000) und `abschnitte`
@@ -49,16 +49,16 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   dem Kopf, „Gelesener Text (Name, n Zeichen)“ (Name in `<bdi>`), aufgeklappt Weg, Abschnitte und
   Anfang (benannter, rollbarer Bereich `role="region"`, `tabindex=0`); Fokus und Aufgeklappt-Zustand
   überstehen das Neuzeichnen. `gelesen` geht nicht in Antwort, Vormerkung oder Download.
-- **Bearbeiten:** Baum nach APG „Tree View“ wie der Bestand; Leiste für den aktiven Punkt
-  (Unterpunkt, Punkt danach, Hoch, Runter, Einrücken, Ausrücken, Löschen, Rückgängig mit 20
+- **Bearbeiten:** Baum nach APG „Tree View“ wie der Bestand; Leiste für den aktiven Knoten
+  (Unterknoten, Knoten danach, Hoch, Runter, Einrücken, Ausrücken, Löschen, Rückgängig mit 20
   Schritten) und Detailfeld (Titel, Beschreibung, Schlagworte durch Komma). Keine Eingabefelder im
   Baumeintrag. Tasten im Baum: F2 oder Enter (Blatt) → Titelfeld, Enter/Esc dort → zurück
   (Esc schließt nicht das Chat-Fenster), Entf oder Rücktaste löschen, Alt+Umschalt+↑/↓
   verschieben, Alt+Umschalt+→/← ein-/ausrücken, Strg+Z rückgängig. Jede Aktion sagt die
   Statuszeile an, ein unmöglicher Schritt seinen Grund. Aus der Leiste bleibt der Fokus am Knopf,
-  nach Rückgängig am Punkt (oder seinem Geschwister/Elternpunkt), nach „Übernehmen“ auf der
+  nach Rückgängig am Knoten (oder seinem Geschwister/Elternpunkt), nach „Übernehmen“ auf der
   Statuszeile. Scheitert der Zug, bleibt der bearbeitete Stand.
-- **Vokabular (Plan 2026-12-15, TE-4/TV-5):** Punkte tragen ihre wirksamen Werte in `properties`
+- **Vokabular (Plan 2026-12-15, TE-4/TV-5):** Knoten tragen ihre wirksamen Werte in `properties`
   (`ccm:taxonid`, `ccm:educationalcontext`, `ccm:educationalintendedenduserrole`); ein Wert gleich
   dem Rahmen (als Menge, Reihenfolge egal) heißt „wie oben“. Kurztitel, `nodeId`, Rolle und alle Properties gehen unverändert mit
   Antwort, Vormerkung und Download (Nutzer 15.12.). In `properties` und `frame` stehen nur URIs aus
@@ -67,31 +67,31 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Bildungsstufe und Zielgruppe sind Listen — je Feld ein `<details>` (Zusammenfassung der gewählten
   Werte als `<summary>`), darin ein `<fieldset>` mit Legende und Kästchen; beim Fach (lange Liste) ein
   Filterfeld (ohne Treffer: „Keine Treffer“). Ein Kästchen nimmt seinen Wert hinzu oder heraus; höchstens 500 Werte je Feld (sonst
-  Ansage, nichts geändert; MS-E7: nur die Generierung nimmt höchstens 20). Aufklappen, Filter (je Punkt), Rollposition und Fokus bleiben beim
+  Ansage, nichts geändert; MS-E7: nur die Generierung nimmt höchstens 20). Aufklappen, Filter (je Knoten), Rollposition und Fokus bleiben beim
   Neuzeichnen — die Rollposition auch, wenn ein Klick keinen Fokus gibt (Safari); Esc klappt die Liste
   zu (Fokus auf die Zusammenfassung) und schließt nicht das Chat-Fenster. **Vorgaben-Kopf** (RE-13):
-  `rahmen.*_uri` = die gewählte Liste (leer = „keine Vorgabe“); Punkte ohne Wert oder mit genau dem
-  alten Rahmen folgen dem neuen, Punkte `unchanged`/`suggested` werden dabei `changed` (wie bei jeder
+  `rahmen.*_uri` = die gewählte Liste (leer = „keine Vorgabe“); Knoten ohne Wert oder mit genau dem
+  alten Rahmen folgen dem neuen, Knoten `unchanged`/`suggested` werden dabei `changed` (wie bei jeder
   Feldänderung; `moved` bleibt). **Detailfeld:** Kurztitel (Platzhalter = abgeleiteter Kurztitel) und
   je Vokabular eine Mehrfachauswahl: ohne eigene Wahl „wie oben (…)“ — die Vorgaben sind gewählt und
   tragen „(wie oben)“, ein Hinweis am Feld (`aria-describedby`) sagt es; wer die einzige Vorgabe abwählt,
   ändert nichts (kein Schritt) und hört den Grund („… ist die Vorgabe. Ohne eigene Wahl gilt sie; wähle andere Werte …“); mit eigener Wahl setzt „Wie die Vorgaben“ zurück (leere Liste = „wie oben“). Die
   Optionen kommen aus `entwurf-vokabular.generated.ts` (`node scripts/entwurf-vokabular.mjs`, in CI mit
   `--pruefen`) — nur Werte aus der Liste; ein gewähltes Hochschulfach des Schnappschusses steht als
-  eigener Eintrag und bleibt wählbar, auch abgewählt. Leseansicht, Markdown (Rahmen im Kopf, eigene Werte am Punkt) und
+  eigener Eintrag und bleibt wählbar, auch abgewählt. Leseansicht, Markdown (Rahmen im Kopf, eigene Werte am Knoten) und
   JSON zeigen alle Werte. **Prüfung** (RE-13a): Titel leer → Feldfehler am Feld (`aria-invalid`)
   und „Übernehmen“ `aria-disabled` mit sichtbarem Grund; Texte gedeckelt (`entwurf-regeln.ts`, per
   Spec gegen das Manifest geprüft); Feldänderung an `unchanged`/`suggested` → `changed`
-  (Vorschlag ohne `confidence`; `moved` bleibt `moved`), Bewegen eines `unchanged` → `moved`, neue Punkte `new`.
+  (Vorschlag ohne `confidence`; `moved` bleibt `moved`), Bewegen eines `unchanged` → `moved`, neue Knoten `new`.
   **Übernahme aus der Redaktion:** steigt `boerdi.uebernahme.zaehler` (Systemfeld), gilt der neue Stand als
   Bearbeitung (Rückgängig-Schritt, Ansage, Hinweise als Liste bis zur nächsten Bearbeitung) und wird
   vorgemerkt; `uebernahme` und `gelesen` gehen nie hinaus. **„In großer Ansicht bearbeiten“** nur,
   wenn `host.grosseAnsichtMoeglich()` — gibt den Stand an `host.grosseAnsicht`.
 - **Antwort:** „Übernehmen“ → `host.antworten({…Stand, uebernommen: true, bearbeitet})`, Blase
-  „Entwurf „…“ übernommen (N Punkte).“ Außerdem merkt das Modul den Stand bei jeder Änderung vor
+  „Entwurf „…“ übernommen (N Knoten).“ Außerdem merkt das Modul den Stand bei jeder Änderung vor
   (`host.vormerken`): tippt die Person eine Nachricht, solange der Entwurf offen ist, geht er mit
   (`uebernommen: false`) und der Block wird `beantwortet` statt `veraltet`. Leere Titel werden vor
-  der Vormerkung „Neuer Punkt“ (das Schema verlangt einen); „Übernehmen“ sperren sie (TE-4).
+  der Vormerkung „Neuer Knoten“ (das Schema verlangt einen); „Übernehmen“ sperren sie (TE-4).
 - **An die KI:** im Zug, der den Entwurf zeigt, nur eine Quittung (Zahlen und erste Ebene); im
   Folgezug der mitgeschickte Stand **kompakt** (Titel und Einrückung, ≤ 6000 Zeichen), gerahmt
   `[ENTWURF DER PERSON …]`; genau diese Kompaktfassung liest auch die Sicherheitsprüfung, vor der Nachricht. Beschreibungen und Schlagworte der Person gehen an kein Modell (beim Vertiefen nur Titel aus dem sichtbaren Teil).
@@ -105,13 +105,13 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
 - **Herunterladen:** JSON (`{"typ": "wlo.themenbaum@2", metadata, collection, unassigned}`, ohne
   `uebernahme`/`gelesen`) und Markdown — auch nur lesend.
 - **Baumlinien** (TV-5, NV-11; 2026-12-17): wie in einem Dateibaum — Senkrechte unter der Mitte des
-  Eltern-Pfeils, je Punkt ein Ast bis knapp vor Zeichen bzw. Titel mit Pfeilspitze, └ beim letzten;
+  Eltern-Pfeils, je Knoten ein Ast bis knapp vor Zeichen bzw. Titel mit Pfeilspitze, └ beim letzten;
   nur Zeichnung (Pseudo-Elemente, `--mat-sys-outline`, keine Box verschiebt sich; Maß-Test in
   `e2e/strukturentwurf.spec.ts`).
 - **Nur lesend** (`beantwortet`/`veraltet`): zeigt die Antwort der Person bzw. den ursprünglichen
   Entwurf mit „Übernommen.“, „Mit deiner Nachricht gesendet.“ oder „nicht mehr offen“.
 - **Grenzen / offen:** keine Übergabe an Kestra/B-API (die Datei ist die Übergabe), kein Drag &
-  Drop, kein „Unterthemen vorschlagen“ je Punkt ohne Zug (Sicherheitsprüfung), Wurzel-Titel nicht
+  Drop, kein „Unterthemen vorschlagen“ je Knoten ohne Zug (Sicherheitsprüfung), Wurzel-Titel nicht
   bearbeitbar (nur über die Übernahme aus der Redaktion), Vokabular-Labels nur deutsch.
 
 Beispiel (Block-Daten):

@@ -269,7 +269,7 @@ def test_der_dienst_liest_die_liste_wenn_der_server_sie_fuehrt(monkeypatch):
     brennweite = next(z for z in daten["zeilen"] if z["id"] == "k1-1-1-1")
     assert brennweite["wlo"]["nodeId"] == "g-l-s-b" and brennweite["wlo"]["anzahl"] == 0
     assert "größer als gezeigt" not in erg.text and "vollständig" not in erg.text
-    assert "4 Punkte vorhanden" in erg.text
+    assert "4 Knoten vorhanden" in erg.text
 
 
 def test_ohne_die_liste_am_server_bleibt_der_alte_weg(monkeypatch):
@@ -362,7 +362,7 @@ def test_bricht_die_liste_ab_ist_nur_die_tiefste_gelesene_ebene_ungewiss(monkeyp
         assert _ungewiss(daten["zeilen"]) == {"k1-1-2", "k2-1-1", "k1-1-1-1", "k1-1-1-2"}, marke
         # … auf Ebene 1 und 2 bleibt „neu“ verbindlich.
         assert daten["unvollstaendig"] is True and daten["gekuerzt"] is True
-        assert "nicht vollständig gelesen: 4 der neuen Punkte" in erg.text
+        assert "nicht vollständig gelesen: 4 der neuen Knoten" in erg.text
         assert "größer als gezeigt" not in erg.text
         assert not katalog.daten_fehler(katalog.katalog()[MODUL], daten)
 
@@ -566,7 +566,7 @@ def test_die_abdeckung_zaehlt_tiefe_zeilen_nicht_und_sagt_es(monkeypatch):
     assert summe["nur_bis_ebene"] == abdeckung.TIEFE
     daten["abdeckung"] = summe
     assert not katalog.daten_fehler(katalog.katalog()[MODUL], daten)
-    assert "3 von 4 Punkten gezählt" in dienst.quittung(daten)
+    assert "3 von 4 Knoten gezählt" in dienst.quittung(daten)
     assert "Gezählt wird nur für Ebene 1 bis 2." in dienst.quittung(daten)
     # Reicht der Abgleich nicht tiefer als die Zählung, steht der Satz nicht da.
     flach = [zl for zl in zeilen if zl["ebene"] <= abdeckung.TIEFE]
@@ -595,7 +595,7 @@ def test_die_liste_zusammen_mit_der_abdeckung(monkeypatch):
     assert daten["abdeckung"] == {"gezaehlt": 4, "luecken": 1, "ungezaehlt": 0, "nur_bis_ebene": 2,
                                   "luecke_bis": 2, "filter_unaufgeloest": False}
     assert {z["id"] for z in daten["zeilen"] if "abdeckung" in z} == {"k1", "k1-1", "k2", "k2-1"}
-    assert "4 von 4 Punkten gezählt" in erg.text and "nur für Ebene 1 bis 2" in erg.text
+    assert "4 von 4 Knoten gezählt" in erg.text and "nur für Ebene 1 bis 2" in erg.text
     assert "- Quantenoptik (0 Treffer in WLO)" in erg.block.text
 
 

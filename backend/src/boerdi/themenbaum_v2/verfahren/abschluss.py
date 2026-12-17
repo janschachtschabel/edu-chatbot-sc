@@ -83,7 +83,7 @@ def deckeln(roots: list[Node], unassigned: list[Unassigned], lauf: Lauf) -> None
                 k.contents.extend(r for r in unter.contents if r.id not in bekannt)
                 bekannt.update(r.id for r in unter.contents)
             k.children = []
-            lauf.warn("LIMIT_DEPTH", f"„{k.title[:40]}“: Unterpunkte unter Ebene {MAX_TIEFE} "
+            lauf.warn("LIMIT_DEPTH", f"„{k.title[:40]}“: Unterknoten unter Ebene {MAX_TIEFE} "
                       "aufgelöst; ihre Inhalte hängen hier.", k.key, "limits")
     if len(roots) > se.HOECHSTENS_OBEN:
         weg.extend(roots[se.HOECHSTENS_OBEN:])
@@ -104,8 +104,8 @@ def deckeln(roots: list[Node], unassigned: list[Unassigned], lauf: Lauf) -> None
         schlange.extend((c, k.children) for c in list(k.children))
     if not weg:
         return
-    lauf.warn("LIMIT_NODES", f"{sum(1 for _ in walk(weg))} Punkte über den Grenzen (oben "
-              f"{se.HOECHSTENS_OBEN}, je Punkt {se.HOECHSTENS_KINDER}, gesamt {MAX_KNOTEN}) "
+    lauf.warn("LIMIT_NODES", f"{sum(1 for _ in walk(weg))} Knoten über den Grenzen (oben "
+              f"{se.HOECHSTENS_OBEN}, je Knoten {se.HOECHSTENS_KINDER}, gesamt {MAX_KNOTEN}) "
               "weggelassen.", step="limits")
     platziert = {r.id for k, _, _ in walk(roots) for r in k.contents}
     gemeldet = {u.id for u in unassigned}

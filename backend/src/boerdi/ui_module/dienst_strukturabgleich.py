@@ -302,7 +302,7 @@ def quittung(daten: dict[str, Any]) -> str:
     # anderer Grund als „größer als gezeigt“ — die KI gibt ihn weiter.
     warum = ("Die Sammlung wurde nicht vollständig gelesen" if daten.get("unvollstaendig")
              else "Die Sammlung ist größer als gezeigt")
-    kuerzung = (f" {warum}: {ungewiss} der neuen Punkte sind nur "
+    kuerzung = (f" {warum}: {ungewiss} der neuen Knoten sind nur "
                 f"„nicht gefunden“, sie können in WLO doch stehen — sag das so."
                 if daten.get("gekuerzt") and ungewiss else
                 f" {warum}." if daten.get("gekuerzt") else "")
@@ -316,12 +316,12 @@ def quittung(daten: dict[str, Any]) -> str:
                  if not ab["gezaehlt"] else
                  f" Abdeckung in ganz WLO: {ab['gezaehlt']} von "
                  f"{ab['gezaehlt'] + ab['ungezaehlt']} "
-                 f"Punkten gezählt, {ab['luecken']} davon Lücken (höchstens "
+                 f"Knoten gezählt, {ab['luecken']} davon Lücken (höchstens "
                  f"{ab['luecke_bis']} Treffer)."
                  + (f" Gezählt wird nur für Ebene 1 bis {ab['nur_bis_ebene']}."
                     if ab.get("nur_bis_ebene") else ""))
     return (f"OK: Unter deiner Antwort steht der Abgleich des Entwurfs mit der Sammlung — "
-            f"{z['vorhanden']} Punkte vorhanden, {z['aehnlich']} ähnlich, {z['neu']} neu, "
+            f"{z['vorhanden']} Knoten vorhanden, {z['aehnlich']} ähnlich, {z['neu']} neu, "
             f"{z['nur_in_wlo']} Sammlungen nur in WLO.{kuerzung}{abdeckung} Die Titel stehen im "
             f"Modul. "
             f"Fasse in ein bis zwei Sätzen zusammen, was das heißt; nenne keine Zahlen, die hier "

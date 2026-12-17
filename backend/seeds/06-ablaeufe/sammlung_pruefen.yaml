@@ -45,7 +45,7 @@ schritte:
   - id: zeigen
     typ: modul
     modul: ui_strukturentwurf
-    text: {de: "Dein Entwurf: Bei {teil.abdeckung.luecken} von {teil.abdeckung.gezaehlt} Punkten hat WLO noch wenig Inhalte.",
+    text: {de: "Dein Entwurf: Bei {teil.abdeckung.luecken} von {teil.abdeckung.gezaehlt} Knoten hat WLO noch wenig Inhalte.",
            en: "Your draft: for {teil.abdeckung.luecken} of {teil.abdeckung.gezaehlt} topics WLO has little content so far."}
     daten: {$teil: draft}
   # Schritte folgen der Liste; diese Verzweigung springt über ``ohne_zahlen`` hinweg.

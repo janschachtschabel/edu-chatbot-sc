@@ -8,16 +8,16 @@ const zahl = (n: number, eins: string, viele: string, ort: string) =>
 export const TEXTE = {
   de: {
     marke: { ki: 'Entwurf (KI)', wlo: 'Entwurf (aus WLO)', ordner: 'Entwurf (aus Ordnern)', dokument: 'Entwurf (aus Dokument)' },
-    punkte: (n: number) => zahl(n, 'Punkt', 'Punkte', 'de-DE'),
-    gekuerzt: 'Die Sammlung in WLO hat mehr Punkte, als der Entwurf übernommen hat.',
+    punkte: (n: number) => zahl(n, 'Knoten', 'Knoten', 'de-DE'),
+    gekuerzt: 'Die Sammlung in WLO hat mehr Knoten, als der Entwurf übernommen hat.',
     // R4: Hinweise nach dem Leitfaden — Richtwerte, keine Sperre
     hinweiseTitel: (n: number) => `Hinweise zur Struktur (${n.toLocaleString('de-DE')})`,
     strukturHinweis: (h: Hinweis): string => {
       switch (h.code) {
-        case 'oben': return `Oben stehen ${h.anzahl} Punkte – üblich sind ${OBEN_MIN} bis ${OBEN_MAX}.`;
+        case 'oben': return `Oben stehen ${h.anzahl} Knoten – üblich sind ${OBEN_MIN} bis ${OBEN_MAX}.`;
         case 'tief': return `Der Baum geht ${h.anzahl} Ebenen tief – flacher ist übersichtlicher.`;
-        case 'einzelkind': return `„${h.titel}“ hat genau einen Unterpunkt – fasse ihn mit dem Punkt zusammen oder ergänze weitere.`;
-        case 'breit': return `„${h.titel}“ hat ${h.anzahl} Unterpunkte – üblich sind höchstens ${KINDER_MAX}.`;
+        case 'einzelkind': return `„${h.titel}“ hat genau einen Unterknoten – fasse ihn mit dem übergeordneten Knoten zusammen oder ergänze weitere.`;
+        case 'breit': return `„${h.titel}“ hat ${h.anzahl} Unterknoten – üblich sind höchstens ${KINDER_MAX}.`;
         case 'name': return `„${h.titel}“: Jahreszahl, Klasse, Format oder Sammelbegriff im Namen – das beschreibt Inhalte, ist aber kein Thema.`;
         case 'doppelt': return `„${h.titel}“ steht zweimal auf derselben Ebene.`;
         case 'weitere': return `… und ${h.anzahl} weitere.`;
@@ -42,7 +42,7 @@ export const TEXTE = {
     materialien: (n: number) => zahl(n, 'Material', 'Materialien', 'de-DE'),
     // zweites Review, NIT 6: aus Ordnern heißen sie „Dateien“ (wie im Baum)
     inhalteTitel: (n: number, dateien = false) =>
-      `Inhalte dieses Punkts: ${dateien ? zahl(n, 'Datei', 'Dateien', 'de-DE') : zahl(n, 'Material', 'Materialien', 'de-DE')}`,
+      `Inhalte dieses Knotens: ${dateien ? zahl(n, 'Datei', 'Dateien', 'de-DE') : zahl(n, 'Material', 'Materialien', 'de-DE')}`,
     nichtZugeordnet: (n: number, dateien = false) =>
       `Nicht zugeordnet: ${dateien ? zahl(n, 'Datei', 'Dateien', 'de-DE') : zahl(n, 'Material', 'Materialien', 'de-DE')}`,
     // TV-5: ein Material ohne Namen in den Angaben (Baum v2 trägt nur die Nummer); TV-8: aus Ordnern „Datei“
@@ -51,9 +51,9 @@ export const TEXTE = {
     allesAuf: 'Alles aufklappen',
     allesZu: 'Alles zuklappen',
     bearbeiten: (t: string) => `Bearbeiten: ${t}`,
-    unterpunkt: 'Unterpunkt',
-    danach: 'Punkt danach',
-    ersterPunkt: 'Punkt hinzufügen',
+    unterpunkt: 'Unterknoten',
+    danach: 'Knoten danach',
+    ersterPunkt: 'Knoten hinzufügen',
     hoch: 'Hoch',
     runter: 'Runter',
     ein: 'Einrücken',
@@ -69,7 +69,7 @@ export const TEXTE = {
     stufe: 'Bildungsstufe',
     // Plan 2026-12-15, TE-4: Vorgaben-Kopf (RE-13), Vokabular je Punkt, Kurztitel, Eingabeprüfung (RE-13a)
     vokabular: { fach: 'Fach', stufe: 'Bildungsstufe', rolle: 'Zielgruppe' },
-    vorgaben: 'Vorgaben für alle Punkte',
+    vorgaben: 'Vorgaben für alle Knoten',
     keineVorgabe: 'keine Vorgabe',
     wieOben: 'wie oben',
     wieObenMit: (l: string) => `wie oben (${l})`,
@@ -84,20 +84,20 @@ export const TEXTE = {
     kurztitelHinweis: 'Höchstens 20 Zeichen. Leer: der Titel, gekürzt (steht grau im Feld).',
     titelFehlt: 'Der Titel fehlt.',
     gesperrt: (n: number) => n === 1
-      ? 'Ein Punkt hat keinen Titel. Ergänze ihn, dann kannst du übernehmen.'
-      : `${n.toLocaleString('de-DE')} Punkte haben keinen Titel. Ergänze sie, dann kannst du übernehmen.`,
+      ? 'Ein Knoten hat keinen Titel. Ergänze ihn, dann kannst du übernehmen.'
+      : `${n.toLocaleString('de-DE')} Knoten haben keinen Titel. Ergänze sie, dann kannst du übernehmen.`,
     grosseAnsicht: 'In großer Ansicht bearbeiten',
-    zuGross: 'Der Entwurf ist zu groß (über 1 000 000 Bytes): So geht er weder an die große Ansicht noch in den Chat. Kürze Beschreibungen, Schlagworte oder Punkte.',
+    zuGross: 'Der Entwurf ist zu groß (über 1 000 000 Bytes): So geht er weder an die große Ansicht noch in den Chat. Kürze Beschreibungen oder Schlagworte, oder entferne Knoten.',
     uebernahmeHinweise: 'Hinweise zur Übernahme',
     keineBeschreibung: 'Keine Beschreibung.',
-    neuerPunkt: 'Neuer Punkt',
+    neuerPunkt: 'Neuer Knoten',
     uebernehmen: 'Übernehmen',
     json: 'Als JSON herunterladen',
     markdown: 'Als Markdown herunterladen',
     hinweis: 'Ändere den Entwurf hier; mit „Übernehmen“ oder deiner nächsten Nachricht geht dein Stand an den Chat. Tasten im Baum: F2 umbenennen, Entf löschen, Alt+Umschalt+Pfeile verschieben und einrücken, Strg+Z rückgängig.',
     kwHinweis: 'Höchstens 8 Schlagworte, je bis 40 Zeichen.',
     kwGekuerzt: 'Höchstens 8 Schlagworte, je bis 40 Zeichen — der Rest fällt weg.',
-    uebernommenText: (t: string, n: number) => `Entwurf „${t}“ übernommen (${zahl(n, 'Punkt', 'Punkte', 'de-DE')}).`,
+    uebernommenText: (t: string, n: number) => `Entwurf „${t}“ übernommen (${zahl(n, 'Knoten', 'Knoten', 'de-DE')}).`,
     status: {
       uebernommen: 'Übernommen.',
       mitgeschickt: 'Mit deiner Nachricht gesendet.',
@@ -106,8 +106,8 @@ export const TEXTE = {
       ungueltig: 'Dieser Entwurf lässt sich nicht lesen.',
     },
     getan: {
-      neu: (t: string) => `Neuer Punkt unter „${t}“. Titel eingeben.`,
-      neuOben: 'Neuer Punkt. Titel eingeben.',
+      neu: (t: string) => `Neuer Knoten unter „${t}“. Titel eingeben.`,
+      neuOben: 'Neuer Knoten. Titel eingeben.',
       geloescht: (t: string) => `„${t}“ gelöscht. Rückgängig mit Strg+Z.`,
       hoch: (t: string) => `„${t}“ nach oben verschoben.`,
       runter: (t: string) => `„${t}“ nach unten verschoben.`,
@@ -116,7 +116,7 @@ export const TEXTE = {
       rueckgaengig: 'Rückgängig gemacht.',
       nichtsZuruecknehmen: 'Nichts zum Rückgängigmachen.',
       uebernahmeRedaktion: 'Aus der Bearbeitungsansicht übernommen.',
-      vorgabe: (f: string, l: string) => `Vorgabe ${f}: ${l}. Gilt für alle Punkte ohne eigenen Wert.`,
+      vorgabe: (f: string, l: string) => `Vorgabe ${f}: ${l}. Gilt für alle Knoten ohne eigenen Wert.`,
       vorgabeLeer: (f: string) => `Keine Vorgabe mehr für ${f}.`,
       vokabular: (t: string, f: string, w: string) => `${f} von „${t}“: ${w}.`,
       // MS-Fix (Review MINOR 3): die geerbte Vorgabe abgewählt — sie bleibt, und warum
@@ -124,28 +124,28 @@ export const TEXTE = {
     },
     grund: {
       tiefe: 'Tiefer als vier Ebenen geht nicht.',
-      kinder: 'Hier ist kein Platz mehr (höchstens 15 Unterpunkte, oben 30).',
-      gesamt: 'Höchstens 250 Punkte je Entwurf.',
+      kinder: 'Hier ist kein Platz mehr (höchstens 15 Unterknoten, oben 30).',
+      gesamt: 'Höchstens 250 Knoten je Entwurf.',
       oben: 'Schon ganz oben.',
       unten: 'Schon ganz unten.',
-      erster: 'Der erste Punkt lässt sich nicht einrücken.',
+      erster: 'Der erste Knoten lässt sich nicht einrücken.',
       oberste: 'Schon auf der obersten Ebene.',
-      fehlt: 'Dieser Punkt fehlt.',
+      fehlt: 'Dieser Knoten fehlt.',
       wert: 'Diesen Wert gibt es in der Liste nicht.',
       werte: 'Höchstens 500 Werte je Feld.',
     } satisfies Record<Grund, string>,
   },
   en: {
     marke: { ki: 'Draft (AI)', wlo: 'Draft (from WLO)', ordner: 'Draft (from folders)', dokument: 'Draft (from document)' },
-    punkte: (n: number) => zahl(n, 'item', 'items', 'en-GB'),
-    gekuerzt: 'The WLO collection has more items than the draft took over.',
+    punkte: (n: number) => zahl(n, 'node', 'nodes', 'en-GB'),
+    gekuerzt: 'The WLO collection has more nodes than the draft took over.',
     hinweiseTitel: (n: number) => `Notes on the structure (${n.toLocaleString('en-GB')})`,
     strukturHinweis: (h: Hinweis): string => {
       switch (h.code) {
-        case 'oben': return `There are ${h.anzahl} items at the top – ${OBEN_MIN} to ${OBEN_MAX} is usual.`;
+        case 'oben': return `There are ${h.anzahl} nodes at the top – ${OBEN_MIN} to ${OBEN_MAX} is usual.`;
         case 'tief': return `The tree is ${h.anzahl} levels deep – flatter is clearer.`;
-        case 'einzelkind': return `“${h.titel}” has exactly one sub-item – merge it with the item or add more.`;
-        case 'breit': return `“${h.titel}” has ${h.anzahl} sub-items – at most ${KINDER_MAX} is usual.`;
+        case 'einzelkind': return `“${h.titel}” has exactly one child node – merge it with its parent or add more.`;
+        case 'breit': return `“${h.titel}” has ${h.anzahl} child nodes – at most ${KINDER_MAX} is usual.`;
         case 'name': return `“${h.titel}”: year, grade, format or catch-all in the name – that describes content, not a topic.`;
         case 'doppelt': return `“${h.titel}” appears twice on the same level.`;
         case 'weitere': return `… and ${h.anzahl} more.`;
@@ -164,7 +164,7 @@ export const TEXTE = {
     dateien: (n: number) => zahl(n, 'file', 'files', 'en'),
     materialien: (n: number) => zahl(n, 'material', 'materials', 'en'),
     inhalteTitel: (n: number, dateien = false) =>
-      `Content of this item: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'material', 'materials', 'en')}`,
+      `Content of this node: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'material', 'materials', 'en')}`,
     nichtZugeordnet: (n: number, dateien = false) =>
       `Not assigned: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'material', 'materials', 'en')}`,
     material: (id: string, datei = false) => `${datei ? 'File' : 'Material'} ${id}`,
@@ -172,9 +172,9 @@ export const TEXTE = {
     allesAuf: 'Expand all',
     allesZu: 'Collapse all',
     bearbeiten: (t: string) => `Edit: ${t}`,
-    unterpunkt: 'Sub-item',
-    danach: 'Item after',
-    ersterPunkt: 'Add item',
+    unterpunkt: 'Child node',
+    danach: 'Node after',
+    ersterPunkt: 'Add node',
     hoch: 'Up',
     runter: 'Down',
     ein: 'Indent',
@@ -189,7 +189,7 @@ export const TEXTE = {
     fach: 'Subject',
     stufe: 'Educational level',
     vokabular: { fach: 'Subject', stufe: 'Educational level', rolle: 'Target group' },
-    vorgaben: 'Defaults for all items',
+    vorgaben: 'Defaults for all nodes',
     keineVorgabe: 'no default',
     wieOben: 'as above',
     wieObenMit: (l: string) => `as above (${l})`,
@@ -202,20 +202,20 @@ export const TEXTE = {
     kurztitelHinweis: 'At most 20 characters. Empty: the title, shortened (shown greyed out in the field).',
     titelFehlt: 'The title is missing.',
     gesperrt: (n: number) => n === 1
-      ? 'One item has no title. Add it, then you can accept.'
-      : `${n.toLocaleString('en-GB')} items have no title. Add them, then you can accept.`,
+      ? 'One node has no title. Add it, then you can accept.'
+      : `${n.toLocaleString('en-GB')} nodes have no title. Add them, then you can accept.`,
     grosseAnsicht: 'Edit in large view',
-    zuGross: 'The draft is too large (over 1,000,000 bytes): it cannot go to the large view or to the chat like this. Shorten descriptions, keywords or items.',
+    zuGross: 'The draft is too large (over 1,000,000 bytes): it cannot go to the large view or to the chat like this. Shorten descriptions or keywords, or remove nodes.',
     uebernahmeHinweise: 'Notes on the transfer',
     keineBeschreibung: 'No description.',
-    neuerPunkt: 'New item',
+    neuerPunkt: 'New node',
     uebernehmen: 'Accept',
     json: 'Download as JSON',
     markdown: 'Download as Markdown',
     hinweis: 'Edit the draft here; “Accept” or your next message sends your version to the chat. Keys in the tree: F2 rename, Delete remove, Alt+Shift+arrows move and indent, Ctrl+Z undo.',
     kwHinweis: 'At most 8 keywords, up to 40 characters each.',
     kwGekuerzt: 'At most 8 keywords, up to 40 characters each — the rest is dropped.',
-    uebernommenText: (t: string, n: number) => `Draft “${t}” accepted (${zahl(n, 'item', 'items', 'en-GB')}).`,
+    uebernommenText: (t: string, n: number) => `Draft “${t}” accepted (${zahl(n, 'node', 'nodes', 'en-GB')}).`,
     status: {
       uebernommen: 'Accepted.',
       mitgeschickt: 'Sent with your message.',
@@ -223,8 +223,8 @@ export const TEXTE = {
       ungueltig: 'This draft cannot be read.',
     },
     getan: {
-      neu: (t: string) => `New item under “${t}”. Enter a title.`,
-      neuOben: 'New item. Enter a title.',
+      neu: (t: string) => `New node under “${t}”. Enter a title.`,
+      neuOben: 'New node. Enter a title.',
       geloescht: (t: string) => `“${t}” deleted. Undo with Ctrl+Z.`,
       hoch: (t: string) => `“${t}” moved up.`,
       runter: (t: string) => `“${t}” moved down.`,
@@ -233,20 +233,20 @@ export const TEXTE = {
       rueckgaengig: 'Undone.',
       nichtsZuruecknehmen: 'Nothing to undo.',
       uebernahmeRedaktion: 'Taken over from the editing view.',
-      vorgabe: (f: string, l: string) => `Default ${f}: ${l}. Applies to all items without their own value.`,
+      vorgabe: (f: string, l: string) => `Default ${f}: ${l}. Applies to all nodes without their own value.`,
       vorgabeLeer: (f: string) => `No default for ${f} any more.`,
       vokabular: (t: string, f: string, w: string) => `${f} of “${t}”: ${w}.`,
       vorgabeGilt: (l: string) => `“${l}” is the default. Without a choice of its own it applies; pick other values to replace it.`,
     },
     grund: {
       tiefe: 'No deeper than four levels.',
-      kinder: 'No more room here (at most 15 sub-items, 30 at the top).',
-      gesamt: 'At most 250 items per draft.',
+      kinder: 'No more room here (at most 15 child nodes, 30 at the top).',
+      gesamt: 'At most 250 nodes per draft.',
       oben: 'Already at the top.',
       unten: 'Already at the bottom.',
-      erster: 'The first item cannot be indented.',
+      erster: 'The first node cannot be indented.',
       oberste: 'Already on the top level.',
-      fehlt: 'This item is missing.',
+      fehlt: 'This node is missing.',
       wert: 'This value is not in the list.',
       werte: 'At most 500 values per field.',
     } satisfies Record<Grund, string>,

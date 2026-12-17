@@ -76,8 +76,8 @@ describe('ui_strukturabgleich', () => {
     expect(eintraege[1]).toContain('unter Licht und Schatten');
     expect(wurzel.textContent).toContain('größer als hier gezeigt');
     const { wurzel: leer } = erzeuge({ ...BEISPIEL, zeilen: [], nur_in_wlo: [], zahlen: {} });
-    expect(leer.textContent).toContain('keine Punkte');
-    expect(leer.textContent).toContain('Jede Sammlung hat einen Punkt');
+    expect(leer.textContent).toContain('keine Knoten');
+    expect(leer.textContent).toContain('Jede Sammlung hat einen Knoten');
     expect(leer.querySelector('summary')?.textContent).toBe('Nur in WLO (0)');
   });
 
@@ -141,7 +141,7 @@ describe('ui_strukturabgleich', () => {
     const { wurzel: zu } = erzeuge({ ...mit, zeilen: nichts, abdeckung: { gezaehlt: 0, luecken: 0, gesperrt: true } });
     expect(zu.textContent).toContain('gerade nicht möglich');
     const { wurzel: normal } = erzeuge(mit);
-    expect(normal.textContent).toContain('3 von 4 Punkten gezählt');
+    expect(normal.textContent).toContain('3 von 4 Knoten gezählt');
     const abschnitt = [...normal.querySelectorAll('details')].find((d) => d.querySelector('summary')?.textContent?.startsWith('Lücken'));
     expect(abschnitt?.querySelector('.a__art--luecke')?.textContent).toBe('1 Treffer');
     expect(normal.textContent).toContain('(Fach oder Stufe geschätzt)');
@@ -209,7 +209,7 @@ describe('ui_strukturabgleich', () => {
     expect(zeile('Brennweite')?.textContent).not.toContain('nicht gezählt');
     const abschnitt = [...wurzel.querySelectorAll('details')].find((d) => d.querySelector('summary')?.textContent === 'Lücken (2)');
     expect(abschnitt?.textContent).toContain('Gezählt wird nur für Ebene 1 bis 2.');
-    expect(abschnitt?.textContent).toContain('3 von 4 Punkten gezählt');
+    expect(abschnitt?.textContent).toContain('3 von 4 Knoten gezählt');
     // tiefere Zeilen zwischen Punkt und Unterpunkt ändern den Punkt einer Lücke nicht
     expect([...abschnitt!.querySelectorAll('.a__name')].map((n) => n.textContent)).toEqual(['Akustik', 'Akustik › Schall']);
     const nurAbschnitt = [...wurzel.querySelectorAll('details')].find((d) => d.querySelector('summary')?.textContent?.startsWith('Nur in WLO'));

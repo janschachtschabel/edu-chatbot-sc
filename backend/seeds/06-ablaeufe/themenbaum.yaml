@@ -222,7 +222,7 @@ schritte:
     typ: modul
     modul: ui_strukturentwurf
     weiter: ordner_frage
-    text: {de: "So sehen deine Ordner als Themenbaum aus; je Punkt sind die Dateien seines Ordners gemerkt. Ordner sind dein Ausgangspunkt — benenne und ordne um, was nicht fachlich ist (etwa Jahre, Klassen oder Formate).",
+    text: {de: "So sehen deine Ordner als Themenbaum aus; je Knoten sind die Dateien seines Ordners gemerkt. Ordner sind dein Ausgangspunkt — benenne und ordne um, was nicht fachlich ist (etwa Jahre, Klassen oder Formate).",
            en: "This is your folder structure as a topic tree; each item keeps the files of its folder. Folders are your starting point — rename and rearrange what is not about the subject (such as years, grades or formats)."}
     daten: {$teil: draft}
   # Plan 2026-11-21 (Erweiterung, E6/E7): nach dem Prüfpunkt die Frage, woraus die Struktur
@@ -245,7 +245,7 @@ schritte:
   - id: ordnung_frage
     typ: nachricht
     schreibt: ordnung
-    text: {de: "Du hast Ordner und eine Gliederung bereitgestellt. Woraus soll die Struktur deines Themenbaums entstehen? „Beides zusammen nutzen“: die Gliederung gibt die Ordnung vor, Themen deiner Ordner, die sie nicht nennt, werden eigene Punkte. „Meine Ordnerstruktur übernehmen“: deine Ordner bleiben die Punkte, die Gliederung ergänzt nur fehlende Themen. „Die Gliederung gibt die Struktur vor“: nur die Punkte der Gliederung, deine Ordner helfen beim Einsortieren. Liegt Material bei, wird es in jedem Fall einsortiert.",
+    text: {de: "Du hast Ordner und eine Gliederung bereitgestellt. Woraus soll die Struktur deines Themenbaums entstehen? „Beides zusammen nutzen“: die Gliederung gibt die Ordnung vor, Themen deiner Ordner, die sie nicht nennt, werden eigene Knoten. „Meine Ordnerstruktur übernehmen“: deine Ordner bleiben die Knoten, die Gliederung ergänzt nur fehlende Themen. „Die Gliederung gibt die Struktur vor“: nur die Knoten der Gliederung, deine Ordner helfen beim Einsortieren. Liegt Material bei, wird es in jedem Fall einsortiert.",
            en: "You have provided folders and an outline. What should your topic tree's structure come from? “Use both together”: the outline sets the order, topics of your folders it does not name become items of their own. “Keep my folder structure”: your folders stay the items, the outline only adds missing topics. “The outline sets the structure”: only the outline's items, your folders help with sorting. Any materials are sorted in either way."}
     optionen:
       - {id: beides, label: {de: "Beides zusammen nutzen (empfohlen)", en: "Use both together (recommended)"}, ziel: fragen_da}
@@ -260,7 +260,7 @@ schritte:
   - id: ordner_weiter
     typ: nachricht
     schreibt: ordnerweg
-    text: {de: "Woraus soll die Struktur entstehen? „Meine Ordnerstruktur übernehmen“: jede Datei bleibt in ihrem Ordner. „Ordner übernehmen, mit Materialien verbessern“: deine Ordner bleiben, ich ergänze aus deinen Materialien und deinen Angaben zu Zweck, Stufe und Umfang Unterpunkte – nichts wird automatisch umsortiert. „Neu aus den Materialien ordnen“: deine Ordner zählen nur als Hinweis.",
+    text: {de: "Woraus soll die Struktur entstehen? „Meine Ordnerstruktur übernehmen“: jede Datei bleibt in ihrem Ordner. „Ordner übernehmen, mit Materialien verbessern“: deine Ordner bleiben, ich ergänze aus deinen Materialien und deinen Angaben zu Zweck, Stufe und Umfang Unterknoten – nichts wird automatisch umsortiert. „Neu aus den Materialien ordnen“: deine Ordner zählen nur als Hinweis.",
            en: "What should the structure come from? “Keep my folder structure”: every file stays in its folder. “Keep folders, improve with materials”: your folders stay, I add sub-items from your materials and your details on purpose, level and scope – nothing is re-sorted automatically. “Reorder from the materials”: your folders only count as a hint."}
     optionen:
       - {id: uebernehmen, label: {de: "Meine Ordnerstruktur übernehmen (empfohlen)", en: "Keep my folder structure (recommended)"}, ziel: gliederung_wlo}
@@ -465,7 +465,7 @@ schritte:
     schreibt: umfang
     text: {de: "Wie fein soll er werden?", en: "How detailed should it be?"}
     optionen:
-      - {id: kompakt, label: {de: "Kompakt (1 Ebene, etwa 6 Punkte)", en: "Compact (1 level, about 6 items)"}, ziel: hinweise}
+      - {id: kompakt, label: {de: "Kompakt (1 Ebene, etwa 6 Knoten)", en: "Compact (1 level, about 6 nodes)"}, ziel: hinweise}
       - {id: mittel, label: {de: "Mittel (2 Ebenen, etwa 10 oben)", en: "Medium (2 levels, about 10 at the top)"}, ziel: hinweise}
       - {id: ausfuehrlich, label: {de: "Ausführlich (3 Ebenen, etwa 12 oben)", en: "Detailed (3 levels, about 12 at the top)"}, ziel: hinweise}
     freitext: {ziel: hinweise, schreibt: umfang}

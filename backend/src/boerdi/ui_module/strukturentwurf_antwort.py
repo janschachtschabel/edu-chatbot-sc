@@ -57,7 +57,7 @@ def zeilen(geprueft: dict[str, Any]) -> tuple[str, list[str]]:
 
 
 def frage_zeilen(offen: dict[str, Any]) -> list[str]:
-    return [f"{offen.get('frage') or 'Entwurf'} ({offen.get('anzahl') or 0} Punkte)"]
+    return [f"{offen.get('frage') or 'Entwurf'} ({offen.get('anzahl') or 0} Knoten)"]
 
 
 def normalisiert(daten: dict[str, Any]) -> dict[str, Any]:
