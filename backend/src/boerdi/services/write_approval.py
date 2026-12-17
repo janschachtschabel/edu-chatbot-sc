@@ -99,6 +99,7 @@ from boerdi.domain.prepared_write import (
     fuer_den_verlauf,
     single_prepared_write,
 )
+from boerdi.domain.unbekanntes_werkzeug import ist_unbekannt
 from boerdi.domain.write_anzeige import (
     VORSCHAU_KOPIE,
     merke_vorschau,
@@ -127,6 +128,7 @@ from boerdi.services import (
 from boerdi.services.agent_tools import verborgene_werkzeuge
 from boerdi.services.db_sessions import save_message, update_session
 from boerdi.services.fehlertext import ausgelastet_text
+from boerdi.services.mcp import auth, unbekannte_werkzeuge
 from boerdi.services.mcp.auth import aufrufer_kennung, has_personal_auth, zug_anmeldung_unklar
 from boerdi.services.mcp.client import (
     McpAntwort,
@@ -483,6 +485,13 @@ def nicht_einloesbar(tool: str, req: ChatRequest) -> str:
         return "Werkzeug im Studio verborgen"
     if not erlaubt(tool, req.environment.tool_mode):
         return f"Einbettung erlaubt es nicht ({req.environment.tool_mode})"
+    if ist_unbekannt(tool):
+        # Teil B: im Studio wieder abgeschaltet (oder nicht mehr am Server) bzw. ohne persönliche
+        # Anmeldung — dann nie mehr einlösbar
+        if unbekannte_werkzeuge.angeboten(tool) is None:
+            return "unbekanntes Werkzeug nicht mehr eingeschaltet"
+        if not auth.has_personal_auth():
+            return "ohne persönliche Anmeldung"
     return ""
 
 
@@ -535,7 +544,10 @@ async def redeem_write_approval(
     ja = (abnahme_chip.passt(chip, pending) if chip is not None
           else not nicht_getippt(req, entities)
           and zustimmung_pruefen.zugestimmt(session_state, req.message))
-    if chip is None and isinstance(pending, dict) and pending.get("tool") in NUR_IM_ABLAUF:
+    if chip is None and isinstance(pending, dict) and (
+            pending.get("tool") in NUR_IM_ABLAUF or ist_unbekannt(str(pending.get("tool") or ""))):
+        # Plan 2026-12-17, Teil B: auch ein unbekanntes Werkzeug des Hauptservers nur per Chip —
+        # was es ändert, sagt kein geprüfter Katalog; eine Rückfrage ist keine Zustimmung.
         ja = False
     if not pending or not (unklar or ja):
         return None

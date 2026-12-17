@@ -71,6 +71,7 @@ import re
 from typing import Any
 
 from boerdi.domain import abnahme_chip
+from boerdi.domain.unbekanntes_werkzeug import ist_unbekannt
 
 # Die kuratierende Oberfläche des Servers, gemessen 2026-08-10 an ``tools/list``.
 # ``wlo_health_check``/``wlo_auth_status`` gehören NICHT dazu — sie sind
@@ -206,8 +207,20 @@ def is_curation_tool(tool_name: str) -> bool:
 
 
 def is_confirmable(tool_name: str) -> bool:
-    """Führt ``tool_name`` einen ``confirmToken``, ist also zweistufig?"""
-    return tool_name in CONFIRMABLE_TOOLS
+    """Führt ``tool_name`` einen ``confirmToken``, ist also zweistufig?
+
+    Plan 2026-12-17, Teil B: auch jedes unbekannte Werkzeug des Hauptservers
+    (``wlo-mcp__…``), das nicht nachweislich lesend ist — mit Schlüssel im Schema beim Server,
+    ohne über die eigene Rückfrage (``services/mcp/unbekannte_werkzeuge``). So gilt für sie
+    derselbe Wall: das Modell setzt keinen Schlüssel und sieht keinen."""
+    if tool_name in CONFIRMABLE_TOOLS:
+        return True
+    if not ist_unbekannt(tool_name):
+        return False
+    # zur Laufzeit: die Werkzeugliste des Servers liegt in ``services`` (dieses Modul ohne I/O)
+    from boerdi.services.mcp.unbekannte_werkzeuge import bestaetigbar
+
+    return bestaetigbar(tool_name)
 
 
 def strip_confirm_token(tool_name: str, args: dict[str, Any]) -> dict[str, Any]:
