@@ -602,11 +602,23 @@ async def discover_server(url: str) -> dict[str, Any]:
         # bereinigt wird beim fremden Server: ``fremde_beschreibung``.
         {"name": tool.name, "description": tool.description or "",
          "input_schema": dict(tool.inputSchema or {}),
-         "read_only": bool(tool.annotations and tool.annotations.readOnlyHint is True)}
+         "read_only": bool(tool.annotations and tool.annotations.readOnlyHint is True),
+         # Plan 2026-12-17, Teil B: die Hinweise des Servers (nur Wahrheitswerte) — daran hängt,
+         # ob ein unbekanntes Werkzeug des Hauptservers lesend ist (``domain/unbekanntes_werkzeug``)
+         "annotations": _hinweise(tool.annotations)}
         for tool in listing.tools
         if getattr(tool, "name", "")
     ]
     return {"server": server, "tools": tools}
+
+
+_HINWEISE = ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint")
+
+
+def _hinweise(annotations: Any) -> dict[str, bool]:
+    """``annotations`` eines Werkzeugs: nur die vier Hinweise, nur gesetzte Wahrheitswerte."""
+    return {k: wert for k in _HINWEISE
+            if isinstance(wert := getattr(annotations, k, None), bool)}
 
 
 def fremde_beschreibung(text: Any) -> str:
