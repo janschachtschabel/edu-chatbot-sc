@@ -243,10 +243,14 @@ for (const richtung of ['ltr', 'rtl'] as const) {
 // ein Klick keinen Fokus gibt (Safari, Firefox macOS)
 test('Mehrfachauswahl: ein Klick tief in der Liste lässt sie stehen (Vorgaben und Punkt)', async ({ page }) => {
   await entwurfZeigen(page);
+  // 2026-12-17: erst wenn der Zug fertig ist (der Verlauf rollt danach ans Ende) — seit die Vorgaben
+  // untereinander stehen, ist der Block höher, und das Rollen des Verlaufs traf sonst die offene Liste
+  await expect(page.locator('.chat-input')).toBeFocused();
   for (const name of ['Vorgaben für alle Punkte', 'Angaben zu Ausbreitung des Lichts']) {
     const bereich = page.getByRole('group', { name });
     await bereich.locator('summary', { hasText: 'Fach:' }).click();
     const liste = bereich.getByRole('group', { name: 'Fach', exact: true });
+    await liste.scrollIntoViewIfNeeded();                               // die ganze Liste im Fenster
     await liste.evaluate((e) => { e.scrollTop = e.scrollHeight / 2; });
     const oben = await liste.evaluate((e) => e.scrollTop);
     expect(oben).toBeGreaterThan(100);
