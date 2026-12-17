@@ -98,9 +98,35 @@ Weitere Entscheide:
 - **EB-6 `search`/`fetch` nicht anbieten** (`NICHT_ANBIETEN`): Dubletten der Katalogsuche in
   OpenAI-Connector-Form, ohne Karten — sie lenkten das Modell weg von `search_wlo_all`. Damit ist
   am core-Stand `b360678` heute **kein** Werkzeug unbekannt; Teil B greift erst bei neuen.
-- **EB-7 Schlüssel je Prozess:** nach einem Neustart oder in einem anderen Prozess gilt ein eigener
-  Schlüssel nicht — der Vorlauf legt die Vorschau neu vor (`confirm_expired`). Ein Ausfall, kein
-  Loch; bei mehreren Repliken häufiger (heute `BACKEND_REPLICAS=1`).
+- **EB-7 Geheimnis des eigenen Schlüssels** (nach dem Review, MINOR-3): aus `STUDIO_API_KEY`
+  abgeleitet (HKDF-SHA256, eigener Zweck — der Studio-Schlüssel wird nie selbst HMAC-Schlüssel),
+  damit gilt er in allen Repliken und über einen Neustart. Ohne `STUDIO_API_KEY` Zufall je Prozess:
+  dann legt der Vorlauf nach einem Neustart oder in einer anderen Replik die Vorschau neu vor
+  (`confirm_expired`) — ein Ausfall, kein Loch. Signiert werden Zeit, Aufrufer
+  (`auth.aufrufer_kennung`) und Fingerabdruck der Angaben.
+- **EB-9 Sicherheits-Review Teil B** (0 CRITICAL, 2 MAJOR, 4 MINOR, 4 NIT), behoben:
+  - MAJOR-1: ein Werkzeug mit `readOnlyHint: true`, das `confirmToken`/`continuationToken`/
+    `batchToken` im Eingabeschema führt, gilt als schreibend (sonst ginge ein Modell-Schlüssel
+    hinaus und der des Servers ungeschwärzt an das Modell — Selbstfreigabe).
+  - MAJOR-2: die eigene Vorschau zeigt die Angaben verlustfrei — ganze Werte, Umbrüche, unsichtbare
+    und Steuerzeichen als `⟦U+XXXX⟧` (auch die Marken-Klammern selbst), mehrzeilige Werte
+    eingerückt, alles in einem Codeblock mit Zaun länger als jeder Rückstrich-Lauf. Sind die
+    Angaben dargestellt länger als 3 000 Zeichen (unter dem Deckel der gemerkten Vorschau-Kopie,
+    4 000), gibt es keinen Schlüssel, sondern eine klare Ablehnung („nichts gesendet“).
+  - MINOR-1: was als Text an das Modell geht (flacher strukturierter Teil, JSON-Rückfall ohne
+    Text), enthält bei bestätigbaren und unbekannten Werkzeugen kein Schlüsselfeld und kein
+    `confirm.token` mehr, in jeder Tiefe. Der strukturierte Teil selbst behält den
+    Fortsetzungsschlüssel (Pläne lesen ihn dort).
+  - MINOR-2: ein weiterer Server, dessen Kennung in den Namensraum `wlo-mcp__` fällt (oder
+    umgekehrt), wird verworfen (`namensraum_hauptserver`).
+  - MINOR-3: siehe EB-7.
+  - MINOR-4 (Restrisiko, nicht umgebaut): ein Werkzeug, das sich lesend nennt, kein Schlüsselfeld
+    hat und trotzdem schreibt, liefe ohne Bestätigung. Entscheid: der Hauptserver gilt als
+    vertrauenswürdig (er bekommt ohnehin die Anmeldung der Person). Härtungsoptionen in den offenen
+    Befunden.
+  - NITs: nur ASCII-Ziffern als Zeit im Schlüssel; Aufrufer in der Signatur; `werkzeuge_an` nur
+    druckbare Namen bis 128 Zeichen, höchstens 256; das Budget zählt erst die lesenden, dann die
+    schreibenden (schreibende ohne Anmeldung nehmen lesenden keinen Platz).
 - **EB-8 keine Migration:** `werkzeuge_an` ist ein neues Feld im Registry-Eintrag (Konfiguration,
   `McpServer.werkzeuge_an`, Vorgabe leer).
 

@@ -357,6 +357,11 @@ Einzelheiten zu Betriebsarten, Rückfall-Regeln, Admin-Liste und Fehlerzuordnung
   - Lauf-Herzschlag von Evaluation und Lasttest: Ein neuer Pod bricht keinen fremden Lauf ab;
     der Lauf eines beendeten Pods gilt nach 90 s (Lasttest) bzw. 3 min (Evaluation) als verwaist.
 - **Caches je Pod:** MCP-Ergebnisse, Vokabular. Sie kosten nur Trefferquote, keine falschen Antworten.
+- **Bestätigungsschlüssel für unbekannte Schreibwerkzeuge des Hauptservers** (Teil B, nur Linie
+  core): abgeleitet aus `STUDIO_API_KEY` (HKDF, eigener Zweck) und damit in allen Pods gültig.
+  Fehlt `STUDIO_API_KEY`, gilt er nur im Pod, der ihn ausgab — bei mehreren Pods oder nach einem
+  Neustart zwischen Vorschau und Bestätigungs-Klick kommt dann eine neue Vorschau. Ein Wechsel
+  von `STUDIO_API_KEY` macht offene Vorschauen dieser Werkzeuge ungültig (höchstens 10 Min.).
 - **Grenzen:**
   - **LLM-Deckel je Pod:** `LLM_MAX_CONCURRENCY` gilt je Pod. Bei N Pods sollte er auf Limit/N stehen.
     Ein Chat-Aufruf wartet höchstens `LLM_SLOT_WAIT_S` (Vorgabe 30 s, 0 = ohne) auf einen

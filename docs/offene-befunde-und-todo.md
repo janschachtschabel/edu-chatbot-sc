@@ -58,8 +58,14 @@ Die zugehörigen Pläne:
     - **Live-Probe fehlt:** am core `b360678` ist kein Werkzeug unbekannt (`search`/`fetch`
       bewusst ausgenommen) — erst ein neues Werkzeug des Servers (Probe mit Anmeldung, nur
       Vorschau) zeigt den Weg Ende zu Ende im Widget.
-    - **Eigener Schlüssel je Prozess** (EB-7): bei mehreren Repliken öfter „neue Vorschau“ statt
-      Ausführung; ein gemeinsames Geheimnis (Umgebung) wäre der nächste Schritt.
+    - **Eigener Schlüssel ohne `STUDIO_API_KEY`** (EB-7): dann Zufall je Prozess — bei mehreren
+      Repliken öfter „neue Vorschau“ statt Ausführung. Mit `STUDIO_API_KEY` geteilt (HKDF).
+    - **Restrisiko lügender Hauptserver** (Review MINOR-4, bewusst nicht umgebaut): ein Werkzeug
+      mit `readOnlyHint: true` ohne Schlüsselfeld, das trotzdem schreibt, läuft ohne Bestätigung
+      (nur Schutz: die Abwahl im Studio). Entscheid: der Hauptserver gilt als vertrauenswürdig.
+      Härtungsoptionen: lesende unbekannte ab Werk aus (wie schreibende); lesende nur ohne
+      persönliche Anmeldung rufen (Gastzugang kann nicht schreiben); Liste vertrauter
+      Lesewerkzeuge statt Hinweis; Abgleich mit `outputSchema`/Namensmuster.
     - **Karten** für unbekannte Werkzeuge erst mit `outputSchema` (B6, EB-4); 22 core-Lesewerkzeuge
       führen eins.
     - **Modus `curate`** sperrt sie wie fremde Server (Trenner-Regel) — für ein künftiges

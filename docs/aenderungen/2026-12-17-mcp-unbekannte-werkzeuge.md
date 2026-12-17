@@ -22,9 +22,19 @@ Branch `mcp-unbekannte-werkzeuge` (auf `mcp-core-abgleich`, PR #127). Plan
 - Nebenbei behoben: bei `update_contents`, `attach_fulltexts`, `add_to_collections` des core kam
   keine Abnahme zustande (Schlüssel stand oben im strukturierten Teil, nicht in `confirm`).
 
+**Nach dem Sicherheits-Review**
+
+- Ein Werkzeug, das sich lesend nennt, aber einen Bestätigungsschlüssel nimmt, gilt als schreibend.
+- Die eigene Vorschau zeigt die Angaben vollständig — mit Zeilenumbrüchen und gekennzeichneten
+  unsichtbaren Zeichen. Zu umfangreiche Angaben werden nicht zur Bestätigung vorgelegt.
+- Kein Bestätigungsschlüssel mehr im Text an die KI, auch nicht tief im strukturierten Teil.
+- Ein weiterer MCP-Server mit einer Kennung, die wie die des Hauptservers beginnt, wird verworfen.
+- Lesende Werkzeuge haben beim Budget Vorrang vor schreibenden.
+
 **Betrieb**
 
 - Keine Migration. Neues Feld `werkzeuge_an` im Eintrag des Hauptservers (Wissen → MCP-Server;
   geschaltet auf der Seite „Werkzeuge“).
-- Der Bestätigungsschlüssel für Werkzeuge ohne eigenen Server-Schlüssel gilt nur im Prozess, der ihn
+- Der Bestätigungsschlüssel für Werkzeuge ohne eigenen Server-Schlüssel wird aus `STUDIO_API_KEY`
+  abgeleitet und gilt dann in allen Pods. Ohne `STUDIO_API_KEY` gilt er nur im Prozess, der ihn
   ausgab: nach einem Neustart zwischen Vorschau und Klick kommt eine neue Vorschau.
