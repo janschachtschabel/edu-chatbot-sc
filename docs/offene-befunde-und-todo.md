@@ -78,6 +78,9 @@ Die zugehörigen Pläne:
       notiert, nicht umgebaut.
     - **Homoglyphen und verschachtelte Schlüsselfelder in den Angaben** (3. Review, NIT-2): werden
       nicht markiert, aber wörtlich gezeigt und genau so gesendet. Bewusst so belassen.
+    - **Lesbarkeit der Box** (Nach-Review, NIT-B): `<` und `\` stehen in der eigenen Vorschau als
+      `⟦U+003C⟧`/`⟦U+005C⟧` (Schutz vor alten Widget-Bündeln, die im Code-Zaun ersetzen). Entschärfen
+      (wieder wörtlich zeigen), sobald alle ausgelieferten Widgets `ausserhalbVonCode` haben.
   - **Schreibprobe mit Anmeldung fehlt:** gemessen nur als Gast (Ablehnung `auth_required`).
     Vorschau/Plan der Stapel-Werkzeuge mit Konto (`complete`, `continuationToken`,
     `confirmToken`/`expiresAt`) ist ungeprüft — braucht eine vom Nutzer freigegebene Probe gegen
