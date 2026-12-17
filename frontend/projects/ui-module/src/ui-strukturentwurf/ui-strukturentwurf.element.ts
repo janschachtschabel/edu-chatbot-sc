@@ -5,8 +5,9 @@
  * der KI erzeugt, aus WLO, aus Ordnern oder aus einem Dokument —, die die Person hier bearbeitet.
  * Der Kopf sagt „Entwurf (…)“: ein Entwurf sieht nie aus wie der Bestand (`ui-themenbaum`).
  *
- * Bedienung nach APG „Tree View“ wie der Bestand; darunter Bearbeitungsleiste und Detailfeld des
- * aktiven Punkts. Tasten im Baum: F2/Enter → Titelfeld, Entf/Rücktaste löschen, Alt+Umschalt+↑/↓
+ * Bedienung nach APG „Tree View“ wie der Bestand; darunter die Umbau-Leiste (eine Zeile Symbolknöpfe)
+ * und zugeklappt „Knoten bearbeiten“ (Detailfeld des aktiven Punkts) und die Vorgaben (Gestaltung
+ * 2026-12-17). Tasten im Baum: F2/Enter → Titelfeld, Entf/Rücktaste löschen, Alt+Umschalt+↑/↓
  * verschieben, Alt+Umschalt+→/← ein-/ausrücken, Strg+Z rückgängig. Jede Aktion sagt die
  * Statuszeile an, eine unmögliche ihren Grund. Aus der Leiste bleibt der Fokus am Knopf, aus dem
  * Baum am Punkt.
@@ -36,7 +37,9 @@ import type { ModulKontext } from '../_vertrag/ui-block';
 import { alsJson, alsMarkdown, dateiname } from './entwurf-export';
 import { gelesenAbschnitte } from './entwurf-gelesen';
 import { eigeneWerte, type EntwurfKnoten, rahmenWerte, schlagwortListe, wirksameWerte } from './entwurf-regeln';
-import { abschluss, aktualisiereDetails, BaumZeichner, details, el, nachDemBaum, vorDemBaum } from './entwurf-zeichnen';
+import {
+  abschluss, aktualisiereDetails, BaumZeichner, details, el, nachDemBaum, unterDemBaum, vorDemBaum, vorgaben,
+} from './entwurf-zeichnen';
 import { VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 import { type Bewegung, EntwurfZustand, type Feld, type Fokus } from './entwurf-zustand';
 import { STIL } from './ui-strukturentwurf.stil.generated';
@@ -65,7 +68,10 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   private readonly ansage: AnsageKern;
   private readonly zustand: EntwurfZustand;
   private readonly baum: BaumZeichner;
-  private readonly teile: { vor: HTMLDivElement; nach: HTMLDivElement; details: HTMLDivElement; ende: HTMLDivElement };
+  private readonly teile: {
+    vor: HTMLDivElement; nach: HTMLDivElement; details: HTMLDivElement; rahmen: HTMLDivElement; unten: HTMLDivElement;
+    ende: HTMLDivElement;
+  };
   /** Das Feld, das gerade bearbeitet wird — solange bleibt das Detailfeld stehen. */
   private feld: Feld | null = null;
   private detailsFuer = '';
@@ -75,6 +81,8 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   private vormerkUhr: ReturnType<typeof setTimeout> | null = null;
   /** Wofür der Bereich vor dem Baum zuletzt gebaut wurde (Vorgaben-Kopf nur bei neuer Wurzel neu). */
   private vorFuer: readonly unknown[] = [];
+  /** Wofür die Vorgaben zuletzt gebaut wurden (beim Tippen bleiben sie dieselben Elemente). */
+  private rahmenFuer: readonly unknown[] = [];
 
   constructor() {
     super();
@@ -85,13 +93,16 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     const baum = el('ul', `${P}__baum`);
     baum.setAttribute('role', 'tree');
     this.baum = new BaumZeichner(baum);
-    this.teile = { vor: bereich(), nach: bereich(), details: bereich(), ende: bereich() };
+    this.teile = { vor: bereich(), nach: bereich(), details: bereich(), rahmen: bereich(), unten: bereich(), ende: bereich() };
     this.statusZeile = el('p', `${P}__ansage`);
     this.statusZeile.setAttribute('role', 'status');
     this.statusZeile.setAttribute('aria-live', 'polite');
     this.ansage = new AnsageKern((t) => { this.statusZeile.textContent = t; });
     this.zustand = new EntwurfZustand((t) => this.ansage.sagen(t));
-    section.append(this.teile.vor, baum, this.teile.nach, this.teile.details, this.teile.ende, this.statusZeile);
+    // Gestaltung 2026-12-17: Kopf, Baum, Umbau-Leiste, dann die zugeklappten Bereiche (Knoten bearbeiten,
+    // Vorgaben, nicht zugeordnet, Hinweise) und der Abschluss
+    section.append(this.teile.vor, baum, this.teile.nach, this.teile.details, this.teile.rahmen, this.teile.unten,
+      this.teile.ende, this.statusZeile);
     this.wurzel.append(stil, section);
     section.addEventListener('click', (e) => this.klick(e));
     section.addEventListener('keydown', (e) => this.taste(e));
@@ -101,6 +112,8 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     section.addEventListener('change', (e) => this.auswahl(e));
     section.addEventListener('focus', (e) => this.fokus(e), true);
     section.addEventListener('blur', (e) => this.verlassen(e), true);
+    // der mit Esc ausgeblendete Hinweis eines Symbolknopfs kommt beim nächsten Zeigen wieder
+    section.addEventListener('mouseleave', (e) => (e.target as HTMLElement).removeAttribute?.('data-still'), true);
   }
 
   set daten(d: Record<string, unknown>) {
@@ -182,6 +195,12 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       this.baum.zeichne(z, k);
       this.teile.nach.replaceChildren(...nachDemBaum(z, k));
       this.zeichneDetails(feldStehen);
+      const rahmenFuer = [z.wurzel, z.daten, z.nurLesen, z.texte, this._kontext.blockId, z.fremdeFaecher];
+      if (rahmenFuer.some((w, i) => w !== this.rahmenFuer[i])) {
+        this.rahmenFuer = rahmenFuer;
+        this.teile.rahmen.replaceChildren(...vorgaben(z));
+      }
+      this.teile.unten.replaceChildren(...unterDemBaum(z));
       this.teile.ende.replaceChildren(...abschluss(z, this._beschaeftigt, k, this.grossMoeglich()));
       // … dorthin zurück — vor dem Fokus (der rollte sonst selbst), auch wenn ein Klick keinen Fokus
       // gab (Safari, Firefox macOS)
@@ -209,7 +228,6 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     const fuer = `${a?.knoten.key ?? ''}|${z.nurLesen}|${this._kontext?.sprache}|${this._kontext?.blockId}`;
     const box = this.teile.details.firstElementChild;
     if (feldStehen && this.feld && fuer === this.detailsFuer && box) {
-      if (a) box.setAttribute('aria-label', z.texte.details(a.knoten.title));
       aktualisiereDetails(box, z, (t) => this.kennung(t));
       return;
     }
@@ -258,6 +276,12 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       const id = this.zustand.aktiv?.knoten.key;
       if (id) this.wurzel.getElementById(this.kennung(`k-${id}`))?.focus();
     } else if (fokus === 'titel') {
+      // Gestaltung 2026-12-17: „Knoten bearbeiten“ ist zugeklappt — zum Umbenennen und nach dem Hinzufügen auf
+      const bearbeiten = this.teile.details.firstElementChild as HTMLDetailsElement | null;
+      if (bearbeiten && !bearbeiten.open) {
+        bearbeiten.open = true;
+        this.zustand.bearbeitenOffen = true;
+      }
       const feld = this.wurzel.getElementById(this.kennung('titel')) as HTMLInputElement | null;
       feld?.focus();
       feld?.select();
@@ -356,6 +380,11 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       }
       return;
     }
+    if (e.key === 'Escape' && this.hinweisAusblenden(ziel)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (ziel.getAttribute('role') !== 'treeitem') return;
     if (!this.bearbeitungsTaste(e)) {
       const z = this.zustand;
@@ -378,6 +407,18 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     }
     e.preventDefault();
     e.stopPropagation();
+  }
+
+  /** Gestaltung 2026-12-17 (WCAG 1.4.13): Esc blendet den sichtbaren Hinweis eines Symbolknopfs aus — nur
+   *  dann endet die Taste hier; ein zweites Esc geht wie bisher an das Widget. */
+  private hinweisAusblenden(knopf: HTMLElement): boolean {
+    if (knopf.dataset['hinweis'] === undefined || knopf.hasAttribute('data-still')) return false;
+    // breit tragen die Hinzufügen-Knöpfe ihr Wort und keinen Hinweis (`content: none`)
+    if (knopf.classList.contains(`${P}__hinzu`) && ['none', 'normal'].includes(getComputedStyle(knopf, '::after').content)) {
+      return false;
+    }
+    knopf.setAttribute('data-still', '');
+    return true;
   }
 
   private bearbeitungsTaste(e: KeyboardEvent): boolean {
@@ -450,6 +491,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   }
 
   private verlassen(e: Event): void {
+    (e.target as HTMLElement).removeAttribute?.('data-still');
     const feld = (e.target as HTMLElement).dataset?.['feld'];
     if (!feld) return;
     this.merkeVorJetzt();

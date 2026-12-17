@@ -73,8 +73,10 @@ const items = (el: ShadowRoot) => [...el.querySelectorAll<HTMLElement>('[role="t
 const name = (el: ShadowRoot, item: HTMLElement) =>
   el.querySelector(`#${item.getAttribute('aria-labelledby')}`)?.textContent?.trim();
 const titel = (el: ShadowRoot) => items(el).map((i) => name(el, i));
+// Gestaltung 2026-12-17: Symbolknöpfe tragen ihren Namen als `aria-label`
 const knopf = (el: ShadowRoot, text: string) =>
-  [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === text) as HTMLButtonElement;
+  [...el.querySelectorAll<HTMLButtonElement>('button')]
+    .find((b) => b.textContent?.trim() === text || b.getAttribute('aria-label') === text) as HTMLButtonElement;
 const ansage = (el: ShadowRoot) => el.querySelector('[role="status"]')?.textContent?.trim();
 
 async function taste(f: { whenStable(): Promise<unknown> }, item: HTMLElement, key: string, mehr: KeyboardEventInit = {}) {
@@ -195,11 +197,11 @@ describe('ui_strukturentwurf (Element)', () => {
 
   it('Beschreibung und Schlagworte im Detailfeld; Komma und Leerzeichen bleiben beim Tippen', async () => {
     const { f, el } = await render(BEISPIEL);
-    const [, beschreibung] = [...el.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.ui-strukturentwurf__feld input, .ui-strukturentwurf__feld textarea')];
+    const beschreibung = el.querySelector<HTMLTextAreaElement>('[data-feld="beschreibung"]')!;
     beschreibung.dispatchEvent(new Event('focus'));
     beschreibung.value = 'Neu beschrieben.';
     beschreibung.dispatchEvent(new Event('input'));
-    const kw = el.querySelectorAll<HTMLInputElement>('.ui-strukturentwurf__feld input')[1];
+    const kw = el.querySelector<HTMLInputElement>('[data-feld="keywords"]')!;
     kw.dispatchEvent(new Event('focus'));
     kw.value = 'Licht, ';
     kw.dispatchEvent(new Event('input'));
@@ -383,7 +385,7 @@ describe('ui_strukturentwurf (Element) — Review U2 (Frontend)', () => {
 
   it('Befund 8: zu viele Schlagworte werden angesagt, der Hinweis hängt am Feld', async () => {
     const { f, el } = await render(BEISPIEL);
-    const kw = el.querySelectorAll<HTMLInputElement>('.ui-strukturentwurf__feld input')[1];
+    const kw = el.querySelector<HTMLInputElement>('[data-feld="keywords"]')!;
     expect(el.querySelector(`#${kw.getAttribute('aria-describedby')}`)?.textContent).toContain('8');
     kw.dispatchEvent(new Event('focus'));
     kw.value = Array.from({ length: 9 }, (_, i) => `w${i}`).join(', ');
@@ -468,7 +470,7 @@ describe('ui_strukturentwurf (Element) — drittes Review U2 (Befund 4)', () => 
     await f.whenStable();
     knopf(el, 'Alles zuklappen').click();
     await f.whenStable();
-    expect(el.querySelector('.ui-strukturentwurf__aktionen .ui-strukturentwurf__ziel')?.textContent?.trim()).toBe('Reflexion');
+    expect(el.querySelector('.ui-strukturentwurf__bearbeiten > summary')?.textContent).toBe('Knoten bearbeiten: Reflexion');
     knopf(el, 'Löschen').click();
     await f.whenStable();
     expect(titel(el)).toEqual(['Ausbreitung des Lichts', 'Brechung']);
@@ -519,7 +521,7 @@ describe('ui_strukturentwurf (Element) — Paket BU-2', () => {
     reflexion.click();
     await f.whenStable();
     expect(el.querySelector('#se-b0000001-k-k2')?.getAttribute('aria-expanded')).toBe('true');
-    expect(el.querySelector('.ui-strukturentwurf__aktionen .ui-strukturentwurf__ziel')?.textContent?.trim()).toBe('Reflexion');
+    expect(el.querySelector('.ui-strukturentwurf__bearbeiten > summary')?.textContent).toBe('Knoten bearbeiten: Reflexion');
   });
 
   it('beim Tippen bleibt das Feld dasselbe; der Baum zeigt den neuen Titel', async () => {
@@ -548,13 +550,13 @@ describe('ui_strukturentwurf (Element) — Paket BU-2', () => {
 
   it('das Schlagwort-Feld zeigt nach dem Verlassen die bereinigte Liste', async () => {
     const { f, el } = await render(BEISPIEL);
-    const kw = el.querySelectorAll<HTMLInputElement>('.ui-strukturentwurf__feld input')[1];
+    const kw = el.querySelector<HTMLInputElement>('[data-feld="keywords"]')!;
     kw.focus();
     kw.value = 'Licht, , licht, Schatten';
     kw.dispatchEvent(new Event('input'));
     kw.blur();
     await f.whenStable();
-    expect(el.querySelectorAll<HTMLInputElement>('.ui-strukturentwurf__feld input')[1].value).toBe('Licht, Schatten');
+    expect(el.querySelector<HTMLInputElement>('[data-feld="keywords"]')!.value).toBe('Licht, Schatten');
   });
 });
 
@@ -1303,5 +1305,180 @@ describe('TV-8 (Review 2, NIT 10): Schreibrichtung der Eingaben und des Kurztite
     const bdi = l.querySelector('bdi');
     expect(bdi?.textContent).toBe('عربي');
     expect(bdi?.parentElement?.textContent).toBe('Kurztitel: عربي');
+  });
+});
+
+/**
+ * Gestaltung 2026-12-17 (Nutzer-Entscheide A–E): Kopf → Baum → Umbau-Leiste → zugeklappte Bereiche.
+ * Die Leiste ist eine Zeile Symbolknöpfe (Name als `aria-label`, sichtbarer Hinweis per CSS);
+ * „Knoten bearbeiten“ und „Vorgaben für alle Knoten“ sind ab Werk zugeklappt.
+ */
+describe('ui_strukturentwurf (Element) — Gestaltung 2026-12-17', () => {
+  afterEach(() => { document.body.innerHTML = ''; });
+  const bearbeiten = (el: ShadowRoot) => el.querySelector<HTMLDetailsElement>('details.ui-strukturentwurf__bearbeiten')!;
+  const vorgabenBox = (el: ShadowRoot) => el.querySelector<HTMLDetailsElement>('details.ui-strukturentwurf__vorgaben-box')!;
+  const umschalten = (d: HTMLDetailsElement, auf: boolean) => {
+    d.open = auf;
+    d.dispatchEvent(new Event('toggle'));
+  };
+
+  it('Reihenfolge: Kopf, Baum, Leiste, Knoten bearbeiten, Vorgaben, Hinweise, Abschluss', async () => {
+    const { el } = await render(mitPunkten(BEISPIEL, [{ id: 'a', titel: 'Ein', kinder: [{ id: 'b', titel: 'Kind' }] }]));
+    const folge = ['.ui-strukturentwurf__kopf', '[role="tree"]', '.ui-strukturentwurf__aktionen',
+      'details.ui-strukturentwurf__bearbeiten', 'details.ui-strukturentwurf__vorgaben-box',
+      'details.ui-strukturentwurf__hinweise', '.ui-strukturentwurf__abschluss'].map((s) => el.querySelector(s));
+    expect(folge.every(Boolean)).toBe(true);
+    for (let i = 1; i < folge.length; i += 1) {
+      expect(folge[i - 1]!.compareDocumentPosition(folge[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it('Knoten bearbeiten: ab Werk zu, folgt der Auswahl, bleibt offen', async () => {
+    const { f, el } = await render(BEISPIEL);
+    expect(bearbeiten(el).open).toBe(false);
+    expect(bearbeiten(el).querySelector('summary')?.textContent).toBe('Knoten bearbeiten: Ausbreitung des Lichts');
+    expect(bearbeiten(el).querySelector('[data-feld="titel"]')).not.toBeNull();
+    items(el)[1].click();
+    await f.whenStable();
+    expect(bearbeiten(el).open).toBe(false);
+    expect(bearbeiten(el).querySelector('summary')?.textContent).toBe('Knoten bearbeiten: Reflexion');
+    umschalten(bearbeiten(el), true);
+    el.querySelector<HTMLElement>('#se-b0000001-k-k3')!.click();      // Reflexion ist aufgeklappt
+    await f.whenStable();
+    expect(bearbeiten(el).open).toBe(true);
+    expect(bearbeiten(el).querySelector('summary')?.textContent).toBe('Knoten bearbeiten: Brechung');
+    // beim Tippen folgt die Zusammenfassung dem Titel
+    const feld = el.querySelector<HTMLInputElement>('#se-b0000001-titel')!;
+    feld.dispatchEvent(new Event('focus'));
+    feld.value = 'Brechung des Lichts';
+    feld.dispatchEvent(new Event('input'));
+    await f.whenStable();
+    expect(bearbeiten(el).querySelector('summary')?.textContent).toBe('Knoten bearbeiten: Brechung des Lichts');
+  });
+
+  it('Felder in der Reihenfolge Titel, Kurztitel, Beschreibung, Schlagworte; Fach/Stufe/Zielgruppe zugeklappt', async () => {
+    const { el } = await render(BEISPIEL);
+    const felder = [...bearbeiten(el).querySelectorAll<HTMLElement>('[data-feld]')].map((e) => e.dataset['feld']);
+    expect(felder).toEqual(['titel', 'kurztitel', 'beschreibung', 'keywords']);
+    const vok = bearbeiten(el).querySelector<HTMLDetailsElement>('details.ui-strukturentwurf__vokabular')!;
+    expect(vok.open).toBe(false);
+    expect(vok.querySelector('summary')?.textContent).toBe('Fach, Bildungsstufe, Zielgruppe: wie oben');
+    expect(vok.querySelectorAll('fieldset[data-vokabular]')).toHaveLength(3);
+  });
+
+  it('eigene Werte am Knoten: die Zusammenfassung nennt die Felder', async () => {
+    const CHEMIE = 'http://w3id.org/openeduhub/vocabs/discipline/100';
+    const { f, el } = await render(BEISPIEL);
+    const vok = () => bearbeiten(el).querySelector<HTMLDetailsElement>('details.ui-strukturentwurf__vokabular')!;
+    umschalten(bearbeiten(el), true);
+    umschalten(vok(), true);
+    el.querySelector<HTMLInputElement>(`fieldset[data-vokabular="fach"] input[value="${CHEMIE}"]`)!.click();
+    await f.whenStable();
+    expect(vok().open).toBe(true);
+    expect(vok().querySelector('summary')?.textContent).toBe('Fach, Bildungsstufe, Zielgruppe: eigene Wahl bei Fach');
+  });
+
+  it('Unterknoten und Knoten danach: Bearbeiten klappt auf, der Fokus geht ins Titelfeld', async () => {
+    const { f, el } = await render(BEISPIEL);
+    knopf(el, 'Unterknoten').click();
+    await f.whenStable();
+    expect(bearbeiten(el).open).toBe(true);
+    expect(el.activeElement?.id).toBe('se-b0000001-titel');
+    umschalten(bearbeiten(el), false);
+    knopf(el, 'Knoten danach').click();
+    await f.whenStable();
+    expect(bearbeiten(el).open).toBe(true);
+    expect(el.activeElement?.id).toBe('se-b0000001-titel');
+  });
+
+  it('F2 im Baum klappt Bearbeiten auf und fokussiert den Titel', async () => {
+    const { f, el } = await render(BEISPIEL);
+    const [licht] = items(el);
+    licht.focus();
+    await taste(f, licht, 'F2');
+    expect(bearbeiten(el).open).toBe(true);
+    expect(el.activeElement?.id).toBe('se-b0000001-titel');
+  });
+
+  it('Vorgaben: ein zugeklappter Bereich mit Zusammenfassung', async () => {
+    const PHYSIK = 'http://w3id.org/openeduhub/vocabs/discipline/460';
+    const CHEMIE = 'http://w3id.org/openeduhub/vocabs/discipline/100';
+    const BIO = 'http://w3id.org/openeduhub/vocabs/discipline/080';
+    const SEK1 = 'http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1';
+    const { el } = await render(mitRahmen(BEISPIEL, { discipline_uri: [PHYSIK], educational_context_uri: [SEK1] }));
+    expect(vorgabenBox(el).open).toBe(false);
+    expect(vorgabenBox(el).querySelector('summary')?.textContent).toBe('Vorgaben für alle Knoten: Physik · Sekundarstufe I');
+    expect(vorgabenBox(el).querySelectorAll('fieldset[data-vorgabe]')).toHaveLength(3);
+    document.body.innerHTML = '';
+    const leer = await render(mitRahmen(BEISPIEL, {}));
+    expect(vorgabenBox(leer.el).querySelector('summary')?.textContent).toBe('Vorgaben für alle Knoten: keine');
+    document.body.innerHTML = '';
+    const viele = await render(mitRahmen(BEISPIEL, { discipline_uri: [PHYSIK, CHEMIE, BIO], educational_context_uri: [SEK1] }));
+    expect(vorgabenBox(viele.el).querySelector('summary')?.textContent).toBe('Vorgaben für alle Knoten: Physik, Chemie +2');
+    document.body.innerHTML = '';
+    const en = await render(mitRahmen(BEISPIEL, {}), { sprache: 'en' });
+    expect(vorgabenBox(en.el).querySelector('summary')?.textContent).toBe('Defaults for all nodes: none');
+  });
+
+  it('Vorgaben: aufgeklappt bleibt aufgeklappt, auch nach einer Bearbeitung', async () => {
+    const { f, el } = await render(BEISPIEL);
+    umschalten(vorgabenBox(el), true);
+    knopf(el, 'Runter').click();
+    await f.whenStable();
+    expect(vorgabenBox(el).open).toBe(true);
+  });
+
+  it('Umbau-Leiste: Symbolknöpfe mit Namen, Hinweis und Symbol; die Hinzufügen-Knöpfe mit Wort', async () => {
+    const { el } = await render(BEISPIEL);
+    const leiste = el.querySelector('.ui-strukturentwurf__aktionen')!;
+    expect(leiste.getAttribute('role')).toBe('group');
+    expect(leiste.getAttribute('aria-label')).toBe('Bearbeiten: Ausbreitung des Lichts');
+    const knoepfe = [...leiste.querySelectorAll<HTMLButtonElement>('button')];
+    expect(knoepfe.map((b) => b.dataset['tat'])).toEqual(['kind', 'danach', 'hoch', 'runter', 'ein', 'aus', 'loeschen', 'rueckgaengig']);
+    for (const b of knoepfe) {
+      expect(b.querySelector('svg')).not.toBeNull();
+      expect(b.querySelector('.bb-icon')?.getAttribute('aria-hidden')).toBe('true');
+      expect(b.dataset['hinweis']).toBeTruthy();
+    }
+    const [kind, danach, ...symbole] = knoepfe;
+    expect(kind.textContent?.trim()).toBe('Unterknoten');
+    expect(danach.textContent?.trim()).toBe('Knoten danach');
+    expect(symbole.map((b) => [b.getAttribute('aria-label'), b.dataset['hinweis'], b.textContent?.trim()])).toEqual([
+      ['Hoch', 'Hoch', ''], ['Runter', 'Runter', ''], ['Einrücken', 'Einrücken', ''], ['Ausrücken', 'Ausrücken', ''],
+      ['Löschen', 'Löschen', ''], ['Rückgängig', 'Rückgängig', '']]);
+  });
+
+  it('Esc an einem Symbolknopf blendet nur den Hinweis aus (das Chat-Fenster bleibt)', async () => {
+    const { el } = await render(BEISPIEL);
+    const hoch = knopf(el, 'Hoch');
+    hoch.focus();
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true });
+    hoch.dispatchEvent(esc);
+    expect(esc.defaultPrevented).toBe(true);
+    expect(hoch.hasAttribute('data-still')).toBe(true);
+    hoch.dispatchEvent(new Event('blur'));
+    expect(hoch.hasAttribute('data-still')).toBe(false);
+    // ein zweites Esc (Hinweis schon still) geht weiter an das Widget
+    hoch.focus();
+    hoch.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+    const zweites = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true });
+    hoch.dispatchEvent(zweites);
+    expect(zweites.defaultPrevented).toBe(false);
+  });
+
+  it('englisch: Leiste und Bereiche', async () => {
+    const { el } = await render(BEISPIEL, { sprache: 'en' });
+    expect(bearbeiten(el).querySelector('summary')?.textContent).toBe('Edit node: Ausbreitung des Lichts');
+    expect(knopf(el, 'Undo').getAttribute('aria-label')).toBe('Undo');
+    expect(bearbeiten(el).querySelector('details.ui-strukturentwurf__vokabular summary')?.textContent)
+      .toBe('Subject, educational level, target group: as above');
+  });
+
+  it('nur lesend: keine Leiste, kein Bearbeiten, keine Vorgaben-Auswahl', async () => {
+    const { el } = await render(BEISPIEL, { nurLesen: true });
+    expect(el.querySelector('.ui-strukturentwurf__aktionen')).toBeNull();
+    expect(el.querySelector('details.ui-strukturentwurf__bearbeiten')).toBeNull();
+    expect(el.querySelector('details.ui-strukturentwurf__vorgaben-box')).toBeNull();
+    expect(el.querySelector('.ui-strukturentwurf__details--lesen')).not.toBeNull();
   });
 });

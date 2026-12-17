@@ -26,7 +26,7 @@ import {
   KURZTITEL_ZEICHEN, kurztitelAus, rahmenWerte, schlagwortListe, TITEL_ZEICHEN, wirksameWerte,
 } from './entwurf-regeln';
 import { optionen, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
-import { PFEIL, SYMBOL, svgSymbol, type Zeichen } from './entwurf-symbole';
+import { PFEIL, SYMBOL, svgSymbol, UMBAU, type Zeichen } from './entwurf-symbole';
 import type { EntwurfZustand } from './entwurf-zustand';
 
 const P = 'ui-strukturentwurf';
@@ -60,6 +60,21 @@ function symbol(zeichen: Zeichen): HTMLSpanElement {
   const s = el('span', 'bb-icon');
   s.append(svgSymbol(zeichen));                         // kein innerHTML (Trusted Types, Q-3)
   return s;
+}
+
+/** Gestaltung 2026-12-17: ein Knopf der Umbau-Leiste — Symbol, Name als `aria-label` und sichtbarer Hinweis
+ *  (`data-hinweis`, gezeigt per Stilblatt bei Hover und Tastaturfokus). `mitWort`: das Wort steht im Knopf
+ *  (bei schmalem Modul nur für Vorleser, dann zeigt der Hinweis es). */
+function umbauKnopf(text: string, tat: keyof typeof UMBAU, mitWort = false): HTMLButtonElement {
+  const b = knopf('', tat, `${P}__knopf ${P}__umbau-knopf${mitWort ? ` ${P}__hinzu` : ''}`);
+  const s = symbol(UMBAU[tat]);
+  s.setAttribute('aria-hidden', 'true');
+  b.append(s);
+  b.dataset['hinweis'] = text;
+  // der Name immer als `aria-label`: sonst zählte der sichtbare Hinweis (`::after`) beim Fokus zum Namen mit
+  b.setAttribute('aria-label', text);
+  if (mitWort) b.append(el('span', `${P}__wort`, text));
+  return b;
 }
 
 /** Nur lesend: die Vorgaben der Wurzel als Text (ohne bekannte URI die Freitexte, Listen verbunden). */
@@ -164,17 +179,48 @@ function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: Vokabul
   return auf;
 }
 
-/** RE-13: der Vorgaben-Kopf — Fach, Bildungsstufe, Zielgruppe für alle Punkte ohne eigenen Wert. */
-function vorgaben(z: EntwurfZustand): HTMLElement {
+/** Gestaltung 2026-12-17: so viele Werte nennt die Zusammenfassung der Vorgaben, der Rest als „+n“. */
+const VORGABEN_ZEIGEN = 2;
+
+/** Die Zusammenfassung der Vorgaben: je Feld seine Werte („Physik · Sekundarstufe I“); hat ein Feld
+ *  mehrere und sind es zusammen mehr als {@link VORGABEN_ZEIGEN}, gekürzt („Physik, Chemie +2“). */
+function vorgabenKurz(z: EntwurfZustand): string {
+  const felder = VOKABULAR_FELDER.map((f) => z.labels(f, rahmenWerte(z.wurzel, f))).filter((l) => l.length);
+  const alle = felder.flat();
+  if (!alle.length) return z.texte.vorgabenKeine;
+  if (felder.every((l) => l.length === 1) || alle.length <= VORGABEN_ZEIGEN) return felder.map((l) => l.join(', ')).join(' · ');
+  return `${alle.slice(0, VORGABEN_ZEIGEN).join(', ')} +${alle.length - VORGABEN_ZEIGEN}`;
+}
+
+/** Ein zugeklappter Bereich, dessen Offen-Zustand der Zustand hält (das Element zeichnet neu). */
+function bereich(klasse: string, offen: boolean, merken: (auf: boolean) => void, fokus: string,
+                 ...kopf: (Node | string)[]): HTMLDetailsElement {
+  const auf = el('details', klasse);
+  auf.open = offen;
+  auf.addEventListener('toggle', () => merken(auf.open));
+  const summary = el('summary');
+  summary.dataset['fokus'] = fokus;
+  summary.append(...kopf);
+  auf.append(summary);
+  return auf;
+}
+
+/** RE-13: der Vorgaben-Kopf — Fach, Bildungsstufe, Zielgruppe für alle Punkte ohne eigenen Wert. Seit der
+ *  Gestaltung 2026-12-17 ein zugeklappter Bereich unter dem Baum, die Zusammenfassung im `summary`. */
+export function vorgaben(z: EntwurfZustand): Node[] {
+  if (z.nurLesen) return [];
   const t = z.texte;
+  const auf = bereich(`${P}__vorgaben-box`, z.vorgabenOffen, (o) => { z.vorgabenOffen = o; }, 'vorgaben',
+    `${t.vorgaben}: ${vorgabenKurz(z)}`);
   const box = el('div', `${P}__vorgaben`);
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', t.vorgaben);
-  box.append(el('span', `${P}__neben`, t.vorgaben), ...VOKABULAR_FELDER.map((feld) => {
+  box.append(...VOKABULAR_FELDER.map((feld) => {
     const werte = rahmenWerte(z.wurzel, feld);
     return mehrfach(z, 'vorgabe', feld, werte, werte.length ? z.labels(feld, werte).join(', ') : t.keineVorgabe);
   }));
-  return box;
+  auf.append(box);
+  return [auf];
 }
 
 /** TE-4: die Hinweise der Übernahme aus der Redaktion (gekürzte Texte, entfernte Werte …). */
@@ -219,7 +265,6 @@ export function vorDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
   if (z.nurLesen) angaben.append(...vorgabenText(z));
   angaben.append(el('span', '', t.punkte(z.zahl)));
   const teile: Node[] = [kopf, angaben];
-  if (!z.nurLesen) teile.push(vorgaben(z));
   if (z.uebernahmeHinweise.length) teile.push(uebernahmeHinweise(z));
   // Review N3, NIT 10: aus Materialien (`ki`) kürzt nur die Zahl der Inhalte
   const gekuerzt = d.quelle === 'ordner' ? t.gekuerztOrdner : d.quelle === 'ki' ? t.gekuerztInhalte : t.gekuerzt;
@@ -248,7 +293,13 @@ function hinweise(z: EntwurfZustand): Node[] {
   return [abschnitt];
 }
 
-/** Leer-Hinweis, Statuszeile und Leiste bzw. Leseansicht des aktiven Punkts. */
+/** Gestaltung 2026-12-17: unter Leiste, „Knoten bearbeiten“ und Vorgaben — die nicht zugeordneten Inhalte
+ *  und die Hinweise zur Struktur (beide zugeklappt). */
+export function unterDemBaum(z: EntwurfZustand): Node[] {
+  return [...nichtZugeordnet(z), ...hinweise(z)];
+}
+
+/** Leer-Hinweis, Statuszeile und Umbau-Leiste bzw. Leseansicht des aktiven Punkts. */
 export function nachDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
   const t = z.texte;
   const teile: Node[] = [];
@@ -259,19 +310,20 @@ export function nachDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
     s.dataset['fokus'] = 'status';
     teile.push(s);
   }
-  teile.push(...nichtZugeordnet(z), ...hinweise(z));
   const a = z.aktiv;
   if (!z.nurLesen && a) {
+    // Gestaltung 2026-12-17: EINE Zeile direkt unter dem Baum, bezogen auf den markierten Knoten (sein Name
+    // steht im Gruppennamen und in „Knoten bearbeiten“ darunter); die Breite misst der Rahmen (Container)
+    const rahmen = el('div', `${P}__umbau`);
     const leiste = el('div', `${P}__aktionen`);
     leiste.setAttribute('role', 'group');
     leiste.setAttribute('aria-label', t.bearbeiten(a.knoten.title));
-    const ziel = fremd('span', `${P}__ziel`, a.knoten.title);
-    ziel.setAttribute('aria-hidden', 'true');
     // Review U2, Befund 10/14: der Fokus bleibt am Knopf; die Tasten gelten im Baum (Hinweis unten).
-    leiste.append(ziel, knopf(t.unterpunkt, 'kind'), knopf(t.danach, 'danach'), knopf(t.hoch, 'hoch'),
-      knopf(t.runter, 'runter'), knopf(t.ein, 'ein'), knopf(t.aus, 'aus'), knopf(t.loeschen, 'loeschen'),
-      knopf(t.rueckgaengig, 'rueckgaengig'));
-    teile.push(leiste);
+    leiste.append(umbauKnopf(t.unterpunkt, 'kind', true), umbauKnopf(t.danach, 'danach', true),
+      umbauKnopf(t.hoch, 'hoch'), umbauKnopf(t.runter, 'runter'), umbauKnopf(t.ein, 'ein'), umbauKnopf(t.aus, 'aus'),
+      umbauKnopf(t.loeschen, 'loeschen'), umbauKnopf(t.rueckgaengig, 'rueckgaengig'));
+    rahmen.append(leiste);
+    teile.push(rahmen);
   } else if (!z.nurLesen) {
     const leiste = el('div', `${P}__aktionen`);
     const erster = knopf(t.ersterPunkt, 'erster');
@@ -301,11 +353,15 @@ function feld_(beschriftung: string, eingabe: HTMLInputElement | HTMLTextAreaEle
   return l;
 }
 
-/** Das Detailfeld des aktiven Punkts (Titel, Beschreibung, Schlagworte) — nur bearbeitbar. */
+/** Das Detailfeld des aktiven Punkts — nur bearbeitbar. Seit der Gestaltung 2026-12-17 im zugeklappten
+ *  Bereich „Knoten bearbeiten: <Titel>“ unter der Leiste: Titel, Kurztitel, Beschreibung, Schlagworte, dann
+ *  Fach/Bildungsstufe/Zielgruppe (selbst zugeklappt) und die Inhalte des Knotens. */
 export function details(z: EntwurfZustand, k: Kennung): Node[] {
   const a = z.aktiv;
   if (z.nurLesen || !a) return [];
   const t = z.texte;
+  const auf = bereich(`${P}__bearbeiten`, z.bearbeitenOffen, (o) => { z.bearbeitenOffen = o; }, 'bearbeiten',
+    t.knotenBearbeiten, fremd('span', `${P}__ziel`, a.knoten.title));
   const box = el('div', `${P}__details`);
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', t.details(a.knoten.title));
@@ -364,17 +420,25 @@ export function details(z: EntwurfZustand, k: Kennung): Node[] {
     }
     return mehrfach(z, 'vokabular', f, wirksameWerte(a.knoten, z.wurzel, f), kurz, hinweis, zusatz);
   });
-  box.append(feld_(t.titel, titel, fehler), feld_(t.beschreibung, beschreibung), feld_(t.keywords, kw, hinweis),
-    feld_(t.kurztitel, kurz, kurzHinweis), ...vokabular, ...inhalteDesPunkts(z, a.knoten));
-  aktualisiereDetails(box, z, k);
-  return [box];
+  const eigen = VOKABULAR_FELDER.filter((f) => eigeneWerte(a.knoten, z.wurzel, f).length).map((f) => t.vokabular[f]);
+  const werte = bereich(`${P}__vokabular`, z.vokabularOffen, (o) => { z.vokabularOffen = o; }, 'vokabular',
+    `${t.vokabularGruppe}: ${eigen.length ? t.eigeneWahl(eigen.join(', ')) : t.wieOben}`);
+  werte.append(...vokabular);
+  box.append(feld_(t.titel, titel, fehler), feld_(t.kurztitel, kurz, kurzHinweis), feld_(t.beschreibung, beschreibung),
+    feld_(t.keywords, kw, hinweis), werte, ...inhalteDesPunkts(z, a.knoten));
+  auf.append(box);
+  aktualisiereDetails(auf, z, k);
+  return [auf];
 }
 
-/** Was sich im Detailfeld beim Tippen ändert, ohne dass es neu gebaut wird: Titelfehler und der
- *  Platzhalter des Kurztitels (folgt dem Titel). */
+/** Was sich im Detailfeld beim Tippen ändert, ohne dass es neu gebaut wird: Titel in der Zusammenfassung
+ *  und im Gruppennamen, Titelfehler und der Platzhalter des Kurztitels (folgt dem Titel). */
 export function aktualisiereDetails(box: Element, z: EntwurfZustand, k: Kennung): void {
   const a = z.aktiv;
   if (!a) return;
+  const ziel = box.querySelector('summary')?.querySelector(`.${P}__ziel`);
+  if (ziel && ziel.textContent !== a.knoten.title) ziel.textContent = a.knoten.title;
+  box.querySelector('[role="group"]')?.setAttribute('aria-label', z.texte.details(a.knoten.title));
   const titel = box.querySelector<HTMLInputElement>('[data-feld="titel"]');
   const fehler = box.querySelector<HTMLElement>(`#${k('titel-fehler')}`);
   const leer = !a.knoten.title.trim();
