@@ -777,6 +777,16 @@ async def _einzelaufruf(
     if strukturiert is not None and is_confirmable(tool_name):
         gepraegt = (bestaetigung["token"] if isinstance(bestaetigung, dict)
                     and isinstance(bestaetigung.get("token"), str) else "")
+        # Plan 2026-12-17 (core): ``update_contents``/``attach_fulltexts``/``add_to_collections``
+        # tragen den Schlüssel auf oberster Ebene (``previewWithKey``), nicht in ``confirm``.
+        # Ohne diese zweite Quelle hieße ``""`` „kein Schlüssel“ — und der Text, der ihn auch
+        # nennt, wäre als Rückfall gesperrt: keine Abnahme.
+        oben = strukturiert.get(CONFIRM_TOKEN_FIELD)
+        if not gepraegt and isinstance(oben, str):
+            gepraegt = oben
+        if CONFIRM_TOKEN_FIELD in strukturiert:
+            # Der strukturierte Teil reist weiter (Ablauf-Ergebnis, Zugakte) — ohne Schlüssel.
+            strukturiert = {k: v for k, v in strukturiert.items() if k != CONFIRM_TOKEN_FIELD}
         schluessel = _bestaetigungen.get([])
         schluessel.append((tool_name, change_fingerprint(tool_name, eingang), gepraegt))
         _bestaetigungen.set(schluessel)
@@ -798,7 +808,10 @@ async def _einzelaufruf(
             "MCP tool %s schickte einen strukturierten Teil ohne "
             "Schreibzugriff — verworfen", tool_name)
 
-    response = "\n".join(texts) if texts else json.dumps(result_data)
+    # ohne Text der ganze Inhalt — der strukturierte Teil darin ohne Schlüssel (s. o.)
+    response = "\n".join(texts) if texts else json.dumps(
+        {**result_data, "structuredContent": strukturiert}
+        if "structuredContent" in result_data else result_data)
     # N4 (Review, M1): die Mehrfachsuche antwortet in Markdown; ihre Treffer für die Karten stehen
     # nur im strukturierten Teil. Er reist als Umschlag vor dem Text mit — auch durch den Cache.
     if tool_name == suche_mehrfach.WERKZEUG:
