@@ -41,29 +41,65 @@ def test_bei_wlo_18_bleibt_jeder_name_wie_er_ist():
     ("get_compendium_text", "get_collection_text"),
     ("get_subject_portals", "list_top_collections"),
     ("get_node_details", "get_node_details"),
+    # Plan 2026-12-17 (E1): die Regel trägt auch die neuen Werkzeuge — ohne Eintrag.
+    ("search_wlo_content_many", "search_content_many"),
+    ("count_wlo_content_matches", "count_content_matches"),
+    ("get_wlo_content_text", "get_content_text"),
+    ("wlo_create_collection_tree", "create_collection_tree"),
+    ("wlo_delete_own_content", "delete_own_content"),
+    ("wlo_attach_fulltexts", "attach_fulltexts"),
+    ("list_collection_tree", "list_collection_tree"),
 ])
 def test_core_uebersetzt_hin_und_zurueck(intern, server):
     assert v.fuer_server(intern, v.CORE) == server
     assert v.intern(server, v.CORE) == intern
 
 
-def test_jedes_umbenannte_ziel_fuehrt_der_server_wirklich():
-    assert set(v.UMBENANNT[v.CORE].values()) <= _CORE_NAMEN
+def test_was_der_core_noch_nicht_fuehrt_ordnet_die_regel_schon_zu():
+    """Zieht der core ``move_collection`` nach, wird es ohne Code-Änderung genutzt."""
+    assert v.fuer_server("wlo_move_collection", v.CORE) == "move_collection"
+    assert v.intern("move_collection", v.CORE) == "wlo_move_collection"
 
 
-def test_jedes_katalogwerkzeug_ist_bei_core_zugeordnet_oder_als_fehlend_benannt():
-    """Wächter gegen Abdrift: ein neues Katalogwerkzeug oder ein neuer Serverstand fällt auf."""
-    offen = {n for n in _katalog()
-             if v.fuer_server(n, v.CORE) not in _CORE_NAMEN and n not in v.FEHLT[v.CORE]}
-    assert offen == set()
-    # Und umgekehrt: was als fehlend gilt, führt der Server tatsächlich nicht.
-    assert not {v.fuer_server(n, v.CORE) for n in v.FEHLT[v.CORE]} & _CORE_NAMEN
+def test_ein_unbekannter_servername_bleibt_wie_er_ist():
+    assert v.intern("list_qa_pairs", v.CORE) == "list_qa_pairs"
+    assert v.text_intern("nimm list_qa_pairs", v.CORE) == "nimm list_qa_pairs"
+
+
+def test_die_zuordnung_ist_eindeutig():
+    """Zwei interne Namen auf demselben Servernamen machten den Rückweg zufällig."""
+    from boerdi.services.mcp.katalog_namen import interne_namen
+
+    ziele = [v.fuer_server(n, v.CORE) for n in interne_namen()]
+    assert len(ziele) == len(set(ziele))
+
+
+#: Katalogwerkzeuge, die der core (``b360678``) nicht führt — nur hier gepflegt, die Laufzeit
+#: entscheidet an der Werkzeugliste des Servers (Plan 2026-12-17, E2).
+_NICHT_BEIM_CORE = {"get_url_text", "wlo_move_collection", "wlo_order_collection",
+                    "wlo_list_collection_proposals", "wlo_decide_collection_proposal"}
+#: Werkzeuge des core ohne Gegenstück im Katalog (OpenAI-Deep-Research-Paar).
+_NUR_BEIM_CORE = {"fetch", "search"}
+
+
+def test_jedes_katalogwerkzeug_ist_beim_core_zugeordnet_oder_bekannt_fehlend():
+    """Wächter gegen Abdrift in beide Richtungen: ein neues Katalogwerkzeug, ein neuer oder
+    weggefallener Serverstand fällt auf (Review 17.12.: vorher übersetzte die Gegenprobe ``wlo_*``
+    nicht und schlug nie an)."""
+    from boerdi.services.mcp.katalog_namen import interne_namen
+
+    offen = {n for n in interne_namen() if v.fuer_server(n, v.CORE) not in _CORE_NAMEN}
+    assert offen == _NICHT_BEIM_CORE
+    ohne_gegenstueck = {s for s in _CORE_NAMEN if v.intern(s, v.CORE) not in interne_namen()}
+    assert ohne_gegenstueck == _NUR_BEIM_CORE
 
 
 def test_namen_im_text_werden_zurueckuebersetzt():
-    text = "Nimm `search_all` oder get_collection_text; search bleibt, research_all auch."
+    text = ("Nimm `search_all` oder get_collection_text; search bleibt, research_all auch. "
+            "Dann create_collection_tree.")
     assert v.text_intern(text, v.CORE) == (
-        "Nimm `search_wlo_all` oder get_compendium_text; search bleibt, research_all auch.")
+        "Nimm `search_wlo_all` oder get_compendium_text; search bleibt, research_all auch. "
+        "Dann wlo_create_collection_tree.")
     assert v.text_intern(text, v.WLO_18) == text
 
 
@@ -113,3 +149,4 @@ def test_text_intern_laesst_adressen_stehen():
     assert aus.startswith("Nutze search_wlo_all.")
     assert "search_wlo_all/search_wlo_content" in aus
     assert "der search_wlo_all-Weg" in aus and "tool=search_wlo_all." in aus
+

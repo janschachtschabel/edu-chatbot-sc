@@ -102,7 +102,7 @@ def test_auch_eine_fehlermeldung_nennt_interne_namen(monkeypatch):
         return {"error": {"message": "Unbekannt; meinten Sie search_all?", "kind": "tool"}}
 
     monkeypatch.setattr(transport, "_call_tool", _rufen)
-    faehigkeiten.uebernehmen(_liste("search_all"), software="edu-sharing-mcp")
+    faehigkeiten.uebernehmen(_liste("search_all", "search_content"), software="edu-sharing-mcp")
     ergebnis = asyncio.run(transport.call_tool("search_wlo_content", {}))
     assert ergebnis["error"]["message"] == "Unbekannt; meinten Sie search_wlo_all?"
 
@@ -213,13 +213,30 @@ def test_ein_fehlendes_werkzeug_geht_nicht_hinaus(monkeypatch):
     assert "wlo_create_collection_tree" in ergebnis["error"]["message"]
 
 
+def test_auch_was_keine_liste_kennt_geht_nicht_hinaus(monkeypatch):
+    """Plan 2026-12-17 (E2): vorhanden ist, was ``tools/list`` nennt — nicht eine Liste im Code."""
+    gesendet = _mitschnitt(monkeypatch)
+    faehigkeiten.uebernehmen(_liste("search_all"), software="edu-sharing-mcp")
+    ergebnis = asyncio.run(transport.call_tool("search_wlo_content", {}))
+    assert gesendet == []
+    assert ergebnis["error"]["kind"] == "tool"
+
+
+def test_ein_nachgezogenes_werkzeug_geht_ohne_code_aenderung_hinaus(monkeypatch):
+    gesendet = _mitschnitt(monkeypatch)
+    faehigkeiten.uebernehmen(_liste("search_all", "move_collection"), software="edu-sharing-mcp")
+    assert faehigkeiten.kennt_werkzeug("wlo_move_collection")
+    asyncio.run(transport.call_tool("wlo_move_collection", {}))
+    assert gesendet == [("move_collection", transport.resolve_mcp_url())]
+
+
 def test_der_strukturierte_fehler_nennt_interne_namen(monkeypatch):
     async def _rufen(name, arguments, target_url, *, nachholen=False):
         return {"error": {"message": "x", "kind": "tool",
                           "structured": {"hinweis": "nimm search_all"}}}
 
     monkeypatch.setattr(transport, "_call_tool", _rufen)
-    faehigkeiten.uebernehmen(_liste("search_all"), software="edu-sharing-mcp")
+    faehigkeiten.uebernehmen(_liste("search_all", "search_content"), software="edu-sharing-mcp")
     ergebnis = asyncio.run(transport.call_tool("search_wlo_content", {}))
     assert ergebnis["error"]["structured"] == {"hinweis": "nimm search_wlo_all"}
 
@@ -279,3 +296,4 @@ def test_das_studio_wartet_vor_dem_ersten_handschlag_auf_die_linie(monkeypatch):
         {"id": "wlo-mcp", "url": "https://haupt.example/mcp"}))
     assert live == {"search_wlo_all": "Suche"}
     tool_descriptions._TOOL_DESC_CACHE.clear()
+

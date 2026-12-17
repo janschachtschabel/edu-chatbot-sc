@@ -366,9 +366,11 @@ async def call_tool(
     # internen Namen werden hier hinaus und im Antworttext zurück übersetzt (``mcp_vertrag``).
     linie = (await faehigkeiten.linie_bestimmt() if target_url == resolve_mcp_url(None)
              else mcp_vertrag.WLO_18)
-    if tool_name in mcp_vertrag.FEHLT[linie] and not faehigkeiten.kennt_werkzeug(tool_name):
-        # Plan S3: was die Linie nicht führt und der Server nicht nennt, geht nicht hinaus —
-        # spart den Rundweg; ``tool`` heißt: nichts ausgeführt.
+    if (linie != mcp_vertrag.WLO_18 and faehigkeiten.bekannt()
+            and not faehigkeiten.kennt_werkzeug(tool_name)):
+        # Plan S3: was der Server der anderen Linie nicht nennt, geht nicht hinaus — spart den
+        # Rundweg; ``tool`` heißt: nichts ausgeführt. Plan 2026-12-17 (E2): ohne Namensliste,
+        # die Werkzeugliste des Servers entscheidet.
         return {"error": {"message": f"{tool_name}: führt dieser MCP-Server nicht; nichts "
                                      "ausgeführt.", "kind": "tool"}}
     beginn = time.perf_counter()

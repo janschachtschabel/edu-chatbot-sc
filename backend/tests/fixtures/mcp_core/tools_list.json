@@ -1,5 +1,5 @@
 {
- "_quelle": "edu-sharing-mcp 2.0.0, Commit 4458722, PROFILE=wlo, Gast, tools/list am 2026-12-09 (verkleinert: Name, Annotationen, Parameter)",
+ "_quelle": "edu-sharing-mcp 2.0.0, Commit b360678 (core fb77f3c), PROFILE=wlo, DISABLE_UNSAFE_TOOLS=all, Gast, tools/list am 2026-12-17 (verkleinert)",
  "serverInfo": {
   "name": "edu-sharing-mcp",
   "version": "2.0.0"
@@ -32,7 +32,9 @@
     "readOnlyHint": true
    },
    "parameter": [
+    "collection",
     "contentFilter",
+    "discipline",
     "excludeNodeIds",
     "includeSubcollections",
     "maxResults",
@@ -42,9 +44,7 @@
     "skillContext",
     "skipCount"
    ],
-   "pflicht": [
-    "nodeId"
-   ]
+   "pflicht": []
   },
   {
    "name": "search_within_collection",
@@ -54,6 +54,8 @@
     "readOnlyHint": true
    },
    "parameter": [
+    "collection",
+    "collectionDiscipline",
     "discipline",
     "educationalContext",
     "learningResourceType",
@@ -67,9 +69,7 @@
     "skipCount",
     "userRole"
    ],
-   "pflicht": [
-    "nodeId"
-   ]
+   "pflicht": []
   },
   {
    "name": "search_content",
@@ -228,7 +228,9 @@
     "readOnlyHint": true
    },
    "parameter": [
+    "collection",
     "depth",
+    "discipline",
     "includeContentCounts",
     "includeContentPreview",
     "maxResults",
@@ -293,6 +295,8 @@
     "readOnlyHint": true
    },
    "parameter": [
+    "collection",
+    "discipline",
     "nodeId",
     "nodeIds",
     "outputFormat",
@@ -431,15 +435,15 @@
     "readOnlyHint": true
    },
    "parameter": [
+    "collection",
     "collectionId",
+    "discipline",
     "include",
     "maxContents",
     "maxSubcollections",
     "order"
    ],
-   "pflicht": [
-    "collectionId"
-   ]
+   "pflicht": []
   },
   {
    "name": "list_collection_tree",
@@ -449,7 +453,9 @@
     "readOnlyHint": true
    },
    "parameter": [
+    "collection",
     "depth",
+    "discipline",
     "includeContentCounts",
     "maxItems",
     "nodeId",
@@ -457,8 +463,29 @@
     "outputFormat",
     "skipCount"
    ],
+   "pflicht": []
+  },
+  {
+   "name": "search_content_many",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "parameter": [
+    "discipline",
+    "distinct",
+    "educationalContext",
+    "learningResourceType",
+    "license",
+    "maxResults",
+    "outputFormat",
+    "publisher",
+    "queries",
+    "userRole"
+   ],
    "pflicht": [
-    "nodeId"
+    "queries"
    ]
   },
   {
@@ -560,6 +587,9 @@
     "idempotentHint": false
    },
    "parameter": [
+    "addDiscipline",
+    "addEducationalContext",
+    "addUserRole",
     "author",
     "commit",
     "confirmToken",
@@ -662,6 +692,82 @@
    ]
   },
   {
+   "name": "update_contents",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": false
+   },
+   "parameter": [
+    "confirmToken",
+    "continuationToken",
+    "items"
+   ],
+   "pflicht": [
+    "items"
+   ]
+  },
+  {
+   "name": "submit_contents",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": true
+   },
+   "parameter": [
+    "comment",
+    "confirmToken",
+    "continuationToken",
+    "items"
+   ],
+   "pflicht": [
+    "items"
+   ]
+  },
+  {
+   "name": "attach_fulltext",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": true
+   },
+   "parameter": [
+    "confirmToken",
+    "language",
+    "markdown",
+    "nodeId",
+    "replace",
+    "source",
+    "sourceUrl"
+   ],
+   "pflicht": [
+    "markdown",
+    "nodeId",
+    "source"
+   ]
+  },
+  {
+   "name": "attach_fulltexts",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": true
+   },
+   "parameter": [
+    "confirmToken",
+    "continuationToken",
+    "items",
+    "replace"
+   ],
+   "pflicht": [
+    "items"
+   ]
+  },
+  {
    "name": "create_collection",
    "annotations": {
     "destructiveHint": false,
@@ -732,6 +838,61 @@
    "pflicht": [
     "collectionId",
     "nodeId"
+   ]
+  },
+  {
+   "name": "create_collection_tree",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": true
+   },
+   "parameter": [
+    "confirmToken",
+    "continuationToken",
+    "onExisting",
+    "parentCollectionId",
+    "shared",
+    "tree"
+   ],
+   "pflicht": [
+    "parentCollectionId",
+    "tree"
+   ]
+  },
+  {
+   "name": "add_to_collections",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": true
+   },
+   "parameter": [
+    "confirmToken",
+    "continuationToken",
+    "pairs"
+   ],
+   "pflicht": [
+    "pairs"
+   ]
+  },
+  {
+   "name": "remove_from_collections",
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": true
+   },
+   "parameter": [
+    "confirmToken",
+    "continuationToken",
+    "pairs"
+   ],
+   "pflicht": [
+    "pairs"
    ]
   },
   {
@@ -853,6 +1014,39 @@
    ],
    "pflicht": [
     "nodeId"
+   ]
+  },
+  {
+   "name": "delete_collections",
+   "annotations": {
+    "destructiveHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": true
+   },
+   "parameter": [
+    "confirmToken",
+    "continuationToken",
+    "nodeIds"
+   ],
+   "pflicht": [
+    "nodeIds"
+   ]
+  },
+  {
+   "name": "delete_own_content",
+   "annotations": {
+    "destructiveHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "idempotentHint": true
+   },
+   "parameter": [
+    "confirmToken",
+    "nodeIds"
+   ],
+   "pflicht": [
+    "nodeIds"
    ]
   }
  ]

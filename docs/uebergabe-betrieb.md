@@ -411,6 +411,9 @@ Einzelheiten zu Betriebsarten, Rückfall-Regeln, Admin-Liste und Fehlerzuordnung
   - `MCP_CONTRACT` (Vorgabe `auto`): Server-Linie des Hauptservers, erkannt an `serverInfo.name`
     (`wlo-mcp` → `wlo-1.8`, `edu-sharing-mcp` → `core`). Plan 2026-12-09,
     `docs/plans/2026-12-09-generische-mcp-anbindung.md`.
+    - Namen bei `core` per Regel (`wlo_X` → `X`, `search_wlo_X` → `search_X`), Fehlercodes
+      übersetzt; welche Werkzeuge da sind, sagt die Werkzeugliste des Servers. Plan
+      `docs/plans/2026-12-17-mcp-core-abgleich.md`.
   - Hauptserver wechseln: im Studio unter „Wissen → MCP-Server“, Eintrag `wlo-mcp`, Adresse und
     Server-Linie eintragen und speichern. Kein Neustart nötig.
     - `MCP_SERVER_URL`/`MCP_CONTRACT` sind nur noch die Vorgabe, wenn das Feld leer ist.
