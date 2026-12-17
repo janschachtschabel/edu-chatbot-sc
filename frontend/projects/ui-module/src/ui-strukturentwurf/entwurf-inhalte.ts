@@ -22,6 +22,7 @@ function liste(zusammenfassung: string, namen: readonly string[], klasse: string
   abschnitt.addEventListener('toggle', () => merke(abschnitt.open));
   const kopf = document.createElement('summary');
   kopf.textContent = zusammenfassung;
+  kopf.dataset['fokus'] = klasse;                       // der Fokus findet nach dem Neuzeichnen zurück
   const ul = document.createElement('ul');
   // zweites Review, NIT 7: die Liste rollt ab ihrer Höhengrenze — per Tastatur erreichbar und benannt
   ul.tabIndex = 0;

@@ -49,10 +49,24 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   dem Kopf, „Gelesener Text (Name, n Zeichen)“ (Name in `<bdi>`), aufgeklappt Weg, Abschnitte und
   Anfang (benannter, rollbarer Bereich `role="region"`, `tabindex=0`); Fokus und Aufgeklappt-Zustand
   überstehen das Neuzeichnen. `gelesen` geht nicht in Antwort, Vormerkung oder Download.
-- **Bearbeiten:** Baum nach APG „Tree View“ wie der Bestand; Leiste für den aktiven Knoten
-  (Unterknoten, Knoten danach, Hoch, Runter, Einrücken, Ausrücken, Löschen, Rückgängig mit 20
-  Schritten) und Detailfeld (Titel, Beschreibung, Schlagworte durch Komma). Keine Eingabefelder im
-  Baumeintrag. Tasten im Baum: F2 oder Enter (Blatt) → Titelfeld, Enter/Esc dort → zurück
+- **Aufbau (Gestaltung 2026-12-17):** Kopf (Herkunft, Titel, Zahl der Knoten) → „Alles aufklappen“ und
+  Baum → Umbau-Leiste → zugeklappte Bereiche „Knoten bearbeiten: <Titel>“ und „Vorgaben für alle Knoten:
+  <Zusammenfassung>“ (z. B. „Physik · Sekundarstufe I“, gekürzt „Physik, Chemie +2“, sonst „keine“) →
+  nicht zugeordnete Inhalte und „Hinweise zur Struktur“ → Abschluss. Beide Bereiche sind ab Werk zu;
+  einmal aufgeklappt bleiben sie es (je Entwurf, auch beim Wechsel der Auswahl — „Knoten bearbeiten“
+  folgt dem markierten Knoten). Nur lesend gibt es weder Leiste noch Bereiche.
+- **Bearbeiten:** Baum nach APG „Tree View“ wie der Bestand; die Umbau-Leiste gilt dem markierten Knoten
+  und ist EINE Zeile: „Unterknoten“ und „Knoten danach“ (Symbol und Wort, das Wort erst ab rund 520 px
+  Modulbreite — schmaler nur für Vorleser), dann Hoch, Runter, Einrücken, Ausrücken, Löschen, Rückgängig
+  (20 Schritte) als Symbolknöpfe. Jeder Knopf trägt seinen Namen als `aria-label` und zeigt ihn als
+  Hinweis bei Hover und Tastaturfokus (`data-hinweis`, CSS `::after`). Esc blendet nur einen sichtbaren
+  Hinweis aus (auch einen Hover-Hinweis bei Fokus anderswo; ein Feld hat Vorrang), sonst und beim zweiten
+  Esc geht es an das Widget. Gruppenname der Leiste „Umbauen: <Titel>“; Strg+Z wirkt auch in der Leiste. Größe 24–32 px je nach Breite (Container-Abfrage auf die Leiste), Ein-/Ausrücken,
+  Unterknoten und Rückgängig von rechts nach links gespiegelt; erst unter 8 × 24 px bricht die Leiste um.
+  „Knoten bearbeiten“ enthält Titel, Kurztitel, Beschreibung, Schlagworte (durch Komma), darunter
+  zugeklappt „Fach, Bildungsstufe, Zielgruppe: wie oben“ bzw. „… eigene Wahl bei …“ und die Inhalte des
+  Knotens. Nach „Unterknoten“/„Knoten danach“ und mit F2 klappt der Bereich auf, der Fokus geht ins
+  Titelfeld. Keine Eingabefelder im Baumeintrag. Tasten im Baum: F2 oder Enter (Blatt) → Titelfeld, Enter/Esc dort → zurück
   (Esc schließt nicht das Chat-Fenster), Entf oder Rücktaste löschen, Alt+Umschalt+↑/↓
   verschieben, Alt+Umschalt+→/← ein-/ausrücken, Strg+Z rückgängig. Jede Aktion sagt die
   Statuszeile an, ein unmöglicher Schritt seinen Grund. Aus der Leiste bleibt der Fokus am Knopf,
@@ -72,7 +86,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   zu (Fokus auf die Zusammenfassung) und schließt nicht das Chat-Fenster. **Vorgaben-Kopf** (RE-13):
   `rahmen.*_uri` = die gewählte Liste (leer = „keine Vorgabe“); Knoten ohne Wert oder mit genau dem
   alten Rahmen folgen dem neuen, Knoten `unchanged`/`suggested` werden dabei `changed` (wie bei jeder
-  Feldänderung; `moved` bleibt). **Detailfeld:** Kurztitel (Platzhalter = abgeleiteter Kurztitel) und
+  Feldänderung; `moved` bleibt). **Detailfeld** („Knoten bearbeiten“): Kurztitel (Platzhalter = abgeleiteter Kurztitel) und
   je Vokabular eine Mehrfachauswahl: ohne eigene Wahl „wie oben (…)“ — die Vorgaben sind gewählt und
   tragen „(wie oben)“, ein Hinweis am Feld (`aria-describedby`) sagt es; wer die einzige Vorgabe abwählt,
   ändert nichts (kein Schritt) und hört den Grund („… ist die Vorgabe. Ohne eigene Wahl gilt sie; wähle andere Werte …“); mit eigener Wahl setzt „Wie die Vorgaben“ zurück (leere Liste = „wie oben“). Die

@@ -236,6 +236,206 @@ $ziel-blatt: calc(#{$titel-anfang} - #{$luecke});
   outline-offset: 1px;
 }
 
+// Gestaltung 2026-12-17: die zugeklappten Bereiche unter dem Baum („Knoten bearbeiten“, „Vorgaben für alle
+// Knoten“, Fach/Stufe/Zielgruppe am Knoten) — eine Zusammenfassung als Zeile von mindestens 32 px
+// (WCAG 2.5.8), der Inhalt eingerückt darunter. Langer Fremdtext bricht um statt zu verbreitern.
+.ui-strukturentwurf__bearbeiten,
+.ui-strukturentwurf__vorgaben-box,
+.ui-strukturentwurf__vokabular {
+  min-inline-size: 0;
+
+  > summary {
+    display: list-item;
+    box-sizing: border-box;
+    min-block-size: 32px;
+    padding-block: 6px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    border-radius: var(--mat-sys-corner-extra-small);
+
+    &:hover {
+      background: color-mix(in srgb, var(--mat-sys-primary) 6%, var(--mat-sys-surface));
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: -2px;
+    }
+  }
+
+  &[open] > summary {
+    margin-block-end: 6px;
+  }
+}
+
+.ui-strukturentwurf__bearbeiten,
+.ui-strukturentwurf__vorgaben-box {
+  border-block-start: 1px solid var(--mat-sys-outline-variant);
+}
+
+// die Zusammenfassung der Vorgaben und die Felder des Knotens nennen den Knoten bzw. die Werte nicht fett
+.ui-strukturentwurf__vorgaben-box > summary,
+.ui-strukturentwurf__vokabular > summary {
+  font-weight: 400;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.ui-strukturentwurf__vokabular {
+  display: grid;
+  gap: 6px;
+
+  > summary {
+    font-size: .78rem;
+  }
+}
+
+// Gestaltung 2026-12-17: die Umbau-Leiste — EINE Zeile unter dem Baum. Der Rahmen misst die Breite
+// (Container), die Knöpfe passen sich an: Symbolknöpfe 24 bis 32 px im Quadrat (WCAG 2.5.8), der Abstand
+// schrumpft bis 0 (24 px große Ziele brauchen keinen). Erst bei noch weniger Platz (400 % Zoom) bricht sie um.
+// Die beiden Hinzufügen-Knöpfe tragen ihr Wort erst, wenn es in die Zeile passt — sonst steht es nur für
+// Vorleser, und der Hinweis zeigt es.
+.ui-strukturentwurf__umbau {
+  container-type: inline-size;
+}
+
+.ui-strukturentwurf__umbau .ui-strukturentwurf__aktionen {
+  // Review-Befund 5: ohne Container-Abfragen feste 32 px (die Leiste bricht dann notfalls um)
+  --se-knopf: 32px;
+
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+@supports (container-type: inline-size) {
+  .ui-strukturentwurf__umbau .ui-strukturentwurf__aktionen {
+    --se-knopf: clamp(24px, calc((100cqi - 28px) / 8), 32px);
+
+    gap: 4px clamp(0px, calc((100cqi - 8 * 24px) / 7), 4px);
+  }
+}
+
+.ui-strukturentwurf__umbau-knopf {
+  position: relative;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  inline-size: var(--se-knopf);
+  block-size: var(--se-knopf);
+  min-block-size: 0;
+  padding: 0;
+  border-color: transparent;
+  border-radius: var(--mat-sys-corner-full);
+  // durchsichtig: der Nachbar deckte sonst den Fokusring zu (die Knöpfe stehen bei 320 px ohne Abstand)
+  background: transparent;
+  font-size: 1.15rem;
+
+  &:focus-visible {
+    z-index: 1;
+    outline-offset: 0;
+  }
+
+  // die eigenen Symbole stehen genau in der Mitte (sonst sitzt das Symbol auf der Grundlinie des Texts)
+  .bb-icon {
+    display: flex;
+  }
+
+  // Ein-/Ausrücken und Rückgängig zeigen eine Richtung: von rechts nach links gespiegelt
+  &[data-tat='kind'] .bb-icon,
+  &[data-tat='ein'] .bb-icon,
+  &[data-tat='aus'] .bb-icon,
+  &[data-tat='rueckgaengig'] .bb-icon {
+    &:dir(rtl) {
+      transform: scaleX(-1);
+    }
+  }
+
+  // der Hinweis: der Name des Knopfs, sichtbar bei Hover und Tastaturfokus (nicht nur `title`), mit Esc
+  // auszublenden (`data-still`, WCAG 1.4.13). Über dem Knopf, mittig; an den Rändern bündig, damit er im
+  // Modul bleibt. Logische Eigenschaften und Zentrieren über `margin-inline: auto` (auch rechts nach links).
+  &::after {
+    content: attr(data-hinweis);
+    position: absolute;
+    inset-block-end: calc(100% + 6px);
+    inset-inline: -100px;
+    z-index: 1;
+    inline-size: max-content;
+    margin-inline: auto;
+    padding: 2px 8px;
+    border: 1px solid transparent;           // erzwungene Farben: wird ein sichtbarer Rand
+    border-radius: var(--mat-sys-corner-extra-small);
+    background: var(--mat-sys-inverse-surface);
+    color: var(--mat-sys-inverse-on-surface);
+    font-size: .74rem;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  &:nth-child(-n + 2)::after {
+    inset-inline: 0 auto;
+    margin-inline: 0;
+  }
+
+  &:nth-last-child(-n + 2)::after {
+    inset-inline: auto 0;
+    margin-inline: 0;
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  &[data-still]::after {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
+// Das Wort der Hinzufügen-Knöpfe: schmal nur für Vorleser (wie `__ansage`)
+.ui-strukturentwurf__wort {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// … breit sichtbar, der Knopf so breit wie Symbol und Wort, kein Hinweis nötig
+@container (min-width: 520px) {
+  .ui-strukturentwurf__hinzu {
+    inline-size: auto;
+    padding-inline: 10px 12px;
+    font-size: inherit;
+
+    .bb-icon {
+      font-size: 1.15rem;
+    }
+
+    &::after {
+      content: none;
+    }
+  }
+
+  .ui-strukturentwurf__hinzu .ui-strukturentwurf__wort {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  // zwischen Hinzufügen und Umbauen etwas Luft
+  .ui-strukturentwurf__hinzu + .ui-strukturentwurf__umbau-knopf:not(.ui-strukturentwurf__hinzu) {
+    margin-inline-start: 8px;
+  }
+}
+
 // TE-4 (RE-13): der Vorgaben-Kopf — drei Auswahlfelder, immer untereinander in voller Breite
 // (2026-12-17: nebeneinander wurde die aufgeklappte Liste in der Seitenleiste rund 140 px schmal)
 .ui-strukturentwurf__vorgaben {
