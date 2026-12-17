@@ -129,7 +129,9 @@ class McpAntwort:
 #: Ausgang offen: es KANN geschrieben sein (Review M1, Befund 4) — für jeden Aufrufer wie
 #: „keine Antwort“, nie wie „abgelehnt, nichts geändert“.
 _CODE_IM_TEXT: Final = re.compile(r"MCP error \[([a-z_]+)\]:")
-_AUSGANG_OFFEN: Final = frozenset({"not_visible", "unverified"})
+#: ``write_unverified`` (Linie core, Plan 2026-12-17): geschrieben, das Rücklesen widerspricht —
+#: auch mit ``outcomeOpen: false`` (der Server setzt es dort ab Werk).
+_AUSGANG_OFFEN: Final = frozenset({"not_visible", "unverified", "write_unverified"})
 #: Die Arten eines Fehlers (Docstring von :func:`call_mcp_tool_antwort`).
 _ARTEN: Final = frozenset({"tool", "transport", "timeout", "auth", "busy"})
 #: Plan 2026-11-07 (CB-2/CB-3): der Text für das Modell bei „ausgelastet“ — je Grund.

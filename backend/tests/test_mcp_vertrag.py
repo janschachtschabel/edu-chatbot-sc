@@ -150,3 +150,17 @@ def test_text_intern_laesst_adressen_stehen():
     assert "search_wlo_all/search_wlo_content" in aus
     assert "der search_wlo_all-Weg" in aus and "tool=search_wlo_all." in aus
 
+
+@pytest.mark.parametrize(("fehler", "code"), [
+    ({"code": "confirm_invalid", "reason": "expired"}, "confirm_expired"),
+    ({"code": "confirm_invalid", "reason": "mismatch"}, "confirm_mismatch"),
+    # schon benutzt: nicht neu vorlegen (Plan 2026-12-17, E3) — bleibt, wie es ist
+    ({"code": "confirm_invalid", "reason": "unknown"}, "confirm_invalid"),
+    ({"code": "auth_required", "reason": "personal_login_required"}, "login_required"),
+    ({"code": "not_found"}, "not_found"),
+])
+def test_fehlercodes_des_core_werden_intern(fehler, code):
+    neu = v.fehler_intern(fehler, v.CORE)
+    assert neu["code"] == code
+    assert neu.get("reason") == fehler.get("reason")
+    assert v.fehler_intern(fehler, v.WLO_18) == fehler

@@ -106,6 +106,29 @@ WERTE: Final[Mapping[str, Mapping[tuple[str, str], Mapping[str, str]]]] = {
 }
 
 
+#: Fehlercodes, die eine Linie anders schreibt: Linie → (Code, ``reason`` oder ``None`` für jeden)
+#: → interner Code (Plan 2026-12-17, E3). Gemessen am Code von ``edu-sharing-mcp``
+#: (``curation-shared.ts`` ``confirmOrExplain``, ``failure-code.ts``). ``confirm_invalid`` mit
+#: ``unknown`` (Schlüssel schon benutzt) bleibt bewusst: er wird nicht neu vorgelegt.
+FEHLERCODES: Final[Mapping[str, Mapping[tuple[str, str | None], str]]] = {
+    WLO_18: {},
+    CORE: {("confirm_invalid", "expired"): "confirm_expired",
+           ("confirm_invalid", "mismatch"): "confirm_mismatch",
+           ("auth_required", None): "login_required"},
+}
+
+
+def fehler_intern(fehler: Mapping[str, Any], linie: str) -> dict[str, Any]:
+    """``structuredContent.error`` mit dem internen Code (eine Kopie; sonst unverändert)."""
+    tabelle = FEHLERCODES[_pruefe(linie)]
+    code, grund = fehler.get("code"), fehler.get("reason")
+    if not isinstance(code, str):
+        return dict(fehler)
+    neu = tabelle.get((code, grund if isinstance(grund, str) else None)) or tabelle.get(
+        (code, None))
+    return {**fehler, "code": neu} if neu else dict(fehler)
+
+
 def argumente_fuer_server(intern: str, argumente: Mapping[str, Any] | None,
                           linie: str) -> dict[str, Any]:
     """``argumente`` mit den Auswahlwerten der Linie (Einzelwert oder Liste); sonst unverändert."""

@@ -297,3 +297,15 @@ def test_das_studio_wartet_vor_dem_ersten_handschlag_auf_die_linie(monkeypatch):
     assert live == {"search_wlo_all": "Suche"}
     tool_descriptions._TOOL_DESC_CACHE.clear()
 
+
+def test_der_fehlercode_des_core_kommt_intern_an(monkeypatch):
+    """Plan 2026-12-17 (E3): ``confirm_invalid`` + ``expired`` heißt bei uns ``confirm_expired`` —
+    so legt die Abnahme neu vor, wie beim heutigen Server."""
+    async def _rufen(name, arguments, target_url, *, nachholen=False):
+        return {"error": {"message": "abgelaufen", "kind": "tool", "structured": {
+            "error": {"code": "confirm_invalid", "reason": "expired", "outcomeOpen": False}}}}
+
+    monkeypatch.setattr(transport, "_call_tool", _rufen)
+    faehigkeiten.uebernehmen(_liste("add_to_collection"), software="edu-sharing-mcp")
+    ergebnis = asyncio.run(transport.call_tool("wlo_add_to_collection", {}))
+    assert ergebnis["error"]["structured"]["error"]["code"] == "confirm_expired"

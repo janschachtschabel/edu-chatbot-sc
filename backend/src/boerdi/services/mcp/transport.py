@@ -400,6 +400,10 @@ def _texte_intern(ergebnis: dict[str, Any], linie: str) -> None:
         fehler["message"] = mcp_vertrag.text_intern(fehler["message"], linie)
     if isinstance(fehler, dict) and fehler.get("structured") is not None:
         fehler["structured"] = _werte_intern(fehler["structured"], linie)
+        strukturiert = fehler["structured"]
+        if isinstance(strukturiert, dict) and isinstance(strukturiert.get("error"), dict):
+            # Plan 2026-12-17 (E3): die Codes der Linie — so wirkt jeder Leser unverändert
+            strukturiert["error"] = mcp_vertrag.fehler_intern(strukturiert["error"], linie)
 
 
 def _werte_intern(wert: Any, linie: str) -> Any:
