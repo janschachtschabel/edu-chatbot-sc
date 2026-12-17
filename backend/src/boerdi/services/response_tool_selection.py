@@ -75,7 +75,7 @@ from boerdi.domain.write_confirm import CURATION_TOOLS, NUR_IM_ABLAUF
 from boerdi.services import betriebsschalter
 from boerdi.services.ablauf import vorschlag as ablauf_vorschlag
 from boerdi.services.agent_tools import angebotene_mcp_werkzeuge, verborgene_werkzeuge
-from boerdi.services.mcp import angebot, fremdwerkzeuge
+from boerdi.services.mcp import angebot, fremdwerkzeuge, unbekannte_werkzeuge
 from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
 from boerdi.services.mcp.tool_defs_curation import CURATION_TOOL_DEFINITIONS
 from boerdi.services.quick_replies_llm import _max_chars
@@ -135,7 +135,10 @@ def _nameable_tools() -> list[dict]:
     return [*(t for t in katalog if t["function"]["name"] not in aus
               and t["function"]["name"] not in NUR_IM_ABLAUF
               and angebot.gefuehrt(t["function"]["name"])),
-            *fremdwerkzeuge.definitionen()]
+            *fremdwerkzeuge.definitionen(),
+            # Plan 2026-12-17, Teil B: unbekannte lesende des Hauptservers, wenn ein Muster sie
+            # nennt — schreibende nie im Musterweg (dort gibt es keine eigene Rückfrage).
+            *unbekannte_werkzeuge.definitionen(schreiben=False)]
 
 
 def im_modus(tools: list[dict[str, Any]], tool_mode: str | None) -> list[dict[str, Any]]:

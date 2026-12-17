@@ -156,8 +156,13 @@ def ist_fremd(name: str) -> bool:
     return TRENNER in (name or "")
 
 
+#: Vorsatz der Beschreibung für das Modell — ein unbekanntes Werkzeug des Hauptservers bekommt einen
+#: eigenen (``domain/unbekanntes_werkzeug``).
+EXTERN = "Externer Dienst"
+
+
 def _definition(
-    name: str, eintrag: Mapping[str, Any], server_name: str,
+    name: str, eintrag: Mapping[str, Any], server_name: str, vorsatz: str = EXTERN,
 ) -> dict[str, Any] | None:
     schema = eintrag.get("input_schema")
     if isinstance(schema, dict) and "type" not in schema:
@@ -173,7 +178,7 @@ def _definition(
     beschreibung = flach(eintrag.get("description"), BESCHREIBUNG_HOECHSTENS)
     return {"type": "function", "function": {
         "name": name,
-        "description": f"[Externer Dienst: {server_name}] {beschreibung}".strip()[:1024],
+        "description": f"[{vorsatz}: {server_name}] {beschreibung}".strip()[:1024],
         "parameters": schema,
     }}
 
@@ -190,6 +195,7 @@ def modellpraefix(server_id: str) -> str:
 
 def _durchsicht(
     sid: str, server_name: str, eintraege: Iterable[Any], vergeben: set[str] | None = None,
+    vorsatz: str = EXTERN,
 ) -> Iterator[tuple[Mapping[str, Any] | None, str | None, str, dict[str, Any] | None]]:
     """Die EINE Regel für Laufzeit (:func:`angebotene`) und Studio (:func:`verwerfgruende`):
     je Eintrag ``(eintrag, grund, modellname, definition)`` — ``grund`` None heißt angeboten.
@@ -221,7 +227,7 @@ def _durchsicht(
         if not _schema_gueltig(schema if isinstance(schema, dict) else {}):
             yield eintrag, SCHEMA_UNGUELTIG, mname, None
             continue
-        definition = _definition(mname, eintrag, server_name)
+        definition = _definition(mname, eintrag, server_name, vorsatz)
         if definition is None:
             yield eintrag, SCHEMA_ZU_GROSS, mname, None
             continue

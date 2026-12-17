@@ -42,6 +42,12 @@ from boerdi.domain.host_capabilities import KURATIEREND, LESEND, erlaubt
 from boerdi.domain.inline_documents import dokument_werkzeug
 from boerdi.domain.mcp_herkunft import anzeige_adresse
 from boerdi.domain.result_delivery import ergebnis_werkzeug
+from boerdi.domain.unbekanntes_werkzeug import (
+    PRIMAER_ID,
+    UEBER_BUDGET,
+    WERKZEUGE_HOECHSTENS_IM_ANGEBOT,
+    Unbekannt,
+)
 from boerdi.domain.write_confirm import NUR_IM_ABLAUF
 from boerdi.services import betriebsschalter, dokument_lesen, material_vorlage
 from boerdi.services.ablauf import ausloeser, server_luecken
@@ -50,7 +56,13 @@ from boerdi.services.agent_knowledge import WISSEN_SUCHEN, wissen_werkzeug
 from boerdi.services.agent_tools import build_agent_tools, verborgene_werkzeuge
 from boerdi.services.config_loader import load_policy_config, load_rag_config
 from boerdi.services.config_loader.mcp import hauptserver_vertrag
-from boerdi.services.mcp import angebot, faehigkeiten, fremdwerkzeuge, transport
+from boerdi.services.mcp import (
+    angebot,
+    faehigkeiten,
+    fremdwerkzeuge,
+    transport,
+    unbekannte_werkzeuge,
+)
 from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
 from boerdi.services.mcp.tool_defs_curation import CURATION_TOOL_DEFINITIONS
 from boerdi.services.safety.regex_gate import SPERRE_PERSOENLICH
@@ -94,6 +106,33 @@ def _sperren(name: str, art: str, policy: dict[str, list[str]],
     if name in policy:
         sperren.append({"code": "policy", "rules": policy[name]})
     return sperren
+
+
+def _unbekannt_zeile(w: Unbekannt, angeboten: set[str],
+                     policy: dict[str, list[str]]) -> dict[str, Any]:
+    """Teil B: ein unbekanntes Werkzeug des Hauptservers. Lesende sind ab Werk an
+    (``werkzeuge_aus``), schreibende ab Werk aus (``werkzeuge_an``); was über dem Budget liegt
+    oder verworfen wird, steht mit Grund da."""
+    eigene: list[dict[str, Any]] = []
+    if not w.an:
+        eigene.append({"code": "hidden" if w.lesend else "off_by_default"})
+    elif w.grund == UEBER_BUDGET:
+        eigene.append({"code": "over_budget", "limit": WERKZEUGE_HOECHSTENS_IM_ANGEBOT})
+    elif w.grund:
+        eigene.append({"code": "discarded", "reason": w.grund})
+    if not w.lesend:
+        eigene.append({"code": "needs_access"})
+    fn = (w.definition or {}).get("function") or {}
+    return {
+        "name": w.modellname, "kind": "server_extra",
+        "description": fn.get("description") or "",
+        "parameters": fn.get("parameters"),
+        "offered": w.modellname in angeboten,
+        "locks": [*eigene, *_sperren(w.modellname, "external", policy, frozenset(),
+                                     frozenset({w.modellname}) if w.lesend else frozenset())],
+        "server_id": PRIMAER_ID, "tool": w.name, "writes": not w.lesend,
+        "destructive": w.zerstoerend, "two_step": w.zweistufig,
+    }
 
 
 def _virtuell(werkzeug: dict[str, Any] | None, name: str, angeboten: set[str],
@@ -266,6 +305,9 @@ def werkzeugliste(lang: str = "de") -> dict[str, Any]:
                               frozenset({w.modellname}) if w.read_only else frozenset()),
             "server_id": w.server_id, "tool": w.name,
         })
+    # Plan 2026-12-17, Teil B: unbekannte Werkzeuge des Hauptservers — alle, auch abgeschaltete
+    # und über dem Budget, damit man sie schalten kann.
+    zeilen += [_unbekannt_zeile(w, angeboten, policy) for w in unbekannte_werkzeuge.alle()]
     dokument = dokument_werkzeug()
     ergebnis = ergebnis_werkzeug(None)
     zeilen += [

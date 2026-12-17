@@ -50,7 +50,12 @@ def definitionen() -> list[dict[str, Any]]:
 def lesende_namen() -> frozenset[str]:
     """Modellnamen fremder Werkzeuge, die ihr Server als lesend auszeichnet — für den
     Einbettungsmodus ``read-only`` (``host_capabilities.erlaubt``, Review M2)."""
-    return frozenset(w.modellname for w in _angebotene(auch_aus=True) if w.read_only)
+    # Plan 2026-12-17, Teil B: dieselbe Frage für die unbekannten Werkzeuge des Hauptservers —
+    # sie tragen denselben Trenner, also gelten für sie dieselben Prüfungen (Modus, Probe).
+    from boerdi.services.mcp import unbekannte_werkzeuge
+
+    return frozenset(w.modellname for w in _angebotene(auch_aus=True) if w.read_only) | (
+        unbekannte_werkzeuge.lesende_namen())
 
 
 def fuer_die_uebersicht() -> list[FremdWerkzeug]:

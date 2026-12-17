@@ -3553,6 +3553,14 @@ export const AREA_SCHEMAS: Readonly<Record<string, JsonSchema>> =
             "default": null,
             "title": "Werkzeuge Aus"
           },
+          "werkzeuge_an": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Werkzeuge An",
+            "type": "array"
+          },
           "tool_schemas": {
             "default": [],
             "items": {

@@ -33,7 +33,7 @@ from boerdi.api.deps import require_studio_key
 from boerdi.domain.werkzeug_freigabe import uebernommen
 from boerdi.services import agent_kopf
 from boerdi.services import config_loader as cl
-from boerdi.services.mcp import fremdwerkzeuge
+from boerdi.services.mcp import fremdwerkzeuge, unbekannte_werkzeuge
 
 router = APIRouter(
     prefix="/api/config", tags=["config-choices"],
@@ -121,6 +121,9 @@ def _mcp_werkzeugnamen() -> set[str]:
     }
     # Paket 11 (E): fremde Werkzeuge unter dem Namen, unter dem das Modell sie sieht.
     namen.update(t["function"]["name"] for t in fremdwerkzeuge.definitionen())
+    # Plan 2026-12-17, Teil B: unbekannte lesende des Hauptservers (schreibende nie im Muster)
+    namen.update(t["function"]["name"]
+                 for t in unbekannte_werkzeuge.definitionen(schreiben=False))
     return namen
 
 
