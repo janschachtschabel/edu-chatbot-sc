@@ -53,6 +53,7 @@ from boerdi.domain.write_confirm import (
     SCHLUESSEL_FELDER,
     change_fingerprint,
     is_confirmable,
+    ohne_schluessel_tief,
 )
 from boerdi.obs.drossel import gedrosselt
 from boerdi.obs.log_inhalt import ereignis, filterwerte
@@ -517,12 +518,19 @@ async def _unbekannter_aufruf(name: str, arguments: dict[str, Any],
         if not werkzeug.zweistufig:
             sauber = {k: v for k, v in arguments.items() if k != CONFIRM_TOKEN_FIELD}
             if not schluessel:
+                rueckfrage = unbekannte_werkzeuge.vorschau(werkzeug, sauber)
+                if rueckfrage is None:
+                    # Review Teil B, MAJOR-2: was die Person nicht vollständig sehen kann, bekommt
+                    # keinen Schlüssel
+                    gesendet.append({})
+                    return McpAntwort(f"{_MCP_ERROR_PREFIX}: {unbekannte_werkzeuge.ZU_GROSS}",
+                                      "tool")
                 gepraegt = unbekannte_werkzeuge.schluessel(name, sauber)
                 merker = _bestaetigungen.get([])
                 merker.append((name, change_fingerprint(name, arguments), gepraegt))
                 _bestaetigungen.set(merker)
                 gesendet.append({})
-                return McpAntwort(unbekannte_werkzeuge.vorschau(werkzeug, sauber))
+                return McpAntwort(rueckfrage)
             if not unbekannte_werkzeuge.schluessel_gilt(schluessel, name, sauber):
                 # wie ein abgelaufener Schlüssel des Servers: der Vorlauf legt neu vor
                 gesendet.append({})
@@ -883,14 +891,23 @@ async def _einzelaufruf(
             "MCP tool %s schickte einen strukturierten Teil ohne "
             "Schreibzugriff — verworfen", tool_name)
 
-    # ohne Text der ganze Inhalt — der strukturierte Teil darin ohne Schlüssel (s. o.)
-    if not texts and beim_server and strukturiert:
+    # ohne Text der ganze Inhalt — der strukturierte Teil darin ohne Schlüssel (s. o.); bei einem
+    # bestätigbaren (und jedem unbekannten) Werkzeug ohne jedes Schlüsselfeld, in jeder Tiefe
+    # (Review Teil B, MINOR-1: ``confirm.token`` ging sonst als Text an das Modell)
+    sichtbar = (ohne_schluessel_tief(strukturiert)
+                if strukturiert is not None and (beim_server or is_confirmable(tool_name))
+                else strukturiert)
+    if not texts and beim_server and sichtbar:
         # Teil B (B5): die Antwortform ist unbekannt — der strukturierte Teil flach
-        response = unbekannte_werkzeuge.flach_strukturiert(strukturiert)
+        response = unbekannte_werkzeuge.flach_strukturiert(sichtbar)
+    elif texts:
+        response = "\n".join(texts)
+    elif "structuredContent" in result_data:
+        rest = (ohne_schluessel_tief(result_data) if beim_server or is_confirmable(tool_name)
+                else result_data)
+        response = json.dumps({**rest, "structuredContent": sichtbar})
     else:
-        response = "\n".join(texts) if texts else json.dumps(
-            {**result_data, "structuredContent": strukturiert}
-            if "structuredContent" in result_data else result_data)
+        response = json.dumps(result_data)
     # N4 (Review, M1): die Mehrfachsuche antwortet in Markdown; ihre Treffer für die Karten stehen
     # nur im strukturierten Teil. Er reist als Umschlag vor dem Text mit — auch durch den Cache.
     if tool_name == suche_mehrfach.WERKZEUG:

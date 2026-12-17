@@ -262,6 +262,24 @@ def extract_confirm_token(text: str) -> str | None:
     return treffer[-1].group(2) if treffer else None
 
 
+def ohne_schluessel_tief(wert: Any) -> Any:
+    """``wert`` ohne jedes :data:`SCHLUESSEL_FELDER`-Feld und ohne ``confirm.token`` — in jeder
+    Tiefe (Review Teil B, MINOR-1). Für das, was als Text an das Modell geht; der strukturierte
+    Teil selbst behält den Fortsetzungsschlüssel (Pläne lesen ihn dort)."""
+    if isinstance(wert, list):
+        return [ohne_schluessel_tief(v) for v in wert]
+    if not isinstance(wert, dict):
+        return wert
+    sauber: dict[Any, Any] = {}
+    for k, v in wert.items():
+        if k in SCHLUESSEL_FELDER:
+            continue
+        if k == "confirm" and isinstance(v, dict):
+            v = {ck: cv for ck, cv in v.items() if ck != "token"}
+        sauber[k] = ohne_schluessel_tief(v)
+    return sauber
+
+
 def redact_confirm_token(text: str) -> str:
     """``text`` mit dem Schlüssel durch :data:`TOKEN_PLACEHOLDER` ersetzt.
 
