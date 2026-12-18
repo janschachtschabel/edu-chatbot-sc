@@ -27,6 +27,7 @@ from datetime import UTC, datetime
 from typing import Any, Final
 
 from boerdi.domain import mcp_vertrag
+from boerdi.domain.fremdwerkzeug import BESCHREIBUNG_HOECHSTENS, flach
 from boerdi.obs.drossel import gedrosselt
 from boerdi.services.config_loader.mcp import hauptserver_adresse, hauptserver_vertrag
 
@@ -42,6 +43,10 @@ _WARN_ABSTAND_S: Final = 900.0
 #: Werkzeug → Parameter → seine Aufzählungswerte (leer ohne ``enum``); leer, solange der Server
 #: nicht geantwortet hat.
 _parameter: dict[str, dict[str, frozenset[str]]] = {}
+#: Plan 2026-12-17, Teil B (B1): je Werkzeug in der Reihenfolge des Servers Name beim Server,
+#: interner Name, Beschreibung (gekürzt), Eingabeschema und ``annotations`` — für Werkzeuge, die
+#: der Katalog nicht kennt (``services/mcp/unbekannte_werkzeuge``).
+_angaben: list[dict[str, Any]] = []
 _fehlversuche = 0
 #: Paket K, Review A2: wann der Server ein Werkzeug zuletzt nannte (Uhr :data:`_jetzt`) — bleibt,
 #: wenn eine spätere Liste es nicht mehr nennt (Neustart des MCP: „vor Kurzem noch da“).
@@ -199,7 +204,7 @@ def uebernehmen(werkzeuge: Iterable[Mapping[str, Any]], *, software: str | None 
     ``quelle`` ist :func:`hauptserver_jetzt` beim Start des Abrufs: hat der Hauptserver seither
     gewechselt, gehört die Liste zum alten — sie wird nicht übernommen.
     """
-    global _parameter, _fehlversuche, _erkannt, _software, _abgerufen_um, _quelle
+    global _parameter, _angaben, _fehlversuche, _erkannt, _software, _abgerufen_um, _quelle
     _pruefe_quelle()
     if quelle is not None and quelle != hauptserver_jetzt():
         logger.info("MCP-Fähigkeiten: Liste vom vorigen Hauptserver verworfen")
@@ -211,6 +216,7 @@ def uebernehmen(werkzeuge: Iterable[Mapping[str, Any]], *, software: str | None 
     gesetzt = hauptserver_vertrag()
     zur_linie = gesetzt if gesetzt != "auto" else (kandidat or _erkannt or mcp_vertrag.WLO_18)
     neu: dict[str, dict[str, frozenset[str]]] = {}
+    angaben: list[dict[str, Any]] = []
     for w in werkzeuge:
         if not isinstance(w, Mapping):
             continue
@@ -221,6 +227,7 @@ def uebernehmen(werkzeuge: Iterable[Mapping[str, Any]], *, software: str | None 
             neu[mcp_vertrag.intern(name, zur_linie)] = {
                 str(p): _aufzaehlung(s) for p, s in eigenschaften.items()} if isinstance(
                 eigenschaften, Mapping) else {}
+            angaben.append(_angabe(w, name, mcp_vertrag.intern(name, zur_linie)))
     if not neu:
         return False
     if kandidat is not None and kandidat != _erkannt:
@@ -233,6 +240,7 @@ def uebernehmen(werkzeuge: Iterable[Mapping[str, Any]], *, software: str | None 
                    "MCP-Hauptserver: Art fest auf %s, der Server meldet sich als %s (%r)",
                    gesetzt, kandidat, software)
     _parameter = neu
+    _angaben = angaben
     _fehlversuche = 0
     if software is not None:
         _software = software
@@ -241,6 +249,28 @@ def uebernehmen(werkzeuge: Iterable[Mapping[str, Any]], *, software: str | None 
     jetzt = _jetzt()
     _gesehen.update(dict.fromkeys(neu, jetzt))
     return True
+
+
+_HINWEISE: Final = ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint")
+
+
+def _angabe(w: Mapping[str, Any], name: str, intern: str) -> dict[str, Any]:
+    """B1: was ein unbekanntes Werkzeug zum Anbieten braucht — Beschreibung gekürzt wie bei einem
+    fremden Server, ``annotations`` nur als Wahrheitswerte (fehlt etwas, gilt es als schreibend)."""
+    roh = w.get("annotations")
+    hinweise = {k: roh[k] for k in _HINWEISE
+                if isinstance(roh, Mapping) and isinstance(roh.get(k), bool)}
+    schema = w.get("input_schema")
+    return {"name": name, "intern": intern,
+            "description": flach(w.get("description"), BESCHREIBUNG_HOECHSTENS),
+            "input_schema": dict(schema) if isinstance(schema, Mapping) else {},
+            "annotations": hinweise}
+
+
+def angaben() -> list[dict[str, Any]]:
+    """B1: die Angaben je Werkzeug (Reihenfolge des Servers) — leer, solange keine Liste gilt."""
+    _pruefe_quelle()
+    return list(_angaben) if _parameter else []
 
 
 def _aufzaehlung(schema: Any) -> frozenset[str]:
@@ -253,7 +283,9 @@ def _aufzaehlung(schema: Any) -> frozenset[str]:
 def vergessen() -> None:
     """Den Stand leeren (Tests)."""
     global _parameter, _fehlversuche, _erkannt, _software, _abgerufen_um, _quelle, _linie_versuch
+    global _angaben
     _parameter = {}
+    _angaben = []
     _fehlversuche = 0
     _erkannt = None
     _linie_versuch = None

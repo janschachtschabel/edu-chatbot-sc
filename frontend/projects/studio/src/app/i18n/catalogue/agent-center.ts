@@ -104,6 +104,26 @@ export const AGENT_CENTER: CataloguePart = {
     'agentTools.lock.workflowOnly':
       'Die KI bekommt dieses Werkzeug nie. Nur ein Ablauf-Schritt mit Freigabe ruft es — für '
       + 'Dateien, die der Ablauf selbst abgelegt hat.',
+    // Plan 2026-12-17, Teil B: unbekannte Werkzeuge des Hauptservers
+    'agentTools.group.server_extra': 'Weitere des Hauptservers',
+    'agentTools.group.server_extra.hint':
+      'Werkzeuge, die der Hauptserver führt und der Katalog des Chatbots nicht kennt — ohne '
+      + 'Karten; lesende ab Werk an, schreibende ab Werk aus und nur mit Bestätigung der Person',
+    'agentTools.lock.offByDefault':
+      'Schreibt — ab Werk abgeschaltet. Eingeschaltet nur mit persönlicher Anmeldung und nur '
+      + 'nach Vorschau und Bestätigungs-Knopf der Person.',
+    'agentTools.lock.overBudget':
+      'Über der Obergrenze von {limit} weiteren Werkzeugen (bzw. rund 3 000 Tokens) — nicht '
+      + 'angeboten. Schalten Sie ein anderes ab, um Platz zu machen.',
+    'agentTools.lock.discarded': 'Vom Chatbot verworfen ({reason}) — nicht angeboten.',
+    'agentTools.writes': 'Schreibt im Repository',
+    'agentTools.writes.destructive': 'Schreibt im Repository — vom Server als zerstörend gekennzeichnet',
+    'agentTools.writes.twoStep': 'Vorschau und Bestätigung beim Server',
+    'agentTools.writes.ownStep': 'Vorschau und Bestätigung durch den Chatbot',
+    'agentTools.warn.schreibendEin':
+      'Dieses Werkzeug kennt der Katalog des Chatbots nicht, und es schreibt im Repository. Die '
+      + 'KI legt jede Änderung als Vorschau vor; ausgeführt wird erst nach dem Bestätigungs-Knopf '
+      + 'der angemeldeten Person. Einschalten?',
     // Plan 2026-12-09: Werkzeugverwaltung — Abläufe, fehlende Parameter, Filter, Server-Kasten
     'agentTools.lock.serverLacksTools':
       'Der angebundene MCP-Server führt Werkzeuge nicht, die dieser Ablauf braucht: {tools}. Der '
@@ -323,6 +343,27 @@ export const AGENT_CENTER: CataloguePart = {
     'agentTools.lock.workflowOnly':
       'The AI never gets this tool. Only a workflow step with approval calls it — for files the '
       + 'workflow stored itself.',
+    // Plan 2026-12-17, part B: unknown tools of the main server
+    'agentTools.group.server_extra': 'More from the main server',
+    'agentTools.group.server_extra.hint':
+      'tools the main server provides and the chatbot catalogue does not know — without cards; '
+      + 'reading ones on by default, writing ones off by default and only with the person\'s '
+      + 'confirmation',
+    'agentTools.lock.offByDefault':
+      'Writes — switched off by default. Once switched on, only with a personal sign-in and only '
+      + 'after a preview and the person\'s confirmation button.',
+    'agentTools.lock.overBudget':
+      'Above the limit of {limit} further tools (or about 3,000 tokens) — not offered. Switch '
+      + 'another one off to make room.',
+    'agentTools.lock.discarded': 'Discarded by the chatbot ({reason}) — not offered.',
+    'agentTools.writes': 'Writes to the repository',
+    'agentTools.writes.destructive': 'Writes to the repository — marked as destructive by the server',
+    'agentTools.writes.twoStep': 'Preview and confirmation at the server',
+    'agentTools.writes.ownStep': 'Preview and confirmation by the chatbot',
+    'agentTools.warn.schreibendEin':
+      'The chatbot catalogue does not know this tool, and it writes to the repository. The AI '
+      + 'presents every change as a preview; it runs only after the signed-in person presses the '
+      + 'confirmation button. Switch it on?',
     // Plan 2026-12-09: tool management — workflows, missing parameters, filters, server box
     'agentTools.lock.serverLacksTools':
       'The connected MCP server does not provide tools this workflow needs: {tools}. The workflow '

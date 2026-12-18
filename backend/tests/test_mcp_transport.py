@@ -216,9 +216,9 @@ def test_discover_maps_tools_and_filters_unnamed(monkeypatch):
     out = asyncio.run(discover_server_tools("https://u/mcp"))
     assert out == [
         {"name": "search_wlo_content", "description": "d1",
-         "input_schema": {"type": "object"}, "read_only": False},
+         "input_schema": {"type": "object"}, "read_only": False, "annotations": {}},
         {"name": "wlo_health_check", "description": "",
-         "input_schema": {"type": "object"}, "read_only": False},
+         "input_schema": {"type": "object"}, "read_only": False, "annotations": {}},
     ]
 
 

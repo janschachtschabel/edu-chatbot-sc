@@ -20,7 +20,7 @@ export interface ToolGroup {
 }
 
 /** Lesend vorn: das sind die Werkzeuge, die jeder Zug hat. */
-const KIND_ORDER = ['read', 'curation', 'external', 'virtual', 'workflow'];
+const KIND_ORDER = ['read', 'curation', 'server_extra', 'external', 'virtual', 'workflow'];
 
 export function groupTools(tools: readonly AgentTool[]): ToolGroup[] {
   const kinds = [...KIND_ORDER, ...new Set(tools.map((t) => t.kind).filter((k) => !KIND_ORDER.includes(k)))];
@@ -112,6 +112,13 @@ export function lockText(lock: AgentToolLock, w: LockWords): string {
     // Materialvorlagen 2026-12-07: der Schalter im Panel „Materialtypen“.
     case 'material_templates_off':
       return w.t('agentTools.lock.materialTemplatesOff');
+    // Plan 2026-12-17, Teil B: unbekannte Werkzeuge des Hauptservers
+    case 'off_by_default':
+      return w.t('agentTools.lock.offByDefault');
+    case 'over_budget':
+      return w.t('agentTools.lock.overBudget', { limit: lock.limit ?? '' });
+    case 'discarded':
+      return w.t('agentTools.lock.discarded', { reason: lock.reason ?? '' });
     default:
       return lock.code;
   }
@@ -148,6 +155,9 @@ export interface Schalter {
   readonly index: number;
   readonly name: string;
   readonly server: string;
+  /** Teil B: `an` — der Schalter schreibt `werkzeuge_an` (schreibende, ab Werk aus); sonst
+   *  `werkzeuge_aus`. */
+  readonly liste?: 'an';
 }
 
 /** Wie `fremdwerkzeuge._PRIMARY_ID` im Backend. */
@@ -161,6 +171,13 @@ const WLO_SERVER_ID = 'wlo-mcp';
 export function schalterFuer(tool: AgentTool, servers: readonly McpServer[]): Schalter | null {
   // Abläufe schaltet die Seite „Abläufe“ (aktiv, Auslöser) — hier kein Schalter.
   if (tool.kind === 'virtual' || tool.kind === 'workflow') return null;
+  // Teil B: am Hauptserver, Name beim Server aus der Zeile; kein Katalog-Eintrag nötig
+  if (tool.kind === 'server_extra') {
+    const index = servers.findIndex((s) => s.id === WLO_SERVER_ID);
+    if (index < 0 || !tool.tool) return null;
+    const schalter = { index, name: tool.tool, server: servers[index].name || servers[index].id };
+    return tool.writes ? { ...schalter, liste: 'an' } : schalter;
+  }
   // Fremd: Server und Originalname aus der Zeile; WLO: nur am WLO-Server — ein fremder Server
   // mit gleichnamigem Werkzeug ist ein anderer Namensraum (Review-Runde 2).
   const fremd = tool.kind === 'external';
@@ -216,7 +233,7 @@ export interface ToolFilter {
 /** Die Kennung des Servers, der ein Werkzeug führt — leer bei eingebauten und Abläufen. */
 function serverKennung(tool: AgentTool): string {
   if (tool.kind === 'external') return tool.server_id ?? '';
-  return tool.kind === 'read' || tool.kind === 'curation' ? WLO_SERVER_ID : '';
+  return ['read', 'curation', 'server_extra'].includes(tool.kind) ? WLO_SERVER_ID : '';
 }
 
 export function filterTools(tools: readonly AgentTool[], filter: ToolFilter,

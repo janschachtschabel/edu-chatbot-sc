@@ -236,10 +236,13 @@ def normalize_for_matching(text: str | None) -> str:
 def _fremde_dienste() -> list[str]:
     """Werkzeuge fremder MCP-Server — persönliche Daten gehen nicht an fremde Betreiber
     (Review Paket 11, #7). Ohne lesbare Registry keine: dann bietet sie auch niemand an."""
-    from boerdi.services.mcp import fremdwerkzeuge
+    from boerdi.services.mcp import fremdwerkzeuge, unbekannte_werkzeuge
 
     try:
-        return [d["function"]["name"] for d in fremdwerkzeuge.definitionen()]
+        # Plan 2026-12-17, Teil B: auch die unbekannten des Hauptservers — was sie mit den Angaben
+        # tun, sagt kein geprüfter Katalog.
+        return [*(d["function"]["name"] for d in fremdwerkzeuge.definitionen()),
+                *(w.modellname for w in unbekannte_werkzeuge.alle())]
     except Exception:  # noqa: BLE001 — die Sperre darf das Gate nie kippen
         logger.warning("Fremdwerkzeuge für die Datenschutz-Sperre nicht lesbar", exc_info=True)
         return []

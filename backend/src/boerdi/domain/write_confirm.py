@@ -71,6 +71,7 @@ import re
 from typing import Any
 
 from boerdi.domain import abnahme_chip
+from boerdi.domain.unbekanntes_werkzeug import ist_schluesselname, ist_unbekannt
 
 # Die kuratierende Oberfläche des Servers, gemessen 2026-08-10 an ``tools/list``.
 # ``wlo_health_check``/``wlo_auth_status`` gehören NICHT dazu — sie sind
@@ -206,8 +207,20 @@ def is_curation_tool(tool_name: str) -> bool:
 
 
 def is_confirmable(tool_name: str) -> bool:
-    """Führt ``tool_name`` einen ``confirmToken``, ist also zweistufig?"""
-    return tool_name in CONFIRMABLE_TOOLS
+    """Führt ``tool_name`` einen ``confirmToken``, ist also zweistufig?
+
+    Plan 2026-12-17, Teil B: auch jedes unbekannte Werkzeug des Hauptservers
+    (``wlo-mcp__…``), das nicht nachweislich lesend ist — mit Schlüssel im Schema beim Server,
+    ohne über die eigene Rückfrage (``services/mcp/unbekannte_werkzeuge``). So gilt für sie
+    derselbe Wall: das Modell setzt keinen Schlüssel und sieht keinen."""
+    if tool_name in CONFIRMABLE_TOOLS:
+        return True
+    if not ist_unbekannt(tool_name):
+        return False
+    # zur Laufzeit: die Werkzeugliste des Servers liegt in ``services`` (dieses Modul ohne I/O)
+    from boerdi.services.mcp.unbekannte_werkzeuge import bestaetigbar
+
+    return bestaetigbar(tool_name)
 
 
 def strip_confirm_token(tool_name: str, args: dict[str, Any]) -> dict[str, Any]:
@@ -218,6 +231,13 @@ def strip_confirm_token(tool_name: str, args: dict[str, Any]) -> dict[str, Any]:
     Kurations-Oberfläche werden nicht angefasst — dort ist ``confirmToken`` ein
     gewöhnlicher Name ohne Bedeutung.
     """
+    if ist_unbekannt(tool_name):
+        # Teil B (2. Review, NIT-2): bei unbekannten Werkzeugen des Hauptservers jedes
+        # Schlüsselfeld in jeder Schreibweise — auch ``batchToken`` (bei Katalog-Werkzeugen
+        # reicht die Ablage ihn bewusst weiter, dort bleibt er).
+        if not is_confirmable(tool_name) or not any(ist_schluesselname(k) for k in args):
+            return args
+        return {k: v for k, v in args.items() if not ist_schluesselname(k)}
     if not is_confirmable(tool_name) or not (CONFIRM_TOKEN_FIELD in args
                                               or FORTSETZEN_FIELD in args):
         return args
@@ -247,6 +267,24 @@ def extract_confirm_token(text: str) -> str | None:
     """
     treffer = list(_TOKEN_IN_TEXT.finditer(text or ""))
     return treffer[-1].group(2) if treffer else None
+
+
+def ohne_schluessel_tief(wert: Any) -> Any:
+    """``wert`` ohne jedes :data:`SCHLUESSEL_FELDER`-Feld und ohne ``confirm.token`` — in jeder
+    Tiefe (Review Teil B, MINOR-1). Für das, was als Text an das Modell geht; der strukturierte
+    Teil selbst behält den Fortsetzungsschlüssel (Pläne lesen ihn dort)."""
+    if isinstance(wert, list):
+        return [ohne_schluessel_tief(v) for v in wert]
+    if not isinstance(wert, dict):
+        return wert
+    sauber: dict[Any, Any] = {}
+    for k, v in wert.items():
+        if k in SCHLUESSEL_FELDER or ist_schluesselname(k):
+            continue
+        if k == "confirm" and isinstance(v, dict):
+            v = {ck: cv for ck, cv in v.items() if ck != "token"}
+        sauber[k] = ohne_schluessel_tief(v)
+    return sauber
 
 
 def redact_confirm_token(text: str) -> str:

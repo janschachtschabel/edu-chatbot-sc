@@ -18,6 +18,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Final, Protocol
 
+from boerdi.domain.unbekanntes_werkzeug import ist_unbekannt
 from boerdi.domain.write_confirm import CURATION_TOOLS, NUR_IM_ABLAUF, is_confirmable
 from boerdi.ui_module.namen import UPLOAD
 from boerdi.ui_module.rollen import ist_gliederung, ist_material
@@ -569,7 +570,9 @@ def freigebbar(name: str) -> bool:
     """Paket S: ein schreibendes Werkzeug, das ein Schritt mit Freigabe rufen darf — bestätigbar
     (Vorschau, Schlüssel), kein Löschen. Seit S4 auch ein Plan (``is_plan``): er läuft nach dem Ja
     mit „Plan fortsetzen“ über mehrere Züge, der Lauf geht weiter, wenn er fertig ist."""
-    return is_confirmable(name) and name not in _NICHT_IM_ABLAUF
+    # Plan 2026-12-17, Teil B: kein unbekanntes Werkzeug des Hauptservers — ein Ablauf nennt nur,
+    # was der Katalog kennt.
+    return is_confirmable(name) and name not in _NICHT_IM_ABLAUF and not ist_unbekannt(name)
 
 
 def bekannt(name: str) -> bool:

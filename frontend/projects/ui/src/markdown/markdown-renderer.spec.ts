@@ -287,3 +287,43 @@ describe('MarkdownRenderer — Audit 2026-11-25', () => {
     expect(out).not.toContain('bb-extern');
   });
 });
+
+describe('MarkdownRenderer — Vorverarbeitung nie in Code (Plan 2026-12-17, Teil B, 3. Review)', () => {
+  const r = () => new MarkdownRenderer(makeCtx());
+  const text = (out: string): string =>
+    new DOMParser().parseFromString(out, 'text/html').body.textContent ?? '';
+
+  it('lässt den Canvas-Marker in einem Code-Zaun stehen — keine Angabe verschwindet', () => {
+    const md = '````text\na: „Neu <!-- boerdi:printable-canvas|x|“\nb: true\nc: „-->Ende“\n````';
+    const t = text(html(r().render(md)));
+    expect(t).toContain('b: true');
+    expect(t).toContain('<!-- boerdi:printable-canvas|x|');
+    expect(t).toContain('-->Ende');
+  });
+
+  it('wandelt LaTeX und Icons in Zaun und Inline-Code nicht', () => {
+    const md = '```text\n\\frac{1}{2} \\sqrt{abc} @@ICON:edit_note@@ @@ICON:gibtsnicht@@\n```\n\n'
+      + 'und `\\frac{1}{2} @@ICON:edit_note@@`';
+    const out = html(r().render(md));
+    const t = text(out);
+    expect(t.match(/\\frac\{1\}\{2\}/g)?.length).toBe(2);
+    expect(t).toContain('\\sqrt{abc}');
+    expect(t).toContain('@@ICON:gibtsnicht@@');
+    expect(t.match(/@@ICON:edit_note@@/g)?.length).toBe(2);
+    expect(out).not.toContain('bb-inline-icon');
+  });
+
+  it('wandelt außerhalb von Code weiter wie bisher', () => {
+    const out = html(r().render('Ein \\frac{1}{2} Kuchen @@ICON:edit_note@@ ```x``` <!-- boerdi:printable-canvas|a|b -->'));
+    expect(text(out)).toContain('½');
+    expect(out).toContain('bb-inline-icon');
+    expect(out).not.toContain('printable-canvas');
+  });
+
+  it('ein längerer Zaun endet nicht am kürzeren darin', () => {
+    const md = '````text\n``` \\frac{1}{2}\n````\n\n\\frac{1}{2}';
+    const t = text(html(r().render(md)));
+    expect(t).toContain('``` \\frac{1}{2}');
+    expect(t).toContain('½');
+  });
+});

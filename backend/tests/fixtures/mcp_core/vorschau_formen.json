@@ -1,0 +1,21 @@
+{
+  "_quelle": "edu-sharing-mcp b360678/69a47be, nachgebaut aus src/tools/curation/curation-shared.ts (previewWithKey, previewReply) und curation-update-many.ts:149 — Schlüssel ersetzt",
+  "nur_text": {
+    "werkzeug": "remove_from_collections",
+    "result": {"content": [{"type": "text", "text": "Bitte prüfen — bisher wurde nichts geändert:\n\nNimmt 2 Inhalte aus Sammlungen:\n- „Bruchrechnen“ aus „Mathe 5“\n\nZum Ausführen bitte bestätigen. Dazu denselben Aufruf mit confirmToken: TextSchluessel-0123456789ab wiederholen.\nDer Schlüssel gilt einmalig und zehn Minuten lang."}]}
+  },
+  "oben_im_strukturierten_teil": {
+    "werkzeug": "update_contents",
+    "result": {
+      "content": [{"type": "text", "text": "Bitte prüfen — bisher wurde nichts geändert:\n\nÄndert 1 Datensätze: 1 Felder werden geschrieben und zurückgelesen, 0 Werte als Vorschlag zur redaktionellen Entscheidung hinterlegt:\n- „Bruchrechnen“: Titel\n\nZum Ausführen bitte bestätigen. Dazu denselben Aufruf mit confirmToken: ObenSchluessel-0123456789ab wiederholen.\nDer Schlüssel gilt einmalig und zehn Minuten lang."}],
+      "structuredContent": {"confirmToken": "ObenSchluessel-0123456789ab", "expiresAt": "2026-12-17T12:10:00.000Z", "unchangedItems": [], "refused": [], "plan": [{"nodeId": "n1", "title": "Bruchrechnen"}]}
+    }
+  },
+  "nichts_zu_tun": {
+    "werkzeug": "update_contents",
+    "result": {
+      "content": [{"type": "text", "text": "Nichts zu tun: die Werte stehen schon so da."}],
+      "structuredContent": {"confirm": null, "unchanged": true}
+    }
+  }
+}

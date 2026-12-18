@@ -40,6 +40,7 @@ from collections.abc import Callable
 from typing import Any
 
 from boerdi.domain.config_models.engine import AgentLimits
+from boerdi.domain.unbekanntes_werkzeug import ist_unbekannt
 from boerdi.domain.write_confirm import (
     CONFIRM_TOKEN_FIELD,
     PLAN_ZU_GROSS_TEXT,
@@ -108,7 +109,9 @@ class WriteGate:
             return args
         sauber = strip_confirm_token(tool_name, args)
         # Paket M5 (Re-Review, Befund 1): einen Plan löst nur der Vorlauf ein (Fortsetzen).
-        if not self._execute or is_plan(tool_name):
+        # Plan 2026-12-17, Teil B: ein unbekanntes Werkzeug des Hauptservers auch in ``execute``
+        # nie im selben Lauf — nur über die Vorschau und den Chip der Person.
+        if not self._execute or is_plan(tool_name) or ist_unbekannt(tool_name):
             return sauber
         schluessel = token_for(self._pending, tool_name, sauber, now=self._now())
         if not schluessel:

@@ -319,3 +319,45 @@ describe('eingebaute Schalter (Plan 2026-12-11, W1)', () => {
     expect(schalterFuer(tool, [])).toBeNull();
   });
 });
+
+describe('Weitere Werkzeuge des Hauptservers (Plan 2026-12-17, Teil B)', () => {
+  const primaer: McpServer = {
+    id: 'wlo-mcp', name: 'WLO MCP', url: '', description: '', enabled: true,
+    werkzeuge_im_katalog: ['get_skill'],
+  };
+  const lesend: AgentTool = { ...werkzeug('wlo-mcp__list_qa_pairs', 'server_extra'),
+    server_id: 'wlo-mcp', tool: 'list_qa_pairs', writes: false };
+  const schreibend: AgentTool = { ...werkzeug('wlo-mcp__create_qa_pair', 'server_extra'),
+    server_id: 'wlo-mcp', tool: 'create_qa_pair', writes: true };
+
+  it('schaltet lesende über werkzeuge_aus, schreibende über werkzeuge_an — am Hauptserver', () => {
+    const fremd: McpServer = { ...primaer, id: 'fremd', werkzeuge_im_katalog: ['list_qa_pairs'] };
+    expect(schalterFuer(lesend, [fremd, primaer]))
+      .toEqual({ index: 1, name: 'list_qa_pairs', server: 'WLO MCP' });
+    expect(schalterFuer(schreibend, [primaer]))
+      .toEqual({ index: 0, name: 'create_qa_pair', server: 'WLO MCP', liste: 'an' });
+    expect(schalterFuer(lesend, [fremd])).toBeNull();
+  });
+
+  it('zählt zur Herkunft WLO und steht nach den kuratierenden', () => {
+    expect(herkunftVon(lesend, [primaer]).art).toBe('wlo');
+    expect(groupTools([lesend, werkzeug('wlo_create_content', 'curation'),
+      werkzeug('fremd__x', 'external')]).map((g) => g.kind))
+      .toEqual(['curation', 'server_extra', 'external']);
+    const filter: ToolFilter = { text: '', herkunft: 'alle', nurFehlend: false, server: 'wlo-mcp' };
+    expect(filterTools([lesend], filter, [primaer])).toEqual([lesend]);
+  });
+
+  it('nennt ab Werk aus, Budget und Verwurf in beiden Sprachen', () => {
+    for (const sprache of ['de', 'en'] as const) {
+      const w = wörter(sprache);
+      for (const lock of [{ code: 'off_by_default' }, { code: 'over_budget', limit: 8 },
+        { code: 'discarded', reason: 'schema_zu_gross' }]) {
+        const text = lockText(lock, w);
+        expect(text).not.toBe(lock.code);
+        expect(text).not.toContain('{');
+      }
+      expect(lockText({ code: 'over_budget', limit: 8 }, w)).toContain('8');
+    }
+  });
+});

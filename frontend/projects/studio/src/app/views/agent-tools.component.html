@@ -82,6 +82,9 @@
                     @if (firstSentence(tool.description); as satz) {
                       <span class="agt-desc">{{ satz }}</span>
                     }
+                    @if (tool.writes) {
+                      <span class="agt-desc agt-writes">{{ schreibHinweis(tool) }}</span>
+                    }
                     <!-- Plan 2026-12-11 (W2): was das Modell wörtlich sieht, für die Nachvollziehbarkeit -->
                     <details class="agt-details">
                       <summary>{{ t('agentTools.details') }}</summary>
@@ -109,7 +112,7 @@
                     @if (s) {
                       <input type="checkbox" [checked]="an(s)"
                         [attr.aria-label]="t('agentTools.schalter', { name: tool.name })"
-                        (change)="setze(s, $any($event.target).checked)" />
+                        (change)="setze(s, $any($event.target).checked, $any($event.target))" />
                     } @else if (tool.switch === 'engine') {
                       <input type="checkbox" [checked]="tool.switch_on"
                         [disabled]="eingebaut.busy()"

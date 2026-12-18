@@ -77,6 +77,9 @@ class McpServer(AreaModel):
     # ``None`` = Vorgabe (``search_skill`` verborgen), eine Liste ersetzt sie
     # (``domain/werkzeug_freigabe``). ``tools`` sagt nur, wer ein Werkzeug bedient.
     werkzeuge_aus: list[str] | None = None
+    # Plan 2026-12-17, Teil B (nur Hauptserver): unbekannte SCHREIBENDE Werkzeuge, die das Modell
+    # bekommen darf (Name beim Server) — ab Werk keines. Lesende schaltet ``werkzeuge_aus`` ab.
+    werkzeuge_an: list[str] = []
     # Paket 11 (E): übernommene Werkzeuge eines weiteren Servers (nicht beim WLO-Server).
     tool_schemas: list[McpWerkzeugSchema] = []
     # 2026-12-04 (Review M1): das neue Studio hat die Werkzeuge beim Verbinden ausgewählt —

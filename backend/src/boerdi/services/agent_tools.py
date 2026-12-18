@@ -32,7 +32,7 @@ from boerdi.domain.werkzeug_freigabe import VORGABE_AUS, verborgen
 from boerdi.domain.write_confirm import NUR_IM_ABLAUF
 from boerdi.services.config_loader import load_mcp_servers
 from boerdi.services.config_loader.mcp import _PRIMARY_ID
-from boerdi.services.mcp import angebot, fremdwerkzeuge
+from boerdi.services.mcp import angebot, auth, fremdwerkzeuge, unbekannte_werkzeuge
 from boerdi.services.mcp.auth import has_auth_token
 from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
 from boerdi.services.mcp.tool_defs_curation import CURATION_TOOL_DEFINITIONS
@@ -130,6 +130,11 @@ def _mcp_werkzeuge(
         lesend = fremdwerkzeuge.lesende_namen()
         fremd = [t for t in fremd if t["function"]["name"] in lesend]
     tools.extend(fremd)
+    # Plan 2026-12-17, Teil B: unbekannte Werkzeuge des Hauptservers — lesende wie fremde,
+    # schreibende (im Studio eingeschaltet) nur in einem Lauf, der schreiben darf, mit persönlicher
+    # Anmeldung; nie, wenn nur Lesendes verlangt ist. Modus und Sperre gelten unten wie für alle.
+    tools.extend(unbekannte_werkzeuge.definitionen(
+        schreiben=allow_curation and not fremd_nur_lesend and auth.has_personal_auth()))
     if blocked_tools:
         gesperrt = set(blocked_tools)
         tools = [t for t in tools if t["function"]["name"] not in gesperrt]

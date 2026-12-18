@@ -45,6 +45,11 @@ from boerdi.domain.fremdwerkzeug import ist_fremd
 from boerdi.domain.mcp_herkunft import anzeige_adresse
 from boerdi.domain.mcp_unvollstaendig import ist_unvollstaendig
 from boerdi.domain.prepared_write import PreparedWrite, read_prepared_write
+from boerdi.domain.unbekanntes_werkzeug import (
+    EIGENE_VORSCHAU_KOPF,
+    ist_schluesselname,
+    ist_unbekannt,
+)
 from boerdi.domain.werkzeug_freigabe import uebernommen
 from boerdi.domain.write_anzeige import ziel_zeile
 from boerdi.domain.write_confirm import (
@@ -52,6 +57,7 @@ from boerdi.domain.write_confirm import (
     SCHLUESSEL_FELDER,
     change_fingerprint,
     is_confirmable,
+    ohne_schluessel_tief,
 )
 from boerdi.obs.drossel import gedrosselt
 from boerdi.obs.log_inhalt import ereignis, filterwerte
@@ -64,6 +70,7 @@ from boerdi.services.mcp import (
     fremdwerkzeuge,
     suche_mehrfach,
     transport,
+    unbekannte_werkzeuge,
     wiederholung,
 )
 from boerdi.services.mcp.arg_resolvers import TOOL_PREPROCESSORS
@@ -433,6 +440,22 @@ async def call_mcp_tool_antwort(
         return McpAntwort(text=probe.trocken_text(tool_name),
                           strukturiert={"trockenlauf": True, "werkzeug": tool_name,
                                         "complete": True})
+    # Plan 2026-12-17, Teil B: ein unbekanntes Werkzeug des Hauptservers (``wlo-mcp__…``) — VOR
+    # den fremden, es trägt denselben Trenner. Nie über ``fremdwerkzeuge``: der Hauptserver ist
+    # dort ausgenommen.
+    if ist_unbekannt(tool_name):
+        t0 = _time.perf_counter()
+        gesendet: list[dict[str, Any]] = []
+        try:
+            antwort = await _unbekannter_aufruf(tool_name, arguments, gesendet)
+        except BaseException as e:
+            _abbruch_in_die_akte(tool_name, arguments, gesendet[0] if gesendet else arguments,
+                                 e, t0)
+            raise
+        _in_die_akte(tool_name, arguments, gesendet[0] if gesendet else arguments, antwort.text,
+                     antwort.art, aus_cache=False, t0=t0)
+        return antwort
+
     # Paket 11 (E): ein Werkzeug eines fremden Servers geht seinen eigenen Weg —
     # nichts von dem, was unten an WLO-Namen hängt, gilt für ihn.
     if ist_fremd(tool_name):
@@ -458,7 +481,7 @@ async def call_mcp_tool_antwort(
     t0 = _time.perf_counter()
     # Eine Liste statt eines Dicts (Review 2026-10-30): auch LEERE gesendete Argumente
     # sind eine Angabe — ``gesendet or arguments`` zeigte dann die Rohargumente.
-    gesendet: list[dict[str, Any]] = []
+    gesendet = []
     try:
         antwort, aus_cache = await _einzelaufruf(
             tool_name, arguments, use_cache=use_cache, gesendet=gesendet)
@@ -468,6 +491,66 @@ async def call_mcp_tool_antwort(
     _in_die_akte(tool_name, arguments, gesendet[0] if gesendet else arguments, antwort.text,
                  antwort.art, aus_cache=aus_cache, t0=t0)
     return antwort
+
+
+async def _unbekannter_aufruf(name: str, arguments: dict[str, Any],
+                             gesendet: list[dict[str, Any]]) -> McpAntwort:
+    """Teil B (Plan 2026-12-17): ein unbekanntes Werkzeug des Hauptservers.
+
+    Gerufen wird nur ein eingeschaltetes, nicht verworfenes (``unbekannte_werkzeuge.angeboten``).
+    Ein schreibendes nur mit persönlicher Anmeldung — und:
+
+    * mit ``confirmToken`` im Schema: wie ein Katalog-Werkzeug (Vorschau des Servers; den
+      Schlüssel setzt nur der Vorlauf nach dem Chip, ``write_confirm`` entfernt jeden anderen);
+    * ohne: der Aufruf ohne Schlüssel geht NICHT hinaus — er liefert die eigene Rückfrage und
+      einen an Werkzeug und Angaben gebundenen Schlüssel; erst mit ihm geht der Aufruf hinaus,
+      genau einmal, ohne Wiederholung (es kann geschrieben sein).
+    """
+    werkzeug = unbekannte_werkzeuge.angeboten(name)
+    if werkzeug is None:
+        logger.warning("Unbekanntes Werkzeug %s nicht angeboten — nicht gerufen", name)
+        return McpAntwort(f"{_MCP_ERROR_PREFIX}: Werkzeug {name} ist nicht verfügbar", "tool")
+    einmalig = vorschau = False
+    if werkzeug.lesend:
+        # 2. Review, NIT-2: ein lesendes nimmt keinen Schlüssel — keiner geht hinaus
+        arguments = {k: v for k, v in arguments.items() if not ist_schluesselname(k)}
+    else:
+        if not auth.has_personal_auth():
+            logger.warning("Unbekanntes Werkzeug %s ohne persönliche Anmeldung — nicht gerufen",
+                           name)
+            return McpAntwort(f"{_MCP_ERROR_PREFIX}: Werkzeug {name} schreibt und braucht eine "
+                              "persönliche Anmeldung — nichts gesendet", "tool")
+        schluessel = arguments.get(CONFIRM_TOKEN_FIELD)
+        vorschau = not schluessel
+        if not werkzeug.zweistufig:
+            sauber = {k: v for k, v in arguments.items() if not ist_schluesselname(k)}
+            if not schluessel:
+                rueckfrage = unbekannte_werkzeuge.vorschau(werkzeug, sauber)
+                if rueckfrage is None:
+                    # Review Teil B, MAJOR-2: was die Person nicht vollständig sehen kann, bekommt
+                    # keinen Schlüssel
+                    gesendet.append({})
+                    return McpAntwort(f"{_MCP_ERROR_PREFIX}: {unbekannte_werkzeuge.ZU_GROSS}",
+                                      "tool")
+                gepraegt = unbekannte_werkzeuge.schluessel(name, sauber,
+                                                           beim_server=werkzeug.name)
+                merker = _bestaetigungen.get([])
+                merker.append((name, change_fingerprint(name, arguments), gepraegt))
+                _bestaetigungen.set(merker)
+                gesendet.append({})
+                return McpAntwort(rueckfrage)
+            if not unbekannte_werkzeuge.schluessel_gilt(schluessel, name, sauber,
+                                                        beim_server=werkzeug.name):
+                # wie ein abgelaufener Schlüssel des Servers: der Vorlauf legt neu vor
+                gesendet.append({})
+                return McpAntwort(
+                    f"{_MCP_ERROR_PREFIX} [confirm_expired]: Die Bestätigung gilt nicht (mehr) "
+                    "— nichts gesendet.", "tool", "confirm_expired", {"code": "confirm_expired"})
+            arguments, einmalig = sauber, True
+    antwort, _aus_cache = await _einzelaufruf(name, arguments, use_cache=False,
+                                              gesendet=gesendet, beim_server=werkzeug.name,
+                                              einmalig=einmalig)
+    return unbekannte_werkzeuge.aufbereitet(antwort, werkzeug, vorschau=vorschau)
 
 
 def _abbruch_in_die_akte(name: str, eingang: dict[str, Any], gesendet: dict[str, Any],
@@ -502,16 +585,22 @@ def _in_die_akte(name: str, eingang: dict[str, Any], gesendet: dict[str, Any], t
 
 async def _einzelaufruf(
     tool_name: str, arguments: dict[str, Any], *, use_cache: bool,
-    gesendet: list[dict[str, Any]],
+    gesendet: list[dict[str, Any]], beim_server: str | None = None, einmalig: bool = False,
 ) -> tuple[McpAntwort, bool]:
     """Ein Aufruf am WLO-Server: Prüfung, Auflösung, Cache, Transport, Auswertung.
 
     Rückgabe wie :func:`call_mcp_tool_antwort`, dazu ``aus_cache``. In ``gesendet`` stehen danach
-    die Argumente, wie sie nach Prüfung und Auflösung hinausgingen (für die Zugakte)."""
+    die Argumente, wie sie nach Prüfung und Auflösung hinausgingen (für die Zugakte).
+
+    ``beim_server`` (Teil B): der Name beim Hauptserver für ein unbekanntes Werkzeug —
+    ``tool_name`` bleibt der Modellname (Schlüssel, Zugakte); immer an den Hauptserver, nie aus
+    dem Cache. ``einmalig``: keine Wiederholung, auch nicht nach ausgebliebener Antwort."""
     # Die Angaben, wie sie hereinkamen — an ihnen hängt ein geprägter Schlüssel (Paket M2).
     eingang = arguments
     # Per-Call-Server-URL: zuerst aus der Studio-Registry, sonst Default.
-    target_url = _get_server_url_for_tool(tool_name)
+    target_url = (transport.resolve_mcp_url() if beim_server
+                  else _get_server_url_for_tool(tool_name))
+    name_beim_server = beim_server or tool_name
 
     # Die Argumente beim Eingang, VOR Prüfung und Auflösung — unentbehrlich für Filterfehler.
     # Paket 18C/D: Filter und Kennungen mit Wert, Freitext (Suchtext, Adresse, Titel, bei
@@ -574,7 +663,7 @@ async def _einzelaufruf(
     # Cache-Lookup BEVOR der Transport bemüht wird (Hits sparen den kompletten
     # SDK-Handshake+Call). Blocklist-Tools (Health-Checks) umgehen den Cache.
     cache_key = None
-    if not cache_gesperrt(tool_name, arguments):
+    if beim_server is None and not cache_gesperrt(tool_name, arguments):
         cache_key = _cache_key(tool_name, arguments, url=target_url)
         cached = _cache_get(cache_key) if use_cache else None
         if cached is not None:
@@ -597,7 +686,7 @@ async def _einzelaufruf(
     # SDK-Transport (5-1b): Handshake + Call + Result-Normalisierung liegen im
     # Transport, ein Call = frische Session. Result-Dict trägt die ALT-
     # ``_json_rpc``-Form (``{"result": {"content": …}}`` / ``{"error": …}``).
-    result = await transport.call_tool(tool_name, arguments, url=target_url)
+    result = await transport.call_tool(name_beim_server, arguments, url=target_url)
 
     # Einmal wiederholen — aber nur, wenn KEINE Antwort kam (Review 2026-09-29).
     # Hat der Server geantwortet und abgelehnt (``kind == "tool"``: unbekanntes
@@ -631,12 +720,14 @@ async def _einzelaufruf(
     # schreiben (``wiederholung.bestaetigten_aufruf_nachholen``). Kennt der Server den Schlüssel
     # nicht mehr, bleibt der Ausgang offen wie zuvor.
     def rufe() -> Any:
-        return transport.call_tool(tool_name, arguments, url=target_url)
+        return transport.call_tool(name_beim_server, arguments, url=target_url)
 
     def nachholen() -> Any:
-        return transport.call_tool(tool_name, arguments, url=target_url, nachholen=True)
+        return transport.call_tool(name_beim_server, arguments, url=target_url, nachholen=True)
 
-    if "error" in result and CONFIRM_TOKEN_FIELD in arguments:
+    if einmalig:
+        pass  # Teil B: ein einstufiger Schreibaufruf — ohne Antwort kann geschrieben sein
+    elif "error" in result and CONFIRM_TOKEN_FIELD in arguments:
         result = await wiederholung.bestaetigten_aufruf_nachholen(tool_name, result, nachholen)
     elif "error" in result and result["error"].get("kind") not in (
             "tool", "timeout", "auth", "busy"):
@@ -648,7 +739,7 @@ async def _einzelaufruf(
                      result["error"].get("kind") or "transport")
         logger.debug("Retrying MCP tool %s with fresh session @ %s...",
                      tool_name, anzeige_adresse(target_url))
-        result = await transport.call_tool(tool_name, arguments, url=target_url)
+        result = await transport.call_tool(name_beim_server, arguments, url=target_url)
         if "error" in result:
             # Paket 19 (N-15): eine Zeile je Server und Minute, dass auch die Wiederholung
             # scheiterte — den Grund meldet der Transport, den Alarm ``mcp_aufruf``.
@@ -656,7 +747,8 @@ async def _einzelaufruf(
                        _WIEDERHOLUNG_ABSTAND_S, "MCP tool %s retry failed @ %s (%s)",
                        tool_name, anzeige_adresse(target_url),
                        result["error"].get("kind") or "transport")
-    result = await wiederholung.nach_kurzer_wartezeit(result, rufe)
+    if not einmalig:
+        result = await wiederholung.nach_kurzer_wartezeit(result, rufe)
 
     if "error" in result:
         # Ohne ``kind`` gilt „keine Antwort" — siehe Docstring: „abgelehnt"
@@ -777,6 +869,16 @@ async def _einzelaufruf(
     if strukturiert is not None and is_confirmable(tool_name):
         gepraegt = (bestaetigung["token"] if isinstance(bestaetigung, dict)
                     and isinstance(bestaetigung.get("token"), str) else "")
+        # Plan 2026-12-17 (core): ``update_contents``/``attach_fulltexts``/``add_to_collections``
+        # tragen den Schlüssel auf oberster Ebene (``previewWithKey``), nicht in ``confirm``.
+        # Ohne diese zweite Quelle hieße ``""`` „kein Schlüssel“ — und der Text, der ihn auch
+        # nennt, wäre als Rückfall gesperrt: keine Abnahme.
+        oben = strukturiert.get(CONFIRM_TOKEN_FIELD)
+        if not gepraegt and isinstance(oben, str):
+            gepraegt = oben
+        if CONFIRM_TOKEN_FIELD in strukturiert:
+            # Der strukturierte Teil reist weiter (Ablauf-Ergebnis, Zugakte) — ohne Schlüssel.
+            strukturiert = {k: v for k, v in strukturiert.items() if k != CONFIRM_TOKEN_FIELD}
         schluessel = _bestaetigungen.get([])
         schluessel.append((tool_name, change_fingerprint(tool_name, eingang), gepraegt))
         _bestaetigungen.set(schluessel)
@@ -798,7 +900,23 @@ async def _einzelaufruf(
             "MCP tool %s schickte einen strukturierten Teil ohne "
             "Schreibzugriff — verworfen", tool_name)
 
-    response = "\n".join(texts) if texts else json.dumps(result_data)
+    # ohne Text der ganze Inhalt — der strukturierte Teil darin ohne Schlüssel (s. o.); bei einem
+    # bestätigbaren (und jedem unbekannten) Werkzeug ohne jedes Schlüsselfeld, in jeder Tiefe
+    # (Review Teil B, MINOR-1: ``confirm.token`` ging sonst als Text an das Modell)
+    sichtbar = (ohne_schluessel_tief(strukturiert)
+                if strukturiert is not None and (beim_server or is_confirmable(tool_name))
+                else strukturiert)
+    if not texts and beim_server and sichtbar:
+        # Teil B (B5): die Antwortform ist unbekannt — der strukturierte Teil flach
+        response = unbekannte_werkzeuge.flach_strukturiert(sichtbar)
+    elif texts:
+        response = "\n".join(texts)
+    elif "structuredContent" in result_data:
+        rest = (ohne_schluessel_tief(result_data) if beim_server or is_confirmable(tool_name)
+                else result_data)
+        response = json.dumps({**rest, "structuredContent": sichtbar})
+    else:
+        response = json.dumps(result_data)
     # N4 (Review, M1): die Mehrfachsuche antwortet in Markdown; ihre Treffer für die Karten stehen
     # nur im strukturierten Teil. Er reist als Umschlag vor dem Text mit — auch durch den Cache.
     if tool_name == suche_mehrfach.WERKZEUG:
@@ -808,6 +926,10 @@ async def _einzelaufruf(
     # (Abnahme-Box) wie der KI (ihr einordnender Satz).
     if is_confirmable(tool_name) and (ziel := ziel_zeile(bestaetigung, response)):
         response = f"{ziel}\n{response}"
+    # Teil B (3. Review, NIT-1): ein Servertext, der wie die eigene Rückfrage des Chatbots beginnt,
+    # bekommt seine Herkunft davor — die Anzeige schneidet ihn dann wie jeden Servertext.
+    if response.startswith(EIGENE_VORSCHAU_KOPF):
+        response = f"Antwort des Servers:\n{response}"
     # SW-2 (Review, Befund 4): was vor dem Senden herausgenommen wurde, steht vor der Antwort.
     if _sendehinweis:
         response = f"{_sendehinweis}\n{response}"

@@ -156,8 +156,13 @@ def ist_fremd(name: str) -> bool:
     return TRENNER in (name or "")
 
 
+#: Vorsatz der Beschreibung für das Modell — ein unbekanntes Werkzeug des Hauptservers bekommt einen
+#: eigenen (``domain/unbekanntes_werkzeug``).
+EXTERN = "Externer Dienst"
+
+
 def _definition(
-    name: str, eintrag: Mapping[str, Any], server_name: str,
+    name: str, eintrag: Mapping[str, Any], server_name: str, vorsatz: str = EXTERN,
 ) -> dict[str, Any] | None:
     schema = eintrag.get("input_schema")
     if isinstance(schema, dict) and "type" not in schema:
@@ -173,7 +178,7 @@ def _definition(
     beschreibung = flach(eintrag.get("description"), BESCHREIBUNG_HOECHSTENS)
     return {"type": "function", "function": {
         "name": name,
-        "description": f"[Externer Dienst: {server_name}] {beschreibung}".strip()[:1024],
+        "description": f"[{vorsatz}: {server_name}] {beschreibung}".strip()[:1024],
         "parameters": schema,
     }}
 
@@ -190,6 +195,7 @@ def modellpraefix(server_id: str) -> str:
 
 def _durchsicht(
     sid: str, server_name: str, eintraege: Iterable[Any], vergeben: set[str] | None = None,
+    vorsatz: str = EXTERN,
 ) -> Iterator[tuple[Mapping[str, Any] | None, str | None, str, dict[str, Any] | None]]:
     """Die EINE Regel für Laufzeit (:func:`angebotene`) und Studio (:func:`verwerfgruende`):
     je Eintrag ``(eintrag, grund, modellname, definition)`` — ``grund`` None heißt angeboten.
@@ -221,7 +227,7 @@ def _durchsicht(
         if not _schema_gueltig(schema if isinstance(schema, dict) else {}):
             yield eintrag, SCHEMA_UNGUELTIG, mname, None
             continue
-        definition = _definition(mname, eintrag, server_name)
+        definition = _definition(mname, eintrag, server_name, vorsatz)
         if definition is None:
             yield eintrag, SCHEMA_ZU_GROSS, mname, None
             continue
@@ -237,6 +243,15 @@ def _durchsicht(
         zahl += 1
         summe += groesse
         yield eintrag, None, mname, definition
+
+
+#: Grund: die Kennung des Servers fällt in den Namensraum des Hauptservers (Teil B).
+NAMENSRAUM_BELEGT = "namensraum_hauptserver"
+
+
+def _im_namensraum_des_hauptservers(sid: str, primaer_id: str) -> bool:
+    eigener, haupt = modellpraefix(sid) + TRENNER, modellpraefix(primaer_id) + TRENNER
+    return eigener.startswith(haupt) or haupt.startswith(eigener)
 
 
 def _auswahl(
@@ -256,6 +271,13 @@ def _auswahl(
         server_name = flach(server.get("name")) or flach(sid)
         eintraege = [e for e in server.get("tool_schemas") or []
                      if isinstance(e, Mapping) and angebotsfaehig(server, e)]
+        if _im_namensraum_des_hauptservers(sid, primaer_id):
+            # Plan 2026-12-17, Teil B (Review MINOR-2): ``wlo-mcp__…`` gehört den unbekannten
+            # Werkzeugen des Hauptservers — ein weiterer Server darf ihn nicht teilen, sonst
+            # liefe sein Werkzeug über deren Weg (Anmeldung der Person, Hauptserver-Adresse).
+            for eintrag in eintraege:
+                yield sid, url, eintrag, NAMENSRAUM_BELEGT, "", None
+            continue
         for eintrag, grund, mname, definition in _durchsicht(sid, server_name, eintraege,
                                                              vergeben):
             yield sid, url, eintrag, grund, mname, definition

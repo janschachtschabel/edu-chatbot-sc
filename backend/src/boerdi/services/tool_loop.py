@@ -69,6 +69,7 @@ from boerdi.domain.tool_result_redaction import (
     _redact_search_content_for_llm,
     gewaehlte_anleitung,
 )
+from boerdi.domain.unbekanntes_werkzeug import ist_unbekannt
 from boerdi.domain.untrusted_text import frame_untrusted, frame_wissen
 from boerdi.domain.werkzeug_angebot import NICHT_ANGEBOTEN, angebotene_namen
 from boerdi.domain.write_anzeige import merke_vorschau
@@ -921,8 +922,10 @@ async def _run_tool_loop(
                     # gespeicherte Ja-Urteil des Zugs (``setup``). Ohne Urteil nahm er bis hier
                     # die Erlaubnisliste über die Nachricht, ohne zu wissen, woher sie kam
                     # (Schnellantwort, Gastseite, Tour — ``write_approval.nicht_getippt``).
-                    _selbst = not is_plan(tool_name) and session_state.get(
-                        ZUSTIMMUNG_MERKER) is True
+                    # Plan 2026-12-17, Teil B: ein unbekanntes Werkzeug des Hauptservers löst
+                    # hier nie ein — nur der Vorlauf nach dem Chip (``write_approval``).
+                    _selbst = (not is_plan(tool_name) and not ist_unbekannt(tool_name)
+                               and session_state.get(ZUSTIMMUNG_MERKER) is True)
                     _abgenommen = (
                         confirmed_args(_pending_at_turn_start, tool_name, now=_jetzt)
                         if _selbst else None

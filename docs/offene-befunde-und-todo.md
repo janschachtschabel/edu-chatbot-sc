@@ -53,9 +53,34 @@ Die zugehörigen Pläne:
 
 - **MCP-core-Abgleich (17.12.2026), offen:** Plan
   [`plans/2026-12-17-mcp-core-abgleich.md`](plans/2026-12-17-mcp-core-abgleich.md).
-  - **Teil B nicht gebaut:** unbekannte Werkzeuge des Hauptservers (künftig z. B. QA-Paare) sieht
-    das Modell nicht; geplant als B1–B6 (lesende generisch, schreibende ab Werk aus und nur mit
-    persönlicher Anmeldung). Bis dahin braucht jedes neue Werkzeug einen Katalogeintrag.
+  - **Teil B umgesetzt** (Branch `mcp-unbekannte-werkzeuge`, nicht gepusht), offen:
+    - **Review Pflicht** (sicherheitsrelevant: Schreiben über Werkzeuge außerhalb des Katalogs).
+    - **Live-Probe fehlt:** am core `b360678` ist kein Werkzeug unbekannt (`search`/`fetch`
+      bewusst ausgenommen) — erst ein neues Werkzeug des Servers (Probe mit Anmeldung, nur
+      Vorschau) zeigt den Weg Ende zu Ende im Widget.
+    - **Eigener Schlüssel ohne `STUDIO_API_KEY`** (EB-7): dann Zufall je Prozess — bei mehreren
+      Repliken öfter „neue Vorschau“ statt Ausführung. Mit `STUDIO_API_KEY` geteilt (HKDF).
+    - **Restrisiko lügender Hauptserver** (Review MINOR-4, bewusst nicht umgebaut): ein Werkzeug
+      mit `readOnlyHint: true` ohne Schlüsselfeld, das trotzdem schreibt, läuft ohne Bestätigung
+      (nur Schutz: die Abwahl im Studio). Entscheid: der Hauptserver gilt als vertrauenswürdig.
+      Härtungsoptionen: lesende unbekannte ab Werk aus (wie schreibende); lesende nur ohne
+      persönliche Anmeldung rufen (Gastzugang kann nicht schreiben); Liste vertrauter
+      Lesewerkzeuge statt Hinweis; Abgleich mit `outputSchema`/Namensmuster.
+    - **Karten** für unbekannte Werkzeuge erst mit `outputSchema` (B6, EB-4); 22 core-Lesewerkzeuge
+      führen eins.
+    - **Vorschau nur strukturiert** (2. Review, NIT-3): Liefert ein zweistufiges unbekanntes
+      Werkzeug seine Vorschau nur im strukturierten Teil (ohne Text), sieht die Person die flache,
+      je Wert auf 2.000 Zeichen gekürzte Form (`client.py`, `_STRUKTUR_ZEICHEN`). Der core schickt
+      heute immer Text (Fixture `vorschau_formen.json`); angehen, falls sich das ändert.
+    - **Modus `curate`** sperrt sie wie fremde Server (Trenner-Regel) — für ein künftiges
+      Kuratier-Werkzeug (QA-Paare) im Browser-Plugin ggf. lockern.
+    - `auth_status` des core (outputSchema `mode`, `authenticated`) statt `/auth/status` —
+      notiert, nicht umgebaut.
+    - **Homoglyphen und verschachtelte Schlüsselfelder in den Angaben** (3. Review, NIT-2): werden
+      nicht markiert, aber wörtlich gezeigt und genau so gesendet. Bewusst so belassen.
+    - **Lesbarkeit der Box** (Nach-Review, NIT-B): `<` und `\` stehen in der eigenen Vorschau als
+      `⟦U+003C⟧`/`⟦U+005C⟧` (Schutz vor alten Widget-Bündeln, die im Code-Zaun ersetzen). Entschärfen
+      (wieder wörtlich zeigen), sobald alle ausgelieferten Widgets `ausserhalbVonCode` haben.
   - **Schreibprobe mit Anmeldung fehlt:** gemessen nur als Gast (Ablehnung `auth_required`).
     Vorschau/Plan der Stapel-Werkzeuge mit Konto (`complete`, `continuationToken`,
     `confirmToken`/`expiresAt`) ist ungeprüft — braucht eine vom Nutzer freigegebene Probe gegen
