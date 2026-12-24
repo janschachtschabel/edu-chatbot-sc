@@ -208,6 +208,7 @@ export const EN: Catalogue = {
   'error.auftragFreigabe': 'Your decision did not get through just now. Please try again in a moment.',
   'error.auftragFreigabeUnklar': 'I cannot tell whether your decision got through. Please choose again in the '
     + 'preview: if it had already arrived, I will tell you, and nothing starts twice.',
+  'error.antwortAnzeige': 'The answer has arrived but cannot be displayed. Reload the page.',
   'error.transcription': 'Voice input could not be processed. Please type your message.',
   'error.micDenied': 'I cannot reach your microphone. Allow access in your browser '
     + 'or simply type your question.',

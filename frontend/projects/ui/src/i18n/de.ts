@@ -275,6 +275,7 @@ export const DE: Catalogue = {
   'error.auftragFreigabe': 'Deine Entscheidung kam gerade nicht an. Versuch es gleich noch einmal.',
   'error.auftragFreigabeUnklar': 'Ich weiß gerade nicht, ob deine Entscheidung angekommen ist. Wähle in der '
     + 'Vorschau noch einmal: War sie schon da, sage ich es dir, und nichts startet doppelt.',
+  'error.antwortAnzeige': 'Die Antwort ist da, lässt sich aber nicht anzeigen. Lade die Seite neu.',
   'error.transcription': 'Spracheingabe konnte nicht verarbeitet werden. Bitte tippe deine Nachricht.',
   /** Paket 19 (N-38): Mikrofon verweigert oder nicht vorhanden — vorher endete
    *  das stumm. Ein Satz für beide Fälle: die Abhilfe ist dieselbe. */

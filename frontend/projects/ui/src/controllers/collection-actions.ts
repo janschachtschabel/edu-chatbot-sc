@@ -111,7 +111,10 @@ interface KartenAktionAuftrag {
 
 /** Der gemeinsame Ablauf der Karten-Aktionen: Loading-Bubble → sendMessage → Render →
  *  Scroll/Debug/PageAction, im Fehlerfall die übersetzte Fehler-Bubble. Seit U1-e eine Stelle
- *  statt vier fast wortgleicher Kopien (Upgrade-Pfad des früheren `simplify:`-Vermerks). */
+ *  statt vier fast wortgleicher Kopien (Upgrade-Pfad des früheren `simplify:`-Vermerks).
+ *
+ *  Kam eine Antwort an, ist der Zug gesendet: ein Fehler danach betrifft nur ihre Anzeige
+ *  (Review UE-E, letzte Gegenprüfung) — nie `gescheitert`, nie „kam nicht an“. */
 async function runCardAction(
   auftrag: KartenAktionAuftrag, title: string, ctx: CollectionActionsContext,
 ): Promise<boolean> {
@@ -120,11 +123,14 @@ async function runCardAction(
   ctx.setLoading(true);
   const loadingId = ctx.addBotMessage('', true);
   let gesendet = true;
+  let angekommen = false;
+  let blase = '';
 
   try {
     const resp = await ctx.sendMessage(auftrag.nachricht, undefined, auftrag.aktion, auftrag.parameter,
       ...(auftrag.fragenOffen ? [{ fragenOffen: true }] : []));
     if (veraltet()) return false;
+    angekommen = true;
     gesendet = auftrag.angekommen?.(resp) ?? true;
     // Review Q1, Befund 5: das Backend kennt EINE offene Frage je Sitzung. Bringt die Antwort eine neue,
     // ist die alte dort ersetzt — hier also ebenso veraltet (ihr Stapel läuft trotzdem weiter, M2).
@@ -133,13 +139,22 @@ async function runCardAction(
     }
     ctx.removeMessage(loadingId);
     if (auftrag.fragenOffen) ctx.ungefragt();   // von selbst geschickt: die Antwort kann eine Vorschau sein
-    const botMsgId = ctx.addBotMessage(resp.content, false, resp.cards, resp.quick_replies, resp.ui, resp.pagination, undefined, resp.web_links, resp.display_rules);
-    ctx.setScrollTarget(botMsgId);
+    blase = ctx.addBotMessage(resp.content, false, resp.cards, resp.quick_replies, resp.ui, resp.pagination, undefined, resp.web_links, resp.display_rules);
+    ctx.setScrollTarget(blase);
     ctx.setLatestDebug(resp.debug, resp.ui);
     ctx.setEingabeGesperrt?.(resp.eingabe_gesperrt === true);
     ctx.dispatchPageAction(resp.page_action);
   } catch (err) {
     if (veraltet()) return false;
+    if (angekommen) {
+      console.warn('boerdi: Antwort nicht angezeigt —', fehlerKurz(err));
+      if (!blase) {
+        ctx.removeMessage(loadingId);
+        ctx.setScrollTarget(ctx.addBotMessage(ctx.t('error.antwortAnzeige')));
+      }
+      ctx.setLoading(false);
+      return gesendet;
+    }
     console.warn(`boerdi: ${auftrag.protokoll} —`, fehlerKurz(err));
     ctx.removeMessage(loadingId);
     const eigener = auftrag.gescheitert?.(err);

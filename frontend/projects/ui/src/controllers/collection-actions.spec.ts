@@ -807,4 +807,28 @@ describe('auftragFreigabe (Paket N4)', () => {
     expect(msgs[0].ui!.ui_bloecke![0].status).toBe('nur_anzeige');
     expect(calls.bot.at(-1)!.content).toBe('Fehler');        // die Antwort steht einmal da, kein zweiter Fehlertext
   });
+
+  // Letzte Gegenprüfung: die Antwort kam an — ein Fehler danach betrifft nur die Anzeige
+  for (const [was, kaputt, sicht] of [
+    ['vor der Antwort-Blase', 'removeMessage', DE['error.antwortAnzeige']],
+    ['nach der Antwort-Blase', 'dispatchPageAction', 'Läuft.'],
+  ] as const) {
+    it(`Anzeige wirft ${was}: die Box bleibt zu, kein „unklar“`, async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { ctx, calls } = makeCtx({ respond: () => makeResp({ content: 'Läuft.' }) });
+      const echt = ctx[kaputt] as (...a: unknown[]) => void;
+      let erstes = true;
+      (ctx as unknown as Record<string, unknown>)[kaputt] = (...a: unknown[]) => {
+        if (erstes) { erstes = false; throw new Error('Anzeige'); }
+        echt(...a);
+      };
+      const wieder = vi.fn();
+      ctx.updateMessages = wieder;
+      await expect(auftragFreigabe('freigeben', 'a', `z-${kaputt}`, ctx)).resolves.toEqual({ gesendet: true });
+      expect(wieder).not.toHaveBeenCalled();
+      expect(calls.bot.at(-1)!.content).toBe(sicht);
+      expect(calls.removed).toHaveLength(1);
+      expect(calls.loading).toEqual([true, false]);
+    });
+  }
 });
