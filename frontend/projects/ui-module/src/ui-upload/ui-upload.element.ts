@@ -156,7 +156,9 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
   private beiZiehen(e: Event, ueber: boolean): void {
     e.preventDefault();
     const zone = (e.target as HTMLElement).closest?.('[data-ablage]');
-    if (zone && !this._kontext?.nurLesen) zone.classList.toggle('u__ablage--ueber', ueber);
+    // Über den Knöpfen der Fläche bleibt sie hervorgehoben: verlassen ist sie erst, wenn der Zeiger draußen ist.
+    const drin = ueber || zone?.contains((e as DragEvent).relatedTarget as Node | null);
+    if (zone && !this._kontext?.nurLesen) zone.classList.toggle('u__ablage--ueber', !!drin);
   }
 
   private async beiAblage(e: DragEvent): Promise<void> {
@@ -176,7 +178,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
       this.erfassung = null;
       this.zustand = 'fehler';
       this.ansagen(this.t.leseFehler);
-      this.zeichne();
+      this.zeichne('s:fehler');
     }
   }
 
@@ -238,7 +240,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     } else {
       this.ansagen(this.t.nichtsGefunden);
     }
-    this.zeichne();
+    this.zeichne(this.zustand === 'fehler' ? 's:fehler' : undefined);
   }
 
   private umschalten(pfad: string): void {
@@ -272,9 +274,11 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
 
   // ── Darstellung ──────────────────────────────────────────────────────────────
 
-  private zeichne(): void {
+  /** Neu zeichnen; lag der Fokus im Modul, geht er zurück — oder auf `ziel` (ein neuer Fehler). */
+  private zeichne(ziel?: string): void {
     if (!this._kontext) return;
-    const fokus = (this.wurzel.activeElement as HTMLElement | null)?.dataset?.['fokus'];
+    const bisher = (this.wurzel.activeElement as HTMLElement | null)?.dataset?.['fokus'];
+    const fokus = bisher && (ziel ?? bisher);
     // Die Ergebnisliste rollt per Tastatur und Maus; neu gebaut stünde sie wieder oben (Review 2026-11-07).
     const rollen = this.inhalt.querySelector<HTMLElement>('.u__ergebnis')?.scrollTop ?? 0;
     const sicht = this.sicht();
@@ -291,7 +295,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     // Verschwand das fokussierte Element (Auswahl, Hochladen, Zurücksetzen), geht der Fokus auf den
     // neuen Stand bzw. den Anfang — nie auf `body` (Review U3-1, Befund 2). Lag er nicht im Modul, bleibt er.
     const ersatz = nurLesenOhneStapel(sicht) ? 's:nurlesen' : this.uebertragen.lauf ? 's:ablage' : this.chat.lauf ? 's:chat'
-      : this.zustand === 'erfasst' ? 's:befund' : this.zustand === 'fehler' ? 's:fehler' : 'k:waehle=ordner';
+      : this.zustand === 'erfasst' ? 's:befund' : this.zustand === 'fehler' ? 's:fehler' : this.zustand === 'liest' ? 's:liest' : 'k:waehle=ordner';
     // Ein gesperrtes Bedienelement nimmt keinen Fokus — dann das Ersatzziel (Review U3-3b, Befund 5).
     const frei = (x: HTMLElement) => !((x instanceof HTMLButtonElement || x instanceof HTMLInputElement) && x.disabled);
     (alle.find((x) => x.dataset['fokus'] === fokus && frei(x)) ?? alle.find((x) => x.dataset['fokus'] === ersatz))?.focus();

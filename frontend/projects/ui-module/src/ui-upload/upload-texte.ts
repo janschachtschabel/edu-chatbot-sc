@@ -10,7 +10,6 @@ export type Sprache = 'de' | 'en';
 
 const DE = {
   titel: 'Ordner und Dateien',
-  hinweisLeer: 'Ziehe einen Ordner hierher oder wähle ihn aus. Dabei wird noch nichts hochgeladen.',
   // Review der Oberfläche, 8: die Namen der Orte statt „lesen lassen“/„übertragen“ (seit P2 nach §4)
   lesenNachAnmeldung: '„Nur hier im Chat lesen“ geht erst, wenn du bei WLO angemeldet bist.',
   // Review P2, Befund 1: „erschließen“ nur, wenn der Ablauf-Schritt das Häkchen vorsieht
@@ -170,7 +169,6 @@ const DE = {
 
 const EN: typeof DE = {
   titel: 'Folders and files',
-  hinweisLeer: 'Drop a folder here or choose one. Nothing is uploaded yet.',
   lesenNachAnmeldung: '“Only read here in the chat” only works once you are signed in to WLO.',
   ablageNachAnmeldung: (erschliessen: boolean): string => (erschliessen
     ? '“Store and index in WLO” – in your personal area, where full texts and metadata are created – only works with a WLO sign-in.'

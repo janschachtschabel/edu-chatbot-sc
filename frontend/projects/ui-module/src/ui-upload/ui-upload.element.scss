@@ -10,17 +10,23 @@
 
 :host { display: block; color: var(--mat-sys-on-surface); container-type: inline-size; }
 .u {
-  position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0;
   border: 1px solid var(--mat-sys-outline-variant); border-radius: var(--mat-sys-corner-small);
-  padding: 10px 12px 12px; background: var(--mat-sys-surface); font-size: .82rem; line-height: 1.4;
+  padding: 8px 10px 10px; background: var(--mat-sys-surface); font-size: .82rem; line-height: 1.4;
 }
 .u p { margin: 0; }
 .u__titel { margin: 0; font-size: .86rem; font-weight: 600; }
 .u__befund { font-weight: 600; }
+// UK-E10: die Zahlen, daneben „Andere Auswahl“; reicht der Platz nicht, steht der Knopf darunter
+.u__kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; }
+.u__kopf > .u__befund { font-size: .86rem; }
+// die Ablagefläche trägt ihre beiden Knöpfe (B9)
 .u__ablage {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
   border: 1px dashed var(--mat-sys-outline); border-radius: var(--mat-sys-corner-small);
-  padding: 14px 12px; text-align: center; color: var(--mat-sys-on-surface-variant);
+  padding: 10px; text-align: center; color: var(--mat-sys-on-surface-variant);
 }
+.u__ablage > .u__knoepfe { justify-content: center; }
 .u__ablage--ueber { border-style: solid; border-color: var(--mat-sys-primary); background: var(--mat-sys-surface-container); }
 .u__knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
 button, select { font: inherit; }
@@ -29,6 +35,11 @@ button {
   padding: 4px 14px; background: var(--mat-sys-surface); color: var(--mat-sys-primary); cursor: pointer;
 }
 button.u__haupt { background: var(--mat-sys-primary); border-color: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+// ein Knopf ohne Rahmen, wie ein Link; bündig mit dem Text darüber und darunter
+button.u__leise {
+  min-height: 28px; border: 0; border-radius: var(--mat-sys-corner-extra-small); padding: 2px 0; background: transparent;
+  font-size: .78rem; text-decoration: underline; text-underline-offset: 2px;
+}
 button:disabled { cursor: not-allowed; opacity: .6; }
 button:focus-visible, select:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 select {
@@ -62,6 +73,7 @@ select {
 .u__name { min-width: 0; overflow-wrap: anywhere; }
 .u__rolle { color: var(--mat-sys-on-surface-variant); font-size: 0.875em; }
 .u__zahl, .u__hinweis { color: var(--mat-sys-on-surface-variant); }
+.u__hinweis, .u__warnungen, .u__fehler { font-size: .78rem; }
 .u__datei > .u__zahl { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: end; }
 .u__datei--ignoriert .u__name { color: var(--mat-sys-on-surface-variant); text-decoration: line-through; }
 .u__warnungen { margin: 0; padding-inline-start: 1.2em; }

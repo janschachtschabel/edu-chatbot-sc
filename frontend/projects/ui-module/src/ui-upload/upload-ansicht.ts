@@ -60,9 +60,12 @@ export function grenzenAus(daten: Record<string, unknown>): Grenzen {
   };
 }
 
+/** Die Zahlen der Auswahl; lose Dateien ohne „0 Ordner“ (UK-E13). */
 export function zusammenfassung(t: UploadTexte, a: UploadAntwort): string {
-  return `${t.ordner(a.zahlen.ordner)}, ${t.dateien(a.zahlen.inhalte + a.zahlen.strukturdokumente)}`
-    + (a.zahlen.ignoriert ? `, ${t.ignoriert(a.zahlen.ignoriert)}` : '');
+  return [
+    a.zahlen.ordner ? t.ordner(a.zahlen.ordner) : '', t.dateien(a.zahlen.inhalte + a.zahlen.strukturdokumente),
+    a.zahlen.ignoriert ? t.ignoriert(a.zahlen.ignoriert) : '',
+  ].filter(Boolean).join(', ');
 }
 
 /** Der Ort, den „Hochladen“ für diese Sicht nimmt — `null`, wenn nur die Namen gehen. */
@@ -96,14 +99,10 @@ export function ansichtTeile(s: UploadSicht): Node[] {
     if (!nurLesenOhneStapel(s) && s.erfassung) return [titel, ablageTeil(s, true)];
     return [titel, nurLesenZeile(s, t)];
   }
-  const teile: Node[] = [titel];
   if (s.zustand !== 'erfasst' || !s.erfassung) {
-    const zone = knoten('div', 'u__ablage');
-    zone.dataset['ablage'] = '';
-    zone.append(knoten('p', 'u__hinweis', s.zustand === 'liest' ? t.liest : t.ablage));
-    const hinweis = typeof s.daten['hinweis'] === 'string' && s.daten['hinweis'].trim()
-      ? s.daten['hinweis'] : t.hinweisLeer;
-    teile.push(knoten('p', 'u__hinweis', hinweis));
+    const teile: Node[] = [titel];
+    const hinweis = s.daten['hinweis'];
+    if (typeof hinweis === 'string' && hinweis.trim()) teile.push(knoten('p', 'u__hinweis', hinweis));
     // R3-b und Rückmeldung 16.11.: der Hinweis der KI kann Lesen oder Ablegen versprechen, das erst nach
     // der Anmeldung geht — vor der Auswahl als Satz, danach sagt es der Chip („braucht eine WLO-Anmeldung“)
     const schalter = s.daten['schalter'] as Record<string, unknown> | undefined;
@@ -111,17 +110,13 @@ export function ansichtTeile(s: UploadSicht): Node[] {
     if (schalter?.['ablage_nach_anmeldung'] === true) {
       teile.push(knoten('p', 'u__hinweis', t.ablageNachAnmeldung(hakenVorgesehen(s.daten))));
     }
-    teile.push(zone, waehler(s));
-    if (s.zustand === 'fehler') {
-      const meldung = knoten('p', 'u__hinweis', s.erfassung ? t.nichtsGefunden : t.leseFehler);
-      meldung.tabIndex = -1;
-      meldung.dataset['fokus'] = 's:fehler';
-      teile.push(meldung);
-    }
-    teile.push(knoten('p', 'u__hinweis', t.datenschutzLeer));
+    if (s.zustand === 'fehler') teile.push(ziel(knoten('p', 'u__fehler', s.erfassung ? t.nichtsGefunden : t.leseFehler), 's:fehler'));
+    teile.push(ablageflaeche(s), knoten('p', 'u__hinweis', t.datenschutzLeer));
     return teile;
   }
-  return [...teile, ...befund(s, s.erfassung)];
+  // UK-E10: nach der Auswahl sagen die Zahlen, was hier steht — der Titel bleibt für Vorleser
+  titel.className = 'u__unsichtbar';
+  return befund(s, s.erfassung, titel);
 }
 
 /** Nur lesen ohne Übertragung in diesem Modul (dann gibt es nur die Zusammenfassung). */
@@ -143,28 +138,50 @@ function nurLesenZeile(s: UploadSicht, t: UploadTexte): HTMLElement {
         : dokumente.length > 1 ? t.nurLesenDokumente(dokumente.length, abschnitte)
           : a?.dokument ? t.nurLesenDokument(a.dokument.name, abschnitte)
             : namen ? t.nurLesen(...namen) : t.nichtVerwendet;
-  const zeile = knoten('p', 'u__hinweis', text);
   // Ziel des Fokus, wenn ein fokussierter Knopf mit dem Wechsel auf „nur lesen“ verschwindet.
-  zeile.tabIndex = -1;
-  zeile.dataset['fokus'] = 's:nurlesen';
-  return zeile;
+  return ziel(knoten('p', 'u__hinweis', text), 's:nurlesen');
 }
 
-function waehler(s: UploadSicht): Node {
+/** Ein Text, auf den das Element den Fokus setzen kann (`fokusZurueck`). */
+function ziel<T extends HTMLElement>(e: T, schluessel: string): T {
+  e.tabIndex = -1;
+  e.dataset['fokus'] = schluessel;
+  return e;
+}
+
+/** Die Ablagefläche mit beiden Auswahlknöpfen darin (B9) — Ablegen wirkt überall auf ihr. */
+function ablageflaeche(s: UploadSicht): Node {
+  const zone = knoten('div', 'u__ablage');
+  zone.dataset['ablage'] = '';
+  zone.append(s.zustand === 'liest' ? ziel(knoten('p', undefined, s.t.liest), 's:liest') : knoten('p', undefined, s.t.ablage));
   const leiste = knoten('div', 'u__knoepfe');
   for (const [quelle, text] of [['ordner', s.t.ordnerWaehlen], ['dateien', s.t.dateienWaehlen]] as const) {
     leiste.append(knopf(text, { waehle: quelle }, quelle === 'ordner', s.zustand === 'liest'));
   }
-  return leiste;
+  zone.append(leiste);
+  return zone;
 }
 
-function befund(s: UploadSicht, e: Erfassung<File>): Node[] {
+/** UK-E10: die Zahlen, daneben „Andere Auswahl“ — gesperrt, solange etwas läuft oder Dateien in WLO liegen. */
+function kopfTeile(s: UploadSicht, a: UploadAntwort, titel: HTMLElement): Node[] {
+  // Zweites Review P4–P6, MINOR 1: liegen Dateien dieses Blocks in WLO, gilt die Ablage — eine
+  // andere Auswahl mit „Nur hier im Chat lesen“ ließe sonst den Ablauf den WLO-Weg nehmen
+  const schonInWlo = abgelegtInWlo(s.uebertragen);
+  const kopf = knoten('div', 'u__kopf');
+  const zurueck = knopf(s.t.andereAuswahl, { zurueck: '1' }, false, s.chat.laeuft() || s.uebertragen.laeuft() || schonInWlo);
+  zurueck.className = 'u__leise';
+  kopf.append(titel, ziel(knoten('p', 'u__befund', zusammenfassung(s.t, a)), 's:befund'), zurueck);
+  if (!schonInWlo) return [kopf];
+  const grund = knoten('p', 'u__hinweis', s.t.schonInWlo);
+  grund.id = SCHON_IN_WLO;
+  zurueck.setAttribute('aria-describedby', SCHON_IN_WLO);
+  return [kopf, grund];
+}
+
+function befund(s: UploadSicht, e: Erfassung<File>, titel: HTMLElement): Node[] {
   const t = s.t;
   const a = antwortDaten(e, 'erfasst', t.dateiOhneName);
-  const kopf = knoten('p', 'u__befund', zusammenfassung(s.t, a));
-  kopf.tabIndex = -1;
-  kopf.dataset['fokus'] = 's:befund';
-  const teile: Node[] = [kopf];
+  const teile = kopfTeile(s, a, titel);
   if (a.warnungen.length) {
     const g = grenzenAus(s.daten);
     const liste = knoten('ul', 'u__warnungen');
@@ -175,7 +192,6 @@ function befund(s: UploadSicht, e: Erfassung<File>): Node[] {
     teile.push(liste);
   }
   teile.push(...baueBaum(document, { erfassung: e, offen: s.offen, t, sprache: s.sprache, gesperrt: s.auswahlFest }));
-  const laeuft = s.chat.laeuft() || s.uebertragen.laeuft();
   const aktiv = wegAktiv(s);
   if (s.uebertragen.lauf) teile.push(ablageTeil(s));
   if (s.chat.lauf) {
@@ -193,23 +209,12 @@ function befund(s: UploadSicht, e: Erfassung<File>): Node[] {
     const erschliessen = lauf && 'plan' in lauf ? lauf.plan.erschliessen : erschliessenFuer(s, orte);
     teile.push(knoten('p', 'u__hinweis', datenschutzSatz(t, orte, wahl, lokaleGrenzen(s.daten), erschliessen)));
   }
-  const leiste = knoten('div', 'u__knoepfe');
   if (!aktiv) {
+    const leiste = knoten('div', 'u__knoepfe');
     // Ein Hauptknopf je Ort (P2) — gehen nur die Namen, ist „Nur die Dateinamen senden“ der Hauptknopf.
     if (wahl) leiste.append(knopf(wahl === 'chat' ? t.hierLesen : t.zurVorschau, { hochladen: wahl }, true, s.beschaeftigt));
     leiste.append(knopf(t.nurNamen, { namen: '1' }, !wahl, s.beschaeftigt));
-  }
-  // Zweites Review P4–P6, MINOR 1: liegen Dateien dieses Blocks in WLO, gilt die Ablage — eine
-  // andere Auswahl mit „Nur hier im Chat lesen“ ließe sonst den Ablauf den WLO-Weg nehmen
-  const schonInWlo = abgelegtInWlo(s.uebertragen);
-  const zurueck = knopf(t.andereAuswahl, { zurueck: '1' }, false, laeuft || schonInWlo);
-  leiste.append(zurueck);
-  teile.push(leiste);
-  if (schonInWlo) {
-    const grund = knoten('p', 'u__hinweis', t.schonInWlo);
-    grund.id = SCHON_IN_WLO;
-    zurueck.setAttribute('aria-describedby', SCHON_IN_WLO);
-    teile.push(grund);
+    teile.push(leiste);
   }
   if (s.beschaeftigt && !aktiv) teile.push(knoten('p', 'u__hinweis', t.beschaeftigt));
   return teile;

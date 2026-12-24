@@ -75,7 +75,7 @@ function ordnerZeile<T>(dok: Document, sicht: BaumSicht<T>, k: OrdnerKnoten): HT
   auf.dataset['fokus'] = `o:${k.pfad}`;
   const pfeil = el(dok, 'span', undefined, offen ? '▾ ' : '▸ ');
   pfeil.setAttribute('aria-hidden', 'true');
-  auf.append(pfeil, dok.createTextNode(k.name || sicht.t.auswahl));
+  auf.append(pfeil, dok.createTextNode(k.name));
   kopf.append(auf, el(dok, 'span', 'u__zahl', sicht.t.dateien(zaehle(sicht.erfassung, k))));
   const ignoriert = alleIgnoriert(sicht.erfassung, k);
   const schalter = el(dok, 'button', 'u__leise', ignoriert ? sicht.t.wiederEinschliessen : sicht.t.alleIgnorieren);
@@ -85,17 +85,12 @@ function ordnerZeile<T>(dok: Document, sicht: BaumSicht<T>, k: OrdnerKnoten): HT
   schalter.dataset['fokus'] = `i:${k.pfad}`;
   schalter.disabled = !!sicht.gesperrt;
   // Sichtbar kurz, für Screenreader mit Ordner — sonst hießen alle Knöpfe gleich.
-  const ordnerName = k.name || sicht.t.auswahl;
-  schalter.setAttribute('aria-label', ignoriert ? sicht.t.wiederEinschliessenIn(ordnerName) : sicht.t.alleIgnorierenIn(ordnerName));
+  schalter.setAttribute('aria-label', ignoriert ? sicht.t.wiederEinschliessenIn(k.name) : sicht.t.alleIgnorierenIn(k.name));
   kopf.append(schalter);
   li.append(kopf);
   if (offen) {
     const gruppe = el(dok, 'ul', 'u__gruppe');
-    for (const o of k.ordner) gruppe.append(ordnerZeile(dok, sicht, o));
-    for (const i of k.dateien) {
-      const zeile = dateiZeile(dok, sicht, i);
-      if (zeile) gruppe.append(zeile);
-    }
+    gruppe.append(...eintraege(dok, sicht, k));
     li.append(gruppe);
   }
   return li;
@@ -104,10 +99,18 @@ function ordnerZeile<T>(dok: Document, sicht: BaumSicht<T>, k: OrdnerKnoten): HT
 /** P1: die Kennung der Legende — jedes Auswahlfeld verweist darauf (`aria-describedby`). */
 const LEGENDE = 'u-legende';
 
+/** Was direkt in einem Ordner liegt: erst die Ordner, dann die Dateien (ohne Systemdateien). */
+function eintraege<T>(dok: Document, sicht: BaumSicht<T>, k: OrdnerKnoten): HTMLLIElement[] {
+  return [...k.ordner.map((o) => ordnerZeile(dok, sicht, o)),
+    ...k.dateien.map((i) => dateiZeile(dok, sicht, i)).filter((z) => z !== null)];
+}
+
 /** Der Baum und darunter die Legende der Rollen (P1: was jede Rolle bewirkt). */
 export function baueBaum<T>(dok: Document, sicht: BaumSicht<T>): HTMLElement[] {
   const ul = el(dok, 'ul', 'u__baum');
-  ul.append(ordnerZeile(dok, sicht, sicht.erfassung.wurzel));
+  const { wurzel } = sicht.erfassung;
+  // UK-E13: ohne gemeinsamen Ordner (lose Dateien, mehrere Ordner) stehen die Einträge direkt oben
+  ul.append(...(wurzel.name ? [ordnerZeile(dok, sicht, wurzel)] : eintraege(dok, sicht, wurzel)));
   const legende = el(dok, 'p', 'u__hinweis', sicht.t.rollenLegende);
   legende.id = LEGENDE;
   return [ul, legende];
