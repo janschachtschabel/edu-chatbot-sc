@@ -101,6 +101,9 @@ $text-muted: var(--mat-sys-on-surface-variant);
     display: flex;
     align-items: center;
     gap: 6px;
+    // Ziel mindestens 24 px hoch (WCAG 2.5.8); vorher 23 px aus Zeile und Polster.
+    box-sizing: border-box;
+    min-block-size: 24px;
     padding: 3px 6px;
     border-radius: var(--mat-sys-corner-extra-small);
     text-decoration: none;

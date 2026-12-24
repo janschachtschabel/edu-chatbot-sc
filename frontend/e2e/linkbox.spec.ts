@@ -108,6 +108,11 @@ for (const breite of [1280, 320]) {
     test.info().annotations.push({ type: 'abstaende', description: JSON.stringify(m) });
     const zeig = JSON.stringify(m);
 
+    // UE-D (WCAG 2.5.8): jede Linkzeile ist ein Ziel von mindestens 24 px
+    for (const zeile of await page.locator('a.result-group__item').all()) {
+      expect((await zeile.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+    }
+
     // Überschrift → erster Link wie Link → Link (±3 px, wie bei den anderen Modulen). Vorher
     // 9,7 gegen 6,1 px; seit dem Entscheid des Nutzers (2026-11-03) steht die Überschrift im
     // geteilten Partial `ui/src/grouping/_result-group.scss` 2 px statt 4 px über dem ersten Eintrag.

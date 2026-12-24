@@ -86,6 +86,22 @@ test('alle Bot-Blasen eines Verlaufs sind gleich breit', async ({ page }) => {
   expect(new Set(breiten).size, `ungleiche Blasenbreiten: ${breiten}`).toBe(1);
 });
 
+// Plan 2026-12-24, UE-D: bei 320 px ist der Platz schmaler als die Grundbreite der Kachel (260 px)
+test('Kacheln bei 320 px Fensterbreite: keine ist abgeschnitten', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const w = await mount(page, { attrs: { 'inline-result-grouping': 'false' } });
+  w.enqueue(chatResponse({ content: 'Bitte sehr.', cards: [card(), card({ node_id: 'c-1', title: 'Mathe-Sammlung', node_type: 'collection' })] }));
+  await w.open();
+  await page.locator('.chat-input').fill('Bruchrechnen');
+  await page.locator('.btn-send').click();
+  const liste = page.locator('.cards-list');
+  await expect(liste.locator('.wlo-card')).toHaveCount(2);
+  const m = await liste.evaluate((el) => ({
+    platz: el.clientWidth, kacheln: [...el.children].map((k) => k.getBoundingClientRect().width), innen: el.scrollWidth }));
+  expect(m.innen, JSON.stringify(m)).toBeLessThanOrEqual(m.platz);
+  for (const k of m.kacheln) expect(k, JSON.stringify(m)).toBeLessThanOrEqual(m.platz);
+});
+
 test('inline-result-grouping="false" rendert das flache Karten-Grid mit Aktionsleiste', async ({ page }) => {
   const w = await mount(page, { attrs: { 'inline-result-grouping': 'false' } });
   w.enqueue(chatResponse({

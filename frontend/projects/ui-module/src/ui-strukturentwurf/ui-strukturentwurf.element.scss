@@ -43,13 +43,20 @@
   font-weight: 600;
 }
 
+// UE-D: „Hinweise zur Struktur“ und die Inhalte am Punkt — ein Ziel von mindestens 24 px Höhe (WCAG 2.5.8);
+// der Rand nimmt das Polster zurück, die Zeile steht im selben Takt wie vorher.
+.ui-strukturentwurf__hinweise summary,
+.ui-strukturentwurf__inhalte summary {
+  box-sizing: border-box;
+  min-block-size: 24px;
+  margin-block: -3px;
+  padding-block: 3px;
+  cursor: pointer;
+}
+
 // R4: Hinweise nach dem Leitfaden — zurückhaltend, zugeklappt; Text statt Farbe
 .ui-strukturentwurf__hinweise {
   font-size: .8rem;
-
-  summary {
-    cursor: pointer;
-  }
 
   ul {
     margin: 4px 0 0;
@@ -421,10 +428,6 @@
 // Paket N3: Inhalte am Punkt und die nicht zugeordneten — aufklappbar, zurückhaltend wie die Hinweise
 .ui-strukturentwurf__inhalte {
   font-size: .8rem;
-
-  summary {
-    cursor: pointer;
-  }
 
   // Review N3, NIT 12: bis 500 Titel — die Liste rollt statt das Modul zu strecken
   ul {

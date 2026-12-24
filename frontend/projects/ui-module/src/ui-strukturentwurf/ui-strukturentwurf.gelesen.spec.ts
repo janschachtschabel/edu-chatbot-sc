@@ -114,6 +114,9 @@ describe('ui_strukturentwurf: Gelesener Text (A6)', () => {
   it('die Zusammenfassung ist ein Ziel von mindestens 24 px Höhe (WCAG 2.5.8)', () => {
     // Zweites Review A, NIT 12 — jsdom misst keine Layouts, deshalb die Regel im erzeugten Stil
     expect(STIL).toMatch(/\.ui-strukturentwurf__gelesen summary\{[^}]*min-block-size:24px/);
+    // UE-D: ebenso „Hinweise zur Struktur“ und die Inhalte
+    expect(STIL).toMatch(/\.ui-strukturentwurf__hinweise summary[^{]*\{[^}]*min-block-size:24px/);
+    expect(STIL).toMatch(/\.ui-strukturentwurf__inhalte summary[^{]*\{[^}]*min-block-size:24px/);
   });
 
   it('spricht Englisch', () => {
