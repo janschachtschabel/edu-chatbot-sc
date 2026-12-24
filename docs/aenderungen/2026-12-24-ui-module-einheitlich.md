@@ -41,7 +41,8 @@ Schlüssel und Antworten sind unverändert. Das Aussehen von Entwurf und Upload 
 - **Rückfrage (`ui_entscheidung`):** Beantwortet oder veraltet bleiben Frage und eine Zeile („Deine Antwort: …“,
   „Diese Frage ist nicht mehr offen.“), auch nach dem Neuladen. Acht Stufen mit Freitext: 404 px, jetzt 99 px
   (Modulbreite 349 px). Kam die Antwort nicht an, steht das Formular mit Wahl und Text wieder da. „Mehrere
-  Antworten möglich.“ entfällt, wenn die Frage es schon sagt.
+  Antworten möglich.“ entfällt nur, wenn die Frage selbst dazu auffordert („Wähle eine oder mehrere …“, „(Mehrfachauswahl
+  möglich)“); bei „Unterrichtest du eine oder mehrere Klassen?“ bleibt der Hinweis stehen.
 - **Freigabe-Box:** Ein Pfeil an „Liste zeigen“ und „Alle zeigen“ zeigt, ob sie offen sind.
 - **Inhaltsrahmen:** Ein langer Titel bricht um statt gekappt zu werden; Drucken und Herunterladen bleiben oben.
 - **Ziele von mindestens 24 px (WCAG 2.5.8):** Linkzeilen in Trefferboxen, Webseiten-Box und Schwimmlinien; im
@@ -50,7 +51,18 @@ Schlüssel und Antworten sind unverändert. Das Aussehen von Entwurf und Upload 
 - **Name:** „Entwurf (aus edu-sharing)“, „… werden in edu-sharing erschlossen“, „Dieser Auftrag schreibt in
   edu-sharing: …“; beim Fortschritt nur noch „solange du angemeldet bist“. Das Backend sagt dasselbe in Titel und
   Textfassung der Freigabe-Box, in der Textfassung des Entwurfs und im Ersatztitel („Gliederung aus edu-sharing“).
-  Ein Wächter prüft die Quellen aller Module (`frontend/scripts/ui-texte.test.mjs`, in CI).
+  Ein Wächter prüft die Quellen aller Module (`frontend/scripts/ui-texte.test.mjs`, in CI), auch `content` in SCSS und
+  „WirLernenOnline“/„Wissenlebtonline“ in jeder Schreibweise.
+
+## Nach dem zweiten Review
+
+- **Abgleich:** Die Nebenzeile („in edu-sharing: …“) hat 4 px Abstand nach oben, damit die Trefferfläche ihres Links nicht
+  in den Titel darüber ragt (vorher 5 bis 6 px, jetzt höchstens 2 px im Leerraum der Zeile). Bei einem einzigen offenen
+  Knoten sagt die Quittung an die KI „Der eine nicht gefundene Knoten kann …“.
+- **Englisch in der Freigabe-Box:** “enriched”, “enrichment” statt “indexed”, “indexing”, wie im Upload.
+- **E2E in der Linux-CI:** Die Tests zum Themenbaum maßen direkt nach dem Klick, bevor Angular die Unterthemen gezeichnet
+  hatte (14 statt 20 Zeilen); sie warten jetzt auf den Zustand, ebenso die zum Abgleich. Die beantwortete Rückfrage wird
+  nicht mehr an festen Pixeln gemessen, sondern an Frage + Antwort + Abständen und am offenen Formular davor.
 
 **Deploy:** Image samt Widget-Bundle neu bauen. Keine Migration, kein Seeds-Abgleich. Der Master-Skill sagt bei
 Lücken jetzt „in ganz edu-sharing“: neu hochladen, wenn die Antworten dazu passen sollen.
