@@ -606,7 +606,8 @@ ein kurzer Datenschutz-Satz zum Ort, ohne Klick sichtbar; „Genauer“ dahinter
 **Ein Hauptknopf je Ort** — „Hier lesen“ bzw. „Weiter zur Vorschau“ —, daneben ohne Rahmen „Nur die
 Dateinamen senden (der Inhalt bleibt auf deinem Gerät)“; geht kein Ort, ist er der Hauptknopf. Läuft ein
 Weg oder steht die Vorschau, liegen Baum und Rollenzeile zugeklappt in „Ausgewählte Dateien und Rollen“.
-In der Vorschau steht der volle Datenschutz-Satz direkt über den Knöpfen. „Hier lesen“
+In der Vorschau steht der volle Datenschutz-Satz direkt über den Knöpfen, davor, was WLO nicht annimmt
+(Art, Größe); das steht auch beim Ablegen. „Hier lesen“
 lädt die lesbaren Dateien **nacheinander** mit Rolle hoch (`host.hochladen(datei, fortschritt, rolle)`
 — der Host-Vertrag `_vertrag/modul-host.ts` und die Widget-Kette reichen `rolle` als Formularfeld
 durch), „Datei k von n“, Fehler je Datei als Satz mit dem Namen, „Noch einmal versuchen“ nur, wo es
@@ -676,7 +677,7 @@ ist, legt der Anwendungsfall fest (Studio bzw. Ablauf-Schritt), nicht der Code.
 | Chat | **Nur hier im Chat lesen** — Karte: „Nichts wird in WLO gespeichert. Bis {n} Dateien.“ Unter „Genauer“: „Nichts wird in WLO gespeichert[, keine Anmeldung nötig]. Der Chat liest den Text [(auch von Scans)] und vergisst ihn spätestens {h} Stunden nach der letzten Nutzung. Bis {n} Dateien.“ |
 | Kurzer Satz, Chat | „Ordner- und Dateinamen gehen an den Chat. „Hier lesen“ schickt ihm die lesbaren Dateien; er behält nur ihren Text, bis zu {h} Stunden nach der letzten Nutzung, und sein KI-Modell liest darin. Ein daraus erstellter Entwurf bleibt im Arbeitsstand.“ (bei Texterkennung: „Gescannte Seiten gehen als Bild an das KI-Modell.“) |
 | Kurzer Satz, WLO | „Ordner- und Dateinamen gehen an den Chat. „Weiter zur Vorschau“ legt noch nichts ab. Abgelegte Dateien bleiben in WLO, bis du sie löschst.“ (ohne Häkchen im Schritt: „Metadaten erzeugt WLO dabei nicht.“) |
-| Ab dem Senden | „Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst; WLO erzeugt aus ihrem Text Metadaten.“ bzw. „…; Metadaten erzeugt WLO dabei nicht.“ |
+| Ab dem Senden | „Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst. Metadaten erzeugt WLO erst im nächsten Schritt.“ bzw. „…; Metadaten erzeugt WLO dabei nicht.“ Liegt am Ende keine Datei in WLO: nur „Ordner- und Dateinamen gehen an den Chat.“ |
 | Nebenknopf | Nur die Dateinamen senden (der Inhalt bleibt auf deinem Gerät) |
 | Knöpfe | Chat „Hier lesen“; WLO „Weiter zur Vorschau“, in der Vorschau „In WLO ablegen und erschließen“ bzw. „In WLO ablegen“ |
 
@@ -702,7 +703,7 @@ Material: wird in den Baum einsortiert · Gliederung und Material: beides“.
 | Gliederung | `struktur` | Strukturdokument für den Entwurf; wird nicht als Material einsortiert |
 | Material | `inhalt` | wird in den Baum einsortiert; bekommt Kurzangaben bzw. Metadaten |
 | Gliederung und Material | `beides` | beides; beim MCP als `structure` abgelegt, im Teil `ablage` bleibt `beides` |
-| Nicht verwenden | `ignorieren` | geht nicht mit (je Ordner das Kästchen „verwenden“) |
+| Nicht verwenden | `ignorieren` | geht nicht mit (je Ordner das Kästchen „verwenden“; wieder angehakt bekommt jede Datei ihre letzte Rolle zurück) |
 
 Höchstzahl 5 und die lesbaren Formate gelten für `struktur` und `beides`. Im Backend fragen alle
 Lesestellen `ui_module/rollen.py` (`ist_gliederung`: `struktur`, `beides`; `ist_material`: `inhalt`,

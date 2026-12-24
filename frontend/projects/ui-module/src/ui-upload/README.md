@@ -39,12 +39,15 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
     `min(20rem, 50vh)` hoch (bis 300 px Modulbreite 16rem) und rollt dann in sich. Baumlinien aus
     `_baum/_linien.scss` (wie im Strukturentwurf). Lose Dateien ohne künstlichen Ordner.
   - *Je Ordner* ein Kästchen „verwenden“ (an, teils, leer; ohne nutzbare Datei gesperrt), daneben
-    „2 von 3 Dateien“, wenn nicht alle dabei sind. *Je Datei* Name, Größe, Merkmal
+    „2 von 3 Dateien“, wenn nicht alle dabei sind. Wieder angehakt bekommt jede Datei ihre letzte Rolle zurück
+    (Merker im Element, höchstens fünf Gliederungen, der Rest wird Material; eine neue Auswahl leert ihn); aus
+    „teils“ nimmt ein Klick alle dazu, schon verwendete behalten ihre Rolle. *Je Datei* Name, Größe, Merkmal
     (`upload-merkmale.ts`: „nur der Name“, „nicht in WLO“, „leer“, „zu groß“ — je nach gewähltem Ort) und
     das Rollenfeld; bis 300 px Modulbreite steht das Feld unter dem Namen, das Wort am Kästchen ist dann
-    nur für Vorleser da.
+    nur für Vorleser da (das Ziel bleibt 24 px breit). Namen stehen in `bdi`. Ist im Baum nichts zu bedienen (nur
+    gesperrte lose Dateien), ist er selbst ein Tab-Halt mit Namen, damit die Tastatur ihn rollt.
   - *Rollenzeile:* „Rollen: 1 Gliederung · 3 Material“ mit „Erklären“; die Legende (`#u-legende`) bleibt
-    mit `hidden` im DOM, die Auswahlfelder verweisen weiter auf sie.
+    mit `hidden` im DOM, die Auswahlfelder verweisen weiter auf sie. Die Ansage nach jeder Änderung nennt die Rollen mit.
   - *Textknöpfe* „Erklären“ und „Genauer“ (`upload-mehr.ts`, `aria-expanded`); einmal offen, bleiben sie offen.
   - *Während ein Weg läuft oder die Vorschau steht,* liegen Baum und Rollenzeile zugeklappt in
     „Ausgewählte Dateien und Rollen“; nach „Abbrechen“ oder einem Fehler vor dem Senden stehen sie wieder offen da.
@@ -108,7 +111,7 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
      abgeleitet. Darunter Hinweise zum gewählten Ort (nicht lesbare Dateien, was WLO nicht annimmt) und
      ein **kurzer Datenschutz-Satz** zum Ort, immer ohne Klick sichtbar (was geht wohin, wie lange; beim Chat
      auch das KI-Modell und bei Texterkennung die Seitenbilder). „Genauer“ dahinter zeigt die vollen Sätze
-     (Erklärzeile und Datenschutz-Satz zum Ort). Gehen nur die Namen, ist der eine Satz alles.
+     (Erklärzeile und Datenschutz-Satz zum Ort, ohne den Satz zu den Namen, der direkt darüber steht). Gehen nur die Namen, ist der eine Satz alles.
   3. **Ein Hauptknopf je Ort** (P2): **„Hier lesen“** (Chat) bzw. **„Weiter zur Vorschau“** (WLO — legt noch
      nichts ab; ablegen tut erst der Knopf der Vorschau), daneben ohne Rahmen **„Nur die Dateinamen senden (der
      Inhalt bleibt auf deinem Gerät)“** (`ort: "namen"`, Klammersatz als zweite Zeile). Geht kein Ort, fehlt der Hauptknopf,
@@ -131,7 +134,9 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
   5. **In WLO** (oben): prüfen → Vorschau (`vorbereiten` mit `erschliessen`) mit „In WLO ablegen und
      erschließen“ bzw. „In WLO ablegen“/„Abbrechen“ → je Datei → Abschluss. In der Vorschau steht der **volle**
      Datenschutz-Satz ohne Klick direkt über den Knöpfen (der Klick ist die Zustimmung, UO-3), die Liste zeigt
-     die Größe je Datei. Ab dem Senden steht ein kurzer Satz zum Verbleib (`bleibtWlo`). Ein Fehler vor dem
+     die Größe je Datei. Ab dem Senden steht ein kurzer Satz zum Verbleib (`bleibtWlo`: die Metadaten
+     erzeugt WLO erst im nächsten Schritt); liegt am Ende keine Datei in WLO, nur der Satz zu den Namen. Was WLO
+     nicht annimmt (Art, Größe), steht in der Vorschau über dem Knopf und beim Ablegen. Ein Fehler vor dem
      Senden bringt die Frage zurück; „Weiter zur Vorschau“ versucht es neu.
 
   Zustände: leer, Auswahl (mit Frage), gesperrt (Karte mit Grund), lädt (Fortschritt), Teilfehler,
