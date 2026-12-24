@@ -338,7 +338,7 @@ describe('<boerdi-ui-upload> Wo verarbeiten? (Paket U4)', () => {
     expect(radio(wurzel, 'chat').checked).toBe(true);
     // Review P2, Befund 1: ohne `erschliessen` nur „ablegen“
     expect(radio(wurzel, 'wlo').closest('label')?.textContent).toBe('In edu-sharing ablegen');
-    expect(sichtbar(wurzel)).toContain('Der Text wird spätestens 24 Stunden nach der letzten Nutzung gelöscht');
+    expect(sichtbar(wurzel)).toContain('24 Stunden nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht');
   });
 
   it('WLO ohne Erschließung sagt es mit Grund; ein Ablauf kann einen Ort ausschließen', async () => {
@@ -482,7 +482,7 @@ describe('<boerdi-ui-upload> Häkchen und Vorgaben (P2)', () => {
     h0.dispatchEvent(new Event('change', { bubbles: true }));
     expect(haken(wurzel).checked).toBe(false);
     expect(wurzel.activeElement).toBe(haken(wurzel));
-    expect(hinweis(wurzel)).toBe('Ohne Häkchen werden die Dateien nur abgelegt.');
+    expect(hinweis(wurzel)).toBe('Ohne Häkchen entstehen keine Metadaten.');
     expect(erklaerung(wurzel, 'wlo')).toBe('Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst.');
     expect(vollerSatz(wurzel)).toMatch(/^Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort\.„In/);
     expect(vollerSatz(wurzel)).toContain('„In edu-sharing ablegen“ legt die Dateien');

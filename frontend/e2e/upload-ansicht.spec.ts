@@ -191,7 +191,7 @@ test.describe('ui_upload kompakt: Höhen, Breite, Zielgrößen (§6)', () => {
       await waehle(modul, ordner());
       await abnahme(modul, 'Auswahl anonym', z.anonym);
       // §4: vor dem Senden sagt der kurze Satz ohne Klick, was wohin geht und wie lange
-      await expect(modul.getByText('Der Text wird spätestens 24 Stunden nach der letzten Nutzung gelöscht', { exact: false }).first()).toBeVisible();
+      await expect(modul.getByText('24 Stunden nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht', { exact: false }).first()).toBeVisible();
       await modul.getByRole('button', { name: 'Dateien lesen' }).click();
       await expect(modul.getByRole('button', { name: 'Nach dieser Datei anhalten' })).toBeVisible();
       await abnahme(modul, '„Dateien lesen“ läuft', z.laedt);

@@ -24,7 +24,7 @@ import {
   orteFuer,
 } from './upload-orte';
 import { datenschutzSatz, type OrteAnsicht, orteTeile, satzTeile } from './upload-orte-ansicht';
-import { rollenZahlen } from './upload-rollen';
+import { istGliederung, rollenZahlen } from './upload-rollen';
 import type { Sprache, UploadTexte } from './upload-texte';
 import { auswahl, maxBytesAblage, zaehlung } from './upload-uebertragen';
 import type { UebertragenAblauf } from './upload-uebertragen-ablauf';
@@ -253,6 +253,13 @@ function ausgelassen(s: UploadSicht, e: Erfassung<File>): string {
   return uebertragenTexte(s.sprache).ausgelassen(aus.ohneArt, aus.zuGross, Math.round(max / 1024 / 1024));
 }
 
+/** Liest der Chat danach den Text einer Gliederung? Nur von einer, die nach edu-sharing geht bzw. am Ende dort liegt. */
+function mitGliederung(s: UploadSicht, e: Erfassung<File>): boolean {
+  const fertig = s.uebertragen.lauf?.phase === 'fertig';
+  return auswahl(e, maxBytesAblage(s.daten)).kandidaten.some((k, i) => istGliederung(k.rolle)
+    && (!fertig || s.uebertragen.ergebnisse[i]?.stand === 'stored'));
+}
+
 /** Review P2, Befund 2: steht eine Vorschau, gilt der Wert des Servers — wie am Knopf, der ablegt. */
 function ablageSatz(s: UploadSicht, e: Erfassung<File>): string {
   const lauf = s.uebertragen.lauf;
@@ -262,8 +269,8 @@ function ablageSatz(s: UploadSicht, e: Erfassung<File>): string {
     return s.uebertragen.offenGeblieben.size ? s.t.bleibtWlo(null) : s.t.namenAnChat;
   }
   // bis zur Zustimmung der volle Satz, danach der Verbleib
-  return lauf?.phase === 'sendet' || lauf?.phase === 'fertig' ? s.t.bleibtWlo(erschliessen)
-    : datenschutzSatz(s.t, 'wlo', lokaleGrenzen(s.daten), erschliessen);
+  return (lauf?.phase === 'sendet' || lauf?.phase === 'fertig' ? s.t.bleibtWlo(erschliessen)
+    : datenschutzSatz(s.t, 'wlo', lokaleGrenzen(s.daten), erschliessen)) + s.t.entwurf(erschliessen, mitGliederung(s, e));
 }
 
 /** UK-E6: wie viele Dateien welche Rolle haben, dahinter die Legende (P1: was jede Rolle bewirkt). */
@@ -290,7 +297,7 @@ function orteSicht(s: UploadSicht, e: Erfassung<File>, wahl: 'chat' | 'wlo' | nu
   return {
     t: s.t, orte: orteFuer(s.daten, e), wahl, grenzen, nichtLesbar: lokal.nichtLesbar, zuGross: lokal.zuGross,
     ohneAnmeldung: chatOhneAnmeldung(s.daten),
-    ausgelassenWlo: ausgelassen(s, e),
+    ausgelassenWlo: ausgelassen(s, e), gliederung: mitGliederung(s, e),
     gesperrt: s.beschaeftigt, erschliessen: hakenGesetzt(s), hakenVorgesehen: hakenVorgesehen(s.daten),
     genauer: s.mehr.has('genauer'), knoten,
   };
