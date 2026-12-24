@@ -163,7 +163,8 @@ export interface CardAction {
          bzw. „Weitere laden" (nächste Seite aus der Sammlung nachholen). -->
     @if (totalCards() > 1) {
       <div class="pagination-bar">
-        <span class="pagination-info">
+        <!-- Als Status: „Mehr anzeigen“ sagt die neue Zahl an, nicht alle Kacheln (UE-E). -->
+        <span class="pagination-info" role="status">
           {{ t('cards.pagination.count', { visible: visibleCards().length, total: totalCards() }) }}
         </span>
         @if (hasHiddenCards()) {

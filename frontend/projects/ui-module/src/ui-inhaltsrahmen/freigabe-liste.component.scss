@@ -119,6 +119,8 @@ button {
   }
 }
 
+.freigabe__hinweis:empty { margin: 0; }
+
 .freigabe__quittung {
   margin: 0;
   color: var(--mat-sys-on-surface-variant);

@@ -80,9 +80,10 @@ let naechsteKennung = 0;
           </div>
         }
       }
-      @if (hinweis()) {
-        <p class="freigabe__hinweis" role="status">{{ hinweis() }}</p>
-      }
+    }
+    <!-- Bleibt stehen: eine Statuszeile, die erst mit ihrem Text entsteht, sagen Vorleser nicht sicher an. -->
+    <p class="freigabe__hinweis" role="status">{{ hinweis() }}</p>
+    @if (!quittung()) {
       <div class="freigabe__knoepfe">
         <button type="button" class="freigabe__knopf freigabe__knopf--haupt" data-schritt="freigeben" [disabled]="sendet()"
                 (click)="entscheiden('freigeben')">{{ t().freigeben }}</button>

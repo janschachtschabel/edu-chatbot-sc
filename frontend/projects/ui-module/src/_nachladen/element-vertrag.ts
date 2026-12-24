@@ -42,6 +42,9 @@ export interface NachladeZiel {
   readonly text: string;
   /** Lädt das Bündel (einmal je Modul); lehnt ab, wenn es nicht geht (Netz, SRI, CSP, Frist). */
   laden(): Promise<void>;
+  /** Das Element steht im Verlauf und hat sich zum ersten Mal gezeichnet — ab dann sagt nur noch seine eigene
+   *  Statuszeile an (`ui-bloecke`). */
+  gezeichnet?(): void;
 }
 
 export const NACHLADE_ZIEL = new InjectionToken<NachladeZiel>('NACHLADE_ZIEL');

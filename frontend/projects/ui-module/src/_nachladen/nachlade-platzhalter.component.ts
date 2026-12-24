@@ -85,6 +85,7 @@ export class NachladePlatzhalter {
     if (!this.element) {
       this.element = element;
       ort.appendChild(element);
+      this.ziel.gezeichnet?.();
     }
   }
 }
