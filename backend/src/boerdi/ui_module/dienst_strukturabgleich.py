@@ -311,8 +311,9 @@ def quittung(daten: dict[str, Any]) -> str:
     # anderer Grund als „größer als gezeigt“ — die KI gibt ihn weiter.
     warum = ("Die Sammlung wurde nicht vollständig gelesen" if daten.get("unvollstaendig")
              else "Die Sammlung ist größer als gezeigt")
-    kuerzung = (f" {warum}: Die {ungewiss} nicht gefundenen Knoten "
-                f"können in edu-sharing doch stehen — sag das so."
+    offen = ("Der eine nicht gefundene Knoten kann" if ungewiss == 1
+             else f"Die {ungewiss} nicht gefundenen Knoten können")
+    kuerzung = (f" {warum}: {offen} in edu-sharing doch stehen — sag das so."
                 if daten.get("gekuerzt") and ungewiss else
                 f" {warum}." if daten.get("gekuerzt") else "")
     ab = daten.get("abdeckung")

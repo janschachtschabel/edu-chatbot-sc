@@ -488,3 +488,16 @@ def test_nicht_gefunden_zaehlt_im_kopf_nicht_als_neu(ungewiss):
             assert "0 ähnlich, 1 neu, 2 nicht gefunden, 4 " in text
         else:
             assert "0 ähnlich, 3 neu, 4 " in text and "nicht gefunden" not in text
+
+
+@pytest.mark.parametrize(("ungewiss", "satz"), [
+    (1, "größer als gezeigt: Der eine nicht gefundene Knoten kann in edu-sharing doch stehen"),
+    (2, "größer als gezeigt: Die 2 nicht gefundenen Knoten können in edu-sharing doch stehen")])
+def test_die_quittung_spricht_bei_einem_ungewissen_knoten_in_der_einzahl(ungewiss, satz):
+    from boerdi.ui_module import dienst_strukturabgleich as d
+
+    zeilen = [{"titel": t, "ebene": 1, "art": "neu", "ungewiss": True}
+              for t in ("Optik", "Linsen")[:ungewiss]]
+    daten = {"sammlung": {"titel": "Physik"}, "zeilen": zeilen, "gekuerzt": True,
+             "zahlen": {"vorhanden": 1, "aehnlich": 0, "neu": ungewiss, "nur_in_wlo": 4}}
+    assert satz in d.quittung(daten)

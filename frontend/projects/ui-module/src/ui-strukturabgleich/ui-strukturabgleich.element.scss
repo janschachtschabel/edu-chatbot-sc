@@ -32,8 +32,10 @@
   display: contents;
 }
 
+// Der Abstand nach oben hält die Trefferfläche des Links aus dem Titel darüber (ein Klick dort klappt den Zweig).
 .a__anders {
   flex-basis: 100%;
+  margin-block-start: 4px;
 }
 
 .a__neben {
