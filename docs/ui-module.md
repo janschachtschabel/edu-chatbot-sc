@@ -56,8 +56,9 @@ Unterstrich (`ui-themenbaum` → `ui_themenbaum`, Klasse `UiThemenbaum`).
 Ordner ohne `ui-`-Präfix sind keine Module; das Register übergeht sie. Neben `_vertrag/` ist das
 seit U2 **`_baum/`**, der gemeinsame Baum-Kern von Bestand und Entwurf (Tastenregel
 `baum-tasten.ts`, Ansage `baum-ansage.ts`, Fokus im rollenden Baum `baum-fokus.ts`, SCSS-Mixins
-`_baum.scss`, `_ansicht.scss` und `_linien.scss`; seit UE-B sehen Bestand und Entwurf damit gleich aus, seit UE-C
-auch der Abgleich). Module importieren einander
+`_baum.scss`, `_ansicht.scss`, `_linien.scss` und `_bausteine.scss`; seit UE-B sehen Bestand und Entwurf damit gleich aus, seit UE-C
+auch der Abgleich). `_bausteine.scss` (UE-E) nutzen alle Module: Kasten, Titel, Knöpfe, Fokusring,
+Fortschrittsbalken und die Höhe `$verlauf`, ab der etwas in sich rollt. Module importieren einander
 nicht (ESLint); Gemeinsames gehört nach `_baum/` oder `_vertrag/`.
 
 Daneben der gemeinsame Vertrag `src/_vertrag/` (nur mit Plan ändern):
@@ -149,6 +150,14 @@ bleiben sie stehen.
 - Importe nur aus `_vertrag/` und Einzeldateien von `@boerdi/ui`, nie aus der Shell oder dem
   Sammel-Export (ESLint prüft das).
 - Barrierefrei nach WCAG 2.2 AA, bedienbar ab 320 px, Texte de und en.
+- **Ansagen:** Die Module stehen im Verlauf (`role="log"`). Er sagt ein Modul einmal an, wenn es erscheint, und wieder,
+  wenn sich sein Status ändert; danach steht der Block auf `aria-live="off"` (`ui-bloecke.component.ts`). Was sich
+  beim Bedienen ändert, sagt das Modul selbst über **eine bleibende** `role="status"`-Zeile, sonst hört es niemand.
+- **Einheitlich** (e2e `module-bedienung.spec.ts`): der Titel ist eine `h3`, Überschriften darin liegen darunter; Kasten
+  und Knöpfe aus `_bausteine.scss`. Ein Abschnitt zum Aufklappen trägt das Dreieck davor, ein Zusatztext im Satz den Pfeil
+  dahinter; ein Klappknopf ohne `summary` sagt offen, dass er schließt („Liste ausblenden“). Was in edu-sharing liegt, heißt
+  „Inhalt“, im Upload „Datei“.
+- **Tasten:** Kombinationen mit Alt, Strg oder Cmd gehören dem Browser, außer das Modul belegt sie selbst.
 
 ---
 
@@ -591,7 +600,7 @@ nur den Rahmen `[BEREITGESTELLT VON DER PERSON …]` mit Zahlen (bei `wlo` `[ABL
 *Bedienung (Teil b, Modul `ui-upload/upload-orte*.ts`, `upload-chat*.ts`; kompakt seit Plan 2026-12-24):*
 Ohne Auswahl trägt die Ablagefläche beide Knöpfe („Ordner wählen“, „Dateien wählen“). Danach von oben:
 die Zahlen mit „Andere Auswahl“, Warnungen, der Baum (bis 8 Zeilen ganz offen, darüber nur die Wurzel;
-ab `min(20rem, 50vh)` rollt er in sich; Baumlinien; je Ordner ein Kästchen „verwenden“, je Datei Größe,
+ab 20rem, höchstens 60 % des Verlaufs, rollt er in sich; Baumlinien; je Ordner ein Kästchen „verwenden“, je Datei Größe,
 Merkmal und Rollenfeld), die Rollenzeile mit „Erklären“, dann die Frage **„Was soll mit den
 Dateien passieren?“** als zwei Karten — echte Radioknöpfe in `fieldset`/`legend` (Pfeiltasten wählen,
 gesperrte überspringt der Browser), gewählt mit Radiokreis und kräftiger Umrandung (nicht nur Farbe).

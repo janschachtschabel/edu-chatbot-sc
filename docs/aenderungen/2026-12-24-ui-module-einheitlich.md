@@ -82,5 +82,25 @@ Schlüssel und Antworten sind unverändert. Das Aussehen von Entwurf und Upload 
 - **Budgets:** `docs/ui-module.md` nennt die geltenden Grenzen (800 kB roh, 235 kB gzip). Die Warnung beim Bauen kommt erst
   ab 780 kB statt 670 kB; die Grenze selbst bleibt.
 
+### Befunde des Bedienungs-Reviews
+
+- **Vorlesen:** Beim Bedienen las ein Vorleser das neu gezeichnete Modul ganz vor (ein Kästchen im Upload: 101 Wörter, ein
+  verschobener Knoten im Entwurf: 451). Jetzt kommt über den Verlauf nichts mehr, nur der Satz der Statuszeile. Die erste
+  Anzeige und ein neuer Status werden weiter angesagt (e2e `module-ansage.spec.ts` zählt die Wörter je Handlung).
+- **Fortschrittsbalken:** Im dunklen Schema und in erzwungenen Farben war der Stand nicht zu erkennen (Kontrast 1,0). Er
+  ist jetzt selbst gezeichnet: 7,2 hell, 4,2 dunkel, über 14 in erzwungenen Farben. Texte ändern sich nur, wenn sich etwas ändert.
+- **Tastatur und Fokus:** Nach dem letzten „Weitere zeigen“ steht der Fokus auf dem ersten neuen Eintrag. Alt+Pfeil und
+  Strg/Cmd+Pos1/Ende gehören in den Bäumen wieder dem Browser. Linkzeilen und Augen-Knopf haben einen sichtbaren Fokusring.
+- **Einheitlich:** Kasten, Titel, Knöpfe und Fokusring kommen aus `_baum/_bausteine.scss` (Maß: der Entwurf), auch
+  Trefferkästen und Suchkarte haben dieses Maß. Jeder Titel ist eine `h3`. Eine Form für Abschnitte (Dreieck davor), eine für
+  Zusatztext („Genauer ›“).
+- **Platz:** Bäume rollen ab 60 % der Höhe des Verlaufs statt nach der Fensterhöhe. Der Kopf bricht auch bei großer Schrift
+  um. In Firefox drückt die Rollen-Auswahl den Dateinamen nicht mehr zusammen.
+- **Linkbox:** Links ohne Titel heißen nach ihrer Seite; ab neun Links steht der Rest hinter „Alle zeigen (n)“.
+- **Texte:** „Inhalt“ statt „Material“ für das, was in edu-sharing liegt (auch in der Freigabe und ihrem Chat-Satz), „nicht
+  verwendet“ statt „ignoriert“, „Weniger zeigen“ und „Liste ausblenden“ an offenen Listen. Die Rolle „Material“ im Upload bleibt.
+- **Fehlerfälle:** Ein nicht lesbarer Entwurf zeigt nur den Satz dazu. „Wird geladen …“ und die Textfassung nach einem
+  Ladefehler stehen im selben Kasten wie das Modul.
+
 **Deploy:** Image samt Widget-Bundle neu bauen. Keine Migration, kein Seeds-Abgleich. Der Master-Skill sagt bei
 Lücken jetzt „in ganz edu-sharing“: neu hochladen, wenn die Antworten dazu passen sollen.

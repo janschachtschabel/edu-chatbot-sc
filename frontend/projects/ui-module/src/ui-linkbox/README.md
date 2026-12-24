@@ -10,5 +10,7 @@ Zeigt die Webseiten, auf die sich eine Antwort stützt, als Linkliste — Nachfo
   http/https, keine Führungs-Nachrichten. Ein Muster schaltet ihn mit `ui_module: []` ab.
 - **Links:** Adresse und Warnhinweis liefert der Host (`link(url)`: Sitzungs-Kennung bei
   vertrauten Seiten, Hinweis bei fremden); geöffnet wird in neuem Fenster (`noopener noreferrer`).
+- **Ohne Titel** heißt ein Link nach seiner Seite (`example.org`), ohne lesbare Adresse „Webseite“.
+- **Mehr als acht Links:** Die ersten acht stehen da, „Alle zeigen (n)“ zeigt den Rest und setzt den Fokus auf den ersten neuen.
 - **Platz:** `unten` — nach den Trefferboxen, wie die bisherige Box.
 - `web_links` bleibt im Vertrag (Entscheid „Blöcke zusätzlich“); mit Block schweigt die alte Box.

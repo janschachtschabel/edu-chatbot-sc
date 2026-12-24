@@ -903,7 +903,7 @@ Ein `auftrag` startet einen Kestra-Flow **im Namen der angemeldeten Person**. Se
 - **Start in zwei Schritten mit Freigabe-Box (Paket N4):** Nach der Rückfrage (mit `zustimmung: upload`
   nach dem Upload-Klick, wenn der Server die Zustimmung nicht nachweisen kann) holt der Chatbot die
   Vorschau des MCP (er prüft jeden Datensatz als die Person) und zeigt sie als Box: Zahl der
-  Materialien, welche Felder überschrieben werden, Probleme getrennt („gehen nicht mit“), die Liste
+  Inhalte, welche Felder überschrieben werden, Probleme getrennt („gehen nicht mit“), die Liste
   eingeklappt (nach Ordner gruppiert, bei mehr als 20 Einträgen mit Filter und „Weitere zeigen“, je
   20). Der Lauf
   hält am Auftragsschritt (`wartet_freigabe`); „Schritt n von m“ bleibt gleich.

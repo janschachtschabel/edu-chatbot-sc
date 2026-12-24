@@ -40,7 +40,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Dateien und Materialien eines Knotens stehen in `contents` (höchstens 500 im Entwurf); der Baum
   zeigt nur ihre Zahl („3 Dateien“, als Beschreibung des Eintrags), die Namen aufklappbar
   (`<details>`, Höhe begrenzt) beim gewählten Knoten und unter dem Baum („Nicht zugeordnet:
-  n Materialien“, `unassigned`) — ein Material ohne Namen heißt nach seiner Nummer. Bearbeitet
+  n Inhalte“, `unassigned`) — ein Inhalt ohne Namen heißt nach seiner Nummer. Bearbeitet
   werden sie nicht; sie bleiben beim Umbenennen und Verschieben am Knoten, Löschen schiebt sie nach
   `unassigned` (`reason: no_matching_node`, „Rückgängig“ holt sie zurück).
   Plan 2026-11-19, A6: mit `quelle: dokument` steht unter `boerdi.gelesen[]` (höchstens 10) je

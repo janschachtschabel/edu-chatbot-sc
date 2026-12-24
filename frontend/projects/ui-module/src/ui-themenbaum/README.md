@@ -84,7 +84,7 @@ Der Baum sieht aus wie der Themenbaum-Entwurf (Plan `docs/plans/2026-12-24-ui-mo
   laden erst beim Aufklappen; der Knopf löste je Thema einen Abruf aus und zeigte doch nie alles.
 - **Zeilen:** Linien, Pfeile und Spitzen aus `_baum/_ansicht.scss` (`baumlinien`). Titel, Zahl und Zustand stehen in einer
   Spalte neben dem Pfeil (`textspalte`): Was nicht in die Zeile passt, bricht darin um.
-- **Baum rollt in sich** (`rollt`, höchstens `min(19rem, 50vh)`, schmal 16rem). Darunter stehen Aktionen zum
+- **Baum rollt in sich** (`rollt`, höchstens 19rem, schmal 16rem, und höchstens 60 % des Verlaufs: `$verlauf`). Darunter stehen Aktionen zum
   gewählten Thema, der eine Hinweis und zuletzt „Als Entwurf bearbeiten“.
 - **Fokus** (`_baum/baum-fokus.ts`): Er rollt nie selbst; danach rückt nur die Zeile so weit ins Bild wie
   nötig. Nach dem Nachladen rollt nur der Baum, der Chat bleibt stehen.
