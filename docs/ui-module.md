@@ -153,6 +153,8 @@ bleiben sie stehen.
 - **Ansagen:** Die Module stehen im Verlauf (`role="log"`). Er sagt ein Modul einmal an, wenn es erscheint, und wieder,
   wenn sich sein Status ändert; danach steht der Block auf `aria-live="off"` (`ui-bloecke.component.ts`). Was sich
   beim Bedienen ändert, sagt das Modul selbst über **eine bleibende** `role="status"`-Zeile, sonst hört es niemand.
+  Bei nachgeladenen Modulen sagt der Platzhalter den Wechsel auf „nur lesen“ an: Das Modul markiert seinen Satz dazu
+  mit `data-stand` und sagt ihn nicht noch einmal selbst.
 - **Einheitlich** (e2e `module-bedienung.spec.ts`): der Titel ist eine `h3`, Überschriften darin liegen darunter; Kasten
   und Knöpfe aus `_bausteine.scss`. Ein Abschnitt zum Aufklappen trägt das Dreieck davor, ein Zusatztext im Satz den Pfeil
   dahinter; ein Klappknopf ohne `summary` sagt offen, dass er schließt („Liste ausblenden“). Was in edu-sharing liegt, heißt

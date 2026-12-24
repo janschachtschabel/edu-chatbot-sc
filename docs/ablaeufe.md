@@ -911,7 +911,16 @@ Ein `auftrag` startet einen Kestra-Flow **im Namen der angemeldeten Person**. Se
     löst nichts ein. **„Abbrechen“** nimmt den Ersatzweg (`bei_fehler`, ab Werk `ohne_metadaten`):
     „Abgebrochen – in WLO wird nichts überschrieben.“
   - Den Schlüssel der Vorschau (`confirmToken`) hält nur der Server in der Sitzung; er geht nie in
-    den Vorgang, an das Modell oder ins Log. Doppelklick startet nichts doppelt.
+    den Vorgang, an das Modell oder ins Log. Eine Kennung wird höchstens einmal eingelöst.
+  - Ein **zweiter Klick** auf dieselbe Box (das Widget öffnet sie nach einem Netzfehler wieder) startet und
+    stoppt nichts. Die Antwort sagt, was aus der ersten Entscheidung wurde: läuft, fertig, fehlgeschlagen,
+    abgebrochen, unklar, nicht gestartet, zuvor abgebrochen oder neu vorgelegt (`services/ablauf/auftrag_vermerk.py`,
+    Vermerk in der Sitzung). „Abbrechen“ sagt dazu, dass es nicht wirkte; stoppen lässt sich der Auftrag mit „Auftrag
+    abbrechen“.
+  - Lässt sich der Lauf **nach dem Start** nicht speichern, beendet der Chatbot den Auftrag wieder und sagt es.
+    Gelingt auch das nicht, heißt es „unklar“; „Vorschau erneut zeigen“ warnt dann, bevor die Person neu freigibt.
+  - Endet der Zug, bevor die Freigabe eingelöst ist (Fehlerblase, fehlende Anmeldung), trägt die Antwort
+    `freigabe_offen: true`, und die Box zeigt ihre Knöpfe wieder.
   - Ist die Vorschau abgelaufen (höchstens zehn Minuten; die Frist des MCP kann kürzer sein), kommt
     eine neue Box. Ein Stapel, den der Schritt aufteilt (`aufteilen.hoechstens`, ab Werk 50), bekommt
     eine Box für alle Teile.

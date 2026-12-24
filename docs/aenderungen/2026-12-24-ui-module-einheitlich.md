@@ -69,8 +69,8 @@ Schlüssel und Antworten sind unverändert. Das Aussehen von Entwurf und Upload 
 - **Freigabe-Box nach einem Sendefehler:** Scheiterte das Senden von „Freigeben“ oder „Abbrechen“, blieb die Box ohne
   Knöpfe stehen. Jetzt öffnet genau diese Box wieder; andere offene Fragen bleiben geschlossen. Hat der Server
   abgelehnt (4xx), heißt es „kam nicht an“. Bei Fristablauf, Abbruch, 5xx oder Netzfehler ist das unklar, und der Satz
-  sagt es. Ein zweiter Klick startet nichts doppelt: Das Backend nimmt je Gespräch einen Zug nach dem anderen und
-  löscht die Freigabe, bevor es den Auftrag startet; dieselbe Kennung bekommt danach nur „nicht mehr offen“.
+  sagt es. Dieselbe Freigabe wird höchstens einmal eingelöst; was ein zweiter Klick sagt, steht unter „Nach der
+  Gegenprüfung“.
 - **Abgleich mit langen Schlüsseln:** Die Kennung eines Knotens wurde auf 40 Zeichen gekürzt, erlaubt sind 64. Betroffene
   Knoten galten als „nicht gezählt“. Eine Grenze für beide (`KENNUNG_ZEICHEN`); alte Blöcke bleiben gültig.
 - **Veralteter Entwurf:** Wird ein bearbeiteter Entwurf geschlossen, etwa durch „Inhalte anzeigen“ an einer Karte, bleibt
@@ -101,6 +101,21 @@ Schlüssel und Antworten sind unverändert. Das Aussehen von Entwurf und Upload 
   verwendet“ statt „ignoriert“, „Weniger zeigen“ und „Liste ausblenden“ an offenen Listen. Die Rolle „Material“ im Upload bleibt.
 - **Fehlerfälle:** Ein nicht lesbarer Entwurf zeigt nur den Satz dazu. „Wird geladen …“ und die Textfassung nach einem
   Ladefehler stehen im selben Kasten wie das Modul.
+
+### Nach der Gegenprüfung
+
+- **Zweiter Klick auf die Freigabe-Box:** War die Freigabe schon da, hieß es „geändert wurde nichts“, während die
+  Erschließung lief. Jetzt sagt die Antwort je Knopf, was daraus wurde, etwa „Deine Freigabe war schon da, die Erschließung
+  läuft.“ „Abbrechen“ sagt, dass es nicht wirkte, und nennt den Chip „Auftrag abbrechen“. Der Klick startet und stoppt nichts.
+- **Fehler nach dem Start:** Scheiterte das Speichern, nachdem der Auftrag angelaufen war, lief er unbemerkt weiter. Jetzt
+  wird er bei jedem Fehler beendet, auch wenn die Datenbank weg ist oder der Zug abbricht. Gelingt das nicht, sagt der Satz „unklar“.
+- **„unklar“ bleibt:** Nach einem Fristablauf und einer Absage auf den zweiten Klick hieß es „kam nicht an“. Das Widget
+  merkt sich „unklar“ je Freigabe, bis eine Antwort kommt.
+- **Fehlerblase vor dem Einlösen:** Die Box blieb zu, obwohl die Freigabe offen war. Die Antwort trägt jetzt
+  `freigabe_offen` (neues Feld, Vorgabe `false`), und die Knöpfe kommen wieder.
+- **Vorlesen:** Schließt ein anderer Zug einen Entwurf oder Upload, wird der Satz dazu einmal angesagt.
+- **Ausgeblendetes Widget:** Blendet die Gastseite das Widget aus, behalten die Bäume ihre Höhe; beim Einblenden springt nichts.
+- **Texte:** Englisch „item“ statt „material“ in der Freigabe; im Studio heißt die Box „Ausgewählte Inhalte“ wie im Widget.
 
 **Deploy:** Image samt Widget-Bundle neu bauen. Keine Migration, kein Seeds-Abgleich. Der Master-Skill sagt bei
 Lücken jetzt „in ganz edu-sharing“: neu hochladen, wenn die Antworten dazu passen sollen.
