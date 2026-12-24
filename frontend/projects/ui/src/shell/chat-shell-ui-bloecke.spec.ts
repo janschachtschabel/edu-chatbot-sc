@@ -523,8 +523,8 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
         { role: 'user', content: 'Klasse 6' },
       ]);
       expect(el.querySelector('ui-entscheidung button[type="submit"]')).toBeNull();
-      expect(el.querySelector('ui-entscheidung fieldset')?.hasAttribute('disabled')).toBe(true);
-      expect((el.querySelector('ui-entscheidung input[value="b"]') as HTMLInputElement).checked).toBe(true);
+      expect(el.querySelectorAll('ui-entscheidung input')).toHaveLength(0);          // UE-D: nur Frage und Antwort
+      expect(el.querySelector('ui-entscheidung')?.textContent).toContain('Welche Klasse?');
       expect(el.querySelector('.ui-entscheidung__status')?.textContent?.trim()).toBe('Deine Antwort: Klasse 6');
     });
   });

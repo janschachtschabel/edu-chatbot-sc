@@ -22,6 +22,11 @@ $text-muted: var(--mat-sys-on-surface-variant);
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+
+  // Beantwortet oder veraltet: Frage und Antwortzeile gehören zusammen
+  &[role='group'] {
+    gap: 4px;
+  }
 }
 
 .ui-entscheidung__gruppe {
@@ -35,17 +40,21 @@ $text-muted: var(--mat-sys-on-surface-variant);
 }
 
 .ui-entscheidung__frage {
+  margin: 0;
   padding: 0;
-  // Die Legende ist kein Flex-Kind des Fieldsets — der `gap` der Gruppe greift unter ihr nicht.
-  // Ohne diesen Rand klebte die Frage an der ersten Möglichkeit (gemessen 5 px gegen 25 px
-  // zwischen den Möglichkeiten, e2e/entscheidung.spec.ts „Rhythmus“).
-  margin-block-end: 6px;
   font-weight: 600;
   font-size: .86rem;
   color: $text;
   // Lange Fragen umbrechen statt die Box zu sprengen (320 px).
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.ui-entscheidung__gruppe > .ui-entscheidung__frage {
+  // Die Legende ist kein Flex-Kind des Fieldsets — der `gap` der Gruppe greift unter ihr nicht.
+  // Ohne diesen Rand klebte die Frage an der ersten Möglichkeit (gemessen 5 px gegen 25 px
+  // zwischen den Möglichkeiten, e2e/entscheidung.spec.ts „Rhythmus“).
+  margin-block-end: 6px;
 }
 
 .ui-entscheidung__anleitung {
@@ -92,14 +101,6 @@ $text-muted: var(--mat-sys-on-surface-variant);
       outline: 2px solid var(--mat-sys-primary);
       outline-offset: 2px;
     }
-  }
-}
-
-.ui-entscheidung__gruppe:disabled .ui-entscheidung__option {
-  cursor: default;
-
-  &:hover {
-    background: transparent;
   }
 }
 
@@ -180,8 +181,9 @@ $text-muted: var(--mat-sys-on-surface-variant);
   }
 }
 
+// Beantwortet: die Antwort ist jetzt die Hauptsache — ganz lesbar, mit den Zeilen der eigenen Antwort.
 .ui-entscheidung__status {
   margin: 0;
-  color: $text-muted;
-  font-size: .78rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }

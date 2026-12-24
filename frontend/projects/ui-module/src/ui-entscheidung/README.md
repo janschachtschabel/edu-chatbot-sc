@@ -13,8 +13,7 @@ Die KI ruft es im Agent-Modus als Werkzeug (`agent: true`); der Zug endet, die P
   Mehrfachwahl eine Checkbox: abgehakt geht der Text nicht mit; wer danach weiterschreibt, hakt
   sie wieder an. Ins Feld springt der Fokus nur nach einem Klick mit Maus oder Finger — mit den
   Pfeiltasten bleibt er in der Gruppe (WCAG 3.2.2). Ein Hinweis nur für Screenreader am Feld sagt,
-  dass Schreiben „Eigene Antwort“ wählt. Nur lesend steht der Punkt angehakt da, wenn die Antwort
-  einen Text trug. Vorher schickte, wer erst oben wählte und dann schrieb, beides — und bekam die
+  dass Schreiben „Eigene Antwort“ wählt. Vorher schickte, wer erst oben wählte und dann schrieb, beides — und bekam die
   Wahl nicht mehr weg.
 - **Antwort:** `gewaehlt[]` (Kennungen in der Reihenfolge der Möglichkeiten; leer, wenn nur die
   eigene Antwort gewählt ist), optional `freitext`. Das Backend nimmt eine leere Wahl nur mit Text an.
@@ -23,9 +22,12 @@ Die KI ruft es im Agent-Modus als Werkzeug (`agent: true`); der Zug endet, die P
   `ui_antwort`; das Backend prüft die Antwort gegen die offene Frage der Sitzung
   (`services/ui_antwort`, `ui_module/antwort`) und gibt sie der KI gerahmt vor der Nachricht.
 - **Fähigkeit:** nur `antworten` — der eigene Host des Blocks lässt nichts anderes zu.
+- **Mehrfachwahl:** „Mehrere Antworten möglich.“ steht unter der Frage, außer sie sagt es schon selbst
+  („Wähle eine oder mehrere …“).
 - **Gesperrt:** ohne Wahl (oder „Eigene Antwort“ ohne Text) und während eines Zugs (`host.beschaeftigt()`).
-- **Nur lesend** (`kontext().nurLesen`): beantwortet mit der gegebenen Antwort („Deine Antwort: …“),
-  veraltet mit „Diese Frage ist nicht mehr offen.“ Jeder Zug der Person schließt die offene Frage;
+- **Nur lesend** (`kontext().nurLesen`): nur noch die Frage und eine Zeile (seit UE-D, Plan 2026-12-24) —
+  beantwortet die gegebene Antwort vollständig („Deine Antwort: …“), veraltet „Diese Frage ist nicht mehr
+  offen.“ Kam die Antwort nicht an, steht das Formular mit Wahl und Text wieder da. Jeder Zug der Person schließt die offene Frage;
   das Widget setzt den Zustand sofort, der Verlauf leitet ihn beim Neuladen ab.
 - **Barrierefrei:** `fieldset`/`legend` benennt die Gruppe, native Radio/Checkbox (Pfeiltasten,
   Leertaste), Enter sendet, Hinweise über `aria-describedby`, Zielflächen ≥ 24 px, bedienbar ab

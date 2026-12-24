@@ -194,13 +194,62 @@ describe('UiEntscheidung', () => {
   });
 
   it('beantwortet: nur lesend mit der gegebenen Antwort, ohne Knopf', async () => {
-    const { el, knopf, option } = await render(MEHRFACH, {
+    const { el, knopf } = await render(MEHRFACH, {
       nurLesen: true, antwort: { gewaehlt: ['video'], freitext: 'kurz' } });
     expect(knopf()).toBeNull();
-    expect(el.querySelector('fieldset')?.disabled).toBe(true);
+    expect(el.querySelector('.ui-entscheidung__status')?.textContent?.trim()).toBe('Deine Antwort: Video — kurz');
+  });
+
+  // Plan 2026-12-24, UE-D: beantwortet oder veraltet bleiben Frage und Statuszeile, nicht die Möglichkeiten
+  it('nur lesend stehen nur Frage und Statuszeile da — als Gruppe, die nach der Frage heißt', async () => {
+    const ANTWORT = { gewaehlt: ['video', 'interaktiv'], freitext: 'Zeile 1\nZeile 2' };
+    for (const antwort of [ANTWORT, null]) {
+      const { el } = await render(MEHRFACH, { nurLesen: true, antwort });
+      expect(el.querySelectorAll('input, textarea, button, fieldset')).toHaveLength(0);
+      const gruppe = el.querySelector('[role="group"]')!;
+      const frage = el.querySelector(`#${gruppe.getAttribute('aria-labelledby')}`);
+      expect(frage?.textContent?.trim()).toBe(MEHRFACH.frage);
+      expect(gruppe.textContent).not.toContain('Arbeitsblatt');
+      expect(gruppe.textContent).not.toContain('Mehrere Antworten möglich.');
+      TestBed.resetTestingModule();
+    }
+    const { el } = await render(MEHRFACH, { nurLesen: true, antwort: ANTWORT });
+    expect(el.querySelector('.ui-entscheidung__status')?.textContent)
+      .toBe('Deine Antwort: Video, Interaktive Übung — Zeile 1\nZeile 2');
+  });
+
+  // `fragen-status.wiederOffen`: der Zug kam nie an — die Frage ist wieder offen, die Wahl steht noch da
+  it('kam die Antwort nicht an, steht die Frage wieder da, mit Wahl und Text', async () => {
+    const { f, el, knopf, option, waehle, eigen, feld, tippe } = await render(MEHRFACH);
+    const kontext = (nurLesen: boolean, antwort: Record<string, unknown> | null) =>
+      ({ blockId: 'b0000001', sprache: 'de', nurLesen, antwort, schriftSkala: 0.85, anzeigeRegeln: null }) satisfies ModulKontext;
+    await waehle('video');
+    await tippe('ohne Anmeldung');
+    f.componentRef.setInput('kontext', kontext(true, { gewaehlt: ['video'], freitext: 'ohne Anmeldung' }));
+    await f.whenStable();
+    expect(el.querySelector('form')).toBeNull();
+    f.componentRef.setInput('kontext', kontext(false, null));
+    await f.whenStable();
     expect(option('video').checked).toBe(true);
     expect(option('interaktiv').checked).toBe(false);
-    expect(el.querySelector('.ui-entscheidung__status')?.textContent?.trim()).toBe('Deine Antwort: Video — kurz');
+    expect(eigen().checked).toBe(true);
+    expect(feld().value).toBe('ohne Anmeldung');
+    expect(knopf()?.disabled).toBe(false);
+  });
+
+  it('„Mehrere Antworten möglich.“ steht nur da, wenn die Frage es nicht schon sagt (de/en)', async () => {
+    const mit = (frage: string): UiEntscheidungDaten => ({ ...MEHRFACH, frage });
+    const zeigt = async (frage: string, sprache: 'de' | 'en' = 'de') => {
+      const { el } = await render(mit(frage), { sprache });
+      const da = !!el.querySelector('.ui-entscheidung__anleitung');
+      TestBed.resetTestingModule();
+      return da;
+    };
+    expect(await zeigt('Welche Formate passen für deine Stunde?')).toBe(true);
+    expect(await zeigt('Ich habe mehrere Themen gefunden. Welche passen?')).toBe(true);
+    expect(await zeigt('Für wen ist er – welche Stufen? Wähle eine oder mehrere oder schreib es mir.')).toBe(false);
+    expect(await zeigt('Welche Stufen? (Mehrfachauswahl möglich)')).toBe(false);
+    expect(await zeigt('Who is it for – which levels? Pick one or more or tell me.', 'en')).toBe(false);
   });
 
   it('veraltet: nur lesend, ehrlich als nicht mehr offen', async () => {
@@ -361,12 +410,9 @@ describe('UiEntscheidung', () => {
     });
 
     it('beantwortet nur mit eigener Antwort: die Statuszeile nennt den Text', async () => {
-      const { el, eigen, option } = await render(EINZEL_FREI, {
+      const { el } = await render(EINZEL_FREI, {
         nurLesen: true, antwort: { gewaehlt: [], freitext: 'Klasse 11' } });
       expect(el.querySelector('.ui-entscheidung__status')?.textContent?.trim()).toBe('Deine Antwort: Klasse 11');
-      // Review, Befund 3: der Punkt steht angehakt da, ohne Textfeld
-      expect(eigen().checked).toBe(true);
-      expect(option('klasse_5_6').checked).toBe(false);
       expect(el.querySelector('textarea')).toBeNull();
     });
   });

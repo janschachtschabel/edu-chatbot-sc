@@ -62,9 +62,9 @@ test('die Frage erscheint, die Antwort geht als ui_antwort mit, der Block ist da
   await expect(page.locator('.message-row.user-row').last()).toContainText('Klasse 7–8');
   await expect(page.getByText('Gut, dann für Klasse 7–8.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Antworten' })).toHaveCount(0);
-  await expect(page.locator('.ui-entscheidung__status')).toHaveText('Deine Antwort: Klasse 7–8');
-  await expect(gruppe.getByRole('radio', { name: /Klasse 7–8/ })).toBeChecked();
-  await expect(gruppe.getByRole('radio', { name: /Klasse 7–8/ })).toBeDisabled();
+  // UE-D: es bleiben Frage und Antwortzeile, die Möglichkeiten nicht
+  await expect(gruppe.locator('.ui-entscheidung__status')).toHaveText('Deine Antwort: Klasse 7–8');
+  await expect(gruppe.getByRole('radio')).toHaveCount(0);
 });
 
 test('per Tastatur: Pfeiltaste wählt, Enter antwortet', async ({ page }) => {
@@ -130,10 +130,9 @@ test('nach dem Neuladen: eine beantwortete Frage zeigt die Antwort des Servers n
   });
   await w.open();
   const gruppe = page.getByRole('group', { name: 'Für welche Klassenstufe?' });
-  await expect(gruppe.getByRole('radio', { name: /Klasse 7–8/ })).toBeChecked();
-  await expect(gruppe.getByRole('radio', { name: /Klasse 7–8/ })).toBeDisabled();
+  await expect(gruppe.getByRole('radio')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Antworten' })).toHaveCount(0);
-  await expect(page.locator('.ui-entscheidung__status')).toHaveText('Deine Antwort: Klasse 7–8');
+  await expect(gruppe.locator('.ui-entscheidung__status')).toHaveText('Deine Antwort: Klasse 7–8');
   expect(w.turnRequests()).toHaveLength(0);
 });
 
@@ -167,6 +166,7 @@ for (const breite of [1280, 320]) {
     const w = await frageStellen(page, STUFEN);
     const gruppe = page.getByRole('group', { name: STUFEN.frage });
     await expect(gruppe.getByRole('checkbox')).toHaveCount(9);          // acht Stufen + „Eigene Antwort“
+    await expect(gruppe.getByText('Mehrere Antworten möglich.')).toHaveCount(0);   // sagt schon die Frage
     const antworten = page.getByRole('button', { name: 'Antworten' });
     await expect(antworten).toBeDisabled();
     await gruppe.getByRole('checkbox', { name: 'Grundschule' }).check();
@@ -182,6 +182,11 @@ for (const breite of [1280, 320]) {
     });
     await expect(page.getByRole('button', { name: 'Antworten' })).toHaveCount(0);
     const box = page.locator('ui-entscheidung .ui-entscheidung');
+    // UE-D: beantwortet nur noch Frage und Antwort (vorher über 400 px), die Antwort ganz lesbar
+    const status = box.locator('.ui-entscheidung__status');
+    await expect(status).toHaveText('Deine Antwort: Grundschule, Sekundarstufe I — Förderschule');
+    expect(await status.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+    expect((await box.boundingBox())!.height).toBeLessThanOrEqual(breite === 320 ? 150 : 110);
     const b = await box.evaluate((el) => ({ innen: el.scrollWidth, aussen: el.clientWidth }));
     expect(b.innen).toBeLessThanOrEqual(b.aussen);
   });
