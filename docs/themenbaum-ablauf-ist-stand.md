@@ -303,7 +303,7 @@ flowchart TD
 | 18 | `aus_dateien` | werkzeug | Werkzeug inhalte_aus_dateien | struktur | metadaten |  |
 | 19 | `dateien_fehlt` | verzweigung | Verzweigung | strukturdokument |  |  |
 | 20 | `erschliessen_weg` | verzweigung | Verzweigung | ablage |  |  |
-| 21 | `metadaten` | auftrag | Kestra node-metadata-write | ablage (inhalte[{'stand': 'stored'}].node_id) | metadatenlauf | WLO erschließt die abgelegten Dateien – das dauert ein paar Minuten. Du kannst warten oder später unter „Mein… |
+| 21 | `metadaten` | auftrag | Kestra node-metadata-write | ablage (inhalte[{'stand': 'stored'}].node_id) | metadatenlauf | Die abgelegten Dateien werden erschlossen – das dauert ein paar Minuten. Du kannst warten oder später unter … |
 | 22 | `lesen` | werkzeug | Werkzeug metadaten_lesen | ablage | metadaten |  |
 | 23 | `nach_lesen` | verzweigung | Verzweigung | grundlage, structure, struktur, strukturdokument |  |  |
 | 24 | `angaben_da` | verzweigung | Verzweigung | metadaten, struktur |  |  |

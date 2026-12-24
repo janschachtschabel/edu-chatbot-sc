@@ -351,8 +351,8 @@ schritte:
     # prüfen“, „Später weitermachen“ und „Auftrag abbrechen“ bleiben
     warten: gesperrt
     weiter: lesen
-    text: {de: "WLO erschließt die abgelegten Dateien – das dauert ein paar Minuten. Du kannst warten oder später unter „Meine Vorgänge“ weitermachen.",
-           en: "WLO is indexing the stored files – this takes a few minutes. You can wait or continue later under “My tasks”."}
+    text: {de: "Die abgelegten Dateien werden erschlossen – das dauert ein paar Minuten. Du kannst warten oder später unter „Meine Vorgänge“ weitermachen.",
+           en: "The stored files are being enriched – this takes a few minutes. You can wait or continue later under “My tasks”."}
     argumente:
       # Plan 2026-11-17, E14 (hebt MINOR 7 auf): Inhalte UND Strukturdokumente — so liefern auch
       # Strukturdokumente Fach, Stufe und Schlagworte für die Vorbelegung. Die Ablage kennt die

@@ -241,7 +241,7 @@ nötig ist; feste Fragen sind als `nachricht` mit `optionen` schneller, billiger
 - id: erschliessen
   typ: auftrag
   flow: edusharing.chatbot/node-metadata-write   # nur freigegebene Flows (Katalog)
-  text: {de: "WLO erschließt die Dateien – das dauert ein paar Minuten.", en: "…"}
+  text: {de: "Die Dateien werden erschlossen – das dauert ein paar Minuten.", en: "…"}
   argumente:
     node_ids: {$teil: ablage, liste: inhalte, wo: {stand: stored}, feld: node_id}
     language: {$sprache: true}
