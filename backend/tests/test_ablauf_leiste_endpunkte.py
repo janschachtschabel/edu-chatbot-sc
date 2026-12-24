@@ -9,6 +9,7 @@ import pytest
 from boerdi.api import chat as chat_api
 from boerdi.api import sessions as sessions_api
 from boerdi.api.schemas import ChatResponse
+from boerdi.services.ablauf import auftrag_freigabe, auftrag_freigabe_zug
 from tests.test_kennung_oeffentlich import (
     _umgebung,  # noqa: F401 — autouse-Fixture
     client,  # noqa: F401 — Fixture
@@ -338,3 +339,33 @@ def test_review_r1_r4_4_nur_der_verweis_wird_zurueckgeschrieben(
     monkeypatch.setattr(sessions_api, "sitzung_entities", sitzung)
     client.get(f"/api/sessions/{_SID}/messages")
     assert geschrieben == [{arbeitsstand.VERWEIS: {"id": "neu"}, "_neu_aus_tab_2": 1}]
+
+
+@pytest.mark.parametrize("wirft", [True, False])
+def test_die_antwort_sagt_dass_die_freigabe_noch_offen_ist(client, monkeypatch, wirft):  # noqa: F811
+    entities = {auftrag_freigabe.KEY: {"caller": auftrag_freigabe.aufrufer_kennung(),
+                                       "marke": {"ablauf": "lesen", "id": "f1"}}}
+
+    class _Graph:
+        async def ainvoke(self, _state):
+            if wirft:
+                raise RuntimeError("kaputt")
+            return {"response": ChatResponse(session_id=_SID, content="Bitte anmelden."),
+                    "session_state": {"entities": entities}}
+
+    async def gespeichert(*_a, **_k):
+        return 1
+
+    async def sitzung(*_a, **_k):
+        return entities
+
+    monkeypatch.setattr(chat_api, "build_turn_graph", lambda **_k: _Graph())
+    monkeypatch.setattr(chat_api, "save_message", gespeichert)
+    monkeypatch.setattr(chat_api, "sitzung_entities", sitzung)
+    anfrage = {"session_id": _SID, "message": "Freigeben",
+               "action": auftrag_freigabe_zug.AKTION_FREIGEBEN,
+               "action_params": {"ablauf": "lesen", "id": "f1"}}
+    r = client.post("/api/chat", json=anfrage)
+    assert r.status_code == 200 and r.json()["freigabe_offen"] is True
+    r = client.post("/api/chat", json={**anfrage, "action_params": {"ablauf": "lesen", "id": "x"}})
+    assert r.json()["freigabe_offen"] is False

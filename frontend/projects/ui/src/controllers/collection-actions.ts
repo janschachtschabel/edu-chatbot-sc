@@ -105,6 +105,8 @@ interface KartenAktionAuftrag {
   readonly protokoll: string;
   /** Das Senden scheiterte (nie nach einem Sitzungswechsel); ein zurückgegebener Schlüssel ersetzt den Fehlertext. */
   readonly gescheitert?: (err: unknown) => string | undefined;
+  /** Eine Antwort kam (nie nach einem Sitzungswechsel); `false`: sie zählt nicht als gesendet. */
+  readonly angekommen?: (resp: ChatResponse) => boolean;
 }
 
 /** Der gemeinsame Ablauf der Karten-Aktionen: Loading-Bubble → sendMessage → Render →
@@ -117,11 +119,13 @@ async function runCardAction(
   const veraltet = sitzungsWache(() => ctx.sessionId());
   ctx.setLoading(true);
   const loadingId = ctx.addBotMessage('', true);
+  let gesendet = true;
 
   try {
     const resp = await ctx.sendMessage(auftrag.nachricht, undefined, auftrag.aktion, auftrag.parameter,
       ...(auftrag.fragenOffen ? [{ fragenOffen: true }] : []));
     if (veraltet()) return false;
+    gesendet = auftrag.angekommen?.(resp) ?? true;
     // Review Q1, Befund 5: das Backend kennt EINE offene Frage je Sitzung. Bringt die Antwort eine neue,
     // ist die alte dort ersetzt — hier also ebenso veraltet (ihr Stapel läuft trotzdem weiter, M2).
     if (auftrag.fragenOffen && resp.ui?.ui_bloecke?.some((b) => b.art === 'abfragen')) {
@@ -147,7 +151,7 @@ async function runCardAction(
     return false;
   }
   ctx.setLoading(false);
-  return true;
+  return gesendet;
 }
 
 /** Inhalte einer Sammlung als neuen Bot-Turn laden (Card-Button „Inhalte zeigen"). */
@@ -277,17 +281,24 @@ export async function auftragAbbrechen(
   return { gesendet };
 }
 
+/** Freigaben, bei denen offen ist, ob ein Klick ankam — bis eine Antwort kommt. */
+const UNKLARE_FREIGABEN = new Set<string>();
+
 /** Paket N4: „Freigeben“ bzw. „Abbrechen“ der Freigabe-Box eines schreibenden Auftrags — eine
  *  Direktaktion wie „Auftrag abbrechen“, gebunden an Ablauf und Kennung der Vorlage.
  *
  *  Review UE-E, Befund 1: scheitert das Senden, zeigt genau diese Box ihre Knöpfe wieder — auch wenn unklar ist,
- *  ob die Entscheidung ankam (`unklar`, eigener Satz). Ein zweiter Klick startet nichts doppelt: Das Backend
- *  nimmt je Sitzung einen Zug nach dem anderen und löscht die Freigabe, bevor es den Auftrag startet; dieselbe
- *  Kennung bekommt danach nur „nicht mehr offen“ (`services/ablauf/auftrag_freigabe_zug`). */
+ *  ob die Entscheidung ankam (`unklar`, eigener Satz). Ebenso, wenn die Antwort sagt, dass die Freigabe noch offen
+ *  ist (`freigabe_offen`).
+ *
+ *  Garantiert ist nur: eine Kennung wird höchstens einmal eingelöst. Ein weiterer Klick mit ihr startet und stoppt
+ *  nichts; die Antwort sagt, was aus der ersten Entscheidung wurde (`services/ablauf/auftrag_vermerk`). Nicht
+ *  garantiert ist, dass der Stand immer bekannt ist — dann sagt der Satz „unklar“. */
 export async function auftragFreigabe(
   entscheidung: 'freigeben' | 'verwerfen', ablauf: string, freigabe: string, ctx: CollectionActionsContext,
 ): Promise<{ gesendet: boolean; unklar?: true }> {
   const freigeben = entscheidung === 'freigeben';
+  const schluessel = `${ablauf} ${freigabe}`;
   let unklar = false;
   const gesendet = await runCardAction({
     nachricht: freigeben ? 'Freigeben' : 'Abbrechen',
@@ -295,9 +306,17 @@ export async function auftragFreigabe(
     parameter: { ablauf, id: freigabe },
     fehlerSchluessel: 'error.auftragFreigabe', protokoll: 'Freigabe nicht gesendet',
     gescheitert: (err) => {
-      unklar = !sicherAbgelehnt(err);
+      // Ein früherer Klick kann angekommen sein: eine Absage auf diesen widerlegt das nicht.
+      unklar = !sicherAbgelehnt(err) || UNKLARE_FREIGABEN.has(schluessel);
+      if (unklar) UNKLARE_FREIGABEN.add(schluessel);
       ctx.updateMessages((msgs) => freigabeWiederOffen(msgs, ablauf, freigabe));
       return unklar ? 'error.auftragFreigabeUnklar' : undefined;
+    },
+    angekommen: (resp) => {
+      UNKLARE_FREIGABEN.delete(schluessel);
+      if (!resp.freigabe_offen) return true;
+      ctx.updateMessages((msgs) => freigabeWiederOffen(msgs, ablauf, freigabe));
+      return false;
     },
   }, '', ctx);
   return { gesendet, ...(unklar ? { unklar } : {}) };

@@ -51,8 +51,8 @@ const freigabeBox = (b: UiBlock) =>
   b.modul === 'ui_inhaltsrahmen' && b.status === 'nur_anzeige' && !!b.daten?.['freigabe'];
 
 /** Review UE-E, Befund 1: die Entscheidung dieser Box kam nicht (oder nicht sicher) an — genau sie zeigt
- *  ihre Knöpfe wieder. Ein zweiter Klick ist ungefährlich: das Backend löst eine Freigabe nur einmal ein
- *  (`services/ablauf/auftrag_freigabe_zug`). */
+ *  ihre Knöpfe wieder. Das Backend löst eine Kennung höchstens einmal ein; war sie es schon, sagt die Antwort auf
+ *  den zweiten Klick, was daraus wurde (`services/ablauf/auftrag_vermerk`). */
 export function freigabeWiederOffen(msgs: ChatMessage[], ablauf: string, freigabe: string): ChatMessage[] {
   return mitBloecken(msgs, (_msg, b) => {
     const f = b.daten?.['freigabe'] as { ablauf?: unknown; id?: unknown } | undefined;

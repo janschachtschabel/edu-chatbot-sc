@@ -398,6 +398,11 @@
             "title": "Follow Up",
             "type": "string"
           },
+          "freigabe_offen": {
+            "default": false,
+            "title": "Freigabe Offen",
+            "type": "boolean"
+          },
           "inline_documents": {
             "deprecated": true,
             "description": "Veraltet seit U1-b2, immer leer — Boxen stehen als ui_inhaltsrahmen in ui.ui_bloecke.",

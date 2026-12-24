@@ -772,4 +772,39 @@ describe('auftragFreigabe (Paket N4)', () => {
       expect(calls.bot.at(-1)!.content).toBe(DE['error.auftragFreigabeUnklar']);
     });
   }
+
+  // Gegenprüfung: der erste Klick kann angekommen sein — ein 409 auf den zweiten widerlegt das nicht
+  it('504, dann 409: bleibt unklar, bis eine Antwort kommt', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const folge: (() => Promise<unknown>)[] = [
+      () => Promise.reject(fehler({ status: 504 })), () => Promise.reject(fehler({ status: 409 })),
+      () => Promise.resolve({ content: 'da' }), () => Promise.reject(fehler({ status: 409 }))];
+    const { ctx, calls } = makeCtx({ respond: () => folge.shift()!() as never });
+    const klick = (id = 'u1') => auftragFreigabe('freigeben', 'a', id, ctx);
+    await klick();
+    await expect(klick()).resolves.toEqual({ gesendet: false, unklar: true });
+    expect(calls.bot.at(-1)!.content).toBe(DE['error.auftragFreigabeUnklar']);
+    await expect(klick()).resolves.toEqual({ gesendet: true });
+    await expect(klick()).resolves.toEqual({ gesendet: false });
+    expect(calls.bot.at(-1)!.content).toBe(DE['error.auftragFreigabe']);
+  });
+
+  it('„unklar“ gilt je Freigabe, nicht für eine andere', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const folge = [504, 409];
+    const { ctx } = makeCtx({ respond: () => Promise.reject(fehler({ status: folge.shift() })) });
+    await auftragFreigabe('freigeben', 'a', 'v1', ctx);
+    await expect(auftragFreigabe('freigeben', 'a', 'v2', ctx)).resolves.toEqual({ gesendet: false });
+  });
+
+  it('200, aber die Freigabe ist noch offen (Fehlerblase): die Box geht wieder auf', async () => {
+    const { ctx, calls } = makeCtx({ respond: () => Promise.resolve({ content: 'Fehler', freigabe_offen: true }) as never });
+    const zu = [{ id: 'm', sender: 'bot', content: '', ui: { ui_bloecke: [{ block_id: 'b', modul: 'ui_inhaltsrahmen',
+      status: 'veraltet', daten: { freigabe: { ablauf: 'a', id: 'w1' } } }] } }] as never;
+    let msgs = zu as ReturnType<typeof ctx.messages>;
+    ctx.updateMessages = (f) => { msgs = f(msgs); };
+    await expect(auftragFreigabe('freigeben', 'a', 'w1', ctx)).resolves.toEqual({ gesendet: false });
+    expect(msgs[0].ui!.ui_bloecke![0].status).toBe('nur_anzeige');
+    expect(calls.bot.at(-1)!.content).toBe('Fehler');        // die Antwort steht einmal da, kein zweiter Fehlertext
+  });
 });

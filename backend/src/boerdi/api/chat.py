@@ -46,7 +46,7 @@ from boerdi.obs import metrics
 from boerdi.obs.log_inhalt import kennung
 from boerdi.obs.progress import TurnProgress
 from boerdi.services import arbeitsstand, betriebsschalter, prompt_ablage, schnellantwort_merker
-from boerdi.services.ablauf import auftrag_zug, fortschritt
+from boerdi.services.ablauf import auftrag_freigabe_zug, auftrag_zug, fortschritt
 from boerdi.services.db_sessions import save_message, sitzung_entities
 from boerdi.services.engine_choice import ENGINE_HEADER, choose_engine
 from boerdi.services.fehlertext import antwort_fehlertext
@@ -248,8 +248,8 @@ def _eingabe_sperre(resp: ChatResponse, req: ChatRequest, zustand: dict[str, Any
 
 def _ablauf_stand(resp: ChatResponse, req: ChatRequest, zustand: dict[str, Any]) -> None:
     """Paket AS-Ua (U-1): der Stand des Laufs dieses Gesprächs an der Antwort — für die Leiste
-    im Widget, aus dem Verweis nach dem Zug, für beide Wege gleich. Wirft nie: der Zug ist schon
-    gespeichert; ohne Stand zeigt das Widget nur keine Leiste."""
+    im Widget, aus dem Verweis nach dem Zug, für beide Wege gleich. Dazu ``freigabe_offen``.
+    Wirft nie: der Zug ist schon gespeichert; ohne Stand zeigt das Widget nur keine Leiste."""
     try:
         stand = zustand.get("session_state")
         entities = stand.get("entities") if isinstance(stand, dict) else None
@@ -257,6 +257,7 @@ def _ablauf_stand(resp: ChatResponse, req: ChatRequest, zustand: dict[str, Any])
                                   arbeitsstand.aufrufer_fuer(req.session_id, entities),
                                   resolve_locale(getattr(req.environment, "locale", None)))
         resp.ui = resp.ui.model_copy(update={"ablauf": AblaufStand(**daten) if daten else None})
+        resp.freigabe_offen = auftrag_freigabe_zug.noch_offen(req, entities or {})
     except Exception as fehler:  # noqa: BLE001 — die Leiste ist eine Anzeige
         logger.warning("Ablauf-Stand nicht bestimmbar (%s)", type(fehler).__name__)
 

@@ -291,6 +291,9 @@ export interface ChatResponse {
   /** K2b: ein Auftragsschritt mit `warten: gesperrt` wartet — das Eingabefeld ruht, bis eine Antwort
    *  ohne diese Marke kommt (das Backend weist Getipptes ohnehin mit einem Hinweis ab). */
   eingabe_gesperrt?: boolean;
+  /** Review UE-E: dieser Zug trug eine Freigabe, und sie ist danach noch offen (Fehler oder fehlende Anmeldung vor
+   *  dem Einlösen) — ihre Box zeigt die Knöpfe wieder. */
+  freigabe_offen?: boolean;
 }
 
 export interface ChatMessage {
