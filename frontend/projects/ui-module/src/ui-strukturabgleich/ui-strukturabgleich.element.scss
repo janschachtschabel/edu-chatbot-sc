@@ -85,11 +85,12 @@ a {
   color: var(--mat-sys-primary);
 }
 
-// Im Kopf und in der Baumzeile wächst nur die Trefferfläche, nicht die Zeile.
+// Im Kopf und in der Baumzeile wächst nur die Trefferfläche, nicht die Zeile. `min-block-size` wirkt bei `inline`
+// nicht, und die Höhe des Textkastens hängt an der Schrift, ist aber nie kleiner als 1em — darum daraus gerechnet.
 .a__unter a,
 .a__zeile a {
   display: inline;
-  padding-block: 4px;
+  padding-block: calc(12px - .5em);
 }
 
 a:focus-visible,

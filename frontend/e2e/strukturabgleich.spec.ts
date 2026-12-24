@@ -56,6 +56,31 @@ async function zeigen(page: Page, bloecke = 1): Promise<Locator> {
 
 const knoten = (modul: Locator, name: string) => modul.getByRole('treeitem', { name, exact: true }).first();
 
+/** Review: die Höhe eines Links im Fließtext hängt an der Schrift (system-ui 25 px, Arial 23 px) — die CI setzt andere. */
+for (const schrift of ['Arial', 'DejaVu Sans', 'Verdana']) {
+  test(`Links mindestens 24 px hoch, Zeilen gleich hoch (${schrift})`, async ({ page }) => {
+    await page.setViewportSize({ width: 460, height: 900 });
+    const modul = await zeigen(page);
+    await modul.getByRole('button', { name: 'Alles aufklappen' }).click();
+    const m = await modul.evaluate((host, familie) => {
+      const w = host.shadowRoot!;
+      const stil = document.createElement('style');
+      stil.textContent = `* { font-family: "${familie}" !important; }`;
+      w.append(stil);
+      const hoch = (s: string) => [...w.querySelectorAll(s)].map((e) => e.getBoundingClientRect().height).filter(Boolean);
+      const links = Math.min(...hoch('.a__unter a, .a__zeile a'));
+      const zeilen = hoch('.a__zeile');
+      const ohne = document.createElement('style');
+      ohne.textContent = '.a__unter a, .a__zeile a { padding-block: 0 !important; }';
+      w.append(ohne);
+      return { links, zeilen, zeilenOhne: hoch('.a__zeile') };
+    }, schrift);
+    expect(m.links).toBeGreaterThanOrEqual(24);
+    // nur die Trefferfläche wächst, nicht die Zeile
+    expect(m.zeilen).toEqual(m.zeilenOhne);
+  });
+}
+
 for (const breite of [460, 320]) {
   test(`60 Themen mit Abdeckung (${breite} px): kurz, kein seitliches Rollen, Ziele groß genug`, async ({ page }) => {
     await page.setViewportSize({ width: breite, height: 900 });

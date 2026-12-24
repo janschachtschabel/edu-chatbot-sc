@@ -31,7 +31,7 @@
 // Review U1-e: der Link zur ganzen Sammlung im Hinweis „mehr, als hier stehen“ — als Link
 // erkennbar (unterstrichen), nicht nur durch die Farbe.
 .ui-themenbaum__hinweis-link {
-  padding-block: 5px;                // Trefferfläche 24 px (WCAG 2.5.8), ohne die Zeile höher zu machen
+  padding-block: calc(12px - .5em);  // Trefferfläche 24 px in jeder Schrift (WCAG 2.5.8), ohne die Zeile höher zu machen
   color: var(--mat-sys-primary);
   font-weight: 600;
   text-decoration: underline;
