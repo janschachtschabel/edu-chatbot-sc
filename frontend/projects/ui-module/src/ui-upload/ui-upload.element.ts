@@ -300,8 +300,9 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     if (!wegAktiv({ chat: this.chat, uebertragen: this.uebertragen })) this.auswahlOffen = false;
     const sicht = this.sicht();
     this.inhalt.replaceChildren(...ansichtTeile(sicht));
-    this.fokusZurueck(fokus, sicht);
+    // Erst der Rollstand, dann der Fokus: im noch oben stehenden Baum rollte `focus()` sonst den ganzen Chat zur Zeile
     for (const b of this.rollende()) b.scrollTop = this.rollstand.get(b.dataset['rollt']!) ?? 0;
+    this.fokusZurueck(fokus, sicht, fokus === bisher);
   }
 
   /** Die rollenden Bereiche, die gerade zu sehen sind (in einem zugeklappten `details` meldeten sie null). */
@@ -309,7 +310,8 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     return [...this.inhalt.querySelectorAll<HTMLElement>('[data-rollt]')].filter((b) => !b.closest('details:not([open])'));
   }
 
-  private fokusZurueck(fokus: string | undefined, sicht: UploadSicht): void {
+  /** `bleibt`: der Fokus lag schon auf diesem Schlüssel — dann rollt nichts; ein neues Ziel holt der Browser ins Bild. */
+  private fokusZurueck(fokus: string | undefined, sicht: UploadSicht, bleibt: boolean): void {
     if (!fokus) return;
     // Vergleich statt Selektor: der Schlüssel enthält Ordnernamen (beliebige Zeichen).
     const alle = [...this.inhalt.querySelectorAll<HTMLElement>('[data-fokus]')];
@@ -321,7 +323,9 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     // im zugeklappten „Ausgewählte Dateien und Rollen“ (UK-5).
     const frei = (x: HTMLElement) => !(x as HTMLButtonElement).disabled
       && (x.tagName === 'SUMMARY' || !x.closest('details:not([open])'));
-    (alle.find((x) => x.dataset['fokus'] === fokus && frei(x)) ?? alle.find((x) => x.dataset['fokus'] === ersatz))?.focus();
+    const selbes = alle.find((x) => x.dataset['fokus'] === fokus && frei(x));
+    if (selbes) selbes.focus({ preventScroll: bleibt });
+    else alle.find((x) => x.dataset['fokus'] === ersatz)?.focus();
   }
 
   /** Das Abbild des Zustands für die Darstellung (`upload-ansicht.ts`). */

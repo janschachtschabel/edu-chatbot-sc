@@ -335,6 +335,35 @@ test.describe('ui_upload kompakt: Gestalt und Bedienung (§6)', () => {
     await expect(modul.getByRole('radio', { name: /^In WLO ablegen/ })).toBeChecked();
   });
 
+  test('Rolle im gerollten Baum ändern: Chat-Liste und Zeile bleiben stehen', async ({ page }) => {
+    await page.setViewportSize({ width: 460, height: 480 });
+    const { modul } = await feld(page, ANGEMELDET);
+    await waehle(modul, ordner(true));
+    for (const name of ['optik', 'waermelehre']) await modul.getByRole('button', { name, exact: true }).click();
+    const feldNr = modul.getByLabel('Rolle von optik_arbeitsblatt_4_mit_langem_namen.pdf');
+    // wie im Alltag: der untere Teil des Baums liegt unter dem Bildrand, die Zeile im sichtbaren oberen Viertel
+    await feldNr.evaluate((select) => {
+      const baum = select.closest<HTMLElement>('.u__baum')!;
+      baum.scrollTop += select.getBoundingClientRect().top - baum.getBoundingClientRect().top - baum.clientHeight / 4;
+      const liste = (select.getRootNode() as ShadowRoot).host.closest<HTMLElement>('.messages-area')!;
+      const r = baum.getBoundingClientRect();
+      liste.scrollTop += r.top + r.height * .45 - liste.getBoundingClientRect().bottom;
+      (select as HTMLSelectElement).focus();
+    });
+    const lage = () => feldNr.evaluate((select) => ({
+      chat: Math.round((select.getRootNode() as ShadowRoot).host.closest('.messages-area')!.scrollTop),
+      baum: Math.round(select.closest('.u__baum')!.scrollTop),
+      zeile: Math.round(select.getBoundingClientRect().top),
+      fokus: (select.getRootNode() as ShadowRoot).activeElement === select,
+    }));
+    const vorher = await lage();
+    expect(vorher.baum).toBeGreaterThan(0);
+    expect(vorher.fokus).toBe(true);
+    await feldNr.selectOption('ignorieren');
+    await expect(feldNr).toHaveValue('ignorieren');
+    expect(await lage()).toEqual(vorher);
+  });
+
   test('das Rollenfeld nennt die Legende, auch wenn sie zugeklappt ist', async ({ page }) => {
     const { modul } = await feld(page, ANONYM);
     await waehle(modul, ordner());
