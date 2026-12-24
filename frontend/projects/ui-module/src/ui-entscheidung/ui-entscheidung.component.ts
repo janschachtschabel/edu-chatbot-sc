@@ -23,8 +23,13 @@ export interface UiEntscheidungAntwort {
 const FREITEXT_MAX = 1000;
 
 /** Sagt die Frage selbst, dass mehrere Antworten gehen („Wähle eine oder mehrere …“)? Dann stünde die
- *  Anleitung doppelt da (UE-D). Im Zweifel nicht: ein bloßes „mehrere Themen“ zählt nicht. */
-const SAGT_MEHRFACH = /mehrfach|(eine|einen|eins) oder mehrere|mehrere (antworten|auswählen|wählen|möglich)|one or more|more than one/i;
+ *  Anleitung doppelt da (UE-D). Es zählt nur die Aufforderung selbst, im Zweifel bleibt die Anleitung stehen:
+ *  „Unterrichtest du eine oder mehrere Klassen?“ sagt nichts über die Antworten. */
+const SAGT_MEHRFACH = new RegExp([
+  String.raw`\bwähle(n sie)?( [^\s.?!]+){0,3} (eine|einen|eins) oder mehrere\b`,
+  String.raw`\(mehrfachauswahl\b|\bmehrfachauswahl (ist )?möglich`,
+  String.raw`(^|[.?!:(–—]\s*)(please )?(pick|choose|select) one or more\b`,
+].join('|'), 'i');
 
 const TEXTE = {
   de: {

@@ -249,7 +249,15 @@ describe('UiEntscheidung', () => {
     expect(await zeigt('Ich habe mehrere Themen gefunden. Welche passen?')).toBe(true);
     expect(await zeigt('Für wen ist er – welche Stufen? Wähle eine oder mehrere oder schreib es mir.')).toBe(false);
     expect(await zeigt('Welche Stufen? (Mehrfachauswahl möglich)')).toBe(false);
+    expect(await zeigt('Bitte wählen Sie hier eine oder mehrere Stufen.')).toBe(false);
     expect(await zeigt('Who is it for – which levels? Pick one or more or tell me.', 'en')).toBe(false);
+    expect(await zeigt('Please select one or more levels.', 'en')).toBe(false);
+    // Review: die Frage handelt nur von mehreren Dingen, sie sagt nicht, wie viele Antworten gehen
+    for (const frage of ['Unterrichtest du eine oder mehrere Klassen?', 'Welche Klassen? Du kannst eine oder mehrere unterrichten.',
+      'Soll das Material mehrfach verwendbar sein?', 'Sind mehrere Antworten richtig?', 'Welche Aufgaben soll der Test mit Mehrfachauswahl haben?',
+      'Do you teach one or more classes?', 'Did you choose one or more texts?', 'Is there more than one group?']) {
+      expect(await zeigt(frage), frage).toBe(true);
+    }
   });
 
   it('veraltet: nur lesend, ehrlich als nicht mehr offen', async () => {
