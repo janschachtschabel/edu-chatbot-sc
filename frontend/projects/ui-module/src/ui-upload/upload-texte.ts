@@ -61,7 +61,7 @@ const DE = {
   // P2 (UO-2): das Häkchen unter WLO
   haken: 'Metadaten erzeugen',
   hakenHinweis: 'Eine KI liest den Text und setzt Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu.',
-  hakenAus: 'Ohne Häkchen werden die Dateien nur abgelegt.',
+  hakenAus: 'Ohne Häkchen entstehen keine Metadaten.',
   nichtWaehlbar: (grund: string) => `nicht wählbar – ${grund}`,
   gesperrt: {
     // Review P2, Befund 3: ohne Anmelde-Aktion im Modul nennt der Satz den Konto-Knopf der Eingabezeile
@@ -145,10 +145,14 @@ const DE = {
   // Paket U4: der Satz richtet sich nach dem gewählten Ort — was geht wohin, wie lange
   datenschutzLeer: 'Dabei wird noch nichts hochgeladen.',
   datenschutz: 'Ordner- und Dateinamen gehen an den Chat; alle Inhalte bleiben auf deinem Gerät.',
-  // Plan 2026-12-24, §4: der kurze Satz — Ziel, Frist, KI und die Ausnahme von der Frist, immer ohne Klick zu sehen
-  kurzChat: (h: number) => `Der Chat und sein KI-Modell lesen Ordner- und Dateinamen und den Text; die Dateien selbst speichert er nicht. Der Text wird spätestens ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} nach der letzten Nutzung gelöscht, ein Entwurf daraus bleibt.`,
+  // Plan 2026-12-24, §4 (die Frist: danach sofort unlesbar, gelöscht erst beim nächsten Aufbewahrungslauf): der kurze Satz — Ziel, Frist, KI und die Ausnahme von der Frist, immer ohne Klick zu sehen
+  kurzChat: (h: number) => `Der Chat und sein KI-Modell lesen Ordner- und Dateinamen und den Text; die Dateien selbst speichert er nicht. ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht, ein Entwurf daraus bleibt.`,
   kurzWlo: 'Die Vorschau legt noch nichts ab. Ordner- und Dateinamen gehen an den Chat.',
   ohneMetadaten: 'Metadaten entstehen dabei nicht.',
+  // Review 24.12.: was der Chat nach dem Ablegen für seinen Entwurf liest (`metadaten_lesen`, `dokumente/strukturdokument`) —
+  // den Volltext nur von Gliederungen, auch ohne Häkchen; angehängt, darum mit Leerzeichen vorn
+  entwurf: (metadaten: boolean, gliederung: boolean) => (metadaten || gliederung
+    ? ` Für einen Entwurf liest der Chat danach mit seinem KI-Modell ${[metadaten && 'die Metadaten', gliederung && 'den Text der Gliederung'].filter(Boolean).join(' und ')}.` : ''),
   // Paket C: angehängt, wenn der Server `orte.chat.texterkennung` meldet
   datenschutzOcr: 'Gescannte Seiten gehen als Bild an das KI-Modell.',
   datenschutzChat: (h: number) => `Ordner- und Dateinamen gehen an den Chat. „Dateien lesen“ schickt die lesbaren Dateien an den Chat; er behält nur ihren Text, bis zu ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} nach der letzten Nutzung, und für kurze Angaben liest sein KI-Modell den Anfang jedes Inhalts; ein daraus erstellter Entwurf bleibt im Arbeitsstand. Alle anderen Dateien bleiben auf deinem Gerät.`,
@@ -224,7 +228,7 @@ const EN: typeof DE = {
   ohneFlow: { flow_nicht_freigegeben: 'not enabled in this chat', dienst_nicht_erreichbar: 'the service for it cannot be reached right now' },
   haken: 'Create metadata',
   hakenHinweis: 'An AI reads the text and sets title, description, keywords, subject, level, audience, type and language anew.',
-  hakenAus: 'Without the tick, the files are only stored.',
+  hakenAus: 'Without the tick, no metadata is created.',
   nichtWaehlbar: (grund: string) => `not available – ${grund}`,
   gesperrt: {
     aus: 'switched off right now', nur_angemeldet: 'sign in with the account button below',
@@ -292,9 +296,11 @@ const EN: typeof DE = {
   nurLesenDokument: (name: string, abschnitte: string) => `Read: ${name}, ${abschnitte}.`,
   datenschutzLeer: 'Nothing is uploaded yet.',
   datenschutz: 'Folder and file names go to the chat; all contents stay on your device.',
-  kurzChat: (h: number) => `The chat and its AI model read folder and file names and the text; the files themselves are not kept. The text is deleted at the latest ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use, a draft made from it stays.`,
+  kurzChat: (h: number) => `The chat and its AI model read folder and file names and the text; the files themselves are not kept. ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use the text is no longer available and will be deleted, a draft made from it stays.`,
   kurzWlo: 'The preview does not store anything yet. Folder and file names go to the chat.',
   ohneMetadaten: 'No metadata is created.',
+  entwurf: (metadaten: boolean, gliederung: boolean) => (metadaten || gliederung
+    ? ` For a draft, the chat then reads ${[metadaten && 'the metadata', gliederung && 'the text of the outline'].filter(Boolean).join(' and ')} with its AI model.` : ''),
   datenschutzOcr: 'Scanned pages go to the AI model as images.',
   datenschutzChat: (h: number) => `Folder and file names go to the chat. “Read files” sends the readable files to the chat; it keeps only their text, for up to ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use, and its AI model reads the beginning of each content file for short details; a draft made from them stays in your work in progress. All other files stay on your device.`,
   datenschutzWlo: 'Folder and file names go to the chat. “Store in edu-sharing and enrich” stores the files in your area in edu-sharing; they stay there until you delete them. An AI reads their text and sets title, description, keywords, subject, level, audience, type and language anew.',

@@ -67,15 +67,26 @@ describe('Texte ui_upload (U3-1a)', () => {
     const en = texte('en');
     // Chat: Namen und Text an Chat und KI-Modell, nur der Text bleibt, wie lange, der Entwurf als Ausnahme
     expect(de.kurzChat(24)).toBe('Der Chat und sein KI-Modell lesen Ordner- und Dateinamen und den Text; die Dateien selbst speichert er nicht. '
-      + 'Der Text wird spätestens 24 Stunden nach der letzten Nutzung gelöscht, ein Entwurf daraus bleibt.');
+      + '24 Stunden nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht, ein Entwurf daraus bleibt.');
     expect(en.kurzChat(24)).toBe('The chat and its AI model read folder and file names and the text; the files themselves are not kept. '
-      + 'The text is deleted at the latest 24 hours after last use, a draft made from it stays.');
+      + '24 hours after last use the text is no longer available and will be deleted, a draft made from it stays.');
     // WLO vor der Vorschau: Karte (Ort, Dauer), Häkchen (KI, neu gesetzt), kurzer Satz (Namen, noch nichts abgelegt)
     expect(de.zeileWlo).toBe('Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst.');
     expect(en.zeileWlo).toBe('The files stay in your area in edu-sharing until you delete them.');
     expect(en.hakenHinweis).toBe('An AI reads the text and sets title, description, keywords, subject, level, audience, type and language anew.');
     expect(de.kurzWlo).toBe('Die Vorschau legt noch nichts ab. Ordner- und Dateinamen gehen an den Chat.');
     expect(en.kurzWlo).toBe('The preview does not store anything yet. Folder and file names go to the chat.');
+    // Review: ohne Häkchen liest der Chat eine Gliederung trotzdem — nie „nur abgelegt“
+    expect([de.hakenAus, en.hakenAus]).toEqual(['Ohne Häkchen entstehen keine Metadaten.', 'Without the tick, no metadata is created.']);
+    // Review: was danach an das KI-Modell des Chats geht
+    expect([de.entwurf(true, true), de.entwurf(true, false), de.entwurf(false, true), de.entwurf(false, false)]).toEqual([
+      ' Für einen Entwurf liest der Chat danach mit seinem KI-Modell die Metadaten und den Text der Gliederung.',
+      ' Für einen Entwurf liest der Chat danach mit seinem KI-Modell die Metadaten.',
+      ' Für einen Entwurf liest der Chat danach mit seinem KI-Modell den Text der Gliederung.', '']);
+    expect([en.entwurf(true, true), en.entwurf(true, false), en.entwurf(false, true), en.entwurf(false, false)]).toEqual([
+      ' For a draft, the chat then reads the metadata and the text of the outline with its AI model.',
+      ' For a draft, the chat then reads the metadata with its AI model.',
+      ' For a draft, the chat then reads the text of the outline with its AI model.', '']);
     // über dem Knopf, der ablegt: der ganze Satz; er zitiert den Knopf wörtlich
     expect(de.datenschutzWlo).toBe('Ordner- und Dateinamen gehen an den Chat. „In edu-sharing ablegen und erschließen“ legt die Dateien '
       + 'in deinem Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst. Eine KI liest ihren Text und setzt Titel, '
@@ -209,7 +220,7 @@ describe('Texte ui_upload (U3-1a)', () => {
     expect(texte('en').datenschutzChat(6)).toContain('up to 6 hours after last use');
     expect(texte('de').datenschutzWlo).toContain('bis du sie löschst');
     expect(texte('de').zeileWlo).toContain('bis du sie löschst');
-    expect(texte('de').kurzChat(1)).toContain('spätestens 1 Stunde nach der letzten Nutzung');
+    expect(texte('de').kurzChat(1)).toContain('1 Stunde nach der letzten Nutzung ist der Text nicht mehr abrufbar');
     expect(texte('de').datenschutzWloOhne).not.toContain('Titel');
     // P2: „Zur Vorschau“ legt nichts ab — erst der Knopf mit dem Namen des Orts
     expect(texte('de').kurzWlo).toContain('Die Vorschau legt noch nichts ab.');

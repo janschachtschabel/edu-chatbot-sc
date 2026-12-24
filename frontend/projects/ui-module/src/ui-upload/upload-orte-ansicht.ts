@@ -34,6 +34,8 @@ export interface OrteAnsicht {
   readonly ohneAnmeldung: boolean;
   /** Was beim Übertragen nach WLO wegfällt (Art, Größe) — ein Satz oder leer. */
   readonly ausgelassenWlo: string;
+  /** Geht eine Gliederung nach edu-sharing? Ihren Text liest danach der Chat — auch ohne Häkchen. */
+  readonly gliederung: boolean;
   /** Die Wahl ruht (ein Zug läuft). */
   readonly gesperrt: boolean;
   /** P2: ist das Häkchen „Metadaten erzeugen“ gesetzt (Wahl der Person, sonst die Vorgabe)? */
@@ -136,7 +138,9 @@ function kurzSatz(a: OrteAnsicht): string {
     // Paket C: die Seitenbilder verlassen den Server — das sagt das Feld vor dem Hochladen
     return t.kurzChat(a.grenzen.aufbewahrungH) + (a.orte.chat.texterkennung ? ` ${t.datenschutzOcr}` : '');
   }
-  if (a.wahl === 'wlo') return t.kurzWlo + (a.hakenVorgesehen ? '' : ` ${t.ohneMetadaten}`);
+  if (a.wahl === 'wlo') {
+    return t.kurzWlo + (a.hakenVorgesehen ? '' : ` ${t.ohneMetadaten}`) + t.entwurf(mitHaken(a) && a.erschliessen, a.gliederung);
+  }
   return t.datenschutz;
 }
 

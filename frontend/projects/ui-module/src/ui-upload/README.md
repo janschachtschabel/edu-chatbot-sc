@@ -113,7 +113,8 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
      `grenzen.lokal_aufbewahrung_h`. Ohne `orte` (älteres Backend, Studio-Vorschau) aus `schalter`
      abgeleitet. Darunter Hinweise zum gewählten Ort (nicht lesbare Dateien, was WLO nicht annimmt) und
      ein **kurzer Datenschutz-Satz** zum Ort, immer ohne Klick sichtbar (was geht wohin, wie lange; beim Chat
-     auch das KI-Modell und bei Texterkennung die Seitenbilder). „Genauer“ dahinter zeigt die vollen Sätze
+     auch das KI-Modell und bei Texterkennung die Seitenbilder; bei WLO, was der Chat danach für einen Entwurf
+     mit seinem KI-Modell liest: die Metadaten und, auch ohne Häkchen, den Text einer Gliederung, `entwurf`). „Genauer“ dahinter zeigt die vollen Sätze
      (Erklärzeile und Datenschutz-Satz zum Ort, ohne den Satz zu den Namen, der direkt darüber steht). Gehen nur die Namen, ist der eine Satz alles.
   3. **Ein Hauptknopf je Ort** (P2): **„Dateien lesen“** (Chat) bzw. **„Zur Vorschau“** (WLO — legt noch
      nichts ab; ablegen tut erst der Knopf der Vorschau), daneben ohne Rahmen **„Nur Namen lesen (Inhalte
@@ -139,7 +140,8 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
      Datenschutz-Satz ohne Klick direkt über den Knöpfen (der Klick ist die Zustimmung, UO-3), die Liste zeigt
      die Größe je Datei. Ab dem Senden steht ein kurzer Satz zum Verbleib (`bleibtWlo`: die Metadaten
      erzeugt WLO erst im nächsten Schritt); liegt am Ende keine Datei in WLO, nur der Satz zu den Namen; ist das unklar (keine Antwort,
-     kein Netz, allgemeiner Fehler), dazu der Verbleib, aber nichts zu Metadaten. Was WLO
+     kein Netz, allgemeiner Fehler), dazu der Verbleib, aber nichts zu Metadaten. Der Entwurfs-Satz (`entwurf`)
+     hängt in der Vorschau und ab dem Senden an; am Ende nennt er die Gliederung nur, wenn sie abgelegt ist. Was WLO
      nicht annimmt (Art, Größe), steht in der Vorschau über dem Knopf und beim Ablegen. Ein Fehler vor dem
      Senden bringt die Frage zurück; „Zur Vorschau“ versucht es neu.
 

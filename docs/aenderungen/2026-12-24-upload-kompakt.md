@@ -30,6 +30,18 @@ sind unverändert.
 - **Vor dem Klick bleibt alles Nötige stehen (UE-3):** der eigene Bereich in edu-sharing und „bis du sie
   löschst“, dass eine KI den Text liest und Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu setzt; beim
   Lesen im Chat: Ordner- und Dateinamen und Text an Chat und KI-Modell, die Frist, der bleibende Entwurf.
+- **Was der Chat danach liest (Review):** Geht eine Datei mit Rolle „Gliederung“ oder „Gliederung und Material“ nach
+  edu-sharing, liest der Chat ihren Volltext für einen Entwurf mit seinem KI-Modell – auch ohne Häkchen; mit Häkchen
+  liest er auch die neuen Metadaten. Das steht jetzt vor „Zur Vorschau“, in der Vorschau über dem Knopf und ab dem
+  Senden: „Für einen Entwurf liest der Chat danach mit seinem KI-Modell die Metadaten und den Text der Gliederung.“ /
+  “For a draft, the chat then reads the metadata and the text of the outline with its AI model.” (nur der Teil, der
+  zutrifft). Abgewählt sagt das Häkchen „Ohne Häkchen entstehen keine Metadaten.“ / “Without the tick, no metadata is
+  created.” statt „nur abgelegt“.
+- **Frist beim Lesen im Chat (Review):** „{h} Stunden nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird
+  gelöscht“ / “{h} hours after last use the text is no longer available and will be deleted” statt „spätestens …
+  gelöscht“: gelöscht wird erst beim nächsten Aufbewahrungslauf (alle 6 Stunden).
+- **Ablauf „Themenbaum erstellen“:** beim Warten „Die abgelegten Dateien werden erschlossen – …“ / “The stored files are
+  being enriched – …” statt „WLO erschließt …“.
 - **Kurze Sätze:** die langen Erklärzeilen und die Rollen-Legende sind nicht mehr ohne Klick zu sehen: sie
   stehen jetzt hinter **„Genauer“** bzw. **„Erklären“**.
   Ohne Klick bleiben die Kartenzeilen, Sperrgründe, Häkchen mit Hinweis, Warnungen und je Ort ein kurzer
@@ -59,7 +71,7 @@ Fehlerzeile im Bild.
 
 **Deploy:** Image (samt Widget-Bundle) neu bauen, danach **Seeds-Werksabgleich**: die Texte des Ablaufs
 „Themenbaum erstellen“ nennen die neuen Knöpfe, ohne Abgleich zitieren sie die alten. Keine Migration.
-Modul `ui-upload` 27,8 kB gzip (vorher 25,2 kB, Grenze 30 kB), alle Module zusammen 65,3 kB (Grenze 70 kB).
+Modul `ui-upload` 28,1 kB gzip (vorher 25,2 kB, Grenze 30 kB), alle Module zusammen 65,6 kB (Grenze 70 kB).
 
 **Offen:** Für „Nur lesen“ sagt der volle Satz unter „Genauer“ vieles noch einmal, was der kurze Satz
 schon nennt. Die übrigen UI-Module folgen mit UE-B bis UE-D (`docs/plans/2026-12-24-ui-module-einheitlich.md`).
