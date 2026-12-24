@@ -42,8 +42,9 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
   private zustand: Zustand = 'leer';
   private erfassung: Erfassung<File> | null = null;
   private offen = new Set<string>();
-  /** Nummer der Datei → ihre letzte Rolle vor „Nicht verwenden“; das Ordner-Kästchen gibt sie zurück. */
-  private readonly gemerkt = new Map<number, Rolle>();
+  /** Nummer der Datei → die Rolle, die sie am Anfang bekam oder die Person zuletzt wählte (nie „Nicht verwenden“);
+   *  das Ordner-Kästchen gibt sie zurück. */
+  private gemerkt: ReadonlyMap<number, Rolle> = new Map();
   /** Wo die rollenden Bereiche (`data-rollt`) stehen — neu gebaut stünden sie wieder oben (Review 2026-11-07). */
   private readonly rollstand = new Map<string, number>();
   /** „Erklären“ und „Genauer“: einmal offen, bleibt es offen (UK-E8). */
@@ -159,7 +160,9 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
       this.neu(alleIgnorieren(this.erfassung, ziel.dataset['verwenden'], !ziel.checked, this.gemerkt));
     } else if (ziel instanceof HTMLSelectElement && ziel.dataset['datei'] && this.erfassung && !this.auswahlFest()) {
       const rolle = ziel.value as Rolle;
-      this.neu(setzeRolle(this.erfassung, Number(ziel.dataset['datei']), rolle));
+      const nummer = Number(ziel.dataset['datei']);
+      if (rolle !== 'ignorieren') this.gemerkt = new Map(this.gemerkt).set(nummer, rolle);
+      this.neu(setzeRolle(this.erfassung, nummer, rolle));
     }
   }
 
@@ -236,8 +239,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     this.chat.zuruecksetzen();
     // P2: die Rollen beginnen nach der Vorgabe des Blocks (`rolle_vorgabe`; alt `einzeldatei_als_struktur`)
     const e = vorschlagen(erfasse(quellen, grenzenAus(this._daten)), rollenVorgabe(this._daten));
-    this.erfassung = null;                                // die Merker gehören zur alten Auswahl
-    this.gemerkt.clear();
+    this.gemerkt = new Map(e.dateien.map((d, i) => [i, d.rolle]));
     this.offen = offenAmAnfang(e);
     for (const b of this.rollende()) b.scrollTop = 0;      // eine neue Auswahl beginnt oben
     this.rollstand.clear();
@@ -246,7 +248,6 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
   }
 
   private neu(e: Erfassung<File>): void {
-    this.erfassung?.dateien.forEach((d, i) => { if (d.rolle !== 'ignorieren') this.gemerkt.set(i, d.rolle); });
     this.erfassung = e;
     // Eine andere Rolle macht einen Fehler oder eine wartende Antwort gegenstandslos.
     this.chat.auswahlGeaendert();
@@ -284,6 +285,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     this.chat.zuruecksetzen();
     this.uebertragen.zuruecksetzen();
     this.erfassung = null;
+    this.gemerkt = new Map();
     this.zustand = 'leer';
     this.host?.vormerken(null);
     this.zeichne();
@@ -314,7 +316,8 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     return [...this.inhalt.querySelectorAll<HTMLElement>('[data-rollt]')].filter((b) => !b.closest('details:not([open])'));
   }
 
-  /** `bleibt`: der Fokus lag schon auf diesem Schlüssel — dann rollt nichts; ein neues Ziel holt der Browser ins Bild. */
+  /** `bleibt`: der Fokus lag schon auf diesem Schlüssel — ein Bedienelement rollt dann nichts. Eine Zustandszeile
+   *  (`tabindex=-1`) teilt ihren Schlüssel mit anderen Phasen und kann woanders stehen: die holt der Browser ins Bild. */
   private fokusZurueck(fokus: string | undefined, sicht: UploadSicht, bleibt: boolean): void {
     if (!fokus) return;
     // Vergleich statt Selektor: der Schlüssel enthält Ordnernamen (beliebige Zeichen).
@@ -328,7 +331,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     const frei = (x: HTMLElement) => !(x as HTMLButtonElement).disabled
       && (x.tagName === 'SUMMARY' || !x.closest('details:not([open])'));
     const selbes = alle.find((x) => x.dataset['fokus'] === fokus && frei(x));
-    if (selbes) selbes.focus({ preventScroll: bleibt });
+    if (selbes) selbes.focus({ preventScroll: bleibt && selbes.tabIndex >= 0 });
     else alle.find((x) => x.dataset['fokus'] === ersatz)?.focus();
   }
 

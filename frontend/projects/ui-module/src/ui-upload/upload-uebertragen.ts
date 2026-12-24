@@ -219,6 +219,12 @@ export function zaehlung(ergebnisse: readonly Ergebnis[]): {
   return z;
 }
 
+/** Kann die Datei trotzdem in WLO liegen? „Unklar“ — und ohne Netz oder bei einem allgemeinen Fehler weiß das Modul
+ *  nicht, ob sie noch ankam. Nur für den Satz zum Verbleib, der Stand bleibt „nicht abgelegt“. */
+export function vielleichtAbgelegt(e: Ergebnis): boolean {
+  return e.stand === 'unverified' || (e.stand === 'failed' && (e.code === 'netz' || e.code === 'fehler'));
+}
+
 /** Indizes, die ein neuer Versuch senden kann: nicht gesendet, mit einem heilbaren Code abgewiesen oder
  *  „unklar“, weil die Antwort ausblieb (dann sagt das Backend beim zweiten Mal den wahren Stand). */
 export function nochmalSenden(ergebnisse: readonly Ergebnis[]): number[] {

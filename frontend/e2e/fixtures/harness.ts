@@ -183,6 +183,16 @@ function harnessHtml(opts: MountOptions): string {
 </html>`;
 }
 
+/**
+ * Lässt die Zeitgeber ablaufen, mit denen der Verlauf nach dem Öffnen (0/200/800 ms, `scrollToLatest`) ans Ende
+ * rollt. Wer danach Rollstände misst, misst sonst je nach Tempo dazwischen. Braucht `page.clock.install()`
+ * vor `mount()`; die Uhr läuft weiter, hier wird sie nur vorgestellt — keine Wartezeit.
+ */
+export async function verlaufRuht(page: Page): Promise<void> {
+  await expect(page.locator('.chat-input')).toBeFocused();     // der Zug ist fertig
+  await page.clock.runFor(1000);
+}
+
 /** Install the routes, load the host page, return the harness handle. */
 export async function mount(page: Page, opts: MountOptions = {}): Promise<Harness> {
   const queue: Record<string, unknown>[] = [];

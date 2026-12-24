@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { chatResponse } from './fixtures/backend-payloads';
-import { mount } from './fixtures/harness';
+import { mount, verlaufRuht } from './fixtures/harness';
 
 const GRENZEN = {
   max_dateien: 500, max_tiefe: 8, max_mb_datei: 50, max_mb_ablage: 50,
@@ -89,6 +89,14 @@ async function feld(page: Page, orte: typeof ANONYM | typeof ANGEMELDET) {
   const modul = page.locator('boerdi-ui-upload');
   await modul.locator('input[webkitdirectory]').waitFor({ state: 'attached' });
   return { w, modul, weiter: () => weiter() };
+}
+
+/** Wie `feld`, der Verlauf rollt danach nicht mehr von selbst (`verlaufRuht`). */
+async function feldRuhig(page: Page, orte: typeof ANONYM | typeof ANGEMELDET) {
+  await page.clock.install();
+  const f = await feld(page, orte);
+  await verlaufRuht(page);
+  return f;
 }
 
 async function waehle(modul: Locator, pfad: string) {
@@ -168,7 +176,9 @@ test.describe('ui_upload kompakt: Höhen, Breite, Zielgrößen (§6)', () => {
       // UK-E12: der volle Satz steht ohne Klick über dem Knopf, der ablegt
       const satz = modul.getByText('Erst „In WLO ablegen und erschließen“ legt', { exact: false });
       await expect(satz).toBeVisible();
-      expect((await satz.boundingBox())!.y).toBeLessThan((await los.boundingBox())!.y);
+      // beide Lagen in einem Zug gemessen: dazwischen kann der Verlauf rollen
+      const knopf = await los.elementHandle();
+      expect(await satz.evaluate((s, k) => s.getBoundingClientRect().bottom <= k!.getBoundingClientRect().top, knopf)).toBe(true);
 
       await los.click();
       await expect(modul.getByRole('button', { name: 'Nach dieser Datei anhalten' })).toBeVisible();
@@ -322,9 +332,24 @@ test.describe('ui_upload kompakt: Gestalt und Bedienung (§6)', () => {
     await expect(modul.getByRole('radio', { name: /^In WLO ablegen/ })).toBeChecked();
   });
 
+  for (const [width, height] of [[1280, 720], [460, 480]] as const) {
+    test(`Fehler vor dem Ablegen: die Fehlerzeile steht im Bild (${width} × ${height})`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const { modul } = await feldRuhig(page, ANGEMELDET);
+      await page.route('**/api/ui/ablage/vorbereiten', (route) => route.fulfill({
+        status: 503, json: { detail: 'nicht_erreichbar' }, headers: CORS }));
+      await waehle(modul, ordner());
+      await modul.getByRole('button', { name: 'Weiter zur Vorschau' }).click();
+      const fehler = modul.locator('.u__fehler');
+      await expect(fehler).toBeFocused();
+      // zählt auch, was der rollende Chat-Bereich abschneidet
+      await expect(fehler).toBeInViewport({ ratio: 1, timeout: 1000 });
+    });
+  }
+
   test('Rolle im gerollten Baum ändern: Chat-Liste und Zeile bleiben stehen', async ({ page }) => {
     await page.setViewportSize({ width: 460, height: 480 });
-    const { modul } = await feld(page, ANGEMELDET);
+    const { modul } = await feldRuhig(page, ANGEMELDET);
     await waehle(modul, ordner(true));
     for (const name of ['optik', 'waermelehre']) await modul.getByRole('button', { name, exact: true }).click();
     const feldNr = modul.getByLabel('Rolle von optik_arbeitsblatt_4_mit_langem_namen.pdf');

@@ -40,7 +40,7 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
     `_baum/_linien.scss` (wie im Strukturentwurf). Lose Dateien ohne künstlichen Ordner.
   - *Je Ordner* ein Kästchen „verwenden“ (an, teils, leer; ohne nutzbare Datei gesperrt), daneben
     „2 von 3 Dateien“, wenn nicht alle dabei sind. Wieder angehakt bekommt jede Datei ihre letzte Rolle zurück
-    (Merker im Element, höchstens fünf Gliederungen, der Rest wird Material; eine neue Auswahl leert ihn); aus
+    (Merker im Element, höchstens fünf Gliederungen, der Rest wird Material, bis wieder Platz ist; eine neue Auswahl leert ihn); aus
     „teils“ nimmt ein Klick alle dazu, schon verwendete behalten ihre Rolle. *Je Datei* Name, Größe, Merkmal
     (`upload-merkmale.ts`: „nur der Name“, „nicht in WLO“, „leer“, „zu groß“ — je nach gewähltem Ort) und
     das Rollenfeld; bis 300 px Modulbreite steht das Feld unter dem Namen, das Wort am Kästchen ist dann
@@ -135,7 +135,8 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
      erschließen“ bzw. „In WLO ablegen“/„Abbrechen“ → je Datei → Abschluss. In der Vorschau steht der **volle**
      Datenschutz-Satz ohne Klick direkt über den Knöpfen (der Klick ist die Zustimmung, UO-3), die Liste zeigt
      die Größe je Datei. Ab dem Senden steht ein kurzer Satz zum Verbleib (`bleibtWlo`: die Metadaten
-     erzeugt WLO erst im nächsten Schritt); liegt am Ende keine Datei in WLO, nur der Satz zu den Namen. Was WLO
+     erzeugt WLO erst im nächsten Schritt); liegt am Ende keine Datei in WLO, nur der Satz zu den Namen; ist das unklar (keine Antwort,
+     kein Netz, allgemeiner Fehler), dazu der Verbleib, aber nichts zu Metadaten. Was WLO
      nicht annimmt (Art, Größe), steht in der Vorschau über dem Knopf und beim Ablegen. Ein Fehler vor dem
      Senden bringt die Frage zurück; „Weiter zur Vorschau“ versucht es neu.
 

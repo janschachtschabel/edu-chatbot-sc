@@ -28,12 +28,14 @@ Darstellung und Bedienung; Antwortform, Rollenwerte, Abläufe und Backend sind u
   Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst. Metadaten erzeugt WLO erst im nächsten
   Schritt.“ bzw. „…; Metadaten erzeugt WLO dabei nicht.“ Englisch: „Folder and file names go to the chat.
   Stored files stay in WLO until you delete them. WLO creates metadata only in the next step.“ bzw. „…; WLO
-  does not create metadata.“ Liegt am Ende keine Datei in WLO, steht nur der Satz zu den Namen.
+  does not create metadata.“ Liegt am Ende keine Datei in WLO, steht nur der Satz zu den Namen; ist das
+  unklar (keine Antwort, kein Netz, allgemeiner Fehler), dazu der Verbleib ohne einen Satz zu Metadaten.
 - **Läufe und Vorschau:** Baum und Rollen liegen zugeklappt in „Ausgewählte Dateien und Rollen“. In der
   Vorschau steht der volle Datenschutz-Satz **über** dem Knopf, der ablegt (vorher darunter), die Liste
   zeigt die Größe statt „wartet“. Was WLO nicht annimmt (Art, Größe), steht in der Vorschau über dem Knopf
   und beim Ablegen.
-- **Bedienung:** beim Ändern einer Rolle im gerollten Baum bleibt der Chat stehen; von rechts nach links
+- **Bedienung:** beim Ändern einer Rolle im gerollten Baum bleibt der Chat stehen; scheitert die
+  Vorbereitung vor dem Ablegen, steht die Fehlerzeile im Bild; von rechts nach links
   steht die Größe hinter dem Dateinamen; das Ordner-Kästchen ist auch schmal 24 × 24 px groß; die Ansage
   für Vorleser nennt die Rollen mit.
 
@@ -41,7 +43,8 @@ Darstellung und Bedienung; Antwortform, Rollenwerte, Abläufe und Backend sind u
 `e2e/upload-ansicht.spec.ts`: Höhen je Zustand bei 320, 460 und 1100 px sowie 640 × 400 (Zielhöhen aus
 dem Plan plus 20 %, weil die CI andere Schriften setzt), kein seitlicher Überlauf, Zielgrößen, Baumlinien
 ltr/rtl, Kontrast hell/dunkel, erzwungene Farben, Beschreibung des Rollenfelds bei zugeklappter Legende,
-Durchlauf nur mit der Tastatur, fester Rollstand beim Ändern einer Rolle.
+Durchlauf nur mit der Tastatur, fester Rollstand beim Ändern einer Rolle,
+Fehlerzeile im Bild.
 
 **Deploy:** nur Widget-Bundle bzw. Image neu bauen; keine Migration, keine Seeds. Modul `ui-upload`
 27,7 kB gzip (vorher 25,2 kB, Grenze 30 kB), alle Module zusammen 65,2 kB (Grenze 70 kB).

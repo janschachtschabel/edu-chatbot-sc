@@ -142,6 +142,9 @@ describe('Texte ui_upload (U3-1a)', () => {
     expect(de.bleibtWlo(false)).toBe('Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst; Metadaten erzeugt WLO dabei nicht.');
     expect(en.bleibtWlo(true)).toBe('Folder and file names go to the chat. Stored files stay in WLO until you delete them. WLO creates metadata only in the next step.');
     expect(en.bleibtWlo(false)).toBe('Folder and file names go to the chat. Stored files stay in WLO until you delete them; WLO does not create metadata.');
+    // unklar, ob etwas ankam: nur der Verbleib
+    expect(de.bleibtWlo(null)).toBe('Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst.');
+    expect(en.bleibtWlo(null)).toBe('Folder and file names go to the chat. Stored files stay in WLO until you delete them.');
     expect([de.namenAnChat, en.namenAnChat]).toEqual(['Ordner- und Dateinamen gehen an den Chat.', 'Folder and file names go to the chat.']);
   });
 

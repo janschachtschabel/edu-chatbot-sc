@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import './ui-upload.element';
 import {
@@ -183,6 +183,21 @@ describe('UK-3: Baum', () => {
     stelleRolle(wurzel, 'c.pdf', 'beides');
     klick();                                             // teils → alle
     expect(rollen(wurzel)).toEqual(['struktur', 'beides', 'beides']);
+  });
+
+  it('Material nur wegen der Fünfergrenze: ist wieder Platz, kommt die gemerkte Gliederung zurück', async () => {
+    const { wurzel } = await feld([datei('P/A/a.pdf'), ...['v', 'w', 'x', 'y', 'z'].map((n) => datei(`P/${n}.pdf`))]);
+    const klick = () => kaestchen(wurzel, 'P/A').click();
+    const rolleVon = (name: string) => wurzel.querySelector<HTMLSelectElement>(`select[aria-label="Rolle von ${name}"]`)!.value;
+    stelleRolle(wurzel, 'a.pdf', 'struktur');
+    klick();
+    for (const n of ['v', 'w', 'x', 'y', 'z']) stelleRolle(wurzel, `${n}.pdf`, 'struktur');
+    klick();
+    expect(rolleVon('a.pdf')).toBe('inhalt');
+    stelleRolle(wurzel, 'z.pdf', 'inhalt');
+    klick();
+    klick();
+    expect(rolleVon('a.pdf')).toBe('struktur');
   });
 
   it('eine neue Auswahl fängt ohne gemerkte Rollen an', async () => {
@@ -424,6 +439,8 @@ async function vorschau(daten: Record<string, unknown> = MIT_HAKEN, server = pla
 const los = (w: ShadowRoot) => w.querySelector('button[data-uebertragen="los"]') as HTMLButtonElement | null;
 const zurVorschau = async (w: ShadowRoot) => { knopf(w, 'Weiter zur Vorschau')!.click(); await warteAuf(() => los(w)); };
 const klappe = (w: ShadowRoot) => w.querySelector('details.u__auswahl') as HTMLDetailsElement | null;
+const NUR_NAMEN = 'Ordner- und Dateinamen gehen an den Chat.';
+const VERBLEIB = `${NUR_NAMEN} Abgelegte Dateien bleiben in WLO, bis du sie löschst.`;
 const satzMit = (w: ShadowRoot, text: string) => [...w.querySelectorAll('p')].find((p) => p.textContent?.includes(text) && istSichtbar(p));
 
 describe('UK-5: Läufe und Vorschau', () => {
@@ -500,14 +517,17 @@ describe('UK-5: Läufe und Vorschau', () => {
   });
 
   it.each([
-    ['nichts abgelegt', 'failed', 'Ordner- und Dateinamen gehen an den Chat.'],
-    // „unklar“ kann abgelegt sein — dann bleibt der Satz zum Verbleib
-    ['unklar', 'unverified', 'Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst. Metadaten erzeugt WLO erst im nächsten Schritt.'],
+    ['nichts abgelegt', () => ({ stand: 'failed' }), NUR_NAMEN],
+    ['abgewiesen', () => { throw Object.assign(new Error('x'), { code: 'passt_nicht' }); }, NUR_NAMEN],
+    // kann trotzdem in WLO liegen — der Verbleib bleibt stehen, zu Metadaten lässt sich nichts sagen
+    ['unklar', () => ({ stand: 'unverified' }), VERBLEIB],
+    ['ohne Netz', () => { throw Object.assign(new Error('x'), { code: 'netz' }); }, VERBLEIB],
+    ['allgemeiner Fehler', () => { throw new Error('x'); }, VERBLEIB],
   ])('Ergebnis, %s: der Satz verspricht nur, was stimmt', async (_, ergebnis, satz) => {
     const { h, wurzel } = await vorschau();
     await zurVorschau(wurzel);
     h.ablegen.mockImplementation(async (s: { schritt: string; index?: number }) => (s.schritt === 'datei'
-      ? { index: s.index, stand: ergebnis } : { stand: 'stored', bereits: false }));
+      ? { index: s.index, ...ergebnis() } : { stand: 'stored', bereits: false }));
     los(wurzel)!.click();
     await warteAuf(() => knopf(wurzel, 'Im Chat weitermachen'));
     expect(satzMit(wurzel, 'Ordner- und Dateinamen gehen')?.textContent).toBe(satz);
@@ -538,6 +558,25 @@ describe('UK-5: Läufe und Vorschau', () => {
     await warteAuf(() => wurzel.querySelector('.u__fehler'));
     expect(klappe(wurzel)).toBeNull();
     expect(knopf(wurzel, 'Weiter zur Vorschau')).toBeTruthy();
+  });
+
+  it('ein Bedienelement behält den Fokus, ohne zu rollen; die Fehlerzeile holt der Browser ins Bild', async () => {
+    const { h, wurzel } = await vorschau();
+    const ruf = vi.spyOn(HTMLElement.prototype, 'focus');
+    const rollt = () => ruf.mock.calls.at(-1)?.[0]?.preventScroll !== true;
+    try {
+      stelleRolle(wurzel, 'a.pdf', 'beides');
+      expect([fokus(wurzel), rollt()]).toEqual(['d:0', false]);
+      h.ablegen.mockRejectedValue(Object.assign(new Error('x'), { status: 503, code: 'nicht_erreichbar' }));
+      knopf(wurzel, 'Weiter zur Vorschau')!.focus();
+      knopf(wurzel, 'Weiter zur Vorschau')!.click();
+      await warteAuf(() => wurzel.querySelector('.u__fehler'));
+      // derselbe Schlüssel wie der Fortschritt davor, aber darüber klappte der Baum wieder auf
+      expect(wurzel.activeElement).toBe(wurzel.querySelector('.u__fehler'));
+      expect(rollt()).toBe(true);
+    } finally {
+      ruf.mockRestore();
+    }
   });
 
   it('„Hier lesen“ läuft: zugeklappte Auswahl, kurzer Satz mit „Genauer“ vor dem Knopf', async () => {

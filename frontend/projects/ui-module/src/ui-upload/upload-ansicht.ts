@@ -26,7 +26,7 @@ import {
 import { datenschutzSatz, type OrteAnsicht, orteTeile, satzTeile } from './upload-orte-ansicht';
 import { rollenZahlen } from './upload-rollen';
 import type { Sprache, UploadTexte } from './upload-texte';
-import { auswahl, maxBytesAblage, zaehlung } from './upload-uebertragen';
+import { auswahl, maxBytesAblage, vielleichtAbgelegt, zaehlung } from './upload-uebertragen';
 import type { UebertragenAblauf } from './upload-uebertragen-ablauf';
 import { uebertragenTeile } from './upload-uebertragen-ansicht';
 import { uebertragenTexte } from './upload-uebertragen-texte';
@@ -257,9 +257,10 @@ function ausgelassen(s: UploadSicht, e: Erfassung<File>): string {
 function ablageSatz(s: UploadSicht, e: Erfassung<File>): string {
   const lauf = s.uebertragen.lauf;
   const erschliessen = lauf && 'plan' in lauf ? lauf.plan.erschliessen : erschliessenFuer(s, orteFuer(s.daten, e));
-  const z = zaehlung(s.uebertragen.ergebnisse);
-  // Liegt am Ende sicher nichts in WLO, gibt es nichts zu löschen („unklar“ kann abgelegt sein)
-  if (lauf?.phase === 'fertig' && !z.abgelegt && !z.unklar) return s.t.namenAnChat;
+  // Liegt am Ende sicher nichts in WLO, gibt es nichts zu löschen; ist es unklar, bleibt nur der Verbleib
+  if (lauf?.phase === 'fertig' && !abgelegtInWlo(s.uebertragen)) {
+    return s.uebertragen.ergebnisse.some(vielleichtAbgelegt) ? s.t.bleibtWlo(null) : s.t.namenAnChat;
+  }
   // bis zur Zustimmung der volle Satz, danach der Verbleib
   return lauf?.phase === 'sendet' || lauf?.phase === 'fertig' ? s.t.bleibtWlo(erschliessen)
     : datenschutzSatz(s.t, 'wlo', lokaleGrenzen(s.daten), erschliessen);
