@@ -108,6 +108,7 @@ export const TEXTE = {
       uebernommen: 'Übernommen.',
       mitgeschickt: 'Mit deiner Nachricht gesendet.',
       veraltet: 'Dieser Entwurf ist nicht mehr offen.',
+      eigener: ' Du siehst deinen bearbeiteten Stand.',
       // TV-8 (Review, NIT 11): Daten, die kein Baum v2 sind
       ungueltig: 'Dieser Entwurf lässt sich nicht lesen.',
     },
@@ -230,6 +231,7 @@ export const TEXTE = {
       uebernommen: 'Accepted.',
       mitgeschickt: 'Sent with your message.',
       veraltet: 'This draft is no longer open.',
+      eigener: ' You see your edited version.',
       ungueltig: 'This draft cannot be read.',
     },
     getan: {

@@ -123,7 +123,10 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   nur Zeichnung (Pseudo-Elemente, `--mat-sys-outline`, keine Box verschiebt sich; Maß-Test in
   `e2e/strukturentwurf.spec.ts`).
 - **Nur lesend** (`beantwortet`/`veraltet`): zeigt die Antwort der Person bzw. den ursprünglichen
-  Entwurf mit „Übernommen.“, „Mit deiner Nachricht gesendet.“ oder „nicht mehr offen“.
+  Entwurf mit „Übernommen.“, „Mit deiner Nachricht gesendet.“ oder „nicht mehr offen“. Wird ein
+  **bearbeiteter** Entwurf veraltet (etwa durch „Inhalte anzeigen“ an einer Karte), bleibt der Stand der
+  Person stehen, nur lesend und herunterladbar („Du siehst deinen bearbeiteten Stand.“). Er geht nicht mit
+  (T-10); nach dem Neuladen gilt wieder der ursprüngliche Entwurf.
 - **Grenzen / offen:** keine Übergabe an Kestra/B-API (die Datei ist die Übergabe), kein Drag &
   Drop, kein „Unterthemen vorschlagen“ je Knoten ohne Zug (Sicherheitsprüfung), Wurzel-Titel nicht
   bearbeitbar (nur über die Übernahme aus der Redaktion), Vokabular-Labels nur deutsch.

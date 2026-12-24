@@ -307,6 +307,32 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(items(el)).toHaveLength(3);
   });
 
+  // Review UE-E, Befund 3: eine Karten-Aktion schließt den Entwurf, ohne ihn mitzuschicken
+  it('veraltet nach Bearbeitung: der bearbeitete Stand bleibt stehen, nur lesend und herunterladbar', async () => {
+    const { f, el } = await render(BEISPIEL);
+    knopf(el, 'Löschen').click();
+    await f.whenStable();
+    const stand = titel(el);
+    h.vormerken.mockClear();
+    f.setzeKontext({ ...KONTEXT, nurLesen: true });
+    await f.whenStable();
+    expect(titel(el)).toEqual(stand);
+    expect(stand).toEqual(['Reflexion', 'Brechung']);
+    expect(text(el)).toContain('Dieser Entwurf ist nicht mehr offen.');
+    expect(text(el)).toContain('Du siehst deinen bearbeiteten Stand.');
+    expect(knopf(el, 'Übernehmen')).toBeUndefined();
+    knopf(el, 'Als JSON herunterladen').click();
+    expect(JSON.parse(h.herunterladen.mock.calls[0][2]).collection.map((k: { title: string }) => k.title)).toEqual(stand);
+    for (const [daten] of h.vormerken.mock.calls) expect(daten).toBeNull();      // T-10: nichts geht mit
+    f.knoten.daten = structuredClone(BEISPIEL) as unknown as Record<string, unknown>;   // Daten neu gesetzt
+    await f.whenStable();
+    expect(titel(el)).toEqual(stand);
+
+    const neu = await render(BEISPIEL, { nurLesen: true });                        // nach dem Neuladen
+    expect(titel(neu.el)).toHaveLength(3);
+    expect(text(neu.el)).not.toContain('Du siehst deinen bearbeiteten Stand.');
+  });
+
   it('leer: ein Knopf für den ersten Punkt', async () => {
     const { f, el } = await render(v2('Leer', [{ id: 'k1', titel: 'Nur' }]));
     knopf(el, 'Löschen').click();
