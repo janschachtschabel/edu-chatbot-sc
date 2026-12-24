@@ -64,5 +64,23 @@ Schlüssel und Antworten sind unverändert. Das Aussehen von Entwurf und Upload 
   hatte (14 statt 20 Zeilen); sie warten jetzt auf den Zustand, ebenso die zum Abgleich. Die beantwortete Rückfrage wird
   nicht mehr an festen Pixeln gemessen, sondern an Frage + Antwort + Abständen und am offenen Formular davor.
 
+## UE-E: Befunde des Gesamt-Reviews (Code und Vertrag)
+
+- **Freigabe-Box nach einem Sendefehler:** Scheiterte das Senden von „Freigeben“ oder „Abbrechen“, blieb die Box ohne
+  Knöpfe stehen. Jetzt öffnet genau diese Box wieder; andere offene Fragen bleiben geschlossen. Hat der Server
+  abgelehnt (4xx), heißt es „kam nicht an“. Bei Fristablauf, Abbruch, 5xx oder Netzfehler ist das unklar, und der Satz
+  sagt es. Ein zweiter Klick startet nichts doppelt: Das Backend nimmt je Gespräch einen Zug nach dem anderen und
+  löscht die Freigabe, bevor es den Auftrag startet; dieselbe Kennung bekommt danach nur „nicht mehr offen“.
+- **Abgleich mit langen Schlüsseln:** Die Kennung eines Knotens wurde auf 40 Zeichen gekürzt, erlaubt sind 64. Betroffene
+  Knoten galten als „nicht gezählt“. Eine Grenze für beide (`KENNUNG_ZEICHEN`); alte Blöcke bleiben gültig.
+- **Veralteter Entwurf:** Wird ein bearbeiteter Entwurf geschlossen, etwa durch „Inhalte anzeigen“ an einer Karte, bleibt
+  der bearbeitete Stand stehen, nur lesend und herunterladbar. Er geht nicht mit; nach dem Neuladen gilt wieder der
+  ursprüngliche Entwurf.
+- **Halbe Emoji:** Entwurf und Rückfrage kürzen Text nach Codepunkten (`_vertrag/kuerzen.ts`, auch der Upload). Das Backend
+  ersetzt einzelne Surrogate in `ui_antwort.daten` durch U+FFFD, sonst ließ sich der Zug nicht speichern.
+- **Themenbaum:** Steht dieselbe Sammlung zweimal im Baum, bleibt die Auswahl nach dem Nachladen an ihrer Stelle.
+- **Budgets:** `docs/ui-module.md` nennt die geltenden Grenzen (800 kB roh, 235 kB gzip). Die Warnung beim Bauen kommt erst
+  ab 780 kB statt 670 kB; die Grenze selbst bleibt.
+
 **Deploy:** Image samt Widget-Bundle neu bauen. Keine Migration, kein Seeds-Abgleich. Der Master-Skill sagt bei
 Lücken jetzt „in ganz edu-sharing“: neu hochladen, wenn die Antworten dazu passen sollen.

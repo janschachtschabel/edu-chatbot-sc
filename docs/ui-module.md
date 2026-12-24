@@ -32,8 +32,8 @@ dem Manifest zulässt. Große Daten (Baum, Trefferliste) laufen nicht durch das 
 nennt nur Kennungen, das Backend holt die Daten über eine **Datenquelle**. Die meisten Module liegen
 im einen Widget-Bündel; große oder seltene laden nach (§2.5: `ui_upload`, `ui_strukturabgleich`,
 `ui_fortschritt`, `ui_strukturentwurf`, dazu das Debug-Panel als Widget-Teil). Die Grenze ist
-**210 kB gzip** (Warnung ab 200 kB; seit TB-E4 am 2026-11-10 je +10 kB für die Formeln; Stand danach
-192,4 kB, gemessen mit `node scripts/check-widget-budget.mjs`).
+**800 kB roh und 235 kB gzip** (Warnung ab 225 kB gzip; Nutzer-Entscheid 2026-12-07), geprüft von
+`node scripts/check-widget-budget.mjs`; nachgeladene Module: §2.5.
 
 ---
 
@@ -68,6 +68,7 @@ Daneben der gemeinsame Vertrag `src/_vertrag/` (nur mit Plan ändern):
 | `manifest.ts` | Lesetyp `UiModulManifest`, `ModulFaehigkeit` |
 | `ui-block.ts` | `UiBlock`, `ModulKontext` (spiegelt `backend/src/boerdi/api/schemas_ui.py`) |
 | `modul-host.ts` | Token `MODUL_HOST`, Schnittstelle `ModulHost` |
+| `kuerzen.ts` | `kuerze(text, zeichen)`: Text nach Codepunkten kürzen, nie mit `.slice(0, n)` (halbiert Emoji) |
 | `register.ts` | Token `UI_MODUL_REGISTER`, Laufzeit-Felder des Manifests |
 | `modul-namen.ts` | Namen, die Shell und Studio brauchen (`INHALTSRAHMEN`, `LINKBOX`, `TREFFERLISTE`) |
 
@@ -153,7 +154,7 @@ bleiben sie stehen.
 
 ### 2.5 Nachgeladene Module (`laden: "bei_bedarf"`, Paket U3-0)
 
-Das Widget ist eine Datei mit festem Budget (`check-widget-budget.mjs`, Warnung ab 190 kB gzip).
+Das Widget ist eine Datei mit festem Budget (`check-widget-budget.mjs`, Warnung ab 225 kB gzip).
 Selten gebrauchte oder große Module kommen deshalb **nicht** ins Haupt-Bündel, sondern in ein eigenes:
 
 - **Quelltext:** `ui-<name>/ui-<name>.element.ts` statt der Komponente — ein rahmenloses Custom Element
