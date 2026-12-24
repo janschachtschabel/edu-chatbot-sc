@@ -438,8 +438,8 @@ def test_mit_erlaubtem_lesen_verweist_der_rahmen_auf_den_knopf(monkeypatch):
     assert "NICHT gelesen" in text
     # TG-2: neutral, kein Ziel; Paket U4 (Teil b): die Knöpfe heißen wie im Feld („Lesen lassen“
     # gibt es nicht mehr); Review M3 (d): das Feld erst zeigen, wenn die Person es will.
-    # Plan 2026-11-20, P2: Ort und Knopf heißen jetzt „Nur hier im Chat lesen“ und „Hier lesen“
-    assert "„Nur hier im Chat lesen“ und „Hier lesen“" in text and "Lesen lassen“" not in text
+    # Plan 2026-11-20, P2: Ort und Knopf heißen jetzt „Nur lesen“ und „Dateien lesen“
+    assert "„Nur lesen“ und „Dateien lesen“" in text and "Lesen lassen“" not in text
     assert "Strukturdokument erstellen" not in text
     assert "erst, wenn sie das will" in text
 

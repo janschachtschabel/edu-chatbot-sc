@@ -2,8 +2,8 @@
 
 - Die Rückfrage ``metadaten_frage`` entfällt. Nach einer WLO-Ablage dieses Blocks entscheidet
   ``erschliessen_weg`` nach dem Häkchen (``ablage.erschliessen``): an → ``metadaten`` (Auftrag mit
-  ``zustimmung: upload`` — der Klick „In WLO ablegen und erschließen“ ist die Zustimmung), aus →
-  ``lesen``.
+  ``zustimmung: upload`` — der Klick „In edu-sharing ablegen und erschließen“ ist die Zustimmung),
+  aus → ``lesen``.
 - Auch der Dokument-Weg (Lehrplan) geht über WLO in den Flow (UO-6, hebt E3 auf); hier im Chat
   gelesen bleibt er wie bisher (→ ``wofuer``). Nach dem Lesen führt er zu den Fragen und zum
   Entwurf aus dem Dokument, nie zu den Dateinamen.
@@ -40,7 +40,7 @@ DATEIEN = "Meine Dateien"
 #: Die Upload-Schritte, an denen die Person WLO wählen kann (``dokument_chat`` nur den Chat).
 _MIT_WLO = ("dokument_laden", "ordner_laden", "dateien_laden")
 _UPLOADS = (*_MIT_WLO, "dokument_chat")
-#: Die Antworten des Moduls nach „Nur hier im Chat lesen“ bzw. „Nur die Dateinamen senden“.
+#: Die Antworten des Moduls nach „Nur lesen“ bzw. „Nur Namen lesen“.
 CHAT_ANTWORT = {"aktion": "bereitgestellt", "ort": "chat", "dateien": []}
 NAMEN_ANTWORT = {"aktion": "bereitgestellt", "ort": "namen", "dateien": []}
 
@@ -105,20 +105,22 @@ def test_upload_schritte_setzen_rolle_vorauswahl_und_haekchen():
 
 def test_texte_nennen_nur_knoepfe_und_orte_die_es_gibt():
     ablauf = _themenbaum()
-    alt_de = ("„Hochladen“", "„Hier im Chat“", "„Nur Namen senden“")
-    alt_en = ("“Upload”", "“Here in the chat”", "“Send names only”")
+    alt_de = ("„Hochladen“", "„Hier im Chat“", "„Nur Namen senden“", "„Nur hier im Chat lesen“",
+              "„Hier lesen“", "„In WLO ablegen", "„Metadaten von WLO", "„Nur die Dateinamen")
+    alt_en = ("“Upload”", "“Here in the chat”", "“Send names only”", "“Only read here in the chat”",
+              "“Read here”", "“Store and index in WLO", "“Let WLO", "“Send file names")
     for sid in _UPLOADS:
         text = _schritt(ablauf, sid).text
         assert not any(a in text["de"] for a in alt_de), sid
         assert not any(a in text["en"] for a in alt_en), sid
     for sid in _MIT_WLO:
         text = _schritt(ablauf, sid).text
-        assert "„In WLO ablegen und erschließen“" in text["de"], sid
-        assert "„Nur hier im Chat lesen“" in text["de"], sid
-        assert "“Store and index in WLO”" in text["en"], sid
-        assert "“Only read here in the chat”" in text["en"], sid
+        assert "„Lesen und erschließen“" in text["de"], sid
+        assert "„Nur lesen“" in text["de"], sid
+        assert "“Read and enrich”" in text["en"], sid
+        assert "“Read only”" in text["en"], sid
     chat = _schritt(ablauf, "dokument_chat").text
-    assert "„Hier lesen“" in chat["de"] and "“Read here”" in chat["en"]
+    assert "„Dateien lesen“" in chat["de"] and "“Read files”" in chat["en"]
 
 
 def test_texte_nennen_haekchen_und_anmeldung_gleich():
@@ -128,10 +130,10 @@ def test_texte_nennen_haekchen_und_anmeldung_gleich():
     ablauf = _themenbaum()
     for sid in _MIT_WLO:
         text = _schritt(ablauf, sid).text
-        assert "„Metadaten von WLO erzeugen lassen“" in text["de"], sid
-        assert "“Let WLO create metadata”" in text["en"], sid
-        assert "„In WLO ablegen und erschließen“ (nur angemeldet)" in text["de"], sid
-        assert "“Store and index in WLO” (signed in only)" in text["en"], sid
+        assert "„Metadaten erzeugen“" in text["de"], sid
+        assert "“Create metadata”" in text["en"], sid
+        assert "„Lesen und erschließen“ (nur angemeldet)" in text["de"], sid
+        assert "“Read and enrich” (signed in only)" in text["en"], sid
     auftrag = _schritt(ablauf, "metadaten").text
     assert "deine Dateien" not in auftrag["de"] and "your files" not in auftrag["en"]
 
@@ -407,7 +409,7 @@ def _nur_vorschau(erschliessen: bool = True) -> dict:
 
 
 def _gelesen_hier(block: str = BLOCK) -> dict[str, Any]:
-    """Wie „Nur hier im Chat lesen“: Angaben zu dieser Auswahl (``quelle: chatbot``)."""
+    """Wie „Nur lesen“: Angaben zu dieser Auswahl (``quelle: chatbot``)."""
     return {"format": "wlo.metadaten@1", "quelle": "chatbot", "block_id": block,
             "titel": "Inhalte aus 3 Dateien", "fehlend": [],
             "inhalte": [{"i": 0, "rolle": "inhalt", "titel": "Linsen", "lesbar": True}]}
@@ -499,7 +501,7 @@ def test_vorschau_voruebergehend_aus_der_zweite_versuch_startet_ohne_box():
 @pytest.mark.usefixtures("person")
 def test_abgelegt_dann_andere_auswahl_hier_im_chat_geht_zu_den_fragen_ohne_box():
     """Im selben Block lagen schon Dateien in WLO (Marke ``abgelegt_block``), dann „Andere
-    Auswahl“ und „Nur hier im Chat lesen“: der Lauf nimmt den Chat-Weg (``wofuer``), keinen Flow
+    Auswahl“ und „Nur lesen“: der Lauf nimmt den Chat-Weg (``wofuer``), keinen Flow
     und keine Box — und der Teil ``ablage`` verliert die Marke (nur sie)."""
     ablauf = _themenbaum()
     ablage = _ablage()

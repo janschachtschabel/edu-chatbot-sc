@@ -91,8 +91,8 @@ def test_die_upload_schritte_nennen_den_neuen_knopf():
     ablauf = _ablauf()
     for sid in ("dokument_laden", "ordner_laden", "dateien_laden"):
         s = next(x for x in ablauf.schritte if x.id == sid)
-        assert "„In WLO ablegen und erschließen“" in s.text["de"], sid
-        assert "“Store and index in WLO”" in s.text["en"], sid
+        assert "„Lesen und erschließen“" in s.text["de"], sid
+        assert "“Read and enrich”" in s.text["en"], sid
         assert "„Hochladen“" not in s.text["de"] and "“Upload”" not in s.text["en"], sid
         for alt in ("Senden", "Lesen lassen", "übertr"):
             assert alt not in s.text["de"], (sid, alt)
@@ -141,7 +141,7 @@ def test_nur_namen_fuehrt_zu_den_dateinamen():
 
 def test_angaben_einer_frueheren_auswahl_zaehlen_nicht():
     """Lagen hier im Chat gelesene Angaben einer anderen Auswahl im Vorgang, nimmt der Ablauf bei
-    „Nur Namen senden“ die Namen der neuen Auswahl — nicht die alten Angaben."""
+    „Nur Namen lesen“ die Namen der neuen Auswahl — nicht die alten Angaben."""
     alt = {"format": "wlo.metadaten@1", "quelle": "chatbot", "block_id": "einfrueheresfeld01",
            "titel": "Inhalte aus 1 Dateien (1 gelesen)", "fehlend": [],
            "inhalte": [{"i": 0, "rolle": "inhalt", "titel": "Alt", "lesbar": True,

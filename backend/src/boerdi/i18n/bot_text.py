@@ -422,10 +422,10 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.hierWeiter": "Hier weitermachen",
         # Durchtest Paket K (19.11.): warum es „gründlich über WLO“ nicht gibt (Seed, ``schnell``)
         "action.ablauf.gruendlichNurAngemeldet": (
-            "„In WLO ablegen und erschließen“ geht nur mit einer WLO-Anmeldung – dann erschließt "
+            "„Lesen und erschließen“ geht nur mit einer WLO-Anmeldung – dann erschließt "
             "WLO die Inhalte deiner Dateien."),
         "action.ablauf.gruendlichNichtDa": (
-            "„In WLO ablegen und erschließen“ geht hier gerade nicht – der WLO-Dienst ist dafür "
+            "„Lesen und erschließen“ geht hier gerade nicht – der WLO-Dienst ist dafür "
             "nicht eingerichtet oder nicht erreichbar."),
         # Plan 2026-11-20, Paket H: „Gliederungsdatei in WLO behalten?“ — der Satz vor der Frage
         # (Dienst ``gliederung_in_wlo``) und je Datei einer nach dem Löschen
@@ -1294,10 +1294,10 @@ BOT_TEXT: Final[Catalogue] = {
             "You're already in the middle of “{titel}” – let's continue here, or “Restart”."),
         "action.ablauf.hierWeiter": "Continue here",
         "action.ablauf.gruendlichNurAngemeldet": (
-            "“Store and index in WLO” needs a WLO sign-in – then WLO indexes the content of your "
+            "“Read and enrich” needs a WLO sign-in – then WLO indexes the content of your "
             "files."),
         "action.ablauf.gruendlichNichtDa": (
-            "“Store and index in WLO” isn't available here right now – the WLO service is not set "
+            "“Read and enrich” isn't available here right now – the WLO service is not set "
             "up for it or not reachable."),
         "action.ablauf.gliederung.eine": (
             "The outline file “{name}” is stored in your personal area in WLO."),

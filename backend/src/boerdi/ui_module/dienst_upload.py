@@ -73,9 +73,9 @@ def nicht_gelesen_satz() -> str:
     # behaupten, sie habe ihn übergangen. Plan 2026-11-16, TG-2: neutral, der Knopf hat kein Ziel;
     # Review M3 (d): das Feld erst auf Wunsch zeigen (wie „Entwirf nichts ungefragt“).
     # Paket U4, Teil b: „Lesen lassen“ gibt es nicht mehr — die Knöpfe heißen wie im Feld
-    # (Plan 2026-11-20, P2: Ort „Nur hier im Chat lesen“, Knopf „Hier lesen“).
+    # (Plan 2026-11-20, P2: Ort „Nur lesen“, Knopf „Dateien lesen“).
     return ("Das Strukturdokument wurde NICHT gelesen. Braucht die Person seinen Inhalt, sag ihr, "
-            "dass sie es im Auswahlfeld mit „Nur hier im Chat lesen“ und „Hier lesen“ lesen "
+            "dass sie es im Auswahlfeld mit „Nur lesen“ und „Dateien lesen“ lesen "
             "lassen kann; "
             "zeige ui_upload dafür erst, wenn sie das will.")
 
@@ -200,7 +200,7 @@ def _ablage_satz(schalter: dict[str, bool], haken: bool | None = None) -> str:
         from boerdi.services.ablauf import zug_basis
 
         satz += "; dort entstehen Volltexte"
-        return satz + (" und, wenn sie das Häkchen „Metadaten von WLO erzeugen lassen“ setzt, "
+        return satz + (" und, wenn sie das Häkchen „Metadaten erzeugen“ setzt, "
                        "Metadaten." if zug_basis.wlo_erschliessen() else
                        ". Metadaten erzeugen geht hier gerade nicht — versprich keine.")
     if schalter.get("ablage_nach_anmeldung"):

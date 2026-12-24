@@ -1,6 +1,6 @@
 """Plan 2026-11-20 (Upload-Ort und Erschließung), Review P2 — die Befunde im Backend.
 
-- **Befund 1 (MAJOR):** das Häkchen „Metadaten von WLO erzeugen lassen“ gibt es nur, wenn der
+- **Befund 1 (MAJOR):** das Häkchen „Metadaten erzeugen“ gibt es nur, wenn der
   Ablauf-Schritt ``erschliessen`` ausdrücklich setzt (er hat danach einen Schritt, der die
   Erschließung nutzt — P3, ``zustimmung: upload``). Ohne die Angabe (freier Chat, Schritt ohne
   sie) steht ``erschliessen`` nicht in den Block-Daten: kein Häkchen, nur ablegen. Die KI erfährt
@@ -70,7 +70,7 @@ def test_quittung_ohne_haekchen_verspricht_keine_metadaten(lage, ablage_an):  # 
 
 def test_quittung_mit_haekchen_nennt_es(lage, ablage_an):  # noqa: F811
     text = _aufruf({"erschliessen": True}, ablauf=True).text
-    assert "Häkchen „Metadaten von WLO erzeugen lassen“" in text
+    assert "Häkchen „Metadaten erzeugen“" in text
     assert "nur ablegen" not in text
 
 
@@ -91,7 +91,7 @@ def test_das_schema_nimmt_die_wahl_in_der_ablage():
 
 def test_der_rahmen_sagt_der_ki_ob_erschlossen_wird():
     mit = _rahmen(erschliessen=True)
-    assert "„Metadaten von WLO erzeugen lassen“ gewählt" in mit
+    assert "„Metadaten erzeugen“ gewählt" in mit
     assert "sag nicht, sie seien schon da" in mit
     ohne = _rahmen(erschliessen=False)
     assert "Nur abgelegt: Metadaten erzeugt WLO für diese Dateien nicht" in ohne

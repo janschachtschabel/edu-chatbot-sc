@@ -236,7 +236,7 @@ _FLACH = {"aktion": "erfasst",
           "strukturdokument": None, "warnungen": []}
 
 
-#: Die Antwort nach „In WLO ablegen“ und „Im Chat weitermachen“ (mit derselben Auswahl).
+#: Die Antwort nach „In edu-sharing ablegen“ und „Im Chat weitermachen“ (mit derselben Auswahl).
 _WLO = {**_FLACH, "aktion": "bereitgestellt", "ort": "wlo",
         "dateien": [{"i": 0, "rolle": "inhalt"}],
         "ablage": {"layout": "flach", "gesamt": 1, "abgelegt": 1, "unklar": 0, "fehler": 0,

@@ -85,7 +85,7 @@ def test_auch_vor_einem_schreibenden_werkzeug():
 
 @pytest.mark.parametrize("label", [
     {"de": "Ja, Metadaten erzeugen", "en": "Yes, create metadata"},
-    {"de": "In WLO ablegen und erschließen", "en": "Store and index in WLO"},
+    {"de": "In edu-sharing ablegen und erschließen", "en": "Store in edu-sharing and enrich"},
     {"de": "Jahr", "en": "Gopher"},
 ])
 def test_eine_beschriftung_die_sagt_was_geschieht_ist_gut(label):
@@ -198,4 +198,4 @@ def test_eine_frage_dazwischen_unterbricht_die_kette():
 
 def test_eine_gute_beschriftung_vor_der_verzweigung_ist_frei():
     weiche = [_weiche("weg", "schreiben", "ohne")]
-    assert _nichtssagend(_ueber(weiche, {"de": "In WLO ablegen und erschließen"})) == []
+    assert _nichtssagend(_ueber(weiche, {"de": "In edu-sharing ablegen und erschließen"})) == []

@@ -71,9 +71,9 @@ def test_major1_mit_nein_daneben_ist_es_eine_rueckfrage():
 
 
 def test_major1_themenbaum_erstellen_fragt_mit_dem_upload_klick():
-    """Plan 2026-11-20, P4 (UO-3): die Rückfrage ``metadaten_frage`` entfiel — der Klick „In WLO
-    ablegen und erschließen“ ist die Zustimmung (``zustimmung: upload``, sonst die Freigabe-Box);
-    der Direktstart bleibt gefragt (P3, ``_ehrlich_gefragt``)."""
+    """Plan 2026-11-20, P4 (UO-3): die Rückfrage ``metadaten_frage`` entfiel — der Klick „In
+    edu-sharing ablegen und erschließen“ ist die Zustimmung (``zustimmung: upload``, sonst die
+    Freigabe-Box); der Direktstart bleibt gefragt (P3, ``_ehrlich_gefragt``)."""
     ablauf = _seed()
     assert "metadaten_frage" not in {s.id for s in ablauf.schritte}
     assert next(s for s in ablauf.schritte if s.id == "metadaten").zustimmung == "upload"

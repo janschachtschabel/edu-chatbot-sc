@@ -148,8 +148,8 @@ def test_ohne_kennzeichnung_im_studio_gilt_die_code_liste_weiter(studio):
 # ── Zustimmung durch den Upload: nur der Metadaten-Flow ─────────────────────────────────────
 
 def test_die_zustimmung_durch_den_upload_gilt_nicht_fuer_einen_gekennzeichneten_flow(studio):
-    """Der Upload-Klick sagt „In WLO ablegen und erschließen“ — er stimmt den Metadaten zu, nicht
-    einem anderen schreibenden Flow, auch wenn das Studio ihn als schreibend kennzeichnet."""
+    """Der Upload-Klick sagt „In edu-sharing ablegen und erschließen“ — er stimmt den Metadaten zu,
+    nicht einem anderen schreibenden Flow, auch wenn das Studio ihn als schreibend kennzeichnet."""
     ids = ["11111111-1111-4111-8111-111111111111"]
     s = _ablauf(ANDERER, repo_schreibt=True, zustimmung="upload",
                 argumente={"node_ids": {"$teil": "ablage", "liste": "inhalte", "feld": "id"}}

@@ -159,7 +159,7 @@ optionen:
 - `verwirft` — Teile, die diese Wahl vor dem Weitergehen entfernt (etwa „Andere Datei wählen“
   verwirft `document`).
 
-Beschrifte Knöpfe mit der Folge („In WLO ablegen und erschließen“), nicht mit „OK“ oder „Weiter“ —
+Beschrifte Knöpfe mit der Folge („In edu-sharing ablegen und erschließen“), nicht mit „OK“ oder „Weiter“ —
 vor einem Schritt, der in WLO schreibt, ist das sonst ein Befund.
 
 **Mehrfachauswahl** (`mehrfach: true`, nur an `nachricht`): der Schritt fragt mit dem Auswahlfeld
@@ -257,7 +257,7 @@ nötig ist; feste Fragen sind als `nachricht` mit `optionen` schneller, billiger
 - `repo_schreibt: true` — Pflicht, wenn der Flow in WLO schreibt. Dann braucht der Ablauf
   `voraussetzungen: [anmeldung]`, und vor dem Start steht eine echte Rückfrage (eine Option, die
   nicht zum Auftrag führt) oder die Freigabe-Box.
-- `zustimmung` — `upload`: der Upload-Klick „In WLO ablegen und erschließen“ im selben Lauf ist
+- `zustimmung` — `upload`: der Upload-Klick „In edu-sharing ablegen und erschließen“ im selben Lauf ist
   die Zustimmung (nur für Dateien, die dieser Upload neu angelegt hat). Sonst weglassen (Freigabe-Box).
 - `dateien_holen` — bis 3 Ergebnisdateien (`outputId`), die als Text unter
   `teil.<schreibt>.texte.<outputId>` lesbar werden.

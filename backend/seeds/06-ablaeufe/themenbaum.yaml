@@ -12,12 +12,11 @@
 # 3. Daten: Dokument → Upload (Rolle „Gliederung“); Ordner → Upload → Entwurf aus den
 #    Ordnern → Prüfpunkt → die Frage E6 (mit Gliederung) bzw. E7 (übernehmen, mit Materialien
 #    verbessern, neu ordnen); ohne Unterordner der Weg Dateien. Dateien → Upload.
-#    Plan 2026-11-17, E12 (Paket U6): WO verarbeitet wird, wählt die Person im Upload-Feld („In
-#    WLO ablegen und erschließen“, „Nur hier im Chat lesen“, Nebenknopf „Nur die Dateinamen
-#    senden“) — die Fragen ``wlo_frage``, ``schnell`` und ``schnell_da`` sind entfallen. Plan
+#    Plan 2026-11-17, E12 (Paket U6): WO verarbeitet wird, wählt die Person im Upload-Feld
+#    („Lesen und erschließen“, „Nur lesen“, Nebenknopf „Nur Namen lesen“) — die Fragen ``wlo_frage``, ``schnell`` und ``schnell_da`` sind entfallen. Plan
 #    2026-11-20 (Upload-Ort und Erschließung, P4): die Upload-Schritte setzen ``rolle_vorgabe``,
-#    ``vorauswahl: auto`` und ``erschliessen: true`` (das Häkchen „Metadaten von WLO erzeugen
-#    lassen“, ab Werk an). Plan 2026-11-21 (E1, E2): nach JEDEM Upload-Feld entscheidet ein
+#    ``vorauswahl: auto`` und ``erschliessen: true`` (das Häkchen „Metadaten erzeugen“,
+#    ab Werk an). Plan 2026-11-21 (E1, E2): nach JEDEM Upload-Feld entscheidet ein
 #    Schritt ``nach_upload`` nach dem, was die Person bereitstellt — nicht nach dem gewählten Knopf
 #    (Rückmeldung 21.11.: „Meine Ordner“ mit nur einer Gliederung endete in ``ohne_daten``). Die
 #    Reihenfolge: in WLO abgelegt (Marke ``abgelegt_block`` dieser Auswahl, die erst die erste
@@ -29,7 +28,7 @@
 #    20.11. auf). Nur ``dokument_chat`` (der Ausweg „hier im Chat lesen lassen“, Plan 2026-11-20
 #    §8, E1) schränkt die Orte ein (``orte: [chat]``); sonst trägt jeder Weg jeden Ort.
 #    ``erschliessen_weg`` (UO-3): mit Häkchen (``ablage.erschliessen``) → ``metadaten``; der Klick
-#    „In WLO ablegen und erschließen“ ist die Zustimmung (``zustimmung: upload``, nur für Knoten,
+#    „In edu-sharing ablegen und erschließen“ ist die Zustimmung (``zustimmung: upload``, nur für Knoten,
 #    die genau dieser Upload neu anlegte — sonst die Freigabe-Box). Ohne Häkchen → ``lesen``. Eine
 #    Rückfrage „Metadaten erzeugen?“ gibt es nicht mehr.
 # 4. Plan 2026-12-01 (TK-2): nach den Unterlagen fragt ``thema_frage`` nach einem Thema oder
@@ -200,16 +199,16 @@ schritte:
   - id: dokument_laden
     typ: modul
     modul: ui_upload
-    text: {de: "Wähle das Dokument (etwa einen Lehrplan, auch mehrere) und wo es verarbeitet wird: „In WLO ablegen und erschließen“ (nur angemeldet) legt es in deinem Bereich in WLO ab und lässt WLO es beschreiben (Häkchen „Metadaten von WLO erzeugen lassen“, einige Minuten), „Nur hier im Chat lesen“ speichert nichts in WLO.",
-           en: "Choose the document (such as a curriculum, several are fine) and where it should be processed: “Store and index in WLO” (signed in only) keeps it in your area in WLO and has WLO describe it (checkbox “Let WLO create metadata”, a few minutes), “Only read here in the chat” stores nothing in WLO."}
+    text: {de: "Wähle das Dokument (etwa einen Lehrplan, auch mehrere) und was damit passieren soll: „Lesen und erschließen“ (nur angemeldet) legt es in deinem Bereich in edu-sharing ab und lässt es beschreiben (Häkchen „Metadaten erzeugen“, einige Minuten), „Nur lesen“ legt dort nichts ab.",
+           en: "Choose the document (such as a curriculum, several are fine) and what should happen to it: “Read and enrich” (signed in only) stores it in your area in edu-sharing and has it described (checkbox “Create metadata”, a few minutes), “Read only” stores nothing there."}
     daten: {zweck: bereitstellen, rolle_vorgabe: gliederung, vorauswahl: auto, erschliessen: true}
     weiter: nach_upload
   # ── Ordner (G-E10: Ordner sind Herkunft, nicht Ziel) ──────────────────────────────────────────
   - id: ordner_laden
     typ: modul
     modul: ui_upload
-    text: {de: "Wähle den Ordner mit deinen Unterlagen und wo er verarbeitet wird: „In WLO ablegen und erschließen“ (nur angemeldet) legt die Dateien in deinem Bereich in WLO ab und lässt WLO sie beschreiben (Häkchen „Metadaten von WLO erzeugen lassen“, einige Minuten), „Nur hier im Chat lesen“ speichert nichts in WLO.",
-           en: "Choose the folder with your materials and where it should be processed: “Store and index in WLO” (signed in only) keeps the files in your area in WLO and has WLO describe them (checkbox “Let WLO create metadata”, a few minutes), “Only read here in the chat” stores nothing in WLO."}
+    text: {de: "Wähle den Ordner mit deinen Unterlagen und was damit passieren soll: „Lesen und erschließen“ (nur angemeldet) legt die Dateien in deinem Bereich in edu-sharing ab und lässt sie beschreiben (Häkchen „Metadaten erzeugen“, einige Minuten), „Nur lesen“ legt dort nichts ab.",
+           en: "Choose the folder with your materials and what should happen to them: “Read and enrich” (signed in only) stores the files in your area in edu-sharing and has them described (checkbox “Create metadata”, a few minutes), “Read only” stores nothing there."}
     daten: {zweck: bereitstellen, rolle_vorgabe: material, vorauswahl: auto, erschliessen: true}
     weiter: nach_upload
   - id: aus_ordnern
@@ -272,8 +271,8 @@ schritte:
   - id: dateien_laden
     typ: modul
     modul: ui_upload
-    text: {de: "Wähle deine Dateien oder einen Ordner und wo sie verarbeitet werden: „In WLO ablegen und erschließen“ (nur angemeldet) legt sie in deinem Bereich in WLO ab und lässt WLO sie gründlich beschreiben (Häkchen „Metadaten von WLO erzeugen lassen“, einige Minuten), „Nur hier im Chat lesen“ liest sie nur für diese Sitzung; „Nur die Dateinamen senden“ nimmt nur die Namen.",
-           en: "Choose your files or a folder and where they should be processed: “Store and index in WLO” (signed in only) keeps them in your area in WLO and has WLO describe them thoroughly (checkbox “Let WLO create metadata”, a few minutes), “Only read here in the chat” reads them for this session only; “Send file names only” takes just the names."}
+    text: {de: "Wähle deine Dateien oder einen Ordner und was damit passieren soll: „Lesen und erschließen“ (nur angemeldet) legt sie in deinem Bereich in edu-sharing ab und lässt sie gründlich beschreiben (Häkchen „Metadaten erzeugen“, einige Minuten), „Nur lesen“ liest sie nur für diese Sitzung; „Nur Namen lesen“ nimmt nur die Namen.",
+           en: "Choose your files or a folder and what should happen to them: “Read and enrich” (signed in only) stores them in your area in edu-sharing and has them described thoroughly (checkbox “Create metadata”, a few minutes), “Read only” reads them for this session only; “Read names only” takes just the names."}
     daten: {zweck: bereitstellen, rolle_vorgabe: material, vorauswahl: auto, erschliessen: true}
     weiter: nach_upload
   # TK-3: alles in einem Upload — ``rolle_vorgabe: auto`` (ein Lehrplan-Name wird Gliederung, sonst
@@ -281,8 +280,8 @@ schritte:
   - id: alles_laden
     typ: modul
     modul: ui_upload
-    text: {de: "Wähle alles, was du mitbringst – Ordner, ein Dokument mit Gliederung (etwa einen Lehrplan) und Dateien, auch zusammen. Je Datei kannst du die Rolle ändern: „Gliederung“ gibt die Struktur vor, „Material“ wird eingeordnet. „In WLO ablegen und erschließen“ (nur angemeldet) legt sie in deinem Bereich in WLO ab und lässt WLO sie beschreiben, „Nur hier im Chat lesen“ speichert nichts in WLO.",
-           en: "Choose everything you bring along – folders, a document with an outline (such as a curriculum) and files, also together. You can change the role per file: “Outline” sets the structure, “Material” gets sorted in. “Store and index in WLO” (signed in only) keeps them in your area in WLO and has WLO describe them, “Only read here in the chat” stores nothing in WLO."}
+    text: {de: "Wähle alles, was du mitbringst – Ordner, ein Dokument mit Gliederung (etwa einen Lehrplan) und Dateien, auch zusammen. Je Datei kannst du die Rolle ändern: „Gliederung“ gibt die Struktur vor, „Material“ wird eingeordnet. „Lesen und erschließen“ (nur angemeldet) legt sie in deinem Bereich in edu-sharing ab und lässt sie beschreiben, „Nur lesen“ legt dort nichts ab.",
+           en: "Choose everything you bring along – folders, a document with an outline (such as a curriculum) and files, also together. You can change the role per file: “Outline” sets the structure, “Material” gets sorted in. “Read and enrich” (signed in only) stores them in your area in edu-sharing and has them described, “Read only” stores nothing there."}
     daten: {zweck: bereitstellen, rolle_vorgabe: auto, vorauswahl: auto, erschliessen: true}
     weiter: nach_upload
   # ── Nach jedem Upload (Plan 2026-11-21, E1, E2) ───────────────────────────────────────────────
@@ -299,7 +298,7 @@ schritte:
   # 3. Eine Gliederung gelesen (hier im Chat, Teil ``strukturdokument``) → die Fragen; die
   #    Materialien daneben ordnet der Entwurf zu (E3).
   # 4. Material gelesen (``metadaten`` dieser Auswahl, ``quelle: chatbot``) → die Fragen.
-  # 5. Dateien mit Namen (auch „Nur die Dateinamen senden“) → die Dateinamen (G-E9). E9: zuerst
+  # 5. Dateien mit Namen (auch „Nur Namen lesen“) → die Dateinamen (G-E9). E9: zuerst
   #    ``struktur.material`` (der Server zählt ``inhalt`` UND ``beides``), sonst wie bisher
   #    ``zahlen.inhalte`` (Teile von vor dem 21.11.).
   # 6. Der alte Teil ``document`` (Antwort ``aktion: dokument``) → die Fragen.
@@ -332,7 +331,7 @@ schritte:
       - {sonst: ohne_daten}
   # ── Über WLO: Kestra-Metadaten (mit Häkchen), lesen ───────────────────────────────────────────
   # Plan 2026-11-20, P4 (UO-3): statt der Rückfrage „Metadaten erzeugen?“ entscheidet das Häkchen
-  # „Metadaten von WLO erzeugen lassen“ im Upload-Feld. Der Server hielt ``ablage.erschliessen``
+  # „Metadaten erzeugen“ im Upload-Feld. Der Server hielt ``ablage.erschliessen``
   # nur fest, wenn der Flow startbar war (``api/ui_ablage``); hierher kommt der Lauf nur mit einer
   # Ablage dieser Auswahl (``abgelegt_block``, Regeln davor)
   - id: erschliessen_weg
@@ -344,7 +343,7 @@ schritte:
     typ: auftrag
     flow: edusharing.chatbot/node-metadata-write
     repo_schreibt: true
-    # P3 (UO-3): der Klick „In WLO ablegen und erschließen“ ist die Zustimmung — nur für Knoten,
+    # P3 (UO-3): der Klick „In edu-sharing ablegen und erschließen“ ist die Zustimmung — nur für Knoten,
     # die genau dieser Upload im selben Lauf neu anlegte (``upload_zustimmung``); sonst (vorhandene
     # Inhalte, anderer Aufrufer, Direktstart ab hier) zeigt die Freigabe-Box, was überschrieben wird
     zustimmung: upload
@@ -808,8 +807,8 @@ schritte:
     kein_treffer: {de: "Bitte wähle einen der Knöpfe.", en: "Please choose one of the buttons."}
   # Plan 2026-11-20 §8, E1 (Review Paket E, MAJOR 1): der Ausweg „hier im Chat lesen lassen“ — ein
   # eigenes Feld nur mit diesem Ort (hier bei den Auswegen: ``dokument_laden`` geht ohne ``weiter``
-  # zum folgenden Schritt); in ``dokument_laden`` wäre angemeldet mit Flow-Träger „In WLO ablegen
-  # und erschließen“ vorgewählt, und der Weg führte zurück in denselben Fehler
+  # zum folgenden Schritt); in ``dokument_laden`` wäre angemeldet mit Flow-Träger „Lesen und
+  # erschließen“ vorgewählt, und der Weg führte zurück in denselben Fehler
   # Review-Runde 1 (Befund 1): scheitert der Entwurf am Dokument und liegen Ordner dieser Auswahl
   # vor (E6 „beides“ oder „Gliederung gibt vor“), dürfen Ordner und Material nicht still verloren
   # gehen — eigene Auswege
@@ -856,15 +855,15 @@ schritte:
   - id: ordner_chat
     typ: modul
     modul: ui_upload
-    text: {de: "Wähle deine Auswahl noch einmal – Ordner bzw. Dateien mit Material und der Gliederung – und klick auf „Hier lesen“: alles wird nur hier im Chat gelesen, nichts wird in WLO gespeichert. Markiere die Gliederung als „Gliederung“.",
-           en: "Choose your selection again – folders or files with the materials and the outline – and click “Read here”: everything is only read here in the chat, nothing is stored in WLO. Mark the outline as “Outline”."}
+    text: {de: "Wähle deine Auswahl noch einmal – Ordner bzw. Dateien mit Material und der Gliederung – und klick auf „Dateien lesen“: alles wird nur hier im Chat gelesen, nichts wird in edu-sharing abgelegt. Markiere die Gliederung als „Gliederung“.",
+           en: "Choose your selection again – folders or files with the materials and the outline – and click “Read files”: everything is only read here in the chat, nothing is stored in edu-sharing. Mark the outline as “Outline”."}
     daten: {zweck: bereitstellen, rolle_vorgabe: auto, vorauswahl: auto, orte: [chat]}
     weiter: nach_upload
   - id: dokument_chat
     typ: modul
     modul: ui_upload
-    text: {de: "Wähle das Dokument noch einmal und klick auf „Hier lesen“ – es wird nur hier im Chat gelesen, nichts wird in WLO gespeichert.",
-           en: "Choose the document again and click “Read here” – it is only read here in the chat, nothing is stored in WLO."}
+    text: {de: "Wähle das Dokument noch einmal und klick auf „Dateien lesen“ – es wird nur hier im Chat gelesen, nichts wird in edu-sharing abgelegt.",
+           en: "Choose the document again and click “Read files” – it is only read here in the chat, nothing is stored in edu-sharing."}
     daten: {zweck: bereitstellen, rolle_vorgabe: gliederung, vorauswahl: auto, orte: [chat]}
     weiter: nach_upload
   - id: ohne_daten
@@ -964,7 +963,7 @@ tests:
             zum_entwurf, entwurf_thema]
       status: wartet_ki
       teile: [grundlage, zweck, umfang]
-  # U6: „Nur hier im Chat lesen“ liest den Lehrplan (``strukturdokument``) und den Inhalt daneben
+  # U6: „Nur lesen“ liest den Lehrplan (``strukturdokument``) und den Inhalt daneben
   # (``metadaten``) — der Entwurf bleibt der aus dem Dokument
   - name: Dokument hier im Chat lesen, mit Inhalt
     angemeldet: false
@@ -1225,7 +1224,7 @@ tests:
             gliederung_wlo, ende]
       status: fertig
       teile: [metadatenlauf, metadaten, draft]
-  # Alte Antwort ``aktion: erfasst`` (wie „Nur die Dateinamen senden“): nur die Auswahl
+  # Alte Antwort ``aktion: erfasst`` (wie „Nur Namen lesen“): nur die Auswahl
   - name: Ordner ohne Unterordner wird der Weg Dateien
     angemeldet: false
     eingaben:
@@ -1248,7 +1247,7 @@ tests:
             zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, gliederung_wlo, ende]
       status: fertig
       teile: [struktur, metadaten, draft]
-  # U6: „Nur die Dateinamen senden“ → nur die Auswahl → die Dateinamen (``inhalte_aus_dateien``)
+  # U6: „Nur Namen lesen“ → nur die Auswahl → die Dateinamen (``inhalte_aus_dateien``)
   - name: Dateien nur mit Namen, anonym
     angemeldet: false
     eingaben:
@@ -1308,7 +1307,7 @@ tests:
       weg: [bereit, vorhanden, einstieg_mit, daten, nach_upload, aus_dateien,
             fragen_da, thema_frage, wofuer, stufe, umfang, hinweise, zum_entwurf, inhalte_menge, soll_wenig, entwurf_inhalte, gliederung_wlo, ende]
       status: fertig
-  # In WLO ablegen und erschließen: die Ablage schreibt der Ablage-Endpunkt beim Ablegen (nicht
+  # Lesen und erschließen: die Ablage schreibt der Ablage-Endpunkt beim Ablegen (nicht
   # die Antwort) — hier liegt sie wie danach im Vorgang (``block_id`` des Felds der Simulation,
   # das Häkchen ``erschliessen``); P4: ohne Rückfrage direkt der Flow
   - name: Dateien in WLO ablegen und erschließen

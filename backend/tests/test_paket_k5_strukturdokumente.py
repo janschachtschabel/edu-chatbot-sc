@@ -78,13 +78,14 @@ def test_der_flow_bekommt_inhalte_und_strukturdokumente():
 
 def test_der_dokument_weg_sagt_dass_wlo_die_gliederung_beschreibt():
     """Plan 2026-11-20, P4 (UO-3/UO-6): die Rückfrage „… auch für Strukturdokumente?“ entfiel — die
-    Zustimmung ist der Klick „In WLO ablegen und erschließen“. Darum sagt schon der Schritt mit dem
-    Lehrplan (Rolle Gliederung), dass WLO ihn beschreibt; das Feld zeigt das Häkchen dazu."""
+    Zustimmung ist der Klick „In edu-sharing ablegen und erschließen“. Darum sagt schon der
+    Schritt mit dem Lehrplan (Rolle Gliederung), dass er beschrieben wird; das Feld
+    zeigt das Häkchen dazu."""
     feld = next(s for s in _SEED.schritte if s.id == "dokument_laden")
     assert feld.daten["rolle_vorgabe"] == "gliederung" and feld.daten["erschliessen"] is True
-    assert "„In WLO ablegen und erschließen“" in feld.text["de"]
-    assert "WLO es beschreiben" in feld.text["de"]
-    assert "WLO describe it" in feld.text["en"]
+    assert "„Lesen und erschließen“" in feld.text["de"]
+    assert "lässt es beschreiben" in feld.text["de"]
+    assert "has it described" in feld.text["en"]
 
 
 # ── Vorbelegung aus den Strukturdokumenten ───────────────────────────────────────────────────────
