@@ -909,18 +909,24 @@ Ein `auftrag` startet einen Kestra-Flow **im Namen der angemeldeten Person**. Se
   hält am Auftragsschritt (`wartet_freigabe`); „Schritt n von m“ bleibt gleich.
   - Erst der Knopf **„Freigeben“** derselben angemeldeten Person startet den Job. Ein getipptes „ja“
     löst nichts ein. **„Abbrechen“** nimmt den Ersatzweg (`bei_fehler`, ab Werk `ohne_metadaten`):
-    „Abgebrochen – in WLO wird nichts überschrieben.“
+    „Abgebrochen – in WLO wird nichts überschrieben.“ Das heißt es nur, wenn für diesen Lauf an diesem Schritt nie
+    ein Start hinausging. Sonst: „Diese Vorschau ist abgebrochen. Deine frühere Freigabe kann schon Inhalte
+    überschrieben haben.“ Das gilt auch nach mehreren neuen Vorschauen und ebenso für „Ablauf abbrechen“.
   - Den Schlüssel der Vorschau (`confirmToken`) hält nur der Server in der Sitzung; er geht nie in
     den Vorgang, an das Modell oder ins Log. Eine Kennung wird höchstens einmal eingelöst.
   - Ein **zweiter Klick** auf dieselbe Box (das Widget öffnet sie nach einem Netzfehler wieder) startet und
-    stoppt nichts. Die Antwort sagt, was aus der ersten Entscheidung wurde: läuft, fertig, fehlgeschlagen,
-    abgebrochen, unklar, nicht gestartet, zuvor abgebrochen oder neu vorgelegt (`services/ablauf/auftrag_vermerk.py`,
-    Vermerk in der Sitzung). „Abbrechen“ sagt dazu, dass es nicht wirkte; stoppen lässt sich der Auftrag mit „Auftrag
+    stoppt nichts. Die Antwort sagt, was aus der ersten Entscheidung wurde (`services/ablauf/auftrag_vermerk.py`,
+    Vermerk in der Sitzung): läuft, fertig, fehlgeschlagen, abgebrochen, nicht gestartet, zuvor abgebrochen oder neu
+    vorgelegt. Was nicht belegt ist, sagt sie neutral: „gestartet, den Stand kann ich gerade nicht abfragen“ (Abfrage
+    gescheitert), „unklar“ (offener Start, unbekannter Job), „gilt nur einmal“ (Stapel nach dem letzten Teil, späterer
+    Auftrag) oder „hier nicht mehr bekannt“ (kein Vermerk). „Abbrechen“ sagt dazu, dass es nicht wirkte; stoppen lässt sich der Auftrag mit „Auftrag
     abbrechen“.
   - Lässt sich der Lauf **nach dem Start** nicht speichern, beendet der Chatbot den Auftrag wieder und sagt es.
-    Gelingt auch das nicht, heißt es „unklar“; „Vorschau erneut zeigen“ warnt dann, bevor die Person neu freigibt.
+    Danach liest er den Vorgang nach: ist der Lauf doch gespeichert, schließt er ihn ab, damit „Stand prüfen“ keinen
+    weiteren Teil startet. Gelingt eins davon nicht, heißt es „unklar“; „Vorschau erneut zeigen“ warnt dann, bevor die Person neu freigibt.
   - Endet der Zug, bevor die Freigabe eingelöst ist (Fehlerblase, fehlende Anmeldung), trägt die Antwort
-    `freigabe_offen: true`, und die Box zeigt ihre Knöpfe wieder.
+    `freigabe_offen: true`, und die Box zeigt ihre Knöpfe wieder. Ohne Anmeldung genügt dafür dieselbe Sitzung mit
+    derselben Kennung; einer anderen angemeldeten Person sagt die Antwort nichts.
   - Ist die Vorschau abgelaufen (höchstens zehn Minuten; die Frist des MCP kann kürzer sein), kommt
     eine neue Box. Ein Stapel, den der Schritt aufteilt (`aufteilen.hoechstens`, ab Werk 50), bekommt
     eine Box für alle Teile.

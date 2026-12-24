@@ -117,5 +117,18 @@ Schlüssel und Antworten sind unverändert. Das Aussehen von Entwurf und Upload 
 - **Ausgeblendetes Widget:** Blendet die Gastseite das Widget aus, behalten die Bäume ihre Höhe; beim Einblenden springt nichts.
 - **Texte:** Englisch „item“ statt „material“ in der Freigabe; im Studio heißt die Box „Ausgewählte Inhalte“ wie im Widget.
 
+### Freigabe: nur noch Belegtes
+
+- **„Nichts überschrieben“** heißt es nur, wenn für diesen Lauf an diesem Schritt nie ein Start hinausging. Vorher hing
+  das an der Kennung der Vorschau, und „Vorschau erneut zeigen“ vergaß den früheren Start. Jetzt sagt „Abbrechen“ dann:
+  „Diese Vorschau ist abgebrochen. Deine frühere Freigabe kann schon Inhalte überschrieben haben.“
+- **Zweiter Klick:** „fertig“ nur bei bekanntem Ausgang, nicht nach einem offenen Start, einem unbekannten Job oder für
+  einen Stapel. Scheitert die Abfrage, heißt es „gestartet, den Stand kann ich gerade nicht abfragen“ statt „läuft“.
+- **Ohne Anmeldung:** Die Box öffnet wieder (`freigabe_offen`), und „Abbrechen“ macht sie nicht mehr unbrauchbar.
+- **Doch gespeichert:** Meldet die Datenbank beim Speichern einen Fehler, obwohl es klappte, schließt der Chatbot den
+  Lauf ab. Vorher startete „Stand prüfen“ den nächsten Teil eines Stapels.
+- **Sätze nach einem Fehler** behaupten weder „der Start hat geklappt“ noch „abgebrochen“, wenn das nicht sicher ist.
+- **Anzeigefehler im Widget:** Kam die Antwort an und scheiterte nur ihre Anzeige, bleibt die Box zu.
+
 **Deploy:** Image samt Widget-Bundle neu bauen. Keine Migration, kein Seeds-Abgleich. Der Master-Skill sagt bei
 Lücken jetzt „in ganz edu-sharing“: neu hochladen, wenn die Antworten dazu passen sollen.
