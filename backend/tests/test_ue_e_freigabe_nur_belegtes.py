@@ -7,6 +7,7 @@ auch nach mehreren neuen Vorschauen. Was der Chat nicht weiß, sagt er neutral.
 from __future__ import annotations
 
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 
@@ -140,6 +141,23 @@ def test_ebenso_nach_einem_festgehaltenen_start_desselben_schritts(lage):  # noq
     _antworten(lage, VOR)
     neu = _box(_erneut(state))
     assert _aktion(state, AB, neu).content.startswith(bot_text("de", A + "auftragVerworfenFrueher"))
+
+
+@SPRACHEN
+def test_jede_neue_box_warnt_gleich_ueber_welchen_weg(lage, monkeypatch, lang):  # noqa: F811
+    """Nachprüfung: die Box nach einer Rückfrage („Ja, noch einmal“) kommt nicht über „Vorschau
+    erneut zeigen“ — die Warnung hängt deshalb an der Antwort mit der Box, nicht am Weg."""
+    state, _alt, _a = _nicht_festgehalten(lage, monkeypatch, NICHT_BEENDET)
+    [v] = lage.speicher.v.values()
+    vorlage = {"erst": {}, "token": "t", "laeuft_ab": 9e9, "probleme": [], "schritt": "lesen",
+               "id": "neu", "flow": "f/x", "eintraege": [("n", "")]}
+    aus = treiber.Ausgabe(lauf={**v.akte["lauf"], "freigabe_id": "neu"}, texte=["Weiter."],
+                          auftrag_freigabe=vorlage)
+    anfrage = _req(action="irgendein_weg")
+    anfrage.environment.locale = lang
+    ablauf = SimpleNamespace(id="lesen", schritte=[])
+    antwort = asyncio.run(zug_basis.antwort(_S(), anfrage, state, aus, ablauf))
+    assert antwort.content.count(bot_text(lang, A + "auftragErneutWarnung")) == 1
 
 
 @SPRACHEN

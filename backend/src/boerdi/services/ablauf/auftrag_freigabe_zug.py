@@ -231,7 +231,7 @@ async def _weiter(session: Any, req: ChatRequest, state: dict, geladen: Any, aus
 async def _neu_vorlegen(session: Any, req: ChatRequest, state: dict, geladen: Any,
                         blocked_tools: Iterable[str]) -> ChatResponse:
     """Der Schlüssel gilt nicht mehr — eine neue Vorschau (neue Box), die Person gibt neu frei."""
-    v, lauf, ablauf, _a = geladen
+    _v, lauf, ablauf, _a = geladen
     entities = state.setdefault("entities", {})
     aus = await basis.rechne(session, ablauf, treiber.erneut_vorlegen(
         ablauf, dict(lauf), basis.umgebung(session, req, entities, blocked_tools)))
@@ -242,10 +242,8 @@ async def _neu_vorlegen(session: Any, req: ChatRequest, state: dict, geladen: An
     auftrag_vermerk.merken(entities, str(lauf.get("freigabe_id")), auftrag_vermerk.NICHT_GESTARTET)
     if not neu:
         return await _weiter(session, req, state, geladen, aus, auftrag_vermerk.NICHT_GESTARTET)
-    vorweg = [bot_text(lang, "action.ablauf.auftragFreigabeNeu"),
-              auftrag_vermerk.warnung(entities, v.id, lauf, lang)]
     return await _weiter(session, req, state, geladen, aus, auftrag_vermerk.NEU,
-                         "\n\n".join(satz for satz in vorweg if satz))
+                         bot_text(lang, "action.ablauf.auftragFreigabeNeu"))
 
 
 #: Ergebnis von :func:`starten`: der Schlüssel gilt nicht mehr, eine neue Vorschau ist nötig.

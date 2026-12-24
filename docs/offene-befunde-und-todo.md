@@ -43,7 +43,7 @@ Die zugehörigen Pläne:
 
 - **Festhalten scheitert nach einem Start (24.12.2026, offen).** Startet ein Zug einen Auftrag und lässt sich der Lauf
   danach nicht speichern, beendet ihn `zug_basis.nicht_festgehalten` nur bei einem Konflikt
-  (`FESTHALTEN_KONFLIKTE`). Bei jedem anderen Fehler (Datenbank weg, Abbruch des Zugs) läuft er unvermerkt weiter.
+  (`FESTHALTEN_KONFLIKTE`), und ein Vermerk für spätere Freigabe-Boxen entsteht dabei nicht. Bei jedem anderen Fehler (Datenbank weg, Abbruch des Zugs) läuft er unvermerkt weiter.
   Behoben ist das nur für die Freigabe-Box (`auftrag_freigabe_zug._weiter`). Offen an den übrigen Aufrufern in
   `services/ablauf/`: `zug.py`, `auftrag_zug.py`, `wahl_zug.py`, `seite_zug.py`, `freigabe_zug.py`. Hebel: der Weg aus
   `_weiter` (beenden, zurückrollen, nachlesen, neutraler Satz) als gemeinsamer Baustein in `zug_basis`.

@@ -909,7 +909,7 @@ Ein `auftrag` startet einen Kestra-Flow **im Namen der angemeldeten Person**. Se
   hält am Auftragsschritt (`wartet_freigabe`); „Schritt n von m“ bleibt gleich.
   - Erst der Knopf **„Freigeben“** derselben angemeldeten Person startet den Job. Ein getipptes „ja“
     löst nichts ein. **„Abbrechen“** nimmt den Ersatzweg (`bei_fehler`, ab Werk `ohne_metadaten`):
-    „Abgebrochen – in WLO wird nichts überschrieben.“ Das heißt es nur, wenn für diesen Lauf an diesem Schritt nie
+    „Abgebrochen – mit dieser Vorschau wird in edu-sharing nichts überschrieben.“ Das heißt es nur, wenn für diesen Lauf an diesem Schritt nie
     ein Start hinausging. Sonst: „Diese Vorschau ist abgebrochen. Deine frühere Freigabe kann schon Inhalte
     überschrieben haben.“ Das gilt auch nach mehreren neuen Vorschauen und ebenso für „Ablauf abbrechen“.
   - Den Schlüssel der Vorschau (`confirmToken`) hält nur der Server in der Sitzung; er geht nie in

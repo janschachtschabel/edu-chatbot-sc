@@ -277,7 +277,7 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.auftragFreigabeKnoepfe": (
             "Mit „Freigeben“ startet die Erschließung, mit „Abbrechen“ bleibt alles, wie es ist."),
         "action.ablauf.auftragVerworfen": (
-            "Abgebrochen – in WLO wird nichts überschrieben."),
+            "Abgebrochen – mit dieser Vorschau wird in edu-sharing nichts überschrieben."),
         # Letzte Gegenprüfung: für diesen Lauf und Schritt ging schon einmal ein Start hinaus
         "action.ablauf.auftragVerworfenFrueher": (
             "Diese Vorschau ist abgebrochen. Deine frühere Freigabe kann schon Inhalte "
@@ -1246,7 +1246,8 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.auftragFreigabeWeitere": "… and {n} more",
         "action.ablauf.auftragFreigabeKnoepfe": (
             "“Approve” starts the enrichment, “Cancel” leaves everything as it is."),
-        "action.ablauf.auftragVerworfen": "Cancelled – nothing will be overwritten in WLO.",
+        "action.ablauf.auftragVerworfen": (
+            "Cancelled – this preview will not overwrite anything in edu-sharing."),
         "action.ablauf.auftragVerworfenFrueher": (
             "This preview is cancelled. Your earlier approval may already have overwritten "
             "items."),

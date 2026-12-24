@@ -288,8 +288,17 @@ async def antwort(session: Any, req: ChatRequest, session_state: dict, aus: trei
                    ablauf: AblaufArea, *, anhaengen: bool = False) -> ChatResponse:
     """Die Antwort des Laufs — gespeichert als eigene Nachricht, mit ``anhaengen`` (Paket R2-f)
     an die eben gespeicherte Antwort desselben Zuges (das Einlösen einer Freigabe)."""
-    text = antwort_text(resolve_locale(req.environment.locale), aus)
     entities = session_state.setdefault("entities", {})
+    if aus.auftrag_freigabe is not None:
+        # Review UE-E, Nachprüfung: vor JEDER neuen Box, gleich über welchen Weg (erneut zeigen,
+        # abgelaufen, Rückfrage) — ein früherer Start mit unklarem Ausgang kann noch laufen
+        from boerdi.services.ablauf import auftrag_vermerk
+
+        vw = arbeitsstand.verweis(entities, arbeitsstand.aufrufer_fuer(req.session_id))
+        if vw and (warnung := auftrag_vermerk.warnung(
+                entities, vw["id"], aus.lauf, resolve_locale(req.environment.locale))):
+            aus.texte.insert(0, warnung)
+    text = antwort_text(resolve_locale(req.environment.locale), aus)
     for block in aus.bloecke:
         if block.art == "abfragen":
             merke_frage(entities, block)

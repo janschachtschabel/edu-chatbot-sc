@@ -412,9 +412,6 @@ async def erneut(session: Any, req: ChatRequest, session_state: dict, *,
         ablauf, dict(lauf), basis.umgebung(session, req, entities, blocked_tools)))
     if aus is None:
         return await basis.nur_text(session, req, "action.ablauf.fehler", entities)
-    warnung = auftrag_vermerk.warnung(entities, v.id, lauf, resolve_locale(req.environment.locale))
-    if aus.auftrag_freigabe is not None and warnung:
-        aus.texte.insert(0, warnung)
     antwort = await _festhalten(session, req, session_state, v, aus, ablauf, aufrufer)
     return antwort or await basis.nur_text(session, req, "action.ablauf.konflikt", entities)
 
