@@ -16,3 +16,18 @@ Schlüssel und Antworten sind unverändert. Das Aussehen von Entwurf und Upload 
 - **Tastatur:** Der Fokus rückt nur die Zeile ins Bild; nach dem Nachladen bleibt der Chat stehen.
 - **Kein „Alles aufklappen“:** Unterthemen laden erst beim Aufklappen; der Knopf löste je Thema einen
   Abruf aus und zeigte doch nie alles.
+
+## UE-C: Abgleich (`ui_strukturabgleich`)
+
+- **Eine Zeile je Thema:** Titel, Merkmal als Wort, Inhalte und Treffer. Heißt die Sammlung wie das Thema, ist der
+  Titel der Link; sonst steht sie in einer Nebenzeile. Was die Zahlen zählen, steht einmal über dem Baum.
+- **Baum wie Bestand und Entwurf:** Linien, Klappen, Pfeiltasten, „Alles aufklappen“; er rollt in sich. Ab neun
+  Themen beginnt er zugeklappt, jeder Zweig nennt seine Summe („darunter 2 neu, 1 ähnlich“).
+- **„Lücken“ und „Nur in edu-sharing“** sind zugeklappt, mit Zahl; die Zählregeln stehen hinter „Genauer“. Nichts
+  gezählt, gesperrt und „keine Lücken“ stehen weiter offen da.
+- **Name:** „edu-sharing“ auch im Titel des Moduls (Studio), in der Textfassung für ältere Widgets, in der Quittung
+  an die KI und im Master-Skill (`docs/skills/vorgehen-knapp.md`).
+- 60 Themen mit Abdeckung: 6497 px hoch, jetzt 563 px (Modulbreite 349 px).
+
+**Deploy:** Image samt Widget-Bundle neu bauen. Keine Migration, kein Seeds-Abgleich. Der Master-Skill sagt bei
+Lücken jetzt „in ganz edu-sharing“: neu hochladen, wenn die Antworten dazu passen sollen.
