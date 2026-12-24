@@ -7,7 +7,7 @@
  * Hinweis). Fremdtext (Datei-, Ordnernamen) nur als `textContent`.
  */
 import type { ElementHost } from '../_nachladen/element-vertrag';
-import { type Ergebnis, type LetzteAblagen, nochmalSenden, type Plan, type Stand, wiederholbarAblage, zaehlung } from './upload-uebertragen';
+import { type Ergebnis, type LetzteAblagen, nachsendbar, type Plan, type Stand, zaehlung } from './upload-uebertragen';
 import type { UebertragenLauf } from './upload-uebertragen-ablauf';
 import { fehlerSatz, type UebertragenTexte } from './upload-uebertragen-texte';
 
@@ -164,9 +164,7 @@ export function uebertragenTeile(a: UebertragenAnsicht, dateien: (n: number) => 
   if (a.vorgangFehlt) teile.push(a.knoten('p', 'u__hinweis', t.vorgangFehlt));
   teile.push(liste(a, plan), ...a.satz);
   const leiste = a.knoten('div', 'u__knoepfe');
-  // Nachsenden nur, wo es helfen kann: kein Halt oder ein heilbarer (Netz, Last) — Befund 6.
-  const nochmal = nochmalSenden(a.ergebnisse).length > 0 && (!lauf.halt || wiederholbarAblage(lauf.halt));
-  if (nochmal) leiste.append(a.knopf(t.nochmal, { uebertragen: 'nochmal' }, false, a.gesperrt || a.weiterLaeuft));
+  if (nachsendbar(a.ergebnisse, lauf.halt).length) leiste.append(a.knopf(t.nochmal, { uebertragen: 'nochmal' }, false, a.gesperrt || a.weiterLaeuft));
   if (!a.nurLesen) {
     leiste.append(a.knopf(t.weiter, { uebertragen: 'weiter' }, true, a.gesperrt || a.beschaeftigt || a.weiterLaeuft));
   }

@@ -326,8 +326,8 @@ describe('<boerdi-ui-upload> Wo verarbeiten? (Paket U4)', () => {
     expect(vollerSatz(wurzel)).toContain('„In edu-sharing ablegen und erschließen“ legt die Dateien in deinem '
       + 'Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst');
     waehleOrt(wurzel, 'chat');
-    expect(vollerSatz(wurzel)).toContain('Nichts wird in edu-sharing abgelegt, keine Anmeldung nötig. Der Chat liest den Text '
-      + 'und vergisst ihn spätestens 24 Stunden nach der letzten Nutzung. Bis 10 Dateien.');
+    expect(vollerSatz(wurzel)).toContain('Nichts wird in edu-sharing abgelegt, keine Anmeldung nötig. Der Chat liest den Text. '
+      + '24 Stunden nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht. Bis 10 Dateien.');
   });
 
   it('gesperrt bleibt sichtbar, mit dem Grund als Text; ohne Anmeldung ist „Hier im Chat“ vorgewählt', async () => {

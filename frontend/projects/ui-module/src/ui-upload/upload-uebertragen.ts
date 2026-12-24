@@ -246,6 +246,12 @@ export function wiederholbarAblage(code: string): boolean {
   return WIEDERHOLBAR.has(code);
 }
 
+/** Was der Knopf „Nicht übertragene noch einmal senden“ am Ende sendet — leer, wenn es ihn nicht gibt: nichts heilbar
+ *  oder der Stapel hielt an etwas an, das ein neuer Versuch nicht heilt (Review U3-3b, Befund 6). */
+export function nachsendbar(ergebnisse: readonly Ergebnis[], halt?: string): number[] {
+  return !halt || wiederholbarAblage(halt) ? nochmalSenden(ergebnisse) : [];
+}
+
 /** Plan 2026-11-17, Paket U4: die Antwort `bereitgestellt` mit Ort wlo — `ablage` nur Zahlen wie
  *  zuvor bei `uebertragen`, dazu je abgelegter Datei die Nummer `i` der Auswahl und die Rolle
  *  (`nummern[index]` = `i` des Eintrags der Freigabe). Kennungen und Links bleiben im Modul. */

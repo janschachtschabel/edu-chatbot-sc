@@ -186,7 +186,7 @@ test.describe('ui_upload Übertragen in WLO (U3-3b)', () => {
     const { modul, aufrufe } = await bisVorschau(page, {}, uploadBlock({}));
     await expect(modul.getByRole('radio', { name: 'In edu-sharing ablegen', exact: true })).toBeChecked();
     await expect(modul.getByRole('checkbox', { name: 'Metadaten erzeugen' })).toHaveCount(0);
-    await expect(modul.getByText('gehen an den Chat. Metadaten entstehen dabei nicht.', { exact: false })).toBeVisible();
+    await expect(modul.getByText('gehen an den Chat und sein KI-Modell. Metadaten entstehen dabei nicht.', { exact: false })).toBeVisible();
     await modul.getByRole('button', { name: 'Zur Vorschau' }).click();
     await expect(modul.getByRole('button', { name: 'In edu-sharing ablegen', exact: true })).toBeVisible();
     expect(aufrufe[0].json!['erschliessen']).toBe(false);
