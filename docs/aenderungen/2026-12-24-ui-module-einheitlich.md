@@ -27,6 +27,13 @@ Schlüssel und Antworten sind unverändert. Das Aussehen von Entwurf und Upload 
   gezählt, gesperrt und „keine Lücken“ stehen weiter offen da.
 - **Name:** „edu-sharing“ auch im Titel des Moduls (Studio), in der Textfassung für ältere Widgets, in der Quittung
   an die KI und im Master-Skill (`docs/skills/vorgehen-knapp.md`).
+- **Nach dem Review:** Der Kopf zählt „nicht gefunden“ eigens statt als „neu“, ebenso die Textfassung und die Quittung an
+  die KI. Sind nicht alle Knoten gezählt, steht das am zugeklappten Abschnitt („Lücken (2) · 7 von 8 Knoten
+  gezählt“). Die Summe eines Zweigs nennt seine Lücken („darunter alle vorhanden, 2 Lücken“). Leere Einträge in den
+  Daten fallen weg, statt das Modul zu leeren.
+- **Links im Text sind in jeder Schrift mindestens 24 px hoch**, auch im Bestand („Alle in edu-sharing ansehen“): Die
+  Trefferfläche rechnet mit der Schriftgröße statt mit festem Polster (Arial vorher 22 bis 23 px, jetzt mindestens 25 px).
+  Die Zeilen bleiben gleich hoch.
 - 60 Themen mit Abdeckung: 6497 px hoch, jetzt 563 px (Modulbreite 349 px).
 
 ## UE-D: Kleine Fehler, Name in den übrigen Modulen
