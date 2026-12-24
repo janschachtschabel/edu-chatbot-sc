@@ -229,7 +229,7 @@ def test_der_kopf_beim_metadaten_flow():
     assert zug_basis.antwort_text("de", aus) == (
         "2 Materialien werden in edu-sharing erschlossen – bitte prüfen und freigeben")
     assert zug_basis.antwort_text("en", aus) == (
-        "2 materials will be indexed in edu-sharing – please review and approve")
+        "2 materials will be enriched in edu-sharing – please review and approve")
 
 
 def test_eine_veraltete_freigabe_zeigt_die_knoepfe_von_jetzt(n4, monkeypatch):  # noqa: F811

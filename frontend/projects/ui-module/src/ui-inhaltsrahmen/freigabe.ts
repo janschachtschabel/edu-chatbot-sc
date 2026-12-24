@@ -110,7 +110,7 @@ export const TEXTE_FREIGABE = {
     fehlgeschlagen: 'Deine Entscheidung kam nicht an. Bitte noch einmal.',
   },
   en: {
-    kopf: (n: number) => `${zahl('en', n)} ${n === 1 ? 'material' : 'materials'} will be indexed in edu-sharing`,
+    kopf: (n: number) => `${zahl('en', n)} ${n === 1 ? 'material' : 'materials'} will be enriched in edu-sharing`,
     kopfFlow: (flow: string, n: number) =>
       `This job writes to edu-sharing: ${flow}${n ? ` (${zahl('en', n)} ${n === 1 ? 'material' : 'materials'})` : ''}`,
     satz: 'This overwrites title, description, keywords, subject, level, audience, type and language – each material as a new version.',

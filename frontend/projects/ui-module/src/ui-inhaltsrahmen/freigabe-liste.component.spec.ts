@@ -126,7 +126,7 @@ describe('Freigabe-Box (Paket N4)', () => {
 
   it('englisch', async () => {
     const { el } = await render(daten(1, []), { sprache: 'en' });
-    expect(el.textContent).toContain('1 material will be indexed in edu-sharing');
+    expect(el.textContent).toContain('1 material will be enriched in edu-sharing');
     expect(knopf(el, 'Approve')).toBeTruthy();
   });
 });
@@ -184,6 +184,6 @@ describe('Freigabe-Box — Review N4', () => {
     expect(de.el.textContent).toContain('1 Material wird in edu-sharing erschlossen');
     TestBed.resetTestingModule();
     const en = await render(daten(1, []), { sprache: 'en' });
-    expect(en.el.textContent).toContain('1 material will be indexed in edu-sharing');
+    expect(en.el.textContent).toContain('1 material will be enriched in edu-sharing');
   });
 });

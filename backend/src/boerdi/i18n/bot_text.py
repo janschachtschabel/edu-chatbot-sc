@@ -1166,9 +1166,9 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.freigabeNurKnopf": (
             "Only you can approve this, with the button in the preview – nothing was started."),
         # Paket N4 (Plan 2026-11-19): the approval box before a job that writes
-        "action.ablauf.auftragFreigabeTitel": "Approve indexing in edu-sharing",
-        "action.ablauf.auftragFreigabeKopf": "{n} materials will be indexed in edu-sharing",
-        "action.ablauf.auftragFreigabeKopf1": "1 material will be indexed in edu-sharing",
+        "action.ablauf.auftragFreigabeTitel": "Approve enrichment in edu-sharing",
+        "action.ablauf.auftragFreigabeKopf": "{n} materials will be enriched in edu-sharing",
+        "action.ablauf.auftragFreigabeKopf1": "1 material will be enriched in edu-sharing",
         "action.ablauf.auftragFreigabeKopfFlow": "This job writes to edu-sharing: {flow}",
         "action.ablauf.auftragFreigabeBitte": " – please review and approve",
         "action.ablauf.auftragFreigabeAnzahl": "({n} materials)",
@@ -1180,12 +1180,12 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.auftragFreigabeProbleme1": "1 material cannot be included:",
         "action.ablauf.auftragFreigabeWeitere": "… and {n} more",
         "action.ablauf.auftragFreigabeKnoepfe": (
-            "“Approve” starts the indexing, “Cancel” leaves everything as it is."),
+            "“Approve” starts the enrichment, “Cancel” leaves everything as it is."),
         "action.ablauf.auftragVerworfen": "Cancelled – nothing will be overwritten in WLO.",
         "action.ablauf.auftragFreigabeNeu": (
             "The preview had expired. Here it is again – please approve once more."),
         "action.ablauf.auftragFreigabeKeins": (
-            "None of the materials can be indexed ({n} with a problem) – nothing will be "
+            "None of the materials can be enriched ({n} with a problem) – nothing will be "
             "overwritten."),
         "action.ablauf.freigabeVorbereitet": (
             "The change is prepared and the page carries it out. The workflow ends here — start "
