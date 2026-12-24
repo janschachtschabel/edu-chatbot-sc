@@ -41,6 +41,12 @@ Die zugehörigen Pläne:
 
 ## 1 Befunde mit Wirkung im Betrieb
 
+- **Festhalten scheitert nach einem Start (24.12.2026, offen).** Startet ein Zug einen Auftrag und lässt sich der Lauf
+  danach nicht speichern, beendet ihn `zug_basis.nicht_festgehalten` nur bei einem Konflikt
+  (`FESTHALTEN_KONFLIKTE`). Bei jedem anderen Fehler (Datenbank weg, Abbruch des Zugs) läuft er unvermerkt weiter.
+  Behoben ist das nur für die Freigabe-Box (`auftrag_freigabe_zug._weiter`). Offen an den übrigen Aufrufern in
+  `services/ablauf/`: `zug.py`, `auftrag_zug.py`, `wahl_zug.py`, `seite_zug.py`, `freigabe_zug.py`. Hebel: der Weg aus
+  `_weiter` (beenden, zurückrollen, nachlesen, neutraler Satz) als gemeinsamer Baustein in `zug_basis`.
 - **pillow: eine Ausnahme in `pip-audit` (24.12.2026, Wiedervorlage; Nutzer-Entscheid).** `pillow 13.0.0`
   hat CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9): Division oder Modulo durch −1 in `ImageMath` kann den
   Prozess abstürzen lassen. Eine bereinigte Version gibt es noch nicht. pillow kommt nur über
