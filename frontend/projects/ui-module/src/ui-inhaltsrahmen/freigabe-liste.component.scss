@@ -88,6 +88,24 @@ button {
   border-radius: var(--mat-sys-corner-extra-small);
 }
 
+.freigabe__auf {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  // der Pfeil hat im eigenen Kasten Luft: so steht er bündig unter dem Text darüber
+  margin-inline-start: -4px;
+}
+
+// Der Zustand auch sichtbar, nicht nur für Vorleser: zu zeigt der Pfeil zur Seite, offen nach unten.
+.freigabe__pfeil {
+  display: flex;
+  font-size: 1.15em;
+
+  &:dir(rtl) { transform: scaleX(-1); }
+
+  [aria-expanded='true'] > & { transform: rotate(90deg); }
+}
+
 .freigabe__knopf {
   padding: 4px 14px;
   border: 1px solid var(--mat-sys-outline);

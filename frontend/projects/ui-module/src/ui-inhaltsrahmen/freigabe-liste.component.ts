@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, signal } from '@angular/core';
 
+import { ICONS } from '@boerdi/ui/icons/icons';
+import { SafeSvgPipe } from '@boerdi/ui/icons/safe-svg.pipe';
+
 import { MODUL_HOST } from '../_vertrag/modul-host';
 import type { ModulKontext } from '../_vertrag/ui-block';
 import {
@@ -18,6 +21,7 @@ let naechsteKennung = 0;
 @Component({
   selector: 'ui-freigabe-liste',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SafeSvgPipe],
   styleUrl: './freigabe-liste.component.scss',
   template: `
     @if (quittung(); as zeile) {
@@ -38,6 +42,7 @@ let naechsteKennung = 0;
           @if (freigabe().probleme.length > problemeSichtbar) {
             <button type="button" class="freigabe__auf" [attr.aria-expanded]="alleProbleme()"
                     [attr.aria-controls]="problemeId" (click)="alleProbleme.set(!alleProbleme())">
+              <span class="freigabe__pfeil" aria-hidden="true" [innerHTML]="pfeil | safeSvg"></span>
               {{ t().alleZeigen(freigabe().probleme.length) }}
             </button>
           }
@@ -46,6 +51,7 @@ let naechsteKennung = 0;
       @if (freigabe().eintraege.length) {
         <button type="button" class="freigabe__auf" [attr.aria-expanded]="offen()"
                 [attr.aria-controls]="offen() ? listeId : null" (click)="offen.set(!offen())">
+          <span class="freigabe__pfeil" aria-hidden="true" [innerHTML]="pfeil | safeSvg"></span>
           {{ t().liste(freigabe().eintraege.length) }}
         </button>
         @if (offen()) {
@@ -97,6 +103,8 @@ export class FreigabeListe {
   protected readonly filterId = `freigabe-filter-${this.kennung}`;
   protected readonly trefferId = `freigabe-treffer-${this.kennung}`;
   protected readonly problemeId = `freigabe-probleme-${this.kennung}`;
+  /** Zeigt den Zustand der Klappknöpfe: gedreht über `aria-expanded` (`freigabe-liste.component.scss`). */
+  protected readonly pfeil = ICONS.chevron_right;
   protected readonly problemeSichtbar = PROBLEME_SICHTBAR;
   protected readonly alleProbleme = signal(false);
 

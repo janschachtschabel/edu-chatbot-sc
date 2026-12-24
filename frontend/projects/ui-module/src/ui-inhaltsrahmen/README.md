@@ -14,10 +14,14 @@ gleiches Aussehen, gleiche Klassen (`.inline-document*`).
 - **Freigabe-Box (Paket N4):** Mit dem Feld `freigabe` (nur System, `x-nur-system`) zeigt die Box
   die Vorschau eines Kestra-Flows über den MCP: Zahl, überschriebene Felder (beim Metadaten-Flow;
   sonst „Dieser Auftrag schreibt in WLO: {Flow}“), Probleme getrennt, Liste eingeklappt (nach Ordner
-  gruppiert, bei mehr als 20 Einträgen Filter und „Weitere zeigen“, je 20) und die
+  gruppiert, bei mehr als 20 Einträgen Filter und „Weitere zeigen“, je 20; ein Pfeil zeigt, ob sie offen
+  ist) und die
   Knöpfe „Freigeben“/„Abbrechen“ (Fähigkeit `auftrag`). Nach der Entscheidung eine Zeile
   „Entscheidung gesendet: …“ (`role="status"`), nach dem nächsten Zug „nicht mehr offen“.
   Hilfen: `freigabe.ts`, `freigabe-liste.component.*`.
+  Drucken und Herunterladen bleiben auch hier und nach der Entscheidung: Sie geben die Textfassung
+  (was überschrieben wird, welche Materialien), die die Quittung nicht mehr zeigt.
+- **Langer Titel:** bricht um, Symbol und Knöpfe bleiben an der ersten Zeile.
 - **Grenzen:** fragt sonst nichts ab. DOCX-Download kommt später (Entscheid U-F3).
 - **Hilfen:** `inhaltsrahmen.ts` — Symbol und Bezeichnung je Art (de/en), Dateiname,
   Inhalt der Markdown-Datei.

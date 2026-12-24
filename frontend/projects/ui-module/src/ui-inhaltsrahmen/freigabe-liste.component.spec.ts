@@ -157,6 +157,19 @@ describe('Freigabe-Box — Review N4', () => {
     expect(el.textContent).toContain('Dieser Auftrag schreibt in WLO: f/andere (1 Material)');
   });
 
+  // Plan 2026-12-24, UE-D: der Zustand der Klappknöpfe ist auch zu sehen — ein Pfeil, der sich mit
+  // `aria-expanded` dreht (freigabe-liste.component.scss), für Vorleser verborgen
+  it('jeder Klappknopf trägt einen Pfeil, „Weitere zeigen“ nicht', async () => {
+    const viele = Array.from({ length: 7 }, (_, i) => ({ titel: `Problem ${i + 1}`, grund: 'not_found' }));
+    const { f, el } = await render(daten(45, viele));
+    knopf(el, 'Liste zeigen').click();
+    await f.whenStable();
+    const klapp = [...el.querySelectorAll('ui-freigabe-liste button[aria-expanded]')];
+    expect(klapp).toHaveLength(2);
+    for (const k of klapp) expect(k.querySelector('.freigabe__pfeil[aria-hidden="true"] svg')).not.toBeNull();
+    expect(knopf(el, 'Weitere zeigen').querySelector('.freigabe__pfeil')).toBeNull();
+  });
+
   it('aria-controls nur, wenn die Liste da ist', async () => {
     const { f, el } = await render(daten());
     const auf = knopf(el, 'Liste zeigen');

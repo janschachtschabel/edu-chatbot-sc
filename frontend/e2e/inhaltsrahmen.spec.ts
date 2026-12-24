@@ -51,6 +51,30 @@ test('der Inhaltsrahmen zeigt Titel und Inhalt, Download liefert die Markdown-Da
   expect(inhalt).toBe(`# ${DATEN.titel}\n\n${DATEN.markdown}\n`);
 });
 
+// Plan 2026-12-24, UE-D: ein langer Titel bricht um statt gekappt zu werden, die Knöpfe bleiben oben
+for (const breite of [1280, 320]) {
+  test(`langer Titel (${breite} px): ganz lesbar, Knöpfe und Symbol an der ersten Zeile`, async ({ page }) => {
+    await page.setViewportSize({ width: breite, height: 800 });
+    const titel = 'Arbeitsblatt Optik: Licht, Schatten, Spiegel und Linsen mit Unterrichtsverlaufsplan für die Klasse 8 und 9';
+    const w = await mount(page);
+    w.enqueue(chatResponse({ content: 'Bitte.', ui: { ui_bloecke: [{ ...rahmenBlock(), daten: { ...DATEN, titel } }] } }));
+    await w.open();
+    await frage(page, w, 1);
+    const box = page.locator('ui-inhaltsrahmen .inline-document');
+    const ort = box.locator('.inline-document__title');
+    await expect(ort).toHaveText(titel);
+    const m = await ort.evaluate((el) => ({ innen: el.scrollWidth, platz: el.clientWidth, umbruch: getComputedStyle(el).whiteSpace }));
+    expect(m.umbruch).toBe('normal');
+    expect(m.innen, JSON.stringify(m)).toBeLessThanOrEqual(m.platz);
+    const kopf = (await box.locator('.inline-document__heading').boundingBox())!;
+    for (const knopf of await box.locator('.inline-document__btn').all()) {
+      const k = (await knopf.boundingBox())!;
+      expect(Math.abs(k.y - kopf.y)).toBeLessThanOrEqual(1);
+      expect(k.x + k.width).toBeLessThanOrEqual(kopf.x + kopf.width + 1);
+    }
+  });
+}
+
 test('Drucken öffnet die Druckansicht mit dem Titel', async ({ page }) => {
   const w = await mount(page);
   w.enqueue(chatResponse({ content: 'Hier ist der Lernpfad.', ui: { ui_bloecke: [rahmenBlock()] } }));
