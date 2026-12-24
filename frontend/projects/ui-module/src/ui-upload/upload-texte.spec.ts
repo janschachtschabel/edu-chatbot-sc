@@ -74,21 +74,21 @@ describe('Texte ui_upload (U3-1a)', () => {
     expect(de.zeileWlo).toBe('Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst.');
     expect(en.zeileWlo).toBe('The files stay in your area in edu-sharing until you delete them.');
     expect(en.hakenHinweis).toBe('An AI reads the text and sets title, description, keywords, subject, level, audience, type and language anew.');
-    expect(de.kurzWlo).toBe('Die Vorschau legt noch nichts ab. Ordner- und Dateinamen gehen an den Chat.');
-    expect(en.kurzWlo).toBe('The preview does not store anything yet. Folder and file names go to the chat.');
+    expect(de.kurzWlo).toBe('Die Vorschau legt noch nichts ab. Ordner- und Dateinamen gehen an den Chat und sein KI-Modell.');
+    expect(en.kurzWlo).toBe('The preview does not store anything yet. Folder and file names go to the chat and its AI model.');
     // Review: ohne Häkchen liest der Chat eine Gliederung trotzdem — nie „nur abgelegt“
     expect([de.hakenAus, en.hakenAus]).toEqual(['Ohne Häkchen entstehen keine Metadaten.', 'Without the tick, no metadata is created.']);
     // Review: was danach an das KI-Modell des Chats geht
     expect([de.entwurf(true, true), de.entwurf(true, false), de.entwurf(false, true), de.entwurf(false, false)]).toEqual([
-      ' Für einen Entwurf liest der Chat danach mit seinem KI-Modell die Metadaten und den Text der Gliederung.',
-      ' Für einen Entwurf liest der Chat danach mit seinem KI-Modell die Metadaten.',
-      ' Für einen Entwurf liest der Chat danach mit seinem KI-Modell den Text der Gliederung.', '']);
+      ' Für einen Entwurf liest das Chat-Modell danach auch die Metadaten und den Text der Gliederung.',
+      ' Für einen Entwurf liest das Chat-Modell danach auch die Metadaten.',
+      ' Für einen Entwurf liest das Chat-Modell danach auch den Text der Gliederung.', '']);
     expect([en.entwurf(true, true), en.entwurf(true, false), en.entwurf(false, true), en.entwurf(false, false)]).toEqual([
-      ' For a draft, the chat then reads the metadata and the text of the outline with its AI model.',
-      ' For a draft, the chat then reads the metadata with its AI model.',
-      ' For a draft, the chat then reads the text of the outline with its AI model.', '']);
+      ' For a draft, the chat model then also reads the metadata and the text of the outline.',
+      ' For a draft, the chat model then also reads the metadata.',
+      ' For a draft, the chat model then also reads the text of the outline.', '']);
     // über dem Knopf, der ablegt: der ganze Satz; er zitiert den Knopf wörtlich
-    expect(de.datenschutzWlo).toBe('Ordner- und Dateinamen gehen an den Chat. „In edu-sharing ablegen und erschließen“ legt die Dateien '
+    expect(de.datenschutzWlo).toBe('Ordner- und Dateinamen gehen an den Chat und sein KI-Modell. „In edu-sharing ablegen und erschließen“ legt die Dateien '
       + 'in deinem Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst. Eine KI liest ihren Text und setzt Titel, '
       + 'Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu.');
     for (const sprache of ['de', 'en'] as const) {
@@ -121,11 +121,11 @@ describe('Texte ui_upload (U3-1a)', () => {
     // zweites Review, 2: die Frist beginnt bei jeder Nutzung neu; Review der Oberfläche, 9: „ohne Anmeldung“
     // nur, wenn die Schalter es tragen; Paket C: „auch von Scans“ nur mit Texterkennung
     expect(de.erklaerChat(10, 24, true, true)).toBe('Nichts wird in edu-sharing abgelegt, keine Anmeldung nötig. Der Chat '
-      + 'liest den Text (auch von Scans) und vergisst ihn spätestens 24 Stunden nach der letzten Nutzung. Bis 10 Dateien.');
-    expect(de.erklaerChat(1, 1, false, false)).toBe('Nichts wird in edu-sharing abgelegt. Der Chat liest den Text und '
-      + 'vergisst ihn spätestens 1 Stunde nach der letzten Nutzung. Bis 1 Datei.');
-    expect(en.erklaerChat(10, 24, false, false)).toBe('Nothing is stored in edu-sharing. The chat reads the text and forgets '
-      + 'it at the latest 24 hours after last use. Up to 10 files.');
+      + 'liest den Text (auch von Scans). 24 Stunden nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht. Bis 10 Dateien.');
+    expect(de.erklaerChat(1, 1, false, false)).toBe('Nichts wird in edu-sharing abgelegt. Der Chat liest den Text. '
+      + '1 Stunde nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht. Bis 1 Datei.');
+    expect(en.erklaerChat(10, 24, false, false)).toBe('Nothing is stored in edu-sharing. The chat reads the text. '
+      + '24 hours after last use the text is no longer available and will be deleted. Up to 10 files.');
     expect(de.erklaerWlo(true)).toBe('Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort. '
       + 'Eine KI liest den Text und erzeugt daraus Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache. Das dauert ein paar Minuten.');
     expect(de.erklaerWlo(false)).toBe('Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort.');
@@ -198,14 +198,14 @@ describe('Texte ui_upload (U3-1a)', () => {
   it('ab dem Senden: Verbleib und wann es Metadaten gibt (de/en)', () => {
     const de = texte('de');
     const en = texte('en');
-    expect(de.bleibtWlo(true)).toBe('Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst. Metadaten entstehen erst im nächsten Schritt.');
-    expect(de.bleibtWlo(false)).toBe('Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst; Metadaten entstehen dabei nicht.');
-    expect(en.bleibtWlo(true)).toBe('Folder and file names go to the chat. Stored files stay in edu-sharing until you delete them. Metadata is created only in the next step.');
-    expect(en.bleibtWlo(false)).toBe('Folder and file names go to the chat. Stored files stay in edu-sharing until you delete them; no metadata is created.');
+    expect(de.bleibtWlo(true)).toBe('Ordner- und Dateinamen gehen an den Chat und sein KI-Modell. Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst. Metadaten entstehen erst im nächsten Schritt.');
+    expect(de.bleibtWlo(false)).toBe('Ordner- und Dateinamen gehen an den Chat und sein KI-Modell. Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst; Metadaten entstehen dabei nicht.');
+    expect(en.bleibtWlo(true)).toBe('Folder and file names go to the chat and its AI model. Stored files stay in edu-sharing until you delete them. Metadata is created only in the next step.');
+    expect(en.bleibtWlo(false)).toBe('Folder and file names go to the chat and its AI model. Stored files stay in edu-sharing until you delete them; no metadata is created.');
     // unklar, ob etwas ankam: nur der Verbleib
-    expect(de.bleibtWlo(null)).toBe('Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst.');
-    expect(en.bleibtWlo(null)).toBe('Folder and file names go to the chat. Stored files stay in edu-sharing until you delete them.');
-    expect([de.namenAnChat, en.namenAnChat]).toEqual(['Ordner- und Dateinamen gehen an den Chat.', 'Folder and file names go to the chat.']);
+    expect(de.bleibtWlo(null)).toBe('Ordner- und Dateinamen gehen an den Chat und sein KI-Modell. Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst.');
+    expect(en.bleibtWlo(null)).toBe('Folder and file names go to the chat and its AI model. Stored files stay in edu-sharing until you delete them.');
+    expect([de.namenAnChat, en.namenAnChat]).toEqual(['Ordner- und Dateinamen gehen an den Chat und sein KI-Modell.', 'Folder and file names go to the chat and its AI model.']);
   });
 
   // Plan 2026-11-16, TG-3a (G-E1): seit dem Teil `struktur` gehen auch die Dateinamen an den Chat.
@@ -213,7 +213,7 @@ describe('Texte ui_upload (U3-1a)', () => {
   it('U4: der Datenschutzsatz je Ort nennt Namen, Ziel und Dauer', () => {
     for (const t of [texte('de'), texte('en')]) {
       for (const satz of [t.datenschutz, t.datenschutzChat(24), t.datenschutzWlo, t.datenschutzWloOhne]) {
-        expect(satz).toMatch(/^(Ordner- und Dateinamen gehen an den Chat|Folder and file names go to the chat)/);
+        expect(satz).toMatch(/^(Ordner- und Dateinamen gehen an den Chat und sein KI-Modell|Folder and file names go to the chat and its AI model)/);
       }
     }
     expect(texte('de').datenschutzChat(6)).toContain('bis zu 6 Stunden nach der letzten Nutzung');

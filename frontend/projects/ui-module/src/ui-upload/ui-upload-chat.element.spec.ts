@@ -266,15 +266,15 @@ describe('Review Oberfläche 3, 5, 9 und Sitzungsrest: die Wahl „Hier im Chat�
   it('9: „ohne Anmeldung“ nur, wenn die Schalter es tragen', async () => {
     const mit = (await feld([datei('P/a.pdf')])).wurzel;
     // Plan 2026-12-24, UK-E8: der volle Satz steht unter „Genauer“
-    expect(vollerSatz(mit)).toContain('Nichts wird in edu-sharing abgelegt, keine Anmeldung nötig. Der Chat liest den Text '
-      + 'und vergisst ihn spätestens 24 Stunden nach der letzten Nutzung. Bis 10 Dateien.');
+    expect(vollerSatz(mit)).toContain('Nichts wird in edu-sharing abgelegt, keine Anmeldung nötig. Der Chat liest den Text. '
+      + '24 Stunden nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht. Bis 10 Dateien.');
     document.body.innerHTML = '';
     const daten = { ...ANGEMELDET, schalter: { ...ANGEMELDET.schalter, dokument_ohne_anmeldung: false } };
     const ohne = (await feld([datei('P/a.pdf')], host(), daten)).wurzel;
     radio(ohne, 'chat').checked = true;
     radio(ohne, 'chat').dispatchEvent(new Event('change', { bubbles: true }));
-    expect(vollerSatz(ohne)).toContain('Nichts wird in edu-sharing abgelegt. Der Chat liest den Text und vergisst ihn '
-      + 'spätestens 24 Stunden nach der letzten Nutzung. Bis 10 Dateien.');
+    expect(vollerSatz(ohne)).toContain('Nichts wird in edu-sharing abgelegt. Der Chat liest den Text. '
+      + '24 Stunden nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht. Bis 10 Dateien.');
   });
 
   it('Sitzungsrest: `grenze_sitzung` und `lokal_frei_*` sperren mit eigenem Grund; die Erklärzeile nennt den Rest', async () => {
@@ -299,8 +299,8 @@ describe('Review Oberfläche 3, 5, 9 und Sitzungsrest: die Wahl „Hier im Chat�
     const passt = { ...ANONYM, grenzen: { ...GRENZEN, lokal_frei_dateien: 3 } };
     const drei = (await feld([datei('P/a.pdf')], host(), passt)).wurzel;
     expect(erklaerung(drei, 'chat')).toBe('Nichts wird in edu-sharing abgelegt. Bis 3 Dateien.');
-    expect(vollerSatz(drei)).toContain('Nichts wird in edu-sharing abgelegt, keine Anmeldung nötig. Der Chat liest den Text und vergisst ihn '
-      + 'spätestens 24 Stunden nach der letzten Nutzung. Bis 3 Dateien.');
+    expect(vollerSatz(drei)).toContain('Nichts wird in edu-sharing abgelegt, keine Anmeldung nötig. Der Chat liest den Text. '
+      + '24 Stunden nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht. Bis 3 Dateien.');
   });
 });
 

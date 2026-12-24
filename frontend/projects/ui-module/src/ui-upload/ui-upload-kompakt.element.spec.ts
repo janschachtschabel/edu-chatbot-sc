@@ -279,13 +279,13 @@ describe('UK-3: Baum', () => {
 });
 
 const KURZ_CHAT = 'Der Chat und sein KI-Modell lesen Ordner- und Dateinamen und den Text; die Dateien selbst speichert er nicht. 24 Stunden nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht, ein Entwurf daraus bleibt.';
-const KURZ_WLO = 'Die Vorschau legt noch nichts ab. Ordner- und Dateinamen gehen an den Chat.';
+const KURZ_WLO = 'Die Vorschau legt noch nichts ab. Ordner- und Dateinamen gehen an den Chat und sein KI-Modell.';
 const OHNE_META = 'Metadaten entstehen dabei nicht.';
 const OCR = 'Gescannte Seiten gehen als Bild an das KI-Modell.';
 const VOLL_WLO = '„In edu-sharing ablegen und erschließen“ legt die Dateien in deinem Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst. Eine KI liest ihren Text und setzt Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu.';
-const LIEST_META = ' Für einen Entwurf liest der Chat danach mit seinem KI-Modell die Metadaten.';
-const LIEST_TEXT = ' Für einen Entwurf liest der Chat danach mit seinem KI-Modell den Text der Gliederung.';
-const LIEST_BEIDES = ' Für einen Entwurf liest der Chat danach mit seinem KI-Modell die Metadaten und den Text der Gliederung.';
+const LIEST_META = ' Für einen Entwurf liest das Chat-Modell danach auch die Metadaten.';
+const LIEST_TEXT = ' Für einen Entwurf liest das Chat-Modell danach auch den Text der Gliederung.';
+const LIEST_BEIDES = ' Für einen Entwurf liest das Chat-Modell danach auch die Metadaten und den Text der Gliederung.';
 const PDFS = () => [datei('P/a.pdf'), datei('P/b.pdf')];
 const mehr = (w: ShadowRoot, was: string) => w.querySelector(`button[data-mehr="${was}"]`) as HTMLButtonElement;
 const karte = (w: ShadowRoot, ort: string) => w.querySelector(`input[data-ort="${ort}"]`)!.closest('.u__ort') as HTMLElement;
@@ -299,7 +299,7 @@ describe('UK-4: Rollenzeile, Frage, Texte, Knöpfe', () => {
     expect(text).toContain(KURZ_CHAT);
     expect(text).not.toContain('Alle anderen Dateien bleiben auf deinem Gerät.');
     mehr(wurzel, 'genauer').click();
-    expect(sichtbar(wurzel)).toContain('vergisst ihn spätestens 24 Stunden nach der letzten Nutzung');
+    expect(sichtbar(wurzel)).toContain('Der Chat liest den Text. 24 Stunden nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht. Bis 10');
     expect(sichtbar(wurzel)).toContain('Alle anderen Dateien bleiben auf deinem Gerät.');
   });
 
@@ -340,7 +340,7 @@ describe('UK-4: Rollenzeile, Frage, Texte, Knöpfe', () => {
   it('gehen nur die Namen: der Satz ist schon kurz, ohne „Genauer“', async () => {
     const orte = { vorauswahl: 'namen', chat: { geht: false, grund: 'aus' }, wlo: { geht: false, grund: 'aus' }, namen: { geht: true } };
     const { wurzel } = await feld(PDFS(), { ...ANONYM, orte });
-    expect(sichtbar(wurzel)).toContain('Ordner- und Dateinamen gehen an den Chat; alle Inhalte bleiben auf deinem Gerät.');
+    expect(sichtbar(wurzel)).toContain('Ordner- und Dateinamen gehen an den Chat und sein KI-Modell; alle Inhalte bleiben auf deinem Gerät.');
     expect(mehr(wurzel, 'genauer')).toBeNull();
     expect(wurzel.querySelector('.u__haupt')?.textContent).toBe('Nur Namen lesen (Inhalte bleiben auf deinem Gerät)');
   });
@@ -358,7 +358,7 @@ describe('UK-4: Rollenzeile, Frage, Texte, Knöpfe', () => {
       const { wurzel } = await feld(PDFS(), MIT_HAKEN, { sprache });
       waehleOrt(wurzel, ort);
       mehr(wurzel, 'genauer').click();
-      const satz = sprache === 'de' ? 'Ordner- und Dateinamen gehen an den Chat.' : 'Folder and file names go to the chat.';
+      const satz = sprache === 'de' ? 'Ordner- und Dateinamen gehen an den Chat und sein KI-Modell.' : 'Folder and file names go to the chat and its AI model.';
       // beim Chat sagt schon der kurze Satz, dass er Ordner- und Dateinamen liest — der volle fällt ganz weg
       expect(sichtbar(wurzel).split(satz)).toHaveLength(ort === 'chat' ? 1 : 2);
       if (ort === 'chat') expect(sichtbar(wurzel)).toMatch(/lesen Ordner- und Dateinamen|read folder and file names/);
@@ -416,7 +416,7 @@ describe('UK-4: Rollenzeile, Frage, Texte, Knöpfe', () => {
     const { wurzel } = await feld(PDFS(), ANGEMELDET, { sprache: 'en' });
     expect(sichtbar(wurzel)).toContain('Roles: 2 material Explain');
     expect(sichtbar(wurzel)).toContain('The files stay in your area in edu-sharing until you delete them.');
-    expect(sichtbar(wurzel)).toContain('The preview does not store anything yet. Folder and file names go to the chat. No metadata is created.');
+    expect(sichtbar(wurzel)).toContain('The preview does not store anything yet. Folder and file names go to the chat and its AI model. No metadata is created.');
     expect(sichtbar(wurzel)).toContain('Nothing is stored in edu-sharing. Up to 10 files.');
     waehleOrt(wurzel, 'chat');
     expect(sichtbar(wurzel)).toContain('The chat and its AI model read folder and file names and the text; the files themselves are not kept. 24 hours after last use the text is no longer available and will be deleted, a draft made from it stays. More');
@@ -444,7 +444,7 @@ async function vorschau(daten: Record<string, unknown> = MIT_HAKEN, server = pla
 const los = (w: ShadowRoot) => w.querySelector('button[data-uebertragen="los"]') as HTMLButtonElement | null;
 const zurVorschau = async (w: ShadowRoot) => { knopf(w, 'Zur Vorschau')!.click(); await warteAuf(() => los(w)); };
 const klappe = (w: ShadowRoot) => w.querySelector('details.u__auswahl') as HTMLDetailsElement | null;
-const NUR_NAMEN = 'Ordner- und Dateinamen gehen an den Chat.';
+const NUR_NAMEN = 'Ordner- und Dateinamen gehen an den Chat und sein KI-Modell.';
 const VERBLEIB = `${NUR_NAMEN} Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst.`;
 const satzMit = (w: ShadowRoot, text: string) => [...w.querySelectorAll('p')].find((p) => p.textContent?.includes(text) && istSichtbar(p));
 
@@ -479,7 +479,7 @@ describe('UK-5: Läufe und Vorschau', () => {
     const { wurzel } = await vorschau();
     await zurVorschau(wurzel);
     const satz = satzMit(wurzel, VOLL_WLO)!;
-    expect(satz.textContent).toBe(`Ordner- und Dateinamen gehen an den Chat. ${VOLL_WLO}${LIEST_META}`);
+    expect(satz.textContent).toBe(`Ordner- und Dateinamen gehen an den Chat und sein KI-Modell. ${VOLL_WLO}${LIEST_META}`);
     expect(vor(satz, los(wurzel))).toBe(true);
     expect(satz.nextElementSibling?.contains(los(wurzel))).toBe(true);
     expect(mehr(wurzel, 'genauer')).toBeNull();
@@ -505,7 +505,7 @@ describe('UK-5: Läufe und Vorschau', () => {
     expect(staende()).toEqual(['wird übertragen', 'wartet']);
     expect(klappe(wurzel)!.open).toBe(false);
     // die Zustimmung ist gegeben: kein „Erst …“ mehr, der Verbleib und die Metadaten bleiben stehen
-    const lauf = 'Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst. Metadaten entstehen erst im nächsten Schritt.' + LIEST_META;
+    const lauf = 'Ordner- und Dateinamen gehen an den Chat und sein KI-Modell. Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst. Metadaten entstehen erst im nächsten Schritt.' + LIEST_META;
     expect(vor(satzMit(wurzel, lauf), knopf(wurzel, 'Nach dieser Datei anhalten'))).toBe(true);
     weiter();
     await warteAuf(() => knopf(wurzel, 'Im Chat weitermachen'));
@@ -679,9 +679,9 @@ describe('eine Gliederung in der Auswahl: der Chat liest ihren Text mit seinem K
     expect(vor(satzMit(wurzel, KURZ_WLO + LIEST_TEXT), knopf(wurzel, 'Zur Vorschau'))).toBe(true);
     // unter „Genauer“ nicht noch einmal
     mehr(wurzel, 'genauer').click();
-    expect(sichtbar(wurzel).match(/mit seinem KI-Modell/g)).toHaveLength(1);
+    expect(sichtbar(wurzel).match(/Chat-Modell/g)).toHaveLength(1);
     rolle(wurzel, 'a.pdf', 'inhalt');
-    expect(sichtbar(wurzel)).not.toContain('mit seinem KI-Modell');
+    expect(sichtbar(wurzel)).not.toContain('Chat-Modell');
   });
 
   it('im Schritt ohne Häkchen (freier Chat) ebenso', async () => {
@@ -694,7 +694,7 @@ describe('eine Gliederung in der Auswahl: der Chat liest ihren Text mit seinem K
     const { wurzel } = await feld([datei('P/a.pdf'), datei('P/plan.xyz')], ANGEMELDET);
     rolle(wurzel, 'plan.xyz', 'struktur');
     expect(sichtbar(wurzel)).toContain(KURZ_WLO);
-    expect(sichtbar(wurzel)).not.toContain('mit seinem KI-Modell');
+    expect(sichtbar(wurzel)).not.toContain('Chat-Modell');
   });
 
   it.each([[true, LIEST_BEIDES], [false, LIEST_TEXT]])('in der Vorschau über dem Knopf und ab dem Senden (Häkchen %s)', async (an, satz) => {

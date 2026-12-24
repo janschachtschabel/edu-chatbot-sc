@@ -33,13 +33,16 @@ sind unverändert.
 - **Was der Chat danach liest (Review):** Geht eine Datei mit Rolle „Gliederung“ oder „Gliederung und Material“ nach
   edu-sharing, liest der Chat ihren Volltext für einen Entwurf mit seinem KI-Modell – auch ohne Häkchen; mit Häkchen
   liest er auch die neuen Metadaten. Das steht jetzt vor „Zur Vorschau“, in der Vorschau über dem Knopf und ab dem
-  Senden: „Für einen Entwurf liest der Chat danach mit seinem KI-Modell die Metadaten und den Text der Gliederung.“ /
-  “For a draft, the chat then reads the metadata and the text of the outline with its AI model.” (nur der Teil, der
-  zutrifft). Abgewählt sagt das Häkchen „Ohne Häkchen entstehen keine Metadaten.“ / “Without the tick, no metadata is
+  Senden: „Für einen Entwurf liest das Chat-Modell danach auch die Metadaten und den Text der Gliederung.“ /
+  “For a draft, the chat model then also reads the metadata and the text of the outline.” (nur der Teil, der
+  zutrifft). Am Ende steht er auch, solange „Nicht übertragene noch einmal senden“ eine Gliederung nachsenden kann. Abgewählt sagt das Häkchen „Ohne Häkchen entstehen keine Metadaten.“ / “Without the tick, no metadata is
   created.” statt „nur abgelegt“.
 - **Frist beim Lesen im Chat (Review):** „{h} Stunden nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird
   gelöscht“ / “{h} hours after last use the text is no longer available and will be deleted” statt „spätestens …
-  gelöscht“: gelöscht wird erst beim nächsten Aufbewahrungslauf (alle 6 Stunden).
+  gelöscht“: gelöscht wird erst beim nächsten Aufbewahrungslauf (alle 6 Stunden). Unter „Genauer“ steht dieselbe
+  Aussage statt „vergisst ihn spätestens …“ / “forgets it at the latest …”.
+- **Namen und KI-Modell (Review):** Ordner- und Dateinamen liest auch das KI-Modell. Alle Sätze sagen darum „Ordner- und
+  Dateinamen gehen an den Chat und sein KI-Modell“ / “Folder and file names go to the chat and its AI model”.
 - **Ablauf „Themenbaum erstellen“:** beim Warten „Die abgelegten Dateien werden erschlossen – …“ / “The stored files are
   being enriched – …” statt „WLO erschließt …“.
 - **Kurze Sätze:** die langen Erklärzeilen und die Rollen-Legende sind nicht mehr ohne Klick zu sehen: sie
@@ -47,8 +50,8 @@ sind unverändert.
   Ohne Klick bleiben die Kartenzeilen, Sperrgründe, Häkchen mit Hinweis, Warnungen und je Ort ein kurzer
   Datenschutz-Satz.
 - **Neuer kurzer Datenschutz-Satz ab dem Senden** (`bleibtWlo`): „Ordner- und Dateinamen gehen an den
-  Chat. Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst. Metadaten entstehen erst im nächsten
-  Schritt.“ bzw. „…; Metadaten entstehen dabei nicht.“ Englisch: „Folder and file names go to the chat.
+  Chat und sein KI-Modell. Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst. Metadaten entstehen erst im nächsten
+  Schritt.“ bzw. „…; Metadaten entstehen dabei nicht.“ Englisch: „Folder and file names go to the chat and its AI model.
   Stored files stay in edu-sharing until you delete them. Metadata is created only in the next step.“ bzw.
   „…; no metadata is created.“ Liegt am Ende keine Datei in edu-sharing, steht nur der Satz zu den Namen; ist das
   unklar (keine Antwort, kein Netz, allgemeiner Fehler), dazu der Verbleib ohne einen Satz zu Metadaten.

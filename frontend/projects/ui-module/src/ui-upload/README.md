@@ -112,9 +112,9 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
      ist „Nur lesen“ gesperrt, und die Vorauswahl wechselt zu WLO bzw. zu den Namen. `{h}` kommt aus
      `grenzen.lokal_aufbewahrung_h`. Ohne `orte` (älteres Backend, Studio-Vorschau) aus `schalter`
      abgeleitet. Darunter Hinweise zum gewählten Ort (nicht lesbare Dateien, was WLO nicht annimmt) und
-     ein **kurzer Datenschutz-Satz** zum Ort, immer ohne Klick sichtbar (was geht wohin, wie lange; beim Chat
-     auch das KI-Modell und bei Texterkennung die Seitenbilder; bei WLO, was der Chat danach für einen Entwurf
-     mit seinem KI-Modell liest: die Metadaten und, auch ohne Häkchen, den Text einer Gliederung, `entwurf`). „Genauer“ dahinter zeigt die vollen Sätze
+     ein **kurzer Datenschutz-Satz** zum Ort, immer ohne Klick sichtbar (was geht wohin, wie lange; immer
+     auch das KI-Modell, beim Chat bei Texterkennung die Seitenbilder; bei WLO, was das KI-Modell des Chats danach für
+     einen Entwurf auch liest: die Metadaten und, auch ohne Häkchen, den Text einer Gliederung, `entwurf`). „Genauer“ dahinter zeigt die vollen Sätze
      (Erklärzeile und Datenschutz-Satz zum Ort, ohne den Satz zu den Namen, der direkt darüber steht). Gehen nur die Namen, ist der eine Satz alles.
   3. **Ein Hauptknopf je Ort** (P2): **„Dateien lesen“** (Chat) bzw. **„Zur Vorschau“** (WLO — legt noch
      nichts ab; ablegen tut erst der Knopf der Vorschau), daneben ohne Rahmen **„Nur Namen lesen (Inhalte
