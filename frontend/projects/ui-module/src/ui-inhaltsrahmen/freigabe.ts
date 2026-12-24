@@ -81,7 +81,7 @@ const GRUENDE_DE: Readonly<Record<string, string>> = {
 const GRUENDE_EN: Readonly<Record<string, string>> = {
   not_found: 'not found',
   not_readable: 'not readable for you',
-  not_a_record: 'not a single material',
+  not_a_record: 'not a single item',
   is_reference: 'a link inside a collection',
   not_writable: 'not writable for you',
   unchecked: 'could not be checked',

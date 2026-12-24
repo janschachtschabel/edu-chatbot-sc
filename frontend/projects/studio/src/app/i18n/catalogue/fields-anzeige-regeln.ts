@@ -54,11 +54,11 @@ export const FIELDS_ANZEIGE_REGELN: CataloguePart = {
       + 'nicht für Boxen, die das Modell selbst liefert, und erscheint auch in englischen '
       + 'Gesprächen unverändert.',
 
-    // ── Materialien-Box ─────────────────────────────────────────────
-    'feld.DisplayRulesBlock.single_content_box.label': 'Materialien-Box',
+    // ── Box „Ausgewählte Inhalte“ ───────────────────────────────────
+    'feld.DisplayRulesBlock.single_content_box.label': 'Box „Ausgewählte Inhalte“',
     'feld.DisplayRulesBlock.single_content_box.hint':
-      'Die Box „Ausgewählte Inhalte“ mit einzelnen Inhalten unter der Antwort. Wie viele '
-      + 'sie zeigt, steht unter „Höchstzahl je Box“.',
+      'Die Box mit einzelnen Inhalten unter der Antwort. Wie viele sie zeigt, '
+      + 'steht unter „Höchstzahl je Box“.',
     'feld.SingleContentBoxRules.enabled.label': 'Box anzeigen',
     'feld.SingleContentBoxRules.enabled.hint':
       'Aus: Einzelne Inhalte entfallen aus den Ergebnissen, Themenseiten und Sammlungen '
@@ -193,10 +193,10 @@ export const FIELDS_ANZEIGE_REGELN: CataloguePart = {
       + 'lead-in stays. Does not apply to boxes the model delivers itself, and appears '
       + 'unchanged in English conversations.',
 
-    // ── Materials box ───────────────────────────────────────────────
-    'feld.DisplayRulesBlock.single_content_box.label': 'Materials box',
+    // ── "Selected items" box ───────────────────────────────────────────────
+    'feld.DisplayRulesBlock.single_content_box.label': '"Selected items" box',
     'feld.DisplayRulesBlock.single_content_box.hint':
-      'The "Selected items" box with individual items below the answer. How many it shows '
+      'The box with individual items below the answer. How many it shows '
       + 'is set under "Maximum per box".',
     'feld.SingleContentBoxRules.enabled.label': 'Show box',
     'feld.SingleContentBoxRules.enabled.hint':
