@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-#: So viele Sammlungen „nur in WLO“ zeigt das Modul höchstens (der Rest: ``gekuerzt``).
+#: So viele Sammlungen „nur in edu-sharing“ zeigt das Modul höchstens (der Rest: ``gekuerzt``).
 NUR_IN_WLO: Final = 100
 #: Reserve vor dem Fristende des Laufs (wie beim Strukturentwurf): danach bleibt die Zählung weg.
 RESERVE_S: Final = 15.0
@@ -266,7 +266,7 @@ def textfassung(daten: dict[str, Any]) -> str:
     z = daten["zahlen"]
     kopf = (f"Abgleich mit „{_md(daten['sammlung']['titel'] or 'der Sammlung')}“: "
             f"{z['vorhanden']} vorhanden, {z['aehnlich']} ähnlich, {z['neu']} neu, "
-            f"{z['nur_in_wlo']} nur in WLO.")
+            f"{z['nur_in_wlo']} nur in edu-sharing.")
     neue = [zl for zl in daten["zeilen"] if zl["art"] == "neu"]
     neu = [f"- {_md(zl['titel'])}" for zl in neue if not zl.get("ungewiss")][:20]
     offen = [f"- {_md(zl['titel'])}" for zl in neue if zl.get("ungewiss")][:20]
@@ -285,13 +285,14 @@ def textfassung(daten: dict[str, Any]) -> str:
         elif zl.get("ebene") == 2 and punkt:
             eltern[i] = punkt
     alle = [f"- {_md(eltern[i]) + ' › ' if i in eltern else ''}{_md(zl['titel'])} "
-            f"({zl['abdeckung']['total']} Treffer in WLO)"
+            f"({zl['abdeckung']['total']} Treffer in edu-sharing)"
             for i, zl in enumerate(daten["zeilen"]) if (zl.get("abdeckung") or {}).get("luecke")]
     luecken = alle[:20] + ([f"- … und {len(alle) - 20} weitere"] if len(alle) > 20 else [])
     ab = daten.get("abdeckung") if isinstance(daten.get("abdeckung"), dict) else None
-    ohne = ("\n\nTreffer in WLO ließen sich nicht zählen." if ab and not ab["gezaehlt"] else "")
+    ohne = ("\n\nTreffer in edu-sharing ließen sich nicht zählen."
+            if ab and not ab["gezaehlt"] else "")
     return (kopf + ("\n\nNeu:\n" + "\n".join(neu) if neu else "") + nicht_gefunden
-            + ("\n\nLücken (kaum Material in ganz WLO):\n" + "\n".join(luecken)
+            + ("\n\nLücken (kaum Material in ganz edu-sharing):\n" + "\n".join(luecken)
                if luecken else "") + ohne)
 
 
@@ -303,18 +304,19 @@ def quittung(daten: dict[str, Any]) -> str:
     warum = ("Die Sammlung wurde nicht vollständig gelesen" if daten.get("unvollstaendig")
              else "Die Sammlung ist größer als gezeigt")
     kuerzung = (f" {warum}: {ungewiss} der neuen Knoten sind nur "
-                f"„nicht gefunden“, sie können in WLO doch stehen — sag das so."
+                f"„nicht gefunden“, sie können in edu-sharing doch stehen — sag das so."
                 if daten.get("gekuerzt") and ungewiss else
                 f" {warum}." if daten.get("gekuerzt") else "")
     ab = daten.get("abdeckung")
     abdeckung = ("" if not isinstance(ab, dict) else
-                 " Treffer in ganz WLO ließen sich nicht zählen: Fach oder Bildungsstufe des "
-                 "Entwurfs kennt WLO nicht — sag das so." if ab.get("filter_unaufgeloest") else
+                 " Treffer in ganz edu-sharing ließen sich nicht zählen: Fach oder Bildungsstufe "
+                 "des Entwurfs kennt edu-sharing nicht — sag das so."
+                 if ab.get("filter_unaufgeloest") else
                  " Zählen der Treffer ist in diesem Zug nicht angeboten — sag das so."
                  if ab.get("gesperrt") else
                  " Die Zählung der Treffer kam nicht zustande — sag das so, nenne keine Lücken."
                  if not ab["gezaehlt"] else
-                 f" Abdeckung in ganz WLO: {ab['gezaehlt']} von "
+                 f" Abdeckung in ganz edu-sharing: {ab['gezaehlt']} von "
                  f"{ab['gezaehlt'] + ab['ungezaehlt']} "
                  f"Knoten gezählt, {ab['luecken']} davon Lücken (höchstens "
                  f"{ab['luecke_bis']} Treffer)."
@@ -322,8 +324,8 @@ def quittung(daten: dict[str, Any]) -> str:
                     if ab.get("nur_bis_ebene") else ""))
     return (f"OK: Unter deiner Antwort steht der Abgleich des Entwurfs mit der Sammlung — "
             f"{z['vorhanden']} Knoten vorhanden, {z['aehnlich']} ähnlich, {z['neu']} neu, "
-            f"{z['nur_in_wlo']} Sammlungen nur in WLO.{kuerzung}{abdeckung} Die Titel stehen im "
-            f"Modul. "
+            f"{z['nur_in_wlo']} Sammlungen nur in edu-sharing.{kuerzung}{abdeckung} Die Titel "
+            f"stehen im Modul. "
             f"Fasse in ein bis zwei Sätzen zusammen, was das heißt; nenne keine Zahlen, die hier "
             f"nicht stehen. Rufe in diesem Zug kein weiteres Werkzeug.")
 
@@ -468,7 +470,7 @@ async def _abgleich(manifest: Manifest, args: dict[str, Any], umgebung: Umgebung
         "sammlung": {"nodeId": kennung, "titel": titel},
         "zeilen": zeilen, "nur_in_wlo": nur[:NUR_IN_WLO], "zahlen": erg["zahlen"],
         # ``gekuerzt`` heißt im Modul: „nicht gefunden“ ist nicht sicher neu. Aus der Baumliste
-        # (SW-4) gilt das nur, wenn sie unvollständig ist — dass „nur in WLO“ gedeckelt ist,
+        # (SW-4) gilt das nur, wenn sie unvollständig ist — dass „nur in edu-sharing“ gedeckelt ist,
         # sagt deren Überschrift („100 von 138“).
         "gekuerzt": erg["gekuerzt"] or (len(nur) > NUR_IN_WLO and ganz is None),
         **({"unvollstaendig": True} if unvollstaendig else {}),

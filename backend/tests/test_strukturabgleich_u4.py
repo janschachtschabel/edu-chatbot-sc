@@ -312,7 +312,7 @@ def test_u5_filter_unbekannt_und_zaehlung_ohne_antwort(monkeypatch):
                                 Umgebung(teile=_teile(kurzform({**_KURZ, "fach": "Quidditch"})),
                                          verfuegbar=_MIT_ZAEHLUNG)))
     assert erg.block.daten["abdeckung"]["filter_unaufgeloest"] is True
-    assert "kennt WLO nicht" in erg.text
+    assert "kennt edu-sharing nicht" in erg.text
     monkeypatch.setattr(client, "call_mcp_tool_antwort",
                         _ZweiServer(McpAntwort("MCP error: keine Antwort", "timeout")))
     erg = asyncio.run(asynchron(MODUL, {"sammlung": SAMMLUNG, "abdeckung": True},
@@ -470,4 +470,4 @@ def test_r3c_die_textfassung_nennt_den_punkt_einer_luecke():
                         {"titel": "Linsen", "ebene": 2, "art": "neu",
                          "abdeckung": {"total": 0, "luecke": True}}],
              "abdeckung": {"gezaehlt": 2}}
-    assert "- Optik › Linsen (0 Treffer in WLO)" in d.textfassung(daten)
+    assert "- Optik › Linsen (0 Treffer in edu-sharing)" in d.textfassung(daten)

@@ -148,7 +148,7 @@ def test_vier_ebenen_unter_der_zugeordneten_sammlung():
 def test_ohne_die_liste_bleibt_es_bei_zwei_ebenen():
     erg = sa.abgleichen(_ENTWURF, sa.wlo_aus_liste(_LISTE))
     assert [z["id"] for z in erg["zeilen"]] == ["k1", "k1-1", "k2", "k2-1"]
-    # Was tiefer liegt, hat dann keinen Punkt — es steht unter „nur in WLO“.
+    # Was tiefer liegt, hat dann keinen Punkt — es steht unter „nur in edu-sharing“.
     assert {"g-l-s", "g-l-s-b"} <= {w["nodeId"] for w in erg["nur_in_wlo"]}
 
 
@@ -596,7 +596,7 @@ def test_die_liste_zusammen_mit_der_abdeckung(monkeypatch):
                                   "luecke_bis": 2, "filter_unaufgeloest": False}
     assert {z["id"] for z in daten["zeilen"] if "abdeckung" in z} == {"k1", "k1-1", "k2", "k2-1"}
     assert "4 von 4 Knoten gezählt" in erg.text and "nur für Ebene 1 bis 2" in erg.text
-    assert "- Quantenoptik (0 Treffer in WLO)" in erg.block.text
+    assert "- Quantenoptik (0 Treffer in edu-sharing)" in erg.block.text
 
 
 def test_die_textfassung_trennt_neu_und_nicht_gefunden():
@@ -625,4 +625,4 @@ def test_die_textfassung_nennt_den_punkt_einer_luecke_auch_mit_tiefen_zeilen_daz
                         {"titel": "Spiegel", "ebene": 2, "art": "neu",
                          "abdeckung": {"total": 1, "luecke": True}}],
              "abdeckung": {"gezaehlt": 1}}
-    assert "- Optik &#91;1&#93; › Spiegel (1 Treffer in WLO)" in dienst.textfassung(daten)
+    assert "- Optik &#91;1&#93; › Spiegel (1 Treffer in edu-sharing)" in dienst.textfassung(daten)
