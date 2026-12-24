@@ -172,14 +172,14 @@ weiter, sobald der Teil da ist — auch wenn ihn ein Schritt davor schrieb.
 
 `06-ablaeufe/themenbaum` („Themenbaum erstellen“) ist **der** Themenbaum-Ablauf ab Werk. Er löst
 die vier Abläufe „Themenbaum · aus …“ ab; seit Plan 2026-11-20 (G1) sind sie nicht mehr im Werk
-(Beschreibung unten, für Anlagen mit einer angepassten Fassung). Er hat keine Voraussetzung: Thema, Dokument, Ordner und Dateien („Nur hier im
-Chat lesen“ oder „Nur die Dateinamen senden“) gehen anonym, der WLO-Weg nur angemeldet. Seit Plan
+(Beschreibung unten, für Anlagen mit einer angepassten Fassung). Er hat keine Voraussetzung: Thema, Dokument, Ordner und Dateien („Nur
+lesen“ oder „Nur Namen lesen“) gehen anonym, der WLO-Weg nur angemeldet. Seit Plan
 2026-11-17 (Paket U, E12) fragt er nicht mehr nach dem Weg: **Wo** verarbeitet wird, wählt die Person
-im Upload-Feld („In WLO ablegen und erschließen“, „Nur hier im Chat lesen“, Nebenknopf „Nur die
-Dateinamen senden“). Seit Plan 2026-11-20 (Upload-Ort und Erschließung, P4) bekommt **jeder** Weg in
+im Upload-Feld („Lesen und erschließen“, „Nur lesen“, Nebenknopf „Nur
+Namen lesen“). Seit Plan 2026-11-20 (Upload-Ort und Erschließung, P4) bekommt **jeder** Weg in
 WLO den Flow, auch der Dokument-Weg (UO-6; die Ausnahme E3 vom 20.11. — „auf dem Dokument-Weg nur
-ablegen“ — ist aufgehoben); ob erschlossen wird, entscheidet das Häkchen „Metadaten von WLO erzeugen
-lassen“ im Upload-Feld, eine Rückfrage „Metadaten erzeugen?“ gibt es nicht mehr. Die Fragen
+ablegen“ — ist aufgehoben); ob erschlossen wird, entscheidet das Häkchen „Metadaten
+erzeugen“ im Upload-Feld, eine Rückfrage „Metadaten erzeugen?“ gibt es nicht mehr. Die Fragen
 `wlo_frage`, `schnell` und `schnell_da` sind entfallen; 50 Schritte (die Obergrenze war seit Paket H
 45, seit dem 21.11. 60; Paket E brachte `ohne_dokumenttext` und `dokument_chat`, P4 tauschte `metadaten_frage` gegen
 `erschliessen_weg`, Paket H brachte die vier Schritte `gliederung_*` — siehe „Eigene Gliederungsdatei
@@ -279,7 +279,7 @@ dann der Entwurf.
    3. eine Gliederung hier im Chat gelesen (Teil `strukturdokument`) → die Fragen; Material
       daneben ordnet der Entwurf zu (E3);
    4. Material hier im Chat gelesen (`metadaten`, `quelle: chatbot`) → die Fragen;
-   5. Dateien mit Namen (auch „Nur die Dateinamen senden“) → `aus_dateien` (`inhalte_aus_dateien`,
+   5. Dateien mit Namen (auch „Nur Namen lesen“) → `aus_dateien` (`inhalte_aus_dateien`,
       Teil `metadaten` aus den Dateinamen). E9: gezählt wird `struktur.material` (der Server zählt
       `inhalt` und „Gliederung und Material“ `beides`; `zahlen.inhalte` des Widgets nur reines
       Material), für ältere Teile weiter `zahlen.inhalte`;
@@ -374,8 +374,8 @@ Repositorium), ist das endgültig — das Repositorium erzeugt den Text synchron
 wiederholt eine gescheiterte Extraktion nie. Der Dienst meldet `volltext_endgueltig`; die KI nennt
 die Auswege und verweist auf „Weiter im Ablauf“. Ohne Entwurf führt `entwurf_dokument` dann zu
 `ohne_dokumenttext` mit festen Knöpfen: „Dokument hier im Chat lesen lassen“ (eigenes Upload-Feld
-`dokument_chat` nur mit dem Ort „Nur hier im Chat lesen“, Knopf „Hier lesen“ — im alten Feld wäre
-angemeldet „In WLO ablegen und erschließen“ vorgewählt; dort hilft oft die Texterkennung), „Ohne Dokument weiter“ (zur Grundlage, etwa ein
+`dokument_chat` nur mit dem Ort „Nur lesen“, Knopf „Dateien lesen“ — im alten Feld wäre
+angemeldet „Lesen und erschließen“ vorgewählt; dort hilft oft die Texterkennung), „Ohne Dokument weiter“ (zur Grundlage, etwa ein
 Thema), „Frei weiter“ und zuletzt „Nochmal, falls es eben ausgelastet war“ (für andere Fehler).
 Vorübergehende Gründe (`text_unreadable`, `abruf_fehler` — auch Frist, Transport oder Auslastung
 des MCP-Aufrufs) wiederholt der Leser im selben Zug selbst nach 5 s und 10 s, solange die Frist der
@@ -431,7 +431,7 @@ schreibendes Werkzeug), und die Text-Chips derselben Frage dürfen nicht nur „
 „Ja“, „Nein“, „Los“, „Start“, „Go“, „Yes“, „No“, „Next“, „Continue“ oder „Fortfahren“ heißen —
 verglichen ohne Satzzeichen, Leerzeichen und Groß-/Kleinschreibung, in jeder Sprache des Labels. Die
 Prüfung meldet das als `knopf_nichtssagend` und schlägt eine Beschriftung vor, die sagt, was geschieht
-(etwa „In WLO ablegen und erschließen“). „Ja, Metadaten erzeugen“ oder „Erschließung nochmal
+(etwa „In edu-sharing ablegen und erschließen“). „Ja, Metadaten erzeugen“ oder „Erschließung nochmal
 versuchen (dieselben Dateien)“ bleiben frei. Alle Werkseeds bestehen.
 
 **Simulation und Hinweis:** Bekommt getippter Text den Hinweis `kein_treffer`, wartet der Lauf auch
@@ -550,8 +550,8 @@ seit 13.11. zuerst das Thema, dann wofür, für wen und wie tief: Das Thema trä
 Anmeldung):
 
 1. `wofuer`, `stufe`, `thema`.
-2. `hochladen` (`ui_upload` mit `orte: [wlo]`): Die Person legt Dateien mit „In WLO ablegen und
-   erschließen“ in ihrem Bereich in WLO ab; daraus wird der Teil `ablage`. „Nur Namen senden“ bleibt
+2. `hochladen` (`ui_upload` mit `orte: [wlo]`): Die Person legt Dateien mit „In edu-sharing
+   ablegen und erschließen“ in ihrem Bereich in WLO ab; daraus wird der Teil `ablage`. „Nur Namen lesen“ bleibt
    immer wählbar. Dafür muss im Studio unter „UI-Module → Hochladen“ die Ablage in WLO an sein.
 3. `uebertragen` (`verzweigung` mit `wenn_teil: ablage`): Ohne Übertragung geht es zu
    `ohne_ablage`.
@@ -928,7 +928,7 @@ Ein `auftrag` startet einen Kestra-Flow **im Namen der angemeldeten Person**. Se
   „gleich noch einmal“. Bei 429 ebenso, mit „in etwa N Minuten“. Antwortet der MCP `not_allowed`,
   liest die Person „hier nicht freigegeben – Frage der Einrichtung“, dann `bei_fehler`.
 - Vor einem schreibenden Auftrag gehört eine Wahl, die sagt, was geschieht — oder, nur für den
-  Metadaten-Flow nach einem Upload, der Klick „In WLO ablegen und erschließen“ (`zustimmung: upload`).
+  Metadaten-Flow nach einem Upload, der Klick „In edu-sharing ablegen und erschließen“ (`zustimmung: upload`).
   Zum Beispiel: „Ich erzeuge jetzt Metadaten für deine N Dateien und schreibe sie hinein.“ mit dem Knopf
   „Ja, Metadaten erzeugen“ — nicht nur „Weiter?“ mit „OK“ (die Prüfung meldet `knopf_nichtssagend`).
 - Ein Flow, der nicht freigegeben ist, sperrt nur einen **eingeschalteten** Ablauf, und nur, wenn
@@ -939,8 +939,8 @@ Ein `auftrag` startet einen Kestra-Flow **im Namen der angemeldeten Person**. Se
 ### Zustimmung durch den Upload (Plan 2026-11-20, P3)
 
 Ein Auftragsschritt kann das Feld **`zustimmung`** tragen (Studio „Zustimmung zum Start“):
-`freigabe` (oder leer, Vorgabe) = Freigabe-Box wie oben; **`upload`** = der Klick „In WLO ablegen und
-erschließen“ im Upload-Feld davor ist die Zustimmung zum Ablegen **und** zum Metadaten-Flow. Dann
+`freigabe` (oder leer, Vorgabe) = Freigabe-Box wie oben; **`upload`** = der Klick „In edu-sharing
+ablegen und erschließen“ im Upload-Feld davor ist die Zustimmung zum Ablegen **und** zum Metadaten-Flow. Dann
 startet der Chatbot nach der Vorschau des MCP im selben Zug mit der Bestätigung (Schlüssel des ersten
 Teils, Stapel aus den freigegebenen Argumenten — derselbe Stand wie Box + „Freigeben“), ohne Box. Für
 vorhandene Inhalte bleibt es bei Rückfrage und Freigabe-Box.

@@ -499,15 +499,15 @@ damit das Modell nichts verspricht, was es nicht ausführen kann.
 
 **Der Weg der Bytes** (Pakete U3-1 … U3-3, Abschluss U3-5; seit Paket U ein Upload-Weg, §5.9):
 
-- Einen Ordner erfasst `ui_upload` **im Browser**. Danach fragt das Feld „Wo sollen sie verarbeitet
-  werden?“. „Nur Namen senden“ schickt nichts hinaus außer den Ordner- und Dateinamen und Zahlen der
+- Einen Ordner erfasst `ui_upload` **im Browser**. Danach fragt das Feld „Was soll mit den Dateien
+  passieren?“. „Nur Namen lesen“ schickt nichts hinaus außer den Ordner- und Dateinamen und Zahlen der
   Antwort.
-- **Hier im Chat:** jede lesbare Datei (pdf, docx, txt, md) einzeln an `POST /api/ui/dokumente` mit
+- **Nur lesen:** jede lesbare Datei (pdf, docx, txt, md) einzeln an `POST /api/ui/dokumente` mit
   `rolle` (`inhalt` | `struktur`). Die Umwandlung läuft im Kindprozess mit Moderation; im Chat bleibt
   nur der Text, bis zu `aufbewahrung_h` nach der letzten Nutzung (`dokument_uploads`). Inhalte bekommen
   dazu Kurzangaben per LLM (§5.9). Die Grenzen je Sitzung setzt das Studio
   (`lokal_max_dateien`, `lokal_max_mb_gesamt`).
-- **In WLO ablegen und erschließen:** nur per Klick im Modul, nach einer Vorschau und mit bestätigter
+- **Lesen und erschließen:** nur per Klick im Modul, nach einer Vorschau und mit bestätigter
   Anmeldung: `POST /api/ui/ablage/*`, dann der MCP mit Stapel-Freigabe, dann der persönliche Bereich
   (Vorgangs-Ordner). Die Metadaten erzeugt danach ein Kestra-Flow über den MCP (§5.8).
   Das Modell sieht dabei weder Dateien noch Schlüssel.
@@ -669,12 +669,12 @@ Ziel.
 
 | Ort im Feld | Was geschieht | Teile |
 |---|---|---|
-| Hier im Chat | `POST /api/ui/dokumente` je Datei: Umwandlung, Moderation; bei Inhalten Kurzangaben per LLM über den moderierten Anfang (≤ 4000 Zeichen: Titel, Beschreibung, Schlagworte, ggf. Fach/Stufe; `services/dokumente/inhalt_angaben.py`) | `struktur`/`structure`, `strukturdokument` (`quelle: chatbot`), `metadaten` (`quelle: chatbot`, `services/dokumente/metadaten_lokal.py`) |
-| In WLO ablegen und erschließen | Stapel-Ablage über den MCP, danach der Metadaten-Flow (§5.8), dann `metadaten_lesen` | `struktur`/`structure`, `ablage`, `strukturdokument` (`quelle: wlo`, Verweis auf den Knoten), `metadaten` (aus WLO gelesen, `metadaten_lesen`) |
-| Nur Namen senden | nichts hochgeladen | `struktur`/`structure`; ein Ablauf kann daraus `metadaten` aus den Dateinamen machen (`inhalte_aus_dateien`, `quelle: dateinamen`) |
+| Nur lesen | `POST /api/ui/dokumente` je Datei: Umwandlung, Moderation; bei Inhalten Kurzangaben per LLM über den moderierten Anfang (≤ 4000 Zeichen: Titel, Beschreibung, Schlagworte, ggf. Fach/Stufe; `services/dokumente/inhalt_angaben.py`) | `struktur`/`structure`, `strukturdokument` (`quelle: chatbot`), `metadaten` (`quelle: chatbot`, `services/dokumente/metadaten_lokal.py`) |
+| Lesen und erschließen | Stapel-Ablage über den MCP, danach der Metadaten-Flow (§5.8), dann `metadaten_lesen` | `struktur`/`structure`, `ablage`, `strukturdokument` (`quelle: wlo`, Verweis auf den Knoten), `metadaten` (aus WLO gelesen, `metadaten_lesen`) |
+| Nur Namen lesen | nichts hochgeladen | `struktur`/`structure`; ein Ablauf kann daraus `metadaten` aus den Dateinamen machen (`inhalte_aus_dateien`, `quelle: dateinamen`) |
 
 Die Orte rechnet das Backend im Zug (`ui_module/upload_orte.orte`): angemeldet mit Ablage und
-Flow-Träger ist „In WLO“ vorgewählt, ohne Anmeldung „Hier im Chat“ bis zur Grenze. Die Teile prüft
+Flow-Träger ist „Lesen und erschließen“ vorgewählt, ohne Anmeldung „Nur lesen“ bis zur Grenze. Die Teile prüft
 bzw. rechnet der Server beim Speichern selbst (`arbeitsstand_teile`, `arbeitsstand._speichern`);
 Angaben des Browsers gelten nie. Geht ein hier gelesener Inhalt (Löschen, Frist, „Arbeitsstand
 löschen“), fallen seine Einträge in `metadaten` auf „nur Name“ zurück.

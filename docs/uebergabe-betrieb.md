@@ -481,13 +481,13 @@ Einzelheiten zu Betriebsarten, Rückfall-Regeln, Admin-Liste und Fehlerzuordnung
     - Ohne die beiden Listen gelten keine 12-h-Frist für Widget-Anmeldungen und keine Sperre fremder Seiten.
     - Das Studio zeigt beides zum Abgleich auf der Seite „Vorschau“ unter „Einbettende Seiten“, als kopierbare
       Zeilen. Übernommen werden nur Einträge, die der MCP-Server als Herkunft annimmt.
-- **Upload-Feld „Hier im Chat“ (Paket U, Studio „UI-Module → Hochladen“, Bereich `01-base/upload-config`):**
+- **Upload-Feld „Nur lesen“ (Paket U, Studio „UI-Module → Hochladen“, Bereich `01-base/upload-config`):**
   `lokal_max_dateien` (Vorgabe 10, 1–30) und `lokal_max_mb_gesamt` (Vorgabe 50, 1–200) begrenzen,
   was eine Sitzung im Chat lesen lässt (Inhalte und Strukturdokumente zusammen). Darüber weist das
   Backend ab (409 `grenze_anzahl`, 413 `grenze_gesamt`), es verdrängt nichts. Jeder gelesene Inhalt
   kostet einen kurzen LLM-Aufruf für die Kurzangaben (höchstens 3 zugleich). Der Text bleibt bis
   `aufbewahrung_h` nach der letzten Nutzung. Keine Umgebungsvariable.
-- **Texterkennung gescannter PDF (Plan 2026-11-19, Paket C):** „Hier im Chat“ schickt die Seiten
+- **Texterkennung gescannter PDF (Plan 2026-11-19, Paket C):** „Nur lesen“ schickt die Seiten
   einer PDF ohne Textschicht als **Bild an das Chat-Modell** (b-api bzw. OpenAI; das Upload-Feld
   sagt es vorher). Gesteuert im Studio (`ocr`, ab Werk an; `ocr_max_seiten` 20, 1–50).
   `DOCUMENT_OCR=off` ist die Notbremse des Betriebs (Vorgabe `auto` = das Studio entscheidet); bei
@@ -591,12 +591,12 @@ T4 – Jan Schachtschabel (technischer Owner).
     (`vorauswahl`: `chat` Vorgabe, `wlo`, `auto`).
   - **Verhalten ändert sich:**
     - Auf den Upload-Wegen gibt es keine Rückfrage „Metadaten erzeugen?“ vor Kestra mehr. Der Klick
-      „In WLO ablegen und erschließen“ (mit dem Häkchen „Metadaten von WLO erzeugen lassen“, ab Werk
+      „Lesen und erschließen“ (mit dem Häkchen „Metadaten erzeugen“, ab Werk
       an) ist die Zustimmung — nur für die Knoten, die genau dieser Upload neu anlegte; sonst
       erscheint die Freigabe-Box wie bisher. Der Flow überschreibt auch den Titel; der Hinweis am
       Häkchen sagt das.
     - Auch der Dokument-Weg (Lehrplan) bekommt in WLO den Metadaten-Flow (E3 aufgehoben).
-    - Im freien Chat ist jetzt „Nur hier im Chat lesen“ vorgewählt, auch angemeldet (vorher WLO).
+    - Im freien Chat ist jetzt „Nur lesen“ vorgewählt, auch angemeldet (vorher WLO).
     - Neue Rolle „Gliederung und Material“ (`beides`); neue Prüfbefunde `zustimmung_upload`,
       `ablage_reserviert`, `knopf_nichtssagend`, `dienst_daten_wert` — eigene Abläufe nach dem Deploy
       im Studio „Prüfen“; ein Befund hält einen gespeicherten Ablauf nicht an, verhindert aber das
