@@ -290,7 +290,9 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(el.querySelector('input, select, textarea')).toBeNull();
     expect(knopf(el, 'Übernehmen')).toBeUndefined();
     expect(knopf(el, 'Knoten hinzufügen')).toBeUndefined();
-    expect(text(el)).toContain('Dieser Entwurf lässt sich nicht lesen.');
+    // UE-E: nur der Satz — kein Titel, keine Zahl, kein leerer Baum
+    expect(text(el).trim()).toBe('Dieser Entwurf lässt sich nicht lesen.');
+    expect(el.querySelector<HTMLElement>('[role="tree"]')!.hidden).toBe(true);
     expect(h.vormerken.mock.calls.every(([d]) => d === null)).toBe(true);
     // TV-8 (Review 2, NIT 11): nichts zum Herunterladen — es gäbe nur einen leeren Baum
     expect(knopf(el, 'Als JSON herunterladen')).toBeUndefined();
@@ -298,6 +300,24 @@ describe('ui_strukturentwurf (Element)', () => {
     document.body.innerHTML = '';
     const en = await render({} as EntwurfDaten, { sprache: 'en' });
     expect(text(en.el)).toContain('This draft cannot be read.');
+  });
+
+  it('UE-E: Alt+Pfeil und Strg/Cmd+Pos1/Ende gehören dem Browser; Alt+Umschalt+Pfeil verschiebt weiter', async () => {
+    const { el } = await render(BEISPIEL);
+    const druecke = (key: string, mehr: KeyboardEventInit) => {
+      const e = new KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true, ...mehr });
+      items(el)[0].dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const vorher = titel(el);
+    for (const [key, mehr] of [['ArrowLeft', { altKey: true }], ['ArrowRight', { altKey: true }], ['Home', { ctrlKey: true }], ['End', { metaKey: true }]] as const) {
+      expect(druecke(key, mehr), key).toBe(false);
+    }
+    expect(titel(el)).toEqual(vorher);
+    expect(druecke('ArrowDown', { altKey: true, shiftKey: true })).toBe(true);
+    expect(titel(el)).not.toEqual(vorher);
+    expect(druecke('z', { ctrlKey: true })).toBe(true);
+    expect(titel(el)).toEqual(vorher);
   });
 
   it('veraltet ohne Antwort: der ursprüngliche Entwurf, nur lesend', async () => {
@@ -1310,10 +1330,10 @@ describe('TV-8 (Review 2, MINOR 5 / NIT 8): zu großer Entwurf, Texte', () => {
     expect(klein.querySelector('#se-b0000001-zu-gross')).toBeNull();
   });
 
-  it('englisch: „File 3“ groß wie „Material 3“', async () => {
+  it('englisch: „File 3“ groß wie „Item 3“', async () => {
     const { TEXTE } = await import('./entwurf-texte');
     expect(TEXTE.en.material('3', true)).toBe('File 3');
-    expect(TEXTE.en.material('3')).toBe('Material 3');
+    expect(TEXTE.en.material('3')).toBe('Item 3');
   });
 });
 

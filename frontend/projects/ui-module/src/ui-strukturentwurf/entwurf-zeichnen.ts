@@ -263,7 +263,7 @@ function punktAngaben(z: EntwurfZustand, knoten: EntwurfKnoten): HTMLParagraphEl
 export function vorDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
   const t = z.texte;
   const d = angabenVon(z.daten);
-  const kopf = el('div', `${P}__kopf`);
+  const kopf = el('h3', `${P}__kopf`);
   kopf.id = k('kopf');
   const icon = symbol(SYMBOL);
   icon.setAttribute('aria-hidden', 'true');
@@ -494,8 +494,7 @@ export function abschluss(z: EntwurfZustand, beschaeftigt: boolean, k: Kennung, 
     ende.append(haupt);
     if (gross && !z.zuGross) ende.append(knopf(t.grosseAnsicht, 'gross'));
   }
-  // TV-8 (Review 2, NIT 11): ungültige Daten (kein Baum v2) gibt es nicht zum Herunterladen
-  if (!z.ungueltig) ende.append(knopf(t.json, 'json'), knopf(t.markdown, 'md'));
+  ende.append(knopf(t.json, 'json'), knopf(t.markdown, 'md'));
   teile.push(ende);
   return teile;
 }

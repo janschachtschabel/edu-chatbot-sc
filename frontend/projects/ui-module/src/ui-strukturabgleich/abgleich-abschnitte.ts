@@ -2,6 +2,7 @@
  * Was unter dem Baum steht (Plan 2026-12-24, UE-C): „Lücken“, „Nur in edu-sharing“ und „Genauer“ — zugeklappt,
  * mit Zahl. Ein Zustand der Zählung (gesperrt, nicht zustande, Filter unbekannt, keine Lücken) steht offen da.
  */
+import { PFEIL, svgSymbol } from '../_baum/pfeil';
 import { ebeneVon, elternTitel, liste, text, type Treffer, type Wlo, zahl, type Zeile } from './abgleich-daten';
 import { el, fremd, link, type Umfeld } from './abgleich-dom';
 
@@ -82,5 +83,7 @@ export function genauer(u: Umfeld, ab: Record<string, unknown> | null, zeilen: Z
     if (zahl(ab['nur_bis_ebene'])) regeln.push(t.nurBisEbene(zahl(ab['nur_bis_ebene'])));
     if (zeilen.some((z) => z.abdeckung?.geraten?.length)) regeln.push(t.geratenHinweis);
   }
-  return abschnitt('genauer', t.genauer, offen, ...regeln.map(hinweis));
+  const d = abschnitt('genauer', t.genauer, offen, ...regeln.map(hinweis));
+  d.firstElementChild!.append(svgSymbol(PFEIL));             // Zusatztext wie im Upload: „Genauer ›“, kein Abschnitt
+  return d;
 }

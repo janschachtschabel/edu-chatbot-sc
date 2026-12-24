@@ -190,6 +190,14 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     if (!this._kontext) return;
     const z = this.zustand;
     const k = (t: string) => this.kennung(t);
+    if (z.ungueltig) {
+      // Nicht lesbare Daten: nur der Satz — kein leerer Baum, kein Herunterladen (TV-8, NIT 11)
+      this.vorFuer = this.rahmenFuer = [];
+      this.baum.wurzel.hidden = true;
+      for (const teil of Object.values(this.teile)) teil.replaceChildren();
+      this.teile.nach.append(el('p', `${P}__status`, z.status));
+      return this.merkeVor();
+    }
     const vorher = this.wurzel.activeElement as HTMLElement | null;
     const schluessel = vorher ? (vorher.id ? `#${vorher.id}` : vorher.dataset['fokus'] ? `[data-fokus="${vorher.dataset['fokus']}"]` : '') : '';
     // MS-Fix (Review MAJOR 1): wie weit jede offene Mehrfachauswahl gerollt ist — neu gebaut stünde sie
@@ -346,7 +354,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
         if (z.zuGross) return this.ansage.sagen(z.texte.zuGross);
         if (!z.nurLesen && this.grossMoeglich()) this.host.grosseAnsicht(z.antwortDaten(false));
         return;
-      case 'json': case 'md': return z.ungueltig ? undefined : this.herunterladen(tat);
+      case 'json': case 'md': return this.herunterladen(tat);
     }
   }
 
@@ -407,6 +415,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     }
     if (ziel.getAttribute('role') !== 'treeitem') return;
     if (!this.bearbeitungsTaste(e)) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;      // Alt+← (Zurück) und Strg+Pos1 gehören dem Browser
       const z = this.zustand;
       const aktion = tastenAktion(e.key, z.sichtbar, z.aktiv?.pfad ?? '0', (x) => z.istOffen(x));
       if (!aktion) return;                                 // Tab und alles andere: Verhalten des Browsers

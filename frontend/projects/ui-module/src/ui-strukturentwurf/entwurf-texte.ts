@@ -38,16 +38,16 @@ export const TEXTE = {
     // Plan 2026-11-16, TG-3f: die Dateien des Ordners am Punkt — nur ihre Zahl
     dateien: (n: number) => zahl(n, 'Datei', 'Dateien', 'de-DE'),
     // Paket N3: aus Materialien (nicht aus Ordnern) zählt der Baum Materialien; aufklappbar die
-    // Titel — beim gewählten Punkt und die ohne Punkt (Review, NIT 12: „Materialien“)
-    materialien: (n: number) => zahl(n, 'Material', 'Materialien', 'de-DE'),
+    // Titel — beim gewählten Punkt und die ohne Punkt; was in edu-sharing liegt, heißt „Inhalt“ (UE-E)
+    materialien: (n: number) => zahl(n, 'Inhalt', 'Inhalte', 'de-DE'),
     // zweites Review, NIT 6: aus Ordnern heißen sie „Dateien“ (wie im Baum)
     inhalteTitel: (n: number, dateien = false) =>
-      `Inhalte dieses Knotens: ${dateien ? zahl(n, 'Datei', 'Dateien', 'de-DE') : zahl(n, 'Material', 'Materialien', 'de-DE')}`,
+      `An diesem Knoten: ${dateien ? zahl(n, 'Datei', 'Dateien', 'de-DE') : zahl(n, 'Inhalt', 'Inhalte', 'de-DE')}`,
     nichtZugeordnet: (n: number, dateien = false) =>
-      `Nicht zugeordnet: ${dateien ? zahl(n, 'Datei', 'Dateien', 'de-DE') : zahl(n, 'Material', 'Materialien', 'de-DE')}`,
+      `Nicht zugeordnet: ${dateien ? zahl(n, 'Datei', 'Dateien', 'de-DE') : zahl(n, 'Inhalt', 'Inhalte', 'de-DE')}`,
     // TV-5: ein Material ohne Namen in den Angaben (Baum v2 trägt nur die Nummer); TV-8: aus Ordnern „Datei“
-    material: (id: string, datei = false) => `${datei ? 'Datei' : 'Material'} ${id}`,
-    gekuerztInhalte: 'Es gibt mehr Materialien, als der Entwurf aufnehmen kann (höchstens 500); die übrigen fehlen hier.',
+    material: (id: string, datei = false) => `${datei ? 'Datei' : 'Inhalt'} ${id}`,
+    gekuerztInhalte: 'Es gibt mehr Inhalte, als der Entwurf aufnehmen kann (höchstens 500); die übrigen fehlen hier.',
     allesAuf: 'Alles aufklappen',
     allesZu: 'Alles zuklappen',
     // Review-Befund 6: der Gruppenname der Leiste klingt nicht wie „Knoten bearbeiten“
@@ -169,13 +169,13 @@ export const TEXTE = {
     gelesenAnfang: (name: string) => `Beginning of the text read (${name})`,
     leer: 'The draft is empty.',
     dateien: (n: number) => zahl(n, 'file', 'files', 'en'),
-    materialien: (n: number) => zahl(n, 'material', 'materials', 'en'),
+    materialien: (n: number) => zahl(n, 'item', 'items', 'en'),
     inhalteTitel: (n: number, dateien = false) =>
-      `Content of this node: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'material', 'materials', 'en')}`,
+      `At this node: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'item', 'items', 'en')}`,
     nichtZugeordnet: (n: number, dateien = false) =>
-      `Not assigned: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'material', 'materials', 'en')}`,
-    material: (id: string, datei = false) => `${datei ? 'File' : 'Material'} ${id}`,
-    gekuerztInhalte: 'There are more materials than the draft can hold (at most 500); the rest is missing here.',
+      `Not assigned: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'item', 'items', 'en')}`,
+    material: (id: string, datei = false) => `${datei ? 'File' : 'Item'} ${id}`,
+    gekuerztInhalte: 'There are more items than the draft can hold (at most 500); the rest is missing here.',
     allesAuf: 'Expand all',
     allesZu: 'Collapse all',
     bearbeiten: (t: string) => `Restructure: ${t}`,

@@ -1,10 +1,10 @@
 <section class="ui-themenbaum">
-  <div class="ui-themenbaum__kopf" [id]="kennung('kopf')">
+  <h3 class="ui-themenbaum__kopf" [id]="kennung('kopf')">
     <span class="bb-icon" aria-hidden="true" [innerHTML]="symbol | safeSvg"></span>
     <!-- U2 (T-2): die Herkunft — der Bestand sieht nie aus wie ein Entwurf. -->
     <span class="ui-themenbaum__marke">{{ texte().marke }}</span>
     <span>{{ texte().ueberschrift(daten().titel ?? '') }}</span>
-  </div>
+  </h3>
   @if (daten().knoten.length) {
     <p class="ui-themenbaum__neben ui-themenbaum__angaben">{{ texte().themen(daten().knoten.length, !!daten().wurzel_mehr) }}</p>
     <ul class="ui-themenbaum__baum ui-themenbaum__rollt" role="tree" [attr.aria-labelledby]="kennung('kopf')">

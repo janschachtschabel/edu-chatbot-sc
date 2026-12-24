@@ -199,6 +199,12 @@ describe('UiThemenbaum', () => {
     const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
     items(el)[0].dispatchEvent(tab);
     expect(tab.defaultPrevented).toBe(false);
+    // UE-E: Alt+← (Zurück) und Strg/Cmd+Pos1/Ende gehören dem Browser
+    for (const [key, mehr] of [['ArrowLeft', { altKey: true }], ['Home', { ctrlKey: true }], ['End', { metaKey: true }]] as const) {
+      const fremd = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...mehr });
+      items(el)[0].dispatchEvent(fremd);
+      expect(fremd.defaultPrevented, key).toBe(false);
+    }
   });
 
   it('Aktionen für den aktiven Knoten gehen über den Host', async () => {

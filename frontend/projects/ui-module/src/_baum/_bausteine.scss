@@ -1,6 +1,10 @@
 // Bausteine, die alle Module teilen (Bedienungs-Review UE-E): Kasten, Modultitel, Knöpfe, Fortschrittsbalken und
 // der nur vorgelesene Text. Das Maß gibt der Themenbaum-Entwurf vor. Nur Theme-Token.
 
+// So hoch darf werden, was in sich rollt: höchstens 60 % des sichtbaren Verlaufs, damit daneben noch etwas vom
+// Gespräch zu sehen ist. Die Höhe misst die Shell (`verlauf-hoehe.ts`); ohne sie zählt das Fenster.
+$verlauf: calc(.6 * var(--verlauf-hoehe, 80vh));
+
 @mixin kasten {
   position: relative;            // Bezug der unsichtbaren Ansage-Zeile
   border: 1px solid var(--mat-sys-outline-variant);

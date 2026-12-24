@@ -71,7 +71,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
   it('nennt die nicht zugeordneten unter dem Baum, zugeklappt, mit ihren Titeln', () => {
     const el = render(AUS_MATERIALIEN);
     const rest = offenbar(el).find((d) => d.classList.contains('ui-strukturentwurf__reste'))!;
-    expect(zusammenfassung(rest)).toBe('Nicht zugeordnet: 2 Materialien');
+    expect(zusammenfassung(rest)).toBe('Nicht zugeordnet: 2 Inhalte');
     expect(rest.open).toBe(false);
     expect(namen(rest)).toEqual(['Bruchrechnung', 'Present Perfect']);
     expect(rest.closest('[role="tree"]')).toBeNull();
@@ -81,7 +81,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
     const el = render(AUS_MATERIALIEN);
     await waehle(el, items(el)[0]);
     const punkt = offenbar(el).find((d) => d.classList.contains('ui-strukturentwurf__punktinhalte'))!;
-    expect(zusammenfassung(punkt)).toBe('Inhalte dieses Knotens: 2 Materialien');
+    expect(zusammenfassung(punkt)).toBe('An diesem Knoten: 2 Inhalte');
     expect(namen(punkt)).toEqual(['Aufbau eines Schichtvulkans', 'Der Ausbruch des Vesuv']);
     expect(items(el)[0].querySelector('details, button, summary')).toBeNull();
     await waehle(el, items(el)[1]);
@@ -92,16 +92,16 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
     const el = render(AUS_MATERIALIEN, { nurLesen: true });
     await waehle(el, items(el)[0]);
     const texte = offenbar(el).map(zusammenfassung);
-    expect(texte).toContain('Nicht zugeordnet: 2 Materialien');
-    expect(texte).toContain('Inhalte dieses Knotens: 2 Materialien');
+    expect(texte).toContain('Nicht zugeordnet: 2 Inhalte');
+    expect(texte).toContain('An diesem Knoten: 2 Inhalte');
   });
 
   it('auf Englisch', async () => {
     const el = render(AUS_MATERIALIEN, { sprache: 'en' });
     await waehle(el, items(el)[0]);
     const texte = offenbar(el).map(zusammenfassung);
-    expect(texte).toContain('Not assigned: 2 materials');
-    expect(texte).toContain('Content of this node: 2 materials');
+    expect(texte).toContain('Not assigned: 2 items');
+    expect(texte).toContain('At this node: 2 items');
   });
 
   it('aufgeklappt bleibt aufgeklappt, auch nach dem Neuzeichnen', async () => {
@@ -132,7 +132,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
 
   it('ein Material ohne Namen in den Angaben heißt nach seiner Nummer', async () => {
     const el = render({ ...AUS_MATERIALIEN, unassigned: [{ id: '42', reason: 'off_topic' }] });
-    expect(namen(el.querySelector<HTMLDetailsElement>('details.ui-strukturentwurf__reste')!)).toEqual(['Material 42']);
+    expect(namen(el.querySelector<HTMLDetailsElement>('details.ui-strukturentwurf__reste')!)).toEqual(['Inhalt 42']);
   });
 
   it('TV-8 (Review, NIT 8): aus Ordnern heißt ein Inhalt ohne Namen „Datei“ (en: „file“)', () => {
@@ -144,11 +144,11 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
     expect(reste()).toEqual(['File 42']);
   });
 
-  it('der Baum zählt Materialien (aus Ordnern bleiben es Dateien)', () => {
+  it('der Baum zählt Inhalte (aus Ordnern bleiben es Dateien)', () => {
     const el = render(AUS_MATERIALIEN);
     const vulkane = items(el)[0];
     const id = (vulkane.getAttribute('aria-describedby') ?? '').split(' ')[0];
-    expect(el.querySelector(`#${id}`)?.textContent).toBe('2 Materialien');
+    expect(el.querySelector(`#${id}`)?.textContent).toBe('2 Inhalte');
   });
 
   // ── Review N3 ──────────────────────────────────────────────────────────────────────────────
@@ -165,7 +165,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
     await waehle(el, vulkane);
     vulkane.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, composed: true }));
     const rest = el.querySelector<HTMLDetailsElement>('details.ui-strukturentwurf__reste')!;
-    expect(zusammenfassung(rest)).toBe('Nicht zugeordnet: 5 Materialien');
+    expect(zusammenfassung(rest)).toBe('Nicht zugeordnet: 5 Inhalte');
     expect(namen(rest)).toEqual(['Bruchrechnung', 'Present Perfect', 'Aufbau eines Schichtvulkans',
       'Der Ausbruch des Vesuv', 'Ätna heute']);
     [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Übernehmen')!.click();
@@ -192,7 +192,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
   it('NIT 10: gekürzte Inhalte eines Entwurfs aus Materialien haben einen eigenen Satz', () => {
     const el = render(mitAngaben(AUS_MATERIALIEN, { gekuerzt: true }));
     const hinweis = el.querySelector('.ui-strukturentwurf__hinweis')?.textContent ?? '';
-    expect(hinweis).toContain('Materialien');
+    expect(hinweis).toContain('Inhalte');
     expect(hinweis).not.toContain('Sammlung in edu-sharing');
   });
 
@@ -207,7 +207,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
     await waehle(el, items(el)[0]);
     const texte = offenbar(el).map(zusammenfassung);
     expect(texte).toContain('Nicht zugeordnet: 2 Dateien');
-    expect(texte).toContain('Inhalte dieses Knotens: 2 Dateien');
+    expect(texte).toContain('An diesem Knoten: 2 Dateien');
   });
 
   it('zweites Review, NIT 7: die rollbare Liste ist per Tastatur erreichbar und benannt', async () => {

@@ -103,7 +103,7 @@ test.describe('ui_upload (U3-1a, nachgeladen)', () => {
     const rolle = modul.getByLabel('Rolle von kraft.docx');
     await rolle.focus();
     await rolle.selectOption('ignorieren');
-    await expect(modul.getByText(/1 ignoriert/).first()).toBeVisible();
+    await expect(modul.getByText(/1 nicht verwendet/).first()).toBeVisible();
   });
 
   test('eine getippte Nachricht nimmt den Befund mit', async ({ page }) => {

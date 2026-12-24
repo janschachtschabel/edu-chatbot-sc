@@ -115,6 +115,8 @@ $border:     var(--mat-sys-outline-variant);
 }
 
 .messages-area {
+  // gemessen setzt sie `verlauf-hoehe.ts`; bis dahin (und ohne ResizeObserver) etwa die eines vollen Fensters
+  --verlauf-hoehe: 80vh;
   flex: 1;
   overflow-y: auto;
   padding: 14px 12px 8px;

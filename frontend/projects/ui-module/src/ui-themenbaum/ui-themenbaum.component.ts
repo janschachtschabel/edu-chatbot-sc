@@ -259,6 +259,8 @@ export class UiThemenbaum {
   }
 
   protected taste(ereignis: KeyboardEvent): void {
+    // Alt+← ist „Zurück“, Strg/Cmd+Pos1 der Seitenanfang: sie gehören dem Browser
+    if (ereignis.altKey || ereignis.ctrlKey || ereignis.metaKey) return;
     const aktion = tastenAktion(ereignis.key, this.sichtbar(), this.aktiv(), (e) => this.istOffen(e));
     if (!aktion) return;                       // Tab und alles andere: Verhalten des Browsers
     switch (aktion.art) {

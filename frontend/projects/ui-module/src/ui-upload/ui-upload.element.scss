@@ -68,7 +68,7 @@ input[type='checkbox'], input[type='radio'] {
 // Über der Höchsthöhe rollt der Baum in sich, am Ende rollt die Seite weiter (UK-E3).
 $mitte: max(0px, calc(14px - .5lh));
 .u__baum, .u__gruppe { list-style: none; margin: 0; padding: 0; }
-.u__baum { max-height: min(20rem, 50vh); overflow-y: auto; }
+.u__baum { max-height: min(20rem, #{bausteine.$verlauf}); overflow-y: auto; }
 .u__gruppe { padding-inline-start: clamp(6px, 4%, 20px); }
 .u__zeile { display: grid; align-items: start; column-gap: 8px; min-height: 28px; padding: 2px; border-radius: var(--mat-sys-corner-extra-small); }
 .u__zeile:hover { background: color-mix(in srgb, var(--mat-sys-primary) 6%, var(--mat-sys-surface)); }
@@ -109,7 +109,7 @@ $mitte: max(0px, calc(14px - .5lh));
 }
 .u__wlo > .u__titel { font-size: .84rem; }
 // UK-E11: Baum und Rollen während eines Laufs; ebenso die letzten Ablagen — die Zeile ist ein Textknopf
-summary { width: fit-content; min-height: 24px; cursor: pointer; font-size: .78rem; color: var(--mat-sys-primary); }
+summary { width: fit-content; min-height: 24px; cursor: pointer; font-weight: 600; }
 .u__auswahl > * + * { margin-block-start: 6px; }
 .u__ergebnis { max-height: 18em; overflow-y: auto; border-radius: var(--mat-sys-corner-extra-small); }
 .u__ergebnis-liste { list-style: none; margin: 0; padding: 0; }
@@ -160,7 +160,7 @@ summary { width: fit-content; min-height: 24px; cursor: pointer; font-size: .78r
 // UK-E2/E3: schmal steht das Rollenfeld unter dem Namen, das Wort am Kästchen nur noch für Vorleser
 @container (max-width: 300px) {
   .u { gap: 6px; padding: 6px 8px 8px; }
-  .u__baum { max-height: min(16rem, 50vh); }
+  .u__baum { max-height: min(16rem, #{bausteine.$verlauf}); }
   .u__datei { grid-template-columns: minmax(0, 1fr); }
   .u__datei > select { justify-self: start; }
   .u__datei > .u__text { padding-block-end: 0; }

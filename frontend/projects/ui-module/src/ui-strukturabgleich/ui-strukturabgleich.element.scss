@@ -113,9 +113,23 @@ summary {
   cursor: pointer;
 }
 
-.a__genauer summary {
-  color: var(--mat-sys-on-surface-variant);
-  font-weight: 400;
+.a__genauer {
+  border: 0;
+
+  > summary {
+    display: flex;
+    align-items: center;
+    inline-size: fit-content;
+    font-size: .78rem;
+    font-weight: 400;
+    color: var(--mat-sys-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    svg:dir(rtl) { transform: scaleX(-1); }
+  }
+
+  &[open] svg { transform: rotate(90deg); }
 }
 
 .a__liste {

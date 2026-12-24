@@ -1,6 +1,7 @@
 // Zusätze zum Mixin `baum` (Plan 2026-12-24, UE-B): `baumlinien` (Entwurf, Bestand, Abgleich), `textspalte`,
 // `rollt` und `leise` (Bestand, Abgleich). Nach `baum` einbinden.
 @use 'linien';
+@use 'bausteine' as *;
 
 // Die Zeile mit Baumlinien (Zeichnung und Maße: `_linien.scss`); aus dem Strukturentwurf gelöst (UE-B).
 @mixin baumlinien($p) {
@@ -58,15 +59,16 @@
 // UE-B: ein langer Baum rollt in sich, damit bleibt nah, was darunter steht; am Ende rollt der Chat weiter.
 // Fast so hoch wie im Upload-Modul (`ui-upload.element.scss`, 20rem): 19rem sind neuneinhalb Zeilen — die
 // angeschnittene sagt auch ohne sichtbaren Rollbalken, dass es weitergeht. Schmal (Container: das Modul)
-// weniger Polster, und der Titel im Kopf bricht als Ganzes unter die Marke um statt mitten im Wort.
+// weniger Polster, und der Titel im Kopf bricht als Ganzes unter die Marke um statt mitten im Wort; in `rem`,
+// damit das auch bei großer Schrift greift.
 @mixin rollt($p) {
   .#{$p}__rollt {
-    max-block-size: min(19rem, 50vh);
+    max-block-size: min(19rem, #{$verlauf});
     overflow-y: auto;
     scrollbar-width: thin;
   }
 
-  @container (max-width: 300px) {
+  @container (max-width: 19rem) {
     .#{$p} {
       padding: 6px 8px 8px;
     }
@@ -77,7 +79,7 @@
     }
 
     .#{$p}__rollt {
-      max-block-size: min(16rem, 50vh);
+      max-block-size: min(16rem, #{$verlauf});
     }
 
     .#{$p}__zeile {
