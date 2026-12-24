@@ -5,6 +5,7 @@
 // `ui-strukturentwurf.stil.generated.ts` (Shadow Root).
 @use '../_baum/ansicht';
 @use '../_baum/baum';
+@use '../_baum/bausteine';
 
 :host {
   display: block;
@@ -414,15 +415,8 @@
   border-block-start: 1px solid var(--mat-sys-outline-variant);
 }
 
-// Die eine Hauptaktion: gefüllt, damit sie sich von den umrissenen Knöpfen abhebt.
 .ui-strukturentwurf__knopf--haupt {
-  border-color: var(--mat-sys-primary);
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-
-  &:hover:not(:disabled, [aria-disabled='true']) {
-    background: color-mix(in srgb, var(--mat-sys-on-primary) 12%, var(--mat-sys-primary));
-  }
+  @include bausteine.haupt;
 }
 
 // Paket N3: Inhalte am Punkt und die nicht zugeordneten — aufklappbar, zurückhaltend wie die Hinweise

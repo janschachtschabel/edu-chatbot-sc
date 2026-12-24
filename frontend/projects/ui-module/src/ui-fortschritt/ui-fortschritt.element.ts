@@ -15,13 +15,19 @@
 import type { ElementHost, NachladeElement } from '../_nachladen/element-vertrag';
 import type { ModulKontext } from '../_vertrag/ui-block';
 import { FortschrittAblauf, fortschrittDaten, type Phase } from './fortschritt-ablauf';
-import { FORTSCHRITT_STIL } from './fortschritt-stil';
 import { type Sprache, texte, uhrzeit, zahl } from './fortschritt-texte';
+import { STIL } from './ui-fortschritt.stil.generated';
 
 export const ELEMENT = 'boerdi-ui-fortschritt';
 
 /** Wechsel, die ein Screenreader hören soll — nicht jedes „wird geprüft“; eine Störung immer (Befund 3). */
 const ANSAGEN: ReadonlySet<Phase> = new Set<Phase>(['fertig', 'abgeholt', 'abgeschlossen', 'halt', 'abgewiesen', 'manuell']);
+
+/** Nur bei einer Änderung: gezeichnet wird bei jeder Frage und jedem Zug, und ein neu gesetzter gleicher Text ist
+ *  für Vorleser ein neuer. */
+function schreibe(e: HTMLElement, text: string): void {
+  if (e.textContent !== text) e.textContent = text;
+}
 
 export class UiFortschrittElement extends HTMLElement implements NachladeElement {
   private _daten: Record<string, unknown> = {};
@@ -50,7 +56,7 @@ export class UiFortschrittElement extends HTMLElement implements NachladeElement
     super();
     this.wurzel = this.attachShadow({ mode: 'open' });
     const stil = document.createElement('style');
-    stil.textContent = FORTSCHRITT_STIL;
+    stil.textContent = STIL;
     this.rahmen = this.knoten('div', 'f');
     this.rahmen.tabIndex = -1;
     this.rahmen.setAttribute('role', 'group');
@@ -111,7 +117,7 @@ export class UiFortschrittElement extends HTMLElement implements NachladeElement
     const t = texte(this.sprache);
     const nurLesen = this._kontext.nurLesen;
     const a = this.ablauf;
-    this.titel.textContent = t.titel;
+    schreibe(this.titel, t.titel);
     const laeuft = !nurLesen && (a.phase === 'wartet' || a.phase === 'prueft' || a.phase === 'fertig');
     this.balken.hidden = !laeuft;
     this.balken.setAttribute('aria-label', t.balken);
@@ -125,14 +131,14 @@ export class UiFortschrittElement extends HTMLElement implements NachladeElement
       this.balken.removeAttribute('value');
       this.balken.removeAttribute('max');
     }
-    this.stand.textContent = nurLesen ? t.nurLesen : this.standText(a.phase);
+    schreibe(this.stand, nurLesen ? t.nurLesen : this.standText(a.phase));
     // Drittes Review (19.11.): der Balken sagt den Stand als Text, nicht nur als Zahl
     this.balken.setAttribute('aria-valuetext', this.stand.textContent);
     this.zeit.hidden = a.zuletzt === null || (!laeuft && a.phase !== 'manuell');
-    this.zeit.textContent = a.zuletzt === null ? '' : t.zuletzt(uhrzeit(this.sprache, a.zuletzt));
-    this.jetzt.textContent = t.jetzt;
-    this.abholen.textContent = t.abholen;
-    this.abbruch.textContent = t.abbrechen;
+    schreibe(this.zeit, a.zuletzt === null ? '' : t.zuletzt(uhrzeit(this.sprache, a.zuletzt)));
+    schreibe(this.jetzt, t.jetzt);
+    schreibe(this.abholen, t.abholen);
+    schreibe(this.abbruch, t.abbrechen);
     this.sichtbar(this.jetzt, !nurLesen && (a.phase === 'wartet' || a.phase === 'prueft' || a.phase === 'manuell'));
     this.jetzt.setAttribute('aria-disabled', String(a.phase === 'prueft'));
     this.sichtbar(this.abholen, !nurLesen && a.abholenAngeboten() && !this._beschaeftigt);
@@ -142,7 +148,7 @@ export class UiFortschrittElement extends HTMLElement implements NachladeElement
     const schluessel = `${a.phase}:${a.stoerung}:${zahlen}`;
     if ((ANSAGEN.has(a.phase) || a.stoerung || zahlen) && a.phase !== 'prueft' && this.angesagt !== schluessel) {
       this.angesagt = schluessel;
-      this.status.textContent = this.stand.textContent;
+      schreibe(this.status, this.stand.textContent);
     }
   }
 

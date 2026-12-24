@@ -261,6 +261,19 @@ describe('<boerdi-ui-fortschritt> (K1b)', () => {
     expect(balken.getAttribute('aria-valuetext')).toBe('2 von 5 fertig, 1 fehlgeschlagen');
   });
 
+  it('UE-E: neu gezeichnet ohne Änderung setzt keinen Text neu — angesagt wird nur über die Statuszeile', async () => {
+    const { el, wurzel } = erzeuge();
+    const neu: string[] = [];
+    const beobachter = new MutationObserver((e) => neu.push(...e.map((x) => (x.target as HTMLElement).className)));
+    beobachter.observe(wurzel, { childList: true, characterData: true, subtree: true });
+    el.beschaeftigt = true;
+    el.beschaeftigt = false;
+    el.daten = { ...DATEN };
+    expect(beobachter.takeRecords()).toEqual([]);
+    expect(neu).toEqual([]);
+    expect(wurzel.querySelectorAll('[aria-live], [role="status"]')).toHaveLength(1);
+  });
+
   it('K6: englisch „12 of 40 done“', async () => {
     const { wurzel } = erzeuge(host([{ stand: 'laeuft', fertig: 12, gesamt: 40 }]), { sprache: 'en' });
     await vi.advanceTimersByTimeAsync(5_000);

@@ -1,0 +1,19 @@
+// Stil von `<boerdi-ui-fortschritt>` (Paket K1b) für den Shadow Root — nur M3-Token. Kasten, Titel, Knöpfe und
+// Balken wie in den anderen Modulen (`_baum/_bausteine.scss`). `npm run module:register` übersetzt die Datei nach
+// `ui-fortschritt.stil.generated.ts`.
+@use '../_baum/bausteine';
+
+:host { display: block; }
+.f { @include bausteine.kasten; }
+.f:focus-visible { @include bausteine.ring; }
+p { margin: 0; }
+h3 { @include bausteine.titel; }
+.f__stand { font-weight: 600; }
+.f__zeit { color: var(--mat-sys-on-surface-variant); }
+@include bausteine.balken;
+.f__knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
+button { @include bausteine.knopf; }
+// K2b: der Abbruch ist die Nebenhandlung — ohne Akzentfarbe, direkt neben dem ersten Knopf.
+.f__abbruch { color: var(--mat-sys-on-surface-variant); }
+.f__unsichtbar { @include bausteine.unsichtbar; }
+[hidden] { display: none !important; }

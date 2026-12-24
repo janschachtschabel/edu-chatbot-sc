@@ -1,5 +1,7 @@
 // Paket N4: Rumpf der Freigabe-Box — kompakt, nur Theme-Token (M3), Schrift wie der Markdown-Body.
 
+@use '../_baum/bausteine';
+
 :host {
   display: block;
   font-size: calc(.82rem * var(--inline-doc-scale, 0.85) / 0.85);
@@ -62,30 +64,22 @@ ul {
   margin-block-start: .5em;
 }
 
-button {
-  font: inherit;
-  min-block-size: 32px;
-  min-inline-size: 24px;
-  cursor: pointer;
-  border-radius: var(--mat-sys-corner-full);
-
-  &:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
-    outline-offset: 2px;
-  }
-
-  &:disabled { cursor: default; opacity: .6; }
-}
-
 .freigabe__auf,
 .freigabe__mehr {
-  background: transparent;
-  border: none;
+  min-block-size: 32px;
   padding: 2px 0;
+  border: 0;
+  border-radius: var(--mat-sys-corner-extra-small);
+  background: transparent;
   color: var(--mat-sys-primary);
+  font: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
-  border-radius: var(--mat-sys-corner-extra-small);
+  cursor: pointer;
+
+  &:focus-visible {
+    @include bausteine.ring;
+  }
 }
 
 .freigabe__auf {
@@ -107,15 +101,10 @@ button {
 }
 
 .freigabe__knopf {
-  padding: 4px 14px;
-  border: 1px solid var(--mat-sys-outline);
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-primary);
+  @include bausteine.knopf;
 
   &--haupt {
-    background: var(--mat-sys-primary);
-    border-color: var(--mat-sys-primary);
-    color: var(--mat-sys-on-primary);
+    @include bausteine.haupt;
   }
 }
 
@@ -124,8 +113,4 @@ button {
 .freigabe__quittung {
   margin: 0;
   color: var(--mat-sys-on-surface-variant);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .freigabe__knopf { transition: background-color 150ms ease; }
 }

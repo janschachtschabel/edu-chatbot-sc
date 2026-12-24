@@ -24,9 +24,7 @@ let naechsteKennung = 0;
   imports: [SafeSvgPipe],
   styleUrl: './freigabe-liste.component.scss',
   template: `
-    @if (quittung(); as zeile) {
-      <p class="freigabe__quittung" role="status" tabindex="-1">{{ zeile }}</p>
-    } @else {
+    @if (!quittung()) {
       <p class="freigabe__kopf">{{ kopf() }}</p>
       @if (freigabe().metadaten) {
         <p class="freigabe__satz">{{ t().satz }}</p>
@@ -82,7 +80,7 @@ let naechsteKennung = 0;
       }
     }
     <!-- Bleibt stehen: eine Statuszeile, die erst mit ihrem Text entsteht, sagen Vorleser nicht sicher an. -->
-    <p class="freigabe__hinweis" role="status">{{ hinweis() }}</p>
+    <p [class]="quittung() ? 'freigabe__quittung' : 'freigabe__hinweis'" role="status" tabindex="-1">{{ quittung() ?? hinweis() }}</p>
     @if (!quittung()) {
       <div class="freigabe__knoepfe">
         <button type="button" class="freigabe__knopf freigabe__knopf--haupt" data-schritt="freigeben" [disabled]="sendet()"
