@@ -65,8 +65,8 @@ for (const breite of [460, 320]) {
       - m.querySelector('[role="tree"]')!.getBoundingClientRect().bottom);
     expect(abstand).toBeGreaterThanOrEqual(0);
     expect(abstand).toBeLessThanOrEqual(16);
-    const klein = await modul.evaluate((m) => [...m.querySelectorAll('button, .ui-themenbaum__knopf, .ui-themenbaum__zeile')]
-      .filter((e) => e.getBoundingClientRect().height < 24).length);
+    const klein = await modul.evaluate((m) => [...m.querySelectorAll('button, a, .ui-themenbaum__zeile')]
+      .filter((e) => e.getClientRects()[0]!.height < 24).length);
     expect(klein).toBe(0);
   });
 }
