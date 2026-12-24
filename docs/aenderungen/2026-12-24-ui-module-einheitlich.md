@@ -29,5 +29,21 @@ Schlüssel und Antworten sind unverändert. Das Aussehen von Entwurf und Upload 
   an die KI und im Master-Skill (`docs/skills/vorgehen-knapp.md`).
 - 60 Themen mit Abdeckung: 6497 px hoch, jetzt 563 px (Modulbreite 349 px).
 
+## UE-D: Kleine Fehler, Name in den übrigen Modulen
+
+- **Rückfrage (`ui_entscheidung`):** Beantwortet oder veraltet bleiben Frage und eine Zeile („Deine Antwort: …“,
+  „Diese Frage ist nicht mehr offen.“), auch nach dem Neuladen. Acht Stufen mit Freitext: 404 px, jetzt 99 px
+  (Modulbreite 349 px). Kam die Antwort nicht an, steht das Formular mit Wahl und Text wieder da. „Mehrere
+  Antworten möglich.“ entfällt, wenn die Frage es schon sagt.
+- **Freigabe-Box:** Ein Pfeil an „Liste zeigen“ und „Alle zeigen“ zeigt, ob sie offen sind.
+- **Inhaltsrahmen:** Ein langer Titel bricht um statt gekappt zu werden; Drucken und Herunterladen bleiben oben.
+- **Ziele von mindestens 24 px (WCAG 2.5.8):** Linkzeilen in Trefferboxen, Webseiten-Box und Schwimmlinien; im
+  Entwurf „Hinweise zur Struktur“ und die Inhalte am Punkt (Aussehen gleich).
+- **Kacheln** sind bei 320 px Fensterbreite nicht mehr abgeschnitten.
+- **Name:** „Entwurf (aus edu-sharing)“, „… werden in edu-sharing erschlossen“, „Dieser Auftrag schreibt in
+  edu-sharing: …“; beim Fortschritt nur noch „solange du angemeldet bist“. Das Backend sagt dasselbe in Titel und
+  Textfassung der Freigabe-Box, in der Textfassung des Entwurfs und im Ersatztitel („Gliederung aus edu-sharing“).
+  Ein Wächter prüft die Quellen aller Module (`frontend/scripts/ui-texte.test.mjs`, in CI).
+
 **Deploy:** Image samt Widget-Bundle neu bauen. Keine Migration, kein Seeds-Abgleich. Der Master-Skill sagt bei
 Lücken jetzt „in ganz edu-sharing“: neu hochladen, wenn die Antworten dazu passen sollen.
