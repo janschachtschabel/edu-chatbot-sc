@@ -84,7 +84,8 @@ describe('<boerdi-ui-upload> (U3-1a)', () => {
 
   it('ein Ordner klappt per Knopf auf; aria-expanded sagt den Zustand', async () => {
     const { wurzel } = erzeuge();
-    await waehle(wurzel, [datei('P/Sub/a.pdf'), datei('P/b.pdf')]);
+    // UK-E3: bis 8 Zeilen ist alles offen — hier sind es mehr, der Unterordner beginnt zu
+    await waehle(wurzel, [datei('P/Sub/a.pdf'), ...[1, 2, 3, 4, 5, 6].map((n) => datei(`P/b${n}.pdf`))]);
     const sub = [...wurzel.querySelectorAll('button[aria-expanded]')].find((b) => b.textContent?.includes('Sub')) as HTMLButtonElement;
     expect(sub.getAttribute('aria-expanded')).toBe('false');
     expect(wurzel.textContent).not.toContain('a.pdf');
@@ -151,12 +152,13 @@ describe('<boerdi-ui-upload> (U3-1a)', () => {
     expect(wurzel.textContent).toContain('<img src=x onerror=alert(1)>');
   });
 
-  it('jeder Ignorieren-Knopf nennt seinen Ordner (Screenreader)', async () => {
+  it('jedes Ordner-Kästchen nennt seinen Ordner (Screenreader)', async () => {
     const { wurzel } = erzeuge();
     await waehle(wurzel, [datei('P/A/a.pdf'), datei('P/B/b.pdf')]);
-    const namen = [...wurzel.querySelectorAll('button[data-ignorieren]')].map((b) => b.getAttribute('aria-label'));
-    // Review P1, NIT 7: wie die Option „Nicht verwenden“
-    expect(namen).toEqual(['Alle Dateien in P nicht verwenden', 'Alle Dateien in A nicht verwenden', 'Alle Dateien in B nicht verwenden']);
+    const felder = [...wurzel.querySelectorAll<HTMLInputElement>('input[type="checkbox"][data-verwenden]')];
+    expect(felder.map((b) => b.getAttribute('aria-label'))).toEqual(['Dateien in P verwenden', 'Dateien in A verwenden', 'Dateien in B verwenden']);
+    // die sichtbare Beschriftung steckt im Namen (WCAG 2.5.3)
+    expect(felder.map((b) => b.closest('label')?.textContent)).toEqual(['verwenden', 'verwenden', 'verwenden']);
   });
 
   it('„Andere Auswahl“ setzt zurück und nimmt die Vormerkung zurück', async () => {
@@ -685,14 +687,16 @@ describe('<boerdi-ui-upload> Hier im Chat (Paket U4)', () => {
     expect(knopf(wurzel, 'Noch einmal versuchen')).toBeUndefined();
   });
 
-  it('während des Hochladens ruhen Rollen und „Ignorieren“; ein Fortschrittsschritt zeichnet nicht neu', async () => {
+  it('während des Hochladens ruhen Rollen und Ordner-Kästchen; ein Fortschrittsschritt zeichnet nicht neu', async () => {
     const h = host();
     let melde: (anteil: number) => void = () => undefined;
     h.hochladen.mockImplementation((_d: File, f: (a: number) => void) => { melde = f; return new Promise(() => undefined); });
     const { wurzel } = await bereit(h);
     knopf(wurzel, 'Hier lesen')!.click();
     expect([...wurzel.querySelectorAll('select')].every((s) => s.disabled)).toBe(true);
-    expect([...wurzel.querySelectorAll('button[data-ignorieren]')].every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
+    const kaestchen = [...wurzel.querySelectorAll<HTMLInputElement>('input[data-verwenden]')];
+    expect(kaestchen.length).toBeGreaterThan(0);
+    expect(kaestchen.every((b) => b.disabled)).toBe(true);
     const balken = wurzel.querySelector('progress');
     melde(0.25);
     melde(0.5);

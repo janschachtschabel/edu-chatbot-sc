@@ -59,6 +59,13 @@ export async function feld(dateien: File[], daten: Record<string, unknown> = ANO
 export const knopf = (w: ShadowRoot, text: string) =>
   [...w.querySelectorAll('button')].find((b) => b.textContent?.trim() === text) as HTMLButtonElement | undefined;
 
+export function waehleOrt(w: ShadowRoot, ort: string): void {
+  const r = w.querySelector(`input[type="radio"][data-ort="${ort}"]`) as HTMLInputElement;
+  r.focus();
+  r.checked = true;
+  r.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 export const fokus = (w: ShadowRoot) => (w.activeElement as HTMLElement | null)?.dataset['fokus'];
 
 /** Steht `a` im Dokument vor `b`? */

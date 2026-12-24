@@ -5,6 +5,7 @@
  */
 import type { AntwortWarnung } from './upload-antwort';
 import type { Rolle } from './upload-erfassen';
+import type { Merkmal } from './upload-merkmale';
 
 export type Sprache = 'de' | 'en';
 
@@ -29,11 +30,12 @@ const DE = {
   } satisfies Record<Rolle, string>,
   rollenLegende: 'Gliederung: liefert die Struktur, wird nicht einsortiert · Material: wird in den Baum einsortiert · Gliederung und Material: beides',
   rolleVon: (name: string) => `Rolle von ${name}`,
-  // Review P1, NIT 7: wie die Option „Nicht verwenden“
-  alleIgnorieren: 'Alle nicht verwenden',
-  wiederEinschliessen: 'Wieder verwenden',
-  alleIgnorierenIn: (name: string) => `Alle Dateien in ${name} nicht verwenden`,
-  wiederEinschliessenIn: (name: string) => `Dateien in ${name} wieder verwenden`,
+  // UK-E2: das Kästchen je Ordner, in den Worten der Option „Nicht verwenden“ (Review P1, NIT 7)
+  verwenden: 'verwenden',
+  verwendenIn: (name: string) => `Dateien in ${name} verwenden`,
+  vonDateien: (n: number, m: number) => `${zahl('de', n)} von ${zahl('de', m)} ${mehrzahl('de', m, 'Datei', 'Dateien')}`,
+  // UK-E5: hinter der Größe
+  merkmal: { nur_name: 'nur der Name', nicht_in_wlo: 'nicht in WLO', leer: 'leer', zu_gross: 'zu groß' } satisfies Record<Merkmal, string>,
   // Plan 2026-11-17, Paket U4: die Frage nach dem Ort als Chips. Plan 2026-11-20, P2: Wortlaut nach §4
   frage: 'Wo sollen die Dateien verarbeitet werden?',
   ort: { chat: 'Nur hier im Chat lesen', wlo: 'In WLO ablegen und erschließen' },
@@ -183,10 +185,10 @@ const EN: typeof DE = {
   rolle: { struktur: 'Outline', inhalt: 'Material', beides: 'Outline and material', ignorieren: "Don't use" },
   rollenLegende: 'Outline: provides the structure, is not sorted in · Material: is sorted into the tree · Outline and material: both',
   rolleVon: (name: string) => `Role of ${name}`,
-  alleIgnorieren: "Don't use any",
-  wiederEinschliessen: 'Use again',
-  alleIgnorierenIn: (name: string) => `Don't use any files in ${name}`,
-  wiederEinschliessenIn: (name: string) => `Use files in ${name} again`,
+  verwenden: 'use',
+  verwendenIn: (name: string) => `Use files in ${name}`,
+  vonDateien: (n: number, m: number) => `${zahl('en', n)} of ${zahl('en', m)} ${mehrzahl('en', m, 'file', 'files')}`,
+  merkmal: { nur_name: 'name only', nicht_in_wlo: 'not in WLO', leer: 'empty', zu_gross: 'too large' },
   frage: 'Where should the files be processed?',
   ort: { chat: 'Only read here in the chat', wlo: 'Store and index in WLO' },
   ortWloAblegen: 'Store in WLO',

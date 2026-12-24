@@ -63,6 +63,7 @@ function liste(a: UebertragenAnsicht, plan: Plan): HTMLElement {
   // Beim Senden zeichnet das Element je Datei neu: ohne Schlüssel fiele der Fokus auf `body`
   // (Review 2026-11-07, Befund 1). Die Rollposition stellt `zeichne()` wieder her.
   bereich.dataset['fokus'] = 's:liste';
+  bereich.dataset['rollt'] = 'liste';
   const ul = a.knoten('ul', 'u__ergebnis-liste');
   for (const e of plan.eintraege) {
     const ergebnis = a.ergebnisse[e.index] ?? { stand: 'wartet' as const };

@@ -90,14 +90,15 @@ describe('Texte ui_upload (U3-1a)', () => {
     expect(en.weiterNachLesenName.startsWith(en.weiterNachLesen)).toBe(true);
   });
 
-  // Review P1, NIT 7: die Sammelknöpfe heißen wie die Option „Nicht verwenden“
-  it('P1-Review: „Nicht verwenden“ auch an den Sammelknöpfen (de/en)', () => {
+  // Review P1, NIT 7: in den Worten der Option „Nicht verwenden“; UK-E2: ein Kästchen statt zweier Knöpfe
+  it('das Ordner-Kästchen spricht wie die Option „Nicht verwenden“ (de/en)', () => {
     const de = texte('de');
     const en = texte('en');
-    expect([de.alleIgnorieren, de.wiederEinschliessen, de.alleIgnorierenIn('A'), de.wiederEinschliessenIn('A')])
-      .toEqual(['Alle nicht verwenden', 'Wieder verwenden', 'Alle Dateien in A nicht verwenden', 'Dateien in A wieder verwenden']);
-    expect([en.alleIgnorieren, en.wiederEinschliessen, en.alleIgnorierenIn('A'), en.wiederEinschliessenIn('A')])
-      .toEqual(["Don't use any", 'Use again', "Don't use any files in A", 'Use files in A again']);
+    expect([de.verwenden, de.verwendenIn('A'), de.vonDateien(2, 3), de.vonDateien(0, 1)])
+      .toEqual(['verwenden', 'Dateien in A verwenden', '2 von 3 Dateien', '0 von 1 Datei']);
+    expect([en.verwenden, en.verwendenIn('A'), en.vonDateien(2, 3), en.vonDateien(0, 1)])
+      .toEqual(['use', 'Use files in A', '2 of 3 files', '0 of 1 file']);
+    expect(Object.keys(en.merkmal)).toEqual(Object.keys(de.merkmal));
   });
 
   it('U4: jeder Fehlercode „Hier im Chat“ auf Deutsch und Englisch, die Grenzen der Sitzung dabei', () => {

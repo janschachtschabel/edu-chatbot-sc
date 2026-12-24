@@ -17,6 +17,7 @@ import { baueBaum } from './upload-baum';
 import type { ChatAblauf } from './upload-chat-ablauf';
 import { chatTeile } from './upload-chat-ansicht';
 import { type Erfassung, GRENZEN, type Grenzen } from './upload-erfassen';
+import { merkmale } from './upload-merkmale';
 import {
   chatOhneAnmeldung, erschliessenVorgabe, flowDa, gewaehlt, hakenVorgesehen, lokaleAuswahl, lokaleGrenzen, type Ort, type Orte,
   orteFuer,
@@ -37,7 +38,7 @@ export interface UploadSicht {
   readonly erfassung: Erfassung<File> | null;
   readonly offen: Set<string>;
   readonly beschaeftigt: boolean;
-  /** Rollen und „Ignorieren“ ruhen (es wird hochgeladen, oder eine Freigabe besteht). */
+  /** Rollen und Ordner-Kästchen ruhen (es wird hochgeladen, oder eine Freigabe besteht). */
   readonly auswahlFest: boolean;
   /** Der Ort, den die Person angeklickt hat (`null`: die Vorauswahl gilt). */
   readonly ort: Ort | null;
@@ -191,7 +192,11 @@ function befund(s: UploadSicht, e: Erfassung<File>, titel: HTMLElement): Node[] 
     }
     teile.push(liste);
   }
-  teile.push(...baueBaum(document, { erfassung: e, offen: s.offen, t, sprache: s.sprache, gesperrt: s.auswahlFest }));
+  const wahl = wahlFuer(s);
+  teile.push(...baueBaum(document, {
+    erfassung: e, offen: s.offen, t, sprache: s.sprache, gesperrt: s.auswahlFest,
+    merkmale: merkmale(e, wahl, { maxBytesDatei: lokaleGrenzen(s.daten).maxBytesDatei, maxBytesAblage: maxBytesAblage(s.daten) }),
+  }));
   const aktiv = wegAktiv(s);
   if (s.uebertragen.lauf) teile.push(ablageTeil(s));
   if (s.chat.lauf) {
@@ -200,7 +205,6 @@ function befund(s: UploadSicht, e: Erfassung<File>, titel: HTMLElement): Node[] 
       beschaeftigt: s.beschaeftigt, knoten, knopf }));
     teile.push(bereich);
   }
-  const wahl = wahlFuer(s);
   if (!aktiv) teile.push(...frage(s, e, wahl));
   else {
     // Review P2, Befund 2: steht eine Vorschau, gilt der Wert des Servers — wie am Knopf, der ablegt

@@ -1,14 +1,20 @@
 /**
  * Der Ordnerbaum von `<boerdi-ui-upload>` (Paket U3-1a) als DOM — Disclosure-Muster: Ordner sind Knöpfe
  * mit `aria-expanded`, darunter verschachtelte Listen; jede Datei hat ein beschriftetes Auswahlfeld für
- * ihre Rolle. Bewusst kein ARIA-„tree“: dessen Einträge dürfen keine Bedienelemente enthalten, hier
+ * ihre Rolle, jeder Ordner ein Kästchen „verwenden“ (UK-E2: an, teils, aus). Bewusst kein ARIA-„tree“: dessen Einträge dürfen keine Bedienelemente enthalten, hier
  * braucht jede Datei eins; so geht alles mit Tab, Enter und Leertaste. Fremdtext (Namen) nur als
  * `textContent`. Systemdateien stehen nicht im Baum (sie zählen bei „ignoriert“).
  *
  * `data-fokus` trägt einen stabilen Schlüssel je Bedienelement: das Element zeichnet bei jeder
  * Änderung neu und setzt den Fokus danach wieder auf denselben Schlüssel.
+ *
+ * Plan 2026-12-24, UK-3: eine kleine Auswahl beginnt ganz offen ({@link offenAmAnfang}), der Baum rollt ab
+ * einer Höhe in sich; hinter der Größe steht das Merkmal der Datei (`upload-merkmale.ts`); die Linien
+ * zeichnet das Stilblatt (`_baum/_linien.scss`).
  */
+import { PFEIL, svgSymbol } from '../_baum/pfeil';
 import type { Erfassung, OrdnerKnoten } from './upload-erfassen';
+import type { Merkmal } from './upload-merkmale';
 import { istGliederung, strukturWaehlbar } from './upload-rollen';
 import { groesse, type Sprache, type UploadTexte } from './upload-texte';
 
@@ -17,7 +23,9 @@ export interface BaumSicht<T> {
   readonly offen: ReadonlySet<string>;
   readonly t: UploadTexte;
   readonly sprache: Sprache;
-  /** Rollen und „ignorieren“ gesperrt — solange das Strukturdokument gelesen wird (Review U3-2, 3). */
+  /** Nummer der Datei → „nur der Name“, „nicht in WLO“, „leer“, „zu groß“. */
+  readonly merkmale: ReadonlyMap<number, Merkmal>;
+  /** Rollen und Kästchen gesperrt — solange das Strukturdokument gelesen wird (Review U3-2, 3). */
   readonly gesperrt?: boolean;
 }
 
@@ -30,25 +38,43 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return e;
 }
 
-function zaehle<T>(e: Erfassung<T>, k: OrdnerKnoten): number {
-  return k.dateien.filter((i) => e.dateien[i].rolle !== 'ignorieren').length
-    + k.ordner.reduce((s, o) => s + zaehle(e, o), 0);
+/** Wie viele Dateien im Ordner und darunter dabei sind — und wie viele es sein könnten (nicht leer, nicht zu groß). */
+function zaehle<T>(e: Erfassung<T>, k: OrdnerKnoten): { dabei: number; nutzbar: number } {
+  const eigene = k.dateien.map((i) => e.dateien[i]).filter((d) => !d.grund);
+  return k.ordner.map((o) => zaehle(e, o)).reduce((s, z) => ({ dabei: s.dabei + z.dabei, nutzbar: s.nutzbar + z.nutzbar }),
+    { dabei: eigene.filter((d) => d.rolle !== 'ignorieren').length, nutzbar: eigene.length });
 }
 
-function alleIgnoriert<T>(e: Erfassung<T>, k: OrdnerKnoten): boolean {
-  return zaehle(e, k) === 0;
+const ALLES_OFFEN_BIS = 8;
+
+/** UK-E3: welche Ordner am Anfang offen sind — bis {@link ALLES_OFFEN_BIS} Zeilen (Ordner und Dateien) alle, sonst nur die Wurzel. */
+export function offenAmAnfang(e: Erfassung<unknown>): Set<string> {
+  const alle: string[] = [];
+  const besuche = (k: OrdnerKnoten): void => { alle.push(k.pfad); k.ordner.forEach(besuche); };
+  besuche(e.wurzel);
+  const zeilen = alle.length - (e.wurzel.name ? 0 : 1) + e.dateien.filter((d) => d.grund !== 'system').length;
+  return new Set(zeilen <= ALLES_OFFEN_BIS ? alle : [e.wurzel.pfad]);
 }
 
 function dateiZeile<T>(dok: Document, sicht: BaumSicht<T>, index: number): HTMLLIElement | null {
   const d = sicht.erfassung.dateien[index];
   if (d.grund === 'system') return null;
-  const li = el(dok, 'li', d.rolle === 'ignorieren' ? 'u__datei u__datei--ignoriert' : 'u__datei');
-  li.append(el(dok, 'span', 'u__name', d.name), el(dok, 'span', 'u__zahl', groesse(sicht.sprache, d.groesse)));
+  const li = el(dok, 'li', 'u__knoten');
+  const zeile = el(dok, 'div', `u__zeile u__datei${d.rolle === 'ignorieren' ? ' u__datei--ignoriert' : ''}`);
+  const angaben = el(dok, 'span', 'u__zahl', groesse(sicht.sprache, d.groesse));
+  const merkmal = sicht.merkmale.get(index);
+  if (merkmal) {
+    const m = el(dok, 'span', undefined, sicht.t.merkmal[merkmal]);
+    m.id = `u-merkmal-${index}`;
+    angaben.append(' · ', m);
+  }
+  const text = el(dok, 'div', 'u__text');
+  text.append(el(dok, 'span', 'u__name', d.name), ' ', angaben);
   const auswahl = el(dok, 'select');
   auswahl.setAttribute('aria-label', sicht.t.rolleVon(d.name));
   auswahl.dataset['datei'] = String(index);
   auswahl.dataset['fokus'] = `d:${index}`;
-  auswahl.setAttribute('aria-describedby', LEGENDE);
+  auswahl.setAttribute('aria-describedby', merkmal ? `u-merkmal-${index} ${LEGENDE}` : LEGENDE);
   // Plan 2026-11-20, P1 (UO-4): Gliederung / Material / beides / nicht verwenden
   for (const rolle of ['struktur', 'inhalt', 'beides', 'ignorieren'] as const) {
     const o = el(dok, 'option', undefined, sicht.t.rolle[rolle]);
@@ -60,33 +86,43 @@ function dateiZeile<T>(dok: Document, sicht: BaumSicht<T>, index: number): HTMLL
   }
   // Leere und zu große Dateien bleiben ignoriert — das Feld sagt es, statt still nichts zu tun.
   auswahl.disabled = !!d.grund || !!sicht.gesperrt;
-  li.append(auswahl);
+  zeile.append(text, auswahl);
+  li.append(zeile);
   return li;
+}
+
+/** UK-E2: das Kästchen „verwenden“ — an: alle dabei, teils: ein Klick nimmt alle, aus: keine. Gerufen wird `alleIgnorieren`. */
+function kaestchen<T>(dok: Document, sicht: BaumSicht<T>, k: OrdnerKnoten, dabei: number, nutzbar: number): HTMLLabelElement {
+  const label = el(dok, 'label', 'u__verwenden');
+  const feld = el(dok, 'input');
+  feld.type = 'checkbox';
+  feld.checked = nutzbar > 0 && dabei === nutzbar;
+  feld.indeterminate = dabei > 0 && dabei < nutzbar;
+  feld.disabled = !nutzbar || !!sicht.gesperrt;
+  feld.dataset['verwenden'] = k.pfad;
+  feld.dataset['fokus'] = `i:${k.pfad}`;
+  // Sichtbar kurz, für Vorleser mit Ordner — sonst hießen alle Kästchen gleich.
+  feld.setAttribute('aria-label', sicht.t.verwendenIn(k.name));
+  label.append(feld, el(dok, 'span', 'u__wort', sicht.t.verwenden));
+  return label;
 }
 
 function ordnerZeile<T>(dok: Document, sicht: BaumSicht<T>, k: OrdnerKnoten): HTMLLIElement {
   const offen = sicht.offen.has(k.pfad);
-  const li = el(dok, 'li');
-  const kopf = el(dok, 'div', 'u__ordner');
+  const li = el(dok, 'li', `u__knoten u__knoten--${offen ? 'offen' : 'zu'}`);
+  const kopf = el(dok, 'div', 'u__zeile u__ordner');
   const auf = el(dok, 'button', 'u__auf');
   auf.type = 'button';
   auf.setAttribute('aria-expanded', String(offen));
   auf.dataset['ordner'] = k.pfad;
   auf.dataset['fokus'] = `o:${k.pfad}`;
-  const pfeil = el(dok, 'span', undefined, offen ? '▾ ' : '▸ ');
+  const pfeil = el(dok, 'span', 'u__pfeil');
   pfeil.setAttribute('aria-hidden', 'true');
-  auf.append(pfeil, dok.createTextNode(k.name));
-  kopf.append(auf, el(dok, 'span', 'u__zahl', sicht.t.dateien(zaehle(sicht.erfassung, k))));
-  const ignoriert = alleIgnoriert(sicht.erfassung, k);
-  const schalter = el(dok, 'button', 'u__leise', ignoriert ? sicht.t.wiederEinschliessen : sicht.t.alleIgnorieren);
-  schalter.type = 'button';
-  schalter.dataset['ignorieren'] = k.pfad;
-  schalter.dataset['an'] = String(!ignoriert);
-  schalter.dataset['fokus'] = `i:${k.pfad}`;
-  schalter.disabled = !!sicht.gesperrt;
-  // Sichtbar kurz, für Screenreader mit Ordner — sonst hießen alle Knöpfe gleich.
-  schalter.setAttribute('aria-label', ignoriert ? sicht.t.wiederEinschliessenIn(k.name) : sicht.t.alleIgnorierenIn(k.name));
-  kopf.append(schalter);
+  pfeil.append(svgSymbol(PFEIL, dok));
+  auf.append(pfeil, el(dok, 'span', 'u__name', k.name));
+  const { dabei, nutzbar } = zaehle(sicht.erfassung, k);
+  kopf.append(auf, el(dok, 'span', 'u__zahl', dabei === nutzbar ? sicht.t.dateien(dabei) : sicht.t.vonDateien(dabei, nutzbar)),
+    kaestchen(dok, sicht, k, dabei, nutzbar));
   li.append(kopf);
   if (offen) {
     const gruppe = el(dok, 'ul', 'u__gruppe');
@@ -107,8 +143,9 @@ function eintraege<T>(dok: Document, sicht: BaumSicht<T>, k: OrdnerKnoten): HTML
 
 /** Der Baum und darunter die Legende der Rollen (P1: was jede Rolle bewirkt). */
 export function baueBaum<T>(dok: Document, sicht: BaumSicht<T>): HTMLElement[] {
-  const ul = el(dok, 'ul', 'u__baum');
   const { wurzel } = sicht.erfassung;
+  const ul = el(dok, 'ul', wurzel.name || wurzel.ordner.length ? 'u__baum' : 'u__baum u__baum--flach');
+  ul.dataset['rollt'] = 'baum';
   // UK-E13: ohne gemeinsamen Ordner (lose Dateien, mehrere Ordner) stehen die Einträge direkt oben
   ul.append(...(wurzel.name ? [ordnerZeile(dok, sicht, wurzel)] : eintraege(dok, sicht, wurzel)));
   const legende = el(dok, 'p', 'u__hinweis', sicht.t.rollenLegende);

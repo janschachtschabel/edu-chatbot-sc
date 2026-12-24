@@ -102,7 +102,7 @@ test.describe('ui_upload: ein Upload-Weg (Paket U4)', () => {
     await expect(gruppe.getByRole('radio', { name: 'In WLO ablegen', exact: true })).toBeDisabled();
     await expect(modul.getByText('nicht wählbar – melde dich über den Konto-Knopf unten an')).toBeVisible();
     // P2: ohne Anmeldung kein Häkchen
-    await expect(modul.getByRole('checkbox')).toHaveCount(0);
+    await expect(modul.getByRole('checkbox', { name: 'Metadaten von WLO erzeugen lassen' })).toHaveCount(0);
     await expect(modul.getByText('1 Datei kann der Chat nicht lesen – davon geht nur der Name mit.')).toBeVisible();
 
     await modul.getByRole('button', { name: 'Hier lesen' }).click();

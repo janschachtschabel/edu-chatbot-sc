@@ -91,7 +91,12 @@ test.describe('ui_upload (U3-1a, nachgeladen)', () => {
     const modul = page.locator('boerdi-ui-upload');
     await modul.locator('input[webkitdirectory]').setInputFiles(ordner());
     const mechanik = modul.getByRole('button', { name: '01_Mechanik', exact: true });
+    // UK-E3: eine kleine Auswahl ist schon offen — erst zu, dann wieder auf
+    await expect(mechanik).toHaveAttribute('aria-expanded', 'true');
     await mechanik.focus();
+    await page.keyboard.press('Enter');
+    await expect(mechanik).toHaveAttribute('aria-expanded', 'false');
+    await expect(mechanik).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(modul.getByRole('button', { name: '01_Mechanik', exact: true })).toHaveAttribute('aria-expanded', 'true');
     await expect(modul.getByRole('button', { name: '01_Mechanik', exact: true })).toBeFocused();

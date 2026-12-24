@@ -20,6 +20,7 @@ import { antwortDaten } from './upload-antwort';
 import {
   abgelegtInWlo, ansichtTeile, erschliessenFuer, grenzenAus, nurLesenOhneStapel, type UploadSicht, wahlFuer, wegAktiv, type Zustand, zusammenfassung,
 } from './upload-ansicht';
+import { offenAmAnfang } from './upload-baum';
 import { namenAntwort } from './upload-chat';
 import { ChatAblauf } from './upload-chat-ablauf';
 import { dateiEingaben, quellenAusAblage } from './upload-eingabe';
@@ -41,6 +42,8 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
   private zustand: Zustand = 'leer';
   private erfassung: Erfassung<File> | null = null;
   private offen = new Set<string>();
+  /** Wo die rollenden Bereiche (`data-rollt`) stehen — neu gebaut stünden sie wieder oben (Review 2026-11-07). */
+  private readonly rollstand = new Map<string, number>();
   /** Der Ort, den die Person angeklickt hat; `null` = die Vorauswahl des Systems gilt. */
   private ort: Ort | null = null;
   /** P2: das Häkchen „Metadaten von WLO erzeugen lassen“, wie die Person es gestellt hat; `null` = die Vorgabe. */
@@ -125,7 +128,6 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     const d = ziel.dataset;
     if (d['waehle']) (this.wurzel.querySelector(`input[data-quelle="${d['waehle']}"]`) as HTMLInputElement | null)?.click();
     else if (d['ordner'] !== undefined) this.umschalten(d['ordner']);
-    else if (d['ignorieren'] !== undefined && this.erfassung && !this.auswahlFest()) this.neu(alleIgnorieren(this.erfassung, d['ignorieren'], d['an'] === 'true'));
     else if (d['hochladen']) this.hochladen(d['hochladen']);
     else if (d['namen']) this.namenSenden();
     else if (d['chat']) this.beiChat(d['chat']);
@@ -145,6 +147,9 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     } else if (ziel instanceof HTMLInputElement && ziel.type === 'checkbox' && ziel.dataset['erschliessen'] !== undefined) {
       this.erschliessen = ziel.checked;
       this.zeichne();
+    } else if (ziel instanceof HTMLInputElement && ziel.dataset['verwenden'] !== undefined && this.erfassung && !this.auswahlFest()) {
+      // „teils“ steht als nicht angehakt da: der Browser hakt es beim Klick an — dann sind alle dabei
+      this.neu(alleIgnorieren(this.erfassung, ziel.dataset['verwenden'], !ziel.checked));
     } else if (ziel instanceof HTMLSelectElement && ziel.dataset['datei'] && this.erfassung && !this.auswahlFest()) {
       const rolle = ziel.value as Rolle;
       this.neu(setzeRolle(this.erfassung, Number(ziel.dataset['datei']), rolle));
@@ -212,7 +217,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     else if (was === 'weiter') void this.uebertragen.weiter();
   }
 
-  /** Rollen und „Ignorieren“ ruhen, solange hochgeladen wird oder eine Freigabe besteht. */
+  /** Rollen und Ordner-Kästchen ruhen, solange hochgeladen wird oder eine Freigabe besteht. */
   private auswahlFest(): boolean {
     return this.chat.laeuft() || this.uebertragen.haeltAuswahl();
   }
@@ -224,7 +229,9 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     this.chat.zuruecksetzen();
     // P2: die Rollen beginnen nach der Vorgabe des Blocks (`rolle_vorgabe`; alt `einzeldatei_als_struktur`)
     const e = vorschlagen(erfasse(quellen, grenzenAus(this._daten)), rollenVorgabe(this._daten));
-    this.offen = new Set([e.wurzel.pfad]);
+    this.offen = offenAmAnfang(e);
+    for (const b of this.rollende()) b.scrollTop = 0;      // eine neue Auswahl beginnt oben
+    this.rollstand.clear();
     this.zustand = e.dateien.length ? 'erfasst' : 'fehler';
     this.neu(e);
   }
@@ -279,13 +286,16 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     if (!this._kontext) return;
     const bisher = (this.wurzel.activeElement as HTMLElement | null)?.dataset?.['fokus'];
     const fokus = bisher && (ziel ?? bisher);
-    // Die Ergebnisliste rollt per Tastatur und Maus; neu gebaut stünde sie wieder oben (Review 2026-11-07).
-    const rollen = this.inhalt.querySelector<HTMLElement>('.u__ergebnis')?.scrollTop ?? 0;
+    for (const b of this.rollende()) this.rollstand.set(b.dataset['rollt']!, b.scrollTop);
     const sicht = this.sicht();
     this.inhalt.replaceChildren(...ansichtTeile(sicht));
     this.fokusZurueck(fokus, sicht);
-    const liste = this.inhalt.querySelector<HTMLElement>('.u__ergebnis');
-    if (liste && rollen) liste.scrollTop = rollen;
+    for (const b of this.rollende()) b.scrollTop = this.rollstand.get(b.dataset['rollt']!) ?? 0;
+  }
+
+  /** Die rollenden Bereiche, die gerade zu sehen sind (in einem zugeklappten `details` meldeten sie null). */
+  private rollende(): HTMLElement[] {
+    return [...this.inhalt.querySelectorAll<HTMLElement>('[data-rollt]')].filter((b) => !b.closest('details:not([open])'));
   }
 
   private fokusZurueck(fokus: string | undefined, sicht: UploadSicht): void {
