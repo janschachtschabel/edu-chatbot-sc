@@ -193,7 +193,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
     const el = render(mitAngaben(AUS_MATERIALIEN, { gekuerzt: true }));
     const hinweis = el.querySelector('.ui-strukturentwurf__hinweis')?.textContent ?? '';
     expect(hinweis).toContain('Materialien');
-    expect(hinweis).not.toContain('Sammlung in WLO');
+    expect(hinweis).not.toContain('Sammlung in edu-sharing');
   });
 
   it('NIT 12: die Listen sind in der Höhe begrenzt und rollen', async () => {

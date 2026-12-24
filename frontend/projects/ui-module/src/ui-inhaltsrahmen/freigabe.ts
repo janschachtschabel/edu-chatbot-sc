@@ -91,9 +91,9 @@ const zahl = (sprache: 'de' | 'en', n: number) => new Intl.NumberFormat(sprache)
 
 export const TEXTE_FREIGABE = {
   de: {
-    kopf: (n: number) => `${zahl('de', n)} ${n === 1 ? 'Material wird' : 'Materialien werden'} in WLO erschlossen`,
+    kopf: (n: number) => `${zahl('de', n)} ${n === 1 ? 'Material wird' : 'Materialien werden'} in edu-sharing erschlossen`,
     kopfFlow: (flow: string, n: number) =>
-      `Dieser Auftrag schreibt in WLO: ${flow}${n ? ` (${zahl('de', n)} ${n === 1 ? 'Material' : 'Materialien'})` : ''}`,
+      `Dieser Auftrag schreibt in edu-sharing: ${flow}${n ? ` (${zahl('de', n)} ${n === 1 ? 'Material' : 'Materialien'})` : ''}`,
     satz: 'Überschrieben werden Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache – je Material als neue Version.',
     probleme: (n: number) => `${zahl('de', n)} ${n === 1 ? 'Material geht' : 'Materialien gehen'} nicht mit:`,
     grund: (code: string) => (Object.hasOwn(GRUENDE_DE, code) ? GRUENDE_DE[code] : 'anderer Grund'),
@@ -110,9 +110,9 @@ export const TEXTE_FREIGABE = {
     fehlgeschlagen: 'Deine Entscheidung kam nicht an. Bitte noch einmal.',
   },
   en: {
-    kopf: (n: number) => `${zahl('en', n)} ${n === 1 ? 'material' : 'materials'} will be indexed in WLO`,
+    kopf: (n: number) => `${zahl('en', n)} ${n === 1 ? 'material' : 'materials'} will be indexed in edu-sharing`,
     kopfFlow: (flow: string, n: number) =>
-      `This job writes to WLO: ${flow}${n ? ` (${zahl('en', n)} ${n === 1 ? 'material' : 'materials'})` : ''}`,
+      `This job writes to edu-sharing: ${flow}${n ? ` (${zahl('en', n)} ${n === 1 ? 'material' : 'materials'})` : ''}`,
     satz: 'This overwrites title, description, keywords, subject, level, audience, type and language – each material as a new version.',
     probleme: (n: number) => `${zahl('en', n)} ${n === 1 ? 'material' : 'materials'} cannot be included:`,
     grund: (code: string) => (Object.hasOwn(GRUENDE_EN, code) ? GRUENDE_EN[code] : 'other reason'),

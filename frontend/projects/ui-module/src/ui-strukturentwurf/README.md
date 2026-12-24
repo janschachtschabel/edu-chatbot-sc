@@ -4,7 +4,7 @@ Eine **neue** Gliederung (Themenbaum), die es so in WLO noch nicht gibt — von 
 oder aus einer WLO-Sammlung übernommen —, die die Person im Chat bearbeitet, herunterlädt und
 übernimmt (Paket U2, Plan [`docs/plans/2026-11-04-paket-u2-themenbaum-entwurf.md`](../../../../../docs/plans/2026-11-04-paket-u2-themenbaum-entwurf.md)).
 Den **Bestand** zeigt `ui_themenbaum` (`../ui-themenbaum/`); beide teilen Baum, Tasten, Ansage und
-Aussehen über `../_baum/`. Der Kopf sagt „Entwurf (KI)“ bzw. „Entwurf (aus WLO)“ — ein Entwurf
+Aussehen über `../_baum/`. Der Kopf sagt „Entwurf (KI)“ bzw. „Entwurf (aus edu-sharing)“ — ein Entwurf
 sieht nie aus wie Bestand.
 
 **Seit Paket BU-2 nachgeladen** (`laden: "bei_bedarf"`): ein rahmenloses Custom Element

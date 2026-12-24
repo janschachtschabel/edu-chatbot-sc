@@ -118,7 +118,7 @@ describe('<boerdi-ui-fortschritt> (K1b)', () => {
   it('403 → Hinweis auf die Anmeldung', async () => {
     const { wurzel } = erzeuge(host([Object.assign(new Error('x'), { status: 403 })]));
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(stand(wurzel)).toBe('Den Stand sehe ich nur, solange du in WLO angemeldet bist.');
+    expect(stand(wurzel)).toBe('Den Stand sehe ich nur, solange du angemeldet bist.');
   });
 
   it('R1-e: 403 abgewiesen → eigener Satz, nicht „nur angemeldet“', async () => {

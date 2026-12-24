@@ -22,8 +22,8 @@ from boerdi.themenbaum_v2 import baum as b
 
 #: Zeichen der Kompaktfassung (≈ 1500 Token): reicht für ~250 kurze Titel.
 KOMPAKT_ZEICHEN: Final = 6000
-_KOPF: Final = {"ki": "Entwurf (KI)", "wlo": "Entwurf (aus WLO)", "ordner": "Entwurf (aus Ordnern)",
-                 "dokument": "Entwurf (aus Dokument)"}
+_KOPF: Final = {"ki": "Entwurf (KI)", "wlo": "Entwurf (aus edu-sharing)",
+                 "ordner": "Entwurf (aus Ordnern)", "dokument": "Entwurf (aus Dokument)"}
 
 
 def _baum(daten: Any) -> dict[str, Any]:

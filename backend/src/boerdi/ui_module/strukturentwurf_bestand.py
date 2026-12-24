@@ -47,7 +47,7 @@ def _punkt(roh: Any, eltern: str | None, vergeben: set[str]) -> dict[str, Any] |
                           schlagworte=k.get("keywords"), node_id=_wlo_id(roh.get("nodeId")))
 
 
-def aus_bestand(payload: Any, titel: str, *, ersatz_titel: str = "Gliederung aus WLO"
+def aus_bestand(payload: Any, titel: str, *, ersatz_titel: str = "Gliederung aus edu-sharing"
                 ) -> dict[str, Any] | None:
     """Block-Daten von ``ui_strukturentwurf`` (Baum v2, ``quelle: wlo``) — oder ``None`` ohne
     Punkte. ``ersatz_titel`` ohne Titel, in der Sprache der Person (``action.draft.ohneTitel``)."""

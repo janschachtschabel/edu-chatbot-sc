@@ -138,6 +138,7 @@ frontend:
     - node --test scripts/check-audit.test.mjs
     - npm run check:audit
     - node --test scripts/module-register.test.mjs
+    - node --test scripts/ui-texte.test.mjs
     - npm run module:register -- --pruefen
     - node scripts/entwurf-vokabular.mjs --pruefen
     - node --test scripts/build-nachlade-module.test.mjs scripts/check-module-budget.test.mjs

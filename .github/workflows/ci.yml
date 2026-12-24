@@ -197,6 +197,9 @@ jobs:
       # (register.generated.ts im Frontend, manifeste.json + Schema-Kopie im Backend).
       - name: UI-Module (Register-Skripte)
         run: node --test scripts/module-register.test.mjs
+      # Plan 2026-12-24, UE-1: sichtbare Texte aller Module sagen edu-sharing, nicht WLO.
+      - name: UI-Module (Name des Repositorys)
+        run: node --test scripts/ui-texte.test.mjs
       - name: UI-Module (Register aktuell)
         run: npm run module:register -- --pruefen
       # Plan 2026-12-15, TE-4: Vokabular-Auswahl des Strukturentwurfs = Schnappschuss des Backends

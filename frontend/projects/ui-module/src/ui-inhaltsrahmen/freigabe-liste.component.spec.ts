@@ -20,7 +20,7 @@ function host(antwort: Record<string, unknown> = { gesendet: true }) {
 function daten(n = 3, probleme = [{ titel: 'Gesperrt', grund: 'not_writable' }], mehr: Record<string, unknown> = {}): UiInhaltsrahmenDaten {
   const eintraege = Array.from({ length: n }, (_, i) => ({ titel: `Material ${i + 1}`, ordner: i % 2 ? 'Klasse 7' : '' }));
   return {
-    titel: 'Erschließung in WLO freigeben', art: 'schreib_vorschau', markdown: 'Textfassung',
+    titel: 'Erschließung in edu-sharing freigeben', art: 'schreib_vorschau', markdown: 'Textfassung',
     freigabe: {
       ablauf: 'themenbaum', id: 'f1', anzahl: n, eintraege, probleme,
       flow: 'edusharing.chatbot/node-metadata-write', metadaten: true, ...mehr,
@@ -47,7 +47,7 @@ afterEach(() => TestBed.resetTestingModule());
 describe('Freigabe-Box (Paket N4)', () => {
   it('zeigt Kopf, Satz und die Liste eingeklappt — nicht den Markdown', async () => {
     const { el, h } = await render(daten());
-    expect(el.textContent).toContain('3 Materialien werden in WLO erschlossen');
+    expect(el.textContent).toContain('3 Materialien werden in edu-sharing erschlossen');
     expect(el.textContent).toContain('Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache');
     expect(h.markdown).not.toHaveBeenCalled();
     const auf = knopf(el, 'Liste zeigen');
@@ -126,7 +126,7 @@ describe('Freigabe-Box (Paket N4)', () => {
 
   it('englisch', async () => {
     const { el } = await render(daten(1, []), { sprache: 'en' });
-    expect(el.textContent).toContain('1 material will be indexed in WLO');
+    expect(el.textContent).toContain('1 material will be indexed in edu-sharing');
     expect(knopf(el, 'Approve')).toBeTruthy();
   });
 });
@@ -147,14 +147,14 @@ describe('Freigabe-Box — Review N4', () => {
 
   it('ein anderer Flow: neutraler Kopf, ohne Satz zu den Feldern, ohne „0 Materialien“', async () => {
     const { el } = await render(daten(0, [], { flow: 'f/andere', metadaten: false }));
-    expect(el.textContent).toContain('Dieser Auftrag schreibt in WLO: f/andere');
+    expect(el.textContent).toContain('Dieser Auftrag schreibt in edu-sharing: f/andere');
     expect(el.textContent).not.toContain('0 Materialien');
     expect(el.textContent).not.toContain('Schlagworte');
   });
 
   it('ein anderer Flow mit Einträgen nennt die Zahl', async () => {
     const { el } = await render(daten(1, [], { flow: 'f/andere', metadaten: false }));
-    expect(el.textContent).toContain('Dieser Auftrag schreibt in WLO: f/andere (1 Material)');
+    expect(el.textContent).toContain('Dieser Auftrag schreibt in edu-sharing: f/andere (1 Material)');
   });
 
   // Plan 2026-12-24, UE-D: der Zustand der Klappknöpfe ist auch zu sehen — ein Pfeil, der sich mit
@@ -181,9 +181,9 @@ describe('Freigabe-Box — Review N4', () => {
 
   it('Einzahl: „1 Material wird …“ (de) und „1 material …“ (en)', async () => {
     const de = await render(daten(1, []));
-    expect(de.el.textContent).toContain('1 Material wird in WLO erschlossen');
+    expect(de.el.textContent).toContain('1 Material wird in edu-sharing erschlossen');
     TestBed.resetTestingModule();
     const en = await render(daten(1, []), { sprache: 'en' });
-    expect(en.el.textContent).toContain('1 material will be indexed in WLO');
+    expect(en.el.textContent).toContain('1 material will be indexed in edu-sharing');
   });
 });

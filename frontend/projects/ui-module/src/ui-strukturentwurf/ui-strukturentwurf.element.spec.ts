@@ -102,19 +102,19 @@ describe('ui_strukturentwurf (Element)', () => {
     });
   }
 
-  it('sagt im Kopf „Entwurf (KI)“ bzw. „Entwurf (aus WLO)“ — nie wie der Bestand', async () => {
+  it('sagt im Kopf „Entwurf (KI)“ bzw. „Entwurf (aus edu-sharing)“ — nie wie der Bestand', async () => {
     const { el } = await render(BEISPIEL);
     expect(el.querySelector('.ui-strukturentwurf__marke')?.textContent).toBe('Entwurf (KI)');
     const wlo = await render(manifest.beispiele[1].daten as unknown as EntwurfDaten);
-    expect(wlo.el.querySelector('.ui-strukturentwurf__marke')?.textContent).toBe('Entwurf (aus WLO)');
+    expect(wlo.el.querySelector('.ui-strukturentwurf__marke')?.textContent).toBe('Entwurf (aus edu-sharing)');
     expect(text(wlo.el)).toContain('mehr Knoten, als der Entwurf übernommen hat');
   });
 
-  it('Review U3-1, Befund 5: ein Entwurf aus Ordnern sagt seine Herkunft und kürzt ohne WLO-Satz', async () => {
+  it('Review U3-1, Befund 5: ein Entwurf aus Ordnern sagt seine Herkunft und kürzt ohne den Satz zur Sammlung', async () => {
     const { el } = await render(mitAngaben(BEISPIEL, { quelle: 'ordner', gekuerzt: true }));
     expect(el.querySelector('.ui-strukturentwurf__marke')?.textContent).toBe('Entwurf (aus Ordnern)');
     expect(text(el)).toContain('Der Ordner hat mehr Ebenen oder Unterordner');
-    expect(text(el)).not.toContain('Sammlung in WLO');
+    expect(text(el)).not.toContain('Sammlung in edu-sharing');
   });
 
   it('Baum mit Ebene, Position, Zustand; ohne Dateien keine Beschreibung am Eintrag', async () => {

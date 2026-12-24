@@ -342,7 +342,8 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
    Feld, `faehigkeiten`, `darstellung.platz`, mehrere Beispiele. `agent: true`, wenn die KI es
    rufen soll.
 3. **Komponente bauen:** Texte de/en im Modul (nach `kontext().sprache`), alles nach außen über
-   den Host, `nurLesen` beachten.
+   den Host, `nurLesen` beachten. Das Repository heißt in sichtbaren Texten edu-sharing, nicht WLO
+   (`node --test scripts/ui-texte.test.mjs` prüft alle Module, auch in CI).
 4. **Register erneuern:** `npm run module:register` schreibt
    - `frontend/projects/ui-module/src/register.generated.ts` (statischer Import, Laufzeit-Felder),
    - `backend/src/boerdi/ui_module/manifeste.json` (alle Manifeste vollständig),
@@ -427,7 +428,7 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
 
 **Zwei Anwendungsfälle, zwei Module (U2):** `ui_themenbaum` zeigt **nur Bestand** („Aus edu-sharing“) —
 die Knoten laufen nie durchs Modell. `ui_strukturentwurf` ist eine **neue** Gliederung („Entwurf
-(KI)“ bzw. „Entwurf (aus WLO)“), bearbeitbar, herunterladbar, übernehmbar; ihr Stand geht kompakt
+(KI)“ bzw. „Entwurf (aus edu-sharing)“), bearbeitbar, herunterladbar, übernehmbar; ihr Stand geht kompakt
 an die KI. Erkennung: Werkzeugbeschreibungen schließen sich aus, der Master-Skill regelt den
 mehrdeutigen Fall („Themenbaum für <Fachportal>“ → Bestand + Schnellantwort „Neue Gliederung dazu
 entwerfen“; „entwirf / gliedere / neue Struktur / Unterrichtsreihe“ → Entwurf).

@@ -137,7 +137,7 @@ BOT_TEXT: Final[Catalogue] = {
         "action.draft.loadFailed": (
             'Die Gliederung von "{title}" ließ sich gerade nicht als Entwurf laden.'
         ),
-        "action.draft.ohneTitel": "Gliederung aus WLO",
+        "action.draft.ohneTitel": "Gliederung aus edu-sharing",
         "action.draft.inactive": (
             'Entwürfe sind hier abgeschaltet — die Gliederung von "{title}" kann ich nicht als '
             "Entwurf öffnen."
@@ -258,10 +258,10 @@ BOT_TEXT: Final[Catalogue] = {
             "Freigeben kannst nur du selbst, mit dem Knopf in der Vorschau – gestartet wurde "
             "nichts."),
         # Paket N4 (Plan 2026-11-19): die Freigabe-Box vor dem Start eines schreibenden Auftrags
-        "action.ablauf.auftragFreigabeTitel": "Erschließung in WLO freigeben",
-        "action.ablauf.auftragFreigabeKopf": "{n} Materialien werden in WLO erschlossen",
-        "action.ablauf.auftragFreigabeKopf1": "1 Material wird in WLO erschlossen",
-        "action.ablauf.auftragFreigabeKopfFlow": "Dieser Auftrag schreibt in WLO: {flow}",
+        "action.ablauf.auftragFreigabeTitel": "Erschließung in edu-sharing freigeben",
+        "action.ablauf.auftragFreigabeKopf": "{n} Materialien werden in edu-sharing erschlossen",
+        "action.ablauf.auftragFreigabeKopf1": "1 Material wird in edu-sharing erschlossen",
+        "action.ablauf.auftragFreigabeKopfFlow": "Dieser Auftrag schreibt in edu-sharing: {flow}",
         "action.ablauf.auftragFreigabeBitte": " – bitte prüfen und freigeben",
         "action.ablauf.auftragFreigabeAnzahl": "({n} Materialien)",
         "action.ablauf.auftragFreigabeAnzahl1": "(1 Material)",
@@ -1063,7 +1063,7 @@ BOT_TEXT: Final[Catalogue] = {
         "action.draft.loadFailed": (
             'Could not load the structure of "{title}" as a draft right now.'
         ),
-        "action.draft.ohneTitel": "Structure from WLO",
+        "action.draft.ohneTitel": "Structure from edu-sharing",
         "action.draft.inactive": (
             'Drafts are switched off here — I cannot open the structure of "{title}" as a draft.'
         ),
@@ -1166,10 +1166,10 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.freigabeNurKnopf": (
             "Only you can approve this, with the button in the preview – nothing was started."),
         # Paket N4 (Plan 2026-11-19): the approval box before a job that writes
-        "action.ablauf.auftragFreigabeTitel": "Approve indexing in WLO",
-        "action.ablauf.auftragFreigabeKopf": "{n} materials will be indexed in WLO",
-        "action.ablauf.auftragFreigabeKopf1": "1 material will be indexed in WLO",
-        "action.ablauf.auftragFreigabeKopfFlow": "This job writes to WLO: {flow}",
+        "action.ablauf.auftragFreigabeTitel": "Approve indexing in edu-sharing",
+        "action.ablauf.auftragFreigabeKopf": "{n} materials will be indexed in edu-sharing",
+        "action.ablauf.auftragFreigabeKopf1": "1 material will be indexed in edu-sharing",
+        "action.ablauf.auftragFreigabeKopfFlow": "This job writes to edu-sharing: {flow}",
         "action.ablauf.auftragFreigabeBitte": " – please review and approve",
         "action.ablauf.auftragFreigabeAnzahl": "({n} materials)",
         "action.ablauf.auftragFreigabeAnzahl1": "(1 material)",

@@ -64,7 +64,7 @@ def test_aus_dem_bestand_wird_ein_gueltiger_entwurf():
 
 
 def test_ohne_titel_nimmt_der_entwurf_einen_festen():
-    assert b.titel(gueltig(aus_bestand(_payload(), ""))) == "Gliederung aus WLO"
+    assert b.titel(gueltig(aus_bestand(_payload(), ""))) == "Gliederung aus edu-sharing"
 
 
 def _viele(oben: int, kinder: int) -> dict:

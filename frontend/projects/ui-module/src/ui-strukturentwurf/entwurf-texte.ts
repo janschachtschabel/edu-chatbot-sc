@@ -7,9 +7,9 @@ const zahl = (n: number, eins: string, viele: string, ort: string) =>
 
 export const TEXTE = {
   de: {
-    marke: { ki: 'Entwurf (KI)', wlo: 'Entwurf (aus WLO)', ordner: 'Entwurf (aus Ordnern)', dokument: 'Entwurf (aus Dokument)' },
+    marke: { ki: 'Entwurf (KI)', wlo: 'Entwurf (aus edu-sharing)', ordner: 'Entwurf (aus Ordnern)', dokument: 'Entwurf (aus Dokument)' },
     punkte: (n: number) => zahl(n, 'Knoten', 'Knoten', 'de-DE'),
-    gekuerzt: 'Die Sammlung in WLO hat mehr Knoten, als der Entwurf übernommen hat.',
+    gekuerzt: 'Die Sammlung in edu-sharing hat mehr Knoten, als der Entwurf übernommen hat.',
     // R4: Hinweise nach dem Leitfaden — Richtwerte, keine Sperre
     hinweiseTitel: (n: number) => `Hinweise zur Struktur (${n.toLocaleString('de-DE')})`,
     strukturHinweis: (h: Hinweis): string => {
@@ -142,9 +142,9 @@ export const TEXTE = {
     } satisfies Record<Grund, string>,
   },
   en: {
-    marke: { ki: 'Draft (AI)', wlo: 'Draft (from WLO)', ordner: 'Draft (from folders)', dokument: 'Draft (from document)' },
+    marke: { ki: 'Draft (AI)', wlo: 'Draft (from edu-sharing)', ordner: 'Draft (from folders)', dokument: 'Draft (from document)' },
     punkte: (n: number) => zahl(n, 'node', 'nodes', 'en-GB'),
-    gekuerzt: 'The WLO collection has more nodes than the draft took over.',
+    gekuerzt: 'The collection in edu-sharing has more nodes than the draft took over.',
     hinweiseTitel: (n: number) => `Notes on the structure (${n.toLocaleString('en-GB')})`,
     strukturHinweis: (h: Hinweis): string => {
       switch (h.code) {
