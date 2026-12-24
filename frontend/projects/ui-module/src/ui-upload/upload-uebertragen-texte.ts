@@ -30,6 +30,7 @@ const DE = {
   zielOrdner: (ordner: string) => `Ziel: dein persönlicher Bereich in WLO, neuer Ordner „${ordner}“.`,
   zielFlach: 'Ziel: dein persönlicher Bereich in WLO, ohne eigenen Ordner (dein Konto darf dort keine Ordner anlegen).',
   umfang: (dateien: string, bytes: number) => `${dateien}, zusammen ${groesse('de', bytes)}.`,
+  groesse: (bytes: number) => groesse('de', bytes),
   // Plan 2026-11-20, P2: der Klick, der wirklich ablegt, sagt, was geschieht (in P3 die Zustimmung zum Flow)
   ablegenErschliessen: 'In WLO ablegen und erschließen',
   ablegen: 'In WLO ablegen',
@@ -105,6 +106,7 @@ const EN: typeof DE = {
   zielOrdner: (ordner: string) => `Destination: your personal area in WLO, new folder “${ordner}”.`,
   zielFlach: 'Destination: your personal area in WLO, without a folder of its own (your account may not create folders there).',
   umfang: (dateien: string, bytes: number) => `${dateien}, ${groesse('en', bytes)} in total.`,
+  groesse: (bytes: number) => groesse('en', bytes),
   ablegenErschliessen: 'Store and index in WLO',
   ablegen: 'Store in WLO',
   abbrechen: 'Cancel',

@@ -46,6 +46,8 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
   private readonly rollstand = new Map<string, number>();
   /** „Erklären“ und „Genauer“: einmal offen, bleibt es offen (UK-E8). */
   private readonly mehr = new Set<string>();
+  /** „Ausgewählte Dateien und Rollen“ — jeder Lauf beginnt zugeklappt (UK-E11). */
+  private auswahlOffen = false;
   /** Der Ort, den die Person angeklickt hat; `null` = die Vorauswahl des Systems gilt. */
   private ort: Ort | null = null;
   /** P2: das Häkchen „Metadaten von WLO erzeugen lassen“, wie die Person es gestellt hat; `null` = die Vorgabe. */
@@ -295,6 +297,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     const bisher = (this.wurzel.activeElement as HTMLElement | null)?.dataset?.['fokus'];
     const fokus = bisher && (ziel ?? bisher);
     for (const b of this.rollende()) this.rollstand.set(b.dataset['rollt']!, b.scrollTop);
+    if (!wegAktiv({ chat: this.chat, uebertragen: this.uebertragen })) this.auswahlOffen = false;
     const sicht = this.sicht();
     this.inhalt.replaceChildren(...ansichtTeile(sicht));
     this.fokusZurueck(fokus, sicht);
@@ -314,8 +317,10 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     // neuen Stand bzw. den Anfang — nie auf `body` (Review U3-1, Befund 2). Lag er nicht im Modul, bleibt er.
     const ersatz = nurLesenOhneStapel(sicht) ? 's:nurlesen' : this.uebertragen.lauf ? 's:ablage' : this.chat.lauf ? 's:chat'
       : this.zustand === 'erfasst' ? 's:befund' : this.zustand === 'fehler' ? 's:fehler' : this.zustand === 'liest' ? 's:liest' : 'k:waehle=ordner';
-    // Ein gesperrtes Bedienelement nimmt keinen Fokus — dann das Ersatzziel (Review U3-3b, Befund 5).
-    const frei = (x: HTMLElement) => !((x instanceof HTMLButtonElement || x instanceof HTMLInputElement) && x.disabled);
+    // Ein gesperrtes Bedienelement nimmt keinen Fokus — dann das Ersatzziel (Review U3-3b, Befund 5); ebenso eins
+    // im zugeklappten „Ausgewählte Dateien und Rollen“ (UK-5).
+    const frei = (x: HTMLElement) => !(x as HTMLButtonElement).disabled
+      && (x.tagName === 'SUMMARY' || !x.closest('details:not([open])'));
     (alle.find((x) => x.dataset['fokus'] === fokus && frei(x)) ?? alle.find((x) => x.dataset['fokus'] === ersatz))?.focus();
   }
 
@@ -323,7 +328,8 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
   private sicht(): UploadSicht {
     return {
       t: this.t, sprache: this.sprache, daten: this._daten, kontext: this._kontext, zustand: this.zustand,
-      erfassung: this.erfassung, offen: this.offen, mehr: this.mehr, beschaeftigt: this._beschaeftigt, auswahlFest: this.auswahlFest(),
+      erfassung: this.erfassung, offen: this.offen, mehr: this.mehr,
+      auswahlOffen: this.auswahlOffen, auswahlUmschalten: (offen) => { this.auswahlOffen = offen; }, beschaeftigt: this._beschaeftigt, auswahlFest: this.auswahlFest(),
       ort: this.ort, erschliessen: this.erschliessen, chat: this.chat, uebertragen: this.uebertragen,
       link: (url) => this.host?.link(url) ?? { href: '', hinweis: '' },
     };

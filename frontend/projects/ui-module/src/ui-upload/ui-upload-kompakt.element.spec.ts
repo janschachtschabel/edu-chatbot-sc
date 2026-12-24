@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import './ui-upload.element';
 import {
-  ANGEMELDET, ANONYM, datei, feld, fokus, host, istSichtbar, knopf, MIT_HAKEN, ORTE_ANONYM, ORTE_WLO, sichtbar, vor, waehle, waehleOrt, warte,
+  ANGEMELDET, ANONYM, datei, feld, fokus, host, istSichtbar, knopf, MIT_HAKEN, ORTE_ANONYM, ORTE_WLO, sichtbar, vor, waehle, waehleOrt, warte, warteAuf,
 } from './upload-pruefhilfe.fixture';
 
 /** Plan 2026-12-24: das Upload-Modul kompakt — Baum zuerst, eine Frage, ein Blick. */
@@ -326,5 +326,149 @@ describe('UK-4: Rollenzeile, Frage, Texte, Knöpfe', () => {
     expect(sichtbar(wurzel)).toContain('Nothing is stored in WLO. Up to 10 files.');
     waehleOrt(wurzel, 'chat');
     expect(sichtbar(wurzel)).toContain('“Read here” sends it the readable files; it keeps only their text, for up to 24 hours after last use, and its AI model reads them. A draft made from them stays in your work in progress. More');
+  });
+});
+
+const plan = (erschliessen: boolean) => ({
+  batch_token: 'tok-1234567890', layout: 'folder', ordner: 'P', gesamt: 2, erschliessen,
+  eintraege: [{ index: 0, titel: 'a', art: 'pdf', groesse: 2000, name: 'a.pdf' }, { index: 1, titel: 'b', art: 'pdf', groesse: 5000, name: 'b.pdf' }],
+});
+/** Bis zur Vorschau; das Senden einer Datei hängt, bis `weiter` gerufen wird. */
+async function vorschau(daten: Record<string, unknown> = MIT_HAKEN, server = plan(true), kontext = {}) {
+  const h = host();
+  let weiter: () => void = () => undefined;
+  const tor = new Promise<void>((r) => { weiter = r; });
+  h.ablegen.mockImplementation(async (s: { schritt: string; index?: number }) => {
+    if (s.schritt === 'vorbereiten') return server;
+    if (s.schritt === 'abschluss') return { stand: 'stored', bereits: false };
+    await tor;
+    return { index: s.index, stand: 'stored', link: `https://repo.test/n-${s.index}` };
+  });
+  const r = await feld([datei('P/a.pdf', 2000), datei('P/b.pdf', 5000)], daten, kontext, h);
+  return { ...r, weiter };
+}
+const los = (w: ShadowRoot) => w.querySelector('button[data-uebertragen="los"]') as HTMLButtonElement | null;
+const zurVorschau = async (w: ShadowRoot) => { knopf(w, 'Weiter zur Vorschau')!.click(); await warteAuf(() => los(w)); };
+const klappe = (w: ShadowRoot) => w.querySelector('details.u__auswahl') as HTMLDetailsElement | null;
+const satzMit = (w: ShadowRoot, text: string) => [...w.querySelectorAll('p')].find((p) => p.textContent?.includes(text) && istSichtbar(p));
+
+describe('UK-5: Läufe und Vorschau', () => {
+  it('Vorschau: Baum und Rollen zugeklappt; nach „Abbrechen“ steht der Baum wieder offen da', async () => {
+    const { wurzel } = await vorschau();
+    expect(klappe(wurzel)).toBeNull();
+    await zurVorschau(wurzel);
+    expect(klappe(wurzel)!.open).toBe(false);
+    expect(klappe(wurzel)!.querySelector('summary')?.textContent).toBe('Ausgewählte Dateien und Rollen');
+    expect(istSichtbar(wurzel.querySelector('.u__baum')!)).toBe(false);
+    expect(istSichtbar(wurzel.querySelector('.u__rollen')!)).toBe(false);
+    klappe(wurzel)!.open = true;
+    klappe(wurzel)!.dispatchEvent(new Event('toggle'));
+    knopf(wurzel, 'Abbrechen')!.click();
+    expect(klappe(wurzel)).toBeNull();
+    expect(istSichtbar(wurzel.querySelector('.u__baum')!)).toBe(true);
+    await zurVorschau(wurzel);
+    expect(klappe(wurzel)!.open).toBe(false);          // ein neuer Lauf beginnt zugeklappt
+  });
+
+  it('aufgeklappt bleibt die Auswahl offen, wenn das Modul neu zeichnet', async () => {
+    const { el, wurzel } = await vorschau();
+    await zurVorschau(wurzel);
+    klappe(wurzel)!.open = true;
+    klappe(wurzel)!.dispatchEvent(new Event('toggle'));
+    el.beschaeftigt = true;
+    expect(klappe(wurzel)!.open).toBe(true);
+  });
+
+  it('der volle Satz steht vor dem Knopf, der ablegt — ohne Klick, ohne „Genauer“ (UO-3)', async () => {
+    const { wurzel } = await vorschau();
+    await zurVorschau(wurzel);
+    const satz = satzMit(wurzel, VOLL_WLO)!;
+    expect(satz.textContent).toBe(`Ordner- und Dateinamen gehen an den Chat. ${VOLL_WLO}`);
+    expect(vor(satz, los(wurzel))).toBe(true);
+    expect(satz.nextElementSibling?.contains(los(wurzel))).toBe(true);
+    expect(mehr(wurzel, 'genauer')).toBeNull();
+  });
+
+  it('der Satz folgt dem Wert des Servers, nicht dem Häkchen', async () => {
+    const { wurzel } = await vorschau(MIT_HAKEN, plan(false));
+    await zurVorschau(wurzel);
+    expect(vor(satzMit(wurzel, `Erst „In WLO ablegen“ legt die Dateien`), los(wurzel))).toBe(true);
+    expect(sichtbar(wurzel)).toContain(OHNE_META);
+    expect(sichtbar(wurzel)).not.toContain('erzeugt aus ihrem Text Titel');
+  });
+
+  it('auch beim Prüfen und beim Senden steht ein Satz zum Verbleib da; die Größe nur in der Vorschau', async () => {
+    const { wurzel, weiter } = await vorschau();
+    knopf(wurzel, 'Weiter zur Vorschau')!.click();
+    expect(sichtbar(wurzel)).toContain('bis du sie löschst');
+    await warteAuf(() => los(wurzel));
+    const staende = () => [...wurzel.querySelectorAll('.u__eintrag > .u__zahl')].map((x) => x.textContent);
+    expect(staende()).toEqual(['2 kB', '5 kB']);
+    los(wurzel)!.click();
+    await warteAuf(() => knopf(wurzel, 'Nach dieser Datei anhalten'));
+    expect(staende()).toEqual(['wird übertragen', 'wartet']);
+    expect(klappe(wurzel)!.open).toBe(false);
+    // die Zustimmung ist gegeben: kein „Erst …“ mehr, der Verbleib und die Metadaten bleiben stehen
+    const lauf = 'Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst; WLO erzeugt aus ihrem Text Metadaten.';
+    expect(vor(satzMit(wurzel, lauf), knopf(wurzel, 'Nach dieser Datei anhalten'))).toBe(true);
+    weiter();
+    await warteAuf(() => knopf(wurzel, 'Im Chat weitermachen'));
+    expect(staende()).toEqual(['abgelegt', 'abgelegt']);
+    expect(vor(satzMit(wurzel, lauf), knopf(wurzel, 'Im Chat weitermachen'))).toBe(true);
+  });
+
+  it('ein Fehler vor dem Senden bringt den offenen Baum zurück', async () => {
+    const { h, wurzel } = await vorschau();
+    h.ablegen.mockRejectedValue(Object.assign(new Error('x'), { status: 503, code: 'nicht_erreichbar' }));
+    knopf(wurzel, 'Weiter zur Vorschau')!.click();
+    expect(klappe(wurzel)).toBeTruthy();
+    await warteAuf(() => wurzel.querySelector('.u__fehler'));
+    expect(klappe(wurzel)).toBeNull();
+    expect(knopf(wurzel, 'Weiter zur Vorschau')).toBeTruthy();
+  });
+
+  it('„Hier lesen“ läuft: zugeklappte Auswahl, kurzer Satz mit „Genauer“ vor dem Knopf', async () => {
+    const h = host();
+    h.hochladen.mockImplementation(() => new Promise(() => undefined));
+    const { wurzel } = await feld(PDFS(), ANONYM, {}, h);
+    knopf(wurzel, 'Hier lesen')!.click();
+    await warteAuf(() => knopf(wurzel, 'Nach dieser Datei anhalten'));
+    expect(klappe(wurzel)!.open).toBe(false);
+    expect(vor(satzMit(wurzel, KURZ_CHAT), knopf(wurzel, 'Nach dieser Datei anhalten'))).toBe(true);
+    mehr(wurzel, 'genauer').click();
+    expect(sichtbar(wurzel)).toContain('Alle anderen Dateien bleiben auf deinem Gerät.');
+  });
+
+  it('der Fokus fällt nie auf `body` — auch nicht, wenn er im jetzt zugeklappten Baum lag', async () => {
+    const { wurzel } = await vorschau();
+    knopf(wurzel, 'Weiter zur Vorschau')!.click();
+    await warteAuf(() => los(wurzel));
+    klappe(wurzel)!.open = true;
+    klappe(wurzel)!.dispatchEvent(new Event('toggle'));
+    (wurzel.querySelector('[data-ordner="P"]') as HTMLElement).focus();
+    klappe(wurzel)!.open = false;
+    klappe(wurzel)!.dispatchEvent(new Event('toggle'));
+    wurzel.querySelector<HTMLElement>('[data-ordner="P"]')!.click();      // zeichnet neu, der Baum ist zu
+    expect(fokus(wurzel)).toBe('s:ablage');
+  });
+
+  it('„nur lesen“ mitten im Stapel: Titel und Stapel wie bisher, ohne Auswahl und Satz', async () => {
+    const { el, wurzel } = await vorschau();
+    await zurVorschau(wurzel);
+    los(wurzel)!.click();
+    await warteAuf(() => knopf(wurzel, 'Nach dieser Datei anhalten'));
+    el.kontext = { ...el.kontext, nurLesen: true };
+    expect(sichtbar(wurzel)).toContain('Ordner und Dateien');
+    expect(klappe(wurzel)).toBeNull();
+    expect(sichtbar(wurzel)).not.toContain('gehen an den Chat');
+    expect(knopf(wurzel, 'Nach dieser Datei anhalten')).toBeTruthy();
+  });
+
+  it('auf Englisch', async () => {
+    const { wurzel } = await vorschau(MIT_HAKEN, plan(true), { sprache: 'en' });
+    knopf(wurzel, 'Continue to preview')!.click();
+    await warteAuf(() => los(wurzel));
+    expect(klappe(wurzel)!.querySelector('summary')?.textContent).toBe('Selected files and roles');
+    expect(vor(satzMit(wurzel, 'Only “Store and index in WLO” stores the files in your personal area in WLO.'), los(wurzel))).toBe(true);
   });
 });

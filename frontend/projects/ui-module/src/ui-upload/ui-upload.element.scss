@@ -33,6 +33,8 @@
 .u__ablage > .u__knoepfe { justify-content: center; }
 .u__ablage--ueber { border-style: solid; border-color: var(--mat-sys-primary); background: var(--mat-sys-surface-container); }
 .u__knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+// der Fokus an allem gleich, auch an den Zeilen, auf die das Modul ihn setzt
+:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 button, select { font: inherit; }
 button {
   min-height: 32px; border: 1px solid var(--mat-sys-outline); border-radius: var(--mat-sys-corner-full);
@@ -46,13 +48,13 @@ button.u__leise {
 }
 // „Erklären“, „Genauer“: Teil des Satzes, darum so hoch wie seine Zeile
 button.u__mehr { display: inline-flex; align-items: center; min-height: 0; padding: 0; white-space: nowrap; vertical-align: bottom; }
-.u__mehr[aria-expanded='true'] > svg { transform: rotate(90deg); }
-.u__mehr[aria-expanded='false'] > svg:dir(rtl) { transform: scaleX(-1); }
+// der Pfeil an Ordnern und Textknöpfen: zeigt offen nach unten, zu in Leserichtung
+[aria-expanded='true'] svg { transform: rotate(90deg); }
+[aria-expanded='false'] svg:dir(rtl) { transform: scaleX(-1); }
 button.u__namen { text-align: start; text-decoration: none; }
 .u__namen > :first-child { text-decoration: underline; text-underline-offset: 2px; }
 .u__klein { display: block; color: var(--mat-sys-on-surface-variant); }
 button:disabled { cursor: not-allowed; opacity: .6; }
-button:focus-visible, select:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 // UK-E14: so breit wie der gewählte Wert, wo der Browser `field-sizing` kennt — sonst wie der längste
 select {
   box-sizing: border-box; min-height: 28px; max-width: 100%; field-sizing: content;
@@ -63,7 +65,6 @@ select {
 input[type='checkbox'], input[type='radio'] {
   flex: none; margin: 0; width: 16px; height: 16px; accent-color: var(--mat-sys-primary); cursor: inherit;
 }
-input:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 
 // Der Baum (UK-3): dieselben Maße wie `_baum/_baum.scss` — Zeile 28 px plus 2 px Polster, Pfeil 18 px, Titel
 // ab 26 px; darauf bauen die Linien. Jede Zelle steht mit ihrer ersten Zeile auf der Mitte der 28 px
@@ -82,8 +83,6 @@ $mitte: max(0px, calc(14px - .5lh));
   padding: 0; background: transparent; color: var(--mat-sys-on-surface); text-align: start; font-weight: 600;
 }
 .u__pfeil { display: flex; justify-content: center; align-items: center; height: max(28px, 1lh); color: var(--mat-sys-on-surface-variant); }
-.u__knoten--offen > .u__zeile .u__pfeil > svg { transform: rotate(90deg); }
-.u__knoten--zu > .u__zeile .u__pfeil > svg:dir(rtl) { transform: scaleX(-1); }
 .u__datei { grid-template-columns: minmax(0, 1fr) auto; padding-inline-start: 26px; }
 .u__baum--flach > .u__knoten > .u__datei { padding-inline-start: 2px; }
 .u__name { min-width: 0; overflow-wrap: anywhere; }
@@ -109,25 +108,22 @@ $mitte: max(0px, calc(14px - .5lh));
 .u__fehler { color: var(--mat-sys-error); }
 .u__fortschritt { width: 100%; height: 6px; accent-color: var(--mat-sys-primary); }
 .u__wlo {
-  display: flex; flex-direction: column; gap: 8px; padding-top: 10px;
+  display: flex; flex-direction: column; gap: 6px; padding-top: 8px;
   border-top: 1px solid var(--mat-sys-outline-variant);
 }
 .u__wlo > .u__titel { font-size: .84rem; }
+// UK-E11: Baum und Rollen während eines Laufs; ebenso die letzten Ablagen — die Zeile ist ein Textknopf
+summary { width: fit-content; min-height: 24px; cursor: pointer; font-size: .78rem; color: var(--mat-sys-primary); }
+.u__auswahl > * + * { margin-block-start: 6px; }
 .u__ergebnis { max-height: 18em; overflow-y: auto; border-radius: var(--mat-sys-corner-extra-small); }
-.u__ergebnis:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 .u__ergebnis-liste { list-style: none; margin: 0; padding: 0; }
-.u__letzte { margin-block: 0.5em; }
-.u__letzte > summary { cursor: pointer; }
-.u__letzte > summary:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 .u__letzte-liste { margin: 0.25em 0; padding-inline-start: 1.25em; }
-.u__eintrag {
-  display: grid; grid-template-columns: 1.4em minmax(0, 1fr) auto; align-items: baseline;
-  column-gap: 8px; row-gap: 2px; padding-block: 3px;
-}
-.u__eintrag > .u__zahl { text-align: end; }
-.u__eintrag > .u__link { grid-column: 2 / -1; justify-self: start; color: var(--mat-sys-primary); }
-.u__link:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
-.u__symbol { font-weight: 700; text-align: center; }
+// Name und Stand in einer Zeile; passt beides nicht nebeneinander (langer Name, Fehlersatz), steht der Stand
+// darunter. Das Symbol steht im Einzug und zählt beim Umbruch nicht mit.
+.u__eintrag { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; padding-block: 2px; padding-inline-start: 22px; }
+.u__eintrag > .u__name { flex: 1 1 auto; }
+.u__eintrag > .u__link { flex-basis: 100%; color: var(--mat-sys-primary); }
+.u__symbol { position: absolute; inset-inline-start: 0; width: 14px; font-weight: 700; text-align: center; }
 .u__eintrag--failed .u__symbol, .u__eintrag--failed > .u__zahl { color: var(--mat-sys-error); }
 // Paket U4, seit UK-E7 als Karten: „Wo sollen sie verarbeitet werden?“ — Radioknopf, Name, eine kurze Zeile;
 // das Label deckt die ganze Karte ab (`::after`), nur das Häkchen liegt darüber. Gewählt: Radiokreis, kräftige
@@ -158,17 +154,13 @@ $mitte: max(0px, calc(14px - .5lh));
 .u__voll { display: grid; gap: 4px; }
 [hidden] { display: none; }
 .u__unsichtbar { @include unsichtbar; }
-@container (max-width: 340px) {
-  .u__eintrag { grid-template-columns: 1.4em minmax(0, 1fr); }
-  .u__eintrag > .u__zahl { grid-column: 2; text-align: start; }
-}
 // UK-E7: ist Platz, stehen die beiden Orte nebeneinander
 @container (min-width: 560px) {
   .u__karten { grid-template-columns: 1fr 1fr; }
 }
 // UK-E2/E3: schmal steht das Rollenfeld unter dem Namen, das Wort am Kästchen nur noch für Vorleser
 @container (max-width: 300px) {
-  .u { padding-inline: 8px; }
+  .u { gap: 6px; padding: 6px 8px 8px; }
   .u__baum { max-height: min(16rem, 50vh); }
   .u__datei { grid-template-columns: minmax(0, 1fr); }
   .u__datei > select { justify-self: start; }

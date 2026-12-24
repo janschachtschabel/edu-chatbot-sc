@@ -23,7 +23,7 @@ import {
   chatOhneAnmeldung, erschliessenVorgabe, flowDa, gewaehlt, hakenVorgesehen, lokaleAuswahl, lokaleGrenzen, type Ort, type Orte,
   orteFuer,
 } from './upload-orte';
-import { datenschutzSatz, orteTeile } from './upload-orte-ansicht';
+import { datenschutzSatz, type OrteAnsicht, orteTeile, satzTeile } from './upload-orte-ansicht';
 import type { Sprache, UploadTexte } from './upload-texte';
 import { auswahl, maxBytesAblage, zaehlung } from './upload-uebertragen';
 import type { UebertragenAblauf } from './upload-uebertragen-ablauf';
@@ -40,6 +40,9 @@ export interface UploadSicht {
   readonly offen: Set<string>;
   /** Was die Person aufgeklappt hat: „Erklären“ (`rollen`), „Genauer“ (`genauer`). */
   readonly mehr: ReadonlySet<string>;
+  /** UK-E11: „Ausgewählte Dateien und Rollen“ ist während eines Laufs aufgeklappt. */
+  readonly auswahlOffen: boolean;
+  auswahlUmschalten(offen: boolean): void;
   readonly beschaeftigt: boolean;
   /** Rollen und Ordner-Kästchen ruhen (es wird hochgeladen, oder eine Freigabe besteht). */
   readonly auswahlFest: boolean;
@@ -100,7 +103,7 @@ export function ansichtTeile(s: UploadSicht): Node[] {
   if (s.kontext?.nurLesen) {
     // Querschnitts-Review M1/M2: ein Zug mitten im Übertragen schließt den Block, der Stapel läuft weiter
     // und bleibt sichtbar (Anhalten, Ergebnis) — nur ohne Antwortknopf.
-    if (!nurLesenOhneStapel(s) && s.erfassung) return [titel, ablageTeil(s, true)];
+    if (!nurLesenOhneStapel(s) && s.erfassung) return [titel, ablageTeil(s, [], true)];
     return [titel, nurLesenZeile(s, t)];
   }
   if (s.zustand !== 'erfasst' || !s.erfassung) {
@@ -196,35 +199,52 @@ function befund(s: UploadSicht, e: Erfassung<File>, titel: HTMLElement): Node[] 
     teile.push(liste);
   }
   const wahl = wahlFuer(s);
-  teile.push(baueBaum(document, {
+  const auswahlTeile = [baueBaum(document, {
     erfassung: e, offen: s.offen, t, sprache: s.sprache, gesperrt: s.auswahlFest,
     merkmale: merkmale(e, wahl, { maxBytesDatei: lokaleGrenzen(s.daten).maxBytesDatei, maxBytesAblage: maxBytesAblage(s.daten) }),
-  }), ...rollenTeile(s, e));
+  }), ...rollenTeile(s, e)];
   const aktiv = wegAktiv(s);
-  if (s.uebertragen.lauf) teile.push(ablageTeil(s));
+  teile.push(...(aktiv ? [zugeklappt(s, auswahlTeile)] : auswahlTeile));
+  // UK-E12: der Satz steht vor den Knöpfen — in der Vorschau voll, denn ihr Knopf ist die Zustimmung (UO-3)
+  if (s.uebertragen.lauf) teile.push(ablageTeil(s, aktiv ? [knoten('p', 'u__hinweis', ablageSatz(s, e))] : []));
   if (s.chat.lauf) {
     const bereich = knoten('div', 'u__wlo');
     bereich.append(...chatTeile({ t, lauf: s.chat.lauf, anhalten: s.chat.anhalten, aufbewahrungH: lokaleGrenzen(s.daten).aufbewahrungH,
-      beschaeftigt: s.beschaeftigt, knoten, knopf }));
+      beschaeftigt: s.beschaeftigt, satz: satzTeile(orteSicht(s, e, 'chat')), knoten, knopf }));
     teile.push(bereich);
   }
-  if (!aktiv) teile.push(...frage(s, e, wahl));
-  else {
-    // Review P2, Befund 2: steht eine Vorschau, gilt der Wert des Servers — wie am Knopf, der ablegt
-    const lauf = s.uebertragen.lauf;
-    const orte = orteFuer(s.daten, e);
-    const erschliessen = lauf && 'plan' in lauf ? lauf.plan.erschliessen : erschliessenFuer(s, orte);
-    teile.push(knoten('p', 'u__hinweis', datenschutzSatz(t, wahl, lokaleGrenzen(s.daten), erschliessen)));
-  }
   if (!aktiv) {
+    teile.push(...orteTeile(orteSicht(s, e, wahl)));
     const leiste = knoten('div', 'u__knoepfe');
     // Ein Hauptknopf je Ort (P2) — gehen nur die Namen, ist „Nur die Dateinamen senden“ der Hauptknopf.
     if (wahl) leiste.append(knopf(wahl === 'chat' ? t.hierLesen : t.zurVorschau, { hochladen: wahl }, true, s.beschaeftigt));
     leiste.append(knopf(t.nurNamen, { namen: '1' }, !wahl, s.beschaeftigt));
     teile.push(leiste);
+    if (s.beschaeftigt) teile.push(knoten('p', 'u__hinweis', t.beschaeftigt));
   }
-  if (s.beschaeftigt && !aktiv) teile.push(knoten('p', 'u__hinweis', t.beschaeftigt));
   return teile;
+}
+
+/** UK-E11: läuft ein Weg oder steht die Vorschau, liegen Baum und Rollen zugeklappt hinter einer Zeile. */
+function zugeklappt(s: UploadSicht, teile: readonly Node[]): HTMLElement {
+  const kasten = knoten('details', 'u__auswahl');
+  kasten.open = s.auswahlOffen;
+  // Nur merken, nicht neu zeichnen: das Ereignis kommt auch für das `open` oben — und verspätet, wenn der Kasten
+  // schon weg ist („Abbrechen“): dann zählt es nicht mehr.
+  kasten.addEventListener('toggle', () => { if (kasten.isConnected) s.auswahlUmschalten(kasten.open); });
+  const kopf = knoten('summary', undefined, s.t.auswahlUndRollen);
+  kopf.dataset['fokus'] = 's:auswahl';
+  kasten.append(kopf, ...teile);
+  return kasten;
+}
+
+/** Review P2, Befund 2: steht eine Vorschau, gilt der Wert des Servers — wie am Knopf, der ablegt. */
+function ablageSatz(s: UploadSicht, e: Erfassung<File>): string {
+  const lauf = s.uebertragen.lauf;
+  const erschliessen = lauf && 'plan' in lauf ? lauf.plan.erschliessen : erschliessenFuer(s, orteFuer(s.daten, e));
+  // bis zur Zustimmung der volle Satz, danach der Verbleib
+  return lauf?.phase === 'sendet' || lauf?.phase === 'fertig' ? s.t.bleibtWlo(erschliessen)
+    : datenschutzSatz(s.t, 'wlo', lokaleGrenzen(s.daten), erschliessen);
 }
 
 /** UK-E6: wie viele Dateien welche Rolle haben, dahinter die Legende (P1: was jede Rolle bewirkt). */
@@ -246,24 +266,24 @@ export function abgelegtInWlo(u: Pick<UebertragenAblauf, 'ergebnisse'>): boolean
   return zaehlung(u.ergebnisse).abgelegt > 0;
 }
 
-/** Die Frage „Wo sollen sie verarbeitet werden?“ für diese Auswahl. */
-function frage(s: UploadSicht, e: Erfassung<File>, wahl: 'chat' | 'wlo' | null): Node[] {
+/** Die Angaben für die Frage „Wo sollen sie verarbeitet werden?“ und den Satz zum Ort. */
+function orteSicht(s: UploadSicht, e: Erfassung<File>, wahl: 'chat' | 'wlo' | null): OrteAnsicht {
   const max = maxBytesAblage(s.daten);
   const aus = auswahl(e, max);
   const grenzen = lokaleGrenzen(s.daten);
   const lokal = lokaleAuswahl(e, grenzen);
-  return orteTeile({
+  return {
     t: s.t, orte: orteFuer(s.daten, e), wahl, grenzen, nichtLesbar: lokal.nichtLesbar, zuGross: lokal.zuGross,
     ohneAnmeldung: chatOhneAnmeldung(s.daten),
     ausgelassenWlo: uebertragenTexte(s.sprache).ausgelassen(aus.ohneArt, aus.zuGross, Math.round(max / 1024 / 1024)),
     gesperrt: s.beschaeftigt, erschliessen: hakenGesetzt(s), hakenVorgesehen: hakenVorgesehen(s.daten),
     genauer: s.mehr.has('genauer'), knoten,
-  });
+  };
 }
 
 /** U3-3b: der Abschnitt „In deinen persönlichen Bereich in WLO übertragen“ (seit Paket U4 erst, wenn
  *  „Hochladen“ mit Ort wlo begonnen hat). */
-function ablageTeil(s: UploadSicht, nurLesen = false): HTMLElement {
+function ablageTeil(s: UploadSicht, satz: readonly Node[], nurLesen = false): HTMLElement {
   const u = s.uebertragen;
   const teil = knoten('div', 'u__wlo');
   if (!u.lauf) return teil;
@@ -271,7 +291,7 @@ function ablageTeil(s: UploadSicht, nurLesen = false): HTMLElement {
     t: uebertragenTexte(s.sprache), lauf: u.lauf, ergebnisse: u.ergebnisse, letzte: u.letzte, letzteOffen: u.letzteOffen,
     letzteUmschalten: (offen) => { u.letzteOffen = offen; }, anhalten: u.anhalten, ordnerVerweigert: u.ordnerVerweigert,
     vorgangFehlt: u.vorgang === 'fehlt', weiterLaeuft: u.weiterLaeuft, gesperrt: s.beschaeftigt || s.chat.laeuft(),
-    beschaeftigt: s.beschaeftigt, nurLesen, link: (url) => s.link(url),
+    beschaeftigt: s.beschaeftigt, nurLesen, satz, link: (url) => s.link(url),
     knoten: (tag, klasse, text) => knoten(tag, klasse, text),
     knopf: (text, daten, haupt, aus) => knopf(text, daten, haupt, aus),
   }, (n) => s.t.dateien(n)));

@@ -20,6 +20,8 @@ export interface ChatAnsicht {
   readonly aufbewahrungH: number;
   /** Knöpfe gesperrt (ein Zug läuft). */
   readonly beschaeftigt: boolean;
+  /** Was mit den Dateien geschieht (kurz, mit „Genauer“) — steht vor den Knöpfen. */
+  readonly satz: readonly Node[];
   knoten<K extends keyof HTMLElementTagNameMap>(tag: K, klasse?: string, text?: string): HTMLElementTagNameMap[K];
   knopf(text: string, daten: Record<string, string>, haupt?: boolean, gesperrt?: boolean): HTMLButtonElement;
 }
@@ -54,7 +56,7 @@ export function chatTeile(a: ChatAnsicht): Node[] {
     leiste.append(a.knopf(a.anhalten ? t.haeltAn : t.anhalten, { chat: 'anhalten' }, false, a.anhalten));
     // Paket C: liest eine PDF schon eine Weile, sagt ein zweiter Satz warum (ohne Fortschritt je Seite)
     const lange = lauf.phase === 'liest' && lauf.lange ? [a.knoten('p', 'u__hinweis', t.texterkennungLaeuft)] : [];
-    return [...teile, balken, fokussierbar(a.knoten('p', 'u__hinweis', satz)), ...lange, leiste];
+    return [...teile, balken, fokussierbar(a.knoten('p', 'u__hinweis', satz)), ...lange, ...a.satz, leiste];
   }
   if (lauf.phase === 'fertig') {
     // Nur sichtbar, solange ein Zug läuft: dieselbe Antwort, die sonst gleich ginge
@@ -62,7 +64,7 @@ export function chatTeile(a: ChatAnsicht): Node[] {
     weiter.setAttribute('aria-label', t.weiterNachLesenName);
     const leiste = a.knoten('div', 'u__knoepfe');
     leiste.append(weiter);
-    return [...teile, fokussierbar(a.knoten('p', 'u__befund', t.gelesenWartet(lauf.antwort.dateien?.length ?? 0))), leiste];
+    return [...teile, fokussierbar(a.knoten('p', 'u__befund', t.gelesenWartet(lauf.antwort.dateien?.length ?? 0))), ...a.satz, leiste];
   }
   const gelesen = lauf.bisher.length;
   const frist = gelesen ? [a.knoten('p', 'u__hinweis', t.bleibenHier(a.aufbewahrungH))] : [];
@@ -76,7 +78,7 @@ export function chatTeile(a: ChatAnsicht): Node[] {
     if (gelesen) leiste.append(beschrieben(a.knopf(t.mitGelesenen, { chat: 'gelesene' }, true, a.beschaeftigt)));
     // „Nur Namen senden“, wo der Satz es nennt — und angehalten ohne gelesene (sonst bliebe nur „Andere Auswahl“)
     if (lauf.grund === 'grenze' || !gelesen) leiste.append(beschrieben(a.knopf(t.nurNamen, { namen: '1' }, !gelesen, a.beschaeftigt)));
-    return [...teile, zeile, ...frist, leiste];
+    return [...teile, zeile, ...frist, ...a.satz, leiste];
   }
   // Ohne `role="alert"`: angesagt hat der Ablauf schon über die bleibende Status-Zeile.
   // Die Knöpfe beschreibt der Fehlersatz mit dem Dateinamen (`aria-describedby`) — ein eigener Name
@@ -86,5 +88,5 @@ export function chatTeile(a: ChatAnsicht): Node[] {
   const nochmal = wiederholbar(lauf.code);
   if (nochmal) leiste.append(beschrieben(a.knopf(t.nochmal, { chat: 'nochmal' }, true, a.beschaeftigt)));
   leiste.append(beschrieben(a.knopf(t.ohneWeiter, { chat: 'ohne' }, !nochmal, a.beschaeftigt)));
-  return [...teile, fehler, ...frist, leiste];
+  return [...teile, fehler, ...frist, ...a.satz, leiste];
 }
