@@ -103,7 +103,7 @@
           "properties": {
             "id": {
               "type": "string",
-              "maxLength": 40
+              "maxLength": 64
             },
             "titel": {
               "type": "string",

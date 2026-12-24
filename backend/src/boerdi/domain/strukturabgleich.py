@@ -28,6 +28,7 @@ from collections.abc import Iterator
 from typing import Any, Final
 
 from boerdi.themenbaum_v2 import baum as b
+from boerdi.ui_module.strukturentwurf import KENNUNG_ZEICHEN
 
 AEHNLICH_AB: Final = 0.5
 #: So tief reicht der Abgleich je Quelle: ``browse_collection_tree`` liefert hier zwei Ebenen,
@@ -204,8 +205,8 @@ def abgleichen(entwurf: Any, wlo: list[dict[str, Any]], *, gekuerzt: bool = Fals
         letzter[ebene] = len(punkte)
         for tiefer in [e for e in letzter if e > ebene]:
             del letzter[tiefer]          # ein neuer Punkt schließt die Zweige unter seiner Ebene
-        punkte.append({"id": str(k.get("id") or "")[:40], "titel": _text(k.get("titel")),
-                       "ebene": ebene})
+        punkte.append({"id": str(k.get("id") or "")[:KENNUNG_ZEICHEN],
+                       "titel": _text(k.get("titel")), "ebene": ebene})
     nach_id = {w["nodeId"]: w for w in wlo}
     worte_e = [normalisiert(p["titel"]) for p in punkte]
     worte_w = {w["nodeId"]: normalisiert(w["titel"]) for w in wlo}
