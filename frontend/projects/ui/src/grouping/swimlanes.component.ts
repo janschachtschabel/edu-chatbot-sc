@@ -40,10 +40,10 @@ import { cardTooltip as cardTooltipUtil, GroupingContext } from './result-groupi
       <div class="result-groups">
         @for (sl of swimlanes(); track $index) {
           <div class="result-group result-group--topic">
-            <div class="result-group__heading">
+            <h3 class="result-group__heading">
               <span class="bb-icon" [innerHTML]="topicIcon | safeSvg"></span>
               {{ t('swimlanes.heading', { heading: sl.heading || t('swimlanes.headingFallback') }) }}
-            </div>
+            </h3>
             <div class="result-group__items">
               @for (card of sl.cards; track $index) {
                 <a

@@ -276,7 +276,7 @@ describe('Tooltips', () => {
     const m = msg({
       queryMetas: [meta({ tool_name: 'search_wlo_content', search_url: 'https://s', search_term: 'Mathe' })],
     });
-    expect(searchCtaTooltip(m, ctx)).toBe('Alle Treffer in der Suche anzeigen zu „Mathe"');
+    expect(searchCtaTooltip(m, ctx)).toBe('Alle Treffer in der Suche anzeigen zu „Mathe“');
   });
 
   it('searchCtaTooltip ohne Term: der Satz ohne Zusatz', () => {

@@ -54,10 +54,10 @@ import { WebLinksComponent } from './web-links.component';
       <div class="result-groups">
         @if (topicCards().length) {
           <div class="result-group result-group--topic">
-            <div class="result-group__heading">
+            <h3 class="result-group__heading">
               <span class="bb-icon" [innerHTML]="topicIcon | safeSvg"></span>
               {{ t('groups.topics') }}
-            </div>
+            </h3>
             <div class="result-group__items">
               <!-- aria-label neben title: seit Sammlungen mit Themenseite in
                    beiden Kästen stehen, gibt es zwei Verweise mit demselben
@@ -84,10 +84,10 @@ import { WebLinksComponent } from './web-links.component';
 
         @if (collectionCards().length) {
           <div class="result-group result-group--collection">
-            <div class="result-group__heading">
+            <h3 class="result-group__heading">
               <span class="bb-icon" [innerHTML]="collectionIcon | safeSvg"></span>
               {{ t('groups.collections') }}
-            </div>
+            </h3>
             <div class="result-group__items">
               <!-- Sammlungen MIT Themenseite stehen auch oben im
                    Themenseiten-Kasten — hier aber mit der Sammlungs-Adresse,
@@ -112,10 +112,10 @@ import { WebLinksComponent } from './web-links.component';
 
         @if (contentCards().length) {
           <div class="result-group result-group--material">
-            <div class="result-group__heading">
+            <h3 class="result-group__heading">
               <span class="bb-icon" [innerHTML]="materialIcon | safeSvg"></span>
               {{ t('groups.materials') }}
-            </div>
+            </h3>
             <div class="result-group__items">
               @for (card of contentCards(); track $index) {
                 <!-- M17: Link raus zum Material PLUS ein Knopf, der den

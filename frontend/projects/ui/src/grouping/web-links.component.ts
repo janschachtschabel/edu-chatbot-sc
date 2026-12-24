@@ -41,10 +41,10 @@ import {
     }
     <ng-template #box>
       <div class="result-group result-group--web">
-        <div class="result-group__heading">
+        <h3 class="result-group__heading">
           <span class="bb-icon" [innerHTML]="webIcon | safeSvg"></span>
           {{ t('groups.web') }}
-        </div>
+        </h3>
         <div class="result-group__items">
           @for (link of links(); track $index) {
             <a

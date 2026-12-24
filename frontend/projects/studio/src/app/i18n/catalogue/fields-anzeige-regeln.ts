@@ -57,7 +57,7 @@ export const FIELDS_ANZEIGE_REGELN: CataloguePart = {
     // ── Materialien-Box ─────────────────────────────────────────────
     'feld.DisplayRulesBlock.single_content_box.label': 'Materialien-Box',
     'feld.DisplayRulesBlock.single_content_box.hint':
-      'Die Box „Ausgewählte Materialien“ mit einzelnen Inhalten unter der Antwort. Wie viele '
+      'Die Box „Ausgewählte Inhalte“ mit einzelnen Inhalten unter der Antwort. Wie viele '
       + 'sie zeigt, steht unter „Höchstzahl je Box“.',
     'feld.SingleContentBoxRules.enabled.label': 'Box anzeigen',
     'feld.SingleContentBoxRules.enabled.hint':
@@ -86,7 +86,7 @@ export const FIELDS_ANZEIGE_REGELN: CataloguePart = {
       'Höchstzahl in der Box „Sammlungen“, 1 bis 20; Vorgabe 3.',
     'feld.GroupsRules.materialien_max.label': 'Materialien',
     'feld.GroupsRules.materialien_max.hint':
-      'Höchstzahl in der Box „Ausgewählte Materialien“, 1 bis 8; Vorgabe 3.',
+      'Höchstzahl in der Box „Ausgewählte Inhalte“, 1 bis 8; Vorgabe 3.',
     'feld.GroupsRules.materialien_max_lernpfad.label': 'Materialien im Lernpfad',
     'feld.GroupsRules.materialien_max_lernpfad.hint':
       'Höchstzahl der Materialien, wenn die Antwort ein Lernpfad ist (Muster M09), 1 bis 8; '
@@ -196,7 +196,7 @@ export const FIELDS_ANZEIGE_REGELN: CataloguePart = {
     // ── Materials box ───────────────────────────────────────────────
     'feld.DisplayRulesBlock.single_content_box.label': 'Materials box',
     'feld.DisplayRulesBlock.single_content_box.hint':
-      'The "Selected materials" box with individual items below the answer. How many it shows '
+      'The "Selected items" box with individual items below the answer. How many it shows '
       + 'is set under "Maximum per box".',
     'feld.SingleContentBoxRules.enabled.label': 'Show box',
     'feld.SingleContentBoxRules.enabled.hint':
@@ -225,7 +225,7 @@ export const FIELDS_ANZEIGE_REGELN: CataloguePart = {
       'Maximum in the "Collections" box, 1 to 20; default 3.',
     'feld.GroupsRules.materialien_max.label': 'Materials',
     'feld.GroupsRules.materialien_max.hint':
-      'Maximum in the "Selected materials" box, 1 to 8; default 3.',
+      'Maximum in the "Selected items" box, 1 to 8; default 3.',
     'feld.GroupsRules.materialien_max_lernpfad.label': 'Materials in learning paths',
     'feld.GroupsRules.materialien_max_lernpfad.hint':
       'Maximum number of materials when the answer is a learning path (pattern M09), 1 to 8; '

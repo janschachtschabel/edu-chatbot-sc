@@ -139,14 +139,14 @@ export const EN: Catalogue = {
   // ── Result boxes (result-groups.component) ─────────────────────────
   'groups.topics': 'Topic pages',
   'groups.collections': 'Collections',
-  'groups.materials': 'Selected materials',
+  'groups.materials': 'Selected items',
   'groups.web': 'Web page contents',
   'groups.showContent': 'Show contents of {title} in the chat',
   'groups.webItem': '{title} (web page)',
   'groups.webItemUntitled': 'Web page',
   'groups.cta.withTerm': 'Results for “{term}”',
   'groups.cta.all': 'All results in search',
-  'groups.cta.sub': 'Show all matching materials',
+  'groups.cta.sub': 'Show all matching items',
   'groups.ctaTooltip.all': 'Show all results in search',
   'groups.ctaTooltip.withTerm': 'Show all results in search for “{term}”',
 

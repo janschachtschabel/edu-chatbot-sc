@@ -165,25 +165,25 @@ export const DE: Catalogue = {
   // ── Ergebnis-Boxen (result-groups.component) ───────────────────────
   'groups.topics': 'Themenseiten',
   'groups.collections': 'Sammlungen',
-  'groups.materials': 'Ausgewählte Materialien',
+  'groups.materials': 'Ausgewählte Inhalte',
   'groups.web': 'Webseiten-Inhalte',
   'groups.showContent': 'Inhalt von {title} im Chat anzeigen',
   'groups.webItem': '{title} (Webseite)',
   'groups.webItemUntitled': 'Webseite',
-  'groups.cta.withTerm': 'Treffer zur Suche „{term}"',
+  'groups.cta.withTerm': 'Treffer zur Suche „{term}“',
   'groups.cta.all': 'Alle Treffer in der Suche',
-  'groups.cta.sub': 'Alle passenden Materialien anzeigen',
+  'groups.cta.sub': 'Alle passenden Inhalte anzeigen',
   /** Tooltip derselben Box (C1-b3). Bewusst ZWEI ganze Sätze statt eines
    *  Präfixes plus angeklebtem Zusatz: eine andere Sprache stellt den Suchbegriff
    *  womöglich voran oder braucht eine andere Fügung. */
   'groups.ctaTooltip.all': 'Alle Treffer in der Suche anzeigen',
-  'groups.ctaTooltip.withTerm': 'Alle Treffer in der Suche anzeigen zu „{term}"',
+  'groups.ctaTooltip.withTerm': 'Alle Treffer in der Suche anzeigen zu „{term}“',
 
   // ── Themenseiten-Schwimmlinien (swimlanes.component) ───────────────
   'swimlanes.heading': '{heading} (Auszug)',
   'swimlanes.headingFallback': 'Inhalte',
   'swimlanes.cta.title': 'Zur vollständigen Themenseite: {title}',
-  'swimlanes.cta.label': 'Zur Themenseite „{title}"',
+  'swimlanes.cta.label': 'Zur Themenseite „{title}“',
   'swimlanes.cta.sub': 'Alle Inhalte auf der Themenseite ansehen',
 
   // ── Inhaltstypen (C1-b3) ───────────────────────────────────────────

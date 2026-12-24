@@ -80,7 +80,7 @@ describe('ResultGroupsComponent', () => {
   it('nimmt Box-Überschriften und Knopf-Beschriftung aus `ctx.t` (C1-b2)', async () => {
     const EN: Record<string, string> = {
       'groups.topics': 'Topic pages',
-      'groups.materials': 'Selected materials',
+      'groups.materials': 'Selected items',
       'groups.showContent': 'Show content of {title} in the chat',
     };
     const host = await render(fullMessage(), {
@@ -91,7 +91,7 @@ describe('ResultGroupsComponent', () => {
     expect(host.querySelector('.result-group--topic .result-group__heading')?.textContent)
       .toContain('Topic pages');
     expect(host.querySelector('.result-group--material .result-group__heading')?.textContent)
-      .toContain('Selected materials');
+      .toContain('Selected items');
     expect(host.querySelector('.result-group__item-btn')?.getAttribute('aria-label'))
       .toBe('Show content of Material Eins in the chat');
   });
@@ -159,7 +159,7 @@ describe('ResultGroupsComponent', () => {
 
     // Materialien-Box
     const mat = host.querySelector('.result-group--material')!;
-    expect(mat.querySelector('.result-group__heading')?.textContent).toContain('Ausgewählte Materialien');
+    expect(mat.querySelector('.result-group__heading')?.textContent).toContain('Ausgewählte Inhalte');
     expect((mat.querySelector('a.result-group__item') as HTMLAnchorElement).getAttribute('href'))
       .toBe('https://repo.test/m1');
 
@@ -253,8 +253,8 @@ describe('ResultGroupsComponent', () => {
       queryMetas: [meta({ tool_name: 'search_wlo_content', search_url: 'https://s.test', search_term: 'Mathe' })],
     }));
     const cta = host.querySelector('.result-group--cta')!;
-    expect(cta.querySelector('strong')?.textContent?.trim()).toBe('Treffer zur Suche „Mathe"');
-    expect(cta.querySelector('.result-group__cta-sub')?.textContent?.trim()).toBe('Alle passenden Materialien anzeigen');
+    expect(cta.querySelector('strong')?.textContent?.trim()).toBe('Treffer zur Suche „Mathe“');
+    expect(cta.querySelector('.result-group__cta-sub')?.textContent?.trim()).toBe('Alle passenden Inhalte anzeigen');
   });
 
   it('Search-CTA: Titel ohne Suchbegriff', async () => {
