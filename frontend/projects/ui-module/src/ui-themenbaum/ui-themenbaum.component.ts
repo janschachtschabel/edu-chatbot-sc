@@ -219,9 +219,11 @@ export class UiThemenbaum {
     const aktiveId = this.sichtbar().find((s) => s.pfad === this.aktiv())?.knoten.id;
     this.setzeZweig(knoten.id, { status: 'fertig', knoten: liste, mehr });
     this.ansage.sagen(liste.length ? t.geladen(liste.length, knoten.titel) : t.keine(knoten.titel));
-    // Wurde eine gekürzte Liste ersetzt, folgt die Auswahl dem Thema (die Pfade verschieben sich).
+    // Wurde eine gekürzte Liste ersetzt, folgt die Auswahl dem Thema (die Pfade verschieben sich). Zuerst die
+    // alte Stelle: eine Sammlung kann zweimal im Baum stehen (Review UE-E, Befund 5).
     const neu = this.sichtbar();
-    const ziel = neu.find((s) => s.knoten.id === aktiveId) ?? neu.find((s) => s.knoten.id === knoten.id);
+    const ziel = neu.find((s) => s.pfad === this.aktiv() && s.knoten.id === aktiveId)
+      ?? neu.find((s) => s.knoten.id === aktiveId) ?? neu.find((s) => s.knoten.id === knoten.id);
     if (ziel) this.aktiv.set(ziel.pfad);
     if (fokusImBaum) afterNextRender(() => this.fokus(this.aktiv(), true /* nur der Baum rollt */), { injector: this.injector });
   }

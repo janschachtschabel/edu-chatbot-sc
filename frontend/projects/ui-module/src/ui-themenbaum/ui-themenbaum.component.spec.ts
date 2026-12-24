@@ -657,6 +657,27 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
     expect(ansage(el)).toBe('3 Unterthemen von Algebra geladen.');
   });
 
+  // Review UE-E, Befund 5: eine Sammlung kann unter zwei Themen hängen — die Auswahl sprang zur ersten
+  it('dieselbe Sammlung zweimal im Baum: nach dem Nachladen bleibt die gewählte Stelle', async () => {
+    const doppelt = { id: 'eeee-5555', titel: 'Brüche' };
+    const { f, el } = await render({ ...BAUM, knoten: [
+      { id: 'aaaa-0001', titel: 'Zahlen', kinder: [doppelt] },
+      { id: 'aaaa-0002', titel: 'Rechnen', kinder: [{ id: 'aaaa-0003', titel: 'Runden' }, doppelt] },
+    ] });
+    items(el)[0].focus();
+    await taste(f, el, 'ArrowRight');                        // Zahlen auf
+    await taste(f, el, 'End');
+    await taste(f, el, 'ArrowRight');                        // Rechnen auf
+    await taste(f, el, 'End');                               // die zweite Stelle
+    const gewaehlt = () => items(el).findIndex((i) => i.getAttribute('aria-selected') === 'true');
+    expect(gewaehlt()).toBe(4);
+    await taste(f, el, 'ArrowRight');                        // lädt
+    await offene.at(-1)!.aufloesen({ knoten: [] });
+    await f.whenStable();
+    expect(gewaehlt()).toBe(4);
+    expect(document.activeElement).toBe(items(el)[4]);
+  });
+
   it('bleibt ein Zweig nach dem Laden gekürzt, bleibt „weitere“ — ohne neuen Abruf', async () => {
     const { f, el } = await termeAktiv();
     await offene.find((o) => o.nodeId === 'bbbb-2222')!.aufloesen({
