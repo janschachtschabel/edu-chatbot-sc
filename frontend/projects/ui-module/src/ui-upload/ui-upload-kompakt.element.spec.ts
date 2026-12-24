@@ -533,6 +533,32 @@ describe('UK-5: Läufe und Vorschau', () => {
     expect(satzMit(wurzel, 'Ordner- und Dateinamen gehen')?.textContent).toBe(satz);
   });
 
+  it('unklar, dann hält ein zweiter Versuch anders an: der Verbleib bleibt stehen', async () => {
+    const { h, wurzel } = await vorschau();
+    await zurVorschau(wurzel);
+    const antworten = (codes: string[]) => h.ablegen.mockImplementation(async (s: { schritt: string; index?: number }) => {
+      if (s.schritt !== 'datei') return { stand: 'stored', bereits: false };
+      throw Object.assign(new Error('x'), { code: codes[s.index!] });
+    });
+    antworten(['zu_langsam', 'passt_nicht']);
+    los(wurzel)!.click();
+    await warteAuf(() => knopf(wurzel, 'Nicht übertragene noch einmal senden'));
+    antworten(['nur_angemeldet', 'nur_angemeldet']);
+    knopf(wurzel, 'Nicht übertragene noch einmal senden')!.click();
+    await warteAuf(() => wurzel.querySelector('.u__fehler'));
+    expect(satzMit(wurzel, 'Ordner- und Dateinamen gehen')?.textContent).toBe(VERBLEIB);
+    // eine neue Auswahl weiß davon nichts mehr
+    await waehle(wurzel, [datei('P/a.pdf', 2000), datei('P/b.pdf', 5000)]);
+    h.ablegen.mockImplementation(async (s: { schritt: string }) => {
+      if (s.schritt === 'vorbereiten') return plan(true);
+      throw Object.assign(new Error('x'), { code: 'passt_nicht' });
+    });
+    await zurVorschau(wurzel);
+    los(wurzel)!.click();
+    await warteAuf(() => knopf(wurzel, 'Im Chat weitermachen'));
+    expect(satzMit(wurzel, 'Ordner- und Dateinamen gehen')?.textContent).toBe(NUR_NAMEN);
+  });
+
   it('Vorschau und Ablegen nennen, was nicht mitgeht — in der Vorschau über dem Knopf', async () => {
     const r = await vorschau();
     await waehle(r.wurzel, [datei('P/a.pdf', 2000), datei('P/b.pdf', 5000), datei('P/tool.exe', 10, ''), datei('P/gross.pdf', 11 * 1024 * 1024)]);

@@ -347,20 +347,54 @@ test.describe('ui_upload kompakt: Gestalt und Bedienung (§6)', () => {
     });
   }
 
+  // Jede Datei zeichnet neu, der Fokus liegt auf der Zustandszeile: wer hochgerollt hat und liest, bleibt dort
+  for (const weg of ['Ablegen', 'Hier lesen'] as const) {
+    test(`${weg} läuft, die Person rollt weg: die nächste Datei holt den Chat nicht zurück`, async ({ page }) => {
+      await page.setViewportSize({ width: 460, height: 480 });
+      const { modul } = await feldRuhig(page, weg === 'Ablegen' ? ANGEMELDET : ANONYM);
+      const wartend: (() => void)[] = [];
+      await page.route(weg === 'Ablegen' ? '**/api/ui/ablage/datei' : '**/api/ui/dokumente', async (route) => {
+        await new Promise<void>((r) => { wartend.push(r); });
+        return route.fulfill({ headers: CORS, json: weg === 'Ablegen'
+          ? { index: wartend.length - 1, stand: 'stored', node_id: 'n', link: null, ordner_verweigert: false, bereits: false }
+          : { upload_id: `11111111-2222-4333-8444-55555555555${wartend.length}`, name: 'x.pdf', format: 'pdf', rolle: 'inhalt',
+            befund: { seiten: 1, woerter: 100, abschnitte: 2, gliederung_art: 'teile', warnungen: [] }, ueberschriften_vorschau: [] } });
+      });
+      await waehle(modul, ordner());
+      if (weg === 'Ablegen') await modul.getByRole('button', { name: 'Weiter zur Vorschau' }).click();
+      await modul.getByRole('button', { name: weg === 'Ablegen' ? 'In WLO ablegen und erschließen' : 'Hier lesen' }).click();
+      await expect.poll(() => wartend.length).toBe(1);
+      const zeile = modul.locator(`[data-fokus="${weg === 'Ablegen' ? 's:ablage' : 's:chat'}"]`);
+      await expect(zeile).toBeFocused();
+      const rollstand = (auf?: number) => modul.evaluate((host, y) => {
+        const liste = host.closest<HTMLElement>('.messages-area')!;
+        if (y !== undefined) liste.scrollTop = y;
+        return liste.scrollTop;
+      }, auf);
+      await rollstand(0);
+      await expect(zeile).not.toBeInViewport();
+      wartend[0]!();
+      await expect.poll(() => wartend.length).toBe(2);
+      await expect(zeile).toContainText(/2 von \d/);
+      expect(await rollstand()).toBe(0);
+    });
+  }
+
   test('Rolle im gerollten Baum ändern: Chat-Liste und Zeile bleiben stehen', async ({ page }) => {
     await page.setViewportSize({ width: 460, height: 480 });
     const { modul } = await feldRuhig(page, ANGEMELDET);
     await waehle(modul, ordner(true));
     for (const name of ['optik', 'waermelehre']) await modul.getByRole('button', { name, exact: true }).click();
     const feldNr = modul.getByLabel('Rolle von optik_arbeitsblatt_4_mit_langem_namen.pdf');
-    // wie im Alltag: der untere Teil des Baums liegt unter dem Bildrand, die Zeile im sichtbaren oberen Viertel
+    // wie im Alltag: der untere Teil des Baums liegt unter dem Bildrand, die Zeile steht nur halb im Bild —
+    // so rollte schon ein `focus()` ohne `preventScroll`
     await feldNr.evaluate((select) => {
       const baum = select.closest<HTMLElement>('.u__baum')!;
       baum.scrollTop += select.getBoundingClientRect().top - baum.getBoundingClientRect().top - baum.clientHeight / 4;
       const liste = (select.getRootNode() as ShadowRoot).host.closest<HTMLElement>('.messages-area')!;
-      const r = baum.getBoundingClientRect();
-      liste.scrollTop += r.top + r.height * .45 - liste.getBoundingClientRect().bottom;
       (select as HTMLSelectElement).focus();
+      const r = select.getBoundingClientRect();
+      liste.scrollTop += r.top + r.height / 2 - liste.getBoundingClientRect().bottom;
     });
     const lage = () => feldNr.evaluate((select) => ({
       chat: Math.round((select.getRootNode() as ShadowRoot).host.closest('.messages-area')!.scrollTop),

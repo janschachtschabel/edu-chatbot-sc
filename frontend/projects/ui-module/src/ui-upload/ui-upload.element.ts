@@ -47,6 +47,8 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
   private gemerkt: ReadonlyMap<number, Rolle> = new Map();
   /** Wo die rollenden Bereiche (`data-rollt`) stehen — neu gebaut stünden sie wieder oben (Review 2026-11-07). */
   private readonly rollstand = new Map<string, number>();
+  /** Die Phase der letzten Zeichnung (`phase()`). */
+  private gezeichnet = '';
   /** „Erklären“ und „Genauer“: einmal offen, bleibt es offen (UK-E8). */
   private readonly mehr = new Set<string>();
   /** „Ausgewählte Dateien und Rollen“ — jeder Lauf beginnt zugeklappt (UK-E11). */
@@ -308,7 +310,16 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     this.inhalt.replaceChildren(...ansichtTeile(sicht));
     // Erst der Rollstand, dann der Fokus: im noch oben stehenden Baum rollte `focus()` sonst den ganzen Chat zur Zeile
     for (const b of this.rollende()) b.scrollTop = this.rollstand.get(b.dataset['rollt']!) ?? 0;
-    this.fokusZurueck(fokus, sicht, fokus === bisher);
+    const phase = this.phase();
+    this.fokusZurueck(fokus, sicht, fokus === bisher, phase === this.gezeichnet);
+    this.gezeichnet = phase;
+  }
+
+  /** Was gerade läuft oder dasteht; je Datei wechselt es nicht (Senden und Lesen im Chat sind eins, Prüfen und
+   *  Vorbereiten auch). */
+  private phase(): string {
+    const [wlo, chat] = [this.uebertragen.lauf?.phase, this.chat.lauf?.phase];
+    return [this.zustand, wlo === 'vorbereiten' ? 'pruefen' : wlo, chat === 'liest' ? 'sendet' : chat].join();
   }
 
   /** Die rollenden Bereiche, die gerade zu sehen sind (in einem zugeklappten `details` meldeten sie null). */
@@ -317,8 +328,9 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
   }
 
   /** `bleibt`: der Fokus lag schon auf diesem Schlüssel — ein Bedienelement rollt dann nichts. Eine Zustandszeile
-   *  (`tabindex=-1`) teilt ihren Schlüssel mit anderen Phasen und kann woanders stehen: die holt der Browser ins Bild. */
-  private fokusZurueck(fokus: string | undefined, sicht: UploadSicht, bleibt: boolean): void {
+   *  (`tabindex=-1`) teilt ihren Schlüssel mit anderen Phasen: wechselt die Phase, holt der Browser sie ins Bild (Fehler,
+   *  Halt und Fertig warten auf die Person), sonst bleibt der Chat, wohin die Person ihn gerollt hat. */
+  private fokusZurueck(fokus: string | undefined, sicht: UploadSicht, bleibt: boolean, gleichePhase: boolean): void {
     if (!fokus) return;
     // Vergleich statt Selektor: der Schlüssel enthält Ordnernamen (beliebige Zeichen).
     const alle = [...this.inhalt.querySelectorAll<HTMLElement>('[data-fokus]')];
@@ -331,7 +343,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     const frei = (x: HTMLElement) => !(x as HTMLButtonElement).disabled
       && (x.tagName === 'SUMMARY' || !x.closest('details:not([open])'));
     const selbes = alle.find((x) => x.dataset['fokus'] === fokus && frei(x));
-    if (selbes) selbes.focus({ preventScroll: bleibt && selbes.tabIndex >= 0 });
+    if (selbes) selbes.focus({ preventScroll: bleibt && (gleichePhase || selbes.tabIndex >= 0) });
     else alle.find((x) => x.dataset['fokus'] === ersatz)?.focus();
   }
 

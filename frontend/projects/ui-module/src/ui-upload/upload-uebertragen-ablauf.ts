@@ -19,7 +19,7 @@ import { fehlerSatz, type UebertragenTexte } from './upload-uebertragen-texte';
 import {
   ansageFaellig,
   ablageErlaubt, auswahl, codeAblage, type Ergebnis, type LetzteAblagen, letzteAus, MAX_STAPEL, maxBytesAblage, nochmalSenden, type Plan, planAus, sha256Hex,
-  stapelEnde, standAus, uebertragenAntwort, zaehlung,
+  stapelEnde, standAus, uebertragenAntwort, vielleichtAbgelegt, zaehlung,
 } from './upload-uebertragen';
 
 export type UebertragenLauf =
@@ -55,6 +55,9 @@ export interface UebertragenUmgebung {
 export class UebertragenAblauf {
   lauf: UebertragenLauf | null = null;
   ergebnisse: Ergebnis[] = [];
+  /** Einträge, bei denen ein Versuch offen blieb — auch wenn ein späterer klar scheiterte; nur für den Satz zum
+   *  Verbleib, nicht für Stand und Antwort. */
+  readonly offenGeblieben = new Set<number>();
   /** Paket M6: die eigenen letzten Ablagen, die `vorbereiten` mitbringt. */
   letzte: LetzteAblagen = { ablagen: [], gekappt: false };
   /** Aufgeklappt? Das Element zeichnet alles neu — ohne diesen Merker klappte die Liste jedes Mal zu
@@ -89,6 +92,7 @@ export class UebertragenAblauf {
     this.nummer++;
     this.lauf = null;
     this.ergebnisse = [];
+    this.offenGeblieben.clear();
     this.letzte = { ablagen: [], gekappt: false };
     this.letzteOffen = false;
     this.dateien = [];
@@ -213,6 +217,8 @@ export class UebertragenAblauf {
       }
       if (nr !== this.nummer) return;          // inzwischen neu gewählt oder zurückgesetzt
       this.ergebnisse[i] = ergebnis;
+      if (vielleichtAbgelegt(ergebnis)) this.offenGeblieben.add(i);
+      else if (ergebnis.stand === 'stored' || ergebnis.stand === 'dropped') this.offenGeblieben.delete(i);
     }
     this.lauf = { phase: 'fertig', plan, ...(halt ? { halt } : {}) };
     // Ohne Antwortknopf („nur lesen“) schlösse sonst niemand den Stapel ab — ein offener Stapel sperrt
