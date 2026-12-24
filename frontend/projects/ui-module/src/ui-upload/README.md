@@ -27,7 +27,7 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
   oder die KI mit der Person. Alte Antworten (`ordner_als_entwurf`, `dokument.ziel`) nimmt das Backend
   noch an (wie `erfasst` bzw. `dokument`).
 - **Darstellung** (`upload-ansicht.ts` baut die Knoten aus einer Sicht auf den Zustand, `upload-baum.ts`,
-  `upload-stil.ts`; das Element behält Zustand, Ereignisse und Fokus): Disclosure-Muster (Ordner = Knopf mit
+  `ui-upload.element.scss`; das Element behält Zustand, Ereignisse und Fokus): Disclosure-Muster (Ordner = Knopf mit
   `aria-expanded`, Rolle = beschriftetes Auswahlfeld), Fremdtext nur als `textContent`, Fokus bleibt
   beim Neuzeichnen, Ansagen über eine bleibende `aria-live`-Zeile, nur M3-Tokens.
 - **Strukturdokument lesen** (U3-2c/TG-3e, „Lesen lassen“, `aktion: "dokument"`) ist in „Hier im

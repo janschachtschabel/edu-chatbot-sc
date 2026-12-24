@@ -15,6 +15,7 @@
  */
 import type { ElementHost, NachladeElement } from '../_nachladen/element-vertrag';
 import type { ModulKontext } from '../_vertrag/ui-block';
+import { STIL } from './ui-upload.stil.generated';
 import { antwortDaten } from './upload-antwort';
 import {
   abgelegtInWlo, ansichtTeile, erschliessenFuer, grenzenAus, nurLesenOhneStapel, type UploadSicht, wahlFuer, wegAktiv, type Zustand, zusammenfassung,
@@ -25,7 +26,6 @@ import { dateiEingaben, quellenAusAblage } from './upload-eingabe';
 import { ausDateiliste, erfasse, type Erfassung, type Quelle, type Rolle } from './upload-erfassen';
 import { lokaleAuswahl, lokaleGrenzen, type Ort, orteAus, orteFuer } from './upload-orte';
 import { alleIgnorieren, rollenVorgabe, setzeRolle, vorschlagen } from './upload-rollen';
-import { UPLOAD_STIL } from './upload-stil';
 import { type Sprache, texte, type UploadTexte } from './upload-texte';
 import { UebertragenAblauf } from './upload-uebertragen-ablauf';
 import { uebertragenTexte } from './upload-uebertragen-texte';
@@ -65,7 +65,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     super();
     this.wurzel = this.attachShadow({ mode: 'open' });
     const stil = document.createElement('style');
-    stil.textContent = UPLOAD_STIL;
+    stil.textContent = STIL;
     this.inhalt = document.createElement('div');
     this.inhalt.className = 'u';
     // Bleibt über alle Neuzeichnungen stehen, sonst sagt ein Screenreader die Änderung nicht an.
