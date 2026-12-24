@@ -14,7 +14,7 @@ interface AbgleichTexte {
   ohneTitel: string;
   art: Record<Art, string>;
   nichtGefunden: string;
-  zusammenfassung: (z: { vorhanden: number; aehnlich: number; neu: number; nurInWlo: number }) => string;
+  zusammenfassung: (z: { vorhanden: number; aehnlich: number; neu: number; ungewiss: number; nurInWlo: number }) => string;
   inhalte: (n: number) => string;
   inEdu: string;
   nurInWlo: (gezeigt: number, gesamt: number) => string;
@@ -33,7 +33,7 @@ interface AbgleichTexte {
   allesAuf: string;
   allesZu: string;
   genauer: string;
-  summe: (z: { neu: number; ungewiss: number; aehnlich: number }) => string;
+  summe: (z: { neu: number; ungewiss: number; aehnlich: number; luecken: number }) => string;
   luecke: string;
   luecken: (n: number) => string;
   lueckenHinweis: (bis: number) => string;
@@ -63,7 +63,7 @@ const DE: AbgleichTexte = {
   ohneTitel: 'in edu-sharing',
   art: { vorhanden: 'Vorhanden', aehnlich: 'Ähnlich', neu: 'Neu' },
   nichtGefunden: 'Nicht gefunden',
-  zusammenfassung: (z) => `${zahl('de', z.vorhanden)} vorhanden · ${zahl('de', z.aehnlich)} ähnlich · ${zahl('de', z.neu)} neu · ${zahl('de', z.nurInWlo)} nur in edu-sharing`,
+  zusammenfassung: (z) => `${zahl('de', z.vorhanden)} vorhanden · ${zahl('de', z.aehnlich)} ähnlich · ${zahl('de', z.neu)} neu · ${z.ungewiss ? `${zahl('de', z.ungewiss)} nicht gefunden · ` : ''}${zahl('de', z.nurInWlo)} nur in edu-sharing`,
   inhalte: (n) => `${zahl('de', n)}\u00a0${mehrzahl('de', n, 'Inhalt', 'Inhalte')}`,
   inEdu: 'in edu-sharing:',
   nurInWlo: (gezeigt, gesamt) => (gezeigt < gesamt
@@ -84,13 +84,13 @@ const DE: AbgleichTexte = {
   allesZu: 'Alles zuklappen',
   genauer: 'Genauer',
   summe: (z) => `darunter ${[z.neu && `${zahl('de', z.neu)} neu`, z.ungewiss && `${zahl('de', z.ungewiss)} nicht gefunden`,
-    z.aehnlich && `${zahl('de', z.aehnlich)} ähnlich`].filter(Boolean).join(', ') || 'alle vorhanden'}`,
+    z.aehnlich && `${zahl('de', z.aehnlich)} ähnlich`].filter(Boolean).join(', ') || 'alle vorhanden'}${z.luecken ? `, ${zahl('de', z.luecken)} ${mehrzahl('de', z.luecken, 'Lücke', 'Lücken')}` : ''}`,
   luecke: 'Lücke',
   luecken: (n) => `Lücken (${zahl('de', n)})`,
   lueckenHinweis: (bis) => `Lücken sind Knoten mit höchstens ${zahl('de', bis)} Treffern in ganz edu-sharing – nicht nur in dieser Sammlung.`,
   geraten: '(geschätzt)',
   geratenHinweis: '„(geschätzt)“ heißt: Fach oder Stufe sind geschätzt.',
-  gezaehltVon: (g, a) => `${zahl('de', g)} von ${zahl('de', a)} Knoten gezählt.`,
+  gezaehltVon: (g, a) => `${zahl('de', g)} von ${zahl('de', a)} Knoten gezählt`,
   nichtZustande: 'Die Zählung kam nicht zustande – über Lücken lässt sich nichts sagen.',
   gesperrt: 'Treffer zu zählen ist hier gerade nicht möglich.',
   keineLuecken: (bis) => `Zu jedem gezählten Knoten gibt es in edu-sharing mehr als ${zahl('de', bis)} Treffer.`,
@@ -106,7 +106,7 @@ const EN: AbgleichTexte = {
   ohneTitel: 'in edu-sharing',
   art: { vorhanden: 'Exists', aehnlich: 'Similar', neu: 'New' },
   nichtGefunden: 'Not found',
-  zusammenfassung: (z) => `${zahl('en', z.vorhanden)} exist · ${zahl('en', z.aehnlich)} similar · ${zahl('en', z.neu)} new · ${zahl('en', z.nurInWlo)} only in edu-sharing`,
+  zusammenfassung: (z) => `${zahl('en', z.vorhanden)} exist · ${zahl('en', z.aehnlich)} similar · ${zahl('en', z.neu)} new · ${z.ungewiss ? `${zahl('en', z.ungewiss)} not found · ` : ''}${zahl('en', z.nurInWlo)} only in edu-sharing`,
   inhalte: (n) => `${zahl('en', n)}\u00a0${mehrzahl('en', n, 'item', 'items')}`,
   inEdu: 'in edu-sharing:',
   nurInWlo: (gezeigt, gesamt) => (gezeigt < gesamt
@@ -127,13 +127,13 @@ const EN: AbgleichTexte = {
   allesZu: 'Collapse all',
   genauer: 'Details',
   summe: (z) => `below: ${[z.neu && `${zahl('en', z.neu)} new`, z.ungewiss && `${zahl('en', z.ungewiss)} not found`,
-    z.aehnlich && `${zahl('en', z.aehnlich)} similar`].filter(Boolean).join(', ') || 'all exist'}`,
+    z.aehnlich && `${zahl('en', z.aehnlich)} similar`].filter(Boolean).join(', ') || 'all exist'}${z.luecken ? `, ${zahl('en', z.luecken)} ${mehrzahl('en', z.luecken, 'gap', 'gaps')}` : ''}`,
   luecke: 'Gap',
   luecken: (n) => `Gaps (${zahl('en', n)})`,
   lueckenHinweis: (bis) => `Gaps are nodes with at most ${zahl('en', bis)} matches in all of edu-sharing – not just in this collection.`,
   geraten: '(estimated)',
   geratenHinweis: '“(estimated)” means: subject or level are estimated.',
-  gezaehltVon: (g, a) => `${zahl('en', g)} of ${zahl('en', a)} nodes counted.`,
+  gezaehltVon: (g, a) => `${zahl('en', g)} of ${zahl('en', a)} nodes counted`,
   nichtZustande: 'The count did not come through – nothing can be said about gaps.',
   gesperrt: 'Counting matches is not possible here right now.',
   keineLuecken: (bis) => `Every counted node has more than ${zahl('en', bis)} matches in edu-sharing.`,

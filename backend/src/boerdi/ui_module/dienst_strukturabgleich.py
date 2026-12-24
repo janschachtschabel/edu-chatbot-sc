@@ -260,12 +260,20 @@ def _md(titel: str) -> str:
     return _MARKDOWN.sub(lambda m: _ENTITAETEN.get(m.group(1), "\\" + m.group(1)), titel)
 
 
+def _neu_satz(daten: dict[str, Any]) -> tuple[str, int]:
+    """„2 neu, 1 nicht gefunden“ und die Zahl der nicht gefundenen: ``zahlen.neu`` zählt sie mit,
+    das Modul zeigt sie getrennt (Review UE-C)."""
+    ungewiss = sum(1 for zl in daten["zeilen"] if zl.get("ungewiss"))
+    neu = f"{daten['zahlen']['neu'] - ungewiss} neu"
+    return neu + (f", {ungewiss} nicht gefunden" if ungewiss else ""), ungewiss
+
+
 def textfassung(daten: dict[str, Any]) -> str:
     """Für Widgets ohne das Modul: die Zahlen und die neuen Punkte (Titel entschärft). Was nur
     „nicht gefunden“ ist (``ungewiss``), steht getrennt von „neu“ — wie im Modul."""
     z = daten["zahlen"]
     kopf = (f"Abgleich mit „{_md(daten['sammlung']['titel'] or 'der Sammlung')}“: "
-            f"{z['vorhanden']} vorhanden, {z['aehnlich']} ähnlich, {z['neu']} neu, "
+            f"{z['vorhanden']} vorhanden, {z['aehnlich']} ähnlich, {_neu_satz(daten)[0]}, "
             f"{z['nur_in_wlo']} nur in edu-sharing.")
     neue = [zl for zl in daten["zeilen"] if zl["art"] == "neu"]
     neu = [f"- {_md(zl['titel'])}" for zl in neue if not zl.get("ungewiss")][:20]
@@ -298,13 +306,13 @@ def textfassung(daten: dict[str, Any]) -> str:
 
 def quittung(daten: dict[str, Any]) -> str:
     z = daten["zahlen"]
-    ungewiss = sum(1 for zl in daten["zeilen"] if zl.get("ungewiss"))
+    neu, ungewiss = _neu_satz(daten)
     # SW-4: „nicht vollständig gelesen“ (ein Zweig ohne Antwort, nicht lesbar, zu groß) ist ein
     # anderer Grund als „größer als gezeigt“ — die KI gibt ihn weiter.
     warum = ("Die Sammlung wurde nicht vollständig gelesen" if daten.get("unvollstaendig")
              else "Die Sammlung ist größer als gezeigt")
-    kuerzung = (f" {warum}: {ungewiss} der neuen Knoten sind nur "
-                f"„nicht gefunden“, sie können in edu-sharing doch stehen — sag das so."
+    kuerzung = (f" {warum}: Die {ungewiss} nicht gefundenen Knoten "
+                f"können in edu-sharing doch stehen — sag das so."
                 if daten.get("gekuerzt") and ungewiss else
                 f" {warum}." if daten.get("gekuerzt") else "")
     ab = daten.get("abdeckung")
@@ -323,7 +331,7 @@ def quittung(daten: dict[str, Any]) -> str:
                  + (f" Gezählt wird nur für Ebene 1 bis {ab['nur_bis_ebene']}."
                     if ab.get("nur_bis_ebene") else ""))
     return (f"OK: Unter deiner Antwort steht der Abgleich des Entwurfs mit der Sammlung — "
-            f"{z['vorhanden']} Knoten vorhanden, {z['aehnlich']} ähnlich, {z['neu']} neu, "
+            f"{z['vorhanden']} Knoten vorhanden, {z['aehnlich']} ähnlich, {neu}, "
             f"{z['nur_in_wlo']} Sammlungen nur in edu-sharing.{kuerzung}{abdeckung} Die Titel "
             f"stehen im Modul. "
             f"Fasse in ein bis zwei Sätzen zusammen, was das heißt; nenne keine Zahlen, die hier "

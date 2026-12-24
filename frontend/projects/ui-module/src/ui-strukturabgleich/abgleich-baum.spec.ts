@@ -70,6 +70,11 @@ describe('ui_strukturabgleich — Baum (UE-C)', () => {
     expect(text(eintrag('A').querySelector('.a__summe'))).toBe('darunter 1 neu, 1 nicht gefunden, 1 ähnlich');
     const alle = erzeuge(daten([zeileZu('X', 1, 'neu'), zeileZu('X1', 2, 'vorhanden', wlo('X1'))]));
     expect(text(alle.w.querySelector('.a__summe'))).toBe('darunter alle vorhanden');
+    // Review: „alle vorhanden“ steht nie allein neben Lücken im Zweig
+    const mitLuecken = daten([zeileZu('X', 1, 'neu', { abdeckung: { total: 9, luecke: false } }),
+      ...['X1', 'X2'].map((t) => zeileZu(t, 2, 'vorhanden', { ...wlo(t), abdeckung: { total: 1, luecke: true } }))], { abdeckung: { gezaehlt: 3 } });
+    expect(text(erzeuge(mitLuecken).w.querySelector('.a__summe'))).toBe('darunter alle vorhanden, 2 Lücken');
+    expect(text(erzeuge(mitLuecken, 'en').w.querySelector('.a__summe'))).toBe('below: all exist, 2 gaps');
     expect(text(erzeuge(GROSS, 'en').w.querySelector('.a__summe'))).toBe('below: 1 new, 1 not found, 1 similar');
   });
 
@@ -175,7 +180,7 @@ describe('ui_strukturabgleich — Baum (UE-C)', () => {
   });
 
   it('UE-1: kein sichtbarer Text nennt WLO (de/en)', () => {
-    const z = { vorhanden: 1, aehnlich: 2, neu: 3, nurInWlo: 4, ungewiss: 1 };
+    const z = { vorhanden: 1, aehnlich: 2, neu: 3, nurInWlo: 4, ungewiss: 1, luecken: 1 };
     const alle = (wert: unknown): string[] => {
       if (typeof wert === 'string') return [wert];
       if (typeof wert === 'function') return [wert('X', 1), wert(1, 2), wert(2, 2), wert(z)].flatMap(alle);

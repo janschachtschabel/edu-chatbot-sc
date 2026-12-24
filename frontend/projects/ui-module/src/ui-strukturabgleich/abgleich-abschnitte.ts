@@ -45,10 +45,10 @@ export function luecken(u: Umfeld, ab: Record<string, unknown>, zeilen: Zeile[],
   const ungezaehlt = zahl(ab['ungezaehlt']);
   const von = ungezaehlt ? t.gezaehltVon(gezaehlt, gezaehlt + ungezaehlt) : '';
   const alle = zeilen.filter((z) => z.abdeckung?.luecke === true);
-  if (!alle.length) return hinweis([t.keineLuecken(lueckeBis(ab)), von].filter(Boolean).join(' '));
+  if (!alle.length) return hinweis(t.keineLuecken(lueckeBis(ab)) + (von && ` ${von}.`));
   const eltern = elternTitel(zeilen);
   const titel = t.luecken(alle.length);
-  return abschnitt('luecken', titel, offen, ...(von ? [hinweis(von)] : []), punkte(titel, alle.map((z) => {
+  return abschnitt('luecken', titel + (von && ` · ${von}`), offen, punkte(titel, alle.map((z) => {
     // R3-c: ohne seinen Punkt ist ein Unterpunkt („Grundlagen“) in der Liste nicht zuzuordnen
     const name = eltern.has(z) ? `${eltern.get(z)} › ${text(z.titel)}` : text(z.titel);
     const li = el('li', 'a__punkt', fremd(name, 'a__name'), el('span', 'a__neben', ` · ${t.treffer(zahl(z.abdeckung?.total))}`));

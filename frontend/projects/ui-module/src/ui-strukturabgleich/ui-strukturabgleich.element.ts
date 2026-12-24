@@ -12,7 +12,7 @@ import type { ElementHost, NachladeElement } from '../_nachladen/element-vertrag
 import type { ModulKontext } from '../_vertrag/ui-block';
 import { genauer, hinweis, luecken, nurDort, zaehlung } from './abgleich-abschnitte';
 import { AbgleichBaum, type BaumStand, neuerStand } from './abgleich-baum';
-import { baumAus, liste, text, type Wlo, zahl, type Zeile } from './abgleich-daten';
+import { baumAus, istUngewiss, liste, text, type Wlo, zahl, type Zeile } from './abgleich-daten';
 import { el, fremd, link, type Umfeld } from './abgleich-dom';
 import { type Art, texte } from './abgleich-texte';
 import { STIL } from './ui-strukturabgleich.stil.generated';
@@ -69,6 +69,7 @@ export class UiStrukturabgleichElement extends HTMLElement implements NachladeEl
     const nur = liste<Wlo>(d['nur_in_wlo']);
     const nurGesamt = Math.max(zahl(zahlen['nur_in_wlo']), nur.length);
     const ab = zaehlung(d);
+    const ungewiss = zeilen.filter(istUngewiss).length;
     const mitTreffern = !!ab && zahl(ab['gezaehlt']) > 0;
     const fokusImBaum = !!this.shadowRoot?.activeElement?.closest('[role="tree"]');
 
@@ -79,8 +80,8 @@ export class UiStrukturabgleichElement extends HTMLElement implements NachladeEl
       el('h3', 'a__kopf', symbol, el('span', 'a__marke', t.marke), ' ', entwurf ? fremd(entwurf) : t.ohneEntwurf),
       el('p', 'a__unter', `${t.mit} `, link(u, text(sammlung.titel) || t.ohneTitel, sammlung.url)),
       el('p', 'a__neben a__zahlen', t.zusammenfassung({
-        vorhanden: zahl(zahlen['vorhanden']), aehnlich: zahl(zahlen['aehnlich']), neu: zahl(zahlen['neu']),
-        nurInWlo: nurGesamt,
+        vorhanden: zahl(zahlen['vorhanden']), aehnlich: zahl(zahlen['aehnlich']), neu: Math.max(0, zahl(zahlen['neu']) - ungewiss),
+        ungewiss, nurInWlo: nurGesamt,
       })),
     ];
 

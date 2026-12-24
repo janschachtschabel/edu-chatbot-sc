@@ -22,12 +22,12 @@ gegen eine bestehende Sammlung in edu-sharing.
     in einer Nebenzeile („in edu-sharing: …“). Wurde ein Knoten ohne zugeordneten Elternpunkt gefunden, steht
     dabei, unter welcher Sammlung;
   - bis acht Knoten offen, sonst zugeklappt; ein zugeklappter Zweig zeigt seine Summe („darunter 2 neu, 1
-    ähnlich“). Der Baum rollt in sich. Klappen zeichnet nichts neu; der Stand bleibt beim Sprachwechsel;
+    ähnlich, 1 Lücke“). Der Baum rollt in sich. Klappen zeichnet nichts neu; der Stand bleibt beim Sprachwechsel;
   - Tasten wie im Bestand; Enter auf einem Blatt öffnet seine Sammlung. In der Tab-Folge stehen nur die Links des
     aktiven Knotens;
   - „Nicht gefunden“ statt „Neu“, wo die Sammlung gekürzt oder nicht vollständig gelesen ist (`ungewiss`),
-    mit dem passenden Hinweis darunter;
-  - zugeklappt mit Zahl: „Lücken“ und „Nur in edu-sharing“; hinter „Genauer“ die Zählregeln. Was die Person sonst
+    mit dem passenden Hinweis darunter; auch der Kopf zählt sie eigens, nicht als „neu“ (`zahlen.neu` enthält sie);
+  - zugeklappt mit Zahl: „Lücken“ (fehlen Zählungen, steht es dabei: „Lücken (2) · 7 von 8 Knoten gezählt“) und „Nur in edu-sharing“; hinter „Genauer“ die Zählregeln. Was die Person sonst
     falsch deutet (nichts gezählt, gesperrt, Fach unbekannt, keine Lücken), steht offen da.
 - **Dateien:** Regeln `abgleich-daten.ts`, Baum `abgleich-baum.ts`, Abschnitte `abgleich-abschnitte.ts`, Bauhilfen
   `abgleich-dom.ts`, Texte `abgleich-texte.ts`, Aussehen `ui-strukturabgleich.element.scss` (nach Änderungen

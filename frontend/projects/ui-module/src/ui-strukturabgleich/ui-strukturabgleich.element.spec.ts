@@ -40,7 +40,7 @@ describe('ui_strukturabgleich', () => {
   it('zeigt je Punkt die Art als Wort, Ebene 2 verschachtelt, die Sammlung mit Inhaltszahl', () => {
     const { wurzel } = erzeuge();
     expect(wurzel.querySelector('h3')?.textContent).toBe('Abgleich Optik');
-    expect(wurzel.querySelector('.a__zahlen')?.textContent).toBe('1 vorhanden · 1 ähnlich · 2 neu · 2 nur in edu-sharing');
+    expect(wurzel.querySelector('.a__zahlen')?.textContent).toBe('1 vorhanden · 1 ähnlich · 1 neu · 1 nicht gefunden · 2 nur in edu-sharing');
     const [licht, linsen] = oben(wurzel);
     expect(oben(wurzel)).toHaveLength(2);
     expect(licht.firstElementChild?.querySelector('.a__art')?.textContent).toBe('Vorhanden');
@@ -93,7 +93,7 @@ describe('ui_strukturabgleich', () => {
   it('englisch, und unbekannte Arten fallen weg', () => {
     const { wurzel } = erzeuge({ ...BEISPIEL, zeilen: [...(BEISPIEL['zeilen'] as unknown[]), { id: 'x', titel: 'X', ebene: 1, art: 'kaputt' }] },
       { sprache: 'en' });
-    expect(wurzel.querySelector('.a__zahlen')?.textContent).toBe('1 exist · 1 similar · 2 new · 2 only in edu-sharing');
+    expect(wurzel.querySelector('.a__zahlen')?.textContent).toBe('1 exist · 1 similar · 1 new · 1 not found · 2 only in edu-sharing');
     expect(oben(wurzel)).toHaveLength(2);
     expect(wurzel.textContent).toContain('Not found');
   });
@@ -154,6 +154,8 @@ describe('ui_strukturabgleich', () => {
     const { wurzel: normal } = erzeuge(mit);
     expect(normal.textContent).toContain('3 von 4 Knoten gezählt');
     const luecken = abschnitt(normal, 'Lücken');
+    // Review: wie viel gezählt ist, steht auch zugeklappt da
+    expect(luecken.querySelector('summary')?.textContent).toBe('Lücken (1) · 3 von 4 Knoten gezählt');
     expect(inhalt(luecken.querySelector('.a__punkt'))).toBe('Linsen · 1 Treffer Beispiele: Linsen im Alltag');
     expect(inhalt(normal)).toContain('12 Treffer (geschätzt)');
     expect(abschnitt(normal, 'Genauer').textContent).toContain('Fach oder Stufe');
@@ -248,6 +250,19 @@ describe('ui_strukturabgleich', () => {
     expect(en.textContent).toContain('was not read completely');
     // jede Liste trägt ihre Rolle ausdrücklich (list-style: none)
     expect([...wurzel.querySelectorAll('ul')].map((ul) => ul.getAttribute('role'))).toEqual(['tree', 'group', 'list']);
+  });
+
+  it('Review: im Kopf zählt „nicht gefunden“ eigens und nicht als neu; ohne steht es nicht da', () => {
+    const zeilen = ['a', 'b', 'c'].map((id, i) => ({ id, titel: id, ebene: 1, art: 'neu', ...(i ? { ungewiss: true } : {}) }));
+    const kopf = (z: unknown[]) => erzeuge({ ...BEISPIEL, zeilen: z, zahlen: { neu: z.length } }).wurzel.querySelector('.a__zahlen')?.textContent;
+    expect(kopf(zeilen)).toBe('0 vorhanden · 0 ähnlich · 1 neu · 2 nicht gefunden · 2 nur in edu-sharing');
+    expect(kopf(zeilen.slice(0, 1))).toBe('0 vorhanden · 0 ähnlich · 1 neu · 2 nur in edu-sharing');
+  });
+
+  it('Review: `null` in den Listen fällt weg, das Modul bleibt', () => {
+    const { wurzel } = erzeuge({ ...BEISPIEL, zeilen: [null, ...(BEISPIEL['zeilen'] as unknown[])], nur_in_wlo: [null, ...(BEISPIEL['nur_in_wlo'] as unknown[])] });
+    expect(oben(wurzel)).toHaveLength(2);
+    expect(wurzel.querySelectorAll('.a__nur .a__punkt')).toHaveLength(2);
   });
 
   it('definiert sich nur einmal', () => {

@@ -22,8 +22,9 @@ export function ebeneVon(wert: unknown): number {
   return typeof wert === 'number' && Number.isInteger(wert) && wert >= 1 && wert <= TIEFE ? wert : 1;
 }
 
+/** Eine Liste ohne leere Einträge (kaputte Daten). */
 export function liste<T>(wert: unknown): T[] {
-  return Array.isArray(wert) ? (wert as T[]) : [];
+  return Array.isArray(wert) ? wert.filter(Boolean) as T[] : [];
 }
 
 export function zahl(wert: unknown): number {
@@ -68,11 +69,12 @@ export function baumAus(zeilen: Zeile[]): Knoten[] {
 }
 
 /** Was unter einem Knoten steckt, auf allen Ebenen — für die Summe am zugeklappten Zweig. */
-export function summe(k: Knoten, z = { neu: 0, ungewiss: 0, aehnlich: 0 }): typeof z {
+export function summe(k: Knoten, z = { neu: 0, ungewiss: 0, aehnlich: 0, luecken: 0 }): typeof z {
   for (const kind of k.kinder) {
     if (kind.zeile.art === 'aehnlich') z.aehnlich += 1;
     else if (istUngewiss(kind.zeile)) z.ungewiss += 1;
     else if (kind.zeile.art === 'neu') z.neu += 1;
+    if (kind.zeile.abdeckung?.luecke === true) z.luecken += 1;
     summe(kind, z);
   }
   return z;

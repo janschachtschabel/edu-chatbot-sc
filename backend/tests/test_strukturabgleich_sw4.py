@@ -362,7 +362,7 @@ def test_bricht_die_liste_ab_ist_nur_die_tiefste_gelesene_ebene_ungewiss(monkeyp
         assert _ungewiss(daten["zeilen"]) == {"k1-1-2", "k2-1-1", "k1-1-1-1", "k1-1-1-2"}, marke
         # … auf Ebene 1 und 2 bleibt „neu“ verbindlich.
         assert daten["unvollstaendig"] is True and daten["gekuerzt"] is True
-        assert "nicht vollständig gelesen: 4 der neuen Knoten" in erg.text
+        assert "nicht vollständig gelesen: Die 4 nicht gefundenen Knoten" in erg.text
         assert "größer als gezeigt" not in erg.text
         assert not katalog.daten_fehler(katalog.katalog()[MODUL], daten)
 
