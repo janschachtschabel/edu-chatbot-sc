@@ -342,8 +342,12 @@ def test_review_r1_r4_4_nur_der_verweis_wird_zurueckgeschrieben(
 
 
 @pytest.mark.parametrize("wirft", [True, False])
-def test_die_antwort_sagt_dass_die_freigabe_noch_offen_ist(client, monkeypatch, wirft):  # noqa: F811
-    entities = {auftrag_freigabe.KEY: {"caller": auftrag_freigabe.aufrufer_kennung(),
+@pytest.mark.parametrize("abgemeldet", [True, False])
+def test_die_antwort_sagt_dass_die_freigabe_noch_offen_ist(
+        client, monkeypatch, wirft, abgemeldet):  # noqa: F811
+    """``abgemeldet``: die Freigabe legte eine angemeldete Person an, der Klick kommt ohne."""
+    besitzer = "p:eine-person" if abgemeldet else auftrag_freigabe.aufrufer_kennung()
+    entities = {auftrag_freigabe.KEY: {"caller": besitzer,
                                        "marke": {"ablauf": "lesen", "id": "f1"}}}
 
     class _Graph:

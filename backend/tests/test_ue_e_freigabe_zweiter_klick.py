@@ -223,7 +223,8 @@ def test_ein_stapel_laeuft_auch_mit_dem_zweiten_teil(lage, monkeypatch):
     _aktion(state, FREI, daten)
     _antworten(lage, _vorschau(["n-3 „C“"], token="ct_3"),
                _ok({"status": "started", "jobId": "job-2", "flow": "wlo/volltext"}))
-    lage.mcp["antworten"]["wlo_flow_status"] = [_ok({"status": "succeeded", "outputs": {}})]
+    lage.mcp["antworten"]["wlo_flow_status"] = [_ok({"status": "succeeded", "outputs": {}}),
+                                                _ok({"status": "running"})]
     _pruefe(state)
     assert _aktion(state, AB, daten).content == _satz("laeuft", AB, chip=True)
 
@@ -293,6 +294,8 @@ def test_fehler_nach_dem_start_beendet_den_auftrag(lage, monkeypatch, caplog, fe
     with caplog.at_level(logging.DEBUG):
         state, daten, antwort = _start_ohne_datenbank(lage, monkeypatch, abbruch, fehler=fehler)
     assert ("wlo_cancel_flow", {"jobId": JOB}) in lage.mcp["gerufen"]
+    if fehler is None:
+        stand = "unklar"                    # nicht nachlesbar, ob der Lauf doch gespeichert ist
     assert antwort.content == bot_text("de", f"action.ablauf.auftragNichtGespeichert.{stand}",
                                        was="der Auftrag")
     assert TOKEN not in caplog.text and JOB not in caplog.text

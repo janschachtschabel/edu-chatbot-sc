@@ -13,6 +13,8 @@ Nur als Direktaktion (Knopf der Box), nie über einen Text — weder der Person 
 - Abgelaufen (eigene Frist oder ``confirm_expired``/``confirm_mismatch`` des MCP): eine neue
   Vorschau, die Person gibt neu frei — nichts scheitert.
 - **Abbrechen** startet nichts; der Lauf nimmt den Ersatzweg (``bei_fehler``) mit einem Satz.
+  „Nichts überschrieben“ heißt es dabei nur, wenn für diesen Lauf an diesem Schritt nie ein Start
+  hinausging (``auftrag_vermerk.kann_geschrieben_haben``).
 - Ein zweiter Klick (das Widget öffnet die Box nach einem Netzfehler wieder) sagt, was aus der
   ersten Entscheidung wurde (``auftrag_vermerk``); er startet und stoppt nichts.
 """
@@ -40,7 +42,7 @@ from boerdi.services.ablauf import (
     wahl_zug,
 )
 from boerdi.services.ablauf import zug_basis as basis
-from boerdi.services.auftraege import client
+from boerdi.services.auftraege import ablage, client
 from boerdi.services.mcp import auth as mcp_auth
 
 logger = logging.getLogger(__name__)
@@ -68,13 +70,21 @@ async def _wartender_lauf(session: Any, req: ChatRequest, entities: dict[str, An
 
 def noch_offen(req: ChatRequest, entities: dict[str, Any]) -> bool:
     """Review UE-E, Gegenprüfung: ist die Freigabe, die dieser Zug entscheiden sollte, danach noch
-    offen (Fehlerblase, Moderation, fehlende Anmeldung)? Dann öffnet das Widget die Box wieder."""
-    if req.action not in AKTIONEN:
-        return False
+    offen (Fehlerblase, Moderation, fehlende Anmeldung)? Dann öffnet das Widget die Box wieder.
+
+    Ohne Anmeldung passt der Aufrufer nie (``auftrag_freigabe.offen``). Dann genügt, dass diese
+    Sitzung genau diese Kennung offen hält: der Klick scheiterte an der Anmeldung, nach ihr geht er.
+    Eine andere angemeldete Person erfährt nichts."""
     params = req.action_params or {}
-    offen = auftrag_freigabe.offen(entities, params.get("ablauf"))
-    kennung = params.get("id")
-    return bool(kennung) and ((offen or {}).get("marke") or {}).get("id") == kennung
+    kennung, ablauf = params.get("id"), params.get("ablauf")
+    if req.action not in AKTIONEN or not kennung:
+        return False
+    offen = auftrag_freigabe.offen(entities, ablauf)
+    if offen is None and not mcp_auth.has_personal_auth():
+        roh = entities.get(auftrag_freigabe.KEY)
+        offen = roh if isinstance(roh, dict) else None
+    marke = (offen or {}).get("marke") or {}
+    return marke.get("id") == kennung and marke.get("ablauf") == ablauf
 
 
 def _knoepfe_jetzt(session_id: str, entities: dict[str, Any], lang: str) -> list[str]:
@@ -94,16 +104,16 @@ async def _nicht_mehr_offen(session: Any, req: ChatRequest, entities: dict[str, 
     ``auftrag_vermerk``) und die Chips von jetzt. Startet und stoppt nichts."""
     lang = resolve_locale(req.environment.locale)
     aufrufer = arbeitsstand.aufrufer_fuer(req.session_id)
-    lauf = None
+    lauf = vorgang = None
     if vw := arbeitsstand.verweis(entities, aufrufer):
         # der Verweis der Sitzung kann hinter dem Vorgang liegen — Satz und Chips gelten für jetzt
         v = await vorgaenge.lesen(session, vw["id"], aufrufer)
         if v is not None and not basis.gehoert_hierher(v, req.session_id):
             v = None
         basis.verweis_auffrischen(entities, v, aufrufer)
-        lauf = (v.akte or {}).get("lauf") if v is not None else None
+        lauf, vorgang = ((v.akte or {}).get("lauf"), v.id) if v is not None else (None, None)
     text = await auftrag_vermerk.satz(
-        session, entities, (req.action_params or {}).get("id"), lauf, lang,
+        session, entities, (req.action_params or {}).get("id"), vorgang, lauf, lang,
         freigeben=req.action == AKTION_FREIGEBEN)
     return await basis.fester_text(session, req, text, entities,
                                    _knoepfe_jetzt(req.session_id, entities, lang))
@@ -111,8 +121,8 @@ async def _nicht_mehr_offen(session: Any, req: ChatRequest, entities: dict[str, 
 
 async def _job_beenden(job_id: str | None) -> str:
     """Einen gestarteten, aber nicht festgehaltenen Auftrag beenden — ohne Datenbank, und auch,
-    wenn der Zug gerade abgebrochen wird. Der Stand für den Vermerk: ``beendet``, sonst
-    ``unklar``."""
+    wenn der Zug gerade abgebrochen wird. Der Stand für den Vermerk: ``beendet`` (abgebrochen oder
+    schon fertig — er läuft nicht mehr), sonst ``unklar`` (auch nach einem offenen Start)."""
     try:
         ausgang = await asyncio.shield(basis.auftraege_beenden(job_id))
     except Exception as fehler:  # noqa: BLE001 — dann ist offen, ob er noch läuft
@@ -121,14 +131,36 @@ async def _job_beenden(job_id: str | None) -> str:
     return auftrag_vermerk.BEENDET if ausgang == "beendet" else auftrag_vermerk.UNKLAR
 
 
+async def _doch_festgehalten(session: Any, req: ChatRequest, entities: dict[str, Any],
+                             vorgang: str, aufrufer: str, job_id: str | None) -> bool:
+    """Nach dem Zurückrollen: ein ``commit``, der wirft, kann trotzdem durchgegangen sein. Wartet
+    der Lauf auf den eben beendeten Auftrag, wird er abgeschlossen — „Stand prüfen“ startete sonst
+    den nächsten Teil. ``False``: das ließ sich nicht klären, niemand weiß, woran der Lauf hängt."""
+    try:
+        v = await vorgaenge.lesen(session, vorgang, aufrufer)
+        lauf = (v.akte or {}).get("lauf") if v is not None else None
+        if not isinstance(lauf, dict) or lauf.get("status") != treiber.WARTET_AUFTRAG:
+            return True
+        offen = await ablage.offen(session, vorgang)
+        if offen is None or offen.job_id != job_id:
+            return True
+        return bool(await basis.abbrechen(session, v, lauf, entities, aufrufer,
+                                          bei_der_b_api=False, session_id=req.session_id))
+    except Exception as fehler:  # noqa: BLE001 — dann sagt der Satz „unklar“
+        logger.warning("Ablauf: Lauf nach dem Start nicht nachgelesen (%s)", type(fehler).__name__)
+        return False
+
+
 async def _nicht_gespeichert(session: Any, req: ChatRequest, entities: dict[str, Any],
                              stand: str) -> ChatResponse:
-    """Der Auftrag lief an, ließ sich aber nicht festhalten — der Satz sagt es, auch wenn die
+    """Der Stand nach dem Start ließ sich nicht festhalten — der Satz sagt es, auch wenn die
     Datenbank ganz weg ist (dann steht er nur in dieser Antwort)."""
     lang = resolve_locale(req.environment.locale)
     kennung = str((req.action_params or {}).get("id"))
-    auftrag_vermerk.merken(entities, kennung, stand)
     e = auftrag_vermerk.eintrag(entities, kennung) or {}
+    if e:
+        # nicht nach „Abbrechen“ (der Ersatzweg startete selbst etwas): hier gab niemand frei
+        auftrag_vermerk.merken(entities, kennung, stand)
     text = bot_text(lang, f"action.ablauf.auftragNichtGespeichert.{stand}",
                     was=auftrag_vermerk.was(e.get("flow"), lang))
     knoepfe = _knoepfe_jetzt(req.session_id, entities, lang)
@@ -155,8 +187,9 @@ async def _weiter(session: Any, req: ChatRequest, state: dict, geladen: Any, aus
     Review UE-E, Gegenprüfung: scheitert das Festhalten nach einem Start — Konflikt, Datenbank weg,
     Abbruch des Zugs —, liefe der Auftrag unvermerkt. Er wird beendet, und zwar vor dem
     Zurückrollen: das braucht die (womöglich kaputte) Sitzung nicht."""
-    v, _lauf, ablauf, aufrufer = geladen
+    v, lauf, ablauf, aufrufer = geladen
     entities = state.setdefault("entities", {})
+    kennung, vorgang = str((req.action_params or {}).get("id")), str(v.id)
     if aus is None:
         return await basis.nur_text(session, req, "action.ablauf.fehler", entities)
     try:
@@ -171,17 +204,25 @@ async def _weiter(session: Any, req: ChatRequest, state: dict, geladen: Any, aus
                        type(fehler).__name__)
         stand = await _job_beenden(aus.auftrag.get("job_id")) if aus.auftrag else None
         await _zurueckrollen(session)
+        if aus.auftrag and not await _doch_festgehalten(session, req, entities, vorgang, aufrufer,
+                                                        aus.auftrag.get("job_id")):
+            stand = auftrag_vermerk.UNKLAR
         if not isinstance(fehler, Exception):
             raise                           # Abbruch des Zugs: beendet ist er, antworten geht nicht
         if stand is None:
+            if auftrag_vermerk.start_nicht_festgehalten(entities, kennung):
+                auftrag_vermerk.merken(entities, kennung, auftrag_vermerk.NICHT_GESTARTET)
             return await basis.nur_text(session, req, "action.ablauf.konflikt", entities)
         return await _nicht_gespeichert(session, req, entities, stand)
     entities[arbeitsstand.VERWEIS] = arbeitsstand.verweis_fuer(v, aufrufer)
-    auftrag_vermerk.merken(
-        entities, str((req.action_params or {}).get("id")),
-        auftrag_vermerk.GESTARTET if aus.auftrag else ohne_start,
-        kuerzel=client.kuerzel(aus.auftrag["job_id"]) if aus.auftrag else "",
-        stapel=auftrag_teile.ist_stapel(aus.lauf.get(auftrag_teile.STAPEL)))
+    # ein Auftrag eines anderen Schritts (der Ersatzweg startete ihn) gehört nicht zu dieser Vorlage
+    if aus.auftrag and aus.auftrag["schritt"] == lauf.get("schritt"):
+        auftrag_vermerk.merken(
+            entities, kennung, auftrag_vermerk.GESTARTET,
+            kuerzel=client.kuerzel(aus.auftrag["job_id"]),
+            stapel=auftrag_teile.ist_stapel(aus.lauf.get(auftrag_teile.STAPEL)))
+    else:
+        auftrag_vermerk.merken(entities, kennung, ohne_start)
     if vorweg:
         aus.texte.insert(0, vorweg)
     return await basis.antwort(session, req, state, aus, ablauf)
@@ -190,7 +231,7 @@ async def _weiter(session: Any, req: ChatRequest, state: dict, geladen: Any, aus
 async def _neu_vorlegen(session: Any, req: ChatRequest, state: dict, geladen: Any,
                         blocked_tools: Iterable[str]) -> ChatResponse:
     """Der Schlüssel gilt nicht mehr — eine neue Vorschau (neue Box), die Person gibt neu frei."""
-    _v, lauf, ablauf, _a = geladen
+    v, lauf, ablauf, _a = geladen
     entities = state.setdefault("entities", {})
     aus = await basis.rechne(session, ablauf, treiber.erneut_vorlegen(
         ablauf, dict(lauf), basis.umgebung(session, req, entities, blocked_tools)))
@@ -199,9 +240,12 @@ async def _neu_vorlegen(session: Any, req: ChatRequest, state: dict, geladen: An
     neu = aus is not None and aus.auftrag_freigabe is not None
     # gestartet ist nichts, auch wenn die neue Vorschau scheitert
     auftrag_vermerk.merken(entities, str(lauf.get("freigabe_id")), auftrag_vermerk.NICHT_GESTARTET)
-    return await _weiter(session, req, state, geladen, aus,
-                         auftrag_vermerk.NEU if neu else auftrag_vermerk.NICHT_GESTARTET,
-                         bot_text(lang, "action.ablauf.auftragFreigabeNeu") if neu else None)
+    if not neu:
+        return await _weiter(session, req, state, geladen, aus, auftrag_vermerk.NICHT_GESTARTET)
+    vorweg = [bot_text(lang, "action.ablauf.auftragFreigabeNeu"),
+              auftrag_vermerk.warnung(entities, v.id, lauf, lang)]
+    return await _weiter(session, req, state, geladen, aus, auftrag_vermerk.NEU,
+                         "\n\n".join(satz for satz in vorweg if satz))
 
 
 #: Ergebnis von :func:`starten`: der Schlüssel gilt nicht mehr, eine neue Vorschau ist nötig.
@@ -286,7 +330,7 @@ async def freigeben(session: Any, req: ChatRequest, state: dict, *,
     entities.pop(auftrag_freigabe.KEY, None)
     auftrag_vermerk.merken(entities, str(params["id"]), auftrag_vermerk.FREIGEGEBEN,
                            flow=str(offen.get("flow") or ""), vorgang=str(v.id),
-                           schritt=str(lauf.get("schritt")))
+                           lauf=str(lauf.get("start") or ""), schritt=str(lauf.get("schritt")))
     await basis.update_session(session, req.session_id, entities=entities)
     aus = await basis.rechne(session, ablauf, starten(
         ablauf, lauf, basis.umgebung(session, req, entities, blocked_tools), offen))
@@ -308,17 +352,22 @@ async def verwerfen(session: Any, req: ChatRequest, state: dict, *,
                     blocked_tools: Iterable[str] = ()) -> ChatResponse:
     """„Abbrechen“: nichts starten, der Ersatzweg mit einem Satz."""
     entities = state.setdefault("entities", {})
-    if auftrag_vermerk.kann_geschrieben_haben(entities, (req.action_params or {}).get("id")):
-        # Es ging schon ein Start hinaus, auch wenn der Lauf noch hier wartet (er ließ sich nicht
-        # festhalten) — „nichts überschrieben“ wäre falsch
+    if not mcp_auth.has_personal_auth():
+        # wie „Freigeben“: der Lauf gehört der angemeldeten Person — Box und Verweis bleiben ihr
+        return await basis.nur_text(session, req, "action.ablauf.freigabeOhneAnmeldung")
+    if auftrag_vermerk.start_nicht_festgehalten(entities, (req.action_params or {}).get("id")):
+        # Mit dieser Vorlage ging schon ein Start hinaus, auch wenn der Lauf noch hier wartet
         return await _nicht_mehr_offen(session, req, entities)
     geladen = await _wartender_lauf(session, req, entities)
     if isinstance(geladen, ChatResponse):
         return geladen
     entities.pop(auftrag_freigabe.KEY, None)
-    _v, lauf, ablauf, _a = geladen
+    v, lauf, ablauf, _a = geladen
     lang = resolve_locale(req.environment.locale)
+    satz = ("action.ablauf.auftragVerworfenFrueher"
+            if auftrag_vermerk.kann_geschrieben_haben(entities, v.id, lauf)
+            else "action.ablauf.auftragVerworfen")
     aus = await basis.rechne(session, ablauf, treiber.weiter_nach_freigabe(
         ablauf, dict(lauf), basis.umgebung(session, req, entities, blocked_tools), None,
-        bot_text(lang, "action.ablauf.auftragVerworfen")))
+        bot_text(lang, satz)))
     return await _weiter(session, req, state, geladen, aus, auftrag_vermerk.VERWORFEN)

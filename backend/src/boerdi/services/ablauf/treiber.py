@@ -76,6 +76,10 @@ WARTET_AUFTRAG: Final = "wartet_auftrag"
 #: Paket S: ein schreibender ``werkzeug``-Schritt hat seine Änderung vorgelegt — er wartet auf die
 #: Freigabe der Person (das „ja“ löst der Vorlauf ein wie im Chat, ``ablauf/freigabe_zug``).
 WARTET_FREIGABE: Final = "wartet_freigabe"
+#: Review UE-E, letzte Gegenprüfung: im Lauf die Schritte, an denen ein schreibender Auftrag
+#: gestartet wurde — bis zu seinem Ende. Kommt der Lauf dorthin zurück, gilt „nichts überschrieben“
+#: nicht mehr (``auftrag_vermerk.kann_geschrieben_haben``).
+GESTARTETE: Final = "auftrag_gestartet"
 #: AS-3a: ein Schritt mit Schnellantworten oder Freitext wartet auf die Wahl der Person.
 WARTET_WAHL: Final = "wartet_wahl"
 #: AS-7a (F-1): ein ``seite``-Schritt mit ``ankunft`` wartet, bis die Person auf der Seite ist.
@@ -1312,6 +1316,8 @@ async def _gestartet(aus: Ausgabe, ablauf: AblaufArea, s: Schritt, job: str,
     if (block := _fortschritt(ablauf.id, job, text, sprache)) is not None:
         aus.bloecke.append(block)
     lauf["status"] = WARTET_AUFTRAG
+    if s.repo_schreibt and s.id not in (lauf.get(GESTARTETE) or []):
+        lauf[GESTARTETE] = [*(lauf.get(GESTARTETE) or []), s.id]
     # Zweites Review P3, NIT 3: der Vermerk gilt nur für den Auftrag, der ohne Box startete
     lauf.pop(upload_zustimmung.ZUSTIMMUNG, None)
     # Paket R1: mehrere Teile — der Stapel zählt, „Stand prüfen“ startet den nächsten

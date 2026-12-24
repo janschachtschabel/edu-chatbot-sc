@@ -412,20 +412,17 @@ async def erneut(session: Any, req: ChatRequest, session_state: dict, *,
         ablauf, dict(lauf), basis.umgebung(session, req, entities, blocked_tools)))
     if aus is None:
         return await basis.nur_text(session, req, "action.ablauf.fehler", entities)
-    if (aus.auftrag_freigabe is not None and auftrag_vermerk.kann_geschrieben_haben(
-            entities, lauf.get("freigabe_id")) in (auftrag_vermerk.FREIGEGEBEN,
-                                                   auftrag_vermerk.UNKLAR)):
-        # Review UE-E, Gegenprüfung: der Start davor ließ sich nicht festhalten und lief
-        # vielleicht — die Person soll es wissen, bevor sie noch einmal freigibt
-        aus.texte.insert(0, bot_text(resolve_locale(req.environment.locale),
-                                     "action.ablauf.auftragErneutWarnung"))
+    warnung = auftrag_vermerk.warnung(entities, v.id, lauf, resolve_locale(req.environment.locale))
+    if aus.auftrag_freigabe is not None and warnung:
+        aus.texte.insert(0, warnung)
     antwort = await _festhalten(session, req, session_state, v, aus, ablauf, aufrufer)
     return antwort or await basis.nur_text(session, req, "action.ablauf.konflikt", entities)
 
 
 async def abbrechen(session: Any, req: ChatRequest, session_state: dict) -> ChatResponse:
-    """„Ablauf abbrechen“ am Freigabe-Schritt — geschrieben wurde nichts; die offene Abnahme hat
-    schon der Vorlauf verworfen (eine Direktaktion ist kein Ja)."""
+    """„Ablauf abbrechen“ am Freigabe-Schritt — die offene Abnahme hat schon der Vorlauf verworfen
+    (eine Direktaktion ist kein Ja). „Nichts geändert“ sagt der Satz nur für diesen Schritt und nur,
+    wenn hier weder ein Plan anlief noch ein Auftrag startete."""
     entities = session_state.setdefault("entities", {})
     geladen = await _laden(session, req, entities, (req.action_params or {}).get("ablauf"))
     if isinstance(geladen, ChatResponse):
@@ -434,16 +431,16 @@ async def abbrechen(session: Any, req: ChatRequest, session_state: dict) -> Chat
     offen = _plan_offen(entities, marke={"ablauf": ablauf.id, "id": lauf.get("freigabe_id")})
     # Review S4, Befund 3: auch ein Plan, der schon weg ist (abgelaufen), hat geschrieben
     angelaufen = offen or bool(lauf.get("plan_angelaufen"))
+    # Review UE-E, letzte Gegenprüfung: ebenso ein früherer Auftrag dieses Schritts
+    gestartet = auftrag_vermerk.kann_geschrieben_haben(entities, v.id, lauf)
     if not await basis.abbrechen(session, v, lauf, entities, aufrufer,
                                  session_id=req.session_id):
         return await basis.nur_text(session, req, "action.ablauf.konflikt", entities)
     if offen:
         # S4: was der Plan schon erledigt hat, bleibt; fortgesetzt wird er nicht
         entities.pop(plan_fortsetzen.KEY, None)
-    # Review UE-E, Gegenprüfung: „nichts geändert“ nur, wenn auch keine Freigabe hinausging
     schluessel = ("action.ablauf.freigabeAbgebrochenPlan" if angelaufen
-                  else "action.ablauf.freigabeAbgebrochenAuftrag"
-                  if auftrag_vermerk.kann_geschrieben_haben(entities, lauf.get("freigabe_id"))
+                  else "action.ablauf.freigabeAbgebrochenAuftrag" if gestartet
                   else "action.ablauf.freigabeAbgebrochen")
     return await basis.nur_text(session, req, schluessel, entities)
 
