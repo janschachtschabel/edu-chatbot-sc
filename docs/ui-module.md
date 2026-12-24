@@ -525,8 +525,8 @@ Rollen, Vorauswahl und Häkchen: Abschnitt „Ort, Rollen und Erschließung“ u
 - `grenzen` zusätzlich `lokal_max_dateien` (Studio, 1–30, Vorgabe 10), `lokal_max_mb_gesamt` (1–200,
   Vorgabe 50) und `lokal_max_mb_datei` (= `max_mb`). Sie gelten **je Sitzung** für Inhalte und
   Strukturdokumente zusammen; das Backend erzwingt sie (s. u.). Seit Teil b dazu
-  `lokal_aufbewahrung_h` (= Studio `aufbewahrung_h`, 1–72) — die Oberfläche nennt die Frist in der
-  Erklärzeile und im Datenschutz-Satz.
+  `lokal_aufbewahrung_h` (= Studio `aufbewahrung_h`, 1–72) — die Oberfläche nennt die Frist im kurzen
+  Datenschutz-Satz und unter „Genauer“.
 - Dienst-Argument `orte` (Liste aus `chat`, `wlo`, `namen`): schränkt die Orte ein, wirkt nur aus
   einem Ablauf (wie `vorauswahl`, `rolle_vorgabe` und `erschliessen`, s. u.); `namen` bleibt immer.
 
@@ -584,25 +584,29 @@ Bei `wlo` schreibt der Ablage-Endpunkt `ablage`, bei `namen` gibt es nur die Aus
 nur den Rahmen `[BEREITGESTELLT VON DER PERSON …]` mit Zahlen (bei `wlo` `[ABLAGE …]`, bei `namen`
 `[ORDNER …]`); lesen kann sie hier gelesene Inhalte und Strukturdokumente mit `dokument_lesen`.
 
-*Bedienung (Teil b, Modul `ui-upload/upload-orte*.ts`, `upload-chat*.ts`):* nach der Auswahl die
-Frage **„Wo sollen die Dateien verarbeitet werden?“** als zwei Chips — echte Radioknöpfe in
-`fieldset`/`legend` (Pfeiltasten wählen, gesperrte überspringt der Browser), gewählt mit Radiokreis und
-kräftiger Umrandung (nicht nur Farbe). Je Chip eine Erklärzeile (`aria-describedby`); Wortlaut seit
-Plan 2026-11-20 (P2) im Abschnitt „Ort, Rollen und Erschließung“ unten. Der Ort heißt **In WLO ablegen
-und erschließen** nur, wenn der Ablauf-Schritt das Häkchen vorsieht und der Metadaten-Flow da ist;
-sonst **In WLO ablegen** (nur ablegen). Die frühere Regel „auf dem Dokument-Weg
-(`einzeldatei_als_struktur`) nur ablegen“ (Plan 2026-11-20 §8, E3) ist aufgehoben (UO-6).
-Ein gesperrter Ort
-bleibt sichtbar und nennt den Grund als Text („nicht wählbar – melde dich über den Konto-Knopf unten
-an“, „… zu viele Dateien für hier (höchstens {n}) – mit Anmeldung über WLO“, „… gerade ausgeschaltet“,
-„… in diesem Ablauf nicht vorgesehen“; nur in der Oberfläche gerechnet: mehr als 200 Dateien bzw.
-keine übertragbare Art für WLO). Die Grenzen `lokal_*` prüft das Modul gegen die lesbaren Dateien der
-Auswahl (Material und Gliederungen zusammen); darüber ist „Nur hier im Chat lesen“ gesperrt und die
-Vorauswahl wechselt (s. o.).
+*Bedienung (Teil b, Modul `ui-upload/upload-orte*.ts`, `upload-chat*.ts`; kompakt seit Plan 2026-12-24):*
+Ohne Auswahl trägt die Ablagefläche beide Knöpfe („Ordner wählen“, „Dateien wählen“). Danach von oben:
+die Zahlen mit „Andere Auswahl“, Warnungen, der Baum (bis 8 Zeilen ganz offen, darüber nur die Wurzel;
+ab `min(20rem, 50vh)` rollt er in sich; Baumlinien; je Ordner ein Kästchen „verwenden“, je Datei Größe,
+Merkmal und Rollenfeld), die Rollenzeile mit „Erklären“, dann die Frage **„Wo sollen die Dateien
+verarbeitet werden?“** als zwei Karten — echte Radioknöpfe in `fieldset`/`legend` (Pfeiltasten wählen,
+gesperrte überspringt der Browser), gewählt mit Radiokreis und kräftiger Umrandung (nicht nur Farbe).
+Je Karte eine kurze Zeile (`aria-describedby`); Wortlaut im Abschnitt „Ort, Rollen und Erschließung“
+unten. Der Ort heißt **In WLO ablegen und erschließen** nur, wenn der Ablauf-Schritt das Häkchen vorsieht
+und der Metadaten-Flow da ist; sonst **In WLO ablegen** (nur ablegen). Die frühere Regel „auf dem
+Dokument-Weg (`einzeldatei_als_struktur`) nur ablegen“ (Plan 2026-11-20 §8, E3) ist aufgehoben (UO-6).
+Ein gesperrter Ort bleibt sichtbar und nennt den Grund als Text („nicht wählbar – melde dich über den
+Konto-Knopf unten an“, „… zu viele Dateien für hier (höchstens {n}) – mit Anmeldung über WLO“, „… gerade
+ausgeschaltet“, „… in diesem Ablauf nicht vorgesehen“; nur in der Oberfläche gerechnet: mehr als 200
+Dateien bzw. keine übertragbare Art für WLO). Die Grenzen `lokal_*` prüft das Modul gegen die lesbaren
+Dateien der Auswahl (Material und Gliederungen zusammen); darüber ist „Nur hier im Chat lesen“ gesperrt
+und die Vorauswahl wechselt (s. o.).
 Darunter Hinweise zum Ort (nicht lesbare Dateien: „nur der Name geht mit“; was WLO nicht annimmt) und
-der Datenschutz-Satz zum Ort. **Ein Hauptknopf je Ort** — „Hier lesen“ bzw. „Weiter zur Vorschau“ —,
-daneben „Nur die Dateinamen senden (der Inhalt bleibt auf deinem Gerät)“ und „Andere Auswahl“; geht
-kein Ort, ist „Nur die Dateinamen senden“ der Hauptknopf. „Hier lesen“
+ein kurzer Datenschutz-Satz zum Ort, ohne Klick sichtbar; „Genauer“ dahinter zeigt die vollen Sätze.
+**Ein Hauptknopf je Ort** — „Hier lesen“ bzw. „Weiter zur Vorschau“ —, daneben ohne Rahmen „Nur die
+Dateinamen senden (der Inhalt bleibt auf deinem Gerät)“; geht kein Ort, ist er der Hauptknopf. Läuft ein
+Weg oder steht die Vorschau, liegen Baum und Rollenzeile zugeklappt in „Ausgewählte Dateien und Rollen“.
+In der Vorschau steht der volle Datenschutz-Satz direkt über den Knöpfen. „Hier lesen“
 lädt die lesbaren Dateien **nacheinander** mit Rolle hoch (`host.hochladen(datei, fortschritt, rolle)`
 — der Host-Vertrag `_vertrag/modul-host.ts` und die Widget-Kette reichen `rolle` als Formularfeld
 durch), „Datei k von n“, Fehler je Datei als Satz mit dem Namen, „Noch einmal versuchen“ nur, wo es
@@ -637,8 +641,8 @@ die Grenze je Auswahl. Angesagt (`aria-live`) werden nur die erste, jede zehnte 
   `nur_angemeldet`, `grenze_sitzung`, dann `ablauf`.
 - **`ueber_grenze_anmelden`** nur, wenn die Anmeldung den ganzen WLO-Weg öffnete: Ablage da,
   Metadaten-Flow startbar und `wlo` vom Ablauf erlaubt — sonst `ueber_grenze`.
-- **`schalter.dokument_ohne_anmeldung`** (Studio): „Nur hier im Chat lesen“ geht auch ohne Anmeldung — die
-  Erklärzeile nennt „ohne Anmeldung“ nur dann.
+- **`schalter.dokument_ohne_anmeldung`** (Studio): „Nur hier im Chat lesen“ geht auch ohne Anmeldung — der
+  Satz unter „Genauer“ nennt „ohne Anmeldung“ nur dann.
 - **Orte des Ablaufs serverseitig:** die offene Frage merkt sich die erlaubten Orte (`orte`, aus
   den mit `ablauf` gesperrten; andere Sperrgründe binden nicht). Eine Antwort `bereitgestellt` an
   einem anderen Ort wird verworfen; `POST /api/ui/dokumente` antwortet dann 403
@@ -665,28 +669,32 @@ ist, legt der Anwendungsfall fest (Studio bzw. Ablauf-Schritt), nicht der Code.
 | Stelle | Text |
 |---|---|
 | Frage | Wo sollen die Dateien verarbeitet werden? |
-| WLO (mit Häkchen im Schritt, Flow da) | **In WLO ablegen und erschließen** — „Deine Dateien werden Inhalte in deinem persönlichen Bereich in WLO und bleiben dort. WLO liest den Text und erzeugt Titel, Beschreibung, Fach, Stufe und Schlagworte. Dauert ein paar Minuten.“ |
-| WLO ohne Häkchen im Schritt | **In WLO ablegen** — derselbe Satz ohne den Teil über die Metadaten |
-| WLO ohne Flow (`ohne_erschliessung`) | **In WLO ablegen** — „… Metadaten kann WLO gerade nicht erzeugen ({Grund}).“ mit dem Grund aus `grund_erschliessung` (ohne Code ohne Klammer) |
+| WLO (mit Häkchen im Schritt, Flow da) | **In WLO ablegen und erschließen** — Karte: „Bleibt in deinem persönlichen Bereich in WLO.“ Unter „Genauer“: „Deine Dateien werden Inhalte in deinem persönlichen Bereich in WLO und bleiben dort. WLO liest den Text und erzeugt Titel, Beschreibung, Fach, Stufe und Schlagworte. Dauert ein paar Minuten.“ |
+| WLO ohne Häkchen im Schritt | **In WLO ablegen** — Karte wie oben; unter „Genauer“ ohne den Teil über die Metadaten |
+| WLO ohne Flow (`ohne_erschliessung`) | **In WLO ablegen** — Karte: „… Metadaten kann WLO gerade nicht erzeugen ({Grund}).“ mit dem Grund aus `grund_erschliessung` (ohne Code ohne Klammer) |
 | WLO ohne Anmeldung | ausgegraut: „nicht wählbar – melde dich über den Konto-Knopf unten an“ (das Modul hat keine eigene Anmelde-Aktion) |
-| Chat | **Nur hier im Chat lesen** — „Nichts wird in WLO gespeichert[, keine Anmeldung nötig]. Der Chat liest den Text [(auch von Scans)] und vergisst ihn spätestens {h} Stunden nach der letzten Nutzung. Bis {n} Dateien.“ |
+| Chat | **Nur hier im Chat lesen** — Karte: „Nichts wird in WLO gespeichert. Bis {n} Dateien.“ Unter „Genauer“: „Nichts wird in WLO gespeichert[, keine Anmeldung nötig]. Der Chat liest den Text [(auch von Scans)] und vergisst ihn spätestens {h} Stunden nach der letzten Nutzung. Bis {n} Dateien.“ |
+| Kurzer Satz, Chat | „Ordner- und Dateinamen gehen an den Chat. „Hier lesen“ schickt ihm die lesbaren Dateien; er behält nur ihren Text, bis zu {h} Stunden nach der letzten Nutzung, und sein KI-Modell liest darin. Ein daraus erstellter Entwurf bleibt im Arbeitsstand.“ (bei Texterkennung: „Gescannte Seiten gehen als Bild an das KI-Modell.“) |
+| Kurzer Satz, WLO | „Ordner- und Dateinamen gehen an den Chat. „Weiter zur Vorschau“ legt noch nichts ab. Abgelegte Dateien bleiben in WLO, bis du sie löschst.“ (ohne Häkchen im Schritt: „Metadaten erzeugt WLO dabei nicht.“) |
+| Ab dem Senden | „Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst; WLO erzeugt aus ihrem Text Metadaten.“ bzw. „…; Metadaten erzeugt WLO dabei nicht.“ |
 | Nebenknopf | Nur die Dateinamen senden (der Inhalt bleibt auf deinem Gerät) |
 | Knöpfe | Chat „Hier lesen“; WLO „Weiter zur Vorschau“, in der Vorschau „In WLO ablegen und erschließen“ bzw. „In WLO ablegen“ |
 
-*Häkchen „Metadaten von WLO erzeugen lassen“:* ein echtes Kontrollkästchen unter dem **gewählten** Ort
+*Häkchen „Metadaten von WLO erzeugen lassen“:* ein echtes Kontrollkästchen in der **gewählten** Karte
 WLO, mit der Hinweiszeile „WLO setzt dabei Titel, Beschreibung, Fach, Stufe und Schlagworte neu – der
 Dateiname bleibt nicht der Titel.“ (abgewählt: „Ohne Häkchen legt WLO die Dateien nur ab.“). Es
 erscheint **nur**, wenn der Ablauf-Schritt `erschliessen` ausdrücklich setzt (`true` oder `false` als
 Vorgabe) — damit erklärt der Ablauf, dass ein späterer Schritt die Wahl nutzt (Auftragsschritt mit
 `zustimmung: upload`, `docs/ablaeufe.md`) — **und** der Metadaten-Flow da ist. Ohne die Angabe (freier
 Chat, Schritt ohne sie) gibt es kein Häkchen: der Ort heißt „In WLO ablegen“, `vorbereiten` schickt
-`erschliessen: false`, Erklärzeile und Datenschutz-Satz sagen „nur ablegen“. Die Wahl der Person bleibt
+`erschliessen: false`, der kurze Satz und die Sätze unter „Genauer“ sagen „nur ablegen“. Die Wahl der Person bleibt
 über eine neue Auswahl im selben Block erhalten; gesperrt, solange ein Zug läuft. In der Vorschau gilt
 der Wert, den der Server festhielt (Knopf und Datenschutz-Satz folgen ihm). Im freien Chat hat das
 Häkchen bewusst keinen Verbraucher — darum zeigt es sich dort nicht.
 
-*Rollen je Datei (UO-4):* Auswahl in Klartext mit einer Legende unter der Liste (`#u-legende`, jedes
-Auswahlfeld verweist per `aria-describedby`): „Gliederung: liefert die Struktur, wird nicht einsortiert ·
+*Rollen je Datei (UO-4):* Auswahl in Klartext; unter dem Baum steht „Rollen: 1 Gliederung · 3 Material“,
+die Legende hinter „Erklären“ (`#u-legende`, mit `hidden` im DOM; jedes Auswahlfeld verweist per
+`aria-describedby`): „Gliederung: liefert die Struktur, wird nicht einsortiert ·
 Material: wird in den Baum einsortiert · Gliederung und Material: beides“.
 
 | Anzeige | Wert | Wirkung |
@@ -694,7 +702,7 @@ Material: wird in den Baum einsortiert · Gliederung und Material: beides“.
 | Gliederung | `struktur` | Strukturdokument für den Entwurf; wird nicht als Material einsortiert |
 | Material | `inhalt` | wird in den Baum einsortiert; bekommt Kurzangaben bzw. Metadaten |
 | Gliederung und Material | `beides` | beides; beim MCP als `structure` abgelegt, im Teil `ablage` bleibt `beides` |
-| Nicht verwenden | `ignorieren` | geht nicht mit (Sammelknöpfe „Alle nicht verwenden“ / „Wieder verwenden“) |
+| Nicht verwenden | `ignorieren` | geht nicht mit (je Ordner das Kästchen „verwenden“) |
 
 Höchstzahl 5 und die lesbaren Formate gelten für `struktur` und `beides`. Im Backend fragen alle
 Lesestellen `ui_module/rollen.py` (`ist_gliederung`: `struktur`, `beides`; `ist_material`: `inhalt`,

@@ -12,7 +12,7 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
   vorgeschlagen), ignorieren — je Datei oder je Ordner. Plan 2026-11-20, P1 (UO-4): angezeigt als
   „Gliederung“ (`struktur`), „Material“ (`inhalt`), „Gliederung und Material“ (`beides`, gilt als
   Strukturdokument und Inhalt; zählt zu den fünf, nur lesbare Formate) und „Nicht verwenden“
-  (`ignorieren`), mit einer Legende unter der Liste. `zahlen.inhalte` zählt nur `inhalt`,
+  (`ignorieren`); unter dem Baum steht die Zahl je Rolle, die Legende hinter „Erklären“. `zahlen.inhalte` zählt nur `inhalt`,
   `zahlen.strukturdokumente` `struktur` und `beides`.
 - **Antwort** (`upload-antwort.ts`): Ordnerbaum mit Zahlen, Zahlen je Rolle, Warnungen, ggf. Name des
   Strukturdokuments. Seit Plan 2026-11-16, TG-3a trägt jeder Ordner seine Dateien (`dateiliste`: feste
@@ -30,6 +30,24 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
   `ui-upload.element.scss`; das Element behält Zustand, Ereignisse und Fokus): Disclosure-Muster (Ordner = Knopf mit
   `aria-expanded`, Rolle = beschriftetes Auswahlfeld), Fremdtext nur als `textContent`, Fokus bleibt
   beim Neuzeichnen, Ansagen über eine bleibende `aria-live`-Zeile, nur M3-Tokens.
+- **Kompakt** (Plan 2026-12-24, `docs/aenderungen/2026-12-24-upload-kompakt.md`):
+  - *Leer:* die Ablagefläche trägt „Ordner wählen“ und „Dateien wählen“; ein Lesefehler steht darüber.
+  - *Kopf:* nach der Auswahl die Zahlen (lose Dateien ohne „0 Ordner“) und „Andere Auswahl“; der Titel
+    bleibt nur für Vorleser. Liegen Dateien schon in WLO, ist „Andere Auswahl“ gesperrt, der Grund steht
+    darunter. Darunter die Warnungen.
+  - *Baum:* bis 8 Zeilen (Ordner und Dateien) alle Ordner offen, darüber nur die Wurzel; höchstens
+    `min(20rem, 50vh)` hoch (bis 300 px Modulbreite 16rem) und rollt dann in sich. Baumlinien aus
+    `_baum/_linien.scss` (wie im Strukturentwurf). Lose Dateien ohne künstlichen Ordner.
+  - *Je Ordner* ein Kästchen „verwenden“ (an, teils, leer; ohne nutzbare Datei gesperrt), daneben
+    „2 von 3 Dateien“, wenn nicht alle dabei sind. *Je Datei* Name, Größe, Merkmal
+    (`upload-merkmale.ts`: „nur der Name“, „nicht in WLO“, „leer“, „zu groß“ — je nach gewähltem Ort) und
+    das Rollenfeld; bis 300 px Modulbreite steht das Feld unter dem Namen, das Wort am Kästchen ist dann
+    nur für Vorleser da.
+  - *Rollenzeile:* „Rollen: 1 Gliederung · 3 Material“ mit „Erklären“; die Legende (`#u-legende`) bleibt
+    mit `hidden` im DOM, die Auswahlfelder verweisen weiter auf sie.
+  - *Textknöpfe* „Erklären“ und „Genauer“ (`upload-mehr.ts`, `aria-expanded`); einmal offen, bleiben sie offen.
+  - *Während ein Weg läuft oder die Vorschau steht,* liegen Baum und Rollenzeile zugeklappt in
+    „Ausgewählte Dateien und Rollen“; nach „Abbrechen“ oder einem Fehler vor dem Senden stehen sie wieder offen da.
 - **Strukturdokument lesen** (U3-2c/TG-3e, „Lesen lassen“, `aktion: "dokument"`) ist in „Hier im
   Chat“ aufgegangen (Paket U, unten). Ältere Antworten `dokument` zeigt das Modul „nur lesend“ weiter.
 - **In den persönlichen Bereich übertragen** (U3-3b, `upload-uebertragen.ts` Regeln,
@@ -64,23 +82,21 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
   „Ein Upload-Weg“). Bedienung:
   1. Ordner oder Dateien wählen, Rollen setzen (wie oben).
   2. Frage **„Wo sollen die Dateien verarbeitet werden?“** (`upload-orte.ts` Regeln, `upload-orte-ansicht.ts`
-     Darstellung; Wortlaut nach Plan 2026-11-20 §4): zwei Chips als echte Radioknöpfe in einem `fieldset` mit
-     `legend` (Pfeiltasten wählen, gesperrte überspringt der Browser), je Chip eine Erklärzeile (`aria-describedby`):
-     **Nur hier im Chat lesen** („Nichts wird in WLO gespeichert … vergisst ihn spätestens {h} Stunden nach der
-     letzten Nutzung. Bis {n} Dateien.“) und **In WLO ablegen und erschließen** („Deine Dateien werden Inhalte
-     in deinem persönlichen Bereich in WLO … WLO liest den Text und erzeugt Titel, Beschreibung, Fach, Stufe und
-     Schlagworte. Dauert ein paar Minuten.“). Unter dem gewählten Ort WLO das **Häkchen „Metadaten von WLO
-     erzeugen lassen“** (Kontrollkästchen mit Label, Hinweiszeile per `aria-describedby`; Vorgabe aus
-     `erschliessen`) — nur, wenn der Ablauf-Schritt `erschliessen` ausdrücklich setzt (true oder false: der
-     Ablauf nutzt die Erschließung danach, Auftragsschritt mit `zustimmung: upload`) und der Metadaten-Flow
-     da ist. **Ohne `erschliessen`** (freier Chat, Schritt ohne die Angabe; Review P2, Befund 1) gibt es
-     kein Häkchen: der Ort heißt **In WLO ablegen**, die Erklärzeile und der Datenschutz-Satz sagen „nur
-     ablegen“, `vorbereiten` schickt `erschliessen: false`. Mit `hinweis: ohne_erschliessung` (und
-     `erschliessen` gesetzt) heißt der Ort ebenso **In WLO ablegen** und nennt den Grund aus
-     `grund_erschliessung` („Metadaten kann WLO gerade nicht erzeugen (in diesem Chat nicht freigegeben).“
-     bzw. „(der Dienst dafür ist gerade nicht erreichbar)“). Die Antwort trägt in `ablage.erschliessen`,
-     was der Server festhielt — der Rahmen sagt es der KI. Der alte
-     Schlüssel `einzeldatei_als_struktur` schaltet seit P2 nichts mehr um (er heißt `rolle_vorgabe: gliederung`).
+     Darstellung): zwei **Karten** mit echten Radioknöpfen in einem `fieldset` mit `legend` (Pfeiltasten wählen,
+     gesperrte überspringt der Browser), ab 560 px Modulbreite nebeneinander. Je Karte eine kurze Zeile
+     (`aria-describedby`): **Nur hier im Chat lesen** („Nichts wird in WLO gespeichert. Bis {n} Dateien.“) und
+     **In WLO ablegen und erschließen** („Bleibt in deinem persönlichen Bereich in WLO.“). In der gewählten
+     WLO-Karte das **Häkchen „Metadaten von WLO erzeugen lassen“** (Kontrollkästchen mit Label, Hinweiszeile per
+     `aria-describedby`; Vorgabe aus `erschliessen`) — nur, wenn der Ablauf-Schritt `erschliessen` ausdrücklich
+     setzt (true oder false: der Ablauf nutzt die Erschließung danach, Auftragsschritt mit `zustimmung: upload`)
+     und der Metadaten-Flow da ist. **Ohne `erschliessen`** (freier Chat, Schritt ohne die Angabe; Review P2,
+     Befund 1) gibt es kein Häkchen: der Ort heißt **In WLO ablegen**, `vorbereiten` schickt
+     `erschliessen: false`, und der kurze Satz endet mit „Metadaten erzeugt WLO dabei nicht.“ Mit `hinweis:
+     ohne_erschliessung` (und `erschliessen` gesetzt) heißt der Ort ebenso **In WLO ablegen**, die Zeile nennt
+     den Grund aus `grund_erschliessung` („Metadaten kann WLO gerade nicht erzeugen (in diesem Chat nicht
+     freigegeben).“ bzw. „(der Dienst dafür ist gerade nicht erreichbar)“). Die Antwort trägt in
+     `ablage.erschliessen`, was der Server festhielt — der Rahmen sagt es der KI. Der alte Schlüssel
+     `einzeldatei_als_struktur` schaltet seit P2 nichts mehr um (er heißt `rolle_vorgabe: gliederung`).
      Gesperrte bleiben sichtbar, der Grund steht als Text („nicht wählbar – melde dich über den Konto-Knopf unten an“, „zu viele Dateien für hier (höchstens {n}) – mit Anmeldung
      über WLO“, „zu viel für hier (höchstens {mb} MB zusammen)“, „gerade ausgeschaltet“, „in diesem
      Ablauf nicht vorgesehen“; nur hier gerechnet: mehr als 200 für WLO, keine übertragbare Art).
@@ -90,10 +106,12 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
      ist „Nur hier im Chat lesen“ gesperrt, und die Vorauswahl wechselt zu WLO bzw. zu den Namen. `{h}` kommt aus
      `grenzen.lokal_aufbewahrung_h`. Ohne `orte` (älteres Backend, Studio-Vorschau) aus `schalter`
      abgeleitet. Darunter Hinweise zum gewählten Ort (nicht lesbare Dateien, was WLO nicht annimmt) und
-     der **Datenschutz-Satz** zum Ort (was geht wohin, wie lange).
+     ein **kurzer Datenschutz-Satz** zum Ort, immer ohne Klick sichtbar (was geht wohin, wie lange; beim Chat
+     auch das KI-Modell und bei Texterkennung die Seitenbilder). „Genauer“ dahinter zeigt die vollen Sätze
+     (Erklärzeile und Datenschutz-Satz zum Ort). Gehen nur die Namen, ist der eine Satz alles.
   3. **Ein Hauptknopf je Ort** (P2): **„Hier lesen“** (Chat) bzw. **„Weiter zur Vorschau“** (WLO — legt noch
-     nichts ab; ablegen tut erst der Knopf der Vorschau), daneben **„Nur die Dateinamen senden (der Inhalt
-     bleibt auf deinem Gerät)“** (`ort: "namen"`) und „Andere Auswahl“. Geht kein Ort, fehlt der Hauptknopf,
+     nichts ab; ablegen tut erst der Knopf der Vorschau), daneben ohne Rahmen **„Nur die Dateinamen senden (der
+     Inhalt bleibt auf deinem Gerät)“** (`ort: "namen"`, Klammersatz als zweite Zeile). Geht kein Ort, fehlt der Hauptknopf,
      und „Nur die Dateinamen senden“ ist der Hauptknopf. Die Rollen beginnen nach `rolle_vorgabe`
      (`upload-rollen.ts` `vorschlagen`: `gliederung`/`beides` jede lesbare Datei bis 5, `material` keine,
      `auto` die Lehrplan-Regel).
@@ -111,8 +129,10 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
      Antwort `aktion: "bereitgestellt"`, `ort: "chat"`, `dateien: [{i, rolle, upload_id}]` (auch
      vorgemerkt); läuft gerade ein Zug, wartet sie auf „Weiter“.
   5. **In WLO** (oben): prüfen → Vorschau (`vorbereiten` mit `erschliessen`) mit „In WLO ablegen und
-     erschließen“ bzw. „In WLO ablegen“/„Abbrechen“ → je Datei → Abschluss. Ein Fehler vor dem Senden bringt
-     die Frage zurück; „Weiter zur Vorschau“ versucht es neu.
+     erschließen“ bzw. „In WLO ablegen“/„Abbrechen“ → je Datei → Abschluss. In der Vorschau steht der **volle**
+     Datenschutz-Satz ohne Klick direkt über den Knöpfen (der Klick ist die Zustimmung, UO-3), die Liste zeigt
+     die Größe je Datei. Ab dem Senden steht ein kurzer Satz zum Verbleib (`bleibtWlo`). Ein Fehler vor dem
+     Senden bringt die Frage zurück; „Weiter zur Vorschau“ versucht es neu.
 
-  Zustände: leer, Auswahl (mit Frage), gesperrt (Chip mit Grund), lädt (Fortschritt), Teilfehler,
+  Zustände: leer, Auswahl (mit Frage), gesperrt (Karte mit Grund), lädt (Fortschritt), Teilfehler,
   fertig. Der Fokus geht nach jedem Schritt auf den neuen Stand (nie auf `body`).
