@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { antwortDaten, MAX_KNOTEN } from './upload-antwort';
-import { erfasse, type Quelle } from './upload-erfassen';
+import { erfasse, type Quelle, type Rolle } from './upload-erfassen';
 import {
   alleIgnorieren, alsAblageRolle, istGliederung, istMaterial, MAX_STRUKTUR, rollenVorgabe, setzeRolle,
   strukturWaehlbar, strukturZahl, vorschlagen,
@@ -91,6 +91,23 @@ describe('Rollen (U3-1a)', () => {
     expect(e.dateien.map((d) => d.rolle)).toEqual(['ignorieren', 'ignorieren', 'inhalt']);
     e = alleIgnorieren(e, ordnerA.pfad, false);
     expect(e.dateien.map((d) => d.rolle)).toEqual(['inhalt', 'inhalt', 'inhalt']);
+  });
+
+  it('Zurücknehmen gibt jeder Datei ihre gemerkte Rolle; verwendete behalten ihre, ohne Merker wird es Material', () => {
+    let e = erfasse([q('P/A/a.pdf'), q('P/A/b.pdf'), q('P/A/c.pdf'), q('P/A/d.pdf')]);
+    e = setzeRolle(e, 0, 'beides');
+    for (const i of [1, 2, 3]) e = setzeRolle(e, i, 'ignorieren');
+    const gemerkt = new Map<number, Rolle>([[0, 'struktur'], [1, 'struktur'], [2, 'beides']]);
+    expect(alleIgnorieren(e, 'P/A', false, gemerkt).dateien.map((d) => d.rolle)).toEqual(['beides', 'struktur', 'beides', 'inhalt']);
+  });
+
+  it('Zurücknehmen hält die Grenze der Gliederungen ein — auch mit denen außerhalb des Ordners', () => {
+    let e = erfasse([...['a', 'b', 'c'].map((n) => q(`P/A/${n}.pdf`)), ...['v', 'w', 'x', 'y'].map((n) => q(`P/B/${n}.pdf`))]);
+    for (const i of [0, 1, 2]) e = setzeRolle(e, i, 'ignorieren');
+    for (const i of [3, 4, 5, 6]) e = setzeRolle(e, i, 'struktur');
+    const neu = alleIgnorieren(e, 'P/A', false, new Map<number, Rolle>([[0, 'inhalt'], [1, 'beides'], [2, 'struktur']]));
+    expect(neu.dateien.map((d) => d.rolle).slice(0, 3)).toEqual(['inhalt', 'beides', 'inhalt']);
+    expect(strukturZahl(neu)).toBe(MAX_STRUKTUR);
   });
 
   it('Zurücknehmen lässt leere, zu große und Systemdateien ignoriert', () => {

@@ -26,7 +26,7 @@ import { ChatAblauf } from './upload-chat-ablauf';
 import { dateiEingaben, quellenAusAblage } from './upload-eingabe';
 import { ausDateiliste, erfasse, type Erfassung, type Quelle, type Rolle } from './upload-erfassen';
 import { lokaleAuswahl, lokaleGrenzen, type Ort, orteAus, orteFuer } from './upload-orte';
-import { alleIgnorieren, rollenVorgabe, setzeRolle, vorschlagen } from './upload-rollen';
+import { alleIgnorieren, rollenVorgabe, rollenZahlen, setzeRolle, vorschlagen } from './upload-rollen';
 import { type Sprache, texte, type UploadTexte } from './upload-texte';
 import { UebertragenAblauf } from './upload-uebertragen-ablauf';
 import { uebertragenTexte } from './upload-uebertragen-texte';
@@ -42,6 +42,8 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
   private zustand: Zustand = 'leer';
   private erfassung: Erfassung<File> | null = null;
   private offen = new Set<string>();
+  /** Nummer der Datei → ihre letzte Rolle vor „Nicht verwenden“; das Ordner-Kästchen gibt sie zurück. */
+  private readonly gemerkt = new Map<number, Rolle>();
   /** Wo die rollenden Bereiche (`data-rollt`) stehen — neu gebaut stünden sie wieder oben (Review 2026-11-07). */
   private readonly rollstand = new Map<string, number>();
   /** „Erklären“ und „Genauer“: einmal offen, bleibt es offen (UK-E8). */
@@ -154,7 +156,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
       this.zeichne();
     } else if (ziel instanceof HTMLInputElement && ziel.dataset['verwenden'] !== undefined && this.erfassung && !this.auswahlFest()) {
       // „teils“ steht als nicht angehakt da: der Browser hakt es beim Klick an — dann sind alle dabei
-      this.neu(alleIgnorieren(this.erfassung, ziel.dataset['verwenden'], !ziel.checked));
+      this.neu(alleIgnorieren(this.erfassung, ziel.dataset['verwenden'], !ziel.checked, this.gemerkt));
     } else if (ziel instanceof HTMLSelectElement && ziel.dataset['datei'] && this.erfassung && !this.auswahlFest()) {
       const rolle = ziel.value as Rolle;
       this.neu(setzeRolle(this.erfassung, Number(ziel.dataset['datei']), rolle));
@@ -234,6 +236,8 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     this.chat.zuruecksetzen();
     // P2: die Rollen beginnen nach der Vorgabe des Blocks (`rolle_vorgabe`; alt `einzeldatei_als_struktur`)
     const e = vorschlagen(erfasse(quellen, grenzenAus(this._daten)), rollenVorgabe(this._daten));
+    this.erfassung = null;                                // die Merker gehören zur alten Auswahl
+    this.gemerkt.clear();
     this.offen = offenAmAnfang(e);
     for (const b of this.rollende()) b.scrollTop = 0;      // eine neue Auswahl beginnt oben
     this.rollstand.clear();
@@ -242,13 +246,14 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
   }
 
   private neu(e: Erfassung<File>): void {
+    this.erfassung?.dateien.forEach((d, i) => { if (d.rolle !== 'ignorieren') this.gemerkt.set(i, d.rolle); });
     this.erfassung = e;
     // Eine andere Rolle macht einen Fehler oder eine wartende Antwort gegenstandslos.
     this.chat.auswahlGeaendert();
     if (this.zustand === 'erfasst') {
       const a = antwortDaten(e, 'erfasst', this.t.dateiOhneName);
       this.host?.vormerken(a as unknown as Record<string, unknown>);
-      this.ansagen(zusammenfassung(this.t, a));
+      this.ansagen(`${zusammenfassung(this.t, a)}. ${this.t.rollen(rollenZahlen(e))}`);
     } else {
       this.ansagen(this.t.nichtsGefunden);
     }

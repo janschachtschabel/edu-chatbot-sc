@@ -24,6 +24,7 @@ import {
   orteFuer,
 } from './upload-orte';
 import { datenschutzSatz, type OrteAnsicht, orteTeile, satzTeile } from './upload-orte-ansicht';
+import { rollenZahlen } from './upload-rollen';
 import type { Sprache, UploadTexte } from './upload-texte';
 import { auswahl, maxBytesAblage, zaehlung } from './upload-uebertragen';
 import type { UebertragenAblauf } from './upload-uebertragen-ablauf';
@@ -264,11 +265,9 @@ function ablageSatz(s: UploadSicht, e: Erfassung<File>): string {
 
 /** UK-E6: wie viele Dateien welche Rolle haben, dahinter die Legende (P1: was jede Rolle bewirkt). */
 function rollenTeile(s: UploadSicht, e: Erfassung<File>): Node[] {
-  const zahlen = { struktur: 0, inhalt: 0, beides: 0 };
-  for (const d of e.dateien) if (d.rolle !== 'ignorieren') zahlen[d.rolle]++;
   const legende = knoten('p', 'u__hinweis', s.t.rollenLegende);
   legende.id = LEGENDE;
-  const zeile = knoten('p', 'u__hinweis u__rollen', s.t.rollen(zahlen));
+  const zeile = knoten('p', 'u__hinweis u__rollen', s.t.rollen(rollenZahlen(e)));
   zeile.append(' ', mehrKnopf('rollen', s.t.erklaeren, s.mehr.has('rollen'), legende));
   return [zeile, legende];
 }

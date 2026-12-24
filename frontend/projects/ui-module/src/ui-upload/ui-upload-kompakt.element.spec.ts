@@ -140,6 +140,40 @@ describe('UK-3: Baum', () => {
     expect(rollen(wurzel)).toEqual(['inhalt', 'inhalt', 'inhalt']);
   });
 
+  it('aus und wieder an: jede Datei bekommt ihre letzte Rolle zurück, auch nach „teils“', async () => {
+    const { wurzel } = await feld(DREI());
+    const klick = () => kaestchen(wurzel, 'P/A').click();
+    stelleRolle(wurzel, 'a.pdf', 'struktur');
+    stelleRolle(wurzel, 'b.pdf', 'beides');
+    klick();
+    expect(rollen(wurzel)).toEqual(['ignorieren', 'ignorieren', 'ignorieren']);
+    klick();
+    expect(rollen(wurzel)).toEqual(['struktur', 'beides', 'inhalt']);
+    stelleRolle(wurzel, 'b.pdf', 'ignorieren');
+    stelleRolle(wurzel, 'c.pdf', 'beides');
+    klick();                                             // teils → alle
+    expect(rollen(wurzel)).toEqual(['struktur', 'beides', 'beides']);
+  });
+
+  it('eine neue Auswahl fängt ohne gemerkte Rollen an', async () => {
+    const { wurzel } = await feld(DREI());
+    stelleRolle(wurzel, 'a.pdf', 'struktur');
+    await waehle(wurzel, DREI());
+    kaestchen(wurzel, 'P/A').click();
+    kaestchen(wurzel, 'P/A').click();
+    expect(rollen(wurzel)).toEqual(['inhalt', 'inhalt', 'inhalt']);
+  });
+
+  it('die Ansage nennt nach jeder Änderung auch die Rollen', async () => {
+    const { wurzel } = await feld(DREI());
+    const ansage = () => wurzel.querySelector('[aria-live]')?.textContent;
+    expect(ansage()).toBe('2 Ordner, 3 Dateien. Rollen: 3 Material');
+    stelleRolle(wurzel, 'a.pdf', 'struktur');
+    expect(ansage()).toBe('2 Ordner, 3 Dateien. Rollen: 1 Gliederung · 2 Material');
+    kaestchen(wurzel, 'P/A').click();
+    expect(ansage()).toContain('Rollen: keine');
+  });
+
   it('ein Ordner ohne nutzbare Datei: Kästchen leer und gesperrt; leere und zu große zählen nicht mit', async () => {
     const { wurzel } = await feld([datei('P/A/leer.pdf', 0), datei('P/B/b.pdf'), datei('P/B/leer.pdf', 0)]);
     expect([kaestchen(wurzel, 'P/A').disabled, stand(kaestchen(wurzel, 'P/A'))]).toEqual([true, 'aus']);
