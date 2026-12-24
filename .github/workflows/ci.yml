@@ -111,10 +111,13 @@ jobs:
       # Ausnahmen (11.12.2026, offene-befunde §1): orjson 3.11.9 — keine bereinigte
       # Version (auch 3.13.0 betroffen); kommt nur über langgraph-sdk/langsmith,
       # unser Code ruft orjson nicht auf. Streichen, sobald orjson bereinigt ist.
+      # pillow 13.0.0, CVE-2026-137940 (24.12.2026, ebenda): noch keine bereinigte
+      # Version; betrifft nur ImageMath, das hier nichts aufruft. Streichen, sobald
+      # es eine gibt.
       - name: Bekannte Schwachstellen (pip-audit)
         run: |
           uv export --locked --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/req.txt"
-          uvx pip-audit==2.10.1 --strict --disable-pip -r "$RUNNER_TEMP/req.txt"             --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
+          uvx pip-audit==2.10.1 --strict --disable-pip -r "$RUNNER_TEMP/req.txt"             --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406 --ignore-vuln CVE-2026-137940
 
   frontend:
     runs-on: ubuntu-latest

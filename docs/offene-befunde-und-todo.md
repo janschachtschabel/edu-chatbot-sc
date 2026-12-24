@@ -41,6 +41,12 @@ Die zugehörigen Pläne:
 
 ## 1 Befunde mit Wirkung im Betrieb
 
+- **pillow: eine Ausnahme in `pip-audit` (24.12.2026, Wiedervorlage; Nutzer-Entscheid).** `pillow 13.0.0`
+  hat CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9): Division oder Modulo durch −1 in `ImageMath` kann den
+  Prozess abstürzen lassen. Eine bereinigte Version gibt es noch nicht. pillow kommt nur über
+  `markitdown` (PDF, PowerPoint); weder unser Code noch ein anderes installiertes Paket nutzt
+  `ImageMath`. **Streichen**, sobald es eine bereinigte Version gibt: `uv lock --upgrade-package pillow`,
+  Ausnahme in `ci.yml` und `.gitlab-ci.yml` entfernen, CI grün.
 - **orjson: drei Ausnahmen in `pip-audit` (11.12.2026, Wiedervorlage).** `orjson 3.11.9` hat
   `PYSEC-2026-4403` (Hash-Kollision in `loads`), `-4405` (Use-after-free in `loads`) und `-4406`
   (Heap-Überlauf in `dumps`). Es gibt keine bereinigte Version, auch 3.12.0 und 3.13.0 sind
