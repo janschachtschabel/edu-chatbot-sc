@@ -54,13 +54,13 @@ const DE = {
   // Review der Oberfläche, 9: „ohne Anmeldung“ nur, wenn die Schalter es tragen; Paket C: „auch von Scans“ nur
   // mit Texterkennung; zweites Review, 2: die Frist beginnt bei jeder Nutzung neu (`ablage.beruehren`)
   erklaerChat: (n: number, h: number, ohneAnmeldung: boolean, scans: boolean) => `Nichts wird in edu-sharing abgelegt${ohneAnmeldung ? ', keine Anmeldung nötig' : ''}. Der Chat liest den Text${scans ? ' (auch von Scans)' : ''} und vergisst ihn spätestens ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} nach der letzten Nutzung. Bis ${zahl('de', n)} ${mehrzahl('de', n, 'Datei', 'Dateien')}.`,
-  erklaerWlo: (erschliessen: boolean) => `Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort.${erschliessen ? ' Eine KI liest den Text und erzeugt daraus Titel, Beschreibung, Fach, Stufe und Schlagworte. Das dauert ein paar Minuten.' : ''}`,
+  erklaerWlo: (erschliessen: boolean) => `Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort.${erschliessen ? ' Eine KI liest den Text und erzeugt daraus Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache. Das dauert ein paar Minuten.' : ''}`,
   // Review P2, Befund 3: der Grund (`grund_erschliessung`) in Klammern, Plan §4
   erklaerWloOhne: (grund: string | null) => `Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort. Metadaten lassen sich gerade nicht erzeugen${grund ? ` (${grund})` : ''}.`,
   ohneFlow: { flow_nicht_freigegeben: 'in diesem Chat nicht freigegeben', dienst_nicht_erreichbar: 'der Dienst dafür ist gerade nicht erreichbar' },
   // P2 (UO-2): das Häkchen unter WLO
   haken: 'Metadaten erzeugen',
-  hakenHinweis: 'Eine KI liest den Text und setzt Titel, Beschreibung, Fach, Stufe und Schlagworte neu.',
+  hakenHinweis: 'Eine KI liest den Text und setzt Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu.',
   hakenAus: 'Ohne Häkchen werden die Dateien nur abgelegt.',
   nichtWaehlbar: (grund: string) => `nicht wählbar – ${grund}`,
   gesperrt: {
@@ -153,7 +153,7 @@ const DE = {
   datenschutzOcr: 'Gescannte Seiten gehen als Bild an das KI-Modell.',
   datenschutzChat: (h: number) => `Ordner- und Dateinamen gehen an den Chat. „Dateien lesen“ schickt die lesbaren Dateien an den Chat; er behält nur ihren Text, bis zu ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} nach der letzten Nutzung, und für kurze Angaben liest sein KI-Modell den Anfang jedes Inhalts; ein daraus erstellter Entwurf bleibt im Arbeitsstand. Alle anderen Dateien bleiben auf deinem Gerät.`,
   // P2: der Satz nennt den Knopf, der wirklich ablegt (in P3 die Zustimmung zum Metadaten-Flow)
-  datenschutzWlo: 'Ordner- und Dateinamen gehen an den Chat. „In edu-sharing ablegen und erschließen“ legt die Dateien in deinem Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst. Eine KI liest ihren Text und setzt Titel, Beschreibung, Fach, Stufe und Schlagworte neu.',
+  datenschutzWlo: 'Ordner- und Dateinamen gehen an den Chat. „In edu-sharing ablegen und erschließen“ legt die Dateien in deinem Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst. Eine KI liest ihren Text und setzt Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu.',
   datenschutzWloOhne: 'Ordner- und Dateinamen gehen an den Chat. „In edu-sharing ablegen“ legt die Dateien in deinem Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst. Metadaten entstehen dabei nicht.',
   // UK-5: ab dem Senden — die Zustimmung ist gegeben; die Metadaten erzeugt erst der nächste Schritt des Ablaufs
   // `null`: unklar, ob etwas ankam — dann nichts zu den Metadaten
@@ -219,11 +219,11 @@ const EN: typeof DE = {
   genauer: 'More',
   genauerName: 'More: what happens to the files',
   erklaerChat: (n: number, h: number, ohneAnmeldung: boolean, scans: boolean) => `Nothing is stored in edu-sharing${ohneAnmeldung ? ', no sign-in needed' : ''}. The chat reads the text${scans ? ' (scans too)' : ''} and forgets it at the latest ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use. Up to ${zahl('en', n)} ${mehrzahl('en', n, 'file', 'files')}.`,
-  erklaerWlo: (erschliessen: boolean) => `Your files become content in your personal area in edu-sharing and stay there.${erschliessen ? ' An AI reads the text and creates title, description, subject, level and keywords from it. This takes a few minutes.' : ''}`,
+  erklaerWlo: (erschliessen: boolean) => `Your files become content in your personal area in edu-sharing and stay there.${erschliessen ? ' An AI reads the text and creates title, description, keywords, subject, level, audience, type and language from it. This takes a few minutes.' : ''}`,
   erklaerWloOhne: (grund: string | null) => `Your files become content in your personal area in edu-sharing and stay there. Metadata cannot be created right now${grund ? ` (${grund})` : ''}.`,
   ohneFlow: { flow_nicht_freigegeben: 'not enabled in this chat', dienst_nicht_erreichbar: 'the service for it cannot be reached right now' },
   haken: 'Create metadata',
-  hakenHinweis: 'An AI reads the text and sets title, description, subject, level and keywords anew.',
+  hakenHinweis: 'An AI reads the text and sets title, description, keywords, subject, level, audience, type and language anew.',
   hakenAus: 'Without the tick, the files are only stored.',
   nichtWaehlbar: (grund: string) => `not available – ${grund}`,
   gesperrt: {
@@ -297,7 +297,7 @@ const EN: typeof DE = {
   ohneMetadaten: 'No metadata is created.',
   datenschutzOcr: 'Scanned pages go to the AI model as images.',
   datenschutzChat: (h: number) => `Folder and file names go to the chat. “Read files” sends the readable files to the chat; it keeps only their text, for up to ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use, and its AI model reads the beginning of each content file for short details; a draft made from them stays in your work in progress. All other files stay on your device.`,
-  datenschutzWlo: 'Folder and file names go to the chat. “Store in edu-sharing and enrich” stores the files in your area in edu-sharing; they stay there until you delete them. An AI reads their text and sets title, description, subject, level and keywords anew.',
+  datenschutzWlo: 'Folder and file names go to the chat. “Store in edu-sharing and enrich” stores the files in your area in edu-sharing; they stay there until you delete them. An AI reads their text and sets title, description, keywords, subject, level, audience, type and language anew.',
   datenschutzWloOhne: 'Folder and file names go to the chat. “Store in edu-sharing” stores the files in your area in edu-sharing; they stay there until you delete them. No metadata is created.',
   bleibtWlo: (erschliessen: boolean | null) => `Folder and file names go to the chat. Stored files stay in edu-sharing until you delete them${erschliessen === null ? '.' : erschliessen ? '. Metadata is created only in the next step.' : '; no metadata is created.'}`,
   namenAnChat: 'Folder and file names go to the chat.',

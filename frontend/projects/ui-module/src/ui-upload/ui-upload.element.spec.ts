@@ -315,7 +315,7 @@ describe('<boerdi-ui-upload> Wo verarbeiten? (Paket U4)', () => {
     expect(erklaerung(wurzel, 'chat')).toBe('Nichts wird in edu-sharing abgelegt. Bis 10 Dateien.');
     expect(erklaerung(wurzel, 'wlo')).toBe('Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst.');
     expect(vollerSatz(wurzel)).toContain('Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben '
-      + 'dort. Eine KI liest den Text und erzeugt daraus Titel, Beschreibung, Fach, Stufe und Schlagworte. Das dauert ein paar Minuten.');
+      + 'dort. Eine KI liest den Text und erzeugt daraus Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache. Das dauert ein paar Minuten.');
     // ein Hauptknopf je Ort (P2: WLO „Zur Vorschau“ — er legt noch nichts ab); „Nur Namen lesen“ daneben
     expect(knopf(wurzel, 'Zur Vorschau')!.classList.contains('u__haupt')).toBe(true);
     expect(knopf(wurzel, NAMEN)!.classList.contains('u__haupt')).toBe(false);
@@ -476,7 +476,7 @@ describe('<boerdi-ui-upload> Häkchen und Vorgaben (P2)', () => {
     expect(h0.checked).toBe(true);
     expect(h0.closest('label')?.textContent).toBe('Metadaten erzeugen');
     expect(h0.closest('.u__ort')?.querySelector('input[data-ort="wlo"]')).toBeTruthy();     // unter dem Ort WLO
-    expect(hinweis(wurzel)).toBe('Eine KI liest den Text und setzt Titel, Beschreibung, Fach, Stufe und Schlagworte neu.');
+    expect(hinweis(wurzel)).toBe('Eine KI liest den Text und setzt Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu.');
     h0.focus();
     h0.checked = false;
     h0.dispatchEvent(new Event('change', { bubbles: true }));

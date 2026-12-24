@@ -28,7 +28,7 @@ sind unverändert.
   (`themenbaum.yaml`), Bot-Sätze, Studio-Hinweise und Doku zitieren die neuen Namen. Schlüssel, Marken und
   Antworten (`wlo`, `chat`, `nicht_in_wlo`) bleiben.
 - **Vor dem Klick bleibt alles Nötige stehen (UE-3):** der eigene Bereich in edu-sharing und „bis du sie
-  löschst“, dass eine KI den Text liest und Titel, Beschreibung, Fach, Stufe und Schlagworte neu setzt; beim
+  löschst“, dass eine KI den Text liest und Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu setzt; beim
   Lesen im Chat: Ordner- und Dateinamen und Text an Chat und KI-Modell, die Frist, der bleibende Entwurf.
 - **Kurze Sätze:** die langen Erklärzeilen und die Rollen-Legende sind nicht mehr ohne Klick zu sehen: sie
   stehen jetzt hinter **„Genauer“** bzw. **„Erklären“**.

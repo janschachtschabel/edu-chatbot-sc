@@ -671,21 +671,21 @@ seit Plan 2026-12-24, UE-1 edu-sharing — in Codes und Schlüsseln bleibt `wlo`
 | Stelle | Text |
 |---|---|
 | Frage | Was soll mit den Dateien passieren? |
-| WLO (mit Häkchen im Schritt, Flow da) | **Lesen und erschließen** — Karte: „Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst.“ Unter „Genauer“: „Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort. Eine KI liest den Text und erzeugt daraus Titel, Beschreibung, Fach, Stufe und Schlagworte. Das dauert ein paar Minuten.“ |
+| WLO (mit Häkchen im Schritt, Flow da) | **Lesen und erschließen** — Karte: „Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst.“ Unter „Genauer“: „Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort. Eine KI liest den Text und erzeugt daraus Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache. Das dauert ein paar Minuten.“ |
 | WLO ohne Häkchen im Schritt | **In edu-sharing ablegen** — Karte wie oben; unter „Genauer“ ohne den Teil über die Metadaten |
 | WLO ohne Flow (`ohne_erschliessung`) | **In edu-sharing ablegen** — Karte: „… Metadaten lassen sich gerade nicht erzeugen ({Grund}).“ mit dem Grund aus `grund_erschliessung` (ohne Code ohne Klammer) |
 | WLO ohne Anmeldung | ausgegraut: „nicht wählbar – melde dich über den Konto-Knopf unten an“ (das Modul hat keine eigene Anmelde-Aktion) |
 | Chat | **Nur lesen** — Karte: „Nichts wird in edu-sharing abgelegt. Bis {n} Dateien.“ Unter „Genauer“: „Nichts wird in edu-sharing abgelegt[, keine Anmeldung nötig]. Der Chat liest den Text [(auch von Scans)] und vergisst ihn spätestens {h} Stunden nach der letzten Nutzung. Bis {n} Dateien.“ |
 | Kurzer Satz, Chat | „Der Chat und sein KI-Modell lesen Ordner- und Dateinamen und den Text; die Dateien selbst speichert er nicht. Der Text wird spätestens {h} Stunden nach der letzten Nutzung gelöscht, ein Entwurf daraus bleibt.“ (bei Texterkennung: „Gescannte Seiten gehen als Bild an das KI-Modell.“) |
 | Kurzer Satz, WLO | „Die Vorschau legt noch nichts ab. Ordner- und Dateinamen gehen an den Chat.“ (ohne Häkchen im Schritt: „Metadaten entstehen dabei nicht.“) |
-| Vorschau, über dem Knopf | „Ordner- und Dateinamen gehen an den Chat. „In edu-sharing ablegen und erschließen“ legt die Dateien in deinem Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst. Eine KI liest ihren Text und setzt Titel, Beschreibung, Fach, Stufe und Schlagworte neu.“ bzw. „… „In edu-sharing ablegen“ legt …; … Metadaten entstehen dabei nicht.“ |
+| Vorschau, über dem Knopf | „Ordner- und Dateinamen gehen an den Chat. „In edu-sharing ablegen und erschließen“ legt die Dateien in deinem Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst. Eine KI liest ihren Text und setzt Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu.“ bzw. „… „In edu-sharing ablegen“ legt …; … Metadaten entstehen dabei nicht.“ |
 | Ab dem Senden | „Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst. Metadaten entstehen erst im nächsten Schritt.“ bzw. „…; Metadaten entstehen dabei nicht.“ Liegt am Ende keine Datei in WLO: nur „Ordner- und Dateinamen gehen an den Chat.“; ist das unklar (keine Antwort, kein Netz, allgemeiner Fehler): dazu „Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst.“ |
 | Nebenknopf | Nur Namen lesen (Inhalte bleiben auf deinem Gerät) |
 | Knöpfe | Chat „Dateien lesen“; WLO „Zur Vorschau“, in der Vorschau „In edu-sharing ablegen und erschließen“ bzw. „In edu-sharing ablegen“ |
 
 *Häkchen „Metadaten erzeugen“:* ein echtes Kontrollkästchen in der **gewählten** Karte
-WLO, mit der Hinweiszeile „Eine KI liest den Text und setzt Titel, Beschreibung, Fach, Stufe und
-Schlagworte neu.“ (abgewählt: „Ohne Häkchen werden die Dateien nur abgelegt.“). Es
+WLO, mit der Hinweiszeile „Eine KI liest den Text und setzt Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und
+Sprache neu.“ (abgewählt: „Ohne Häkchen werden die Dateien nur abgelegt.“). Es
 erscheint **nur**, wenn der Ablauf-Schritt `erschliessen` ausdrücklich setzt (`true` oder `false` als
 Vorgabe) — damit erklärt der Ablauf, dass ein späterer Schritt die Wahl nutzt (Auftragsschritt mit
 `zustimmung: upload`, `docs/ablaeufe.md`) — **und** der Metadaten-Flow da ist. Ohne die Angabe (freier

@@ -73,13 +73,13 @@ describe('Texte ui_upload (U3-1a)', () => {
     // WLO vor der Vorschau: Karte (Ort, Dauer), Häkchen (KI, neu gesetzt), kurzer Satz (Namen, noch nichts abgelegt)
     expect(de.zeileWlo).toBe('Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst.');
     expect(en.zeileWlo).toBe('The files stay in your area in edu-sharing until you delete them.');
-    expect(en.hakenHinweis).toBe('An AI reads the text and sets title, description, subject, level and keywords anew.');
+    expect(en.hakenHinweis).toBe('An AI reads the text and sets title, description, keywords, subject, level, audience, type and language anew.');
     expect(de.kurzWlo).toBe('Die Vorschau legt noch nichts ab. Ordner- und Dateinamen gehen an den Chat.');
     expect(en.kurzWlo).toBe('The preview does not store anything yet. Folder and file names go to the chat.');
     // über dem Knopf, der ablegt: der ganze Satz; er zitiert den Knopf wörtlich
     expect(de.datenschutzWlo).toBe('Ordner- und Dateinamen gehen an den Chat. „In edu-sharing ablegen und erschließen“ legt die Dateien '
       + 'in deinem Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst. Eine KI liest ihren Text und setzt Titel, '
-      + 'Beschreibung, Fach, Stufe und Schlagworte neu.');
+      + 'Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu.');
     for (const sprache of ['de', 'en'] as const) {
       const t = texte(sprache);
       const u = uebertragenTexte(sprache);
@@ -116,7 +116,7 @@ describe('Texte ui_upload (U3-1a)', () => {
     expect(en.erklaerChat(10, 24, false, false)).toBe('Nothing is stored in edu-sharing. The chat reads the text and forgets '
       + 'it at the latest 24 hours after last use. Up to 10 files.');
     expect(de.erklaerWlo(true)).toBe('Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort. '
-      + 'Eine KI liest den Text und erzeugt daraus Titel, Beschreibung, Fach, Stufe und Schlagworte. Das dauert ein paar Minuten.');
+      + 'Eine KI liest den Text und erzeugt daraus Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache. Das dauert ein paar Minuten.');
     expect(de.erklaerWlo(false)).toBe('Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort.');
     // Review P2, Befund 3: der Grund in Klammern (Plan §4), ohne Code ohne Klammer
     expect(de.erklaerWloOhne(null)).toBe('Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort. '
@@ -126,7 +126,7 @@ describe('Texte ui_upload (U3-1a)', () => {
       .toContain('Metadata cannot be created right now (the service for it cannot be reached right now).');
     expect(Object.keys(en.ohneFlow)).toEqual(Object.keys(de.ohneFlow));
     expect([de.haken, de.hakenHinweis]).toEqual(['Metadaten erzeugen',
-      'Eine KI liest den Text und setzt Titel, Beschreibung, Fach, Stufe und Schlagworte neu.']);
+      'Eine KI liest den Text und setzt Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu.']);
     // Review P2, Befund 3: der Weg zur Anmeldung ist der Konto-Knopf in der Eingabezeile
     expect(de.nichtWaehlbar(de.gesperrt.nur_angemeldet)).toBe('nicht wählbar – melde dich über den Konto-Knopf unten an');
     expect(en.nichtWaehlbar(en.gesperrt.nur_angemeldet)).toBe('not available – sign in with the account button below');

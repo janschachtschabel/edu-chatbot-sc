@@ -282,7 +282,7 @@ const KURZ_CHAT = 'Der Chat und sein KI-Modell lesen Ordner- und Dateinamen und 
 const KURZ_WLO = 'Die Vorschau legt noch nichts ab. Ordner- und Dateinamen gehen an den Chat.';
 const OHNE_META = 'Metadaten entstehen dabei nicht.';
 const OCR = 'Gescannte Seiten gehen als Bild an das KI-Modell.';
-const VOLL_WLO = '„In edu-sharing ablegen und erschließen“ legt die Dateien in deinem Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst. Eine KI liest ihren Text und setzt Titel, Beschreibung, Fach, Stufe und Schlagworte neu.';
+const VOLL_WLO = '„In edu-sharing ablegen und erschließen“ legt die Dateien in deinem Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst. Eine KI liest ihren Text und setzt Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu.';
 const PDFS = () => [datei('P/a.pdf'), datei('P/b.pdf')];
 const mehr = (w: ShadowRoot, was: string) => w.querySelector(`button[data-mehr="${was}"]`) as HTMLButtonElement;
 const karte = (w: ShadowRoot, ort: string) => w.querySelector(`input[data-ort="${ort}"]`)!.closest('.u__ort') as HTMLElement;
@@ -304,10 +304,10 @@ describe('UK-4: Rollenzeile, Frage, Texte, Knöpfe', () => {
     const { wurzel } = await feld(PDFS(), MIT_HAKEN);
     const text = sichtbar(wurzel);
     expect(text).toContain('Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst.');
-    expect(text).toContain('Eine KI liest den Text und setzt Titel, Beschreibung, Fach, Stufe und Schlagworte neu.');
+    expect(text).toContain('Eine KI liest den Text und setzt Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu.');
     expect(text).toContain(KURZ_WLO);
     expect(text).not.toContain(OHNE_META);
-    expect(text.match(/Fach, Stufe und Schlagworte/g)).toHaveLength(1);
+    expect(text.match(/Zielgruppe, Typ und Sprache/g)).toHaveLength(1);
     mehr(wurzel, 'genauer').click();
     expect(sichtbar(wurzel)).toContain(VOLL_WLO);
     expect(sichtbar(wurzel)).toContain('Das dauert ein paar Minuten.');

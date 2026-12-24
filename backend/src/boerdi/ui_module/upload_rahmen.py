@@ -173,7 +173,8 @@ def _ablage_zeilen(daten: dict[str, Any], ablage: dict[str, Any]) -> list[str]:
     # festhielt) — die KI bietet oder behauptet Metadaten nie dagegen. Ältere Widgets: nichts.
     if ablage.get("erschliessen") is True:
         z.append("Die Person hat „Metadaten erzeugen“ gewählt: WLO erzeugt Titel, "
-                 "Beschreibung, Fach, Stufe und Schlagworte erst im nächsten Schritt des Ablaufs "
+                 "Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache erst im "
+                 "nächsten Schritt des Ablaufs "
                  "— sag nicht, sie seien schon da.")
     elif ablage.get("erschliessen") is False:
         z.append("Nur abgelegt: Metadaten erzeugt WLO für diese Dateien nicht — biete sie nicht "

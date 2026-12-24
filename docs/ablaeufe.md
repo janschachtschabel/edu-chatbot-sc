@@ -578,8 +578,7 @@ ist, ist eine fehlende Freigabe nur ein Hinweis.
 
 - Er ersetzt acht Felder je Datei: Titel, Beschreibung, Schlagworte, Sprache, Fach,
   Bildungsstufe, Zielgruppe, Ressourcentyp. Jede Änderung wird eine neue Version. Die Rückfrage
-  nennt sie alle; der Hinweis am Häkchen im Upload-Feld nennt Titel, Beschreibung, Fach, Stufe und
-  Schlagworte und dass der Dateiname nicht der Titel bleibt.
+  nennt sie alle, ebenso der Hinweis am Häkchen im Upload-Feld.
 - **Nur Dateien dieses Laufs:**
   - Ein schreibender Ablauf beginnt immer in einem frischen Vorgang, damit keine alte Ablage
     hineinrutscht.
