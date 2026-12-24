@@ -167,6 +167,10 @@ class _Ablage:
         return next((a for a in reversed(self.auftraege)
                      if a.vorgang_id == vorgang_id and a.status == "laeuft"), None)
 
+    async def letzter(self, s, vorgang_id, schritt):
+        return next((a for a in reversed(self.auftraege)
+                     if a.vorgang_id == vorgang_id and a.schritt == schritt), None)
+
     async def abschliessen(self, s, a, status):
         a.status = status
 
@@ -183,7 +187,7 @@ def im_zug(monkeypatch, freigeschaltet):
                  "beruehren", "alle_loeschen", "alle_sperren", "anonyme_der_sitzung_loeschen",
                  "sitzung_setzen"):
         monkeypatch.setattr(vorgaenge, name, getattr(sp, name))
-    for name in ("anlegen", "offen", "abschliessen", "offene_job_ids"):
+    for name in ("anlegen", "offen", "letzter", "abschliessen", "offene_job_ids"):
         monkeypatch.setattr(ablage, name, getattr(ab, name))
     for modul in (arbeitsstand, ausloeser, auftrag_zug):
         monkeypatch.setattr(modul, "has_personal_auth", lambda: True)

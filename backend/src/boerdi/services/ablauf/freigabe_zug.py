@@ -62,7 +62,7 @@ from boerdi.domain.write_confirm import (
 )
 from boerdi.i18n import bot_text, resolve_locale
 from boerdi.services import arbeitsstand, plan_fortsetzen, vorgaenge
-from boerdi.services.ablauf import freigabe_ergebnis, gliederung_loeschen, treiber
+from boerdi.services.ablauf import auftrag_vermerk, freigabe_ergebnis, gliederung_loeschen, treiber
 from boerdi.services.ablauf import zug_basis as basis
 from boerdi.services.ablauf.ausloeser import laden
 from boerdi.services.db_sessions import (
@@ -412,6 +412,13 @@ async def erneut(session: Any, req: ChatRequest, session_state: dict, *,
         ablauf, dict(lauf), basis.umgebung(session, req, entities, blocked_tools)))
     if aus is None:
         return await basis.nur_text(session, req, "action.ablauf.fehler", entities)
+    if (aus.auftrag_freigabe is not None and auftrag_vermerk.kann_geschrieben_haben(
+            entities, lauf.get("freigabe_id")) in (auftrag_vermerk.FREIGEGEBEN,
+                                                   auftrag_vermerk.UNKLAR)):
+        # Review UE-E, Gegenprüfung: der Start davor ließ sich nicht festhalten und lief
+        # vielleicht — die Person soll es wissen, bevor sie noch einmal freigibt
+        aus.texte.insert(0, bot_text(resolve_locale(req.environment.locale),
+                                     "action.ablauf.auftragErneutWarnung"))
     antwort = await _festhalten(session, req, session_state, v, aus, ablauf, aufrufer)
     return antwort or await basis.nur_text(session, req, "action.ablauf.konflikt", entities)
 
@@ -433,8 +440,12 @@ async def abbrechen(session: Any, req: ChatRequest, session_state: dict) -> Chat
     if offen:
         # S4: was der Plan schon erledigt hat, bleibt; fortgesetzt wird er nicht
         entities.pop(plan_fortsetzen.KEY, None)
-    return await basis.nur_text(session, req, "action.ablauf.freigabeAbgebrochenPlan"
-                                if angelaufen else "action.ablauf.freigabeAbgebrochen", entities)
+    # Review UE-E, Gegenprüfung: „nichts geändert“ nur, wenn auch keine Freigabe hinausging
+    schluessel = ("action.ablauf.freigabeAbgebrochenPlan" if angelaufen
+                  else "action.ablauf.freigabeAbgebrochenAuftrag"
+                  if auftrag_vermerk.kann_geschrieben_haben(entities, lauf.get("freigabe_id"))
+                  else "action.ablauf.freigabeAbgebrochen")
+    return await basis.nur_text(session, req, schluessel, entities)
 
 
 async def behalten(session: Any, req: ChatRequest, session_state: dict, *,

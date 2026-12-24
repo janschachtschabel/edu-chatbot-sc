@@ -85,6 +85,23 @@ def test_ein_neuer_auftrag_ersetzt_den_offenen(db_url):
     assert alle == [("job-1", "abgebrochen"), ("job-2", "laeuft")] and offen == "job-2"
 
 
+def test_der_letzte_auftrag_eines_schritts_auch_wenn_er_fertig_ist(db_url):
+    from boerdi.services.auftraege import ablage
+
+    async def ablauf(sitzungen):
+        async with sitzungen() as s:
+            v = await _vorgang(s)
+            await ablage.anlegen(s, v.id, job_id="job-1", flow="f", schritt="a")
+            a = await ablage.anlegen(s, v.id, job_id="job-2", flow="f", schritt="a")
+            await ablage.abschliessen(s, a, "fertig")
+            await ablage.anlegen(s, v.id, job_id="job-3", flow="f", schritt="b")
+            await s.commit()
+            letzter = await ablage.letzter(s, v.id, "a")
+            return letzter.job_id, letzter.status, await ablage.letzter(s, v.id, "c")
+
+    assert _lauf(db_url, ablauf) == ("job-2", "fertig", None)
+
+
 def test_abschliessen_und_mit_dem_vorgang_geloescht(db_url):
     from boerdi.services import vorgaenge
     from boerdi.services.auftraege import ablage

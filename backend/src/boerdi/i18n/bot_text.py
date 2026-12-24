@@ -276,6 +276,60 @@ BOT_TEXT: Final[Catalogue] = {
             "Mit „Freigeben“ startet die Erschließung, mit „Abbrechen“ bleibt alles, wie es ist."),
         "action.ablauf.auftragVerworfen": (
             "Abgebrochen – in WLO wird nichts überschrieben."),
+        # Review UE-E, Gegenprüfung: ein zweiter Klick auf eine Box, deren Entscheidung schon da
+        # war (``ablauf/auftrag_vermerk``) — je Stand des Auftrags ein eigener Satz.
+        "action.ablauf.auftragEntschieden.wasMetadaten": "die Erschließung",
+        "action.ablauf.auftragEntschieden.wasAuftrag": "der Auftrag",
+        "action.ablauf.auftragEntschieden.laeuft": "Deine Freigabe war schon da, {was} läuft.",
+        "action.ablauf.auftragEntschieden.fertig": (
+            "Deine Freigabe war schon da, {was} ist fertig."),
+        "action.ablauf.auftragEntschieden.fehler": (
+            "Deine Freigabe war schon da, {was} ist fehlgeschlagen. Einzelne Inhalte können "
+            "trotzdem überschrieben sein."),
+        "action.ablauf.auftragEntschieden.abgebrochen": (
+            "Deine Freigabe war schon da, {was} wurde danach abgebrochen. Einzelne Inhalte können "
+            "trotzdem überschrieben sein."),
+        "action.ablauf.auftragEntschieden.beendet": (
+            "Deine Freigabe war schon da, aber ich konnte den Stand nicht speichern und habe "
+            "wieder abgebrochen. Einzelne Inhalte können trotzdem überschrieben sein."),
+        "action.ablauf.auftragEntschieden.unklar": (
+            "Deine Freigabe war schon da. Ob {was} läuft, ist unklar. Sieh an den Inhalten in "
+            "edu-sharing nach, bevor du neu freigibst."),
+        "action.ablauf.auftragEntschieden.vorbei": (
+            "Deine Freigabe war schon da und gilt nur einmal. Dieser Klick hat nichts ausgelöst."),
+        "action.ablauf.auftragEntschieden.nichtAbgebrochen": (
+            "Das Abbrechen hat nicht gewirkt. {satz}"),
+        "action.ablauf.auftragEntschieden.stoppen": "Stoppen geht mit „{knopf}“.",
+        "action.ablauf.auftragEntschieden.nichtGestartet": (
+            "Deine Freigabe war schon da, {was} ist aber nicht gestartet. Überschrieben wurde "
+            "damit nichts."),
+        "action.ablauf.auftragEntschieden.verworfen": (
+            "Das Abbrechen war schon da. Mit dieser Vorschau wurde nichts gestartet."),
+        "action.ablauf.auftragEntschieden.verworfenFreigeben": (
+            "Diese Vorschau hast du schon abgebrochen. Mit ihr wurde nichts gestartet."),
+        "action.ablauf.auftragEntschieden.neu": (
+            "Diese Vorschau war abgelaufen, es gibt eine neuere. Mit dieser wurde nichts "
+            "gestartet."),
+        "action.ablauf.auftragEntschieden.unbekannt": (
+            "Diese Vorschau gilt nicht mehr (abgebrochen oder neu vorgelegt). Dieser Klick hat "
+            "nichts ausgelöst."),
+        # Gestartet, aber der Stand ließ sich nicht speichern
+        "action.ablauf.auftragNichtGespeichert.beendet": (
+            "Der Start hat geklappt, aber ich konnte den Stand nicht speichern. Deshalb habe ich "
+            "wieder abgebrochen. Einzelne Inhalte können trotzdem überschrieben sein."),
+        "action.ablauf.auftragNichtGespeichert.unklar": (
+            "Der Start hat geklappt, aber ich konnte den Stand nicht speichern und nicht sicher "
+            "abbrechen. Ob {was} noch läuft, ist unklar. Sieh an den Inhalten in edu-sharing nach, "
+            "bevor du neu freigibst."),
+        "action.ablauf.auftragStartUnklar": (
+            "Ob {was} gestartet ist, ist unklar. Sieh an den Inhalten in edu-sharing nach, bevor "
+            "du neu freigibst."),
+        "action.ablauf.auftragErneutWarnung": (
+            "Achtung: Deine frühere Freigabe kann schon etwas gestartet haben. Gibst du neu frei, "
+            "läuft es vielleicht ein zweites Mal."),
+        "action.ablauf.freigabeAbgebrochenAuftrag": (
+            "Der Ablauf ist abgebrochen. Deine Freigabe davor kann schon Inhalte überschrieben "
+            "haben. Sieh bitte in edu-sharing nach."),
         "action.ablauf.auftragFreigabeNeu": (
             "Die Vorschau war abgelaufen. Hier ist sie neu – bitte noch einmal freigeben."),
         "action.ablauf.auftragFreigabeKeins": (
@@ -1182,6 +1236,55 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.auftragFreigabeKnoepfe": (
             "“Approve” starts the enrichment, “Cancel” leaves everything as it is."),
         "action.ablauf.auftragVerworfen": "Cancelled – nothing will be overwritten in WLO.",
+        "action.ablauf.auftragEntschieden.wasMetadaten": "the enrichment",
+        "action.ablauf.auftragEntschieden.wasAuftrag": "the job",
+        "action.ablauf.auftragEntschieden.laeuft": (
+            "Your approval had already arrived, {was} is running."),
+        "action.ablauf.auftragEntschieden.fertig": (
+            "Your approval had already arrived, {was} has finished."),
+        "action.ablauf.auftragEntschieden.fehler": (
+            "Your approval had already arrived, {was} failed. Some items may have been "
+            "overwritten anyway."),
+        "action.ablauf.auftragEntschieden.abgebrochen": (
+            "Your approval had already arrived, {was} was cancelled afterwards. Some items may "
+            "have been overwritten anyway."),
+        "action.ablauf.auftragEntschieden.beendet": (
+            "Your approval had already arrived, but I could not save the state and cancelled "
+            "again. Some items may have been overwritten anyway."),
+        "action.ablauf.auftragEntschieden.unklar": (
+            "Your approval had already arrived. Whether {was} is running is unclear. Check the "
+            "items in edu-sharing before you approve again."),
+        "action.ablauf.auftragEntschieden.vorbei": (
+            "Your approval had already arrived and counts only once. This click did nothing."),
+        "action.ablauf.auftragEntschieden.nichtAbgebrochen": "Cancelling had no effect. {satz}",
+        "action.ablauf.auftragEntschieden.stoppen": "To stop it, use “{knopf}”.",
+        "action.ablauf.auftragEntschieden.nichtGestartet": (
+            "Your approval had already arrived, but {was} did not start. It overwrote nothing."),
+        "action.ablauf.auftragEntschieden.verworfen": (
+            "It was already cancelled. Nothing was started with this preview."),
+        "action.ablauf.auftragEntschieden.verworfenFreigeben": (
+            "You have already cancelled this preview. Nothing was started with it."),
+        "action.ablauf.auftragEntschieden.neu": (
+            "This preview had expired and there is a newer one. Nothing was started with this "
+            "one."),
+        "action.ablauf.auftragEntschieden.unbekannt": (
+            "This preview is no longer valid (cancelled or shown again). This click did nothing."),
+        "action.ablauf.auftragNichtGespeichert.beendet": (
+            "It started, but I could not save the state, so I cancelled it again. Some items may "
+            "have been overwritten anyway."),
+        "action.ablauf.auftragNichtGespeichert.unklar": (
+            "It started, but I could not save the state and could not reliably cancel it. Whether "
+            "{was} is still running is unclear. Check the items in edu-sharing before you approve "
+            "again."),
+        "action.ablauf.auftragStartUnklar": (
+            "Whether {was} started is unclear. Check the items in edu-sharing before you approve "
+            "again."),
+        "action.ablauf.auftragErneutWarnung": (
+            "Careful: your earlier approval may already have started something. If you approve "
+            "again, it may run a second time."),
+        "action.ablauf.freigabeAbgebrochenAuftrag": (
+            "The workflow is cancelled. Your earlier approval may already have overwritten items. "
+            "Please check in edu-sharing."),
         "action.ablauf.auftragFreigabeNeu": (
             "The preview had expired. Here it is again – please approve once more."),
         "action.ablauf.auftragFreigabeKeins": (

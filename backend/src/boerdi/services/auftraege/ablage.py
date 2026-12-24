@@ -44,6 +44,16 @@ async def offen(s: AsyncSession, vorgang_id: str) -> VorgangAuftrag | None:
     return (await s.execute(stmt)).scalar_one_or_none()
 
 
+async def letzter(s: AsyncSession, vorgang_id: str, schritt: str) -> VorgangAuftrag | None:
+    """Der jüngste Auftrag dieses Schritts, auch ein beendeter — für „was wurde aus meiner
+    Freigabe?“ (``ablauf/auftrag_vermerk``)."""
+    stmt = (select(VorgangAuftrag)
+            .where(VorgangAuftrag.vorgang_id == vorgang_id, VorgangAuftrag.schritt == schritt)
+            .order_by(VorgangAuftrag.erstellt.desc()).limit(1)
+            .execution_options(populate_existing=True))
+    return (await s.execute(stmt)).scalar_one_or_none()
+
+
 async def vorgang_zum_job(s: AsyncSession, job_id: str, aufrufer: str) -> str | None:
     """AS-4c (R3): der Vorgang dieser Besitzerin, zu dem der Auftrag ``job_id`` gehört — der
     jüngste, auch wenn der Auftrag schon zu Ende ist (eine Benachrichtigung kommt danach). Ein

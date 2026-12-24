@@ -143,8 +143,10 @@ def test_doppelklick_startet_keinen_zweiten_job(n4):
     state: dict = {"entities": {}}
     daten = _box(_starte(state, freigeben=False))
     _aktion(state, FREI, daten)
+    n4.mcp["antworten"]["wlo_flow_status"] = [_ok({"status": "running"})]
     zweites = _aktion(state, FREI, daten)
-    assert zweites.content == bot_text("de", "action.ablauf.freigabeNichtMehrOffen")
+    assert zweites.content == bot_text(
+        "de", "action.ablauf.auftragEntschieden.laeuft", was="der Auftrag")
     assert _bestaetigungen(n4) == [TOKEN] and len(n4.ablage.auftraege) == 1
 
 
@@ -159,8 +161,10 @@ def test_nach_unklarem_ausgang_ist_auch_abbrechen_wirkungslos(n4, monkeypatch):
     daten = _box(_starte(state, freigeben=False))
     _aktion(state, FREI, daten)
     for aktion in ("ablauf_auftrag_verwerfen", FREI):
+        n4.mcp["antworten"]["wlo_flow_status"] = [_ok({"status": "running"})]
         antwort = _aktion(state, aktion, daten)
-        assert antwort.content == bot_text("de", "action.ablauf.freigabeNichtMehrOffen")
+        assert bot_text("de", "action.ablauf.auftragEntschieden.laeuft",
+                        was="der Auftrag") in antwort.content
     assert _bestaetigungen(n4) == [TOKEN] and len(n4.ablage.auftraege) == 1
     assert _lauf(state)["status"] == treiber.WARTET_AUFTRAG
 
@@ -171,7 +175,7 @@ def test_andere_person_loest_nicht_ein(n4, monkeypatch):
     daten = _box(_starte(state, freigeben=False))
     monkeypatch.setattr(auftrag_freigabe, "aufrufer_kennung", lambda: "jemand-anderes")
     antwort = _aktion(state, FREI, daten)
-    assert antwort.content == bot_text("de", "action.ablauf.freigabeNichtMehrOffen")
+    assert antwort.content == bot_text("de", "action.ablauf.auftragEntschieden.unbekannt")
     assert _bestaetigungen(n4) == []
     assert auftrag_freigabe.KEY in state["entities"]           # bleibt für die richtige Person
 
@@ -182,7 +186,7 @@ def test_andere_sitzung_kennt_die_freigabe_nicht(n4):
     daten = _box(_starte(state, freigeben=False))
     fremd: dict = {"entities": {}}                 # eine andere Sitzung: eigene ``entities``
     antwort = _aktion(fremd, FREI, daten)
-    assert antwort.content == bot_text("de", "action.ablauf.freigabeNichtMehrOffen")
+    assert antwort.content == bot_text("de", "action.ablauf.auftragEntschieden.unbekannt")
     assert _bestaetigungen(n4) == []
 
 

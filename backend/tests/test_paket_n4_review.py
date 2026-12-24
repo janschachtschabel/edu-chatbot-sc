@@ -169,7 +169,7 @@ def test_vorschau_erneut_zeigen_am_auftragsschritt(n4, monkeypatch):  # noqa: F8
     assert zweite["freigabe"]["id"] != erste["freigabe"]["id"]
     assert state["entities"][auftrag_freigabe.KEY]["token"] == "ct_2"
     alt = _aktion(state, FREI, erste)                 # die alte Box gilt nicht mehr
-    assert alt.content == bot_text("de", "action.ablauf.freigabeNichtMehrOffen")
+    assert alt.content == bot_text("de", "action.ablauf.auftragEntschieden.unbekannt")
 
 
 def test_vorschau_erneut_zeigen_ohne_anmeldung(n4, monkeypatch):  # noqa: F811
@@ -255,7 +255,8 @@ def test_eine_veraltete_freigabe_zeigt_die_knoepfe_von_jetzt(n4, monkeypatch):  
     daten = _box(_starte(state, freigeben=False))
     abgebrochen = _aktion(state, "ablauf_auftrag_verwerfen", daten)
     assert _lauf(state)["status"] == treiber.WARTET_WAHL and abgebrochen.quick_replies
-    for nochmal in (FREI, "ablauf_auftrag_verwerfen"):
+    for nochmal, satz in ((FREI, "verworfenFreigeben"),
+                          ("ablauf_auftrag_verwerfen", "verworfen")):
         alt = _aktion(state, nochmal, daten)
-        assert alt.content == bot_text("de", "action.ablauf.freigabeNichtMehrOffen")
+        assert alt.content == bot_text("de", "action.ablauf.auftragEntschieden." + satz)
         assert alt.quick_replies == abgebrochen.quick_replies
