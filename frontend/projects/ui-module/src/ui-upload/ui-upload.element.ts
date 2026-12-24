@@ -18,7 +18,7 @@ import type { ModulKontext } from '../_vertrag/ui-block';
 import { STIL } from './ui-upload.stil.generated';
 import { antwortDaten } from './upload-antwort';
 import {
-  abgelegtInWlo, ansichtTeile, erschliessenFuer, grenzenAus, nurLesenOhneStapel, type UploadSicht, wahlFuer, wegAktiv, type Zustand, zusammenfassung,
+  abgelegtInWlo, ansichtTeile, erschliessenFuer, grenzenAus, nurLesenOhneStapel, umfang, type UploadSicht, wahlFuer, wegAktiv, type Zustand, zusammenfassung,
 } from './upload-ansicht';
 import { offenAmAnfang } from './upload-baum';
 import { namenAntwort } from './upload-chat';
@@ -275,8 +275,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
   private namenSenden(): void {
     if (!this.erfassung || this._beschaeftigt || (wegAktiv(this.sicht()) && this.chat.lauf?.phase !== 'halt')) return;
     const a = namenAntwort(this.erfassung, this.t.dateiOhneName);
-    const text = this.t.blaseNamen(a.struktur.name || this.t.auswahl, this.t.ordner(a.zahlen.ordner),
-      this.t.dateien(a.zahlen.inhalte + a.zahlen.strukturdokumente));
+    const text = this.t.blaseNamen(a.struktur.name || this.t.auswahl, umfang(this.t, a.zahlen));
     this.host?.antworten(a as unknown as Record<string, unknown>, text);
   }
 

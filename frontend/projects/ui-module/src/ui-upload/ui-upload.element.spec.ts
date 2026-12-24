@@ -484,7 +484,7 @@ describe('<boerdi-ui-upload> Häkchen und Vorgaben (P2)', () => {
     expect(wurzel.activeElement).toBe(haken(wurzel));
     expect(hinweis(wurzel)).toBe('Ohne Häkchen legt WLO die Dateien nur ab.');
     expect(erklaerung(wurzel, 'wlo')).toBe('Bleibt in deinem persönlichen Bereich in WLO.');
-    expect(vollerSatz(wurzel)).toMatch(/^Deine Dateien werden Inhalte in deinem persönlichen Bereich in WLO und bleiben dort\.Ordner/);
+    expect(vollerSatz(wurzel)).toMatch(/^Deine Dateien werden Inhalte in deinem persönlichen Bereich in WLO und bleiben dort\.Erst/);
     expect(vollerSatz(wurzel)).toContain('Erst „In WLO ablegen“ legt die Dateien');
     // beim Ort chat gibt es kein Häkchen
     waehleOrt(wurzel, 'chat');
@@ -534,7 +534,7 @@ describe('<boerdi-ui-upload> Häkchen und Vorgaben (P2)', () => {
     expect(haken(wurzel)).toBeNull();
     expect(radio(wurzel, 'wlo').closest('label')?.textContent).toBe('In WLO ablegen');
     expect(erklaerung(wurzel, 'wlo')).toBe('Bleibt in deinem persönlichen Bereich in WLO.');
-    expect(vollerSatz(wurzel)).toMatch(/^Deine Dateien werden Inhalte in deinem persönlichen Bereich in WLO und bleiben dort\.Ordner/);
+    expect(vollerSatz(wurzel)).toMatch(/^Deine Dateien werden Inhalte in deinem persönlichen Bereich in WLO und bleiben dort\.Erst/);
     expect(vollerSatz(wurzel)).toContain('Erst „In WLO ablegen“ legt die Dateien');
     expect(sichtbar(wurzel)).toContain('Metadaten erzeugt WLO dabei nicht.');
     expect(wurzel.textContent).not.toContain('erschließen');

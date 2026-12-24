@@ -144,8 +144,11 @@ summary { width: fit-content; min-height: 24px; cursor: pointer; font-size: .78r
 .u__wahl::after { content: ''; position: absolute; inset: 0; }
 .u__ort--an > .u__wahl { font-weight: 600; }
 .u__ort--aus > .u__wahl { cursor: not-allowed; }
-.u__ort:has(> .u__wahl > input:focus-visible) { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
-.u__wahl > input:focus-visible { outline: none; }
+// der Ring steht um die Karte; ohne `:has` bleibt er am Radioknopf
+@supports selector(:has(*)) {
+  .u__ort:has(> .u__wahl > input:focus-visible) { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
+  .u__wahl > input:focus-visible { outline: none; }
+}
 .u__erklaer { padding-inline-start: 22px; font-size: .78rem; }
 .u__ort:not(.u__ort--an) > .u__erklaer { color: var(--mat-sys-on-surface-variant); }
 // P2: das Häkchen unter WLO — Ziel mindestens 24px hoch, über dem Label der Karte
@@ -165,6 +168,7 @@ summary { width: fit-content; min-height: 24px; cursor: pointer; font-size: .78r
   .u__datei { grid-template-columns: minmax(0, 1fr); }
   .u__datei > select { justify-self: start; }
   .u__datei > .u__text { padding-block-end: 0; }
+  .u__verwenden { min-width: 24px; justify-content: center; }
   .u__verwenden > .u__wort { @include unsichtbar; }
 }
 @media (prefers-reduced-motion: reduce) {

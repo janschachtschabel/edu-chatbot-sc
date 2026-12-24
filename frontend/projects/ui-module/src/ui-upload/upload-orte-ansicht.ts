@@ -147,7 +147,8 @@ export function satzTeile(a: OrteAnsicht): Node[] {
   const voll = a.knoten('div', 'u__voll');
   voll.id = 'u-genauer';
   voll.append(a.knoten('p', 'u__hinweis', erklaerung(a, a.wahl)),
-    a.knoten('p', 'u__hinweis', datenschutzSatz(a.t, a.wahl, a.grenzen, mitHaken(a) && a.erschliessen)));
+    // ohne den Satz zu den Namen: er steht im kurzen Satz direkt darüber
+    a.knoten('p', 'u__hinweis', datenschutzSatz(a.t, a.wahl, a.grenzen, mitHaken(a) && a.erschliessen).replace(`${a.t.namenAnChat} `, '')));
   satz.append(' ', mehrKnopf('genauer', a.t.genauer, a.genauer, voll, a.t.genauerName));
   return [satz, voll];
 }

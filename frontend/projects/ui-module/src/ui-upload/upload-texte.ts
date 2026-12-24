@@ -177,12 +177,12 @@ const DE = {
     zu_viele_ordner: () => 'Sehr viele Ordner – nicht alle gehen an den Chat.',
     namen_gekuerzt: () => 'Namen über 120 Zeichen sind gekürzt.',
   } satisfies Record<AntwortWarnung, (n: number) => string>,
-  blaseNamen: (name: string, ordner: string, dateien: string) => `Nur die Namen gesendet – „${name}“: ${ordner}, ${dateien}.`,
+  blaseNamen: (name: string, umfang: string) => `Nur die Namen gesendet – „${name}“: ${umfang}.`,
   // Review 12: eigene Form, wenn alle per Texterkennung gelesen sind
   blaseChat: (n: number, ocr = 0) => `Hier im Chat bereitgestellt: ${zahl('de', n)} ${mehrzahl('de', n, 'Datei', 'Dateien')}${
     !ocr ? '' : ocr < n ? `, davon ${zahl('de', ocr)} per Texterkennung gelesen` : n === 1 ? ', per Texterkennung gelesen' : ', alle per Texterkennung gelesen'}.`,
-  nurLesen: (ordner: string, dateien: string) => `Erfasst: ${ordner}, ${dateien}.`,
-  nurLesenNamen: (ordner: string, dateien: string) => `Nur Namen gesendet: ${ordner}, ${dateien}.`,
+  nurLesen: (umfang: string) => `Erfasst: ${umfang}.`,
+  nurLesenNamen: (umfang: string) => `Nur Namen gesendet: ${umfang}.`,
   nurLesenChat: (dateien: string) => `Hier im Chat bereitgestellt: ${dateien}.`,
 };
 
@@ -317,11 +317,11 @@ const EN: typeof DE = {
     zu_viele_ordner: () => 'Very many folders – not all of them go to the chat.',
     namen_gekuerzt: () => 'Names longer than 120 characters are shortened.',
   },
-  blaseNamen: (name: string, ordner: string, dateien: string) => `Sent names only – “${name}”: ${ordner}, ${dateien}.`,
+  blaseNamen: (name: string, umfang: string) => `Sent names only – “${name}”: ${umfang}.`,
   blaseChat: (n: number, ocr = 0) => `Provided here in the chat: ${zahl('en', n)} ${mehrzahl('en', n, 'file', 'files')}${
     !ocr ? '' : ocr < n ? `, ${zahl('en', ocr)} of them read by text recognition` : n === 1 ? ', read by text recognition' : ', all read by text recognition'}.`,
-  nurLesen: (ordner: string, dateien: string) => `Captured: ${ordner}, ${dateien}.`,
-  nurLesenNamen: (ordner: string, dateien: string) => `Sent names only: ${ordner}, ${dateien}.`,
+  nurLesen: (umfang: string) => `Captured: ${umfang}.`,
+  nurLesenNamen: (umfang: string) => `Sent names only: ${umfang}.`,
   nurLesenChat: (dateien: string) => `Provided here in the chat: ${dateien}.`,
 };
 

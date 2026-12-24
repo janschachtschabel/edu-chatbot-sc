@@ -97,9 +97,7 @@ async function waehle(modul: Locator, pfad: string) {
 }
 
 /**
- * Ziele unter 24 × 24 px (WCAG 2.5.8) — ohne die Textknöpfe im Satz („Erklären“, „Genauer“). Ein schmaleres
- * Ziel gilt nur mit der Abstands-Ausnahme: der 24-px-Kreis um seine Mitte trifft kein anderes Ziel. So besteht
- * unter 300 px Modulbreite das Ordner-Kästchen ohne sein Wort (16 × 28 px).
+ * Ziele unter 24 × 24 px (WCAG 2.5.8) — ohne die Textknöpfe im Satz („Erklären“, „Genauer“).
  */
 function kleineZiele(modul: Locator): Promise<string[]> {
   return modul.evaluate((host) => {
@@ -107,20 +105,9 @@ function kleineZiele(modul: Locator): Promise<string[]> {
     // Beim Kästchen und Radioknopf ist das Label das Ziel (beim Radioknopf deckt es die ganze Karte).
     const ziele = wurzel.querySelectorAll<HTMLElement>(
       'button:not(.u__mehr), select, summary, label.u__verwenden, label.u__haken, .u__ort, a');
-    const sichtbar = [...ziele].filter((z) => z.checkVisibility());
-    const frei = (z: HTMLElement) => {
+    return [...ziele].filter((z) => z.checkVisibility()).flatMap((z) => {
       const r = z.getBoundingClientRect();
-      const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
-      return sichtbar.every((n) => {
-        // Karte und Häkchen darin sind kein Nachbar ihrer selbst
-        if (n === z || n.contains(z) || z.contains(n)) return true;
-        const o = n.getBoundingClientRect();
-        return Math.hypot(x - Math.max(o.left, Math.min(x, o.right)), y - Math.max(o.top, Math.min(y, o.bottom))) >= 12;
-      });
-    };
-    return sichtbar.flatMap((z) => {
-      const r = z.getBoundingClientRect();
-      if ((r.height >= 24 && r.width >= 24) || (r.height >= 16 && r.width >= 16 && frei(z))) return [];
+      if (r.height >= 24 && r.width >= 24) return [];
       const name = z.getAttribute('aria-label') ?? z.textContent?.trim().slice(0, 30) ?? z.className;
       return [`${z.tagName} „${name}“ ${Math.round(r.width)}×${Math.round(r.height)}`];
     });
@@ -223,7 +210,7 @@ test.describe('ui_upload kompakt: Höhen, Breite, Zielgrößen (§6)', () => {
 
 /** Lage der Linien je Punkt einer Gruppe, waagerecht in Leserichtung (rtl: von rechts) — wie in
  *  `strukturentwurf.spec.ts`: Senkrechte unter dem Eltern-Pfeil, Ast von dort bis knapp vor den Inhalt
- *  (Pfeil-Zeichen beim Ordner, Text bei der Datei). */
+ *  (Pfeil-Zeichen beim Ordner, Name bei der Datei). */
 async function linienPruefen(modul: Locator) {
   const lage = await modul.evaluate((host) => {
     const wurzel = host.shadowRoot!.querySelector('.u__baum')!;
@@ -242,8 +229,8 @@ async function linienPruefen(modul: Locator) {
       const ep = eltern.querySelector(':scope > .u__zeile .u__pfeil')!.getBoundingClientRect();
       const zeile = li.querySelector(':scope > .u__zeile')!;
       const pfad = zeile.querySelector('.u__pfeil path');
-      // bei der Datei der Textblock: von rechts nach links steht die Größe (LTR) vor dem Namen
-      const ziel = (pfad ?? zeile.querySelector('.u__text')!).getBoundingClientRect();
+      // bei der Datei der Name: auch von rechts nach links beginnt die Zeile mit ihm, dann kommt die Größe
+      const ziel = (pfad ?? zeile.querySelector('.u__name')!).getBoundingClientRect();
       const senk = pseudo(li, '::before');
       const ast = pseudo(li, '::after');
       const spitze = pseudo(zeile, '::before');

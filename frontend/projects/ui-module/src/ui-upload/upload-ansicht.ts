@@ -68,12 +68,14 @@ export function grenzenAus(daten: Record<string, unknown>): Grenzen {
   };
 }
 
-/** Die Zahlen der Auswahl; lose Dateien ohne „0 Ordner“ (UK-E13). */
-export function zusammenfassung(t: UploadTexte, a: UploadAntwort): string {
-  return [
-    a.zahlen.ordner ? t.ordner(a.zahlen.ordner) : '', t.dateien(a.zahlen.inhalte + a.zahlen.strukturdokumente),
-    a.zahlen.ignoriert ? t.ignoriert(a.zahlen.ignoriert) : '',
-  ].filter(Boolean).join(', ');
+/** Ordner und verwendete Dateien; lose Dateien ohne „0 Ordner“ (UK-E13). */
+export function umfang(t: UploadTexte, z: UploadAntwort['zahlen']): string {
+  return `${z.ordner ? `${t.ordner(z.ordner)}, ` : ''}${t.dateien(z.inhalte + z.strukturdokumente)}`;
+}
+
+/** Die Zahlen der Auswahl. */
+export function zusammenfassung(t: UploadTexte, { zahlen: z }: UploadAntwort): string {
+  return umfang(t, z) + (z.ignoriert ? `, ${t.ignoriert(z.ignoriert)}` : '');
 }
 
 /** Der Ort, den „Hochladen“ für diese Sicht nimmt — `null`, wenn nur die Namen gehen. */
@@ -136,16 +138,16 @@ export function nurLesenOhneStapel(s: Pick<UploadSicht, 'kontext' | 'uebertragen
 function nurLesenZeile(s: UploadSicht, t: UploadTexte): HTMLElement {
   const a = s.kontext?.antwort as UploadAntwort | null;
   const z = a?.zahlen;
-  const namen = z ? [t.ordner(z.ordner), t.dateien(z.inhalte + z.strukturdokumente)] as const : null;
+  const namen = z ? umfang(t, z) : null;
   // Ältere Antworten (`dokument`, TG-3e) zeigt das Modul weiter, wie sie damals hießen.
   const dokumente = a?.dokumente ?? (a?.dokument ? [a.dokument] : []);
   const abschnitte = t.abschnitte(dokumente.reduce((n, d) => n + d.befund.abschnitte, 0));
   const text = a?.ablage ? uebertragenTexte(s.sprache).nurLesen(a.ablage.abgelegt, a.ablage.gesamt)
     : a?.ort === 'chat' ? t.nurLesenChat(t.dateien(a.dateien?.length ?? 0))
-      : a?.ort === 'namen' && namen ? t.nurLesenNamen(...namen)
+      : a?.ort === 'namen' && namen ? t.nurLesenNamen(namen)
         : dokumente.length > 1 ? t.nurLesenDokumente(dokumente.length, abschnitte)
           : a?.dokument ? t.nurLesenDokument(a.dokument.name, abschnitte)
-            : namen ? t.nurLesen(...namen) : t.nichtVerwendet;
+            : namen ? t.nurLesen(namen) : t.nichtVerwendet;
   // Ziel des Fokus, wenn ein fokussierter Knopf mit dem Wechsel auf „nur lesen“ verschwindet.
   return ziel(knoten('p', 'u__hinweis', text), 's:nurlesen');
 }

@@ -75,7 +75,8 @@ function liste(a: UebertragenAnsicht, plan: Plan, vorschau = false): HTMLElement
     symbol.setAttribute('aria-hidden', 'true');
     const stand = ergebnis.code && ergebnis.stand === 'failed'
       ? `${a.t.stand.failed}: ${fehlerSatz(a.t, ergebnis.code)}` : a.t.stand[ergebnis.stand];
-    const name = a.knoten('span', 'u__name', e.name);
+    const name = a.knoten('span', 'u__name');
+    name.append(a.knoten('bdi', undefined, e.name));
     // W4: die Rolle ist Teil der Freigabe — eine Gliederung steht in der Vorschau dabei (Review P1, NIT 7: in den
     // Worten der Rollen-Auswahl; `beides` liest das MCP als Strukturdokument)
     if (e.rolle === 'struktur' || e.rolle === 'beides') name.append(' – ', a.knoten('span', 'u__rolle', a.t.rolle[e.rolle]));

@@ -38,6 +38,13 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return e;
 }
 
+/** Ein Name aus dem Dateisystem: `bdi`, sonst stünde von rechts nach links die Größe vor ihm. */
+function name(dok: Document, text: string): HTMLSpanElement {
+  const e = el(dok, 'span', 'u__name');
+  e.append(el(dok, 'bdi', undefined, text));
+  return e;
+}
+
 /** Wie viele Dateien im Ordner und darunter dabei sind — und wie viele es sein könnten (nicht leer, nicht zu groß). */
 function zaehle<T>(e: Erfassung<T>, k: OrdnerKnoten): { dabei: number; nutzbar: number } {
   const eigene = k.dateien.map((i) => e.dateien[i]).filter((d) => !d.grund);
@@ -61,15 +68,16 @@ function dateiZeile<T>(dok: Document, sicht: BaumSicht<T>, index: number): HTMLL
   if (d.grund === 'system') return null;
   const li = el(dok, 'li', 'u__knoten');
   const zeile = el(dok, 'div', `u__zeile u__datei${d.rolle === 'ignorieren' ? ' u__datei--ignoriert' : ''}`);
-  const angaben = el(dok, 'span', 'u__zahl', groesse(sicht.sprache, d.groesse));
   const merkmal = sicht.merkmale.get(index);
+  // eine leere Datei hat keine Größe — „1 kB · leer“ widerspräche sich
+  const angaben = el(dok, 'span', 'u__zahl', merkmal === 'leer' ? '' : groesse(sicht.sprache, d.groesse));
   if (merkmal) {
     const m = el(dok, 'span', undefined, sicht.t.merkmal[merkmal]);
     m.id = `u-merkmal-${index}`;
-    angaben.append(' · ', m);
+    angaben.append(merkmal === 'leer' ? '' : ' · ', m);
   }
   const text = el(dok, 'div', 'u__text');
-  text.append(el(dok, 'span', 'u__name', d.name), ' ', angaben);
+  text.append(name(dok, d.name), ' ', angaben);
   const auswahl = el(dok, 'select');
   auswahl.setAttribute('aria-label', sicht.t.rolleVon(d.name));
   auswahl.dataset['datei'] = String(index);
@@ -119,7 +127,7 @@ function ordnerZeile<T>(dok: Document, sicht: BaumSicht<T>, k: OrdnerKnoten): HT
   const pfeil = el(dok, 'span', 'u__pfeil');
   pfeil.setAttribute('aria-hidden', 'true');
   pfeil.append(svgSymbol(PFEIL, dok));
-  auf.append(pfeil, el(dok, 'span', 'u__name', k.name));
+  auf.append(pfeil, name(dok, k.name));
   const { dabei, nutzbar } = zaehle(sicht.erfassung, k);
   kopf.append(auf, el(dok, 'span', 'u__zahl', dabei === nutzbar ? sicht.t.dateien(dabei) : sicht.t.vonDateien(dabei, nutzbar)),
     kaestchen(dok, sicht, k, dabei, nutzbar));
@@ -147,5 +155,11 @@ export function baueBaum<T>(dok: Document, sicht: BaumSicht<T>): HTMLUListElemen
   ul.dataset['rollt'] = 'baum';
   // UK-E13: ohne gemeinsamen Ordner (lose Dateien, mehrere Ordner) stehen die Einträge direkt oben
   ul.append(...(wurzel.name ? [ordnerZeile(dok, sicht, wurzel)] : eintraege(dok, sicht, wurzel)));
+  // Ist alles darin gesperrt (nur lose Dateien), rollte ihn die Tastatur nicht: dann ist er selbst ein Halt
+  if (!ul.querySelector('button, select:enabled')) {
+    ul.tabIndex = 0;
+    ul.dataset['fokus'] = 's:baum';
+    ul.setAttribute('aria-label', sicht.t.auswahlUndRollen);
+  }
   return ul;
 }

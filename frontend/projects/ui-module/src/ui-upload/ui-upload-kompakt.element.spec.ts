@@ -91,6 +91,36 @@ describe('UK-2: leer, Kopf, lose Dateien', () => {
     expect([...wurzel.querySelectorAll('.u__baum > li [data-ordner]')].map((b) => (b as HTMLElement).dataset['ordner'])).toEqual(['A', 'B']);
   });
 
+  it('lose Dateien ohne „0 Ordner“ auch in der Blase und in der Nur-lesen-Zeile', async () => {
+    const { wurzel, h, el } = await feld([datei('a.pdf'), datei('b.pdf')]);
+    knopf(wurzel, 'Nur die Dateinamen senden (der Inhalt bleibt auf deinem Gerät)')!.click();
+    expect(h.antworten.mock.calls[0][1]).toBe('Nur die Namen gesendet – „Auswahl“: 2 Dateien.');
+    const antwort = h.antworten.mock.calls[0][0];
+    const zeile = () => wurzel.querySelector('[data-fokus="s:nurlesen"]')?.textContent;
+    el.kontext = { ...el.kontext, nurLesen: true, antwort };
+    expect(zeile()).toBe('Nur Namen gesendet: 2 Dateien.');
+    el.kontext = { ...el.kontext, antwort: { ...antwort, aktion: 'erfasst', ort: undefined } };
+    expect(zeile()).toBe('Erfasst: 2 Dateien.');
+  });
+
+  it('Dateinamen stehen in `bdi`: von rechts nach links rutscht die Größe sonst vor den Namen', async () => {
+    const { wurzel } = await feld([datei('P/a.pdf')]);
+    expect([...wurzel.querySelectorAll('.u__baum .u__name')].map((n) => [n.textContent, n.firstElementChild?.tagName]))
+      .toEqual([['P', 'BDI'], ['a.pdf', 'BDI']]);
+  });
+
+  it('ein Baum ohne ein bedienbares Element ist mit der Tastatur zu erreichen — und nur der', async () => {
+    const leere = (await feld([datei('a.pdf', 0), datei('b.pdf', 0)])).wurzel;
+    const baum = leere.querySelector<HTMLElement>('.u__baum')!;
+    expect([baum.tabIndex, baum.getAttribute('aria-label')]).toEqual([0, 'Ausgewählte Dateien und Rollen']);
+    document.body.innerHTML = '';
+    const mitFeld = (await feld([datei('a.pdf'), datei('b.pdf', 0)])).wurzel;
+    expect(mitFeld.querySelector('.u__baum')!.hasAttribute('tabindex')).toBe(false);
+    document.body.innerHTML = '';
+    const mitOrdner = (await feld([datei('P/a.pdf', 0)])).wurzel;
+    expect(mitOrdner.querySelector('.u__baum')!.hasAttribute('tabindex')).toBe(false);
+  });
+
   it('auf Englisch', async () => {
     const { wurzel } = await feld([datei('a.pdf')], ANONYM, { sprache: 'en' });
     expect(wurzel.querySelector('.u__kopf')?.textContent).toContain('1 file');
@@ -200,7 +230,8 @@ describe('UK-3: Baum', () => {
     expect(zeile('tool.exe').textContent).toContain('2 kB · nicht in WLO');
     expect(beschreibung('tool.exe')[0]).toBe('nicht in WLO');
     expect(zeile('folien.pptx').textContent).not.toContain('·');
-    expect(zeile('leer.pdf').textContent).toContain('· leer');
+    expect(zeile('leer.pdf').querySelector('.u__zahl')!.textContent).toBe('leer');        // nicht „1 kB“
+    expect(beschreibung('leer.pdf')[0]).toBe('leer');
     document.body.innerHTML = '';
     const chat = (await feld([datei('P/a.pdf'), datei('P/folien.pptx', 2000, '')], ANGEMELDET)).wurzel;
     expect(chat.querySelector('.u__baum')!.textContent).not.toContain('nur der Name');
@@ -303,6 +334,15 @@ describe('UK-4: Rollenzeile, Frage, Texte, Knöpfe', () => {
     mehr(wurzel, 'genauer').click();
     expect(sichtbar(wurzel).split(OCR)).toHaveLength(2);
   });
+
+  it.each([['chat', 'de'], ['wlo', 'de'], ['chat', 'en'], ['wlo', 'en']] as const)(
+    '„Genauer“ wiederholt den Satz direkt darüber nicht (%s, %s)', async (ort, sprache) => {
+      const { wurzel } = await feld(PDFS(), MIT_HAKEN, { sprache });
+      waehleOrt(wurzel, ort);
+      mehr(wurzel, 'genauer').click();
+      const satz = sprache === 'de' ? 'Ordner- und Dateinamen gehen an den Chat.' : 'Folder and file names go to the chat.';
+      expect(sichtbar(wurzel).split(satz)).toHaveLength(2);
+    });
 
   it('„Genauer“: benannt, `aria-expanded`, bleibt nach dem Ortswechsel offen, der Fokus bleibt', async () => {
     const { wurzel } = await feld(PDFS(), MIT_HAKEN);
