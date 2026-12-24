@@ -5,7 +5,7 @@
  * Warum e2e: Maße, Umbrüche, Linien und Rollstände gibt es in jsdom nicht. Keine festen Umbrüche prüfen: die CI
  * setzt breitere Schriften.
  */
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
 import { chatResponse } from './fixtures/backend-payloads';
 import { mount, verlaufRuht } from './fixtures/harness';
@@ -13,6 +13,13 @@ import { mount, verlaufRuht } from './fixtures/harness';
 const TITEL = ['Mechanik', 'Optik', 'Wärmelehre', 'Elektrizität und Magnetismus', 'Akustik', 'Atom- und Kernphysik',
   'Schwingungen und Wellen', 'Astronomie und Astrophysik', 'Relativitätstheorie', 'Quantenphysik',
   'Energie und Energieversorgung', 'Physik im Alltag', 'Experimentieren im Physikunterricht', 'Geschichte der Physik'];
+
+/** Klappt ein Thema auf und wartet, bis seine sechs Unterthemen dastehen: Angular zeichnet erst nach dem Klick (im
+ *  nächsten Takt) — wer sofort misst, sieht auf der langsameren CI noch den alten Baum (14 statt 20 Zeilen). */
+async function aufklappen(modul: Locator, name: string) {
+  await modul.getByRole('treeitem', { name, exact: true }).click();
+  await expect(modul.getByRole('treeitem')).toHaveCount(TITEL.length + 6);
+}
 
 /** Ein großes Fachportal: 14 Themen mit je sechs Unterthemen; der Verlauf rollt danach nicht mehr von selbst. */
 async function portalZeigen(page: import('@playwright/test').Page, bloecke = 1) {
@@ -32,8 +39,10 @@ async function portalZeigen(page: import('@playwright/test').Page, bloecke = 1) 
   await page.locator('.chat-input').fill('Welche Themen gibt es in Physik?');
   await page.locator('.btn-send').click();
   await w.waitForTurns(1);
+  const modul = page.locator('ui-themenbaum').first();
+  await expect(modul.getByRole('treeitem')).toHaveCount(TITEL.length);
   await verlaufRuht(page);
-  return page.locator('ui-themenbaum').first();
+  return modul;
 }
 
 const rollstand = (page: import('@playwright/test').Page) => page.locator('.messages-area').evaluate((e) => e.scrollTop);
@@ -47,7 +56,7 @@ for (const breite of [460, 320]) {
     expect(masse.inhalt).toBeGreaterThan(masse.sicht);
     expect(masse.sicht).toBeLessThanOrEqual(320);
     expect(masse.ueber).toBeLessThanOrEqual(0);
-    await modul.getByRole('treeitem', { name: 'Optik', exact: true }).click();
+    await aufklappen(modul, 'Optik');
     // Titel, Zahl und „weitere“ beginnen jede ihre Zeile rechts vom Pfeil; Pfeil und erste Textzeile auf einer Höhe
     const zeilen = await modul.locator('.ui-themenbaum__zeile').evaluateAll((zs) => zs.map((z) => {
       const pfeil = z.querySelector('.ui-themenbaum__pfeil')!.getBoundingClientRect();
@@ -88,12 +97,18 @@ test('UE-B: Tastatur im rollenden Baum — die Zeile bleibt sichtbar, der Chat s
   expect(await sichtbar('Geschichte der Physik')).toBe(true);
   expect(await rollstand(page)).toBe(chat);
   await page.keyboard.press('Home');
+  const thema = (name: string) => baum.getByRole('treeitem', { name, exact: true });
+  await expect(thema('Mechanik')).toBeFocused();
   expect(await sichtbar('Mechanik')).toBe(true);
   // ein offener Zweig ist höher als der Baum: trotzdem steht die Zeile selbst im Bild
   await page.keyboard.press('ArrowRight');
+  await expect(baum.getByRole('treeitem')).toHaveCount(TITEL.length + 6);
   for (let i = 0; i < 7; i += 1) await page.keyboard.press('ArrowDown');
-  await expect(baum.getByRole('treeitem', { name: 'Optik', exact: true })).toBeFocused();
-  for (const taste of ['ArrowRight', 'ArrowUp', 'ArrowDown']) await page.keyboard.press(taste);
+  await expect(thema('Optik')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(baum.getByRole('treeitem')).toHaveCount(TITEL.length + 12);
+  for (const taste of ['ArrowUp', 'ArrowDown']) await page.keyboard.press(taste);
+  await expect(thema('Optik')).toBeFocused();
   expect(await sichtbar('Optik')).toBe(true);
   expect(await rollstand(page)).toBe(chat);
 });
@@ -116,7 +131,7 @@ for (const richtung of ['ltr', 'rtl'] as const) {
     await page.setViewportSize({ width: 320, height: 900 });
     const modul = await portalZeigen(page);
     if (richtung === 'rtl') await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
-    await modul.getByRole('treeitem', { name: 'Optik', exact: true }).click();
+    await aufklappen(modul, 'Optik');
     const lage = await modul.locator('.ui-themenbaum__gruppe > .ui-themenbaum__eintrag').evaluateAll((lis) => {
       const rtl = getComputedStyle(lis[0]!).direction === 'rtl';
       const px = (v: string) => parseFloat(v) || 0;

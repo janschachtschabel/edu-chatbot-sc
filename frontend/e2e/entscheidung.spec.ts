@@ -174,6 +174,7 @@ for (const breite of [1280, 320]) {
     await gruppe.getByRole('checkbox', { name: 'Sekundarstufe I', exact: true }).focus();
     await page.keyboard.press('Space');
     await page.locator('ui-entscheidung textarea').fill('Förderschule');
+    const formular = (await page.locator('ui-entscheidung .ui-entscheidung').boundingBox())!.height;
     await antworten.click();
     await w.waitForTurns(2);
     expect(w.turnRequests()[1].ui_antwort).toEqual({
@@ -182,11 +183,28 @@ for (const breite of [1280, 320]) {
     });
     await expect(page.getByRole('button', { name: 'Antworten' })).toHaveCount(0);
     const box = page.locator('ui-entscheidung .ui-entscheidung');
-    // UE-D: beantwortet nur noch Frage und Antwort (vorher über 400 px), die Antwort ganz lesbar
+    // UE-D: beantwortet nur noch Frage und Antwort (das Formular misst über 400 px), die Antwort ganz lesbar
     const status = box.locator('.ui-entscheidung__status');
     await expect(status).toHaveText('Deine Antwort: Grundschule, Sekundarstufe I — Förderschule');
     expect(await status.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
-    expect((await box.boundingBox())!.height).toBeLessThanOrEqual(breite === 320 ? 150 : 110);
+    await expect(box.locator('form, fieldset, input, textarea, button')).toHaveCount(0);
+    // Nichts als Frage und Antwort: die Höhe ist ihre Summe mit Abstand, Polster und Rahmen — in jeder Schrift
+    const m = await box.evaluate((el) => {
+      const s = getComputedStyle(el);
+      const px = (...werte: string[]) => werte.reduce((n, v) => n + (parseFloat(v) || 0), 0);
+      const hoch = (e: Element | null) => e!.getBoundingClientRect().height;
+      return {
+        teile: [...el.children].map((e) => e.className),
+        hoehe: hoch(el),
+        soll: hoch(el.querySelector('.ui-entscheidung__frage')) + hoch(el.querySelector('.ui-entscheidung__status'))
+          + px(s.rowGap, s.paddingTop, s.paddingBottom, s.borderTopWidth, s.borderBottomWidth),
+        polster: px(s.rowGap, s.paddingTop, s.paddingBottom),
+      };
+    });
+    expect(m.teile).toEqual(['ui-entscheidung__frage', 'ui-entscheidung__status']);
+    expect(Math.abs(m.hoehe - m.soll), JSON.stringify(m)).toBeLessThanOrEqual(1);
+    expect(m.polster, 'Abstände wachsen nicht unbemerkt').toBeLessThanOrEqual(24);
+    expect(m.hoehe, `Formular vorher: ${formular} px`).toBeLessThan(formular / 2);
     const b = await box.evaluate((el) => ({ innen: el.scrollWidth, aussen: el.clientWidth }));
     expect(b.innen).toBeLessThanOrEqual(b.aussen);
   });

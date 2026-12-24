@@ -56,12 +56,18 @@ async function zeigen(page: Page, bloecke = 1): Promise<Locator> {
 
 const knoten = (modul: Locator, name: string) => modul.getByRole('treeitem', { name, exact: true }).first();
 
+/** Klickt und wartet auf den gezeichneten Zustand, bevor ein Test misst. */
+async function allesAufklappen(modul: Locator) {
+  await modul.getByRole('button', { name: 'Alles aufklappen' }).click();
+  await expect(modul.getByRole('treeitem', { expanded: true })).toHaveCount(THEMEN.length);
+}
+
 /** Review: die Höhe eines Links im Fließtext hängt an der Schrift (system-ui 25 px, Arial 23 px) — die CI setzt andere. */
 for (const schrift of ['Arial', 'DejaVu Sans', 'Verdana']) {
   test(`Links mindestens 24 px hoch, Zeilen gleich hoch (${schrift})`, async ({ page }) => {
     await page.setViewportSize({ width: 460, height: 900 });
     const modul = await zeigen(page);
-    await modul.getByRole('button', { name: 'Alles aufklappen' }).click();
+    await allesAufklappen(modul);
     const m = await modul.evaluate((host, familie) => {
       const w = host.shadowRoot!;
       const stil = document.createElement('style');
@@ -87,9 +93,10 @@ for (const breite of [460, 320]) {
     const modul = await zeigen(page);
     const hoehe = () => modul.evaluate((m) => m.getBoundingClientRect().height);
     expect(await hoehe()).toBeLessThan(650);           // vorher 6497 px (460) bzw. 7985 px (320)
-    await modul.getByRole('button', { name: 'Alles aufklappen' }).click();
+    await allesAufklappen(modul);
     expect(await hoehe()).toBeLessThan(650);
     await modul.locator('summary').evaluateAll((s) => s.forEach((x) => (x as HTMLElement).click()));
+    await expect(modul.locator('details:not([open])')).toHaveCount(0);
     const masse = await modul.evaluate((m) => {
       const w = m.shadowRoot!;
       return {
@@ -142,6 +149,7 @@ for (const schema of ['light', 'dark'] as const) {
     const modul = await zeigen(page);
     await page.evaluate((s) => { document.documentElement.style.colorScheme = s; }, schema);
     await knoten(modul, 'Optik').locator('.a__zeile').first().click();
+    await expect(knoten(modul, 'Optik')).toHaveAttribute('aria-expanded', 'true');
     const werte = await textkontraste(page);
     for (const klasse of ['a__art--neu', 'a__art--luecke', 'a__art--aehnlich', 'a__summe', 'a__anders']) {
       expect(werte.some((b) => b.sel.includes(klasse)), `${klasse} nicht gemessen`).toBe(true);
