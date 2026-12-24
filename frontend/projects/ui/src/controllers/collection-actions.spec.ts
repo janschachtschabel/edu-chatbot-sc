@@ -742,4 +742,34 @@ describe('auftragFreigabe (Paket N4)', () => {
     await expect(auftragFreigabe('freigeben', 'a', 'f1', ctx)).resolves.toEqual({ gesendet: false });
     expect(calls.sent).toEqual([]);
   });
+
+  // Review UE-E, Befund 1: nur eine Ablehnung (4xx) heißt sicher „kam nicht an“
+  const fehler = (mehr: object) => Object.assign(new Error('x'), mehr);
+  for (const [was, err, schluessel] of [
+    ['409 (Sitzung beschäftigt)', fehler({ status: 409 }), 'error.auftragFreigabe'],
+    ['422', fehler({ status: 422 }), 'error.auftragFreigabe'],
+    ['429', fehler({ status: 429 }), 'error.rateLimited'],
+  ] as const) {
+    it(`${was}: kam sicher nicht an`, async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { ctx, calls } = makeCtx({ respond: () => Promise.reject(err) });
+      await expect(auftragFreigabe('freigeben', 'a', 'f1', ctx)).resolves.toEqual({ gesendet: false });
+      expect(calls.bot.at(-1)!.content).toBe(DE[schluessel]);
+    });
+  }
+  for (const [was, err] of [
+    ['408', fehler({ status: 408 })],
+    ['502', fehler({ status: 502 })],
+    ['504', fehler({ status: 504 })],
+    ['Frist abgelaufen', fehler({ name: 'StreamStaleError' })],
+    ['Abbruch mitten in der Antwort', new DOMException('x', 'AbortError')],
+    ['Netzfehler (kann auch nach dem Senden kommen)', new TypeError('Failed to fetch')],
+  ] as const) {
+    it(`${was}: unklar, und der Satz sagt es`, async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { ctx, calls } = makeCtx({ respond: () => Promise.reject(err) });
+      await expect(auftragFreigabe('freigeben', 'a', 'f1', ctx)).resolves.toEqual({ gesendet: false, unklar: true });
+      expect(calls.bot.at(-1)!.content).toBe(DE['error.auftragFreigabeUnklar']);
+    });
+  }
 });

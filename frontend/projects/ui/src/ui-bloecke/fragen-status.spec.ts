@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { UiBlock } from '@boerdi/ui-module';
 
 import type { ChatMessage } from '../grouping/message-types';
-import { alsBeantwortet, offeneFragenSchliessen, wiederOffen } from './fragen-status';
+import { alsBeantwortet, freigabeWiederOffen, offeneFragenSchliessen, wiederOffen } from './fragen-status';
 
 /**
  * Paket U1-d1: der Zustand abfragender Blöcke im Widget. Der Server schließt die offene Frage mit
@@ -47,6 +47,23 @@ describe('wiederOffen (Review U1-d1)', () => {
     const msgs = [bot('m1', [frage('b0000001', 'veraltet')]), bot('m2', [frage('b0000002', 'beantwortet')])];
     expect(wiederOffen(msgs, 'm1', 'b0000001')).toBe(msgs);
     expect(wiederOffen(msgs, 'm1', 'b0000002')).toBe(msgs);
+  });
+});
+
+describe('freigabeWiederOffen (Review UE-E, Befund 1)', () => {
+  const box = (block_id: string, id: string, ablauf = 'themenbaum'): UiBlock => ({
+    block_id, modul: 'ui_inhaltsrahmen', version: 1, art: 'anzeigen', text: '', status: 'nur_anzeige',
+    daten: { art: 'schreib_vorschau', freigabe: { ablauf, id } },
+  });
+
+  it('öffnet genau die Box mit dieser Kennung; alles andere bleibt veraltet', () => {
+    const msgs = offeneFragenSchliessen([
+      bot('m1', [frage('b0000001'), box('b0000002', 'f1')]),
+      bot('m2', [box('b0000003', 'f2'), box('b0000004', 'f1', 'anderer')]),
+    ]);
+    const neu = freigabeWiederOffen(msgs, 'themenbaum', 'f1');
+    expect(neu[0].ui!.ui_bloecke!.map((b) => b.status)).toEqual(['veraltet', 'nur_anzeige']);
+    expect(neu[1]).toBe(msgs[1]);
   });
 });
 

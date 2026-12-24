@@ -206,6 +206,8 @@ export const EN: Catalogue = {
   'error.auftragAbholen': 'I could not fetch the result of the job just now. Tap “Check status” again in a moment.',
   'error.auftragAbbrechen': 'I could not cancel the job just now. Please try again in a moment.',
   'error.auftragFreigabe': 'Your decision did not get through just now. Please try again in a moment.',
+  'error.auftragFreigabeUnklar': 'I cannot tell whether your decision got through. Please choose again in the '
+    + 'preview: if it had already arrived, I will tell you, and nothing starts twice.',
   'error.transcription': 'Voice input could not be processed. Please type your message.',
   'error.micDenied': 'I cannot reach your microphone. Allow access in your browser '
     + 'or simply type your question.',

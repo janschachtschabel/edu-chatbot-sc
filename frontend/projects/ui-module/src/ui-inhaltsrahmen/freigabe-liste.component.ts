@@ -84,9 +84,9 @@ let naechsteKennung = 0;
         <p class="freigabe__hinweis" role="status">{{ hinweis() }}</p>
       }
       <div class="freigabe__knoepfe">
-        <button type="button" class="freigabe__knopf freigabe__knopf--haupt" [disabled]="sendet()"
+        <button type="button" class="freigabe__knopf freigabe__knopf--haupt" data-schritt="freigeben" [disabled]="sendet()"
                 (click)="entscheiden('freigeben')">{{ t().freigeben }}</button>
-        <button type="button" class="freigabe__knopf" [disabled]="sendet()"
+        <button type="button" class="freigabe__knopf" data-schritt="verwerfen" [disabled]="sendet()"
                 (click)="entscheiden('verwerfen')">{{ t().abbrechen }}</button>
       </div>
     }
@@ -156,11 +156,23 @@ export class FreigabeListe {
         // Die Knöpfe verschwinden — der Fokus geht auf die Quittung statt verloren (WCAG 2.4.3)
         setTimeout(() => this.element.nativeElement.querySelector<HTMLElement>('.freigabe__quittung')?.focus());
       }
-      else this.hinweis.set(this.t().fehlgeschlagen);
+      else this.gescheitert(schritt, antwort['unklar'] === true);
     } catch {
-      this.hinweis.set(this.t().fehlgeschlagen);
+      this.gescheitert(schritt, false);
     } finally {
       this.sendet.set(false);
     }
+  }
+
+  /** Review UE-E, Befund 1: die Shell hat die Box beim Senden geschlossen und wieder geöffnet — der Knopf ist
+   *  neu gebaut. Ging der Fokus dabei verloren (WCAG 2.4.3), geht er an ihn zurück; steht er woanders, bleibt er dort. */
+  private gescheitert(schritt: 'freigeben' | 'verwerfen', unklar: boolean): void {
+    this.hinweis.set(unklar ? this.t().unklar : this.t().fehlgeschlagen);
+    setTimeout(() => {
+      const el = this.element.nativeElement;
+      const aktiv = (el.getRootNode() as Document | ShadowRoot).activeElement;
+      if (aktiv && aktiv !== document.body) return;
+      el.querySelector<HTMLElement>(`[data-schritt="${schritt}"]`)?.focus();
+    });
   }
 }

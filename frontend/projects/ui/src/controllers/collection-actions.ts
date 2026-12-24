@@ -29,8 +29,8 @@ import {
 } from '../grouping/message-types';
 import type { TranslateFn } from '../i18n/i18n';
 import { fehlerKurz } from '../obs/fehler-kurz';
-import { offeneFragenSchliessen } from '../ui-bloecke/fragen-status';
-import { drosselHinweis, fristHinweis } from '../stream/http-fehler';
+import { freigabeWiederOffen, offeneFragenSchliessen } from '../ui-bloecke/fragen-status';
+import { drosselHinweis, fristHinweis, sicherAbgelehnt } from '../stream/http-fehler';
 import { sitzungsWache } from '../session/session-id';
 
 /** Live-Zustand/Seiteneffekte der ChatComponent, die die Aktionen
@@ -103,6 +103,8 @@ interface KartenAktionAuftrag {
   readonly fragenOffen?: boolean;
   readonly fehlerSchluessel: string;
   readonly protokoll: string;
+  /** Das Senden scheiterte (nie nach einem Sitzungswechsel); ein zurückgegebener Schlüssel ersetzt den Fehlertext. */
+  readonly gescheitert?: (err: unknown) => string | undefined;
 }
 
 /** Der gemeinsame Ablauf der Karten-Aktionen: Loading-Bubble → sendMessage → Render →
@@ -136,7 +138,8 @@ async function runCardAction(
     if (veraltet()) return false;
     console.warn(`boerdi: ${auftrag.protokoll} —`, fehlerKurz(err));
     ctx.removeMessage(loadingId);
-    const errId = ctx.addBotMessage(
+    const eigener = auftrag.gescheitert?.(err);
+    const errId = ctx.addBotMessage(eigener ? ctx.t(eigener) :
       drosselHinweis(ctx.t, err) ?? fristHinweis(ctx.t, err)
         ?? ctx.t(auftrag.fehlerSchluessel, { title }));
     ctx.setScrollTarget(errId);
@@ -275,18 +278,29 @@ export async function auftragAbbrechen(
 }
 
 /** Paket N4: „Freigeben“ bzw. „Abbrechen“ der Freigabe-Box eines schreibenden Auftrags — eine
- *  Direktaktion wie „Auftrag abbrechen“, gebunden an Ablauf und Kennung der Vorlage. */
+ *  Direktaktion wie „Auftrag abbrechen“, gebunden an Ablauf und Kennung der Vorlage.
+ *
+ *  Review UE-E, Befund 1: scheitert das Senden, zeigt genau diese Box ihre Knöpfe wieder — auch wenn unklar ist,
+ *  ob die Entscheidung ankam (`unklar`, eigener Satz). Ein zweiter Klick startet nichts doppelt: Das Backend
+ *  nimmt je Sitzung einen Zug nach dem anderen und löscht die Freigabe, bevor es den Auftrag startet; dieselbe
+ *  Kennung bekommt danach nur „nicht mehr offen“ (`services/ablauf/auftrag_freigabe_zug`). */
 export async function auftragFreigabe(
   entscheidung: 'freigeben' | 'verwerfen', ablauf: string, freigabe: string, ctx: CollectionActionsContext,
-): Promise<{ gesendet: boolean }> {
+): Promise<{ gesendet: boolean; unklar?: true }> {
   const freigeben = entscheidung === 'freigeben';
+  let unklar = false;
   const gesendet = await runCardAction({
     nachricht: freigeben ? 'Freigeben' : 'Abbrechen',
     aktion: freigeben ? 'ablauf_auftrag_freigeben' : 'ablauf_auftrag_verwerfen',
     parameter: { ablauf, id: freigabe },
     fehlerSchluessel: 'error.auftragFreigabe', protokoll: 'Freigabe nicht gesendet',
+    gescheitert: (err) => {
+      unklar = !sicherAbgelehnt(err);
+      ctx.updateMessages((msgs) => freigabeWiederOffen(msgs, ablauf, freigabe));
+      return unklar ? 'error.auftragFreigabeUnklar' : undefined;
+    },
   }, '', ctx);
-  return { gesendet };
+  return { gesendet, ...(unklar ? { unklar } : {}) };
 }
 
 /** Ein Abruf eines Moduls ohne Zug: Fehler mit Art, Status und Code geloggt — nie der Dateiname

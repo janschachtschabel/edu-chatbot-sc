@@ -14,7 +14,13 @@ import logging
 import pytest
 
 from boerdi.i18n import bot_text
-from boerdi.services.ablauf import auftrag_freigabe, auftrag_freigabe_zug, ausloeser, treiber
+from boerdi.services.ablauf import (
+    auftrag_freigabe,
+    auftrag_freigabe_zug,
+    ausloeser,
+    freigabe_zug,
+    treiber,
+)
 from boerdi.services.auftraege import mcp_starter
 from boerdi.services.mcp import auth
 from tests.test_ablauf_auftrag import (  # noqa: F401
@@ -140,6 +146,23 @@ def test_doppelklick_startet_keinen_zweiten_job(n4):
     zweites = _aktion(state, FREI, daten)
     assert zweites.content == bot_text("de", "action.ablauf.freigabeNichtMehrOffen")
     assert _bestaetigungen(n4) == [TOKEN] and len(n4.ablage.auftraege) == 1
+
+
+def test_nach_unklarem_ausgang_ist_auch_abbrechen_wirkungslos(n4, monkeypatch):
+    """Review UE-E, Befund 1: das Widget öffnet die Box wieder, wenn unklar ist, ob „Freigeben“
+    ankam. War es da, ändert kein zweiter Klick etwas — auch nicht „Abbrechen“."""
+    async def nichts(*_a, **_kw):
+        return None
+    monkeypatch.setattr(freigabe_zug, "update_session", nichts)
+    _antworten(n4, _vorschau(["n-1 „A“", "n-2 „B“", "n-3 „C“"]), GESTARTET)
+    state: dict = {"entities": {}}
+    daten = _box(_starte(state, freigeben=False))
+    _aktion(state, FREI, daten)
+    for aktion in ("ablauf_auftrag_verwerfen", FREI):
+        antwort = _aktion(state, aktion, daten)
+        assert antwort.content == bot_text("de", "action.ablauf.freigabeNichtMehrOffen")
+    assert _bestaetigungen(n4) == [TOKEN] and len(n4.ablage.auftraege) == 1
+    assert _lauf(state)["status"] == treiber.WARTET_AUFTRAG
 
 
 def test_andere_person_loest_nicht_ein(n4, monkeypatch):

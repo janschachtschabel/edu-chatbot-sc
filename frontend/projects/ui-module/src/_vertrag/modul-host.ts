@@ -76,7 +76,8 @@ export interface ModulHost {
    *  `false`, solange ein anderer Zug läuft. `abbrechen` (K2b) schickt die Direktaktion „Auftrag
    *  abbrechen“; das Backend fragt erst nach, gleiche Auflösung wie `abholen`. Paket N4:
    *  `freigeben`/`verwerfen` schicken „Freigeben“ bzw. „Abbrechen“ der Freigabe-Box
-   *  (Inhaltsrahmen mit `freigabe`), gebunden an deren Kennung — gleiche Auflösung. */
+   *  (Inhaltsrahmen mit `freigabe`), gebunden an deren Kennung — gleiche Auflösung, dazu `unklar: true`,
+   *  wenn offen ist, ob die Entscheidung ankam (Frist, Abbruch, 5xx); die Box ist dann wieder offen. */
   auftrag(schritt: AuftragSchritt): Promise<Record<string, unknown>>;
   /** Plan 2026-12-15 (TE-2): Gibt es eine große Bearbeitungsansicht der Gastseite (Attribut
    *  `collection-tree-events="true"`)? Nur dann zeigt der Strukturentwurf „In großer Ansicht bearbeiten“. */

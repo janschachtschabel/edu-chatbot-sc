@@ -118,6 +118,29 @@ describe('Freigabe-Box (Paket N4)', () => {
     expect(el.querySelector('[role="status"]')?.textContent).toContain('kam nicht an');
   });
 
+  // Review UE-E, Befund 1: die Shell schließt die Box beim Senden und öffnet sie nach dem Scheitern wieder
+  it('unklar, ob sie ankam: die Knöpfe sind wieder da, der Satz sagt es, der Fokus steht am Knopf', async () => {
+    const { f, el, h } = await render(daten());
+    document.body.appendChild(f.nativeElement);
+    const kontext = f.componentInstance.kontext();
+    h.auftrag.mockImplementationOnce(async () => {
+      f.componentRef.setInput('kontext', { ...kontext, nurLesen: true });
+      await f.whenStable();
+      expect(knopf(el, 'Freigeben')).toBeUndefined();
+      f.componentRef.setInput('kontext', kontext);
+      return { gesendet: false, unklar: true };
+    });
+    knopf(el, 'Abbrechen').click();
+    await vi.waitFor(() =>
+      expect(el.querySelector('[role="status"]')?.textContent ?? '').toContain('Unklar, ob deine Entscheidung ankam'));
+    expect(knopf(el, 'Abbrechen').disabled).toBe(false);
+    await vi.waitFor(() => expect(document.activeElement).toBe(knopf(el, 'Abbrechen')));
+    knopf(el, 'Freigeben').click();
+    await f.whenStable();
+    expect(h.auftrag).toHaveBeenLastCalledWith({ schritt: 'freigeben', ablauf: 'themenbaum', freigabe: 'f1' });
+    f.nativeElement.remove();
+  });
+
   it('nur lesend (Verlauf, nächster Zug): eine Zeile, keine Knöpfe', async () => {
     const { el } = await render(daten(), { nurLesen: true });
     expect(el.querySelector('ui-freigabe-liste')!.querySelectorAll('button')).toHaveLength(0);

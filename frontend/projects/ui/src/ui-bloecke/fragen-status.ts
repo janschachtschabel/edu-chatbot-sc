@@ -50,6 +50,17 @@ export function wiederOffen(msgs: ChatMessage[], nachrichtId: string, blockId: s
 const freigabeBox = (b: UiBlock) =>
   b.modul === 'ui_inhaltsrahmen' && b.status === 'nur_anzeige' && !!b.daten?.['freigabe'];
 
+/** Review UE-E, Befund 1: die Entscheidung dieser Box kam nicht (oder nicht sicher) an — genau sie zeigt
+ *  ihre Knöpfe wieder. Ein zweiter Klick ist ungefährlich: das Backend löst eine Freigabe nur einmal ein
+ *  (`services/ablauf/auftrag_freigabe_zug`). */
+export function freigabeWiederOffen(msgs: ChatMessage[], ablauf: string, freigabe: string): ChatMessage[] {
+  return mitBloecken(msgs, (_msg, b) => {
+    const f = b.daten?.['freigabe'] as { ablauf?: unknown; id?: unknown } | undefined;
+    return b.status === 'veraltet' && b.modul === 'ui_inhaltsrahmen' && f?.ablauf === ablauf && f.id === freigabe
+      ? { ...b, status: 'nur_anzeige' } : b;
+  });
+}
+
 /** Jede noch offene Frage ist ab dem nächsten Zug der Person veraltet. */
 export function offeneFragenSchliessen(msgs: ChatMessage[]): ChatMessage[] {
   return mitBloecken(msgs, (_msg, b) => (offen(b) || freigabeBox(b) ? { ...b, status: 'veraltet' } : b));

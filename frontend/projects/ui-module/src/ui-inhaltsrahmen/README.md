@@ -18,6 +18,9 @@ gleiches Aussehen, gleiche Klassen (`.inline-document*`).
   ist) und die
   Knöpfe „Freigeben“/„Abbrechen“ (Fähigkeit `auftrag`). Nach der Entscheidung eine Zeile
   „Entscheidung gesendet: …“ (`role="status"`), nach dem nächsten Zug „nicht mehr offen“.
+  Scheitert das Senden, öffnet die Shell genau diese Box wieder; ist unklar, ob die Entscheidung ankam
+  (Frist, Abbruch, 5xx), sagt der Satz es (`unklar` in der Antwort von `auftrag`). Ein zweiter Klick
+  startet nichts doppelt: das Backend löst jede Vorlage nur einmal ein.
   Hilfen: `freigabe.ts`, `freigabe-liste.component.*`.
   Drucken und Herunterladen bleiben auch hier und nach der Entscheidung: Sie geben die Textfassung
   (was überschrieben wird, welche Materialien), die die Quittung nicht mehr zeigt.

@@ -135,3 +135,49 @@ test('Rhythmus: Titel → Inhalt wie Überschrift → erster Link in der Linkbox
   test.info().annotations.push({ type: 'abstaende', description: JSON.stringify(m) });
   expect(Math.abs(m.titelZuInhalt - m.linkboxKopfZuEintrag), JSON.stringify(m)).toBeLessThanOrEqual(TOLERANZ_PX);
 });
+
+// Review UE-E, Befund 1: nach einem gescheiterten Senden stand die Freigabe-Box ohne Knöpfe da
+for (const { was, antwort, satz, hinweis } of [
+  { was: 'abgelehnt (409)', antwort: 409, satz: 'Deine Entscheidung kam gerade nicht an.', hinweis: 'kam nicht an' },
+  { was: 'unklar (504)', antwort: 504, satz: 'Ich weiß gerade nicht, ob deine Entscheidung angekommen ist.', hinweis: 'doppelt startet nichts' },
+  { was: 'unklar (Verbindung weg)', antwort: 0, satz: 'Ich weiß gerade nicht, ob deine Entscheidung angekommen ist.', hinweis: 'doppelt startet nichts' },
+]) {
+  test(`Freigabe-Box: Senden scheitert, ${was} — die Box ist wieder offen, der zweite Klick geht hin`, async ({ page }) => {
+    const w = await mount(page);
+    w.enqueue(
+      chatResponse({ content: 'Bitte prüfen.', ui: { ui_bloecke: [{
+        block_id: 'b0000009', modul: 'ui_inhaltsrahmen', version: 1, art: 'anzeigen', status: 'nur_anzeige', text: 'Vorschau',
+        daten: { titel: 'Erschließung freigeben', art: 'schreib_vorschau', markdown: 'Vorschau', freigabe: {
+          ablauf: 'themenbaum', id: 'f1', anzahl: 1, eintraege: [{ titel: 'Lochkamera', ordner: '' }], probleme: [],
+          flow: 'f', metadaten: true,
+        } },
+      }] } }),
+      chatResponse({ content: 'Der Auftrag läuft.' }),
+    );
+    await w.open();
+    await frage(page, w, 1);
+    const box = page.locator('ui-freigabe-liste');
+    const freigeben = box.getByRole('button', { name: 'Freigeben' });
+    await expect(freigeben).toBeEnabled();
+
+    let gescheitert = 0;
+    await page.route((url) => url.host === 'api.test' && url.pathname === '/api/chat', async (route) => {
+      if (!route.request().postDataJSON().action || gescheitert) return route.fallback();
+      gescheitert += 1;
+      return antwort ? route.fulfill({ status: antwort, json: { detail: 'x' } }) : route.abort('connectionreset');
+    });
+    await freigeben.click();
+    await expect(page.locator('.message-row').filter({ hasText: satz })).toHaveCount(1);
+    await expect(box.getByRole('status')).toContainText(hinweis);
+    await expect(freigeben).toBeEnabled();
+    expect(gescheitert).toBe(1);
+
+    await freigeben.click();
+    await w.waitForTurns(2);
+    expect(w.turnRequests()[1]).toMatchObject({
+      action: 'ablauf_auftrag_freigeben', action_params: { ablauf: 'themenbaum', id: 'f1' } });
+    await expect(page.getByText('Der Auftrag läuft.')).toBeVisible();
+    await expect(box.getByRole('status')).toHaveText('Entscheidung gesendet: Freigeben');
+    await expect(box.getByRole('button')).toHaveCount(0);
+  });
+}

@@ -108,6 +108,7 @@ export const TEXTE_FREIGABE = {
     abbrechen: 'Abbrechen',
     vorbei: (n: number) => `Vorschau für ${zahl('de', n)} ${n === 1 ? 'Material' : 'Materialien'} – nicht mehr offen.`,
     fehlgeschlagen: 'Deine Entscheidung kam nicht an. Bitte noch einmal.',
+    unklar: 'Unklar, ob deine Entscheidung ankam. Wähle noch einmal – doppelt startet nichts.',
   },
   en: {
     kopf: (n: number) => `${zahl('en', n)} ${n === 1 ? 'material' : 'materials'} will be enriched in edu-sharing`,
@@ -127,5 +128,6 @@ export const TEXTE_FREIGABE = {
     abbrechen: 'Cancel',
     vorbei: (n: number) => `Preview for ${zahl('en', n)} ${n === 1 ? 'material' : 'materials'} – no longer open.`,
     fehlgeschlagen: 'Your decision did not get through. Please try again.',
+    unklar: 'It is unclear whether your decision got through. Choose again – nothing starts twice.',
   },
 } as const;
