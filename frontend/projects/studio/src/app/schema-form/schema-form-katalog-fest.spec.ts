@@ -536,7 +536,7 @@ describe('Bedienbarkeit U3: der Auftragsschritt (Plan 2026-11-20)', () => {
     await h.fixture.whenStable();
     h.fixture.componentRef.setInput('value', h.emitted.at(-1));
     await h.fixture.whenStable();
-    expect(h.el.querySelector('[id="sf-schritte.0.zustimmung-dazu"]')?.textContent).toContain('In WLO ablegen und erschließen');
+    expect(h.el.querySelector('[id="sf-schritte.0.zustimmung-dazu"]')?.textContent).toContain('In edu-sharing ablegen und erschließen');
   });
 
   it('Umgebungsvariablen und der Weg über den MCP stehen hinter „Technischer Hinweis“, nicht im Hauptsatz', async () => {

@@ -136,7 +136,7 @@ export const AGENT_CENTER: CataloguePart = {
       'Ohne Auslöser „KI schlägt vor“ bietet die KI diesen Ablauf nicht an.',
     'agentTools.lock.needsSignIn': 'Nur mit persönlicher WLO-Anmeldung.',
     'agentTools.lock.documentReadingOff':
-      'Braucht „Nur hier im Chat lesen“ — auf der Seite „UI-Module“ (Hochladen) ausgeschaltet.',
+      'Braucht „Nur lesen“ — auf der Seite „UI-Module“ (Hochladen) ausgeschaltet.',
     'agentTools.lock.unknownPrecondition':
       'Eine Voraussetzung des Ablaufs kennt diese Version nicht — er startet nicht.',
     'agentTools.group.workflow': 'Abläufe',
@@ -376,7 +376,7 @@ export const AGENT_CENTER: CataloguePart = {
       'Without the trigger “AI suggests” the AI does not offer this workflow.',
     'agentTools.lock.needsSignIn': 'Only with a personal WLO sign-in.',
     'agentTools.lock.documentReadingOff':
-      'Needs “Only read here in the chat” — switched off on the page “UI modules” (upload).',
+      'Needs “Read only” — switched off on the page “UI modules” (upload).',
     'agentTools.lock.unknownPrecondition':
       'This version does not know one of the workflow’s preconditions — it does not start.',
     'agentTools.group.workflow': 'Workflows',

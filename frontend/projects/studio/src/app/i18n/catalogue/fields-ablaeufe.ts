@@ -200,9 +200,9 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.Schritt.zustimmung.dazu.freigabe':
       'Die Person sieht die Liste der Inhalte und klickt „Freigeben“.',
     'feld.Schritt.zustimmung.dazu.upload':
-      'Der Klick „In WLO ablegen und erschließen“ ist die Zustimmung — nur für Inhalte, die genau '
-      + 'dieser Upload im selben Lauf neu angelegt hat, mit Häkchen „Metadaten von WLO erzeugen '
-      + 'lassen“ und derselben Anmeldung. Passt etwas nicht (andere oder schon vorhandene Inhalte), '
+      'Der Klick „In edu-sharing ablegen und erschließen“ ist die Zustimmung — nur für Inhalte, die genau '
+      + 'dieser Upload im selben Lauf neu angelegt hat, mit Häkchen „Metadaten '
+      + 'erzeugen“ und derselben Anmeldung. Passt etwas nicht (andere oder schon vorhandene Inhalte), '
       + 'kommt doch die Freigabe-Box.',
     // Bedienbarkeit U5: was ein Eintrag ist — am Element einer Liste stand sonst der Docstring des
     // Modells („AS-3a (Plan 2026-11-09, D2): …“). Wächter: `schema-form/feld-hinweis.spec.ts`.
@@ -531,8 +531,8 @@ export const FIELDS_ABLAEUFE: CataloguePart = {
     'feld.Schritt.zustimmung.dazu.freigabe':
       'The person sees the list of contents and clicks “Approve”.',
     'feld.Schritt.zustimmung.dazu.upload':
-      'The click “Store and index in WLO” is the consent — only for content that exactly this upload '
-      + 'newly created in the same run, with the tick “Let WLO create metadata” and the same sign-in. '
+      'The click “Store in edu-sharing and enrich” is the consent — only for content that exactly this upload '
+      + 'newly created in the same run, with the tick “Create metadata” and the same sign-in. '
       + 'If anything does not fit (other or existing content), the approval box comes after all.',
     'modell.Schritt.hint':
       'One step of the workflow. Its kind decides what it does and which fields it shows; without '
