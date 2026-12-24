@@ -1,15 +1,15 @@
 /**
  * Darstellung von `<boerdi-ui-upload>` (aus dem Element gelöst, Querschnitts-Review 2026-11-06, Q4):
  * aus einer Sicht auf den Zustand (`UploadSicht`; Werte, dazu die beiden Abläufe als lebende Objekte)
- * die Knoten des Moduls — Wahl, Befund, „Wo sollen sie verarbeitet werden?“, „Hier im Chat“,
+ * die Knoten des Moduls — Wahl, Befund, „Was soll mit den Dateien passieren?“, „Hier im Chat“,
  * Übertragen nach WLO, „nur lesen“. Das Element behält Zustand, Ereignisse und Fokus. Fremdtext
  * (Ordner- und Dateinamen) nur als `textContent`.
  *
  * Plan 2026-11-17, Paket U4: ein Weg — nach der Auswahl die Frage nach dem Ort (Karten), ein
- * Hauptknopf, daneben „Nur die Dateinamen senden“. Läuft „Hier im Chat“ oder die
+ * Hauptknopf, daneben „Nur Namen lesen“. Läuft „Hier im Chat“ oder die
  * Übertragung, steht statt der Frage deren Fortschritt. Plan 2026-11-20, P2: der Hauptknopf heißt je Ort
- * „Hier lesen“ bzw. „Weiter zur Vorschau“ (er legt noch nichts ab — ablegen tut erst der Knopf der
- * Vorschau, „In WLO ablegen und erschließen“ / „In WLO ablegen“).
+ * „Dateien lesen“ bzw. „Zur Vorschau“ (er legt noch nichts ab — ablegen tut erst der Knopf der
+ * Vorschau, „In edu-sharing ablegen und erschließen“ / „In edu-sharing ablegen“).
  */
 import type { ModulKontext } from '../_vertrag/ui-block';
 import { antwortDaten, type UploadAntwort } from './upload-antwort';
@@ -49,7 +49,7 @@ export interface UploadSicht {
   readonly auswahlFest: boolean;
   /** Der Ort, den die Person angeklickt hat (`null`: die Vorauswahl gilt). */
   readonly ort: Ort | null;
-  /** P2: das Häkchen „Metadaten von WLO erzeugen lassen“, wie die Person es gestellt hat (`null`: die Vorgabe). */
+  /** P2: das Häkchen „Metadaten erzeugen“, wie die Person es gestellt hat (`null`: die Vorgabe). */
   readonly erschliessen: boolean | null;
   readonly chat: ChatAblauf;
   readonly uebertragen: UebertragenAblauf;
@@ -175,7 +175,7 @@ function ablageflaeche(s: UploadSicht): Node {
 /** UK-E10: die Zahlen, daneben „Andere Auswahl“ — gesperrt, solange etwas läuft oder Dateien in WLO liegen. */
 function kopfTeile(s: UploadSicht, a: UploadAntwort, titel: HTMLElement): Node[] {
   // Zweites Review P4–P6, MINOR 1: liegen Dateien dieses Blocks in WLO, gilt die Ablage — eine
-  // andere Auswahl mit „Nur hier im Chat lesen“ ließe sonst den Ablauf den WLO-Weg nehmen
+  // andere Auswahl mit „Nur lesen“ ließe sonst den Ablauf den WLO-Weg nehmen
   const schonInWlo = abgelegtInWlo(s.uebertragen);
   const kopf = knoten('div', 'u__kopf');
   const zurueck = knopf(s.t.andereAuswahl, { zurueck: '1' }, false, s.chat.laeuft() || s.uebertragen.laeuft() || schonInWlo);
@@ -219,7 +219,7 @@ function befund(s: UploadSicht, e: Erfassung<File>, titel: HTMLElement): Node[] 
   if (!aktiv) {
     teile.push(...orteTeile(orteSicht(s, e, wahl)));
     const leiste = knoten('div', 'u__knoepfe');
-    // Ein Hauptknopf je Ort (P2) — gehen nur die Namen, ist „Nur die Dateinamen senden“ der Hauptknopf.
+    // Ein Hauptknopf je Ort (P2) — gehen nur die Namen, ist „Nur Namen lesen“ der Hauptknopf.
     if (wahl) leiste.append(knopf(wahl === 'chat' ? t.hierLesen : t.zurVorschau, { hochladen: wahl }, true, s.beschaeftigt));
     leiste.append(knopf(t.nurNamen, { namen: '1' }, !wahl, s.beschaeftigt));
     teile.push(leiste);
@@ -283,7 +283,7 @@ export function abgelegtInWlo(u: Pick<UebertragenAblauf, 'ergebnisse'>): boolean
   return zaehlung(u.ergebnisse).abgelegt > 0;
 }
 
-/** Die Angaben für die Frage „Wo sollen sie verarbeitet werden?“ und den Satz zum Ort. */
+/** Die Angaben für die Frage „Was soll mit den Dateien passieren?“ und den Satz zum Ort. */
 function orteSicht(s: UploadSicht, e: Erfassung<File>, wahl: 'chat' | 'wlo' | null): OrteAnsicht {
   const grenzen = lokaleGrenzen(s.daten);
   const lokal = lokaleAuswahl(e, grenzen);
@@ -315,7 +315,7 @@ function ablageTeil(s: UploadSicht, satz: readonly Node[], nurLesen = false): HT
 
 function knopf(text: string, daten: Record<string, string>, haupt = false, gesperrt = false): HTMLButtonElement {
   const b = knoten('button', haupt ? 'u__haupt' : undefined, text);
-  // UK-E9: „Nur die Dateinamen senden“ als Nebenknopf ohne Rahmen, der Klammersatz als zweite Zeile (Text gleich)
+  // UK-E9: „Nur Namen lesen“ als Nebenknopf ohne Rahmen, der Klammersatz als zweite Zeile (Text gleich)
   const klammer = text.indexOf(' (');
   if (daten['namen'] && !haupt && klammer > 0) {
     b.className = 'u__leise u__namen';

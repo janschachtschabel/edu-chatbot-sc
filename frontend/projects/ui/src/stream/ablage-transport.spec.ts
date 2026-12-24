@@ -65,7 +65,7 @@ describe('ablageSenden', () => {
     await expect(lauf).resolves.toMatchObject({ batch_token: 'tok-1234567890' });
   });
 
-  // Plan 2026-11-20, P2: das Häkchen „Metadaten von WLO erzeugen lassen“ reist mit dem Vorbereiten
+  // Plan 2026-11-20, P2: das Häkchen „Metadaten erzeugen“ reist mit dem Vorbereiten
   it('vorbereiten trägt `erschliessen`, wenn das Modul es setzt', async () => {
     const lauf = senden({ schritt: 'vorbereiten', ordner: 'P', erschliessen: false,
       eintraege: [{ titel: 'M', sha256: 'a'.repeat(64), groesse: 5, art: 'pdf' }] });

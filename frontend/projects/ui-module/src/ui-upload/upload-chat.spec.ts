@@ -27,7 +27,7 @@ describe('Hier im Chat (Paket U4)', () => {
     expect(a).not.toHaveProperty('dokument');
   });
 
-  it('„Nur Namen senden“: Ort namen ohne Dateien und ohne Ablage', () => {
+  it('„Nur Namen lesen“: Ort namen ohne Dateien und ohne Ablage', () => {
     const a = namenAntwort(erfasse([q('P/a.pdf')]));
     expect(a).toMatchObject({ aktion: 'bereitgestellt', ort: 'namen' });
     expect(a).not.toHaveProperty('dateien');

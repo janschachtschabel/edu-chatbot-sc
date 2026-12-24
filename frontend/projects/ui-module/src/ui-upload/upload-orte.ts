@@ -1,5 +1,5 @@
 /**
- * „Wo sollen sie verarbeitet werden?“ (Plan 2026-11-17, Paket U4, E13) — Regeln ohne DOM.
+ * „Was soll mit den Dateien passieren?“ (Plan 2026-11-17, Paket U4, E13) — Regeln ohne DOM.
  *
  * Das Backend rechnet im Zug die Orte (`orte`: Vorauswahl, je Ort `geht`, Codes `grund`/`hinweis`/
  * `ueber_grenze`, `docs/ui-module.md` §6 „Ein Upload-Weg“). Die Oberfläche übersetzt nur die Codes
@@ -14,8 +14,8 @@
  * Ohne `orte` (älteres Backend, Studio-Vorschau) leiten sich die Orte aus `schalter` ab.
  *
  * Plan 2026-11-20, P2: die Vorauswahl rechnet das Backend nach dem Anwendungsfall (Studio bzw. Schritt);
- * hier gilt nur die globale Regel, wenn die Auswahl den vorgewählten Ort sperrt. Das Häkchen „Metadaten von
- * WLO erzeugen lassen“ gibt es, wenn WLO geht und der Metadaten-Flow da ist ({@link flowDa}); seine Vorgabe
+ * hier gilt nur die globale Regel, wenn die Auswahl den vorgewählten Ort sperrt. Das Häkchen „Metadaten
+ * erzeugen“ gibt es, wenn WLO geht und der Metadaten-Flow da ist ({@link flowDa}); seine Vorgabe
  * kommt aus `erschliessen` ({@link erschliessenVorgabe}). Review P2, Befund 1: nur, wenn der Ablauf-Schritt
  * `erschliessen` setzt ({@link hakenVorgesehen}) — ohne die Angabe (freier Chat) legt WLO nur ab.
  */

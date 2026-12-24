@@ -4,9 +4,9 @@
  *
  * Warum e2e: nur hier rechnet der echte Browser die Prüfsummen (`crypto.subtle`), schickt die echte
  * Ordnerauswahl als multipart und zeigt den Link über den Link-Weg der Shell. Dazu: ein Fehler in der
- * Mitte, Abbrechen, nur Tastatur, 320 px. Seit Paket U4 beginnt es mit dem Ort „In WLO ablegen und
- * erschließen“; seit Plan 2026-11-20, P2 heißt der erste Knopf „Weiter zur Vorschau“ und der, der ablegt,
- * „In WLO ablegen und erschließen“ (Häkchen „Metadaten von WLO erzeugen lassen“ gesetzt, der Server hält es fest).
+ * Mitte, Abbrechen, nur Tastatur, 320 px. Seit Paket U4 beginnt es mit dem Ort „Lesen und
+ * erschließen“; seit Plan 2026-11-20, P2 heißt der erste Knopf „Zur Vorschau“ und der, der ablegt,
+ * „In edu-sharing ablegen und erschließen“ (Häkchen „Metadaten erzeugen“ gesetzt, der Server hält es fest).
  * Review P2, Befund 1: das Häkchen gibt es nur, wenn der Ablauf-Schritt `erschliessen` setzt — der Block hier ist
  * so ein Schritt; ohne die Angabe (freier Chat) legt WLO nur ab (eigener Test).
  */
@@ -88,7 +88,7 @@ async function bisVorschau(page: Page, fehler: Record<number, { status: number; 
   const modul = page.locator('boerdi-ui-upload');
   await modul.locator('input[webkitdirectory]').setInputFiles(ordner());
   // Paket U4: angemeldet mit Ablage → WLO ist vorgewählt („… und erschließen“ nur mit Häkchen im Schritt)
-  await expect(modul.getByRole('radio', { name: /^In WLO ablegen/ })).toBeChecked();
+  await expect(modul.getByRole('radio', { name: /^(Lesen und erschließen|In edu-sharing ablegen)$/ })).toBeChecked();
   return { w, modul, aufrufe };
 }
 
@@ -97,7 +97,7 @@ test.describe('ui_upload Übertragen in WLO (U3-3b)', () => {
 
   test('Ordner → Vorschau → Übertragen → Ergebnis mit Link → im Chat weiter, ohne Kennungen', async ({ page }) => {
     const { w, modul, aufrufe } = await bisVorschau(page);
-    await modul.getByRole('button', { name: 'Weiter zur Vorschau' }).click();
+    await modul.getByRole('button', { name: 'Zur Vorschau' }).click();
     await expect(modul.getByText('neuer Ordner „Physik 7“', { exact: false }).first()).toBeVisible();
     const freigabe = aufrufe[0].json!;
     expect(freigabe['ordner']).toBe('Physik 7');
@@ -111,17 +111,17 @@ test.describe('ui_upload Übertragen in WLO (U3-3b)', () => {
     // P2: das Häkchen ist ab Werk gesetzt und reist mit dem Vorbereiten
     expect(freigabe['erschliessen']).toBe(true);
 
-    await modul.getByRole('button', { name: 'In WLO ablegen und erschließen' }).click();
-    await expect(modul.getByText('3 von 3 Dateien in WLO abgelegt.').first()).toBeVisible();
+    await modul.getByRole('button', { name: 'In edu-sharing ablegen und erschließen' }).click();
+    await expect(modul.getByText('3 von 3 Dateien in edu-sharing abgelegt.').first()).toBeVisible();
     expect(aufrufe.map((a) => a.schritt)).toEqual(['vorbereiten', 'datei', 'datei', 'datei', 'abschluss']);
     expect(aufrufe.filter((a) => a.schritt === 'datei').map((a) => a.index)).toEqual(['0', '1', '2']);
-    const link = modul.getByRole('link', { name: 'hebel.pdf in WLO ansehen' });
+    const link = modul.getByRole('link', { name: 'hebel.pdf in edu-sharing ansehen' });
     await expect(link).toHaveAttribute('href', /^https:\/\/repo\.test\/edu-sharing\/components\/render\/n-0/);
 
     await modul.getByRole('button', { name: 'Im Chat weitermachen' }).click();
     await w.waitForTurns(2);
     const req = w.chatRequests().at(-1)!;
-    expect(req.message).toBe('3 von 3 Dateien in meinen persönlichen Bereich in WLO übertragen.');
+    expect(req.message).toBe('3 von 3 Dateien in meinen persönlichen Bereich in edu-sharing übertragen.');
     // Paket U4: `bereitgestellt` mit Ort wlo — je abgelegter Datei ihre Nummer i und Rolle
     expect(req.ui_antwort?.daten).toMatchObject({ aktion: 'bereitgestellt', ort: 'wlo',
       dateien: [{ i: 0, rolle: 'inhalt' }, { i: 1, rolle: 'inhalt' }, { i: 2, rolle: 'inhalt' }],
@@ -133,31 +133,31 @@ test.describe('ui_upload Übertragen in WLO (U3-3b)', () => {
 
   test('ein Fehler in der Mitte: die anderen Dateien gehen weiter', async ({ page }) => {
     const { modul, aufrufe } = await bisVorschau(page, { 1: { status: 422, detail: 'passt_nicht' } });
-    await modul.getByRole('button', { name: 'Weiter zur Vorschau' }).click();
-    await modul.getByRole('button', { name: 'In WLO ablegen und erschließen' }).click();
-    await expect(modul.getByText('2 von 3 Dateien in WLO abgelegt.').first()).toBeVisible();
+    await modul.getByRole('button', { name: 'Zur Vorschau' }).click();
+    await modul.getByRole('button', { name: 'In edu-sharing ablegen und erschließen' }).click();
+    await expect(modul.getByText('2 von 3 Dateien in edu-sharing abgelegt.').first()).toBeVisible();
     await expect(modul.getByText('nicht abgelegt: Die Datei passt nicht zur Freigabe', { exact: false }).first()).toBeVisible();
     expect(aufrufe.filter((a) => a.schritt === 'datei')).toHaveLength(3);
   });
 
   test('Abbrechen in der Vorschau sendet keine Datei', async ({ page }) => {
     const { modul, aufrufe } = await bisVorschau(page);
-    await modul.getByRole('button', { name: 'Weiter zur Vorschau' }).click();
+    await modul.getByRole('button', { name: 'Zur Vorschau' }).click();
     await modul.getByRole('button', { name: 'Abbrechen' }).click();
-    await expect(modul.getByRole('button', { name: 'Weiter zur Vorschau' })).toBeVisible();
+    await expect(modul.getByRole('button', { name: 'Zur Vorschau' })).toBeVisible();
     expect(aufrufe.map((a) => a.schritt)).toEqual(['vorbereiten']);
   });
 
   test('nur mit der Tastatur', async ({ page }) => {
     const { modul } = await bisVorschau(page);
-    await modul.getByRole('button', { name: 'Weiter zur Vorschau' }).focus();
+    await modul.getByRole('button', { name: 'Zur Vorschau' }).focus();
     await page.keyboard.press('Enter');
     // Der Fokus geht auf die Vorschau, nicht verloren (body).
     await expect(modul.locator('[data-fokus="s:ablage"]')).toBeFocused();
     await expect(modul.locator('[data-fokus="s:ablage"]')).toContainText('neuer Ordner „Physik 7“');
-    await modul.getByRole('button', { name: 'In WLO ablegen und erschließen' }).focus();
+    await modul.getByRole('button', { name: 'In edu-sharing ablegen und erschließen' }).focus();
     await page.keyboard.press('Space');
-    await expect(modul.getByText('3 von 3 Dateien in WLO abgelegt.').first()).toBeVisible();
+    await expect(modul.getByText('3 von 3 Dateien in edu-sharing abgelegt.').first()).toBeVisible();
     // Review U3-3b, Befund 10: wohin der Fokus nach dem Senden geht — auf das Ergebnis, nie auf body.
     await expect(modul.locator('[data-fokus="s:ablage"]')).toBeFocused();
     await expect(modul.locator('[data-fokus="s:ablage"]')).toContainText('3 von 3 Dateien');
@@ -166,38 +166,38 @@ test.describe('ui_upload Übertragen in WLO (U3-3b)', () => {
     await expect(modul.getByRole('region', { name: 'Dateien der Übertragung' })).toBeFocused();
   });
 
-  // P2 (UO-2): das Häkchen per Tastatur — Leertaste stellt um, der Knopf in der Vorschau heißt dann „In WLO ablegen“
-  test('Häkchen per Tastatur abwählen: `erschliessen: false`, der Knopf heißt „In WLO ablegen“', async ({ page }) => {
+  // P2 (UO-2): das Häkchen per Tastatur — Leertaste stellt um, der Knopf in der Vorschau heißt dann „In edu-sharing ablegen“
+  test('Häkchen per Tastatur abwählen: `erschliessen: false`, der Knopf heißt „In edu-sharing ablegen“', async ({ page }) => {
     const { modul, aufrufe } = await bisVorschau(page);
-    const haken = modul.getByRole('checkbox', { name: 'Metadaten von WLO erzeugen lassen' });
+    const haken = modul.getByRole('checkbox', { name: 'Metadaten erzeugen' });
     await expect(haken).toBeChecked();
-    await expect(haken).toHaveAccessibleDescription(/der Dateiname bleibt nicht der Titel/);
+    await expect(haken).toHaveAccessibleDescription(/Eine KI liest den Text und setzt Titel, .* neu/);
     await haken.focus();
     await page.keyboard.press('Space');
     await expect(haken).not.toBeChecked();
     await expect(haken).toBeFocused();
-    await modul.getByRole('button', { name: 'Weiter zur Vorschau' }).click();
-    await expect(modul.getByRole('button', { name: 'In WLO ablegen', exact: true })).toBeVisible();
+    await modul.getByRole('button', { name: 'Zur Vorschau' }).click();
+    await expect(modul.getByRole('button', { name: 'In edu-sharing ablegen', exact: true })).toBeVisible();
     expect(aufrufe[0].json!['erschliessen']).toBe(false);
   });
 
   // Review P2, Befund 1: im freien Chat (ohne `erschliessen`) kein Häkchen — WLO legt nur ab
-  test('ohne `erschliessen` im Block: kein Häkchen, „In WLO ablegen“, `erschliessen: false`', async ({ page }) => {
+  test('ohne `erschliessen` im Block: kein Häkchen, „In edu-sharing ablegen“, `erschliessen: false`', async ({ page }) => {
     const { modul, aufrufe } = await bisVorschau(page, {}, uploadBlock({}));
-    await expect(modul.getByRole('radio', { name: 'In WLO ablegen', exact: true })).toBeChecked();
-    await expect(modul.getByRole('checkbox', { name: 'Metadaten von WLO erzeugen lassen' })).toHaveCount(0);
-    await expect(modul.getByText('bis du sie löschst. Metadaten erzeugt WLO dabei nicht.', { exact: false })).toBeVisible();
-    await modul.getByRole('button', { name: 'Weiter zur Vorschau' }).click();
-    await expect(modul.getByRole('button', { name: 'In WLO ablegen', exact: true })).toBeVisible();
+    await expect(modul.getByRole('radio', { name: 'In edu-sharing ablegen', exact: true })).toBeChecked();
+    await expect(modul.getByRole('checkbox', { name: 'Metadaten erzeugen' })).toHaveCount(0);
+    await expect(modul.getByText('gehen an den Chat. Metadaten entstehen dabei nicht.', { exact: false })).toBeVisible();
+    await modul.getByRole('button', { name: 'Zur Vorschau' }).click();
+    await expect(modul.getByRole('button', { name: 'In edu-sharing ablegen', exact: true })).toBeVisible();
     expect(aufrufe[0].json!['erschliessen']).toBe(false);
   });
 
   test('passt auf 320 px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     const { modul } = await bisVorschau(page);
-    await modul.getByRole('button', { name: 'Weiter zur Vorschau' }).click();
-    await modul.getByRole('button', { name: 'In WLO ablegen und erschließen' }).click();
-    await expect(modul.getByText('3 von 3 Dateien in WLO abgelegt.').first()).toBeVisible();
+    await modul.getByRole('button', { name: 'Zur Vorschau' }).click();
+    await modul.getByRole('button', { name: 'In edu-sharing ablegen und erschließen' }).click();
+    await expect(modul.getByText('3 von 3 Dateien in edu-sharing abgelegt.').first()).toBeVisible();
     const ueber = await modul.evaluate((el) => {
       const r = el.shadowRoot!.querySelector('.u') as HTMLElement;
       return r.scrollWidth - r.clientWidth;

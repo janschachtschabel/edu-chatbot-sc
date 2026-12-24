@@ -49,7 +49,7 @@ const knopf = (w: ShadowRoot, text: string) =>
   [...w.querySelectorAll('button')].find((b) => b.textContent?.trim() === text) as HTMLButtonElement | undefined;
 
 /** Plan 2026-11-20, P2 (§4): der Nebenknopf sagt, dass der Inhalt auf dem Gerät bleibt. */
-const NAMEN = 'Nur die Dateinamen senden (der Inhalt bleibt auf deinem Gerät)';
+const NAMEN = 'Nur Namen lesen (Inhalte bleiben auf deinem Gerät)';
 
 afterEach(() => { document.body.innerHTML = ''; });
 
@@ -66,7 +66,7 @@ describe('<boerdi-ui-upload> (U3-1a)', () => {
     expect(knopf(wurzel, 'Dateien wählen')).toBeTruthy();
     expect(wurzel.textContent).toContain('Ordner oder Dateien hier ablegen');
     // Paket U4: vor der Auswahl ist noch kein Ort gewählt
-    expect(wurzel.textContent).toContain('Beim Auswählen wird nichts hochgeladen. Danach wählst du, wo die Dateien verarbeitet werden.');
+    expect(wurzel.textContent).toContain('Dabei wird noch nichts hochgeladen.');
   });
 
   it('nach der Auswahl: Baum mit Zahlen, Befund vorgemerkt — mit Dateien je Ordner (TG-3a)', async () => {
@@ -108,14 +108,14 @@ describe('<boerdi-ui-upload> (U3-1a)', () => {
     expect(h.vormerken.mock.calls.at(-1)?.[0].strukturdokument).toMatchObject({ name: 'Lehr.pdf' });
   });
 
-  // Plan 2026-11-16, TG-1 (G-E4): kein Zielknopf; Paket U4: ohne wählbaren Ort ist „Nur Namen senden“
+  // Plan 2026-11-16, TG-1 (G-E4): kein Zielknopf; Paket U4: ohne wählbaren Ort ist „Nur Namen lesen“
   // der Hauptknopf (statt „Senden“), und es gibt kein „Hochladen“
-  it('TG-1/U4: ohne Ort nur „Nur Namen senden“ (Hauptknopf), kein Zielknopf', async () => {
+  it('TG-1/U4: ohne Ort nur „Nur Namen lesen“ (Hauptknopf), kein Zielknopf', async () => {
     const { h, wurzel } = erzeuge();
     await waehle(wurzel, [datei('Physik/A/x.pdf')]);
     expect(knopf(wurzel, 'Als Themenbaum-Entwurf übernehmen')).toBeUndefined();
-    expect(knopf(wurzel, 'Hier lesen')).toBeUndefined();
-    expect(knopf(wurzel, 'Weiter zur Vorschau')).toBeUndefined();
+    expect(knopf(wurzel, 'Dateien lesen')).toBeUndefined();
+    expect(knopf(wurzel, 'Zur Vorschau')).toBeUndefined();
     const namen = knopf(wurzel, NAMEN)!;
     expect(namen.classList.contains('u__haupt')).toBe(true);
     namen.click();
@@ -241,8 +241,8 @@ describe('<boerdi-ui-upload> (U3-1a)', () => {
 
   it('R3-b: hilft die Anmeldung beim Lesen, steht das vor der Auswahl gleich unter dem Hinweis', () => {
     // Review der Oberfläche, 8: der Name des Orts statt „lesen lassen“
-    // Plan 2026-11-20, P2: der Ort heißt „Nur hier im Chat lesen“
-    const satz = '„Nur hier im Chat lesen“ geht erst, wenn du bei WLO angemeldet bist.';
+    // Plan 2026-11-20, P2: der Ort heißt „Nur lesen“
+    const satz = '„Nur lesen“ geht nur mit Anmeldung.';
     const { wurzel } = erzeuge({}, host(), {
       ...DATEN, hinweis: 'Lade deinen Lehrplan hoch.',
       schalter: { dokument_im_chat: false, ablage_in_wlo: false, lesen_nach_anmeldung: true },
@@ -254,8 +254,8 @@ describe('<boerdi-ui-upload> (U3-1a)', () => {
   });
 
   it('Rückmeldung 16.11.: ohne Anmeldung nennt das Feld vor der Auswahl die Voraussetzung der Ablage', () => {
-    const satz = '„In WLO ablegen und erschließen“ – in deinem persönlichen Bereich, dort entstehen Volltexte '
-      + 'und Metadaten – geht nur mit WLO-Anmeldung.';
+    const satz = '„Lesen und erschließen“ geht nur mit Anmeldung: Die Dateien kommen in deinen '
+      + 'Bereich in edu-sharing, mit Volltext und Metadaten.';
     const { wurzel } = erzeuge({}, host(), {
       ...DATEN, erschliessen: true, schalter: { dokument_im_chat: true, ablage_in_wlo: false, ablage_nach_anmeldung: true },
     });
@@ -267,11 +267,11 @@ describe('<boerdi-ui-upload> (U3-1a)', () => {
       ...DATEN, schalter: { dokument_im_chat: true, ablage_in_wlo: false, ablage_nach_anmeldung: true },
     }).wurzel;
     expect([...frei.querySelectorAll('.u__hinweis')].map((p) => p.textContent)).toContain(
-      '„In WLO ablegen“ – in deinem persönlichen Bereich, dort entstehen Volltexte – geht nur mit WLO-Anmeldung.');
+      '„In edu-sharing ablegen“ geht nur mit Anmeldung: Die Dateien kommen in deinen Bereich, mit Volltext.');
   });
 });
 
-// ── Plan 2026-11-17, Paket U4 (Teil b): „Wo sollen sie verarbeitet werden?“ ─────────────────────
+// ── Plan 2026-11-17, Paket U4 (Teil b): „Was soll mit den Dateien passieren?“ ─────────────────────
 
 const ORTE_WLO = {
   vorauswahl: 'wlo', chat: { geht: true, ueber_grenze: 'ueber_grenze' }, wlo: { geht: true }, namen: { geht: true },
@@ -306,27 +306,27 @@ describe('<boerdi-ui-upload> Wo verarbeiten? (Paket U4)', () => {
     const { wurzel } = erzeuge({}, host(), MIT_HAKEN);
     expect(wurzel.querySelector('fieldset')).toBeNull();          // leer: noch keine Frage
     await waehle(wurzel, [datei('P/a.pdf'), datei('P/b.pdf')]);
-    expect(wurzel.querySelector('fieldset > legend')?.textContent).toBe('Wo sollen die Dateien verarbeitet werden?');
+    expect(wurzel.querySelector('fieldset > legend')?.textContent).toBe('Was soll mit den Dateien passieren?');
     const radios = [...wurzel.querySelectorAll('input[type="radio"]')] as HTMLInputElement[];
     expect(radios.map((r) => [r.value, r.name, r.checked, r.disabled])).toEqual([
       ['chat', 'u-ort', false, false], ['wlo', 'u-ort', true, false]]);
-    expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(['Nur hier im Chat lesen', 'In WLO ablegen und erschließen']);
+    expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(['Nur lesen', 'Lesen und erschließen']);
     // UK-E7/E8: auf der Karte die kurze Zeile, der volle Wortlaut unter „Genauer“
-    expect(erklaerung(wurzel, 'chat')).toBe('Nichts wird in WLO gespeichert. Bis 10 Dateien.');
-    expect(erklaerung(wurzel, 'wlo')).toBe('Bleibt in deinem persönlichen Bereich in WLO.');
-    expect(vollerSatz(wurzel)).toContain('Deine Dateien werden Inhalte in deinem persönlichen Bereich in WLO und bleiben '
-      + 'dort. WLO liest den Text und erzeugt Titel, Beschreibung, Fach, Stufe und Schlagworte. Dauert ein paar Minuten.');
-    // ein Hauptknopf je Ort (P2: WLO „Weiter zur Vorschau“ — er legt noch nichts ab); „Nur die Dateinamen senden“ daneben
-    expect(knopf(wurzel, 'Weiter zur Vorschau')!.classList.contains('u__haupt')).toBe(true);
+    expect(erklaerung(wurzel, 'chat')).toBe('Nichts wird in edu-sharing abgelegt. Bis 10 Dateien.');
+    expect(erklaerung(wurzel, 'wlo')).toBe('Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst.');
+    expect(vollerSatz(wurzel)).toContain('Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben '
+      + 'dort. Eine KI liest den Text und erzeugt daraus Titel, Beschreibung, Fach, Stufe und Schlagworte. Das dauert ein paar Minuten.');
+    // ein Hauptknopf je Ort (P2: WLO „Zur Vorschau“ — er legt noch nichts ab); „Nur Namen lesen“ daneben
+    expect(knopf(wurzel, 'Zur Vorschau')!.classList.contains('u__haupt')).toBe(true);
     expect(knopf(wurzel, NAMEN)!.classList.contains('u__haupt')).toBe(false);
     expect(knopf(wurzel, 'Hochladen')).toBeUndefined();
     expect(knopf(wurzel, 'Senden')).toBeUndefined();
     expect(knopf(wurzel, 'Lesen lassen')).toBeUndefined();
     expect(knopf(wurzel, 'Übertragen vorbereiten …')).toBeUndefined();
-    expect(vollerSatz(wurzel)).toContain('Erst „In WLO ablegen und erschließen“ legt die Dateien in deinem persönlichen '
-      + 'Bereich in WLO ab. Dort bleiben sie, bis du sie löschst');
+    expect(vollerSatz(wurzel)).toContain('„In edu-sharing ablegen und erschließen“ legt die Dateien in deinem '
+      + 'Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst');
     waehleOrt(wurzel, 'chat');
-    expect(vollerSatz(wurzel)).toContain('Nichts wird in WLO gespeichert, keine Anmeldung nötig. Der Chat liest den Text '
+    expect(vollerSatz(wurzel)).toContain('Nichts wird in edu-sharing abgelegt, keine Anmeldung nötig. Der Chat liest den Text '
       + 'und vergisst ihn spätestens 24 Stunden nach der letzten Nutzung. Bis 10 Dateien.');
   });
 
@@ -337,8 +337,8 @@ describe('<boerdi-ui-upload> Wo verarbeiten? (Paket U4)', () => {
     expect(erklaerung(wurzel, 'wlo')).toBe(OHNE_ANMELDUNG);
     expect(radio(wurzel, 'chat').checked).toBe(true);
     // Review P2, Befund 1: ohne `erschliessen` nur „ablegen“
-    expect(radio(wurzel, 'wlo').closest('label')?.textContent).toBe('In WLO ablegen');
-    expect(sichtbar(wurzel)).toContain('er behält nur ihren Text, bis zu 24 Stunden nach der letzten Nutzung');
+    expect(radio(wurzel, 'wlo').closest('label')?.textContent).toBe('In edu-sharing ablegen');
+    expect(sichtbar(wurzel)).toContain('Der Text wird spätestens 24 Stunden nach der letzten Nutzung gelöscht');
   });
 
   it('WLO ohne Erschließung sagt es mit Grund; ein Ablauf kann einen Ort ausschließen', async () => {
@@ -346,10 +346,10 @@ describe('<boerdi-ui-upload> Wo verarbeiten? (Paket U4)', () => {
       wlo: { geht: true, hinweis: 'ohne_erschliessung', grund_erschliessung: 'flow_nicht_freigegeben' } } };
     const { wurzel } = erzeuge({}, host(), daten);
     await waehle(wurzel, [datei('P/a.pdf')]);
-    expect(erklaerung(wurzel, 'wlo')).toBe('Bleibt in deinem persönlichen Bereich in WLO. '
-      + 'Metadaten kann WLO gerade nicht erzeugen (in diesem Chat nicht freigegeben).');
-    expect(vollerSatz(wurzel)).toContain('Deine Dateien werden Inhalte in deinem persönlichen Bereich in WLO und bleiben '
-      + 'dort. Metadaten kann WLO gerade nicht erzeugen (in diesem Chat nicht freigegeben).');
+    expect(erklaerung(wurzel, 'wlo')).toBe('Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst. '
+      + 'Metadaten lassen sich gerade nicht erzeugen (in diesem Chat nicht freigegeben).');
+    expect(vollerSatz(wurzel)).toContain('Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben '
+      + 'dort. Metadaten lassen sich gerade nicht erzeugen (in diesem Chat nicht freigegeben).');
     expect(erklaerung(wurzel, 'chat')).toBe('nicht wählbar – in diesem Ablauf nicht vorgesehen');
     expect(wurzel.textContent).not.toContain('erzeugt daraus Titel');
   });
@@ -360,31 +360,31 @@ describe('<boerdi-ui-upload> Wo verarbeiten? (Paket U4)', () => {
     const { wurzel } = erzeuge({}, host(), { ...MIT_HAKEN, einzeldatei_als_struktur: true });
     await waehle(wurzel, [datei('P/Ausbildung.pdf')]);
     expect((wurzel.querySelector('select[aria-label="Rolle von Ausbildung.pdf"]') as HTMLSelectElement).value).toBe('struktur');
-    expect(radio(wurzel, 'wlo').closest('label')?.textContent).toBe('In WLO ablegen und erschließen');
-    expect(vollerSatz(wurzel)).toContain('WLO liest den Text und erzeugt Titel');
+    expect(radio(wurzel, 'wlo').closest('label')?.textContent).toBe('Lesen und erschließen');
+    expect(vollerSatz(wurzel)).toContain('Eine KI liest den Text und erzeugt daraus Titel');
 
     document.body.innerHTML = '';
     const vorher = erzeuge({}, host(), {
       ...DATEN, einzeldatei_als_struktur: true, erschliessen: true,
       schalter: { dokument_im_chat: true, ablage_in_wlo: false, ablage_nach_anmeldung: true },
     }).wurzel;
-    expect(vorher.textContent).toContain('„In WLO ablegen und erschließen“ – in deinem persönlichen Bereich');
+    expect(vorher.textContent).toContain('„Lesen und erschließen“ geht nur mit Anmeldung');
   });
 
-  it('E3: ohne Flow-Träger (`ohne_erschliessung`) heißt der Ort ebenso nur „In WLO ablegen“', async () => {
+  it('E3: ohne Flow-Träger (`ohne_erschliessung`) heißt der Ort ebenso nur „In edu-sharing ablegen“', async () => {
     const daten = { ...ANGEMELDET, orte: { ...ORTE_WLO, wlo: { geht: true, hinweis: 'ohne_erschliessung' } } };
     const { wurzel } = erzeuge({}, host(), daten);
     await waehle(wurzel, [datei('P/a.pdf')]);
-    expect(radio(wurzel, 'wlo').closest('label')?.textContent).toBe('In WLO ablegen');
+    expect(radio(wurzel, 'wlo').closest('label')?.textContent).toBe('In edu-sharing ablegen');
   });
 
-  it('über der Grenze: „Hier im Chat“ gesperrt mit Grund, ohne Ort ist „Nur Namen senden“ der Hauptknopf', async () => {
+  it('über der Grenze: „Hier im Chat“ gesperrt mit Grund, ohne Ort ist „Nur Namen lesen“ der Hauptknopf', async () => {
     const daten = { ...ANONYM, grenzen: { ...GRENZEN_LOKAL, lokal_max_dateien: 2 } };
     const { h, wurzel } = erzeuge({}, host(), daten);
     await waehle(wurzel, [datei('P/a.pdf'), datei('P/b.pdf'), datei('P/c.pdf')]);
     expect(radio(wurzel, 'chat').disabled).toBe(true);
-    expect(erklaerung(wurzel, 'chat')).toBe('nicht wählbar – zu viele Dateien für hier (höchstens 2) – mit Anmeldung über WLO');
-    expect(knopf(wurzel, 'Hier lesen')).toBeUndefined();
+    expect(erklaerung(wurzel, 'chat')).toBe('nicht wählbar – zu viele Dateien für hier (höchstens 2) – mit Anmeldung geht es über edu-sharing');
+    expect(knopf(wurzel, 'Dateien lesen')).toBeUndefined();
     const namen = knopf(wurzel, NAMEN)!;
     expect(namen.classList.contains('u__haupt')).toBe(true);
     // eine Datei ignorieren → wieder unter der Grenze, „Hier im Chat“ geht wieder
@@ -393,7 +393,7 @@ describe('<boerdi-ui-upload> Wo verarbeiten? (Paket U4)', () => {
     rolle.dispatchEvent(new Event('change', { bubbles: true }));
     expect(radio(wurzel, 'chat').disabled).toBe(false);
     expect(radio(wurzel, 'chat').checked).toBe(true);
-    expect(knopf(wurzel, 'Hier lesen')).toBeTruthy();
+    expect(knopf(wurzel, 'Dateien lesen')).toBeTruthy();
     expect(h.hochladen).not.toHaveBeenCalled();
   });
 
@@ -415,10 +415,10 @@ describe('<boerdi-ui-upload> Wo verarbeiten? (Paket U4)', () => {
     expect(wurzel.activeElement).toBe(radio(wurzel, 'chat'));
     expect(radio(wurzel, 'chat').closest('.u__ort')!.classList.contains('u__ort--an')).toBe(true);
     expect(wurzel.textContent).toContain('1 Datei kann der Chat nicht lesen – davon geht nur der Name mit.');
-    expect(sichtbar(wurzel)).toContain('er behält nur ihren Text');
+    expect(sichtbar(wurzel)).toContain('die Dateien selbst speichert er nicht');
   });
 
-  it('„Nur Namen senden“ antwortet mit Ort namen — nichts wird hochgeladen', async () => {
+  it('„Nur Namen lesen“ antwortet mit Ort namen — nichts wird hochgeladen', async () => {
     const { h, wurzel } = erzeuge({}, host(), ANGEMELDET);
     await waehle(wurzel, [datei('Physik/A/x.pdf')]);
     knopf(wurzel, NAMEN)!.click();
@@ -430,11 +430,11 @@ describe('<boerdi-ui-upload> Wo verarbeiten? (Paket U4)', () => {
     expect(h.ablegen).not.toHaveBeenCalled();
   });
 
-  it('solange ein Zug läuft, sind Chips, Häkchen, Hauptknopf und „Nur die Dateinamen senden“ gesperrt', async () => {
+  it('solange ein Zug läuft, sind Chips, Häkchen, Hauptknopf und „Nur Namen lesen“ gesperrt', async () => {
     const { el, wurzel } = erzeuge({}, host(), MIT_HAKEN);
     await waehle(wurzel, [datei('P/a.pdf')]);
     el.beschaeftigt = true;
-    expect(knopf(wurzel, 'Weiter zur Vorschau')!.disabled).toBe(true);
+    expect(knopf(wurzel, 'Zur Vorschau')!.disabled).toBe(true);
     expect(haken(wurzel).disabled).toBe(true);
     expect(knopf(wurzel, NAMEN)!.disabled).toBe(true);
     expect(radio(wurzel, 'chat').disabled).toBe(true);
@@ -448,23 +448,23 @@ describe('<boerdi-ui-upload> Wo verarbeiten? (Paket U4)', () => {
     expect(erklaerung(wurzel, 'wlo')).toBe('nicht wählbar – gerade ausgeschaltet');
     const ohne = erzeuge().wurzel;
     await waehle(ohne, [datei('P/a.pdf')]);
-    expect(knopf(ohne, 'Hier lesen')).toBeUndefined();
-    expect(knopf(ohne, 'Weiter zur Vorschau')).toBeUndefined();
+    expect(knopf(ohne, 'Dateien lesen')).toBeUndefined();
+    expect(knopf(ohne, 'Zur Vorschau')).toBeUndefined();
     expect(ohne.textContent).toContain('alle Inhalte bleiben auf deinem Gerät');
   });
 
   it('auf Englisch: Frage, Chips und Knöpfe', async () => {
     const { wurzel } = erzeuge({ sprache: 'en' }, host(), ANONYM);
     await waehle(wurzel, [datei('P/a.pdf')]);
-    expect(wurzel.querySelector('legend')?.textContent).toBe('Where should the files be processed?');
-    expect(radio(wurzel, 'chat').closest('label')?.textContent).toBe('Only read here in the chat');
+    expect(wurzel.querySelector('legend')?.textContent).toBe('What should happen to the files?');
+    expect(radio(wurzel, 'chat').closest('label')?.textContent).toBe('Read only');
     expect(erklaerung(wurzel, 'wlo')).toBe('not available – sign in with the account button below');
-    expect(knopf(wurzel, 'Read here')).toBeTruthy();
-    expect(knopf(wurzel, 'Send file names only (the content stays on your device)')).toBeTruthy();
+    expect(knopf(wurzel, 'Read files')).toBeTruthy();
+    expect(knopf(wurzel, 'Read names only (contents stay on your device)')).toBeTruthy();
   });
 });
 
-// ── Plan 2026-11-20, P2: Häkchen „Metadaten von WLO erzeugen lassen“, Rollen-Vorgabe ─────────────
+// ── Plan 2026-11-20, P2: Häkchen „Metadaten erzeugen“, Rollen-Vorgabe ─────────────
 
 describe('<boerdi-ui-upload> Häkchen und Vorgaben (P2)', () => {
   const hinweis = (w: ShadowRoot) => w.getElementById(haken(w).getAttribute('aria-describedby') ?? '-')?.textContent;
@@ -474,22 +474,22 @@ describe('<boerdi-ui-upload> Häkchen und Vorgaben (P2)', () => {
     await waehle(wurzel, [datei('P/a.pdf')]);
     const h0 = haken(wurzel);
     expect(h0.checked).toBe(true);
-    expect(h0.closest('label')?.textContent).toBe('Metadaten von WLO erzeugen lassen');
+    expect(h0.closest('label')?.textContent).toBe('Metadaten erzeugen');
     expect(h0.closest('.u__ort')?.querySelector('input[data-ort="wlo"]')).toBeTruthy();     // unter dem Ort WLO
-    expect(hinweis(wurzel)).toBe('WLO setzt dabei Titel, Beschreibung, Fach, Stufe und Schlagworte neu – der Dateiname bleibt nicht der Titel.');
+    expect(hinweis(wurzel)).toBe('Eine KI liest den Text und setzt Titel, Beschreibung, Fach, Stufe und Schlagworte neu.');
     h0.focus();
     h0.checked = false;
     h0.dispatchEvent(new Event('change', { bubbles: true }));
     expect(haken(wurzel).checked).toBe(false);
     expect(wurzel.activeElement).toBe(haken(wurzel));
-    expect(hinweis(wurzel)).toBe('Ohne Häkchen legt WLO die Dateien nur ab.');
-    expect(erklaerung(wurzel, 'wlo')).toBe('Bleibt in deinem persönlichen Bereich in WLO.');
-    expect(vollerSatz(wurzel)).toMatch(/^Deine Dateien werden Inhalte in deinem persönlichen Bereich in WLO und bleiben dort\.Erst/);
-    expect(vollerSatz(wurzel)).toContain('Erst „In WLO ablegen“ legt die Dateien');
+    expect(hinweis(wurzel)).toBe('Ohne Häkchen werden die Dateien nur abgelegt.');
+    expect(erklaerung(wurzel, 'wlo')).toBe('Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst.');
+    expect(vollerSatz(wurzel)).toMatch(/^Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort\.„In/);
+    expect(vollerSatz(wurzel)).toContain('„In edu-sharing ablegen“ legt die Dateien');
     // beim Ort chat gibt es kein Häkchen
     waehleOrt(wurzel, 'chat');
     expect(haken(wurzel)).toBeNull();
-    expect(knopf(wurzel, 'Hier lesen')!.classList.contains('u__haupt')).toBe(true);
+    expect(knopf(wurzel, 'Dateien lesen')!.classList.contains('u__haupt')).toBe(true);
   });
 
   it('die Vorgabe kommt aus den Daten (`erschliessen`)', async () => {
@@ -498,25 +498,25 @@ describe('<boerdi-ui-upload> Häkchen und Vorgaben (P2)', () => {
     expect(haken(wurzel).checked).toBe(false);
   });
 
-  it('ohne Flow kein Häkchen: der Ort heißt „In WLO ablegen“ und nennt den Grund', async () => {
+  it('ohne Flow kein Häkchen: der Ort heißt „In edu-sharing ablegen“ und nennt den Grund', async () => {
     const ohne = (grund?: string) => ({ ...MIT_HAKEN, orte: { ...ORTE_WLO,
       wlo: { geht: true, hinweis: 'ohne_erschliessung', ...(grund ? { grund_erschliessung: grund } : {}) } } });
     const { wurzel } = erzeuge({}, host(), ohne('dienst_nicht_erreichbar'));
     await waehle(wurzel, [datei('P/a.pdf')]);
     expect(haken(wurzel)).toBeNull();
-    expect(radio(wurzel, 'wlo').closest('label')?.textContent).toBe('In WLO ablegen');
-    expect(erklaerung(wurzel, 'wlo')).toContain('Metadaten kann WLO gerade nicht erzeugen (der Dienst dafür ist gerade nicht erreichbar).');
-    expect(knopf(wurzel, 'Weiter zur Vorschau')).toBeTruthy();
+    expect(radio(wurzel, 'wlo').closest('label')?.textContent).toBe('In edu-sharing ablegen');
+    expect(erklaerung(wurzel, 'wlo')).toContain('Metadaten lassen sich gerade nicht erzeugen (der Dienst dafür ist gerade nicht erreichbar).');
+    expect(knopf(wurzel, 'Zur Vorschau')).toBeTruthy();
     // ohne Code (älteres Backend) ohne Klammer
     document.body.innerHTML = '';
     const alt = erzeuge({}, host(), ohne()).wurzel;
     await waehle(alt, [datei('P/a.pdf')]);
-    expect(erklaerung(alt, 'wlo')).toContain('Metadaten kann WLO gerade nicht erzeugen.');
+    expect(erklaerung(alt, 'wlo')).toContain('Metadaten lassen sich gerade nicht erzeugen.');
     // auf Englisch
     document.body.innerHTML = '';
     const en = erzeuge({ sprache: 'en' }, host(), ohne('flow_nicht_freigegeben')).wurzel;
     await waehle(en, [datei('P/a.pdf')]);
-    expect(erklaerung(en, 'wlo')).toContain('WLO cannot create metadata right now (not enabled in this chat).');
+    expect(erklaerung(en, 'wlo')).toContain('Metadata cannot be created right now (not enabled in this chat).');
   });
 
   it('ohne Anmeldung kein Häkchen; WLO bleibt sichtbar und sagt, wo man sich anmeldet', async () => {
@@ -527,22 +527,22 @@ describe('<boerdi-ui-upload> Häkchen und Vorgaben (P2)', () => {
   });
 
   // Review P2, Befund 1: ohne `erschliessen` (freier Chat, Schritt ohne die Angabe) nutzt niemand die Wahl
-  it('ohne `erschliessen` in den Daten kein Häkchen: der Ort heißt „In WLO ablegen“, alle Sätze sagen „nur ablegen“', async () => {
+  it('ohne `erschliessen` in den Daten kein Häkchen: der Ort heißt „In edu-sharing ablegen“, alle Sätze sagen „nur ablegen“', async () => {
     const { wurzel } = erzeuge({}, host(), ANGEMELDET);
     await waehle(wurzel, [datei('P/a.pdf')]);
     expect(radio(wurzel, 'wlo').checked).toBe(true);
     expect(haken(wurzel)).toBeNull();
-    expect(radio(wurzel, 'wlo').closest('label')?.textContent).toBe('In WLO ablegen');
-    expect(erklaerung(wurzel, 'wlo')).toBe('Bleibt in deinem persönlichen Bereich in WLO.');
-    expect(vollerSatz(wurzel)).toMatch(/^Deine Dateien werden Inhalte in deinem persönlichen Bereich in WLO und bleiben dort\.Erst/);
-    expect(vollerSatz(wurzel)).toContain('Erst „In WLO ablegen“ legt die Dateien');
-    expect(sichtbar(wurzel)).toContain('Metadaten erzeugt WLO dabei nicht.');
+    expect(radio(wurzel, 'wlo').closest('label')?.textContent).toBe('In edu-sharing ablegen');
+    expect(erklaerung(wurzel, 'wlo')).toBe('Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst.');
+    expect(vollerSatz(wurzel)).toMatch(/^Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort\.„In/);
+    expect(vollerSatz(wurzel)).toContain('„In edu-sharing ablegen“ legt die Dateien');
+    expect(sichtbar(wurzel)).toContain('Metadaten entstehen dabei nicht.');
     expect(wurzel.textContent).not.toContain('erschließen');
     document.body.innerHTML = '';
     const en = erzeuge({ sprache: 'en' }, host(), ANGEMELDET).wurzel;
     await waehle(en, [datei('P/a.pdf')]);
-    expect(radio(en, 'wlo').closest('label')?.textContent).toBe('Store in WLO');
-    expect(sichtbar(en)).toContain('WLO does not create metadata.');
+    expect(radio(en, 'wlo').closest('label')?.textContent).toBe('Store in edu-sharing');
+    expect(sichtbar(en)).toContain('No metadata is created.');
   });
 
   it('Rollen-Vorgabe aus den Daten: material, beides; auto bleibt die Lehrplan-Regel', async () => {
@@ -587,8 +587,8 @@ describe('<boerdi-ui-upload> Hier im Chat (Paket U4)', () => {
     const { wurzel } = await bereit(h);
     // die Lehrplan-Automatik hat den Lehrplan als Strukturdokument vorgemerkt
     expect((wurzel.querySelector('select[aria-label="Rolle von Lehrplan.pdf"]') as HTMLSelectElement).value).toBe('struktur');
-    knopf(wurzel, 'Hier lesen')!.focus();
-    knopf(wurzel, 'Hier lesen')!.click();
+    knopf(wurzel, 'Dateien lesen')!.focus();
+    knopf(wurzel, 'Dateien lesen')!.click();
     expect(h.hochladen).toHaveBeenCalledTimes(1);
     const [erste, , rolle] = h.hochladen.mock.calls[0] as [File, unknown, string];
     expect([erste.name, rolle]).toEqual(['Lehrplan.pdf', 'struktur']);
@@ -598,7 +598,7 @@ describe('<boerdi-ui-upload> Hier im Chat (Paket U4)', () => {
     expect(wurzel.textContent).toContain('Datei 1 von 2 wird hochgeladen … 40 %');
     expect((wurzel.querySelector('progress') as HTMLProgressElement).value).toBe(40);
     expect(knopf(wurzel, 'Andere Auswahl')!.disabled).toBe(true);
-    expect(knopf(wurzel, 'Hier lesen')).toBeUndefined();
+    expect(knopf(wurzel, 'Dateien lesen')).toBeUndefined();
     melder[0](1);
     expect(wurzel.textContent).toContain('Datei 1 von 2 wird gelesen');
     fertig[0](befundVon(1, 'struktur'));
@@ -627,7 +627,7 @@ describe('<boerdi-ui-upload> Hier im Chat (Paket U4)', () => {
     h.hochladen.mockResolvedValueOnce(befundVon(1, 'struktur'))
       .mockRejectedValueOnce(Object.assign(new Error('x'), { status: 422, code: 'abgewiesen' }));
     const { wurzel } = await bereit(h);
-    knopf(wurzel, 'Hier lesen')!.click();
+    knopf(wurzel, 'Dateien lesen')!.click();
     await warte();
     await warte();
     const fehler = wurzel.querySelector('.u__fehler') as HTMLElement;
@@ -649,7 +649,7 @@ describe('<boerdi-ui-upload> Hier im Chat (Paket U4)', () => {
       .mockResolvedValueOnce(befundVon(1, 'struktur'))
       .mockResolvedValueOnce(befundVon(2));
     const { wurzel } = await bereit(h);
-    knopf(wurzel, 'Hier lesen')!.click();
+    knopf(wurzel, 'Dateien lesen')!.click();
     await warte();
     expect(wurzel.textContent).toContain('„Lehrplan.pdf“: Keine Verbindung zum Server.');
     knopf(wurzel, 'Noch einmal versuchen')!.click();
@@ -666,7 +666,7 @@ describe('<boerdi-ui-upload> Hier im Chat (Paket U4)', () => {
     const h = host();
     h.hochladen.mockResolvedValueOnce(befundVon(1, 'struktur')).mockResolvedValueOnce(befundVon(2));
     const { el, wurzel } = await bereit(h);
-    knopf(wurzel, 'Hier lesen')!.click();
+    knopf(wurzel, 'Dateien lesen')!.click();
     el.beschaeftigt = true;
     await warte();
     await warte();
@@ -686,7 +686,7 @@ describe('<boerdi-ui-upload> Hier im Chat (Paket U4)', () => {
     const h = host();
     h.hochladen.mockResolvedValueOnce({ name: 'x' });
     const { wurzel } = await bereit(h);
-    knopf(wurzel, 'Hier lesen')!.click();
+    knopf(wurzel, 'Dateien lesen')!.click();
     await warte();
     expect(wurzel.textContent).toContain('„Lehrplan.pdf“: Die Datei ließ sich nicht lesen.');
     h.hochladen.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 413, code: 'fehler' }));
@@ -701,7 +701,7 @@ describe('<boerdi-ui-upload> Hier im Chat (Paket U4)', () => {
     let melde: (anteil: number) => void = () => undefined;
     h.hochladen.mockImplementation((_d: File, f: (a: number) => void) => { melde = f; return new Promise(() => undefined); });
     const { wurzel } = await bereit(h);
-    knopf(wurzel, 'Hier lesen')!.click();
+    knopf(wurzel, 'Dateien lesen')!.click();
     expect([...wurzel.querySelectorAll('select')].every((s) => s.disabled)).toBe(true);
     const kaestchen = [...wurzel.querySelectorAll<HTMLInputElement>('input[data-verwenden]')];
     expect(kaestchen.length).toBeGreaterThan(0);
@@ -745,7 +745,7 @@ describe('<boerdi-ui-upload> zielneutral (TG-1)', () => {
       expect(sichtbar(wurzel)).not.toMatch(THEMENBAUM);
       waehleOrt(wurzel, 'chat');
       expect(sichtbar(wurzel)).not.toMatch(THEMENBAUM);
-      knopf(wurzel, sprache === 'de' ? 'Hier lesen' : 'Read here')!.click();
+      knopf(wurzel, sprache === 'de' ? 'Dateien lesen' : 'Read files')!.click();
       el.beschaeftigt = true;     // ein Zug läuft: die Antwort wartet auf „Weiter“
       await warte();
       await warte();
@@ -759,7 +759,7 @@ describe('<boerdi-ui-upload> zielneutral (TG-1)', () => {
     const { wurzel } = erzeuge({}, h, ANONYM);
     await waehle(wurzel, [datei('P/Lehrplan_Physik.pdf'), datei('P/b.pdf')]);
     expect(h.vormerken.mock.calls.at(-1)?.[0].strukturdokument).toMatchObject({ name: 'Lehrplan_Physik.pdf' });
-    expect(knopf(wurzel, 'Hier lesen')).toBeTruthy();
+    expect(knopf(wurzel, 'Dateien lesen')).toBeTruthy();
     expect(h.hochladen).not.toHaveBeenCalled();
     expect(h.antworten).not.toHaveBeenCalled();
   });
@@ -787,7 +787,7 @@ describe('<boerdi-ui-upload> mehrere Strukturdokumente (TG-3e)', () => {
     const rollen = [...wurzel.querySelectorAll('select')].map((s) => (s as HTMLSelectElement).value);
     expect(rollen.filter((r) => r === 'struktur')).toHaveLength(2);
     expect(h.vormerken.mock.calls.at(-1)?.[0].zahlen.strukturdokumente).toBe(2);
-    knopf(wurzel, 'Hier lesen')!.click();
+    knopf(wurzel, 'Dateien lesen')!.click();
     for (let k = 0; k < 4; k++) await warte();
     expect(h.hochladen.mock.calls.map((c) => c[2])).toEqual(['struktur', 'struktur', 'inhalt']);
     expect(h.antworten.mock.calls[0][0].dateien.map((d: { rolle: string }) => d.rolle)).toEqual(['struktur', 'struktur', 'inhalt']);
@@ -843,7 +843,7 @@ describe('<boerdi-ui-upload> Rollen mit Legende (P1)', () => {
     auswahl.value = 'beides';
     auswahl.dispatchEvent(new Event('change', { bubbles: true }));
     expect(h.vormerken.mock.calls.at(-1)?.[0].strukturdokument).toMatchObject({ name: 'Plan.pdf' });
-    knopf(wurzel, 'Hier lesen')!.click();
+    knopf(wurzel, 'Dateien lesen')!.click();
     for (let k = 0; k < 4; k++) await warte();
     expect(h.hochladen.mock.calls.map((c) => c[2])).toEqual(['beides', 'inhalt']);
     expect(h.antworten.mock.calls[0][0].dateien.map((d: { rolle: string }) => d.rolle)).toEqual(['beides', 'inhalt']);

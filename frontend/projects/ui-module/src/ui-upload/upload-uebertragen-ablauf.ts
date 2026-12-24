@@ -4,7 +4,7 @@
  * `Ergebnis`), ruft den Host (`host.ablegen`) und lässt das Element neu zeichnen und ansagen.
  *
  * Schritte: Dateien prüfen (sha256, k von n) → Freigabe vorbereiten (mit dem Häkchen `erschliessen`, Plan
- * 2026-11-20, P2) → Vorschau mit „In WLO ablegen und erschließen“ bzw. „In WLO ablegen“ (je nachdem, was der
+ * 2026-11-20, P2) → Vorschau mit „In edu-sharing ablegen und erschließen“ bzw. „In edu-sharing ablegen“ (je nachdem, was der
  * Server festhielt)/„Abbrechen“ → je Datei senden, **nacheinander** → Ergebnis. „Anhalten“ wirkt nach der laufenden Datei
  * (eine halb gesendete Datei abzubrechen ließe offen, ob sie angekommen ist). Ein Fehler des Stapels
  * (Anmeldung, Schalter, abgelaufene Freigabe, Netz) hält an, der einer Datei nicht. Danach legt der
@@ -48,7 +48,7 @@ export interface UebertragenUmgebung {
   /** Der Block ist nicht mehr offen (ein Zug kam dazwischen): der Stapel läuft weiter, eine Antwort geht
    *  nicht mehr hin (Querschnitts-Review M1/M2). */
   nurLesen?(): boolean;
-  /** P2: das Häkchen „Metadaten von WLO erzeugen lassen“ (nur mit Metadaten-Flow); fehlt es: aus. */
+  /** P2: das Häkchen „Metadaten erzeugen“ (nur mit Metadaten-Flow); fehlt es: aus. */
   erschliessen?(): boolean;
 }
 

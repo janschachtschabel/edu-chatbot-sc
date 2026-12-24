@@ -125,7 +125,7 @@ summary { width: fit-content; min-height: 24px; cursor: pointer; font-size: .78r
 .u__eintrag > .u__link { flex-basis: 100%; color: var(--mat-sys-primary); }
 .u__symbol { position: absolute; inset-inline-start: 0; width: 14px; font-weight: 700; text-align: center; }
 .u__eintrag--failed .u__symbol, .u__eintrag--failed > .u__zahl { color: var(--mat-sys-error); }
-// Paket U4, seit UK-E7 als Karten: „Wo sollen sie verarbeitet werden?“ — Radioknopf, Name, eine kurze Zeile;
+// Paket U4, seit UK-E7 als Karten: „Was soll mit den Dateien passieren?“ — Radioknopf, Name, eine kurze Zeile;
 // das Label deckt die ganze Karte ab (`::after`), nur das Häkchen liegt darüber. Gewählt: Radiokreis, kräftige
 // Umrandung und Fläche — nie nur die Farbe; gesperrt: gestrichelt, der Grund steht als Text dabei.
 .u__orte { margin: 0; padding: 0; border: 0; min-width: 0; }

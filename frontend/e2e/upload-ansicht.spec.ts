@@ -169,12 +169,12 @@ test.describe('ui_upload kompakt: Höhen, Breite, Zielgrößen (§6)', () => {
       await expect(modul.getByLabel(/^Rolle von /)).toHaveCount(4);
       await abnahme(modul, 'Auswahl angemeldet', z.auswahl);
 
-      await modul.getByRole('button', { name: 'Weiter zur Vorschau' }).click();
-      const los = modul.getByRole('button', { name: 'In WLO ablegen und erschließen' });
+      await modul.getByRole('button', { name: 'Zur Vorschau' }).click();
+      const los = modul.getByRole('button', { name: 'In edu-sharing ablegen und erschließen' });
       await expect(los).toBeVisible();
       await abnahme(modul, 'Vorschau WLO', z.vorschau);
       // UK-E12: der volle Satz steht ohne Klick über dem Knopf, der ablegt
-      const satz = modul.getByText('Erst „In WLO ablegen und erschließen“ legt', { exact: false });
+      const satz = modul.getByText('„In edu-sharing ablegen und erschließen“ legt', { exact: false });
       await expect(satz).toBeVisible();
       // beide Lagen in einem Zug gemessen: dazwischen kann der Verlauf rollen
       const knopf = await los.elementHandle();
@@ -185,16 +185,16 @@ test.describe('ui_upload kompakt: Höhen, Breite, Zielgrößen (§6)', () => {
       await abnahme(modul, 'Ablegen läuft', z.sendet);
     });
 
-    test(`${f.name}, ohne Anmeldung: Auswahl → „Hier lesen“ läuft`, async ({ page }) => {
+    test(`${f.name}, ohne Anmeldung: Auswahl → „Dateien lesen“ läuft`, async ({ page }) => {
       await page.setViewportSize({ width: f.width, height: f.height });
       const { modul } = await feld(page, ANONYM);
       await waehle(modul, ordner());
       await abnahme(modul, 'Auswahl anonym', z.anonym);
       // §4: vor dem Senden sagt der kurze Satz ohne Klick, was wohin geht und wie lange
-      await expect(modul.getByText('er behält nur ihren Text, bis zu 24 Stunden', { exact: false }).first()).toBeVisible();
-      await modul.getByRole('button', { name: 'Hier lesen' }).click();
+      await expect(modul.getByText('Der Text wird spätestens 24 Stunden nach der letzten Nutzung gelöscht', { exact: false }).first()).toBeVisible();
+      await modul.getByRole('button', { name: 'Dateien lesen' }).click();
       await expect(modul.getByRole('button', { name: 'Nach dieser Datei anhalten' })).toBeVisible();
-      await abnahme(modul, '„Hier lesen“ läuft', z.laedt);
+      await abnahme(modul, '„Dateien lesen“ läuft', z.laedt);
     });
 
     test(`${f.name}, großer Ordner: der Baum rollt in sich, Frage und Knöpfe bleiben nah`, async ({ page }) => {
@@ -329,7 +329,7 @@ test.describe('ui_upload kompakt: Gestalt und Bedienung (§6)', () => {
       expect(k.rand).not.toBe('rgba(0, 0, 0, 0)');
     }
     expect(stil.linie).toBe(stil.text);
-    await expect(modul.getByRole('radio', { name: /^In WLO ablegen/ })).toBeChecked();
+    await expect(modul.getByRole('radio', { name: /^Lesen und erschließen/ })).toBeChecked();
   });
 
   for (const [width, height] of [[1280, 720], [460, 480]] as const) {
@@ -339,7 +339,7 @@ test.describe('ui_upload kompakt: Gestalt und Bedienung (§6)', () => {
       await page.route('**/api/ui/ablage/vorbereiten', (route) => route.fulfill({
         status: 503, json: { detail: 'nicht_erreichbar' }, headers: CORS }));
       await waehle(modul, ordner());
-      await modul.getByRole('button', { name: 'Weiter zur Vorschau' }).click();
+      await modul.getByRole('button', { name: 'Zur Vorschau' }).click();
       const fehler = modul.locator('.u__fehler');
       await expect(fehler).toBeFocused();
       // zählt auch, was der rollende Chat-Bereich abschneidet
@@ -348,7 +348,7 @@ test.describe('ui_upload kompakt: Gestalt und Bedienung (§6)', () => {
   }
 
   // Jede Datei zeichnet neu, der Fokus liegt auf der Zustandszeile: wer hochgerollt hat und liest, bleibt dort
-  for (const weg of ['Ablegen', 'Hier lesen'] as const) {
+  for (const weg of ['Ablegen', 'Dateien lesen'] as const) {
     test(`${weg} läuft, die Person rollt weg: die nächste Datei holt den Chat nicht zurück`, async ({ page }) => {
       await page.setViewportSize({ width: 460, height: 480 });
       const { modul } = await feldRuhig(page, weg === 'Ablegen' ? ANGEMELDET : ANONYM);
@@ -361,8 +361,8 @@ test.describe('ui_upload kompakt: Gestalt und Bedienung (§6)', () => {
             befund: { seiten: 1, woerter: 100, abschnitte: 2, gliederung_art: 'teile', warnungen: [] }, ueberschriften_vorschau: [] } });
       });
       await waehle(modul, ordner());
-      if (weg === 'Ablegen') await modul.getByRole('button', { name: 'Weiter zur Vorschau' }).click();
-      await modul.getByRole('button', { name: weg === 'Ablegen' ? 'In WLO ablegen und erschließen' : 'Hier lesen' }).click();
+      if (weg === 'Ablegen') await modul.getByRole('button', { name: 'Zur Vorschau' }).click();
+      await modul.getByRole('button', { name: weg === 'Ablegen' ? 'In edu-sharing ablegen und erschließen' : 'Dateien lesen' }).click();
       await expect.poll(() => wartend.length).toBe(1);
       const zeile = modul.locator(`[data-fokus="${weg === 'Ablegen' ? 's:ablage' : 's:chat'}"]`);
       await expect(zeile).toBeFocused();
@@ -461,9 +461,9 @@ test.describe('ui_upload kompakt: Gestalt und Bedienung (§6)', () => {
       await expect(knopf).toBeFocused();
     }
 
-    await tabBis(modul.getByRole('button', { name: 'Weiter zur Vorschau' }));
+    await tabBis(modul.getByRole('button', { name: 'Zur Vorschau' }));
     await page.keyboard.press('Enter');
-    const los = modul.getByRole('button', { name: 'In WLO ablegen und erschließen' });
+    const los = modul.getByRole('button', { name: 'In edu-sharing ablegen und erschließen' });
     await expect(los).toBeVisible();
     await imModul();
     await tabBis(los);

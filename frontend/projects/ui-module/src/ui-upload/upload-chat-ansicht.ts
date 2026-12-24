@@ -76,7 +76,7 @@ export function chatTeile(a: ChatAnsicht): Node[] {
     const zeile = fokussierbar(a.knoten('p', lauf.grund === 'grenze' ? 'u__fehler' : 'u__befund', satz));
     zeile.id = FEHLER_ID;
     if (gelesen) leiste.append(beschrieben(a.knopf(t.mitGelesenen, { chat: 'gelesene' }, true, a.beschaeftigt)));
-    // „Nur Namen senden“, wo der Satz es nennt — und angehalten ohne gelesene (sonst bliebe nur „Andere Auswahl“)
+    // „Nur Namen lesen“, wo der Satz es nennt — und angehalten ohne gelesene (sonst bliebe nur „Andere Auswahl“)
     if (lauf.grund === 'grenze' || !gelesen) leiste.append(beschrieben(a.knopf(t.nurNamen, { namen: '1' }, !gelesen, a.beschaeftigt)));
     return [...teile, zeile, ...frist, ...a.satz, leiste];
   }

@@ -4,12 +4,12 @@
  *
  * Auswahl per Knopf oder Ablegen (`upload-eingabe.ts`, `upload-erfassen.ts`), Rollen je Datei oder
  * Ordner (`upload-rollen.ts`); der Befund geht als Vormerkung mit einer getippten Nachricht mit — nie
- * Inhalte. Plan 2026-11-17, Paket U4 — ein Weg: die Frage „Wo sollen sie verarbeitet werden?“
+ * Inhalte. Plan 2026-11-17, Paket U4 — ein Weg: die Frage „Was soll mit den Dateien passieren?“
  * (`upload-orte*.ts`), dann **ein** Knopf „Hochladen“: „Hier im Chat“ (`upload-chat*.ts`,
- * `host.hochladen` mit Rolle) oder „In WLO ablegen und erschließen“ (`upload-uebertragen*.ts`,
- * `host.ablegen`, Vorschau mit „In WLO ablegen (und erschließen)“); daneben „Nur die Dateinamen senden“.
- * Plan 2026-11-20, P2: der Hauptknopf heißt je Ort („Hier lesen“, „Weiter zur Vorschau“); unter WLO das
- * Häkchen „Metadaten von WLO erzeugen lassen“ — sein Stand geht mit `vorbereiten` als `erschliessen`.
+ * `host.hochladen` mit Rolle) oder „Lesen und erschließen“ (`upload-uebertragen*.ts`,
+ * `host.ablegen`, Vorschau mit „In edu-sharing ablegen (und erschließen)“); daneben „Nur Namen lesen“.
+ * Plan 2026-11-20, P2: der Hauptknopf heißt je Ort („Dateien lesen“, „Zur Vorschau“); unter WLO das
+ * Häkchen „Metadaten erzeugen“ — sein Stand geht mit `vorbereiten` als `erschliessen`.
  * Jede Antwort ist `aktion: "bereitgestellt"` mit `ort`. Darstellung in `upload-ansicht.ts`; hier
  * bleiben Zustand, Ereignisse und Fokus.
  */
@@ -55,7 +55,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
   private auswahlOffen = false;
   /** Der Ort, den die Person angeklickt hat; `null` = die Vorauswahl des Systems gilt. */
   private ort: Ort | null = null;
-  /** P2: das Häkchen „Metadaten von WLO erzeugen lassen“, wie die Person es gestellt hat; `null` = die Vorgabe. */
+  /** P2: das Häkchen „Metadaten erzeugen“, wie die Person es gestellt hat; `null` = die Vorgabe. */
   private erschliessen: boolean | null = null;
   private readonly chat = new ChatAblauf({
     host: () => this.host, erfassung: () => this.erfassung, beschaeftigt: () => this._beschaeftigt,
@@ -274,7 +274,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     this.zeichne();
   }
 
-  /** „Nur Namen senden (nichts hochladen)“: die Auswahl mit Ort namen — auch nach dem Ende von „Hier im Chat“. */
+  /** „Nur Namen lesen“: die Auswahl mit Ort namen — auch nach dem Ende von „Hier im Chat“. */
   private namenSenden(): void {
     if (!this.erfassung || this._beschaeftigt || (wegAktiv(this.sicht()) && this.chat.lauf?.phase !== 'halt')) return;
     const a = namenAntwort(this.erfassung, this.t.dateiOhneName);

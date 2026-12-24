@@ -1,5 +1,5 @@
 /**
- * Darstellung der Frage „Wo sollen sie verarbeitet werden?“ in `<boerdi-ui-upload>` (Plan 2026-11-17,
+ * Darstellung der Frage „Was soll mit den Dateien passieren?“ in `<boerdi-ui-upload>` (Plan 2026-11-17,
  * Paket U4, E7/E13; Plan 2026-12-24, UK-E7): zwei Karten, je Karte eine kurze Zeile; ein
  * gesperrter Ort bleibt sichtbar und nennt seinen Grund als Text. Darunter Hinweise zum gewählten
  * Ort und der kurze Datenschutz-Satz dazu (was geht wohin, wie lange); die vollen Sätze stehen hinter
@@ -10,10 +10,10 @@
  * Die gewählte Karte zeigt der Radiokreis und eine Umrandung, nicht nur eine Farbe. Fremdtext steht
  * hier nicht; die Knoten baut das Element (`knoten`), damit Gestalt und Fokus-Schlüssel gleich sind.
  *
- * Plan 2026-11-20, P2 (UO-2): unter dem gewählten Ort WLO das Häkchen „Metadaten von WLO erzeugen lassen“
+ * Plan 2026-11-20, P2 (UO-2): unter dem gewählten Ort WLO das Häkchen „Metadaten erzeugen“
  * (ein echtes Kontrollkästchen mit Label, die Hinweiszeile per `aria-describedby`) — nur, wenn der
- * Metadaten-Flow da ist; sonst heißt der Ort „In WLO ablegen“ und nennt den Grund. Review P2, Befund 1: nur, wenn der
- * Ablauf-Schritt das Häkchen vorsieht (`hakenVorgesehen`) — ohne das heißt der Ort „In WLO ablegen“, nur ablegen.
+ * Metadaten-Flow da ist; sonst heißt der Ort „In edu-sharing ablegen“ und nennt den Grund. Review P2, Befund 1: nur, wenn der
+ * Ablauf-Schritt das Häkchen vorsieht (`hakenVorgesehen`) — ohne das heißt der Ort „In edu-sharing ablegen“, nur ablegen.
  */
 import { flowDa, type LokaleGrenzen, type Orte, type OrtStand } from './upload-orte';
 import { mehrKnopf } from './upload-mehr';
@@ -36,7 +36,7 @@ export interface OrteAnsicht {
   readonly ausgelassenWlo: string;
   /** Die Wahl ruht (ein Zug läuft). */
   readonly gesperrt: boolean;
-  /** P2: ist das Häkchen „Metadaten von WLO erzeugen lassen“ gesetzt (Wahl der Person, sonst die Vorgabe)? */
+  /** P2: ist das Häkchen „Metadaten erzeugen“ gesetzt (Wahl der Person, sonst die Vorgabe)? */
   readonly erschliessen: boolean;
   /** Review P2, Befund 1: sieht der Ablauf-Schritt das Häkchen vor (`erschliessen` in den Daten)? */
   readonly hakenVorgesehen: boolean;
