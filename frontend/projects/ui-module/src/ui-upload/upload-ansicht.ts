@@ -26,7 +26,7 @@ import {
 import { datenschutzSatz, type OrteAnsicht, orteTeile, satzTeile } from './upload-orte-ansicht';
 import { istGliederung, rollenZahlen } from './upload-rollen';
 import type { Sprache, UploadTexte } from './upload-texte';
-import { auswahl, maxBytesAblage, zaehlung } from './upload-uebertragen';
+import { auswahl, maxBytesAblage, nachsendbar, zaehlung } from './upload-uebertragen';
 import type { UebertragenAblauf } from './upload-uebertragen-ablauf';
 import { uebertragenTeile } from './upload-uebertragen-ansicht';
 import { uebertragenTexte } from './upload-uebertragen-texte';
@@ -253,11 +253,13 @@ function ausgelassen(s: UploadSicht, e: Erfassung<File>): string {
   return uebertragenTexte(s.sprache).ausgelassen(aus.ohneArt, aus.zuGross, Math.round(max / 1024 / 1024));
 }
 
-/** Liest der Chat danach den Text einer Gliederung? Nur von einer, die nach edu-sharing geht bzw. am Ende dort liegt. */
+/** Liest der Chat danach den Text einer Gliederung? Nur von einer, die nach edu-sharing geht — am Ende: die dort liegt
+ *  oder mit „Nicht übertragene noch einmal senden“ noch hinkommen kann. */
 function mitGliederung(s: UploadSicht, e: Erfassung<File>): boolean {
-  const fertig = s.uebertragen.lauf?.phase === 'fertig';
+  const { lauf, ergebnisse } = s.uebertragen;
+  const nochmal = lauf?.phase === 'fertig' ? nachsendbar(ergebnisse, lauf.halt) : null;
   return auswahl(e, maxBytesAblage(s.daten)).kandidaten.some((k, i) => istGliederung(k.rolle)
-    && (!fertig || s.uebertragen.ergebnisse[i]?.stand === 'stored'));
+    && (!nochmal || ergebnisse[i]?.stand === 'stored' || nochmal.includes(i)));
 }
 
 /** Review P2, Befund 2: steht eine Vorschau, gilt der Wert des Servers — wie am Knopf, der ablegt. */
@@ -266,7 +268,7 @@ function ablageSatz(s: UploadSicht, e: Erfassung<File>): string {
   const erschliessen = lauf && 'plan' in lauf ? lauf.plan.erschliessen : erschliessenFuer(s, orteFuer(s.daten, e));
   // Liegt am Ende sicher nichts in WLO, gibt es nichts zu löschen; ist es unklar, bleibt nur der Verbleib
   if (lauf?.phase === 'fertig' && !abgelegtInWlo(s.uebertragen)) {
-    return s.uebertragen.offenGeblieben.size ? s.t.bleibtWlo(null) : s.t.namenAnChat;
+    return (s.uebertragen.offenGeblieben.size ? s.t.bleibtWlo(null) : s.t.namenAnChat) + s.t.entwurf(false, mitGliederung(s, e));
   }
   // bis zur Zustimmung der volle Satz, danach der Verbleib
   return (lauf?.phase === 'sendet' || lauf?.phase === 'fertig' ? s.t.bleibtWlo(erschliessen)

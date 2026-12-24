@@ -722,4 +722,42 @@ describe('eine Gliederung in der Auswahl: der Chat liest ihren Text mit seinem K
     expect(satzMit(wurzel, 'bis du sie löschst')?.textContent).toContain(LIEST_META);
     expect(satzMit(wurzel, 'bis du sie löschst')?.textContent).not.toContain('Gliederung');
   });
+
+  // solange „Nicht übertragene noch einmal senden“ dasteht, kann die Gliederung noch ankommen — auch dieser Klick braucht den Satz
+  it.each([
+    ['heilbar gescheitert, die andere liegt dort', 'erneut', true, 'bis du sie löschst'],
+    ['unklar, die andere liegt dort', 'zu_langsam', true, 'bis du sie löschst'],
+    ['heilbar gescheitert, nichts abgelegt', 'erneut', false, NUR_NAMEN],
+    ['ohne Netz angehalten', 'netz', false, VERBLEIB],
+  ])('Gliederung %s: das Ergebnis nennt ihren Text, solange der Knopf zum Nachsenden dasteht', async (_, code, andere, stelle) => {
+    const { h, wurzel } = await vorschau();
+    rolle(wurzel, 'a.pdf', 'struktur');
+    await zurVorschau(wurzel);
+    h.ablegen.mockImplementation(async (s: { schritt: string; index?: number }) => {
+      if (s.schritt !== 'datei') return { stand: 'stored', bereits: false };
+      if (s.index === 0) throw Object.assign(new Error('x'), { code });
+      if (andere) return { index: s.index, stand: 'stored' };
+      throw Object.assign(new Error('x'), { code: 'passt_nicht' });
+    });
+    los(wurzel)!.click();
+    await warteAuf(() => knopf(wurzel, 'Nicht übertragene noch einmal senden'));
+    const satz = satzMit(wurzel, stelle);
+    expect(satz?.textContent).toContain(andere ? LIEST_BEIDES : LIEST_TEXT);
+    expect(vor(satz, knopf(wurzel, 'Nicht übertragene noch einmal senden'))).toBe(true);
+  });
+
+  it('hält der Stapel ohne Nachsenden an, verspricht das Ergebnis den Text der Gliederung nicht', async () => {
+    const { h, wurzel } = await vorschau();
+    rolle(wurzel, 'b.pdf', 'struktur');
+    await zurVorschau(wurzel);
+    h.ablegen.mockImplementation(async (s: { schritt: string; index?: number }) => {
+      if (s.schritt !== 'datei') return { stand: 'stored', bereits: false };
+      if (s.index === 0) return { index: 0, stand: 'stored' };
+      throw Object.assign(new Error('x'), { code: 'nur_angemeldet' });
+    });
+    los(wurzel)!.click();
+    await warteAuf(() => knopf(wurzel, 'Im Chat weitermachen'));
+    expect(knopf(wurzel, 'Nicht übertragene noch einmal senden')).toBeFalsy();
+    expect(satzMit(wurzel, 'bis du sie löschst')?.textContent).not.toContain('Gliederung');
+  });
 });
