@@ -117,6 +117,17 @@ describe('UiEntscheidung', () => {
       { gewaehlt: ['video', 'interaktiv'], freitext: 'ohne Anmeldung' }, 'Video, Interaktive Übung\nohne Anmeldung');
   });
 
+  it('Review UE-E, Befund 4: der Deckel halbiert kein Emoji', async () => {
+    const { f, el, h, knopf } = await render(MEHRFACH);
+    const feld = el.querySelector('textarea')!;
+    feld.value = `${'x'.repeat(999)}🦉🦉`;
+    feld.dispatchEvent(new Event('input'));
+    await f.whenStable();
+    knopf()!.click();
+    expect(h.antworten).toHaveBeenCalledWith(
+      { gewaehlt: [], freitext: `${'x'.repeat(999)}🦉` }, `${'x'.repeat(999)}🦉`);
+  });
+
   it('Tastatur: Absenden des Formulars (Enter) antwortet wie der Knopf', async () => {
     const { el, h, waehle } = await render(EINZEL);
     await waehle('klasse_9_10');

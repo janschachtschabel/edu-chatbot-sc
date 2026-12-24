@@ -7,6 +7,7 @@ import {
   neueKennung, neuerPunkt, rahmenWerte, schlagwortListe, setzeFelder, setzeRahmen, setzeVokabular, TITEL_ZEICHEN,
   verschieben, verwaisteInhalte, VOKABULAR_WERTE, wirksameWerte, type Wurzel,
 } from './entwurf-regeln';
+import { schlagworte } from './entwurf-ansicht';
 import { optionen } from './entwurf-vokabular';
 import { HOCHSCHULFAECHER } from './entwurf-vokabular.generated';
 import { EntwurfZustand } from './entwurf-zustand';
@@ -182,6 +183,20 @@ describe('entwurf-regeln — Kurztitel, Deckel, Status (TE-4)', () => {
     const leer = finde(ok(setzeFelder(neu, 'b', { kurztitel: '  ' })), 'b')!.knoten;
     expect(eigenerKurztitel(leer)).toBe('');
     expect(leer.shorttitle).toBe(kurztitelAus('x'.repeat(TITEL_ZEICHEN)));
+  });
+
+  it('Review UE-E, Befund 4: kein Deckel halbiert ein Emoji', () => {
+    const lang = (n: number) => `${'x'.repeat(n - 1)}🦉🦉`;
+    const erwartet = (n: number) => `${'x'.repeat(n - 1)}🦉`;
+    const roh = p('b', lang(TITEL_ZEICHEN), { properties: { 'cm:description': [lang(BESCHREIBUNG_ZEICHEN)] } });
+    const neu = ok(setzeFelder([p('b', 'B')], 'b', {
+      titel: lang(TITEL_ZEICHEN), kurztitel: lang(KURZTITEL_ZEICHEN), beschreibung: lang(BESCHREIBUNG_ZEICHEN),
+    }))[0];
+    expect([neu.title, neu.shorttitle, beschreibung(neu)])
+      .toEqual([erwartet(TITEL_ZEICHEN), erwartet(KURZTITEL_ZEICHEN), erwartet(BESCHREIBUNG_ZEICHEN)]);
+    const [b] = bereinigt([roh], 'Neu');
+    expect([b.title, beschreibung(b)]).toEqual([erwartet(TITEL_ZEICHEN), erwartet(BESCHREIBUNG_ZEICHEN)]);
+    expect(schlagworte(lang(KEYWORD_ZEICHEN), KEYWORDS, KEYWORD_ZEICHEN)).toEqual([erwartet(KEYWORD_ZEICHEN)]);
   });
 
   it('ein abgeleiteter Kurztitel folgt dem Titel, ein eigener bleibt; cm:title folgt dem Titel', () => {

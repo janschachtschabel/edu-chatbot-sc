@@ -12,6 +12,7 @@ Debug-Block der Nutzernachricht (``_ui_antwort``); daraus leitet der Verlauf den
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 
 import pytest
@@ -302,3 +303,15 @@ def test_eine_antwort_auf_eine_andere_frage_macht_diese_veraltet():
              "daten": {"gewaehlt": ["a"]}, "labels": ["A"]}
     b = _status([_frage_nachricht(block), _nutzer(2, {DEBUG_KEY: fremd})])
     assert b["status"] == "veraltet"
+
+
+def test_einzelne_surrogate_werden_an_der_grenze_ersetzt():
+    """Review UE-E, Befund 4: ein halbes Emoji (gekürzt nach UTF-16) ließ sich nicht als JSONB
+    speichern. Echte Paare, Zeilenumbrüche und der Emoji-Verbinder bleiben."""
+    roh = ('{"message": "x", "session_id": "s", "ui_antwort": {"block_id": "a1b2c3d4e5f60718", '
+           '"daten": {"freitext": "a\\ud83e\\n\\ud83e\\udd89 \\ud83d\\udc69\\u200d\\ud83d\\ude80", '
+           '"tief": [{"k\\udd89": ["\\udd89", 1, null, true]}]}}}')
+    daten = ChatRequest.model_validate(json.loads(roh)).ui_antwort.daten
+    assert daten == {"freitext": "a\ufffd\n\U0001f989 \U0001f469\u200d\U0001f680",
+                     "tief": [{"k\ufffd": ["\ufffd", 1, None, True]}]}
+    json.dumps(daten, ensure_ascii=False).encode("utf-8")

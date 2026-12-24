@@ -3,6 +3,7 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { kuerze } from '../_vertrag/kuerzen';
 import { MODUL_HOST } from '../_vertrag/modul-host';
 import type { ModulKontext } from '../_vertrag/ui-block';
 
@@ -146,7 +147,7 @@ export class UiEntscheidung {
   protected readonly eigen = signal(false);
   /** Was mit der Antwort mitgeht: der Text, wenn „Eigene Antwort“ gewählt und er nicht leer ist. */
   private readonly eigeneAntwort = computed(() =>
-    this.daten().freitext && this.eigen() ? this.freitext().trim().slice(0, FREITEXT_MAX) : '');
+    this.daten().freitext && this.eigen() ? kuerze(this.freitext().trim(), FREITEXT_MAX) : '');
   protected readonly bereit = computed(() => this.auswahl().length > 0 || this.eigeneAntwort() !== '');
   /** Review, Befund 1: der letzte Druck auf „Eigene Antwort“ kam von Maus oder Finger. */
   protected zeiger = false;
