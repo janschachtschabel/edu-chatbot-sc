@@ -409,12 +409,51 @@ describe('UK-5: Läufe und Vorschau', () => {
     expect(staende()).toEqual(['wird übertragen', 'wartet']);
     expect(klappe(wurzel)!.open).toBe(false);
     // die Zustimmung ist gegeben: kein „Erst …“ mehr, der Verbleib und die Metadaten bleiben stehen
-    const lauf = 'Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst; WLO erzeugt aus ihrem Text Metadaten.';
+    const lauf = 'Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst. Metadaten erzeugt WLO erst im nächsten Schritt.';
     expect(vor(satzMit(wurzel, lauf), knopf(wurzel, 'Nach dieser Datei anhalten'))).toBe(true);
     weiter();
     await warteAuf(() => knopf(wurzel, 'Im Chat weitermachen'));
     expect(staende()).toEqual(['abgelegt', 'abgelegt']);
     expect(vor(satzMit(wurzel, lauf), knopf(wurzel, 'Im Chat weitermachen'))).toBe(true);
+  });
+
+  it('nur abgelegt: der Satz ab dem Senden sagt, dass WLO keine Metadaten erzeugt', async () => {
+    const { wurzel } = await vorschau(ANGEMELDET, plan(false));
+    await zurVorschau(wurzel);
+    los(wurzel)!.click();
+    await warteAuf(() => knopf(wurzel, 'Nach dieser Datei anhalten'));
+    expect(sichtbar(wurzel)).toContain('Abgelegte Dateien bleiben in WLO, bis du sie löschst; Metadaten erzeugt WLO dabei nicht.');
+  });
+
+  it.each([
+    ['nichts abgelegt', 'failed', 'Ordner- und Dateinamen gehen an den Chat.'],
+    // „unklar“ kann abgelegt sein — dann bleibt der Satz zum Verbleib
+    ['unklar', 'unverified', 'Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst. Metadaten erzeugt WLO erst im nächsten Schritt.'],
+  ])('Ergebnis, %s: der Satz verspricht nur, was stimmt', async (_, ergebnis, satz) => {
+    const { h, wurzel } = await vorschau();
+    await zurVorschau(wurzel);
+    h.ablegen.mockImplementation(async (s: { schritt: string; index?: number }) => (s.schritt === 'datei'
+      ? { index: s.index, stand: ergebnis } : { stand: 'stored', bereits: false }));
+    los(wurzel)!.click();
+    await warteAuf(() => knopf(wurzel, 'Im Chat weitermachen'));
+    expect(satzMit(wurzel, 'Ordner- und Dateinamen gehen')?.textContent).toBe(satz);
+  });
+
+  it('Vorschau und Ablegen nennen, was nicht mitgeht — in der Vorschau über dem Knopf', async () => {
+    const r = await vorschau();
+    await waehle(r.wurzel, [datei('P/a.pdf', 2000), datei('P/b.pdf', 5000), datei('P/tool.exe', 10, ''), datei('P/gross.pdf', 11 * 1024 * 1024)]);
+    const fehlt = '1 Datei hat eine Art, die WLO hier nicht annimmt. 1 Datei ist größer als 10 MB.';
+    await zurVorschau(r.wurzel);
+    expect(vor(satzMit(r.wurzel, fehlt), los(r.wurzel))).toBe(true);
+    los(r.wurzel)!.click();
+    await warteAuf(() => knopf(r.wurzel, 'Nach dieser Datei anhalten'));
+    expect(satzMit(r.wurzel, fehlt)).toBeTruthy();
+  });
+
+  it('geht alles mit, steht nichts von ausgelassenen Dateien da', async () => {
+    const { wurzel } = await vorschau();
+    await zurVorschau(wurzel);
+    expect(sichtbar(wurzel)).not.toContain('WLO hier nicht annimmt');
   });
 
   it('ein Fehler vor dem Senden bringt den offenen Baum zurück', async () => {

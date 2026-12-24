@@ -134,6 +134,17 @@ describe('Texte ui_upload (U3-1a)', () => {
     expect(en.dateiVon(2, 3)).toBe('File 2 of 3');
   });
 
+  // Review UK, 2: WLO erzeugt die Metadaten erst im nächsten Schritt des Ablaufs, nicht beim Ablegen
+  it('ab dem Senden: Verbleib und wann es Metadaten gibt (de/en)', () => {
+    const de = texte('de');
+    const en = texte('en');
+    expect(de.bleibtWlo(true)).toBe('Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst. Metadaten erzeugt WLO erst im nächsten Schritt.');
+    expect(de.bleibtWlo(false)).toBe('Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst; Metadaten erzeugt WLO dabei nicht.');
+    expect(en.bleibtWlo(true)).toBe('Folder and file names go to the chat. Stored files stay in WLO until you delete them. WLO creates metadata only in the next step.');
+    expect(en.bleibtWlo(false)).toBe('Folder and file names go to the chat. Stored files stay in WLO until you delete them; WLO does not create metadata.');
+    expect([de.namenAnChat, en.namenAnChat]).toEqual(['Ordner- und Dateinamen gehen an den Chat.', 'Folder and file names go to the chat.']);
+  });
+
   // Plan 2026-11-16, TG-3a (G-E1): seit dem Teil `struktur` gehen auch die Dateinamen an den Chat.
   // Paket U4: der Satz richtet sich nach dem Ort und sagt, was wohin geht und wie lange
   it('U4: der Datenschutzsatz je Ort nennt Namen, Ziel und Dauer', () => {

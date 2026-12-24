@@ -206,7 +206,7 @@ function befund(s: UploadSicht, e: Erfassung<File>, titel: HTMLElement): Node[] 
   const aktiv = wegAktiv(s);
   teile.push(...(aktiv ? [zugeklappt(s, auswahlTeile)] : auswahlTeile));
   // UK-E12: der Satz steht vor den Knöpfen — in der Vorschau voll, denn ihr Knopf ist die Zustimmung (UO-3)
-  if (s.uebertragen.lauf) teile.push(ablageTeil(s, aktiv ? [knoten('p', 'u__hinweis', ablageSatz(s, e))] : []));
+  if (s.uebertragen.lauf) teile.push(ablageTeil(s, aktiv ? ablageSaetze(s, e) : []));
   if (s.chat.lauf) {
     const bereich = knoten('div', 'u__wlo');
     bereich.append(...chatTeile({ t, lauf: s.chat.lauf, anhalten: s.chat.anhalten, aufbewahrungH: lokaleGrenzen(s.daten).aufbewahrungH,
@@ -238,10 +238,25 @@ function zugeklappt(s: UploadSicht, teile: readonly Node[]): HTMLElement {
   return kasten;
 }
 
+/** Was nicht mitgeht, und der Datenschutz-Satz — in der Vorschau beides über dem Knopf, der ablegt. */
+function ablageSaetze(s: UploadSicht, e: Erfassung<File>): Node[] {
+  return [ausgelassen(s, e), ablageSatz(s, e)].filter(Boolean).map((satz) => knoten('p', 'u__hinweis', satz));
+}
+
+/** Was beim Übertragen nach WLO wegfällt (Art, Größe) — ein Satz oder leer. */
+function ausgelassen(s: UploadSicht, e: Erfassung<File>): string {
+  const max = maxBytesAblage(s.daten);
+  const aus = auswahl(e, max);
+  return uebertragenTexte(s.sprache).ausgelassen(aus.ohneArt, aus.zuGross, Math.round(max / 1024 / 1024));
+}
+
 /** Review P2, Befund 2: steht eine Vorschau, gilt der Wert des Servers — wie am Knopf, der ablegt. */
 function ablageSatz(s: UploadSicht, e: Erfassung<File>): string {
   const lauf = s.uebertragen.lauf;
   const erschliessen = lauf && 'plan' in lauf ? lauf.plan.erschliessen : erschliessenFuer(s, orteFuer(s.daten, e));
+  const z = zaehlung(s.uebertragen.ergebnisse);
+  // Liegt am Ende sicher nichts in WLO, gibt es nichts zu löschen („unklar“ kann abgelegt sein)
+  if (lauf?.phase === 'fertig' && !z.abgelegt && !z.unklar) return s.t.namenAnChat;
   // bis zur Zustimmung der volle Satz, danach der Verbleib
   return lauf?.phase === 'sendet' || lauf?.phase === 'fertig' ? s.t.bleibtWlo(erschliessen)
     : datenschutzSatz(s.t, 'wlo', lokaleGrenzen(s.daten), erschliessen);
@@ -268,14 +283,12 @@ export function abgelegtInWlo(u: Pick<UebertragenAblauf, 'ergebnisse'>): boolean
 
 /** Die Angaben für die Frage „Wo sollen sie verarbeitet werden?“ und den Satz zum Ort. */
 function orteSicht(s: UploadSicht, e: Erfassung<File>, wahl: 'chat' | 'wlo' | null): OrteAnsicht {
-  const max = maxBytesAblage(s.daten);
-  const aus = auswahl(e, max);
   const grenzen = lokaleGrenzen(s.daten);
   const lokal = lokaleAuswahl(e, grenzen);
   return {
     t: s.t, orte: orteFuer(s.daten, e), wahl, grenzen, nichtLesbar: lokal.nichtLesbar, zuGross: lokal.zuGross,
     ohneAnmeldung: chatOhneAnmeldung(s.daten),
-    ausgelassenWlo: uebertragenTexte(s.sprache).ausgelassen(aus.ohneArt, aus.zuGross, Math.round(max / 1024 / 1024)),
+    ausgelassenWlo: ausgelassen(s, e),
     gesperrt: s.beschaeftigt, erschliessen: hakenGesetzt(s), hakenVorgesehen: hakenVorgesehen(s.daten),
     genauer: s.mehr.has('genauer'), knoten,
   };

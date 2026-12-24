@@ -155,8 +155,9 @@ const DE = {
   // P2: der Satz nennt den Knopf, der wirklich ablegt (in P3 die Zustimmung zum Metadaten-Flow)
   datenschutzWlo: 'Ordner- und Dateinamen gehen an den Chat. Erst „In WLO ablegen und erschließen“ legt die Dateien in deinem persönlichen Bereich in WLO ab. Dort bleiben sie, bis du sie löschst, und WLO erzeugt aus ihrem Text Titel, Beschreibung, Fach, Stufe und Schlagworte.',
   datenschutzWloOhne: 'Ordner- und Dateinamen gehen an den Chat. Erst „In WLO ablegen“ legt die Dateien in deinem persönlichen Bereich in WLO ab. Dort bleiben sie, bis du sie löschst; Metadaten erzeugt WLO dabei nicht.',
-  // UK-5: ab dem Senden — die Zustimmung ist gegeben
-  bleibtWlo: (erschliessen: boolean) => `Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst; ${erschliessen ? 'WLO erzeugt aus ihrem Text Metadaten.' : 'Metadaten erzeugt WLO dabei nicht.'}`,
+  // UK-5: ab dem Senden — die Zustimmung ist gegeben; die Metadaten erzeugt erst der nächste Schritt des Ablaufs
+  bleibtWlo: (erschliessen: boolean) => `Ordner- und Dateinamen gehen an den Chat. Abgelegte Dateien bleiben in WLO, bis du sie löschst${erschliessen ? '. Metadaten erzeugt WLO erst im nächsten Schritt.' : '; Metadaten erzeugt WLO dabei nicht.'}`,
+  namenAnChat: 'Ordner- und Dateinamen gehen an den Chat.',
   // Review TG-3a–c, NIT: ein Dateiname nur aus Leerzeichen
   dateiOhneName: '(ohne Namen)',
   nichtVerwendet: 'Nicht verwendet.',
@@ -297,7 +298,8 @@ const EN: typeof DE = {
   datenschutzChat: (h: number) => `Folder and file names go to the chat. “Read here” sends the readable files to the chat; it keeps only their text, for up to ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use, and its AI model reads the beginning of each content file for short details; a draft made from them stays in your work in progress. All other files stay on your device.`,
   datenschutzWlo: 'Folder and file names go to the chat. Only “Store and index in WLO” stores the files in your personal area in WLO. They stay there until you delete them, and WLO creates title, description, subject, level and keywords from their text.',
   datenschutzWloOhne: 'Folder and file names go to the chat. Only “Store in WLO” stores the files in your personal area in WLO. They stay there until you delete them; WLO does not create metadata.',
-  bleibtWlo: (erschliessen: boolean) => `Folder and file names go to the chat. Stored files stay in WLO until you delete them; WLO ${erschliessen ? 'creates metadata from their text' : 'does not create metadata'}.`,
+  bleibtWlo: (erschliessen: boolean) => `Folder and file names go to the chat. Stored files stay in WLO until you delete them${erschliessen ? '. WLO creates metadata only in the next step.' : '; WLO does not create metadata.'}`,
+  namenAnChat: 'Folder and file names go to the chat.',
   dateiOhneName: '(no name)',
   nichtVerwendet: 'Not used.',
   andereAuswahl: 'Choose again',
