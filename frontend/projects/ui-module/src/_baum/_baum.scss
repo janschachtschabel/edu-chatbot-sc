@@ -3,6 +3,8 @@
 // (Regeln unverändert); jedes Modul behält seine Klassen (`@include baum.baum('ui-…')`).
 // Nur Theme-Token. Zeilen mindestens 28 px hoch, Knöpfe 32 px (WCAG 2.5.8); Fokus sichtbar am
 // Baumeintrag selbst; der Pfeil dreht sich ohne Übergang.
+//
+// Zusätze, die mehrere Bäume teilen (Linien, Textspalte, Rollen): `_ansicht.scss`.
 
 @mixin baum($p) {
   $border: var(--mat-sys-outline-variant);
@@ -33,7 +35,7 @@
     overflow-wrap: anywhere;
   }
 
-  // Herkunft im Kopf (T-2): „Aus WLO“ bzw. „Entwurf (KI)“ — Text, nicht nur Farbe.
+  // Herkunft im Kopf (T-2): „Aus edu-sharing“ bzw. „Entwurf (KI)“ — Text, nicht nur Farbe.
   .#{$p}__marke {
     flex-shrink: 0;
     padding: 0 6px;
@@ -153,7 +155,7 @@
   .#{$p}__knopf {
     display: inline-flex;
     align-items: center;
-    // `border-box` wie bei `<button>` (Browser-Vorgabe): sonst wäre der Link „In WLO öffnen“ 42 px
+    // `border-box` wie bei `<button>` (Browser-Vorgabe): sonst wäre der Link „In edu-sharing öffnen“ 42 px
     // hoch, die Knöpfe daneben 32 px (gemessen, e2e/themenbaum.spec.ts „Rhythmus“).
     box-sizing: border-box;
     min-block-size: 32px;

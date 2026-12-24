@@ -3,8 +3,8 @@
 // Beschriftung über dem Feld (bei 320 px kein Nebeneinander).
 // Seit Paket BU-2 der Stil des nachgeladenen Elements: `npm run module:register` übersetzt ihn nach
 // `ui-strukturentwurf.stil.generated.ts` (Shadow Root).
+@use '../_baum/ansicht';
 @use '../_baum/baum';
-@use '../_baum/linien';
 
 :host {
   display: block;
@@ -24,28 +24,8 @@
 
 @include baum.baum('ui-strukturentwurf');
 
-// Der Titel bleibt neben dem Pfeil: die Grundbreite höchstens so breit wie der Platz dort (18 px Pfeil
-// + 6 px Abstand) — sonst rutschte ein langer Titel auf schmalen Bäumen (320 px, tiefe Ebene) unter den
-// Pfeil, und Ast und Spitze zeigten ins Leere. Nur im Entwurf: der Bestand (ohne Linien) lässt ihn auf
-// Ebene 8 lieber umbrechen (e2e/themenbaum.spec.ts, Titel mindestens 120 px).
-.ui-strukturentwurf__titel {
-  flex-basis: min(10rem, calc(100% - 24px));
-}
-
-// Das Zeichen sitzt genau in der Mitte des Pfeils, auch gedreht (⌄): sonst ist sein Kasten so hoch wie
-// eine Textzeile, das Zeichen oben darin, und die Drehung um die Kastenmitte schob es 1,7 px zur Seite.
-.ui-strukturentwurf__pfeil .bb-icon {
-  display: flex;
-}
-
-// Die Baumlinien (Zeichnung und Maße: `_baum/_linien.scss`)
-@include linien.linien(
-  $gruppe: '.ui-strukturentwurf__gruppe',
-  $eintrag: '.ui-strukturentwurf__eintrag',
-  $zeile: '.ui-strukturentwurf__zeile',
-  $offen: "[aria-expanded='true']",
-  $zu: "[aria-expanded='false']"
-);
+// Titel neben dem Pfeil und Baumlinien (seit UE-B gemeinsam mit Bestand und Abgleich)
+@include ansicht.baumlinien('ui-strukturentwurf');
 
 .ui-strukturentwurf__angaben {
   display: flex;
