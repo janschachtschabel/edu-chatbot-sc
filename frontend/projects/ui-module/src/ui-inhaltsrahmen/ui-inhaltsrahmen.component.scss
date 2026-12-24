@@ -15,7 +15,7 @@ $text-muted: var(--mat-sys-on-surface-variant);
 .inline-document {
   border: 1px solid $border;
   border-radius: var(--mat-sys-corner-small);
-  padding: 6px 10px 8px;
+  padding: 8px 10px 10px;
   background: var(--mat-sys-surface);
   // Abstand zwischen Blöcken setzt der Platzhalter (8 px Lücke) — wie früher die Box.
   margin: 0;
@@ -27,7 +27,7 @@ $text-muted: var(--mat-sys-on-surface-variant);
     display: flex;
     align-items: flex-start;
     gap: 6px;
-    font-size: .82rem;
+    font-size: .86rem;
     font-weight: 600;
     color: $text;
     margin-bottom: 4px;
@@ -50,6 +50,8 @@ $text-muted: var(--mat-sys-on-surface-variant);
   &__title {
     flex: 1;
     min-inline-size: 0;
+    margin: 0;
+    font: inherit;
     padding-block: max(0px, calc(12px - .5lh));
     line-height: 1.35;
     // nur lange Wörter trennen („Unterrichtsverlaufsplan“ bei 320 px), kurze wandern in die nächste Zeile

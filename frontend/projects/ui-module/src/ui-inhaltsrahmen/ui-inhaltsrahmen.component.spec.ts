@@ -45,6 +45,23 @@ describe('UiInhaltsrahmen', () => {
     });
   }
 
+  it('UE-E: der Titel ist eine h3, Überschriften im Text ordnen sich darunter ein — ohne den Text zu ändern', async () => {
+    const h = host();
+    (h['markdown'] as unknown as ReturnType<typeof vi.fn>).mockImplementation(() => TestBed.inject(DomSanitizer)
+      .bypassSecurityTrustHtml('<h2>A</h2><h3>B</h3><h1>C</h1>'));
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), { provide: MODUL_HOST, useValue: h }] });
+    const f = TestBed.createComponent(UiInhaltsrahmen);
+    f.componentRef.setInput('daten', { titel: 'Plan', art: 'dokument', markdown: '## A' });
+    f.componentRef.setInput('kontext', { blockId: 'b1', sprache: 'de', nurLesen: false, antwort: null, schriftSkala: 0.85, anzeigeRegeln: null });
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('h3.inline-document__title')?.textContent).toBe('Plan');
+    expect([...el.querySelectorAll('.inline-document__body > *')].map((k) => [k.tagName, k.getAttribute('aria-level')]))
+      .toEqual([['H2', '5'], ['H3', '6'], ['H1', '4']]);
+    (el.querySelector('button[data-aktion="drucken"]') as HTMLButtonElement).click();
+    expect(h['drucken']).toHaveBeenCalledWith('Plan', '## A');
+  });
+
   it('Drucken gibt Titel und Markdown an den Host', async () => {
     const { el, h } = await render({ titel: 'Plan', art: 'stundenplanung', markdown: '## A' });
     (el.querySelector('button[data-aktion="drucken"]') as HTMLButtonElement).click();

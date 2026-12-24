@@ -185,7 +185,7 @@ for (const breite of [1280, 320]) {
     const box = page.locator('ui-entscheidung .ui-entscheidung');
     // UE-D: beantwortet nur noch Frage und Antwort (das Formular misst über 400 px), die Antwort ganz lesbar
     const status = box.locator('.ui-entscheidung__status');
-    await expect(status).toHaveText('Deine Antwort: Grundschule, Sekundarstufe I — Förderschule');
+    await expect(status).toHaveText('Deine Antwort: Grundschule, Sekundarstufe I – Förderschule');
     expect(await status.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
     await expect(box.locator('form, fieldset, input, textarea, button')).toHaveCount(0);
     // Nichts als Frage und Antwort: die Höhe ist ihre Summe mit Abstand, Polster und Rahmen — in jeder Schrift

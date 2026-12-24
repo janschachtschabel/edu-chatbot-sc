@@ -132,12 +132,12 @@ def test_ein_anderer_flow_hat_einen_neutralen_kopf(monkeypatch):
     assert "0 Materialien" not in block.text and "Schlagworte" not in block.text
     eins = auftrag_freigabe.merken({}, {**basis, "flow": "f/andere", "eintraege": [("n", "")]},
                                    "a", "de")
-    assert "(1 Material)" in eins.text
+    assert "(1 Inhalt)" in eins.text
     meta = auftrag_freigabe.merken({}, {**basis, "flow": "edusharing.chatbot/node-metadata-write",
                                         "eintraege": [("n", "T")],
                                         "probleme": [("m", "not_found")]}, "a", "de")
-    assert "1 Material wird in edu-sharing erschlossen" in meta.text and "Schlagworte" in meta.text
-    assert "1 Material geht nicht mit" in meta.text
+    assert "1 Inhalt wird in edu-sharing erschlossen" in meta.text and "Schlagworte" in meta.text
+    assert "1 Inhalt geht nicht mit" in meta.text
 
 
 def test_titel_versteht_json_items():
@@ -217,7 +217,7 @@ def test_ueber_der_box_steht_ihr_kopf_statt_weiter_gehts(n4):  # noqa: F811
     antwort = _starte({"entities": {}}, freigeben=False)
     assert bot_text("de", "action.ablauf.weiter") not in antwort.content
     assert antwort.content == ("Dieser Auftrag schreibt in edu-sharing: "
-                               "wlo/volltext (3 Materialien)"
+                               "wlo/volltext (3 Inhalte)"
                                + bot_text("de", "action.ablauf.auftragFreigabeBitte"))
 
 
@@ -227,9 +227,9 @@ def test_der_kopf_beim_metadaten_flow():
     aus = treiber.Ausgabe(lauf={"status": treiber.WARTET_FREIGABE}, auftrag_freigabe={
         "flow": "edusharing.chatbot/node-metadata-write", "eintraege": [("n-1", "A")] * 2})
     assert zug_basis.antwort_text("de", aus) == (
-        "2 Materialien werden in edu-sharing erschlossen – bitte prüfen und freigeben")
+        "2 Inhalte werden in edu-sharing erschlossen – bitte prüfen und freigeben")
     assert zug_basis.antwort_text("en", aus) == (
-        "2 materials will be enriched in edu-sharing – please review and approve")
+        "2 items will be enriched in edu-sharing – please review and approve")
 
 
 def test_eine_veraltete_freigabe_zeigt_die_knoepfe_von_jetzt(n4, monkeypatch):  # noqa: F811

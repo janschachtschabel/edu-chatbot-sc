@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, signal } from '@angular/core';
-
-import { ICONS } from '@boerdi/ui/icons/icons';
-import { SafeSvgPipe } from '@boerdi/ui/icons/safe-svg.pipe';
+import {
+  afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, input, signal,
+} from '@angular/core';
 
 import { MODUL_HOST } from '../_vertrag/modul-host';
 import type { ModulKontext } from '../_vertrag/ui-block';
@@ -21,7 +20,6 @@ let naechsteKennung = 0;
 @Component({
   selector: 'ui-freigabe-liste',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SafeSvgPipe],
   styleUrl: './freigabe-liste.component.scss',
   template: `
     @if (!quittung()) {
@@ -38,19 +36,16 @@ let naechsteKennung = 0;
             }
           </ul>
           @if (freigabe().probleme.length > problemeSichtbar) {
-            <button type="button" class="freigabe__auf" [attr.aria-expanded]="alleProbleme()"
-                    [attr.aria-controls]="problemeId" (click)="alleProbleme.set(!alleProbleme())">
-              <span class="freigabe__pfeil" aria-hidden="true" [innerHTML]="pfeil | safeSvg"></span>
-              {{ t().alleZeigen(freigabe().probleme.length) }}
-            </button>
+            <button type="button" class="freigabe__mehr" [attr.aria-expanded]="alleProbleme()"
+                    [attr.aria-controls]="problemeId" (click)="alleProbleme.set(!alleProbleme())">{{
+              alleProbleme() ? t().wenigerZeigen : t().alleZeigen(freigabe().probleme.length) }}</button>
           }
         </div>
       }
       @if (freigabe().eintraege.length) {
         <button type="button" class="freigabe__auf" [attr.aria-expanded]="offen()"
                 [attr.aria-controls]="offen() ? listeId : null" (click)="offen.set(!offen())">
-          <span class="freigabe__pfeil" aria-hidden="true" [innerHTML]="pfeil | safeSvg"></span>
-          {{ t().liste(freigabe().eintraege.length) }}
+          <span>{{ offen() ? t().listeAus : t().liste(freigabe().eintraege.length) }}</span>
         </button>
         @if (offen()) {
           <div class="freigabe__liste" [id]="listeId">
@@ -73,7 +68,7 @@ let naechsteKennung = 0;
               </div>
             }
             @if (gezeigt().length < treffer()) {
-              <button type="button" class="freigabe__mehr" (click)="seiten.set(seiten() + 1)">{{ t().mehr }}</button>
+              <button type="button" class="freigabe__mehr" (click)="mehr()">{{ t().mehr }}</button>
             }
           </div>
         }
@@ -97,13 +92,12 @@ export class FreigabeListe {
 
   private readonly host = inject(MODUL_HOST);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   private readonly kennung = ++naechsteKennung;
   protected readonly listeId = `freigabe-liste-${this.kennung}`;
   protected readonly filterId = `freigabe-filter-${this.kennung}`;
   protected readonly trefferId = `freigabe-treffer-${this.kennung}`;
   protected readonly problemeId = `freigabe-probleme-${this.kennung}`;
-  /** Zeigt den Zustand der Klappknöpfe: gedreht über `aria-expanded` (`freigabe-liste.component.scss`). */
-  protected readonly pfeil = ICONS.chevron_right;
   protected readonly problemeSichtbar = PROBLEME_SICHTBAR;
   protected readonly alleProbleme = signal(false);
 
@@ -121,7 +115,7 @@ export class FreigabeListe {
   protected readonly gruppiert = computed(() => gruppen(this.gezeigt()));
   protected readonly problemeGezeigt = computed(() =>
     (this.alleProbleme() ? this.freigabe().probleme : this.freigabe().probleme.slice(0, PROBLEME_SICHTBAR)));
-  /** Review N4 (7): beim Metadaten-Flow „N Materialien werden erschlossen“, sonst neutral mit dem
+  /** Review N4 (7): beim Metadaten-Flow „N Inhalte werden erschlossen“, sonst neutral mit dem
    *  Flow — die Zahl nur, wenn es Einträge gibt. */
   protected readonly kopf = computed(() => {
     const f = this.freigabe();
@@ -141,6 +135,21 @@ export class FreigabeListe {
   protected filtern(ereignis: Event): void {
     this.filter.set((ereignis.target as HTMLInputElement).value);
     this.seiten.set(1);
+  }
+
+  /** Mit dem letzten „Weitere zeigen“ verschwindet der Knopf — der Fokus geht an den ersten neuen Eintrag (WCAG
+   *  2.4.3). Nach Ordnern gruppiert ist das nicht unbedingt der erste hinter den bisherigen. */
+  protected mehr(): void {
+    const vorher = new Set(this.gezeigt());
+    this.seiten.update((n) => n + 1);
+    if (this.gezeigt().length < this.treffer()) return;
+    const stelle = this.gruppiert().flatMap((g) => g.eintraege).findIndex((e) => !vorher.has(e));
+    afterNextRender(() => {
+      const neu = this.element.nativeElement.querySelectorAll<HTMLElement>('.freigabe__eintrag')[stelle];
+      if (!neu) return;
+      neu.tabIndex = -1;
+      neu.focus();
+    }, { injector: this.injector });
   }
 
   protected async entscheiden(schritt: 'freigeben' | 'verwerfen'): Promise<void> {

@@ -75,13 +75,13 @@ const TEXTE = {
   template: `
     @if (kontext().nurLesen) {
       <div class="ui-entscheidung" role="group" [attr.aria-labelledby]="kennung('frage')">
-        <p class="ui-entscheidung__frage" [id]="kennung('frage')">{{ daten().frage }}</p>
+        <h3 class="ui-entscheidung__frage" [id]="kennung('frage')">{{ daten().frage }}</h3>
         <p #statusZeile class="ui-entscheidung__status" tabindex="-1">{{ status() }}</p>
       </div>
     } @else {
       <form class="ui-entscheidung" (submit)="senden($event)">
         <fieldset class="ui-entscheidung__gruppe">
-          <legend class="ui-entscheidung__frage">{{ daten().frage }}</legend>
+          <legend><h3 class="ui-entscheidung__frage">{{ daten().frage }}</h3></legend>
           @if (anleitung()) {
             <p class="ui-entscheidung__anleitung">{{ texte().mehrfach }}</p>
           }
@@ -165,7 +165,7 @@ export class UiEntscheidung {
     const a = this.gegeben();
     if (!a) return this.texte().veraltet;
     const teile = [this.labels(a.gewaehlt).join(', '), a.freitext?.trim() ?? ''].filter(Boolean);
-    return `${this.texte().beantwortet}: ${teile.join(' — ')}`;
+    return `${this.texte().beantwortet}: ${teile.join(' – ')}`;
   });
 
   /** Eine id im Block. Getrennte Namensräume (Review U1-d1): `opt-<id>` für Möglichkeiten,

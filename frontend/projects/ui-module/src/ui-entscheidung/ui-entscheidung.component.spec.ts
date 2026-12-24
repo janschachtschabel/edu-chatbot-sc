@@ -208,7 +208,7 @@ describe('UiEntscheidung', () => {
     const { el, knopf } = await render(MEHRFACH, {
       nurLesen: true, antwort: { gewaehlt: ['video'], freitext: 'kurz' } });
     expect(knopf()).toBeNull();
-    expect(el.querySelector('.ui-entscheidung__status')?.textContent?.trim()).toBe('Deine Antwort: Video — kurz');
+    expect(el.querySelector('.ui-entscheidung__status')?.textContent?.trim()).toBe('Deine Antwort: Video – kurz');
   });
 
   // Plan 2026-12-24, UE-D: beantwortet oder veraltet bleiben Frage und Statuszeile, nicht die Möglichkeiten
@@ -226,7 +226,7 @@ describe('UiEntscheidung', () => {
     }
     const { el } = await render(MEHRFACH, { nurLesen: true, antwort: ANTWORT });
     expect(el.querySelector('.ui-entscheidung__status')?.textContent)
-      .toBe('Deine Antwort: Video, Interaktive Übung — Zeile 1\nZeile 2');
+      .toBe('Deine Antwort: Video, Interaktive Übung – Zeile 1\nZeile 2');
   });
 
   // `fragen-status.wiederOffen`: der Zug kam nie an — die Frage ist wieder offen, die Wahl steht noch da

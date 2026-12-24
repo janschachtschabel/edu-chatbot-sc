@@ -259,18 +259,18 @@ BOT_TEXT: Final[Catalogue] = {
             "nichts."),
         # Paket N4 (Plan 2026-11-19): die Freigabe-Box vor dem Start eines schreibenden Auftrags
         "action.ablauf.auftragFreigabeTitel": "Erschließung in edu-sharing freigeben",
-        "action.ablauf.auftragFreigabeKopf": "{n} Materialien werden in edu-sharing erschlossen",
-        "action.ablauf.auftragFreigabeKopf1": "1 Material wird in edu-sharing erschlossen",
+        "action.ablauf.auftragFreigabeKopf": "{n} Inhalte werden in edu-sharing erschlossen",
+        "action.ablauf.auftragFreigabeKopf1": "1 Inhalt wird in edu-sharing erschlossen",
         "action.ablauf.auftragFreigabeKopfFlow": "Dieser Auftrag schreibt in edu-sharing: {flow}",
         "action.ablauf.auftragFreigabeBitte": " – bitte prüfen und freigeben",
-        "action.ablauf.auftragFreigabeAnzahl": "({n} Materialien)",
-        "action.ablauf.auftragFreigabeAnzahl1": "(1 Material)",
+        "action.ablauf.auftragFreigabeAnzahl": "({n} Inhalte)",
+        "action.ablauf.auftragFreigabeAnzahl1": "(1 Inhalt)",
         "action.ablauf.auftragFreigabeSatz": (
             "Überschrieben werden Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ "
-            "und Sprache – je Material als neue Version."),
+            "und Sprache – je Inhalt als neue Version."),
         "action.ablauf.auftragFreigabeProbleme": (
-            "{n} Materialien gehen nicht mit:"),
-        "action.ablauf.auftragFreigabeProbleme1": "1 Material geht nicht mit:",
+            "{n} Inhalte gehen nicht mit:"),
+        "action.ablauf.auftragFreigabeProbleme1": "1 Inhalt geht nicht mit:",
         "action.ablauf.auftragFreigabeWeitere": "… und {n} weitere",
         "action.ablauf.auftragFreigabeKnoepfe": (
             "Mit „Freigeben“ startet die Erschließung, mit „Abbrechen“ bleibt alles, wie es ist."),
@@ -279,7 +279,7 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.auftragFreigabeNeu": (
             "Die Vorschau war abgelaufen. Hier ist sie neu – bitte noch einmal freigeben."),
         "action.ablauf.auftragFreigabeKeins": (
-            "Keins der Materialien kann an die Erschließung gehen ({n} mit Problem) – es wird "
+            "Keiner der Inhalte kann an die Erschließung gehen ({n} mit Problem) – es wird "
             "nichts überschrieben."),
         "action.ablauf.freigabeVorbereitet": (
             "Die Änderung ist vorbereitet, die Seite führt sie aus. Der Ablauf endet hier — starte "
@@ -1167,17 +1167,17 @@ BOT_TEXT: Final[Catalogue] = {
             "Only you can approve this, with the button in the preview – nothing was started."),
         # Paket N4 (Plan 2026-11-19): the approval box before a job that writes
         "action.ablauf.auftragFreigabeTitel": "Approve enrichment in edu-sharing",
-        "action.ablauf.auftragFreigabeKopf": "{n} materials will be enriched in edu-sharing",
-        "action.ablauf.auftragFreigabeKopf1": "1 material will be enriched in edu-sharing",
+        "action.ablauf.auftragFreigabeKopf": "{n} items will be enriched in edu-sharing",
+        "action.ablauf.auftragFreigabeKopf1": "1 item will be enriched in edu-sharing",
         "action.ablauf.auftragFreigabeKopfFlow": "This job writes to edu-sharing: {flow}",
         "action.ablauf.auftragFreigabeBitte": " – please review and approve",
-        "action.ablauf.auftragFreigabeAnzahl": "({n} materials)",
-        "action.ablauf.auftragFreigabeAnzahl1": "(1 material)",
+        "action.ablauf.auftragFreigabeAnzahl": "({n} items)",
+        "action.ablauf.auftragFreigabeAnzahl1": "(1 item)",
         "action.ablauf.auftragFreigabeSatz": (
             "This overwrites title, description, keywords, subject, level, audience, type and "
-            "language – each material as a new version."),
-        "action.ablauf.auftragFreigabeProbleme": "{n} materials cannot be included:",
-        "action.ablauf.auftragFreigabeProbleme1": "1 material cannot be included:",
+            "language – each item as a new version."),
+        "action.ablauf.auftragFreigabeProbleme": "{n} items cannot be included:",
+        "action.ablauf.auftragFreigabeProbleme1": "1 item cannot be included:",
         "action.ablauf.auftragFreigabeWeitere": "… and {n} more",
         "action.ablauf.auftragFreigabeKnoepfe": (
             "“Approve” starts the enrichment, “Cancel” leaves everything as it is."),
@@ -1185,7 +1185,7 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.auftragFreigabeNeu": (
             "The preview had expired. Here it is again – please approve once more."),
         "action.ablauf.auftragFreigabeKeins": (
-            "None of the materials can be enriched ({n} with a problem) – nothing will be "
+            "None of the items can be enriched ({n} with a problem) – nothing will be "
             "overwritten."),
         "action.ablauf.freigabeVorbereitet": (
             "The change is prepared and the page carries it out. The workflow ends here — start "

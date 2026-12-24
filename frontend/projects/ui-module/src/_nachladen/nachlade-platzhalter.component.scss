@@ -1,0 +1,18 @@
+// Laden und Ladefehler stehen im selben Kasten wie danach das Modul.
+@use '../_baum/bausteine';
+
+:host { display: block; }
+
+.nachladen__stand,
+.nachladen__text {
+  @include bausteine.kasten;
+  margin: 0;
+}
+
+.nachladen__stand { color: var(--mat-sys-on-surface-variant); }
+
+.nachladen__text {
+  display: block;
+
+  &:empty { display: none; }
+}

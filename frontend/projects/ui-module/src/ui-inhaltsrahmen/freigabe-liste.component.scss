@@ -71,10 +71,8 @@ ul {
   border: 0;
   border-radius: var(--mat-sys-corner-extra-small);
   background: transparent;
-  color: var(--mat-sys-primary);
+  color: inherit;
   font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
   cursor: pointer;
 
   &:focus-visible {
@@ -82,22 +80,22 @@ ul {
   }
 }
 
-.freigabe__auf {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  // der Pfeil hat im eigenen Kasten Luft: so steht er bündig unter dem Text darüber
-  margin-inline-start: -4px;
+.freigabe__mehr {
+  color: var(--mat-sys-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-// Der Zustand auch sichtbar, nicht nur für Vorleser: zu zeigt der Pfeil zur Seite, offen nach unten.
-.freigabe__pfeil {
-  display: flex;
-  font-size: 1.15em;
+// Ein Abschnitt zum Aufklappen sieht aus wie in den übrigen Modulen (`summary`): das Dreieck des Browsers davor.
+.freigabe__auf {
+  font-weight: 600;
 
-  &:dir(rtl) { transform: scaleX(-1); }
+  > span {
+    display: list-item;
+    list-style: disclosure-closed inside;
+  }
 
-  [aria-expanded='true'] > & { transform: rotate(90deg); }
+  &[aria-expanded='true'] > span { list-style-type: disclosure-open; }
 }
 
 .freigabe__knopf {

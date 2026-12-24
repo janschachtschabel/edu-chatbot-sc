@@ -32,17 +32,13 @@ $text-muted: var(--mat-sys-on-surface-variant);
 }
 
 .ui-entscheidung__frage {
-  margin: 0;
-  padding: 0;
-  font-weight: 600;
-  font-size: .86rem;
-  color: $text;
+  @include bausteine.titel;
   // Lange Fragen umbrechen statt die Box zu sprengen (320 px).
   white-space: normal;
-  overflow-wrap: anywhere;
 }
 
-.ui-entscheidung__gruppe > .ui-entscheidung__frage {
+legend {
+  padding: 0;
   // Die Legende ist kein Flex-Kind des Fieldsets — der `gap` der Gruppe greift unter ihr nicht.
   // Ohne diesen Rand klebte die Frage an der ersten Möglichkeit (gemessen 5 px gegen 25 px
   // zwischen den Möglichkeiten, e2e/entscheidung.spec.ts „Rhythmus“).

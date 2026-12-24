@@ -1,3 +1,22 @@
 // Linkbox (Paket U1-c1) — dieselben Stile wie die bisherige Box `boerdi-web-links`: das geteilte
 // Partial der Trefferboxen (`.result-groups`-Rahmen, `.result-group`-Box).
 @use '../../../ui/src/grouping/result-group';
+
+.mehr {
+  min-block-size: 28px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--mat-sys-corner-extra-small);
+  background: transparent;
+  color: var(--mat-sys-primary);
+  font: inherit;
+  font-size: .78rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+}

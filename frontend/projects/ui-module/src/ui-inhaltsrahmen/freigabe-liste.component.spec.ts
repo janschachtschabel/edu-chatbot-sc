@@ -47,7 +47,7 @@ afterEach(() => TestBed.resetTestingModule());
 describe('Freigabe-Box (Paket N4)', () => {
   it('zeigt Kopf, Satz und die Liste eingeklappt — nicht den Markdown', async () => {
     const { el, h } = await render(daten());
-    expect(el.textContent).toContain('3 Materialien werden in edu-sharing erschlossen');
+    expect(el.textContent).toContain('3 Inhalte werden in edu-sharing erschlossen');
     expect(el.textContent).toContain('Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache');
     expect(h.markdown).not.toHaveBeenCalled();
     const auf = knopf(el, 'Liste zeigen');
@@ -59,7 +59,7 @@ describe('Freigabe-Box (Paket N4)', () => {
     const { f, el } = await render(daten());
     knopf(el, 'Liste zeigen').click();
     await f.whenStable();
-    expect(knopf(el, 'Liste zeigen').getAttribute('aria-expanded')).toBe('true');
+    expect(knopf(el, 'Liste ausblenden').getAttribute('aria-expanded')).toBe('true');
     const gruppen = [...el.querySelectorAll('[data-ordner]')].map((g) => g.getAttribute('data-ordner'));
     expect(gruppen).toEqual(['', 'Klasse 7']);
     expect(el.textContent).toContain('Material 2');
@@ -68,7 +68,7 @@ describe('Freigabe-Box (Paket N4)', () => {
   it('zeigt Probleme getrennt und sichtbar, mit Grund', async () => {
     const { el } = await render(daten());
     const probleme = el.querySelector('.freigabe__probleme') as HTMLElement;
-    expect(probleme.textContent).toContain('1 Material geht nicht mit');
+    expect(probleme.textContent).toContain('1 Inhalt geht nicht mit');
     expect(probleme.textContent).toContain('Gesperrt');
     expect(probleme.textContent).toContain('für dich nicht schreibbar');
   });
@@ -87,6 +87,19 @@ describe('Freigabe-Box (Paket N4)', () => {
     feld.dispatchEvent(new Event('input'));
     await f.whenStable();
     expect(el.querySelectorAll('li.freigabe__eintrag')).toHaveLength(7);
+  });
+
+  it('„Weitere zeigen“ zum letzten Mal: der Fokus geht an den ersten neuen Eintrag, nicht verloren', async () => {
+    const { f, el } = await render(daten(25, []));
+    document.body.appendChild(f.nativeElement);
+    knopf(el, 'Liste zeigen').click();
+    await f.whenStable();
+    knopf(el, 'Weitere zeigen').focus();
+    knopf(el, 'Weitere zeigen').click();
+    await f.whenStable();
+    expect(knopf(el, 'Weitere zeigen')).toBeUndefined();
+    // nach Ordnern gruppiert: 21, 23, 25 ohne Ordner stehen vor denen aus „Klasse 7“
+    expect(document.activeElement?.textContent).toBe('Material 21');
   });
 
   it('Freigeben schickt die Direktaktion und wird zur einzeiligen Quittung', async () => {
@@ -149,7 +162,7 @@ describe('Freigabe-Box (Paket N4)', () => {
 
   it('englisch', async () => {
     const { el } = await render(daten(1, []), { sprache: 'en' });
-    expect(el.textContent).toContain('1 material will be enriched in edu-sharing');
+    expect(el.textContent).toContain('1 item will be enriched in edu-sharing');
     expect(knopf(el, 'Approve')).toBeTruthy();
   });
 });
@@ -165,32 +178,35 @@ describe('Freigabe-Box — Review N4', () => {
     alle.click();
     await f.whenStable();
     expect(probleme()).toHaveLength(150);
-    expect(knopf(el, 'Alle zeigen').getAttribute('aria-expanded')).toBe('true');
+    expect(knopf(el, 'Weniger zeigen').getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('ein anderer Flow: neutraler Kopf, ohne Satz zu den Feldern, ohne „0 Materialien“', async () => {
+  it('ein anderer Flow: neutraler Kopf, ohne Satz zu den Feldern, ohne „0 Inhalte“', async () => {
     const { el } = await render(daten(0, [], { flow: 'f/andere', metadaten: false }));
     expect(el.textContent).toContain('Dieser Auftrag schreibt in edu-sharing: f/andere');
-    expect(el.textContent).not.toContain('0 Materialien');
+    expect(el.textContent).not.toContain('0 Inhalte');
     expect(el.textContent).not.toContain('Schlagworte');
   });
 
   it('ein anderer Flow mit Einträgen nennt die Zahl', async () => {
     const { el } = await render(daten(1, [], { flow: 'f/andere', metadaten: false }));
-    expect(el.textContent).toContain('Dieser Auftrag schreibt in edu-sharing: f/andere (1 Material)');
+    expect(el.textContent).toContain('Dieser Auftrag schreibt in edu-sharing: f/andere (1 Inhalt)');
   });
 
   // Plan 2026-12-24, UE-D: der Zustand der Klappknöpfe ist auch zu sehen — ein Pfeil, der sich mit
   // `aria-expanded` dreht (freigabe-liste.component.scss), für Vorleser verborgen
-  it('jeder Klappknopf trägt einen Pfeil, „Weitere zeigen“ nicht', async () => {
+  // UE-E: das Dreieck davor zeichnet das Stilblatt (e2e/module-bedienung.spec.ts); der Text sagt, was der Knopf tut
+  it('jeder Klappknopf sagt offen, dass er wieder schließt', async () => {
     const viele = Array.from({ length: 7 }, (_, i) => ({ titel: `Problem ${i + 1}`, grund: 'not_found' }));
     const { f, el } = await render(daten(45, viele));
     knopf(el, 'Liste zeigen').click();
     await f.whenStable();
     const klapp = [...el.querySelectorAll('ui-freigabe-liste button[aria-expanded]')];
-    expect(klapp).toHaveLength(2);
-    for (const k of klapp) expect(k.querySelector('.freigabe__pfeil[aria-hidden="true"] svg')).not.toBeNull();
-    expect(knopf(el, 'Weitere zeigen').querySelector('.freigabe__pfeil')).toBeNull();
+    expect(klapp.map((k) => k.textContent?.trim())).toEqual(['Alle zeigen (7)', 'Liste ausblenden']);
+    knopf(el, 'Alle zeigen').click();
+    knopf(el, 'Liste ausblenden').click();
+    await f.whenStable();
+    expect(klapp.map((k) => k.textContent?.trim())).toEqual(['Weniger zeigen', 'Liste zeigen (45)']);
   });
 
   it('aria-controls nur, wenn die Liste da ist', async () => {
@@ -199,14 +215,14 @@ describe('Freigabe-Box — Review N4', () => {
     expect(auf.hasAttribute('aria-controls')).toBe(false);
     auf.click();
     await f.whenStable();
-    expect(el.querySelector(`#${knopf(el, 'Liste zeigen').getAttribute('aria-controls')}`)).not.toBeNull();
+    expect(el.querySelector(`#${knopf(el, 'Liste ausblenden').getAttribute('aria-controls')}`)).not.toBeNull();
   });
 
-  it('Einzahl: „1 Material wird …“ (de) und „1 material …“ (en)', async () => {
+  it('Einzahl: „1 Inhalt wird …“ (de) und „1 item …“ (en)', async () => {
     const de = await render(daten(1, []));
-    expect(de.el.textContent).toContain('1 Material wird in edu-sharing erschlossen');
+    expect(de.el.textContent).toContain('1 Inhalt wird in edu-sharing erschlossen');
     TestBed.resetTestingModule();
     const en = await render(daten(1, []), { sprache: 'en' });
-    expect(en.el.textContent).toContain('1 material will be enriched in edu-sharing');
+    expect(en.el.textContent).toContain('1 item will be enriched in edu-sharing');
   });
 });

@@ -35,10 +35,7 @@ const LADE_TEXT = { de: 'Wird geladen …', en: 'Loading …' } as const;
     }
     <div #ort class="nachladen__ort"></div>
   `,
-  styles: [`
-    :host { display: block; }
-    .nachladen__stand { margin: 0; color: var(--mat-sys-on-surface-variant); }
-  `],
+  styleUrl: './nachlade-platzhalter.component.scss',
 })
 export class NachladePlatzhalter {
   readonly daten = input.required<Record<string, unknown>>();
