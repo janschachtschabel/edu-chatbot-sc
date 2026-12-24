@@ -7,10 +7,10 @@ Auf-/Zuklappen lokal, gekürzte Zweige markiert. Seit U1-h geht es **im selben B
 fehlende Unterthemen lädt das Aufklappen nach (siehe „Nachladen“).
 
 **Bestand, nicht Entwurf (Paket U2, Plan `docs/plans/2026-11-04-paket-u2-themenbaum-entwurf.md`):**
-Dieses Modul zeigt nur, was es in WLO gibt (Marke „Aus WLO“ im Kopf). Eine **neue** Gliederung
+Dieses Modul zeigt nur, was es in edu-sharing gibt (Marke „Aus edu-sharing“ im Kopf). Eine **neue** Gliederung
 entwirft `ui_strukturentwurf` (eigener Ordner `../ui-strukturentwurf/`). Baum, Tasten, Ansage und
 Aussehen teilen beide über den gemeinsamen Kern `../_baum/` (kein Modul; das Register übergeht
-ihn). Unter dem Baum steht für die Wurzel **„Als Entwurf bearbeiten“** — nur, wenn die Daten
+ihn). Ganz unten steht für die Wurzel als leiser Textknopf **„Als Entwurf bearbeiten“** — nur, wenn die Daten
 `entwurf_moeglich` tragen (das Backend setzt es, solange der Entwurf im Studio aktiv ist): Host-Aktion `alsEntwurf`
 (Fähigkeit `oeffnen`) → Direktaktion `edit_collection_as_draft` → ein neuer Zug ohne KI mit einem
 `ui_strukturentwurf`-Block (Quelle `wlo`). Bestandsknoten erreichen die KI auch dann erst, wenn die
@@ -30,7 +30,7 @@ Person den Entwurf übernimmt oder dazu schreibt.
 - **Angeboten** nur, wenn das Widget das Modul meldet und `browse_collection_tree` im Zug verfügbar
   ist (Studio-Schalter, Sperren der Sicherheit, Modus der Einbettung). Im Muster-Modus zusätzlich
   nur, wenn das Muster das Modul in `tools:` nennt (U-F4).
-- **Eingabe (Block-Daten):** `titel?` (≤ 160), `wurzel_id?`, `wurzel_url?` (die Sammlung in WLO),
+- **Eingabe (Block-Daten):** `titel?` (≤ 160), `wurzel_id?`, `wurzel_url?` (die Sammlung in edu-sharing),
   `gekuerzt?` (ein Zweig gekürzt), `wurzel_mehr?` (oben gekürzt), `knoten[]` (≤ 30) mit
   `id`, `titel` (≤ 200), `url?` (nur http/https; Themenseite vor Sammlung), `anzahl?`, `mehr?`,
   `kinder[]` (≤ 10, eine Ebene). Beschreibungen und übrige Felder des Servers bleiben draußen.
@@ -43,7 +43,7 @@ Person den Entwurf übernimmt oder dazu schreibt.
   Start zugeklappt.
 - **Aktionen** stehen nicht im Baumeintrag, sondern in einer Leiste für den aktiven Knoten:
   „Inhalte anzeigen“ (`host.aktion('sammlung')` → Direktaktion `browse_collection`; gesperrt
-  während eines Zugs), „In WLO öffnen“ (`host.link`, Sitzungs-Kennung und Hinweis wie überall),
+  während eines Zugs), „In edu-sharing öffnen“ (`host.link`, Sitzungs-Kennung und Hinweis wie überall),
   nach einem Ladefehler „Erneut laden“. Den Knopf „Unterthemen öffnen“ (neuer Baum als Antwort,
   U1-e) gibt es seit U1-h nicht mehr.
 - **Nachladen (U1-h):** Kinder eines Knotens sind *bekannt*, wenn er als Knoten einer Antwort kam
@@ -52,7 +52,7 @@ Person den Entwurf übernimmt oder dazu schreibt.
   Shell → `POST /api/ui/themenbaum/zweig` (kein Zug, keine KI, nichts gespeichert; Tiefe und
   Menge setzt das Manifest) und hängt die Antwort (Form der Block-Daten) ein. Sichtbar und
   nachgeladen wird bis Ebene 8 (auch mitgebrachte tiefere Kinder bleiben verborgen), tiefer
-  bleibt „In WLO öffnen“; die Einrückung je Ebene schrumpft mit der Breite (20 px breit, rund
+  bleibt „In edu-sharing öffnen“; die Einrückung je Ebene schrumpft mit der Breite (20 px breit, rund
   13 px bei 320 px). Ein Vorfahr, der in einem nachgeladenen Zweig wieder auftaucht (Kreis im
   Repositorium), steht dort als Blatt. Zustände am Eintrag: „lädt …“ (`aria-busy`, Kreisel ohne
   Animation bei `prefers-reduced-motion`), „nicht geladen“ (Knopf „Erneut laden“; ein Eintrag
@@ -66,14 +66,28 @@ Person den Entwurf übernimmt oder dazu schreibt.
   `themenbaum-zweige.ts`, Texte in `themenbaum-texte.ts`.
 - **Fähigkeiten:** `oeffnen`, `nachladen`.
 - **Zustände:** leer („Hier gibt es keine Unterthemen.“, Aktionen dann für die Sammlung selbst),
-  gekürzt (Hinweis unter dem Baum, „weitere“ am Zweig — Aufklappen lädt mehr, vollständig ist es
-  in WLO), oben gekürzt (Hinweis „mehr, als hier stehen“ mit Link „Alle in WLO ansehen“, wenn
-  `wurzel_url` da ist). Ohne brauchbares Ergebnis des ersten Abrufs entsteht kein Block (die KI
+  gekürzt („weitere“ am Zweig — Aufklappen lädt mehr), oben gekürzt („Mehr als 30 Themen“ im Kopf).
+  Beides steht in **einem** Hinweis unter der Aktionsleiste, mit dem Link „Alle in edu-sharing
+  ansehen“, wenn `wurzel_url` da ist. Ohne brauchbares Ergebnis des ersten Abrufs entsteht kein Block (die KI
   bekommt eine Fehlermeldung); Fehler beim Nachladen stehen am Eintrag (siehe „Nachladen“).
 - **Textfassung** (ältere Widgets, `/api/agent`): eingerückte Markdown-Liste mit Links.
 - **Barrierefrei:** Fokus sichtbar an der Zeile, aktiver Eintrag zusätzlich fett, Zielflächen
   ≥ 28 px, Knöpfe 32 px, bedienbar ab 320 px. Texte de/en über `kontext().sprache`.
 - Nach jeder Manifest-Änderung: `npm run module:register`.
+
+## Aussehen (UE-B, 2026-12-24)
+
+Der Baum sieht aus wie der Themenbaum-Entwurf (Plan `docs/plans/2026-12-24-ui-module-einheitlich.md`):
+
+- **Kopf:** Symbol, Marke, Titel, darunter die Zahl der Themen der ersten Ebene („14 Themen“; gibt es oben
+  mehr, „Mehr als 14 Themen“). „Alles aufklappen“ wie im Entwurf gibt es hier **nicht**: Unterthemen
+  laden erst beim Aufklappen; der Knopf löste je Thema einen Abruf aus und zeigte doch nie alles.
+- **Zeilen:** Linien, Pfeile und Spitzen aus `_baum/_ansicht.scss` (`baumlinien`). Titel, Zahl und Zustand stehen in einer
+  Spalte neben dem Pfeil (`textspalte`): Was nicht in die Zeile passt, bricht darin um.
+- **Baum rollt in sich** (`rollt`, höchstens `min(19rem, 50vh)`, schmal 16rem). Darunter stehen Aktionen zum
+  gewählten Thema, der eine Hinweis und zuletzt „Als Entwurf bearbeiten“.
+- **Fokus** (`_baum/baum-fokus.ts`): Er rollt nie selbst; danach rückt nur die Zeile so weit ins Bild wie
+  nötig. Nach dem Nachladen rollt nur der Baum, der Chat bleibt stehen.
 
 Noch nicht: Auswahl eines Knotens („später wählen“) — dafür kommt das abfragende
 `ui_themenbaum_auswahl` (Plan §13). Muster, die heute `browse_collection_tree` selbst nennen,

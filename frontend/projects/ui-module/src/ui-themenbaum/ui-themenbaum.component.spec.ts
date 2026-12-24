@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MODUL_HOST, type ModulHost } from '../_vertrag/modul-host';
 import type { ModulKontext } from '../_vertrag/ui-block';
 import manifest from './manifest.json';
+import { TEXTE } from './themenbaum-texte';
 import { UiThemenbaum, type UiThemenbaumDaten } from './ui-themenbaum.component';
 
 /**
@@ -42,14 +43,14 @@ function host() {
 
 let h = host();
 
-async function render(daten: UiThemenbaumDaten, sprache: 'de' | 'en' = 'de') {
+async function render(daten: UiThemenbaumDaten, sprache: 'de' | 'en' = 'de', nurLesen = false) {
   h = host();
   TestBed.configureTestingModule({
     providers: [provideZonelessChangeDetection(), { provide: MODUL_HOST, useValue: h as unknown as ModulHost }],
   });
   const f = TestBed.createComponent(UiThemenbaum);
   f.componentRef.setInput('daten', daten);
-  const kontext: ModulKontext = { blockId: 'b0000001', sprache, nurLesen: false, antwort: null, schriftSkala: 0.85, anzeigeRegeln: null };
+  const kontext: ModulKontext = { blockId: 'b0000001', sprache, nurLesen, antwort: null, schriftSkala: 0.85, anzeigeRegeln: null };
   f.componentRef.setInput('kontext', kontext);
   await f.whenStable();
   const el = f.nativeElement as HTMLElement;
@@ -259,12 +260,12 @@ describe('UiThemenbaum', () => {
 
   const MEHR_OBEN = manifest.beispiele[3].daten as UiThemenbaumDaten;
 
-  it('mehr Themen oben, als der Baum zeigt: Hinweis mit Link zur Sammlung in WLO (Befund 2)', async () => {
+  it('mehr Themen oben, als der Baum zeigt: Hinweis mit Link zur Sammlung in edu-sharing (Befund 2)', async () => {
     const { el } = await render(MEHR_OBEN);
     const hinweis = el.querySelector('.ui-themenbaum__hinweis--wurzel') as HTMLElement;
     expect(hinweis.textContent).toContain('Es gibt mehr Unterthemen, als hier stehen.');
     const link = hinweis.querySelector('a') as HTMLAnchorElement;
-    expect(link.textContent?.trim()).toBe('Alle in WLO ansehen');
+    expect(link.textContent?.trim()).toBe('Alle in edu-sharing ansehen');
     expect(link.getAttribute('href')).toBe(`${MEHR_OBEN.wurzel_url}?bsid=s1`);
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
     // Ohne Kürzung oben kein solcher Hinweis.
@@ -280,7 +281,7 @@ describe('UiThemenbaum', () => {
     expect(hinweis.querySelector('a')).toBeNull();
   });
 
-  it('leerer Baum mit Adresse der Wurzel: „In WLO öffnen“ für die Sammlung selbst', async () => {
+  it('leerer Baum mit Adresse der Wurzel: „In edu-sharing öffnen“ für die Sammlung selbst', async () => {
     const { el } = await render({ ...MEHR_OBEN, wurzel_mehr: undefined, knoten: [] });
     const link = el.querySelector('.ui-themenbaum__aktionen a') as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe(`${MEHR_OBEN.wurzel_url}?bsid=s1`);
@@ -670,7 +671,7 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
     expect(h.zweig.mock.calls.filter(([id]) => id === 'bbbb-2222').length).toBe(1);
   });
 
-  it('Tiefe: ab Ebene 8 wird nicht mehr nachgeladen (dann bleibt „In WLO öffnen“)', async () => {
+  it('Tiefe: ab Ebene 8 wird nicht mehr nachgeladen (dann bleibt „In edu-sharing öffnen“)', async () => {
     const { f, el } = await termeAktiv();
     // Jeder Zweig liefert eine Ebene mit Kind (zwei Ebenen je Abruf).
     let n = 0;
@@ -771,12 +772,12 @@ describe('UiThemenbaum — Bestand und Entwurf (Paket U2)', () => {
   const knopf = (el: HTMLElement, text: string) =>
     [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === text);
 
-  it('sagt im Kopf „Aus WLO“ — der Bestand sieht nie aus wie ein Entwurf', async () => {
+  it('sagt im Kopf „Aus edu-sharing“ — der Bestand sieht nie aus wie ein Entwurf', async () => {
     const { el } = await render(BAUM);
-    expect(el.querySelector('.ui-themenbaum__marke')?.textContent).toBe('Aus WLO');
+    expect(el.querySelector('.ui-themenbaum__marke')?.textContent).toBe('Aus edu-sharing');
     TestBed.resetTestingModule();
     const en = await render(BAUM, 'en');
-    expect(en.el.querySelector('.ui-themenbaum__marke')?.textContent).toBe('From WLO');
+    expect(en.el.querySelector('.ui-themenbaum__marke')?.textContent).toBe('From edu-sharing');
   });
 
   it('„Als Entwurf bearbeiten“ öffnet die Wurzel als Entwurf (Host-Aktion)', async () => {
@@ -941,5 +942,111 @@ describe('UiThemenbaum — nicht lesbare Zweige (N5)', () => {
     const { el } = await render(NICHT_LESBAR, 'en');
     expect(beschreibung(eintrag(el, 'Organische Chemie'))).toContain('subtopics could not be read just now – expand to retry');
     expect(beschreibung(eintrag(el, 'Redaktion intern'))).toContain('subtopics not accessible');
+  });
+});
+
+// Plan 2026-12-24, UE-B: dieselbe Optik wie der Themenbaum-Entwurf, das Repository heißt edu-sharing
+describe('UiThemenbaum — wie der Entwurf (UE-B)', () => {
+  const PORTAL: UiThemenbaumDaten = {
+    titel: 'Physik', wurzel_id: 'aaaa-1111', wurzel_url: 'https://wirlernenonline.de/physik', entwurf_moeglich: true,
+    knoten: [{ id: 'm', titel: 'Mechanik', anzahl: 3 }, { id: 'o', titel: 'Optik' }],
+  };
+  const angaben = (el: HTMLElement) => el.querySelector('.ui-themenbaum__angaben')?.textContent?.trim();
+  const hinweise = (el: HTMLElement) => [...el.querySelectorAll('.ui-themenbaum__hinweis')]
+    .map((p) => p.textContent?.replace(/\s+/g, ' ').trim());
+
+  function alleTexte(wert: unknown): string[] {
+    if (typeof wert === 'string') return [wert];
+    if (typeof wert === 'function') {
+      return [0, 1, 2].flatMap((n) => [wert('X', n > 1), wert(n, 'X'), wert(n > 0, n > 1)]).flatMap(alleTexte);
+    }
+    return wert && typeof wert === 'object' ? Object.values(wert).flatMap(alleTexte) : [];
+  }
+
+  it('UE-1: kein sichtbarer Text nennt WLO (de/en)', () => {
+    for (const sprache of ['de', 'en'] as const) {
+      const saetze = alleTexte(TEXTE[sprache]);
+      expect(saetze.length).toBeGreaterThan(20);
+      expect(saetze.filter((s) => /WLO|WirLernenOnline/.test(s))).toEqual([]);
+      expect(saetze.some((s) => s.includes('edu-sharing'))).toBe(true);
+    }
+  });
+
+  it('unter dem Kopf steht die Zahl der gezeigten Themen — gibt es oben mehr, sagt sie es', async () => {
+    const faelle: [Partial<UiThemenbaumDaten>, 'de' | 'en', string | undefined][] = [
+      [{}, 'de', '2 Themen'], [{ knoten: PORTAL.knoten.slice(1) }, 'de', '1 Thema'], [{ wurzel_mehr: true }, 'de', 'Mehr als 2 Themen'],
+      [{}, 'en', '2 topics'], [{ wurzel_mehr: true }, 'en', 'More than 2 topics'], [{ knoten: [] }, 'de', undefined],
+    ];
+    for (const [mehr, sprache, soll] of faelle) {
+      const { el } = await render({ ...PORTAL, ...mehr }, sprache);
+      expect(angaben(el)).toBe(soll);
+      TestBed.resetTestingModule();
+      el.remove();
+    }
+  });
+
+  it('Reihenfolge: Baum, Aktionen zum gewählten Thema, Hinweis, zuletzt „Als Entwurf bearbeiten“', async () => {
+    const { el } = await render({ ...PORTAL, wurzel_mehr: true });
+    const teile = ['.ui-themenbaum__kopf', '.ui-themenbaum__angaben', '[role="tree"]', '.ui-themenbaum__aktionen',
+      '.ui-themenbaum__hinweis', '.ui-themenbaum__leise'].map((s) => el.querySelector(s)!);
+    for (let i = 1; i < teile.length; i += 1) {
+      expect(teile[i - 1].compareDocumentPosition(teile[i]) & Node.DOCUMENT_POSITION_FOLLOWING, `Teil ${i}`).toBeTruthy();
+    }
+    expect(teile.at(-1)!.textContent?.trim()).toBe('Als Entwurf bearbeiten');
+  });
+
+  it('höchstens EIN Hinweis; der Link zu allen Themen steht auch bei gekürzten Zweigen', async () => {
+    const LINK = 'Alle in edu-sharing ansehen';
+    const faelle: [Partial<UiThemenbaumDaten>, string[]][] = [
+      [{}, []],
+      [{ wurzel_mehr: true }, [`Es gibt mehr Unterthemen, als hier stehen. ${LINK}`]],
+      [{ gekuerzt: true }, [`Nicht alle Unterthemen passen in diese Übersicht. Zweige mit „weitere“ laden beim Aufklappen mehr. ${LINK}`]],
+      [{ wurzel_mehr: true, gekuerzt: true }, [`Es gibt mehr Unterthemen, als hier stehen. Zweige mit „weitere“ laden beim Aufklappen mehr. ${LINK}`]],
+      [{ gekuerzt: true, wurzel_url: undefined }, ['Nicht alle Unterthemen passen in diese Übersicht. Zweige mit „weitere“ laden beim Aufklappen mehr.']],
+    ];
+    for (const [mehr, soll] of faelle) {
+      const { el } = await render({ ...PORTAL, ...mehr });
+      expect(hinweise(el)).toEqual(soll);
+      TestBed.resetTestingModule();
+      el.remove();
+    }
+  });
+
+  it('nur lesen: kein „Als Entwurf bearbeiten“, der Baum bleibt bedienbar', async () => {
+    const { el } = await render(PORTAL, 'de', true);
+    expect(el.querySelector('.ui-themenbaum__leise')).toBeNull();
+    expect(items(el)).toHaveLength(2);
+  });
+
+  // Der Baum rollt in sich: die Tastatur bringt die Zeile ins Bild (nur so weit wie nötig), der Fokus selbst
+  // rollt nichts — der Browser rollte sonst den ganzen Zweig samt Kindern in die Mitte.
+  it('Pfeiltasten: Fokus ohne Rollen, dann die Zeile (nicht der ganze Zweig) knapp ins Bild', async () => {
+    const { f, el } = await render(BAUM);
+    items(el)[0].focus();
+    const gerollt: [string, unknown][] = [];
+    for (const z of el.querySelectorAll<HTMLElement>('.ui-themenbaum__zeile')) {
+      z.scrollIntoView = (o) => { gerollt.push([z.className, o]); };
+    }
+    const fokus = vi.spyOn(items(el)[1], 'focus');
+    await taste(f, el, 'ArrowDown');
+    expect(fokus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(gerollt).toEqual([['ui-themenbaum__zeile', { block: 'nearest', inline: 'nearest' }]]);
+    expect(aktiv()).toBe('Geometrie');
+  });
+
+  it('nach dem Nachladen rollt nur der Baum, nie der Chat', async () => {
+    const { f, el } = await render(BAUM);
+    items(el)[0].focus();
+    await taste(f, el, 'ArrowRight');
+    const gerollt = vi.fn();
+    HTMLElement.prototype.scrollIntoView = gerollt;
+    try {
+      await offene.at(-1)!.aufloesen({ knoten: [{ id: 'cccc-3333', titel: 'Gleichungen' }] });
+      await f.whenStable();
+      expect(aktiv()).toBe('Algebra');
+      expect(gerollt).not.toHaveBeenCalled();
+    } finally {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+    }
   });
 });

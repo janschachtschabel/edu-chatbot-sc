@@ -151,7 +151,7 @@ test('aus dem Bestand: „Als Entwurf bearbeiten“ schickt die Direktaktion', a
   await page.locator('.chat-input').fill('Themen in Mathe');
   await page.locator('.btn-send').click();
   await w.waitForTurns(1);
-  await expect(page.locator('.ui-themenbaum__marke')).toHaveText('Aus WLO');
+  await expect(page.locator('.ui-themenbaum__marke')).toHaveText('Aus edu-sharing');
   await page.getByRole('button', { name: 'Als Entwurf bearbeiten' }).click();
   await w.waitForTurns(2);
   const zug = w.turnRequests()[1];

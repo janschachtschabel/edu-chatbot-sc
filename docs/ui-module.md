@@ -55,7 +55,8 @@ Unterstrich (`ui-themenbaum` → `ui_themenbaum`, Klasse `UiThemenbaum`).
 
 Ordner ohne `ui-`-Präfix sind keine Module; das Register übergeht sie. Neben `_vertrag/` ist das
 seit U2 **`_baum/`**, der gemeinsame Baum-Kern von Bestand und Entwurf (Tastenregel
-`baum-tasten.ts`, Ansage `baum-ansage.ts`, SCSS-Mixin `_baum.scss`). Module importieren einander
+`baum-tasten.ts`, Ansage `baum-ansage.ts`, Fokus im rollenden Baum `baum-fokus.ts`, SCSS-Mixins
+`_baum.scss`, `_ansicht.scss` und `_linien.scss`; seit UE-B sehen Bestand und Entwurf damit gleich aus). Module importieren einander
 nicht (ESLint); Gemeinsames gehört nach `_baum/` oder `_vertrag/`.
 
 Daneben der gemeinsame Vertrag `src/_vertrag/` (nur mit Plan ändern):
@@ -423,7 +424,7 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
 | [`ui_strukturabgleich`](../frontend/projects/ui-module/src/ui-strukturabgleich/README.md) | anzeigen, **nachgeladen** | Modul-Werkzeug mit **Dienst** `strukturabgleich` (ohne LLM; liest den Teil `draft`); mit `abdeckung: true` Lücken in ganz WLO | `browse_collection_tree` im Dienst (`depth: 2`, mit Inhaltszahlen; `dienst.braucht`); führt der Server `list_collection_tree`, liest der Dienst damit bis Ebene 4 (SW-4); `count_wlo_content_matches` nur, wenn im Zug angeboten | oeffnen | oben | U4, U5 |
 | [`ui_fortschritt`](../frontend/projects/ui-module/src/ui-fortschritt/README.md) | anzeigen, **nachgeladen** | nur der Ablauf-Treiber, wenn ein `auftrag`-Schritt startet (`agent: false`) | — | auftrag | oben | K1b, K2b (Abbrechen) |
 
-**Zwei Anwendungsfälle, zwei Module (U2):** `ui_themenbaum` zeigt **nur Bestand** („Aus WLO“) —
+**Zwei Anwendungsfälle, zwei Module (U2):** `ui_themenbaum` zeigt **nur Bestand** („Aus edu-sharing“) —
 die Knoten laufen nie durchs Modell. `ui_strukturentwurf` ist eine **neue** Gliederung („Entwurf
 (KI)“ bzw. „Entwurf (aus WLO)“), bearbeitbar, herunterladbar, übernehmbar; ihr Stand geht kompakt
 an die KI. Erkennung: Werkzeugbeschreibungen schließen sich aus, der Master-Skill regelt den

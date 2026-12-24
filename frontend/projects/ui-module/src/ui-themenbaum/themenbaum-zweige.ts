@@ -9,7 +9,7 @@
  * zeigen die mitgelieferten Kinder und laden beim Aufklappen die volle Liste.
  *
  * **Grenze:** bis {@link HOECHSTE_EBENE}; tiefer lädt und zeigt der Baum nichts (Einrückung bei
- * 320 px), „In WLO öffnen“ zeigt dann alles. Auch mitgelieferte Kinder eines Knotens auf dieser
+ * 320 px), „In edu-sharing öffnen“ zeigt dann alles. Auch mitgelieferte Kinder eines Knotens auf dieser
  * Ebene bleiben verborgen (Review U1-h, Befund 6).
  *
  * **Nicht lesbar (N5):** Der Server kennzeichnet einen Knoten, dessen Unterthemen er gerade nicht

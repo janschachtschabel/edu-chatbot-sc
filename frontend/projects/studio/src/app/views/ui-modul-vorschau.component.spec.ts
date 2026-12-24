@@ -182,7 +182,7 @@ describe('UiModulVorschauComponent', () => {
     erwarteAbgefangen(el, link, mitte);
   });
 
-  it('„In WLO öffnen“ im Themenbaum öffnet nichts', async () => {
+  it('„In edu-sharing öffnen“ im Themenbaum öffnet nichts', async () => {
     const { f, el } = await render(themenbaum as unknown as UiModulManifest);
     const link = el.querySelector<HTMLAnchorElement>('.umv-buehne .ui-themenbaum__aktionen a[href]');
     expect(link).not.toBeNull();
