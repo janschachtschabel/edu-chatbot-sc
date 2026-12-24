@@ -132,8 +132,8 @@ function ordnerZeile<T>(dok: Document, sicht: BaumSicht<T>, k: OrdnerKnoten): HT
   return li;
 }
 
-/** P1: die Kennung der Legende — jedes Auswahlfeld verweist darauf (`aria-describedby`). */
-const LEGENDE = 'u-legende';
+/** P1: die Kennung der Legende (unter der Rollenzeile) — jedes Auswahlfeld verweist darauf (`aria-describedby`). */
+export const LEGENDE = 'u-legende';
 
 /** Was direkt in einem Ordner liegt: erst die Ordner, dann die Dateien (ohne Systemdateien). */
 function eintraege<T>(dok: Document, sicht: BaumSicht<T>, k: OrdnerKnoten): HTMLLIElement[] {
@@ -141,14 +141,11 @@ function eintraege<T>(dok: Document, sicht: BaumSicht<T>, k: OrdnerKnoten): HTML
     ...k.dateien.map((i) => dateiZeile(dok, sicht, i)).filter((z) => z !== null)];
 }
 
-/** Der Baum und darunter die Legende der Rollen (P1: was jede Rolle bewirkt). */
-export function baueBaum<T>(dok: Document, sicht: BaumSicht<T>): HTMLElement[] {
+export function baueBaum<T>(dok: Document, sicht: BaumSicht<T>): HTMLUListElement {
   const { wurzel } = sicht.erfassung;
   const ul = el(dok, 'ul', wurzel.name || wurzel.ordner.length ? 'u__baum' : 'u__baum u__baum--flach');
   ul.dataset['rollt'] = 'baum';
   // UK-E13: ohne gemeinsamen Ordner (lose Dateien, mehrere Ordner) stehen die Einträge direkt oben
   ul.append(...(wurzel.name ? [ordnerZeile(dok, sicht, wurzel)] : eintraege(dok, sicht, wurzel)));
-  const legende = el(dok, 'p', 'u__hinweis', sicht.t.rollenLegende);
-  legende.id = LEGENDE;
-  return [ul, legende];
+  return ul;
 }

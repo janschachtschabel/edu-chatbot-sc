@@ -129,7 +129,7 @@ test.describe('ui_upload: ein Upload-Weg (Paket U4)', () => {
     await page.keyboard.press('ArrowLeft');
     await expect(chat).toBeChecked();
     await expect(chat).toBeFocused();
-    await expect(modul.getByText('er behält nur ihren Text, bis zu 24 Stunden nach der letzten Nutzung', { exact: false })).toBeVisible();
+    await expect(modul.getByText('nach der letzten Nutzung, und sein KI-Modell liest darin.', { exact: false })).toBeVisible();
     await page.keyboard.press('ArrowRight');
     await expect(wlo).toBeChecked();
     await page.keyboard.press('ArrowLeft');
@@ -172,7 +172,7 @@ test.describe('ui_upload: ein Upload-Weg (Paket U4)', () => {
     expect(w.chatRequests().at(-1)!.ui_antwort?.daten).toMatchObject({ aktion: 'bereitgestellt', ort: 'namen' });
   });
 
-  test('passt auf 320 px — die Chips brechen um', async ({ page }) => {
+  test('passt auf 320 px — die Karten brechen um', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 760 });
     const { modul } = await feldZeigen(page, uploadBlock(ANGEMELDET));
     await expect(modul.getByRole('radio', { name: 'Nur hier im Chat lesen' })).toBeVisible();
@@ -181,8 +181,8 @@ test.describe('ui_upload: ein Upload-Weg (Paket U4)', () => {
       return r.scrollWidth - r.clientWidth;
     });
     expect(ueber).toBeLessThanOrEqual(1);
-    // Zielgröße der Chips (WCAG 2.5.8: mindestens 24 px)
-    const hoehe = await modul.evaluate((el) => (el.shadowRoot!.querySelector('.u__chip') as HTMLElement).getBoundingClientRect().height);
+    // Zielgröße der Karten (WCAG 2.5.8: mindestens 24 px)
+    const hoehe = await modul.evaluate((el) => (el.shadowRoot!.querySelector('.u__ort') as HTMLElement).getBoundingClientRect().height);
     expect(hoehe).toBeGreaterThanOrEqual(24);
   });
 

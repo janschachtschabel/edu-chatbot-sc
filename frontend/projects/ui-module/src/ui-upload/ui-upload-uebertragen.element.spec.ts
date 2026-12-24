@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ElementHost, NachladeElement } from '../_nachladen/element-vertrag';
 import type { ModulKontext } from '../_vertrag/ui-block';
 import './ui-upload.element';
+import { sichtbar, vollerSatz } from './upload-pruefhilfe.fixture';
 
 /**
  * Paket U3-3b (T7): `<boerdi-ui-upload>` überträgt die erfassten Dateien per Klick in den
@@ -428,7 +429,8 @@ describe('<boerdi-ui-upload> Übertragen — Querschnitts-Review 2026-11-06', ()
     const { wurzel } = await erzeugt();
     expect(wurzel.textContent).not.toContain('alle Inhalte bleiben auf deinem Gerät');
     // Review P2, Befund 1: ohne `erschliessen` in den Daten nur ablegen
-    expect(wurzel.textContent).toContain('„Weiter zur Vorschau“ zeigt zuerst, was abgelegt wird; erst „In WLO ablegen“ '
+    expect(sichtbar(wurzel)).toContain('„Weiter zur Vorschau“ legt noch nichts ab. Abgelegte Dateien bleiben in WLO, bis du sie löschst.');
+    expect(vollerSatz(wurzel)).toContain('Erst „In WLO ablegen“ '
       + 'legt die Dateien in deinem persönlichen Bereich in WLO ab. Dort bleiben sie, bis du sie löschst');
   });
 
@@ -636,9 +638,9 @@ describe('<boerdi-ui-upload> Häkchen beim Ablegen (P2)', () => {
     knopf(wurzel, 'Weiter zur Vorschau')!.click();
     for (let i = 0; i < 10 && !knopf(wurzel, 'In WLO ablegen'); i++) await warte();
     expect(h.ablegen.mock.calls[0][0]).toMatchObject({ erschliessen: true });
-    expect(wurzel.textContent).toContain('erst „In WLO ablegen“ legt die Dateien');
-    expect(wurzel.textContent).toContain('Metadaten erzeugt WLO dabei nicht.');
-    expect(wurzel.textContent).not.toContain('erst „In WLO ablegen und erschließen“');
+    expect(sichtbar(wurzel)).toContain('Erst „In WLO ablegen“ legt die Dateien');
+    expect(sichtbar(wurzel)).toContain('Metadaten erzeugt WLO dabei nicht.');
+    expect(wurzel.textContent).not.toContain('Erst „In WLO ablegen und erschließen“');
   });
 
   it('die Antwort nennt, was der Server zum Häkchen festhielt (`ablage.erschliessen`)', async () => {

@@ -68,6 +68,9 @@ export function waehleOrt(w: ShadowRoot, ort: string): void {
 
 export const fokus = (w: ShadowRoot) => (w.activeElement as HTMLElement | null)?.dataset['fokus'];
 
+/** Die vollen Sätze hinter „Genauer“ — auch zugeklappt lesbar. */
+export const vollerSatz = (w: ShadowRoot) => w.getElementById('u-genauer')?.textContent;
+
 /** Steht `a` im Dokument vor `b`? */
 export const vor = (a: Element | null | undefined, b: Element | null | undefined) =>
   !!a && !!b && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);

@@ -186,7 +186,7 @@ test.describe('ui_upload Übertragen in WLO (U3-3b)', () => {
     const { modul, aufrufe } = await bisVorschau(page, {}, uploadBlock({}));
     await expect(modul.getByRole('radio', { name: 'In WLO ablegen', exact: true })).toBeChecked();
     await expect(modul.getByRole('checkbox', { name: 'Metadaten von WLO erzeugen lassen' })).toHaveCount(0);
-    await expect(modul.getByText('Metadaten erzeugt WLO dabei nicht', { exact: false })).toBeVisible();
+    await expect(modul.getByText('bis du sie löschst. Metadaten erzeugt WLO dabei nicht.', { exact: false })).toBeVisible();
     await modul.getByRole('button', { name: 'Weiter zur Vorschau' }).click();
     await expect(modul.getByRole('button', { name: 'In WLO ablegen', exact: true })).toBeVisible();
     expect(aufrufe[0].json!['erschliessen']).toBe(false);

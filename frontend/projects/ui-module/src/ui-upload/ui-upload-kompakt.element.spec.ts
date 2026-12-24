@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import './ui-upload.element';
 import {
-  ANGEMELDET, ANONYM, datei, feld, fokus, host, knopf, ORTE_ANONYM, sichtbar, vor, waehle, waehleOrt, warte,
+  ANGEMELDET, ANONYM, datei, feld, fokus, host, istSichtbar, knopf, MIT_HAKEN, ORTE_ANONYM, ORTE_WLO, sichtbar, vor, waehle, waehleOrt, warte,
 } from './upload-pruefhilfe.fixture';
 
 /** Plan 2026-12-24: das Upload-Modul kompakt — Baum zuerst, eine Frage, ein Blick. */
@@ -195,5 +195,136 @@ describe('UK-3: Baum', () => {
     const { wurzel } = await feld([datei('P/a.pdf'), datei('P/folien.pptx', 2000, '')], { ...ANONYM, orte: ORTE_ANONYM }, { sprache: 'en' }, host());
     expect(kaestchen(wurzel, 'P').getAttribute('aria-label')).toBe('Use files in P');
     expect(wurzel.querySelector('.u__baum')!.textContent).toContain('name only');
+  });
+});
+
+const KURZ_CHAT = 'Ordner- und Dateinamen gehen an den Chat. „Hier lesen“ schickt ihm die lesbaren Dateien; er behält nur ihren Text, bis zu 24 Stunden nach der letzten Nutzung, und sein KI-Modell liest darin. Ein daraus erstellter Entwurf bleibt im Arbeitsstand.';
+const KURZ_WLO = 'Ordner- und Dateinamen gehen an den Chat. „Weiter zur Vorschau“ legt noch nichts ab. Abgelegte Dateien bleiben in WLO, bis du sie löschst.';
+const OHNE_META = 'Metadaten erzeugt WLO dabei nicht.';
+const OCR = 'Gescannte Seiten gehen als Bild an das KI-Modell.';
+const VOLL_WLO = 'Erst „In WLO ablegen und erschließen“ legt die Dateien in deinem persönlichen Bereich in WLO ab. Dort bleiben sie, bis du sie löschst, und WLO erzeugt aus ihrem Text Titel, Beschreibung, Fach, Stufe und Schlagworte.';
+const PDFS = () => [datei('P/a.pdf'), datei('P/b.pdf')];
+const mehr = (w: ShadowRoot, was: string) => w.querySelector(`button[data-mehr="${was}"]`) as HTMLButtonElement;
+const karte = (w: ShadowRoot, ort: string) => w.querySelector(`input[data-ort="${ort}"]`)!.closest('.u__ort') as HTMLElement;
+
+describe('UK-4: Rollenzeile, Frage, Texte, Knöpfe', () => {
+  it('Chat: kurze Zeile, kurzer Satz mit Frist und KI — das Ausführliche erst unter „Genauer“', async () => {
+    const { wurzel } = await feld(PDFS(), ANGEMELDET);
+    waehleOrt(wurzel, 'chat');
+    const text = sichtbar(wurzel);
+    expect(karte(wurzel, 'chat').textContent).toBe('Nur hier im Chat lesenNichts wird in WLO gespeichert. Bis 10 Dateien.');
+    expect(text).toContain(KURZ_CHAT);
+    expect(text).not.toContain('Alle anderen Dateien bleiben auf deinem Gerät.');
+    mehr(wurzel, 'genauer').click();
+    expect(sichtbar(wurzel)).toContain('vergisst ihn spätestens 24 Stunden nach der letzten Nutzung');
+    expect(sichtbar(wurzel)).toContain('Alle anderen Dateien bleiben auf deinem Gerät.');
+  });
+
+  it('WLO mit Häkchen: die Folge des Häkchens und der Verbleib stehen da, die Aufzählung nur einmal', async () => {
+    const { wurzel } = await feld(PDFS(), MIT_HAKEN);
+    const text = sichtbar(wurzel);
+    expect(text).toContain('Bleibt in deinem persönlichen Bereich in WLO.');
+    expect(text).toContain('WLO setzt dabei Titel, Beschreibung, Fach, Stufe und Schlagworte neu – der Dateiname bleibt nicht der Titel.');
+    expect(text).toContain(KURZ_WLO);
+    expect(text).not.toContain(OHNE_META);
+    expect(text.match(/Fach, Stufe und Schlagworte/g)).toHaveLength(1);
+    mehr(wurzel, 'genauer').click();
+    expect(sichtbar(wurzel)).toContain(VOLL_WLO);
+    expect(sichtbar(wurzel)).toContain('Dauert ein paar Minuten.');
+  });
+
+  it('WLO ohne Häkchen im Schritt: sagt, dass WLO keine Metadaten erzeugt', async () => {
+    const { wurzel } = await feld(PDFS(), ANGEMELDET);
+    expect(sichtbar(wurzel)).toContain(`${KURZ_WLO} ${OHNE_META}`);
+    mehr(wurzel, 'genauer').click();
+    expect(sichtbar(wurzel)).toContain('Erst „In WLO ablegen“ legt die Dateien');
+  });
+
+  it('WLO ohne Metadaten-Flow: die Einschränkung mit Grund steht ohne Klick da', async () => {
+    const orte = { ...ORTE_WLO, wlo: { geht: true, hinweis: 'ohne_erschliessung', grund_erschliessung: 'dienst_nicht_erreichbar' } };
+    const { wurzel } = await feld(PDFS(), { ...MIT_HAKEN, orte });
+    expect(sichtbar(wurzel)).toContain('Bleibt in deinem persönlichen Bereich in WLO. Metadaten kann WLO gerade nicht erzeugen (der Dienst dafür ist gerade nicht erreichbar).');
+  });
+
+  it('gesperrter Ort: der Grund steht ohne Klick auf der Karte und beschreibt den Radioknopf', async () => {
+    const { wurzel } = await feld(PDFS(), ANONYM);
+    expect(sichtbar(wurzel)).toContain('nicht wählbar – melde dich über den Konto-Knopf unten an');
+    expect(karte(wurzel, 'wlo').classList.contains('u__ort--aus')).toBe(true);
+    const radio = wurzel.querySelector('input[data-ort="wlo"]')!;
+    expect(wurzel.getElementById(radio.getAttribute('aria-describedby')!)?.textContent).toContain('nicht wählbar');
+  });
+
+  it('gehen nur die Namen: der Satz ist schon kurz, ohne „Genauer“', async () => {
+    const orte = { vorauswahl: 'namen', chat: { geht: false, grund: 'aus' }, wlo: { geht: false, grund: 'aus' }, namen: { geht: true } };
+    const { wurzel } = await feld(PDFS(), { ...ANONYM, orte });
+    expect(sichtbar(wurzel)).toContain('Ordner- und Dateinamen gehen an den Chat; alle Inhalte bleiben auf deinem Gerät.');
+    expect(mehr(wurzel, 'genauer')).toBeNull();
+    expect(wurzel.querySelector('.u__haupt')?.textContent).toBe('Nur die Dateinamen senden (der Inhalt bleibt auf deinem Gerät)');
+  });
+
+  it('der OCR-Satz steht ohne Klick da und unter „Genauer“ nicht noch einmal', async () => {
+    const orte = { ...ORTE_ANONYM, chat: { ...ORTE_ANONYM.chat, texterkennung: true } };
+    const { wurzel } = await feld(PDFS(), { ...ANONYM, orte });
+    expect(sichtbar(wurzel)).toContain(`${KURZ_CHAT} ${OCR}`);
+    mehr(wurzel, 'genauer').click();
+    expect(sichtbar(wurzel).split(OCR)).toHaveLength(2);
+  });
+
+  it('„Genauer“: benannt, `aria-expanded`, bleibt nach dem Ortswechsel offen, der Fokus bleibt', async () => {
+    const { wurzel } = await feld(PDFS(), MIT_HAKEN);
+    const zu = mehr(wurzel, 'genauer');
+    expect(zu.textContent).toBe('Genauer');
+    expect(zu.getAttribute('aria-label')).toBe('Genauer: was mit den Dateien geschieht');
+    expect(zu.getAttribute('aria-expanded')).toBe('false');
+    expect(istSichtbar(wurzel.getElementById(zu.getAttribute('aria-controls')!)!)).toBe(false);
+    zu.focus();
+    zu.click();
+    expect(mehr(wurzel, 'genauer').getAttribute('aria-expanded')).toBe('true');
+    expect(wurzel.activeElement).toBe(mehr(wurzel, 'genauer'));
+    waehleOrt(wurzel, 'chat');
+    expect(mehr(wurzel, 'genauer').getAttribute('aria-expanded')).toBe('true');
+    expect(sichtbar(wurzel)).toContain('Alle anderen Dateien bleiben auf deinem Gerät.');
+  });
+
+  it('Rollenzeile: nur Werte über null; die Legende steckt hinter „Erklären“ und beschreibt die Felder weiter', async () => {
+    const { wurzel } = await feld([datei('P/Lehrplan.pdf'), ...PDFS(), datei('P/c.pdf')], ANGEMELDET);
+    const zeile = () => wurzel.querySelector('.u__rollen')!.textContent;
+    stelleRolle(wurzel, 'Lehrplan.pdf', 'struktur');
+    expect(zeile()).toBe('Rollen: 1 Gliederung · 3 Material Erklären');
+    stelleRolle(wurzel, 'a.pdf', 'beides');
+    expect(zeile()).toBe('Rollen: 1 Gliederung · 2 Material · 1 Gliederung und Material Erklären');
+    kaestchen(wurzel, 'P').click();
+    expect(zeile()).toBe('Rollen: keine Erklären');
+    const legende = wurzel.getElementById('u-legende')!;
+    expect(istSichtbar(legende)).toBe(false);
+    expect(wurzel.querySelector('select')!.getAttribute('aria-describedby')).toBe('u-legende');
+    mehr(wurzel, 'rollen').click();
+    expect(istSichtbar(wurzel.getElementById('u-legende')!)).toBe(true);
+    expect(mehr(wurzel, 'rollen').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('„Nur die Dateinamen senden …“ steht zweizeilig neben dem Hauptknopf, der Text bleibt', async () => {
+    const { wurzel } = await feld(PDFS(), ANONYM);
+    const namen = knopf(wurzel, 'Nur die Dateinamen senden (der Inhalt bleibt auf deinem Gerät)')!;
+    expect(namen.classList.contains('u__haupt')).toBe(false);
+    expect([...namen.children].map((x) => x.textContent)).toEqual(['Nur die Dateinamen senden', '(der Inhalt bleibt auf deinem Gerät)']);
+    expect(vor(knopf(wurzel, 'Hier lesen'), namen)).toBe(true);
+  });
+
+  it('die gewählte Karte trägt die Auszeichnung; der Name des Radioknopfs ist nur der Ort', async () => {
+    const { wurzel } = await feld(PDFS(), MIT_HAKEN);
+    expect(karte(wurzel, 'wlo').classList.contains('u__ort--an')).toBe(true);
+    expect(karte(wurzel, 'chat').classList.contains('u__ort--an')).toBe(false);
+    expect(wurzel.querySelector('input[data-ort="wlo"]')!.closest('label')?.textContent).toBe('In WLO ablegen und erschließen');
+  });
+
+  it('auf Englisch', async () => {
+    const { wurzel } = await feld(PDFS(), ANGEMELDET, { sprache: 'en' });
+    expect(sichtbar(wurzel)).toContain('Roles: 2 material Explain');
+    expect(sichtbar(wurzel)).toContain('Stays in your personal area in WLO.');
+    expect(sichtbar(wurzel)).toContain('“Continue to preview” does not store anything yet. Stored files stay in WLO until you delete them. WLO does not create metadata.');
+    expect(sichtbar(wurzel)).toContain('Nothing is stored in WLO. Up to 10 files.');
+    waehleOrt(wurzel, 'chat');
+    expect(sichtbar(wurzel)).toContain('“Read here” sends it the readable files; it keeps only their text, for up to 24 hours after last use, and its AI model reads them. A draft made from them stays in your work in progress. More');
   });
 });

@@ -5,6 +5,7 @@ import type { ElementHost, NachladeElement } from '../_nachladen/element-vertrag
 import type { ModulKontext } from '../_vertrag/ui-block';
 import './ui-upload.element';
 import { orteAus } from './upload-orte';
+import { sichtbar } from './upload-pruefhilfe.fixture';
 import { texte } from './upload-texte';
 
 /**
@@ -75,7 +76,7 @@ describe('Paket C: Texterkennung im Upload-Feld', () => {
 
   it('Datenschutz: mit Texterkennung sagt das Feld vor dem Hochladen, dass Seiten als Bild an das KI-Modell gehen', async () => {
     const mit = await feld([datei('P/scan.pdf')], host());
-    expect(mit.textContent).toContain('Gescannte Seiten gehen als Bild an das KI-Modell.');
+    expect(sichtbar(mit)).toContain('Gescannte Seiten gehen als Bild an das KI-Modell.');
     document.body.innerHTML = '';
     const ohne = await feld([datei('P/scan.pdf')], host(), daten(false));
     expect(ohne.textContent).not.toContain('Gescannte Seiten');

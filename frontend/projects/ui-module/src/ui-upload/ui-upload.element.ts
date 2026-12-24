@@ -44,6 +44,8 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
   private offen = new Set<string>();
   /** Wo die rollenden Bereiche (`data-rollt`) stehen — neu gebaut stünden sie wieder oben (Review 2026-11-07). */
   private readonly rollstand = new Map<string, number>();
+  /** „Erklären“ und „Genauer“: einmal offen, bleibt es offen (UK-E8). */
+  private readonly mehr = new Set<string>();
   /** Der Ort, den die Person angeklickt hat; `null` = die Vorauswahl des Systems gilt. */
   private ort: Ort | null = null;
   /** P2: das Häkchen „Metadaten von WLO erzeugen lassen“, wie die Person es gestellt hat; `null` = die Vorgabe. */
@@ -128,6 +130,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     const d = ziel.dataset;
     if (d['waehle']) (this.wurzel.querySelector(`input[data-quelle="${d['waehle']}"]`) as HTMLInputElement | null)?.click();
     else if (d['ordner'] !== undefined) this.umschalten(d['ordner']);
+    else if (d['mehr']) this.mehrUmschalten(d['mehr']);
     else if (d['hochladen']) this.hochladen(d['hochladen']);
     else if (d['namen']) this.namenSenden();
     else if (d['chat']) this.beiChat(d['chat']);
@@ -256,6 +259,11 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
     this.zeichne();
   }
 
+  private mehrUmschalten(was: string): void {
+    if (!this.mehr.delete(was)) this.mehr.add(was);
+    this.zeichne();
+  }
+
   /** „Nur Namen senden (nichts hochladen)“: die Auswahl mit Ort namen — auch nach dem Ende von „Hier im Chat“. */
   private namenSenden(): void {
     if (!this.erfassung || this._beschaeftigt || (wegAktiv(this.sicht()) && this.chat.lauf?.phase !== 'halt')) return;
@@ -315,7 +323,7 @@ export class UiUploadElement extends HTMLElement implements NachladeElement {
   private sicht(): UploadSicht {
     return {
       t: this.t, sprache: this.sprache, daten: this._daten, kontext: this._kontext, zustand: this.zustand,
-      erfassung: this.erfassung, offen: this.offen, beschaeftigt: this._beschaeftigt, auswahlFest: this.auswahlFest(),
+      erfassung: this.erfassung, offen: this.offen, mehr: this.mehr, beschaeftigt: this._beschaeftigt, auswahlFest: this.auswahlFest(),
       ort: this.ort, erschliessen: this.erschliessen, chat: this.chat, uebertragen: this.uebertragen,
       link: (url) => this.host?.link(url) ?? { href: '', hinweis: '' },
     };

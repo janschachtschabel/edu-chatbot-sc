@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ElementHost, NachladeElement } from '../_nachladen/element-vertrag';
 import type { ModulKontext } from '../_vertrag/ui-block';
 import './ui-upload.element';
+import { vollerSatz } from './upload-pruefhilfe.fixture';
 
 /**
  * Review der Oberfläche zu Paket U (2026-11-19): „Hier im Chat“ an der Sitzungsgrenze, Anhalten,
@@ -264,12 +265,15 @@ describe('Review Oberfläche 3, 5, 9 und Sitzungsrest: die Wahl „Hier im Chat�
 
   it('9: „ohne Anmeldung“ nur, wenn die Schalter es tragen', async () => {
     const mit = (await feld([datei('P/a.pdf')])).wurzel;
-    expect(erklaerung(mit, 'chat')).toBe('Nichts wird in WLO gespeichert, keine Anmeldung nötig. Der Chat liest den Text '
+    // Plan 2026-12-24, UK-E8: der volle Satz steht unter „Genauer“
+    expect(vollerSatz(mit)).toContain('Nichts wird in WLO gespeichert, keine Anmeldung nötig. Der Chat liest den Text '
       + 'und vergisst ihn spätestens 24 Stunden nach der letzten Nutzung. Bis 10 Dateien.');
     document.body.innerHTML = '';
     const daten = { ...ANGEMELDET, schalter: { ...ANGEMELDET.schalter, dokument_ohne_anmeldung: false } };
     const ohne = (await feld([datei('P/a.pdf')], host(), daten)).wurzel;
-    expect(erklaerung(ohne, 'chat')).toBe('Nichts wird in WLO gespeichert. Der Chat liest den Text und vergisst ihn '
+    radio(ohne, 'chat').checked = true;
+    radio(ohne, 'chat').dispatchEvent(new Event('change', { bubbles: true }));
+    expect(vollerSatz(ohne)).toContain('Nichts wird in WLO gespeichert. Der Chat liest den Text und vergisst ihn '
       + 'spätestens 24 Stunden nach der letzten Nutzung. Bis 10 Dateien.');
   });
 
@@ -293,9 +297,10 @@ describe('Review Oberfläche 3, 5, 9 und Sitzungsrest: die Wahl „Hier im Chat�
         + 'Nutzung oder mit „Arbeitsstand löschen“ – mit Anmeldung über WLO');
     document.body.innerHTML = '';
     const passt = { ...ANONYM, grenzen: { ...GRENZEN, lokal_frei_dateien: 3 } };
-    expect(erklaerung((await feld([datei('P/a.pdf')], host(), passt)).wurzel, 'chat'))
-      .toBe('Nichts wird in WLO gespeichert, keine Anmeldung nötig. Der Chat liest den Text und vergisst ihn '
-        + 'spätestens 24 Stunden nach der letzten Nutzung. Bis 3 Dateien.');
+    const drei = (await feld([datei('P/a.pdf')], host(), passt)).wurzel;
+    expect(erklaerung(drei, 'chat')).toBe('Nichts wird in WLO gespeichert. Bis 3 Dateien.');
+    expect(vollerSatz(drei)).toContain('Nichts wird in WLO gespeichert, keine Anmeldung nötig. Der Chat liest den Text und vergisst ihn '
+      + 'spätestens 24 Stunden nach der letzten Nutzung. Bis 3 Dateien.');
   });
 });
 

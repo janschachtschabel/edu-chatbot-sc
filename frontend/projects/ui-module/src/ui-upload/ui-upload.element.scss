@@ -32,7 +32,7 @@
 }
 .u__ablage > .u__knoepfe { justify-content: center; }
 .u__ablage--ueber { border-style: solid; border-color: var(--mat-sys-primary); background: var(--mat-sys-surface-container); }
-.u__knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.u__knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 button, select { font: inherit; }
 button {
   min-height: 32px; border: 1px solid var(--mat-sys-outline); border-radius: var(--mat-sys-corner-full);
@@ -44,6 +44,13 @@ button.u__leise {
   min-height: 28px; border: 0; border-radius: var(--mat-sys-corner-extra-small); padding: 2px 0; background: transparent;
   font-size: .78rem; text-decoration: underline; text-underline-offset: 2px;
 }
+// „Erklären“, „Genauer“: Teil des Satzes, darum so hoch wie seine Zeile
+button.u__mehr { display: inline-flex; align-items: center; min-height: 0; padding: 0; white-space: nowrap; vertical-align: bottom; }
+.u__mehr[aria-expanded='true'] > svg { transform: rotate(90deg); }
+.u__mehr[aria-expanded='false'] > svg:dir(rtl) { transform: scaleX(-1); }
+button.u__namen { text-align: start; text-decoration: none; }
+.u__namen > :first-child { text-decoration: underline; text-underline-offset: 2px; }
+.u__klein { display: block; color: var(--mat-sys-on-surface-variant); }
 button:disabled { cursor: not-allowed; opacity: .6; }
 button:focus-visible, select:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 // UK-E14: so breit wie der gewählte Wert, wo der Browser `field-sizing` kennt — sonst wie der längste
@@ -122,34 +129,42 @@ $mitte: max(0px, calc(14px - .5lh));
 .u__link:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 .u__symbol { font-weight: 700; text-align: center; }
 .u__eintrag--failed .u__symbol, .u__eintrag--failed > .u__zahl { color: var(--mat-sys-error); }
-// Paket U4: „Wo sollen sie verarbeitet werden?“ — Chips wie die Chip-Fragen des Chats (rund,
-// nebeneinander, umbrechend), je Chip die Erklärzeile darunter. Gewählt: Radiokreis, kräftige
-// Umrandung und Fläche — nie nur die Farbe; gesperrt: gestrichelt, der Grund steht als Text darunter.
-.u__orte { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.u__frage { padding: 0; font-weight: 600; }
-.u__chips { display: flex; flex-wrap: wrap; gap: 8px 12px; }
-.u__ort { flex: 1 1 13em; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.u__chip {
-  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 32px;
-  border: 1px solid var(--mat-sys-outline); border-radius: var(--mat-sys-corner-full);
-  padding: 4px 14px 4px 8px; background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); cursor: pointer;
+// Paket U4, seit UK-E7 als Karten: „Wo sollen sie verarbeitet werden?“ — Radioknopf, Name, eine kurze Zeile;
+// das Label deckt die ganze Karte ab (`::after`), nur das Häkchen liegt darüber. Gewählt: Radiokreis, kräftige
+// Umrandung und Fläche — nie nur die Farbe; gesperrt: gestrichelt, der Grund steht als Text dabei.
+.u__orte { margin: 0; padding: 0; border: 0; min-width: 0; }
+.u__frage { padding: 0 0 4px; font-weight: 600; }
+.u__karten { display: grid; gap: 6px; }
+.u__ort {
+  position: relative; min-width: 0; padding: 4px 8px; background: var(--mat-sys-surface);
+  border: 1px solid var(--mat-sys-outline); border-radius: var(--mat-sys-corner-small);
 }
-.u__chip > input { margin: 0; width: 18px; height: 18px; accent-color: var(--mat-sys-primary); cursor: inherit; }
-.u__chip--an {
-  border: 2px solid var(--mat-sys-primary); padding: 3px 13px 3px 7px;
-  background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font-weight: 600;
+.u__ort--an {
+  border: 2px solid var(--mat-sys-primary); padding: 3px 7px;
+  background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container);
 }
-.u__chip--aus { border-style: dashed; color: var(--mat-sys-on-surface-variant); cursor: not-allowed; }
-.u__chip:has(> input:focus-visible) { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
-.u__erklaer { color: var(--mat-sys-on-surface-variant); font-size: .78rem; padding-inline-start: 4px; }
-// P2: das Häkchen unter WLO — Ziel mindestens 24px hoch, Fokus wie an den Chips
-.u__haken { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding-inline-start: 4px; cursor: pointer; }
-.u__haken > input { margin: 0; width: 18px; height: 18px; accent-color: var(--mat-sys-primary); cursor: inherit; }
-.u__haken > input:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
+.u__ort--aus { border-style: dashed; color: var(--mat-sys-on-surface-variant); }
+.u__wahl { display: flex; align-items: center; gap: 6px; min-height: 24px; cursor: pointer; }
+.u__wahl::after { content: ''; position: absolute; inset: 0; }
+.u__ort--an > .u__wahl { font-weight: 600; }
+.u__ort--aus > .u__wahl { cursor: not-allowed; }
+.u__ort:has(> .u__wahl > input:focus-visible) { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
+.u__wahl > input:focus-visible { outline: none; }
+.u__erklaer { padding-inline-start: 22px; font-size: .78rem; }
+.u__ort:not(.u__ort--an) > .u__erklaer { color: var(--mat-sys-on-surface-variant); }
+// P2: das Häkchen unter WLO — Ziel mindestens 24px hoch, über dem Label der Karte
+.u__haken { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; min-height: 28px; margin-inline-start: 22px; cursor: pointer; }
+.u__haken + .u__erklaer { padding-inline-start: 44px; }
+.u__voll { display: grid; gap: 4px; }
+[hidden] { display: none; }
 .u__unsichtbar { @include unsichtbar; }
 @container (max-width: 340px) {
   .u__eintrag { grid-template-columns: 1.4em minmax(0, 1fr); }
   .u__eintrag > .u__zahl { grid-column: 2; text-align: start; }
+}
+// UK-E7: ist Platz, stehen die beiden Orte nebeneinander
+@container (min-width: 560px) {
+  .u__karten { grid-template-columns: 1fr 1fr; }
 }
 // UK-E2/E3: schmal steht das Rollenfeld unter dem Namen, das Wort am Kästchen nur noch für Vorleser
 @container (max-width: 300px) {

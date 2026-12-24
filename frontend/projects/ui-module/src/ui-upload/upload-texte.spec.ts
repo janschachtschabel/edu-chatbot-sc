@@ -138,18 +138,21 @@ describe('Texte ui_upload (U3-1a)', () => {
   // Paket U4: der Satz richtet sich nach dem Ort und sagt, was wohin geht und wie lange
   it('U4: der Datenschutzsatz je Ort nennt Namen, Ziel und Dauer', () => {
     for (const t of [texte('de'), texte('en')]) {
-      for (const satz of [t.datenschutz, t.datenschutzChat(24), t.datenschutzWlo, t.datenschutzWloOhne]) {
+      for (const satz of [t.datenschutz, t.datenschutzChat(24), t.datenschutzWlo, t.datenschutzWloOhne, t.kurzChat(24), t.kurzWlo]) {
         expect(satz).toMatch(/^(Ordner- und Dateinamen gehen an den Chat|Folder and file names go to the chat)/);
       }
     }
     expect(texte('de').datenschutzChat(6)).toContain('bis zu 6 Stunden nach der letzten Nutzung');
     expect(texte('en').datenschutzChat(6)).toContain('up to 6 hours after last use');
     expect(texte('de').datenschutzWlo).toContain('bis du sie löschst');
+    expect(texte('de').kurzWlo).toContain('bis du sie löschst');
+    expect(texte('de').kurzChat(1)).toContain('bis zu 1 Stunde nach der letzten Nutzung');
     expect(texte('de').datenschutzWloOhne).not.toContain('Titel');
     // P2: „Weiter zur Vorschau“ legt nichts ab — erst der Knopf mit dem Namen des Orts
-    expect(texte('de').datenschutzWlo).toContain('erst „In WLO ablegen und erschließen“ legt die Dateien');
-    expect(texte('de').datenschutzWloOhne).toContain('erst „In WLO ablegen“ legt die Dateien');
-    expect(texte('en').datenschutzWlo).toContain('only “Store and index in WLO” stores the files');
+    expect(texte('de').kurzWlo).toContain('„Weiter zur Vorschau“ legt noch nichts ab.');
+    expect(texte('de').datenschutzWlo).toContain('Erst „In WLO ablegen und erschließen“ legt die Dateien');
+    expect(texte('de').datenschutzWloOhne).toContain('Erst „In WLO ablegen“ legt die Dateien');
+    expect(texte('en').datenschutzWlo).toContain('Only “Store and index in WLO” stores the files');
     expect(texte('de').datenschutzChat(6)).toContain('„Hier lesen“ schickt');
     for (const t of [texte('de'), texte('en')]) expect(alleTexte(t).join(' ')).not.toMatch(/„Hochladen“|“Upload”/);
   });

@@ -5,18 +5,19 @@
  * Übertragen nach WLO, „nur lesen“. Das Element behält Zustand, Ereignisse und Fokus. Fremdtext
  * (Ordner- und Dateinamen) nur als `textContent`.
  *
- * Plan 2026-11-17, Paket U4: ein Weg — nach der Auswahl die Frage nach dem Ort (Chips), ein
- * Hauptknopf, daneben „Nur die Dateinamen senden“ und „Andere Auswahl“. Läuft „Hier im Chat“ oder die
+ * Plan 2026-11-17, Paket U4: ein Weg — nach der Auswahl die Frage nach dem Ort (Karten), ein
+ * Hauptknopf, daneben „Nur die Dateinamen senden“. Läuft „Hier im Chat“ oder die
  * Übertragung, steht statt der Frage deren Fortschritt. Plan 2026-11-20, P2: der Hauptknopf heißt je Ort
  * „Hier lesen“ bzw. „Weiter zur Vorschau“ (er legt noch nichts ab — ablegen tut erst der Knopf der
  * Vorschau, „In WLO ablegen und erschließen“ / „In WLO ablegen“).
  */
 import type { ModulKontext } from '../_vertrag/ui-block';
 import { antwortDaten, type UploadAntwort } from './upload-antwort';
-import { baueBaum } from './upload-baum';
+import { baueBaum, LEGENDE } from './upload-baum';
 import type { ChatAblauf } from './upload-chat-ablauf';
 import { chatTeile } from './upload-chat-ansicht';
 import { type Erfassung, GRENZEN, type Grenzen } from './upload-erfassen';
+import { mehrKnopf } from './upload-mehr';
 import { merkmale } from './upload-merkmale';
 import {
   chatOhneAnmeldung, erschliessenVorgabe, flowDa, gewaehlt, hakenVorgesehen, lokaleAuswahl, lokaleGrenzen, type Ort, type Orte,
@@ -37,6 +38,8 @@ export interface UploadSicht {
   readonly zustand: Zustand;
   readonly erfassung: Erfassung<File> | null;
   readonly offen: Set<string>;
+  /** Was die Person aufgeklappt hat: „Erklären“ (`rollen`), „Genauer“ (`genauer`). */
+  readonly mehr: ReadonlySet<string>;
   readonly beschaeftigt: boolean;
   /** Rollen und Ordner-Kästchen ruhen (es wird hochgeladen, oder eine Freigabe besteht). */
   readonly auswahlFest: boolean;
@@ -193,10 +196,10 @@ function befund(s: UploadSicht, e: Erfassung<File>, titel: HTMLElement): Node[] 
     teile.push(liste);
   }
   const wahl = wahlFuer(s);
-  teile.push(...baueBaum(document, {
+  teile.push(baueBaum(document, {
     erfassung: e, offen: s.offen, t, sprache: s.sprache, gesperrt: s.auswahlFest,
     merkmale: merkmale(e, wahl, { maxBytesDatei: lokaleGrenzen(s.daten).maxBytesDatei, maxBytesAblage: maxBytesAblage(s.daten) }),
-  }));
+  }), ...rollenTeile(s, e));
   const aktiv = wegAktiv(s);
   if (s.uebertragen.lauf) teile.push(ablageTeil(s));
   if (s.chat.lauf) {
@@ -211,7 +214,7 @@ function befund(s: UploadSicht, e: Erfassung<File>, titel: HTMLElement): Node[] 
     const lauf = s.uebertragen.lauf;
     const orte = orteFuer(s.daten, e);
     const erschliessen = lauf && 'plan' in lauf ? lauf.plan.erschliessen : erschliessenFuer(s, orte);
-    teile.push(knoten('p', 'u__hinweis', datenschutzSatz(t, orte, wahl, lokaleGrenzen(s.daten), erschliessen)));
+    teile.push(knoten('p', 'u__hinweis', datenschutzSatz(t, wahl, lokaleGrenzen(s.daten), erschliessen)));
   }
   if (!aktiv) {
     const leiste = knoten('div', 'u__knoepfe');
@@ -222,6 +225,17 @@ function befund(s: UploadSicht, e: Erfassung<File>, titel: HTMLElement): Node[] 
   }
   if (s.beschaeftigt && !aktiv) teile.push(knoten('p', 'u__hinweis', t.beschaeftigt));
   return teile;
+}
+
+/** UK-E6: wie viele Dateien welche Rolle haben, dahinter die Legende (P1: was jede Rolle bewirkt). */
+function rollenTeile(s: UploadSicht, e: Erfassung<File>): Node[] {
+  const zahlen = { struktur: 0, inhalt: 0, beides: 0 };
+  for (const d of e.dateien) if (d.rolle !== 'ignorieren') zahlen[d.rolle]++;
+  const legende = knoten('p', 'u__hinweis', s.t.rollenLegende);
+  legende.id = LEGENDE;
+  const zeile = knoten('p', 'u__hinweis u__rollen', s.t.rollen(zahlen));
+  zeile.append(' ', mehrKnopf('rollen', s.t.erklaeren, s.mehr.has('rollen'), legende));
+  return [zeile, legende];
 }
 
 /** Die Kennung des Grunds am gesperrten „Andere Auswahl“ (`aria-describedby`). */
@@ -242,7 +256,8 @@ function frage(s: UploadSicht, e: Erfassung<File>, wahl: 'chat' | 'wlo' | null):
     t: s.t, orte: orteFuer(s.daten, e), wahl, grenzen, nichtLesbar: lokal.nichtLesbar, zuGross: lokal.zuGross,
     ohneAnmeldung: chatOhneAnmeldung(s.daten),
     ausgelassenWlo: uebertragenTexte(s.sprache).ausgelassen(aus.ohneArt, aus.zuGross, Math.round(max / 1024 / 1024)),
-    gesperrt: s.beschaeftigt, erschliessen: hakenGesetzt(s), hakenVorgesehen: hakenVorgesehen(s.daten), knoten,
+    gesperrt: s.beschaeftigt, erschliessen: hakenGesetzt(s), hakenVorgesehen: hakenVorgesehen(s.daten),
+    genauer: s.mehr.has('genauer'), knoten,
   });
 }
 
@@ -265,6 +280,12 @@ function ablageTeil(s: UploadSicht, nurLesen = false): HTMLElement {
 
 function knopf(text: string, daten: Record<string, string>, haupt = false, gesperrt = false): HTMLButtonElement {
   const b = knoten('button', haupt ? 'u__haupt' : undefined, text);
+  // UK-E9: „Nur die Dateinamen senden“ als Nebenknopf ohne Rahmen, der Klammersatz als zweite Zeile (Text gleich)
+  const klammer = text.indexOf(' (');
+  if (daten['namen'] && !haupt && klammer > 0) {
+    b.className = 'u__leise u__namen';
+    b.replaceChildren(knoten('span', undefined, text.slice(0, klammer)), ' ', knoten('span', 'u__klein', text.slice(klammer + 1)));
+  }
   b.type = 'button';
   b.disabled = gesperrt;
   for (const [k, v] of Object.entries(daten)) b.dataset[k] = v;

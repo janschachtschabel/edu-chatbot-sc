@@ -29,6 +29,9 @@ const DE = {
     struktur: 'Gliederung', inhalt: 'Material', beides: 'Gliederung und Material', ignorieren: 'Nicht verwenden',
   } satisfies Record<Rolle, string>,
   rollenLegende: 'Gliederung: liefert die Struktur, wird nicht einsortiert · Material: wird in den Baum einsortiert · Gliederung und Material: beides',
+  // UK-E6: die Zahl je Rolle; die Legende steckt hinter „Erklären“
+  rollen: (z: RollenZahlen) => rollenSatz('de', 'Rollen', z, ['Gliederung', 'Material', 'Gliederung und Material'], 'keine'),
+  erklaeren: 'Erklären',
   rolleVon: (name: string) => `Rolle von ${name}`,
   // UK-E2: das Kästchen je Ordner, in den Worten der Option „Nicht verwenden“ (Review P1, NIT 7)
   verwenden: 'verwenden',
@@ -41,6 +44,12 @@ const DE = {
   ort: { chat: 'Nur hier im Chat lesen', wlo: 'In WLO ablegen und erschließen' },
   // ohne Metadaten-Flow (`ohne_erschliessung`) kein „erschließen“
   ortWloAblegen: 'In WLO ablegen',
+  // Plan 2026-12-24, §4: die kurze Zeile auf der Karte; die vollen Sätze (`erklaer…`) stehen unter „Genauer“
+  zeileChat: (n: number) => `Nichts wird in WLO gespeichert. Bis ${zahl('de', n)} ${mehrzahl('de', n, 'Datei', 'Dateien')}.`,
+  zeileWlo: 'Bleibt in deinem persönlichen Bereich in WLO.',
+  zeileWloOhne: (grund: string | null) => `Bleibt in deinem persönlichen Bereich in WLO. Metadaten kann WLO gerade nicht erzeugen${grund ? ` (${grund})` : ''}.`,
+  genauer: 'Genauer',
+  genauerName: 'Genauer: was mit den Dateien geschieht',
   // Review der Oberfläche, 9: „ohne Anmeldung“ nur, wenn die Schalter es tragen; Paket C: „auch von Scans“ nur
   // mit Texterkennung; zweites Review, 2: die Frist beginnt bei jeder Nutzung neu (`ablage.beruehren`)
   erklaerChat: (n: number, h: number, ohneAnmeldung: boolean, scans: boolean) => `Nichts wird in WLO gespeichert${ohneAnmeldung ? ', keine Anmeldung nötig' : ''}. Der Chat liest den Text${scans ? ' (auch von Scans)' : ''} und vergisst ihn spätestens ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} nach der letzten Nutzung. Bis ${zahl('de', n)} ${mehrzahl('de', n, 'Datei', 'Dateien')}.`,
@@ -135,12 +144,16 @@ const DE = {
   // Paket U4: der Satz richtet sich nach dem gewählten Ort — was geht wohin, wie lange
   datenschutzLeer: 'Beim Auswählen wird nichts hochgeladen. Danach wählst du, wo die Dateien verarbeitet werden.',
   datenschutz: 'Ordner- und Dateinamen gehen an den Chat; alle Inhalte bleiben auf deinem Gerät.',
+  // Plan 2026-12-24, §4: der kurze Satz — Ziel, Frist, KI und die Ausnahme von der Frist, immer ohne Klick zu sehen
+  kurzChat: (h: number) => `Ordner- und Dateinamen gehen an den Chat. „Hier lesen“ schickt ihm die lesbaren Dateien; er behält nur ihren Text, bis zu ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} nach der letzten Nutzung, und sein KI-Modell liest darin. Ein daraus erstellter Entwurf bleibt im Arbeitsstand.`,
+  kurzWlo: 'Ordner- und Dateinamen gehen an den Chat. „Weiter zur Vorschau“ legt noch nichts ab. Abgelegte Dateien bleiben in WLO, bis du sie löschst.',
+  ohneMetadaten: 'Metadaten erzeugt WLO dabei nicht.',
   // Paket C: angehängt, wenn der Server `orte.chat.texterkennung` meldet
   datenschutzOcr: 'Gescannte Seiten gehen als Bild an das KI-Modell.',
   datenschutzChat: (h: number) => `Ordner- und Dateinamen gehen an den Chat. „Hier lesen“ schickt die lesbaren Dateien an den Chat; er behält nur ihren Text, bis zu ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} nach der letzten Nutzung, und für kurze Angaben liest sein KI-Modell den Anfang jedes Inhalts; ein daraus erstellter Entwurf bleibt im Arbeitsstand. Alle anderen Dateien bleiben auf deinem Gerät.`,
   // P2: der Satz nennt den Knopf, der wirklich ablegt (in P3 die Zustimmung zum Metadaten-Flow)
-  datenschutzWlo: 'Ordner- und Dateinamen gehen an den Chat. „Weiter zur Vorschau“ zeigt zuerst, was abgelegt wird; erst „In WLO ablegen und erschließen“ legt die Dateien in deinem persönlichen Bereich in WLO ab. Dort bleiben sie, bis du sie löschst, und WLO erzeugt aus ihrem Text Titel, Beschreibung, Fach, Stufe und Schlagworte.',
-  datenschutzWloOhne: 'Ordner- und Dateinamen gehen an den Chat. „Weiter zur Vorschau“ zeigt zuerst, was abgelegt wird; erst „In WLO ablegen“ legt die Dateien in deinem persönlichen Bereich in WLO ab. Dort bleiben sie, bis du sie löschst; Metadaten erzeugt WLO dabei nicht.',
+  datenschutzWlo: 'Ordner- und Dateinamen gehen an den Chat. Erst „In WLO ablegen und erschließen“ legt die Dateien in deinem persönlichen Bereich in WLO ab. Dort bleiben sie, bis du sie löschst, und WLO erzeugt aus ihrem Text Titel, Beschreibung, Fach, Stufe und Schlagworte.',
+  datenschutzWloOhne: 'Ordner- und Dateinamen gehen an den Chat. Erst „In WLO ablegen“ legt die Dateien in deinem persönlichen Bereich in WLO ab. Dort bleiben sie, bis du sie löschst; Metadaten erzeugt WLO dabei nicht.',
   // Review TG-3a–c, NIT: ein Dateiname nur aus Leerzeichen
   dateiOhneName: '(ohne Namen)',
   nichtVerwendet: 'Nicht verwendet.',
@@ -184,6 +197,8 @@ const EN: typeof DE = {
   auswahl: 'Selection',
   rolle: { struktur: 'Outline', inhalt: 'Material', beides: 'Outline and material', ignorieren: "Don't use" },
   rollenLegende: 'Outline: provides the structure, is not sorted in · Material: is sorted into the tree · Outline and material: both',
+  rollen: (z: RollenZahlen) => rollenSatz('en', 'Roles', z, ['outline', 'material', 'outline and material'], 'none'),
+  erklaeren: 'Explain',
   rolleVon: (name: string) => `Role of ${name}`,
   verwenden: 'use',
   verwendenIn: (name: string) => `Use files in ${name}`,
@@ -192,6 +207,11 @@ const EN: typeof DE = {
   frage: 'Where should the files be processed?',
   ort: { chat: 'Only read here in the chat', wlo: 'Store and index in WLO' },
   ortWloAblegen: 'Store in WLO',
+  zeileChat: (n: number) => `Nothing is stored in WLO. Up to ${zahl('en', n)} ${mehrzahl('en', n, 'file', 'files')}.`,
+  zeileWlo: 'Stays in your personal area in WLO.',
+  zeileWloOhne: (grund: string | null) => `Stays in your personal area in WLO. WLO cannot create metadata right now${grund ? ` (${grund})` : ''}.`,
+  genauer: 'More',
+  genauerName: 'More: what happens to the files',
   erklaerChat: (n: number, h: number, ohneAnmeldung: boolean, scans: boolean) => `Nothing is stored in WLO${ohneAnmeldung ? ', no sign-in needed' : ''}. The chat reads the text${scans ? ' (scans too)' : ''} and forgets it at the latest ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use. Up to ${zahl('en', n)} ${mehrzahl('en', n, 'file', 'files')}.`,
   erklaerWlo: (erschliessen: boolean) => `Your files become content in your personal area in WLO and stay there.${erschliessen ? ' WLO reads the text and creates title, description, subject, level and keywords. Takes a few minutes.' : ''}`,
   erklaerWloOhne: (grund: string | null) => `Your files become content in your personal area in WLO and stay there. WLO cannot create metadata right now${grund ? ` (${grund})` : ''}.`,
@@ -266,10 +286,13 @@ const EN: typeof DE = {
   nurLesenDokument: (name: string, abschnitte: string) => `Read: ${name}, ${abschnitte}.`,
   datenschutzLeer: 'Nothing is uploaded while you choose. Afterwards you pick where the files are processed.',
   datenschutz: 'Folder and file names go to the chat; all contents stay on your device.',
+  kurzChat: (h: number) => `Folder and file names go to the chat. “Read here” sends it the readable files; it keeps only their text, for up to ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use, and its AI model reads them. A draft made from them stays in your work in progress.`,
+  kurzWlo: 'Folder and file names go to the chat. “Continue to preview” does not store anything yet. Stored files stay in WLO until you delete them.',
+  ohneMetadaten: 'WLO does not create metadata.',
   datenschutzOcr: 'Scanned pages go to the AI model as images.',
   datenschutzChat: (h: number) => `Folder and file names go to the chat. “Read here” sends the readable files to the chat; it keeps only their text, for up to ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use, and its AI model reads the beginning of each content file for short details; a draft made from them stays in your work in progress. All other files stay on your device.`,
-  datenschutzWlo: 'Folder and file names go to the chat. “Continue to preview” first shows what will be stored; only “Store and index in WLO” stores the files in your personal area in WLO. They stay there until you delete them, and WLO creates title, description, subject, level and keywords from their text.',
-  datenschutzWloOhne: 'Folder and file names go to the chat. “Continue to preview” first shows what will be stored; only “Store in WLO” stores the files in your personal area in WLO. They stay there until you delete them; WLO does not create metadata.',
+  datenschutzWlo: 'Folder and file names go to the chat. Only “Store and index in WLO” stores the files in your personal area in WLO. They stay there until you delete them, and WLO creates title, description, subject, level and keywords from their text.',
+  datenschutzWloOhne: 'Folder and file names go to the chat. Only “Store in WLO” stores the files in your personal area in WLO. They stay there until you delete them; WLO does not create metadata.',
   dateiOhneName: '(no name)',
   nichtVerwendet: 'Not used.',
   andereAuswahl: 'Choose again',
@@ -296,6 +319,14 @@ const EN: typeof DE = {
 };
 
 export type UploadTexte = typeof DE;
+
+export type RollenZahlen = Readonly<Record<'struktur' | 'inhalt' | 'beides', number>>;
+
+/** „Rollen: 1 Gliederung · 3 Material“ — nur, was es gibt. */
+function rollenSatz(sprache: Sprache, wort: string, z: RollenZahlen, namen: readonly [string, string, string], keine: string): string {
+  const teile = [z.struktur, z.inhalt, z.beides].flatMap((n, i) => (n ? [`${zahl(sprache, n)} ${namen[i]}`] : []));
+  return `${wort}: ${teile.join(' · ') || keine}`;
+}
 
 /** Wie `fehlerSatz` beim Übertragen: der Typ hält DE und EN gleich (Querschnitts-Review FE-8). */
 export function chatFehlerSatz(t: UploadTexte, code: string): string {
