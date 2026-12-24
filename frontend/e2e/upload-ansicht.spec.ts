@@ -380,8 +380,8 @@ test.describe('ui_upload kompakt: Gestalt und Bedienung (§6)', () => {
     });
   }
 
-  test('Rolle im gerollten Baum ändern: Chat-Liste und Zeile bleiben stehen', async ({ page }) => {
-    await page.setViewportSize({ width: 460, height: 480 });
+  for (const width of [460, 400]) test(`Rolle im gerollten Baum ändern: Chat-Liste und Zeile bleiben stehen (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 480 });
     const { modul } = await feldRuhig(page, ANGEMELDET);
     await waehle(modul, ordner(true));
     for (const name of ['optik', 'waermelehre']) await modul.getByRole('button', { name, exact: true }).click();
@@ -396,10 +396,13 @@ test.describe('ui_upload kompakt: Gestalt und Bedienung (§6)', () => {
       const r = select.getBoundingClientRect();
       liste.scrollTop += r.top + r.height / 2 - liste.getBoundingClientRect().bottom;
     });
+    // Die Zahlen im Kopf werden mit „1 ignoriert“ länger und brechen je nach Breite und Schrift um (immer bei 400 px):
+    // die eine Textzeile darf der Baum tiefer rücken, darum zählt die Lage ohne die Höhe des Kopfs
     const lage = () => feldNr.evaluate((select) => ({
       chat: Math.round((select.getRootNode() as ShadowRoot).host.closest('.messages-area')!.scrollTop),
       baum: Math.round(select.closest('.u__baum')!.scrollTop),
-      zeile: Math.round(select.getBoundingClientRect().top),
+      zeile: Math.round(select.getBoundingClientRect().top
+        - (select.getRootNode() as ShadowRoot).querySelector('.u__kopf')!.getBoundingClientRect().height),
       fokus: (select.getRootNode() as ShadowRoot).activeElement === select,
     }));
     const vorher = await lage();
