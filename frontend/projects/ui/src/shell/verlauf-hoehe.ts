@@ -5,7 +5,10 @@
  */
 export function verlaufHoeheMelden(verlauf: HTMLElement | undefined): () => void {
   if (!verlauf || typeof ResizeObserver === 'undefined') return () => undefined;
-  const beobachter = new ResizeObserver(() => verlauf.style.setProperty('--verlauf-hoehe', `${verlauf.clientHeight}px`));
+  const beobachter = new ResizeObserver(() => {
+    // 0 heißt: die Gastseite blendet das Widget aus. Der letzte Wert bleibt, sonst springt der Chat beim Einblenden.
+    if (verlauf.clientHeight) verlauf.style.setProperty('--verlauf-hoehe', `${verlauf.clientHeight}px`);
+  });
   beobachter.observe(verlauf);
   return () => beobachter.disconnect();
 }
