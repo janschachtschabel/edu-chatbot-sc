@@ -22,8 +22,10 @@ const ANSAGE_MS = 1000;
 
 interface Darstellung {
   readonly block: UiBlock;
-  /** Was angesagt wird: neu bei jedem Status, damit etwa die beantwortete Frage nicht verstummt. Nachgeladene
-   *  Module sagen das selbst an und zeichnen dabei alles neu — für sie zählt nur die erste Anzeige. */
+  readonly text: string;
+  /** Was angesagt wird: neu bei jedem Status, damit etwa die beantwortete Frage nicht verstummt. Bei
+   *  nachgeladenen Modulen sagt der Platzhalter den neuen Stand an (sie zeichnen dabei alles neu) — für sie zählt
+   *  hier nur die erste Anzeige. */
   readonly anzeige: string;
   readonly nachgeladen: boolean;
   /** `null` = Textfassung (Modul fehlt oder Version passt nicht). */
@@ -64,7 +66,7 @@ interface Darstellung {
         @if (d.komponente) {
           <ng-container *ngComponentOutlet="d.komponente; inputs: d.eingaben; injector: d.injector" />
         } @else {
-          <div class="ui-block__text" [innerHTML]="renderMarkdown()(d.block.text ?? '')"></div>
+          <div class="ui-block__text" [innerHTML]="renderMarkdown()(d.text)"></div>
         }
       </div>
     }
@@ -161,6 +163,7 @@ export class UiBloeckeComponent {
       const nachgeladen = passt && !!this.register[block.modul].element;
       return {
         block,
+        text: block.text ?? '',               // alter Verlauf: kann trotz Typ fehlen
         nachgeladen,
         anzeige: nachgeladen ? block.block_id : `${block.block_id} ${block.status ?? ''}`,
         komponente: passt ? this.register[block.modul].komponente : null,

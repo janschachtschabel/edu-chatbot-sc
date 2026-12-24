@@ -206,6 +206,45 @@ test('die erste Anzeige und ein Statuswechsel sagen weiter über den Verlauf an'
   await expect.poll(async () => (await gehoert(page)).verlauf.join(' ')).toContain('Deine Antwort: Hochschule');
 });
 
+/** Gegenprüfung UE-E: der Satz zum neuen Stand steht genau einmal in einer Statuszeile, sonst sagt das Modul nichts. */
+async function einmal(page: Page, satz: string, titel: string) {
+  const zahl = (worte: string[], teil: string) => worte.join(' ').split(teil).length - 1;
+  await expect.poll(async () => zahl((await gehoert(page)).status, satz), { message: satz }).toBe(1);
+  // auch nicht nachträglich: noch zweimal zeichnen lassen und länger als die Pause der Ansagen (100 ms) warten
+  await page.evaluate(() => new Promise<void>((f) => setTimeout(() => requestAnimationFrame(() => f()), 300)));
+  const { verlauf, status } = await gehoert(page);
+  expect(zahl(status, satz)).toBe(1);
+  expect(zahl(verlauf, satz)).toBe(0);
+  expect([...verlauf, ...status].join(' ')).not.toContain(titel);
+}
+
+for (const [ordner, daten, satz] of [
+  // ein unveränderter Entwurf geht mit der getippten Nachricht mit
+  ['ui-strukturentwurf', manifest('ui-strukturentwurf').beispiele[0].daten, 'Mit deiner Nachricht gesendet.'],
+  ['ui-upload', { zweck: 'bereitstellen' }, 'Nicht verwendet.'],
+] as const) {
+  test(`${ordner}: schließt ein anderer Zug die Frage, sagt das genau ein Satz`, async ({ page }) => {
+    const { w, kasten } = await zeige(page, block(ordner.replace('-', '_'), daten,
+      { version: manifest(ordner).version, art: 'abfragen', status: 'offen' }));
+    const titel = await kasten.getByRole('heading', { level: 3 }).first().innerText();
+    await abJetzt(page, kasten);
+    await page.locator('.chat-input').fill('Etwas anderes');
+    await page.locator('.btn-send').click();
+    await w.waitForTurns(2);
+    await einmal(page, satz, titel);
+  });
+}
+
+test('Fortschritt: fertig und abgeholt wird je genau einmal angesagt', async ({ page }) => {
+  const { w, kasten } = await zeige(page, block('ui_fortschritt', { ablauf: 'lesen', kuerzel: '0123456789ab', text: 'Ich lese.' }));
+  await expect(kasten.getByRole('button', { name: 'Jetzt prüfen' })).toBeVisible();
+  await abJetzt(page, kasten);
+  await page.route('**/api/ui/auftrag/stand', (r) => r.fulfill({ json: { stand: 'fertig' }, headers: CORS }));
+  await kasten.getByRole('button', { name: 'Jetzt prüfen' }).click();
+  await w.waitForTurns(2);
+  await einmal(page, 'Erledigt – die Antwort steht im Chat.', 'Auftrag im Hintergrund');
+});
+
 test('ein nachgeladenes Modul sagt sich an, wenn es da ist', async ({ page }) => {
   const { kasten } = await zeige(page, block('ui_strukturabgleich', manifest('ui-strukturabgleich').beispiele[0].daten));
   await expect(kasten.getByRole('tree')).toBeVisible();

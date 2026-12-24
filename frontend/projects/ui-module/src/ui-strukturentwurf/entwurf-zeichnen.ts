@@ -318,6 +318,7 @@ export function nachDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
     const s = el('p', `${P}__status`, z.status);
     s.tabIndex = -1;
     s.dataset['fokus'] = 'status';
+    s.dataset['stand'] = '';
     teile.push(s);
   }
   const a = z.aktiv;

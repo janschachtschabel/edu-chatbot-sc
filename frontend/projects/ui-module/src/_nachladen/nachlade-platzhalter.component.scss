@@ -1,7 +1,12 @@
 // Laden und Ladefehler stehen im selben Kasten wie danach das Modul.
 @use '../_baum/bausteine';
 
-:host { display: block; }
+:host {
+  display: block;
+  position: relative;            // Bezug der unsichtbaren Ansage
+}
+
+.nachladen__ansage { @include bausteine.unsichtbar; }
 
 .nachladen__stand,
 .nachladen__text {

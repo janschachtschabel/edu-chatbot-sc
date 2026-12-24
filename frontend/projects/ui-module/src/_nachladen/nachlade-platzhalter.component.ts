@@ -11,6 +11,13 @@ type Stand = 'laedt' | 'bereit' | 'fehler';
 
 const LADE_TEXT = { de: 'Wird geladen …', en: 'Loading …' } as const;
 
+/** Der Satz, den das Element zu seinem neuen Stand zeichnete (`data-stand`). Hat er den Fokus bekommen, liest ein
+ *  Vorleser ihn schon — dann nichts, sonst käme er zweimal. */
+function neuerStand(element: HTMLElement): string {
+  const satz = element.shadowRoot?.querySelector('[data-stand]');
+  return satz && element.shadowRoot?.activeElement !== satz ? satz.textContent ?? '' : '';
+}
+
 /**
  * Der gemeinsame Platzhalter für alle nachgeladenen UI-Module (Paket U3-0).
  *
@@ -34,6 +41,7 @@ const LADE_TEXT = { de: 'Wird geladen …', en: 'Loading …' } as const;
       }
     }
     <div #ort class="nachladen__ort"></div>
+    <p class="nachladen__ansage" role="status">{{ ansage() }}</p>
   `,
   styleUrl: './nachlade-platzhalter.component.scss',
 })
@@ -48,6 +56,9 @@ export class NachladePlatzhalter {
   private element: NachladeElement | null = null;
 
   protected readonly stand = signal<Stand>('laedt');
+  /** Der Satz des Moduls zu einem neuen Stand — für alle nachgeladenen Module hier, denn der Block um sie herum ist
+   *  für Vorleser still, sobald sie gezeichnet sind (Gegenprüfung UE-E). */
+  protected readonly ansage = signal('');
   protected readonly ladeText = computed(() => LADE_TEXT[this.kontext().sprache] ?? LADE_TEXT.de);
   protected readonly rueckfall = computed(() => this.host.markdown(this.ziel.text));
 
@@ -75,9 +86,12 @@ export class NachladePlatzhalter {
       element = ort.ownerDocument.createElement(this.ziel.element) as NachladeElement;
       element.host = this.bruecke;
     }
+    const warOffen = !!this.element && !element.kontext.nurLesen;
     element.daten = daten;
     element.kontext = kontext;
     element.beschaeftigt = beschaeftigt;
+    if (!kontext.nurLesen) this.ansage.set('');
+    else if (warOffen) this.ansage.set(neuerStand(element));
     // Erst mit allen Eigenschaften einhängen: `connectedCallback` sieht schon Daten und Host.
     if (!this.element) {
       this.element = element;

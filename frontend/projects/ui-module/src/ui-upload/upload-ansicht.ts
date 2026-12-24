@@ -149,7 +149,9 @@ function nurLesenZeile(s: UploadSicht, t: UploadTexte): HTMLElement {
           : a?.dokument ? t.nurLesenDokument(a.dokument.name, abschnitte)
             : namen ? t.nurLesen(namen) : t.nichtVerwendet;
   // Ziel des Fokus, wenn ein fokussierter Knopf mit dem Wechsel auf „nur lesen“ verschwindet.
-  return ziel(knoten('p', 'u__hinweis', text), 's:nurlesen');
+  const satz = ziel(knoten('p', 'u__hinweis', text), 's:nurlesen');
+  satz.dataset['stand'] = '';
+  return satz;
 }
 
 /** Ein Text, auf den das Element den Fokus setzen kann (`fokusZurueck`). */
