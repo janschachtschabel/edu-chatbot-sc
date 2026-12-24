@@ -409,11 +409,12 @@ async def fester_text(session: Any, req: ChatRequest, text: str,
 
 def verweis_auffrischen(entities: dict[str, Any], v: Any, aufrufer: str) -> None:
     """Der Verweis nach dem Stand des Vorgangs — eine zweite Sitzung derselben Person kann den Lauf
-    weitergeschoben haben (M5); ohne Vorgang fällt der Verweis weg."""
+    weitergeschoben haben (M5); ohne Vorgang fällt der eigene Verweis weg. Der einer anderen Person
+    (abgemeldet) bleibt verborgen stehen, wie im Preflight (``arbeitsstand.auffrischen``)."""
     if v is not None:
         entities[arbeitsstand.VERWEIS] = arbeitsstand.verweis_fuer(v, aufrufer)
     else:
-        entities.pop(arbeitsstand.VERWEIS, None)
+        arbeitsstand.verweis_weg(entities, aufrufer)
 
 
 async def frei(session: Any) -> None:
