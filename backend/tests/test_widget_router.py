@@ -14,6 +14,7 @@ import json
 import re
 from html import unescape
 from html.parser import HTMLParser
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -294,6 +295,22 @@ def test_the_index_shows_no_widget_and_loads_no_bundle(client):
     assert '<script src="/widget/boerdi-widget.js"' not in body
     # Das Einbau-Schnipsel steht sehr wohl da — maskiert, als Text zum Kopieren.
     assert "&lt;boerdi-chat" in body
+
+
+def test_die_uebersicht_verlinkt_die_themenbaum_demos_und_es_gibt_sie(client, dist):
+    """Nutzer 18.12.: Themenbaum anzeigen und zurückspielen — von der Startseite aus. Jede verlinkte
+    Seite muss Asset des Widget-Builds sein (``angular.json``), sonst führte der Link ins Leere."""
+    body = client.get("/widget/").text
+    ziele = set(re.findall(r'href="/widget/([\w-]+\.html)"', body))
+    assert ziele == {"redaktion-baum-demo.html", "redaktion-demo.html"}
+    frontend = Path(__file__).parents[2] / "frontend"
+    build = (frontend / "angular.json").read_text(encoding="utf-8")
+    for name in ziele:
+        assert f'"glob": "{name}"' in build
+        quelle = (frontend / "projects/widget/src" / name).read_text(encoding="utf-8")
+        assert 'href="/widget/"' in quelle                  # und zurück
+        (dist / name).write_text(quelle, encoding="utf-8")
+        assert client.get(f"/widget/{name}").status_code == 200
 
 
 @pytest.mark.parametrize("path", DEMOS)

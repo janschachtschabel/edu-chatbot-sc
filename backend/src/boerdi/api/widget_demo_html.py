@@ -226,7 +226,19 @@ _UEBERSICHT = """
   </tbody>
 </table>
 
-<h2>Und was auf jeder von ihnen geht</h2>
+<h2>Themenbaum anzeigen und in den Chat zurückspielen</h2>
+<p>Auf diesen Seiten steht der Chat neben einer großen Ansicht, wie sie eine Redaktionsumgebung
+   anbietet. Im Chat einen Themenbaum erstellen lassen, zum Beispiel mit „Erstelle einen Themenbaum
+   zur Optik für die Sekundarstufe I“, und die kurzen Fragen beantworten. Der fertige Baum erscheint
+   links, lässt sich dort ändern und mit „An den Chat zurückgeben“ zurückspielen.</p>
+<ul>
+  <li><a href="/widget/redaktion-baum-demo.html">Themenbaum als Baum bearbeiten</a> — Titel, Texte,
+      Reihenfolge, Ebenen, Fach und Stufe.</li>
+  <li><a href="/widget/redaktion-demo.html">Themenbaum als JSON</a> — dasselbe für
+      Entwicklerinnen und Entwickler: die rohen Daten des Austauschs.</li>
+</ul>
+
+<h2>Und was auf jeder der drei Einbau-Seiten geht</h2>
 <ul>
   <li><strong>Bedienpult</strong> — jedes Anzeige-Attribut live umstellen
       (Farbschema, Grösse, Kacheln, Ergebnis-Boxen, Sprache …). Der frühere
@@ -252,7 +264,8 @@ def index_page() -> str:
         title="Widget-Demo",
         lead="Drei Seiten, drei Einbau-Lagen — dazu auf jeder ein Bedienpult für "
              "die Attribute und ein Simulator für den Seitenkontext. Diese Seite "
-             "selbst trägt kein Widget; sie sagt nur, wo welches steht.",
+             "selbst trägt kein Widget; sie sagt nur, wo welches steht. Darunter die "
+             "Beispiele zum Themenbaum: anzeigen, ändern, in den Chat zurückspielen.",
         aktuell="/widget/",
         body=_UEBERSICHT,
     )
