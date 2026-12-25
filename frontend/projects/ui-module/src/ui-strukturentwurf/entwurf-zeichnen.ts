@@ -325,8 +325,8 @@ export function nachDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
   const a = z.aktiv;
   if (!z.nurLesen && a) {
     // Gestaltung 2026-12-17: direkt unter dem Baum, bezogen auf den markierten Knoten (sein Name steht im
-    // Gruppennamen und in „Knoten bearbeiten“ darunter); die Breite misst der Rahmen (Container). Breit eine
-    // Zeile, schmal zwei: Hinzufügen mit Wort, darunter die Symbole
+    // Gruppennamen und in „Knoten bearbeiten“ darunter); die Breite misst der Rahmen (Container). Zuerst
+    // Hinzufügen mit Wort, dann die Symbole — breit in einer Zeile, sonst untereinander
     const rahmen = el('div', `${P}__umbau`);
     const leiste = el('div', `${P}__aktionen`);
     leiste.setAttribute('role', 'group');
@@ -340,7 +340,10 @@ export function nachDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
     leiste.append(hinzu, umbau);
     rahmen.append(leiste);
     // angesagt hat ihn schon die Statuszeile
-    if (z.ablehnung) rahmen.append(el('p', `${P}__fehler`, z.ablehnung));
+    if (z.ablehnung) {
+      rahmen.classList.add(`${P}__umbau--grund`);
+      rahmen.append(el('p', `${P}__fehler`, z.ablehnung));
+    }
     teile.push(rahmen);
   } else if (!z.nurLesen) {
     const leiste = el('div', `${P}__aktionen`);

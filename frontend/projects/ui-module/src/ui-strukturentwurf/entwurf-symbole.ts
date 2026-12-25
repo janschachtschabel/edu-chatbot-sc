@@ -19,7 +19,7 @@ export const SYMBOL: Zeichen = {
 const RAHMEN = '0 -960 960 960';
 export const UMBAU = {
   // eigene Zeichnung (24er Raster): ein Ast └ wie die Baumlinien, daran ein Plus — sonst sähen „Unterknoten“
-  // und „Knoten danach“ als reine Symbole gleich aus
+  // und „Auf gleicher Ebene“ gleich aus
   kind: { viewBox: '0 0 24 24', d: 'M4 3h2v9h5v2H4ZM16 8h2v4h4v2h-4v4h-2v-4h-4v-2h4Z' },
   danach: { viewBox: RAHMEN, d: 'M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z' },
   hoch: { viewBox: RAHMEN, d: 'M440-160v-487L216-423l-56-57 320-320 320 320-56 57-224-224v487h-80Z' },

@@ -21,6 +21,9 @@ Rückmeldung nach 0.9.3, mit Bildschirmfotos.
 - Geht ein Schritt nicht (etwa eine fünfte Ebene), steht der Grund sichtbar unter der Leiste. Bisher hörten ihn nur
   Vorleser.
 
+- Der eingeblendete Name eines Symbols steht jetzt unter dem Knopf und fängt keine Klicks ab. Über dem Knopf läge er
+  auf den Hinzufügen-Knöpfen (Review: ein Klick dort konnte den Knoten löschen).
+
 ## Deploy
 
 Neues Image (Backend und Widget), Seite einmal hart neu laden. Keine Migration, keine Seeds.

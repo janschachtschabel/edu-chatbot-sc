@@ -1560,6 +1560,56 @@ describe('ui_strukturentwurf (Element) — Gestaltung 2026-12-17', () => {
       ['Löschen', 'Löschen', ''], ['Rückgängig', 'Rückgängig', '']]);
   });
 
+  describe('Nutzer 25.12.: der Grund, warum ein Schritt nicht geht, steht unter der Leiste', () => {
+    const grund = (el: ShadowRoot) => el.querySelector('.ui-strukturentwurf__umbau > .ui-strukturentwurf__fehler')?.textContent ?? '';
+    const zwei = v2('Test', [{ id: 'a', titel: 'A', kinder: [{ id: 'a1', titel: 'A1' }] }, { id: 'b', titel: 'B' }]);
+
+    it('steht dort nach einer Ablehnung und verschwindet mit dem nächsten Schritt', async () => {
+      const { el } = await render(zwei);
+      expect(grund(el)).toBe('');
+      knopf(el, 'Hoch').click();
+      expect(grund(el)).toBe('Schon ganz oben.');
+      knopf(el, 'Runter').click();
+      expect(grund(el)).toBe('');
+    });
+
+    it('auch „Rückgängig“ ohne Schritt nennt seinen Grund', async () => {
+      const { el } = await render(zwei);
+      knopf(el, 'Rückgängig').click();
+      expect(grund(el)).not.toBe('');
+      expect(grund(el)).toBe(el.querySelector('[role="status"]')?.textContent?.trim());
+    });
+
+    it('gilt nur für seinen Knoten, folgt der Sprache und kommt nach „nur lesend“ nicht wieder', async () => {
+      const { f, el } = await render(zwei);
+      knopf(el, 'Hoch').click();
+      f.setzeKontext({ ...KONTEXT, sprache: 'en' });
+      expect(grund(el)).toBe('Already at the top.');
+      f.setzeKontext({ ...KONTEXT, nurLesen: true });
+      expect(grund(el)).toBe('');
+      f.setzeKontext(KONTEXT);
+      expect(grund(el)).toBe('');
+      knopf(el, 'Hoch').click();
+      items(el).find((i) => name(el, i) === 'B')!.click();
+      expect(grund(el)).toBe('');
+    });
+  });
+
+  it('„Fertig“ klappt „Knoten bearbeiten“ zu, geht an den Knoten und ist kein Schritt', async () => {
+    const { el } = await render(BEISPIEL);
+    knopf(el, 'Unterknoten').click();
+    const offen = () => el.querySelector<HTMLDetailsElement>('.ui-strukturentwurf__bearbeiten')!.open;
+    expect(offen()).toBe(true);
+    const vorher = titel(el);
+    knopf(el, 'Fertig').click();
+    expect(offen()).toBe(false);
+    expect(el.activeElement?.getAttribute('role')).toBe('treeitem');
+    expect(titel(el)).toEqual(vorher);
+    expect(h.antworten).not.toHaveBeenCalled();
+    knopf(el, 'Rückgängig').click();                       // nimmt den Unterknoten zurück, nicht „Fertig“
+    expect(titel(el)).toHaveLength(vorher.length - 1);
+  });
+
   it('Esc an einem Symbolknopf ohne sichtbaren Hinweis geht weiter an das Widget (Review-Befund 1)', async () => {
     const { el } = await render(BEISPIEL);
     const hoch = knopf(el, 'Hoch');

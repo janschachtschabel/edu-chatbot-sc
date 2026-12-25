@@ -117,7 +117,7 @@ function kaestchen<T>(dok: Document, sicht: BaumSicht<T>, k: OrdnerKnoten, dabei
 
 function ordnerZeile<T>(dok: Document, sicht: BaumSicht<T>, k: OrdnerKnoten): HTMLLIElement {
   const offen = sicht.offen.has(k.pfad);
-  const li = el(dok, 'li', `u__knoten u__knoten--${offen ? 'offen' : 'zu'}`);
+  const li = el(dok, 'li', 'u__knoten');
   const kopf = el(dok, 'div', 'u__zeile u__ordner');
   const auf = el(dok, 'button', 'u__auf');
   auf.type = 'button';

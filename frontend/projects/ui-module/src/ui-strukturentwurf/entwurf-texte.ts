@@ -191,7 +191,7 @@ export const TEXTE = {
     vokabularGruppe: 'Subject, educational level, target group',
     eigeneWahl: (felder: string) => `own choice for ${felder}`,
     unterpunkt: 'Child node',
-    danach: 'On same level',
+    danach: 'On the same level',
     ersterPunkt: 'Add node',
     hoch: 'Up',
     runter: 'Down',

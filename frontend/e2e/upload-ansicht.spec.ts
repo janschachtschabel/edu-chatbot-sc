@@ -219,7 +219,7 @@ test.describe('ui_upload kompakt: Höhen, Breite, Zielgrößen (§6)', () => {
 });
 
 /** Lage der Linien je Punkt einer Gruppe, waagerecht in Leserichtung (rtl: von rechts) — wie in
- *  `strukturentwurf.spec.ts`: Senkrechte unter dem Eltern-Pfeil, Ast von dort bis knapp vor den Inhalt
+ *  `strukturentwurf.spec.ts`: Senkrechte unter dem Eltern-Pfeil, Ast von dort bis knapp vor
  *  das Zeichen des Ordners, bei der Datei gleich weit. */
 async function linienPruefen(modul: Locator) {
   const lage = await modul.evaluate((host) => {

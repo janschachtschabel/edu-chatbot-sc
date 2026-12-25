@@ -494,7 +494,7 @@ test('Baumlinien: 200 % Zoom — kein Platzverlust, Ebene 3 steht wie ohne Linie
   }
 });
 
-// Plan 2026-12-17: zugeklappt steht das Zeichen › schmaler als ⌄ — die Spitze folgt ihm
+// Plan 2026-12-17: zugeklappt steht das Zeichen › schmaler als ⌄ — die Spitze endet trotzdem knapp davor
 test('Baumlinien: zugeklappter Punkt — die Spitze steht knapp vor dem Zeichen ›', async ({ page }) => {
   await page.setViewportSize({ width: 520, height: 720 });
   await entwurfZeigen(page, TIEF);
@@ -685,7 +685,8 @@ async function leisteMessen(page: import('@playwright/test').Page) {
       const r = b.getBoundingClientRect();
       const wort = b.querySelector('.ui-strukturentwurf__wort')?.getBoundingClientRect();
       return { tat: b.dataset['tat'], oben: r.top, links: r.left, rechts: r.right, breite: r.width, hoehe: r.height,
-        wort: wort ? wort.width : -1 };
+        wort: wort ? wort.width : -1,
+        passt: !wort || (wort.top >= r.top - .5 && wort.bottom <= r.bottom + .5 && wort.left >= r.left && wort.right <= r.right) };
     });
     const l = leiste.getBoundingClientRect();
     return { knoepfe, links: l.left, rechts: l.right, ueber: box.scrollWidth - box.clientWidth,
@@ -697,7 +698,10 @@ function einzeilig(m: Awaited<ReturnType<typeof leisteMessen>>) {
   expect(m.knoepfe.map((k) => k.tat)).toEqual(['kind', 'danach', 'hoch', 'runter', 'ein', 'aus', 'loeschen', 'rueckgaengig']);
   for (const k of m.knoepfe) {
     if (k.wort < 0) expect(Math.abs(k.oben - m.knoepfe[2]!.oben), `${k.tat}: in einer Zeile`).toBeLessThanOrEqual(1);
-    else expect(k.wort, `${k.tat}: das Wort ist zu sehen`).toBeGreaterThan(20);
+    else {
+      expect(k.wort, `${k.tat}: das Wort ist zu sehen`).toBeGreaterThan(20);
+      expect(k.passt, `${k.tat}: das Wort passt in den Knopf`).toBe(true);
+    }
     expect(k.breite, `${k.tat}: mindestens 24 px breit`).toBeGreaterThanOrEqual(24);
     expect(k.hoehe, `${k.tat}: mindestens 24 px hoch`).toBeGreaterThanOrEqual(24);
     expect(k.links, `${k.tat}: in der Leiste`).toBeGreaterThanOrEqual(m.links - .5);
@@ -886,11 +890,37 @@ test('Knoten bearbeiten endet mit „Fertig“; der ganze Entwurf bleibt offen, 
   const grund = modul.locator('.ui-strukturentwurf__umbau').getByText('Tiefer als vier Ebenen geht nicht.');
   await expect(grund).toBeVisible();
   await modul.screenshot({ path: info.outputPath('leiste.png') });
-  await page.getByRole('treeitem', { name: 'Reflexion' }).focus();
-  await page.getByRole('button', { name: 'Auf gleicher Ebene' }).click();
+  await page.getByRole('button', { name: 'Auf gleicher Ebene' }).click();       // der Schritt allein löscht ihn
   await expect(grund).toHaveCount(0);
   expect(w.turnRequests()).toHaveLength(1);                     // nichts übernommen
   await expect(page.getByRole('button', { name: 'Ganzen Entwurf übernehmen' })).toBeVisible();
+});
+
+// Review 25.12.: der Hinweis der unteren Zeile lag auf den Hinzufügen-Knöpfen — ein Klick dort löschte den Knoten
+test('Von „Löschen“ hinauf zu „Auf gleicher Ebene“: der Klick trifft den Knopf, nicht den Hinweis', async ({ page }) => {
+  await entwurfIn(page, 460, true);
+  const mitte = async (tat: string) => {
+    const b = (await page.locator(`.ui-strukturentwurf__aktionen [data-tat="${tat}"]`).boundingBox())!;
+    return [b.x + b.width / 2, b.y + b.height / 2] as const;
+  };
+  await page.locator('.ui-strukturentwurf__aktionen [data-tat="loeschen"]').scrollIntoViewIfNeeded();
+  for (const [von, nach] of [['loeschen', 'danach'], ['rueckgaengig', 'danach'], ['hoch', 'kind'], ['ein', 'kind']] as const) {
+    for (const steps of [1, 3, 5]) {
+      await page.mouse.move(...await mitte(von));
+      const ziel = await mitte(nach);
+      await page.mouse.move(...ziel, { steps });
+      const trifft = await page.locator('.ui-strukturentwurf__aktionen').evaluate((l, [x, y]) =>
+        (l.getRootNode() as ShadowRoot).elementFromPoint(x!, y!)?.closest<HTMLElement>('[data-tat]')?.dataset['tat'], [...ziel]);
+      expect(trifft, `${von} → ${nach}, ${steps} Schritte`).toBe(nach);
+    }
+  }
+});
+
+test('Große Schrift (200 %): die Wörter der Hinzufügen-Knöpfe bleiben im Knopf', async ({ page }) => {
+  await entwurfIn(page, 320, false);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const m = await leisteMessen(page);
+  expect(m.knoepfe.filter((k) => !k.passt)).toEqual([]);
 });
 
 test('Review: breiter Hinzufügen-Knopf (mit Wort, ohne Hinweis) — Esc geht an das Widget', async ({ page }) => {

@@ -60,13 +60,13 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   einmal aufgeklappt bleiben sie es (je Entwurf, auch beim Wechsel der Auswahl — „Knoten bearbeiten“
   folgt dem markierten Knoten). Nur lesend gibt es weder Leiste noch Bereiche.
 - **Bearbeiten:** Baum nach APG „Tree View“ wie der Bestand; die Umbau-Leiste gilt dem markierten Knoten
-  und ist breit EINE Zeile, schmal zwei: „Unterknoten“ und „Auf gleicher Ebene“ immer mit Symbol und Wort
+  und ist breit EINE Zeile, sonst zwei Gruppen untereinander: „Unterknoten“ und „Auf gleicher Ebene“ immer mit Symbol und Wort
   (Nutzer 25.12.: das „+“ allein wurde für „Unterknoten“ gehalten), dann Hoch, Runter, Einrücken, Ausrücken, Löschen, Rückgängig
   (20 Schritte) als Symbolknöpfe. Jeder Knopf trägt seinen Namen als `aria-label` und zeigt ihn als
   Hinweis bei Hover und Tastaturfokus (`data-hinweis`, CSS `::after`). Esc blendet nur einen sichtbaren
   Hinweis aus (auch einen Hover-Hinweis bei Fokus anderswo; ein Feld hat Vorrang), sonst und beim zweiten
   Esc geht es an das Widget. Gruppenname der Leiste „Umbauen: <Titel>“; Strg+Z wirkt auch in der Leiste. Größe 24–32 px je nach Breite (Container-Abfrage auf die Leiste), Ein-/Ausrücken,
-  Unterknoten und Rückgängig von rechts nach links gespiegelt; erst unter 6 × 24 px brechen die Symbole um.
+  Unterknoten und Rückgängig von rechts nach links gespiegelt; erst wenn sechs Knöpfe zu 24 px nicht mehr passen, brechen die Symbole um.
   Geht ein Schritt nicht (etwa eine fünfte Ebene), steht der Grund sichtbar unter der Leiste.
   „Knoten bearbeiten“ enthält Titel, Kurztitel, Beschreibung, Schlagworte (durch Komma), darunter
   zugeklappt „Fach, Bildungsstufe, Zielgruppe: wie Vorgabe“ bzw. „… eigene Wahl bei …“ und die Inhalte des
