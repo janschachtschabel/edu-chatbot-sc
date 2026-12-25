@@ -66,9 +66,59 @@ test('Kacheln: eine Kachelliste aus dem Modul, „mehr anzeigen“ deckt auf', a
   const letzte = page.locator('.message-row').last();
   await expect(letzte.locator('boerdi-card-list')).toHaveCount(1);
   await expect(letzte.locator('ui-trefferliste .wlo-card-wrapper')).toHaveCount(5);
-  await letzte.locator('.pagination-bar button').first().click();
+  await expect(page.locator('.chat-input')).toBeFocused();     // der Zug ist fertig
+  await letzte.locator('.pagination-bar button').first().focus();
+  await page.keyboard.press('Enter');
   await expect(letzte.locator('ui-trefferliste .wlo-card-wrapper')).toHaveCount(8);
+  // Der Knopf ist weg: der Fokus steht in der ersten neuen Kachel, nicht auf der Seite.
+  await expect(letzte.locator('.pagination-bar button')).toHaveCount(0);
+  await expect(letzte.locator('ui-trefferliste .wlo-card-wrapper').nth(5).locator(':focus')).toHaveCount(1);
 });
+
+test('320 px: der Such-Absprung bricht um, statt den Suchbegriff abzuschneiden', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const w = await mount(page);
+  w.enqueue(chatResponse({ content: 'x', cards: KARTEN, query_metas: [META], ui: { ui_bloecke: [{
+    block_id: 'b0000009', modul: 'ui_trefferliste', version: 1, art: 'anzeigen', status: 'nur_anzeige', text: '',
+    daten: { karten: KARTEN, such_metas: [{ ...META, search_term: 'Donaudampfschifffahrtsgesellschaftskapitänsmütze' }], seiten: null, typ_fokus: '' } }] } }));
+  await w.open();
+  await page.locator('.chat-input').fill('Optik');
+  await page.locator('.btn-send').click();
+  const zeile = page.locator('ui-trefferliste .result-group__cta-text strong');
+  await expect(zeile).toContainText('mütze');
+  expect(await zeile.evaluate((e) => {
+    const s = getComputedStyle(e);
+    return { gekuerzt: e.scrollWidth > e.clientWidth, umbruch: s.whiteSpace, zeilen: e.clientHeight > 1.5 * parseFloat(s.lineHeight) };
+  })).toEqual({ gekuerzt: false, umbruch: 'normal', zeilen: true });
+});
+
+for (const [name, faktor] of [['100 %', 1], ['200 %', 2]] as const) {
+  test(`Symbole wachsen mit der Schrift (${name}), Ziele mindestens 24 px`, async ({ page }) => {
+    await page.addInitScript((px) => addEventListener('DOMContentLoaded', () => {
+      document.documentElement.style.fontSize = `${px}px`; }), 16 * faktor);
+    const mass = (l: import('@playwright/test').Locator) => l.evaluate((k) => ({
+      symbol: k.querySelector('svg')!.getBoundingClientRect().width, ziel: k.getBoundingClientRect().height }));
+    const w = await mount(page);
+    const auge = [{ node_id: 'm1', title: 'Arbeitsblatt', node_type: 'content', url: 'https://wirlernenonline.de/m1' }];
+    w.enqueue(chatResponse({ content: 'x', cards: auge, ui: { ui_bloecke: [
+      { block_id: 'b0000010', modul: 'ui_trefferliste', version: 1, art: 'anzeigen', status: 'nur_anzeige', text: '',
+        daten: { karten: auge, such_metas: [], seiten: null, typ_fokus: '' } },
+      { block_id: 'b0000011', modul: 'ui_inhaltsrahmen', version: 1, art: 'anzeigen', status: 'nur_anzeige', text: 'T',
+        daten: { titel: 'Blatt', art: 'dokument', markdown: 'Text' } }] } }));
+    await w.open();
+    await page.locator('.chat-input').fill('Optik');
+    await page.locator('.btn-send').click();
+    const vorschau = page.locator('ui-trefferliste .result-group__item-btn').first();
+    const drucken = page.locator('ui-inhaltsrahmen .inline-document__btn').first();
+    await expect(vorschau).toBeVisible();
+    await expect(drucken).toBeVisible();
+    for (const [knopf, soll] of [[vorschau, 16], [drucken, 12.67]] as const) {
+      const m = await mass(knopf);
+      expect(Math.abs(m.symbol - soll * faktor), JSON.stringify(m)).toBeLessThan(0.1);
+      expect(m.ziel).toBeGreaterThanOrEqual(24);
+    }
+  });
+}
 
 // ── Senkrechter Rhythmus (2026-11-03) ──────────────────────────────────────────────────────────
 // Die Trefferboxen sind die bisherigen (`boerdi-result-groups`); hier nur gemessen, damit sie im

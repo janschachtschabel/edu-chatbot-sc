@@ -95,14 +95,17 @@ export class UiTrefferliste {
     this.host.aktion(name, { nodeId: a.nodeId, title: a.title });
   }
 
-  /** Wie bisher `showMoreCards`: fünf mehr, dann zur ersten neu sichtbaren Kachel scrollen. */
+  /** Wie bisher `showMoreCards`: fünf mehr, dann zur ersten neu sichtbaren Kachel scrollen.
+   *  Sind alle da, verschwindet der Knopf — der Fokus geht an diese Kachel (WCAG 2.4.3). */
   protected mehrAnzeigen(): void {
     const vorher = this.sichtbar();
     this.sichtbar.set(vorher + 5);
+    const alle = this.sichtbar() >= (this.daten().karten?.length ?? 0);
     afterNextRender(() => {
       const ziel = this.element.nativeElement.querySelectorAll('.wlo-card-wrapper')[vorher] as HTMLElement | undefined;
       // Weniger Bewegung gewünscht → springen statt gleiten (Review U1 gesamt).
       const ruhig = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (alle) ziel?.querySelector<HTMLElement>('a[href], button:not(:disabled)')?.focus({ preventScroll: true });
       ziel?.scrollIntoView?.({ behavior: ruhig ? 'auto' : 'smooth', block: 'center' });
     }, { injector: this.injector });
   }

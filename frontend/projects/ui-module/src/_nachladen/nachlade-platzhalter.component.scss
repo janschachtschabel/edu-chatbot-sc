@@ -16,6 +16,23 @@
 
 .nachladen__stand { color: var(--mat-sys-on-surface-variant); }
 
+// „Erneut versuchen“ unter der Textfassung.
+.nachladen__fehler {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-block-start: 6px;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: .82rem;
+
+  p { margin: 0; }
+}
+
+.nachladen__nochmal { @include bausteine.knopf; }
+
+.nachladen__ort:focus { outline: none; }    // nur Ziel nach „Erneut versuchen“, nicht bedienbar
+
 .nachladen__text {
   display: block;
 

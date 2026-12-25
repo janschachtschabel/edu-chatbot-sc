@@ -154,4 +154,16 @@ test('Laden und Ladefehler stehen im selben Kasten wie das Modul', async ({ page
   const fehler = page.locator('.nachladen__text');
   await expect(fehler).toContainText('Ich lasse das Dokument lesen.');
   expect(await stil(fehler)).toEqual(['1px', '10px']);
+  // „Erneut versuchen“: scheitert noch einmal, dann ist der Server wieder da
+  const nochmal = page.getByRole('button', { name: 'Erneut versuchen' });
+  await expect(page.locator('.chat-input')).toBeFocused();
+  await nochmal.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.nachladen__fehler [role="status"]')).toContainText('Lade die Seite neu');
+  await expect(nochmal).toBeFocused();
+  await page.unroute('**/widget/module/**');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('boerdi-ui-fortschritt')).toBeVisible();
+  await expect(fehler).toHaveCount(0);
+  await expect(page.locator('.nachladen__ort')).toBeFocused();
 });

@@ -139,13 +139,18 @@ export class UiFortschrittElement extends HTMLElement implements NachladeElement
     schreibe(this.jetzt, t.jetzt);
     schreibe(this.abholen, t.abholen);
     schreibe(this.abbruch, t.abbrechen);
-    this.sichtbar(this.jetzt, !nurLesen && (a.phase === 'wartet' || a.phase === 'prueft' || a.phase === 'manuell'));
+    this.sichtbar(this.jetzt, !nurLesen && (a.phase === 'wartet' || a.phase === 'prueft' || a.phase === 'manuell' || a.phase === 'halt'));
     this.jetzt.setAttribute('aria-disabled', String(a.phase === 'prueft'));
     this.sichtbar(this.abholen, !nurLesen && a.abholenAngeboten() && !this._beschaeftigt);
     this.sichtbar(this.abbruch, !nurLesen && a.abbrechenAngeboten() && !this._beschaeftigt);
     // K6: ein neuer Fortschritt wird angesagt (höflich, höchstens je Frage)
     const zahlen = a.phase === 'wartet' && f && !a.stoerung ? `${f.fertig}/${f.gesamt}/${f.fehlgeschlagen ?? 0}` : '';
     const schluessel = `${a.phase}:${a.stoerung}:${zahlen}`;
+    // „Jetzt prüfen“ nach dem Halt: die Frage ansagen — sonst bliebe derselbe Halt danach stumm
+    if (a.phase === 'prueft' && this.angesagt.startsWith('halt')) {
+      this.angesagt = '';
+      schreibe(this.status, this.stand.textContent);
+    }
     if ((ANSAGEN.has(a.phase) || a.stoerung || zahlen) && a.phase !== 'prueft' && this.angesagt !== schluessel) {
       this.angesagt = schluessel;
       schreibe(this.status, this.stand.textContent);

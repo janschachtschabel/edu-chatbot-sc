@@ -282,7 +282,11 @@ async function nachStromFehler(
   // serverseitig fertig gespeichert und steht im Verlauf.
   const t = zug.ctx.t;
   if ((streamErr as Error)?.name === 'StreamStaleError') return hinweis(zug, t('error.stale'));
-  if (istBeschaeftigt(streamErr)) return hinweis(zug, t('error.busy'));
+  if (istBeschaeftigt(streamErr)) {
+    // `connected` geht vor der Sitzungssperre hinaus: abgewiesen heißt trotzdem „nie angenommen“
+    zug.angenommen.wert = false;
+    return hinweis(zug, t('error.busy'));
+  }
   // Paket 18F: zu viele Anfragen (429) — ein zweiter Versand liefe in dieselbe Grenze.
   const gedrosselt = drosselHinweis(t, streamErr)
     ?? probeHinweis(t, streamErr, zug.ctx.probe?.() ?? false);

@@ -184,11 +184,11 @@ describe('NachladePlatzhalter (U3-0)', () => {
   });
 
   it('zeigt die Textfassung, wenn das Laden scheitert', async () => {
-    const f = await render({ element: 'boerdi-ui-probe', text: 'Bitte neu laden', laden: () => Promise.reject(new Error('SRI')) });
+    const f = await render({ element: 'boerdi-ui-nie', text: 'Bitte neu laden', laden: () => Promise.reject(new Error('SRI')) });
     await f.whenStable();
     const el = f.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Bitte neu laden');
-    expect(el.querySelector('boerdi-ui-probe')).toBeNull();
+    expect(el.querySelector('boerdi-ui-nie')).toBeNull();
     expect(el.querySelector('[aria-busy="true"]')).toBeNull();
   });
 
@@ -196,6 +196,80 @@ describe('NachladePlatzhalter (U3-0)', () => {
     const f = await render({ element: 'boerdi-ui-fehlt', text: 'Rueckfall', laden: async () => {} });
     await f.whenStable();
     expect((f.nativeElement as HTMLElement).textContent).toContain('Rueckfall');
+  });
+
+  describe('erneut versuchen nach einem Ladefehler', () => {
+    const teile = (f: Awaited<ReturnType<typeof render>>) => {
+      const el = f.nativeElement as HTMLElement;
+      return { el, knopf: () => el.querySelector<HTMLButtonElement>('.nachladen__nochmal'),
+        satz: () => el.querySelector('.nachladen__fehler [role="status"]')?.textContent?.trim() };
+    };
+
+    it('unter der Textfassung ein Satz und der Knopf; er lädt neu und hält den Fokus', async () => {
+      let ab: (e: Error) => void = () => undefined;
+      const laden = vi.fn().mockRejectedValueOnce(new Error('404'))
+        .mockImplementation(() => new Promise<void>((_ok, nein) => { ab = nein; }));
+      const f = await render({ element: 'boerdi-ui-nie', text: 'Textfassung', laden });
+      await f.whenStable();
+      const { el, knopf, satz } = teile(f);
+      document.body.append(el);
+      expect(el.textContent).toContain('Textfassung');
+      expect(satz()).toBe('Die interaktive Ansicht ließ sich nicht laden.');
+      const vorher = knopf()!;
+      const zeile = el.querySelector('.nachladen__fehler [role="status"]');
+      expect(vorher.textContent?.trim()).toBe('Erneut versuchen');
+      vorher.focus();
+      vorher.click();
+      await f.whenStable();
+      expect(satz()).toBe('Wird geladen …');
+      expect(vorher.getAttribute('aria-disabled')).toBe('true');
+      vorher.click();                                   // während des Ladens kein zweites
+      expect(laden).toHaveBeenCalledTimes(2);
+      expect(el.textContent).toContain('Textfassung');
+      ab(new Error('404'));
+      await Promise.resolve();
+      await f.whenStable();
+      expect(satz()).toBe('Die interaktive Ansicht ließ sich wieder nicht laden. Lade die Seite neu, wenn es dabei bleibt.');
+      expect(knopf()).toBe(vorher);
+      expect(document.activeElement).toBe(vorher);
+      expect(vorher.getAttribute('aria-disabled')).toBeNull();
+      expect(el.querySelector('.nachladen__fehler [role="status"]')).toBe(zeile);
+    });
+
+    it('gelingt der neue Versuch, steht das Modul da und der Fokus geht nicht verloren', async () => {
+      const laden = vi.fn().mockRejectedValueOnce(new Error('404')).mockImplementation(async () => {
+        customElements.define('boerdi-ui-zweiter', class extends ProbeElement {});
+      });
+      const f = await render({ element: 'boerdi-ui-zweiter', text: 'Textfassung', laden });
+      await f.whenStable();
+      const { el, knopf } = teile(f);
+      document.body.append(el);
+      knopf()!.focus();
+      knopf()!.click();
+      await vi.waitFor(() => expect(el.querySelector('boerdi-ui-zweiter')).toBeTruthy());
+      await f.whenStable();
+      expect(el.textContent).not.toContain('Textfassung');
+      expect(knopf()).toBeNull();
+      expect(document.activeElement).toBe(el.querySelector('.nachladen__ort'));
+    });
+
+    it('kommt das Bündel nach der Frist doch noch an, erscheint das Modul', async () => {
+      const f = await render({ element: 'boerdi-ui-verspaetet', text: 'Textfassung', laden: () => Promise.reject(new Error('Frist')) });
+      await f.whenStable();
+      const { el } = teile(f);
+      expect(el.querySelector('boerdi-ui-verspaetet')).toBeNull();
+      customElements.define('boerdi-ui-verspaetet', class extends ProbeElement {});
+      await vi.waitFor(() => expect(el.querySelector('boerdi-ui-verspaetet')).toBeTruthy());
+      expect(el.textContent).not.toContain('Textfassung');
+    });
+
+    it('spricht Englisch', async () => {
+      const f = await render({ element: 'boerdi-ui-nie', text: 'T', laden: () => Promise.reject(new Error('x')) });
+      f.componentRef.setInput('kontext', { ...KONTEXT, sprache: 'en' });
+      await f.whenStable();
+      expect(teile(f).satz()).toBe('The interactive view could not be loaded.');
+      expect(teile(f).knopf()?.textContent?.trim()).toBe('Try again');
+    });
   });
 
   it('spricht Englisch, wenn der Kontext es sagt', async () => {

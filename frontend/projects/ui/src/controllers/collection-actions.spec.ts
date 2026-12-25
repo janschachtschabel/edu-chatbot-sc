@@ -80,6 +80,7 @@ function makeCtx(opts: CtxOpts = {}): { ctx: CollectionActionsContext; calls: Ca
     removeMessage: (id) => calls.removed.push(id),
     setScrollTarget: (id) => calls.scroll.push(id),
     setLatestDebug: (d) => calls.debug.push(d),
+    anmeldungAuswerten: () => undefined,
     dispatchPageAction: (pa) => calls.page.push(pa),
     messagesContainer: opts.messagesContainer ?? (() => undefined),
     t: opts.t ?? createTranslator(DE, DE),

@@ -393,6 +393,20 @@ describe('UiBloeckeComponent', () => {
     expect(SPAET).toEqual(['abgelehnt']);
   });
 
+  it('eine wieder geöffnete Frage gehört wieder zur Ansage — nicht mehr still von ihrer ersten Anzeige', async () => {
+    const mitStatus = (status: UiBlock['status']) => [block({ art: 'abfragen', status })];
+    const el = await render(mitStatus('offen'));
+    const stumm = () => el.querySelector('.ui-block')!.getAttribute('aria-live');
+    await vi.waitFor(() => expect(stumm()).toBe('off'), { timeout: 2000 });
+    fixture.componentRef.setInput('bloecke', mitStatus('beantwortet'));
+    await fixture.whenStable();
+    expect(stumm()).toBeNull();
+    fixture.componentRef.setInput('bloecke', mitStatus('offen'));      // der Zug kam nie an
+    await fixture.whenStable();
+    expect(stumm()).toBeNull();
+    await vi.waitFor(() => expect(stumm()).toBe('off'), { timeout: 2000 });
+  });
+
   it('ohne Blöcke rendert nichts', async () => {
     const el = await render([]);
     expect(el.querySelectorAll('.ui-block').length).toBe(0);

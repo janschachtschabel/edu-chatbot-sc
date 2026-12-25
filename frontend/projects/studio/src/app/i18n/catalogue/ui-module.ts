@@ -40,7 +40,7 @@ export const UI_MODULE: CataloguePart = {
       + 'Trefferboxen. Auch ein Muster mit „ui_module“ bekommt es dann nicht.',
     'uiModule.schalter.aktiv.fest':
       'Fest — lässt sich nicht abschalten. Es trägt die Volltext-Anzeige und die Vorschau einer '
-      + 'Änderung an WLO vor der Freigabe. Ob Dokumente als Box erscheinen, regelt „Anzeige“ › '
+      + 'Änderung an edu-sharing vor der Freigabe. Ob Dokumente als Box erscheinen, regelt „Anzeige“ › '
       + 'Dokument-Boxen.',
     'uiModule.schalter.agent': 'Für den Agenten',
     'uiModule.schalter.agent.hint':
@@ -117,7 +117,7 @@ export const UI_MODULE: CataloguePart = {
     'uiModule.vorschau.antworten': 'In der Vorschau wird nichts gesendet. Antwort: {text}',
     'uiModule.vorschau.zweig': 'In der Vorschau wird nichts geladen ({knoten}) — es stehen Beispiel-Unterthemen da.',
     'uiModule.vorschau.hochladen': 'In der Vorschau wird nichts hochgeladen ({datei}) — es steht ein Beispiel-Befund da.',
-    'uiModule.vorschau.ablegen': 'In der Vorschau wird nichts in WLO abgelegt (Schritt {schritt}) — es steht ein Beispiel-Ergebnis da.',
+    'uiModule.vorschau.ablegen': 'In der Vorschau wird nichts in edu-sharing abgelegt (Schritt {schritt}) — es steht ein Beispiel-Ergebnis da.',
     'uiModule.vorschau.auftrag': 'In der Vorschau läuft kein Auftrag — im Chat holte das Modul jetzt das Ergebnis ab.',
   },
   en: {
@@ -154,7 +154,7 @@ export const UI_MODULE: CataloguePart = {
       + 'pattern with “ui_module” does not get it either.',
     'uiModule.schalter.aktiv.fest':
       'Fixed — cannot be switched off. It carries the full-text view and the preview of a change '
-      + 'to WLO before approval. Whether documents appear as a box is set under “Display” › '
+      + 'to edu-sharing before approval. Whether documents appear as a box is set under “Display” › '
       + 'document boxes.',
     'uiModule.schalter.agent': 'For the agent',
     'uiModule.schalter.agent.hint':
@@ -230,7 +230,7 @@ export const UI_MODULE: CataloguePart = {
     'uiModule.vorschau.antworten': 'Nothing is sent in the preview. Answer: {text}',
     'uiModule.vorschau.zweig': 'Nothing is loaded in the preview ({knoten}) — example subtopics are shown.',
     'uiModule.vorschau.hochladen': 'Nothing is uploaded in the preview ({datei}) — an example result is shown.',
-    'uiModule.vorschau.ablegen': 'Nothing is stored in WLO in the preview (step {schritt}) — an example result is shown.',
+    'uiModule.vorschau.ablegen': 'Nothing is stored in edu-sharing in the preview (step {schritt}) — an example result is shown.',
     'uiModule.vorschau.auftrag': 'No job runs in the preview — in the chat the module would now fetch the result.',
   },
 };

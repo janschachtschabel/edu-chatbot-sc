@@ -93,6 +93,7 @@ const DE = {
   texterkennungLaeuft: 'Bei gescannten Seiten läuft eine Texterkennung – das kann bis zu anderthalb Minuten dauern.',
   dateiVon: (k: number, n: number) => `Datei ${zahl('de', k)} von ${zahl('de', n)}`,
   gelesenWartet: (n: number) => `Gelesen: ${zahl('de', n)} ${mehrzahl('de', n, 'Datei', 'Dateien')}. Bitte warten, bis die Antwort da ist.`,
+  gelesenBereit: (n: number) => `Gelesen: ${zahl('de', n)} ${mehrzahl('de', n, 'Datei', 'Dateien')}. Mit „Weiter“ schickst du sie ab.`,
   fehlerBei: (name: string, satz: string) => `„${name}“: ${satz}`,
   ohneWeiter: 'Ohne diese weiter',
   // Review der Oberfläche, 1 und 2: Anhalten und das Ende an der Sitzungsgrenze
@@ -253,6 +254,7 @@ const EN: typeof DE = {
   texterkennungLaeuft: 'For scanned pages, text recognition is running – this can take up to a minute and a half.',
   dateiVon: (k: number, n: number) => `File ${zahl('en', k)} of ${zahl('en', n)}`,
   gelesenWartet: (n: number) => `Read: ${zahl('en', n)} ${mehrzahl('en', n, 'file', 'files')}. Please wait for the answer.`,
+  gelesenBereit: (n: number) => `Read: ${zahl('en', n)} ${mehrzahl('en', n, 'file', 'files')}. Use “Continue” to send ${mehrzahl('en', n, 'it', 'them')}.`,
   fehlerBei: (name: string, satz: string) => `“${name}”: ${satz}`,
   ohneWeiter: 'Continue without it',
   anhalten: 'Stop after this file',

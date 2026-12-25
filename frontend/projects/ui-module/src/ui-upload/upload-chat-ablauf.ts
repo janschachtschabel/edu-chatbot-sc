@@ -148,6 +148,11 @@ export class ChatAblauf {
         gelesen.push({ i: d.i, rolle: d.rolle, upload_id: doppelt });
         continue;
       }
+      // Inzwischen beantwortet oder überholt: nichts mehr hochladen, und still — den Stand sagt das Modul selbst.
+      if (this.u.nurLesen?.()) {
+        this.lauf = { phase: 'halt', grund: 'angehalten', bisher: gelesen };
+        return this.u.zeichne();
+      }
       if (this.anhalten && !(wiederholt && k === start)) return this.beenden({ phase: 'halt', grund: 'angehalten', bisher: gelesen });
       const stelle: ChatStelle = { nr: k + 1, von: dateien.length, name: d.name };
       this.lauf = { phase: 'sendet', anteil: 0, stelle };

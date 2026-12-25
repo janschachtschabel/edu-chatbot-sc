@@ -466,6 +466,15 @@ describe('runSendMessage — beschäftigt und Antwort aus dem Verlauf (Paket 7)'
     expect(r.loading.at(-1)).toBe(false);
   });
 
+  it('„beschäftigt“ NACH `connected` → nicht angenommen: die Modul-Antwort kam nicht an', async () => {
+    const r = makeCtx({ input: '', stream: (_m, onEvent) => { onEvent(angenommen); return Promise.reject(beschaeftigt()); } });
+    const uiAntwort = { block_id: 'b1', daten: { gewaehlt: ['a'] } };
+    await expect(runSendMessage('Klasse 5', undefined, undefined, r.ctx, uiAntwort)).resolves.toBe(false);
+    expect(r.streamCalls[0].uiAntwort).toEqual(uiAntwort);
+    expect(r.postCalls).toEqual([]);
+    expect(r.bots.at(-1)?.content).toBe(BUSY_TEXT);
+  });
+
   it('409 auf dem POST-Rückfall → dieselbe Blase statt der Fehlerblase', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const r = makeCtx({

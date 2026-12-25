@@ -17,12 +17,12 @@
  */
 import { WloCard } from '../cards/card-types';
 import {
-  ChatMessage, DebugInfo, PaginationInfo, UiInfo,
+  ChatMessage, ChatResponse, DebugInfo, PaginationInfo, UiInfo,
   QueryMetaEntry, TopicPageView, WebLink,
 } from '../grouping/message-types';
 import type { TranslateFn } from '../i18n/i18n';
 import { ChatApiClient } from '../stream/chat-api';
-import { offeneFragenSchliessen } from '../ui-bloecke/fragen-status';
+import { frageNochOffen } from '../stream/http-fehler';
 import { ContextGreetingContext } from '../controllers/context-greeting.controller';
 import { CollectionActionsContext } from '../controllers/collection-actions';
 import { SpeechContext } from '../speech/speech.service';
@@ -52,6 +52,10 @@ export interface ShellHost {
   ungefragt: () => void;
   messages: () => ChatMessage[];
   updateMessages: (updater: (msgs: ChatMessage[]) => ChatMessage[]) => void;
+  /** Ein Zug beginnt: offene Fragen schließen; der Rückgabewert öffnet sie wieder (`FragenSchluss`). */
+  fragenSchliessen: () => () => void;
+  /** Was die Antwort über die Anmeldung sagt (abgewiesen, Frist, Name). */
+  anmeldungAuswerten: (resp: ChatResponse) => void;
   addBotMessage: (
     content: string, isLoading?: boolean, cards?: WloCard[],
     quickReplies?: string[], ui?: UiInfo,
@@ -117,10 +121,16 @@ export function buildControllerContexts(host: ShellHost): ControllerContexts {
 
   const collectionActions: CollectionActionsContext = {
     // Karten-Aktionen und „Weitere laden“ sind Züge der Person: offene Fragen schließen wie im
-    // Backend (`services/ui_antwort`) — vor dem POST, wie `_sendCtx.addUserMessage` (Review U1).
-    sendMessage: (message, env, action, actionParams, opts) => {
-      if (!opts?.fragenOffen) host.updateMessages(offeneFragenSchliessen);
-      return post(message, env, action, actionParams);
+    // Backend (`services/ui_antwort`) — vor dem POST, wie `_sendCtx.addUserMessage` (Review U1). Hat der
+    // Server den POST nicht verarbeitet, sind sie dort noch offen — hier dann auch wieder.
+    sendMessage: async (message, env, action, actionParams, opts) => {
+      const oeffnen = opts?.fragenOffen ? null : host.fragenSchliessen();
+      try {
+        return await post(message, env, action, actionParams);
+      } catch (err) {
+        if (frageNochOffen(err)) oeffnen?.();
+        throw err;
+      }
     },
     sessionId: () => host.sessionId(),
     isLoading: () => host.isLoading(),
@@ -133,6 +143,7 @@ export function buildControllerContexts(host: ShellHost): ControllerContexts {
     setScrollTarget: (id) => host.setScrollTarget(id),
     setLatestDebug: (debug, ui) => host.setLatestDebug(debug, ui),
     setEingabeGesperrt: (gesperrt) => host.setEingabeGesperrt?.(gesperrt),
+    anmeldungAuswerten: (resp) => host.anmeldungAuswerten(resp),
     dispatchPageAction: (pa) => host.dispatchPageAction(pa),
     messagesContainer: () => host.messagesContainer(),
     t: (key, params) => host.t(key, params),

@@ -146,6 +146,9 @@ describe('Texte ui_upload (U3-1a)', () => {
     expect(en.zuVieleStapel(200)).toBe("at most 200 files at once – please set some to “Don't use”");
     expect(de.mitAnmeldung(de.zuVieleHier(10))).toBe('zu viele Dateien für hier (höchstens 10) – mit Anmeldung geht es über edu-sharing');
     // Review TG-1, m4: der Name von „Weiter“ trägt die Beschriftung und sagt, was gesendet wird
+    expect([de.gelesenBereit(1), en.gelesenBereit(1), en.gelesenBereit(2)]).toEqual([
+      'Gelesen: 1 Datei. Mit „Weiter“ schickst du sie ab.', 'Read: 1 file. Use “Continue” to send it.',
+      'Read: 2 files. Use “Continue” to send them.']);
     expect(de.weiterNachLesenName.startsWith(de.weiterNachLesen)).toBe(true);
     expect(en.weiterNachLesenName.startsWith(en.weiterNachLesen)).toBe(true);
   });

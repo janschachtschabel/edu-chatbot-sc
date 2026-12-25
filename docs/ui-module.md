@@ -2,7 +2,7 @@
 
 Entwicklerdoku für die UI-Module des Widgets (Paket U1). Sie erklärt, wie ein Modul gebaut ist,
 wie ein Block in eine Antwort kommt, was beim Ergänzen von selbst geschieht und was Handarbeit
-bleibt. Stand 2026-11-04 (U1-a … U1-h, U2 Themenbaum: Bestand und KI-Entwurf); alle Aussagen
+bleibt. Stand 2026-12-25 (Themenbaum und Entwurf im selben Format v2); alle Aussagen
 sind am Quelltext geprüft.
 
 | Vertiefung | Dokument |
@@ -275,6 +275,9 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
 4. Im Verlauf wird der Block `beantwortet` (mit Antwort) oder `veraltet`. Jeder andere Zug der
    Person macht offene Fragen im Widget sofort `veraltet` — auch Karten-Aktionen, „Weitere laden“
    und der Tour-Start; nicht Kontext-Ping, Tour-Tick und das Nachladen im Themenbaum (kein Zug).
+   Nahm der Server den Zug nicht an (Netzfehler, „beschäftigt“, bei Karten-Aktionen jede Absage mit
+   4xx außer 408), öffnet das Widget genau die Fragen wieder, die dieser Zug schloss — nicht nach
+   einem späteren Zug und nicht in einer anderen Sitzung.
 
 **Datenquelle** (`ui_module/datenquelle.py`)
 
@@ -299,7 +302,9 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
 - Asynchron wie die Datenquelle: die Schleifen fragen `werkzeuge.ist_asynchron` und rufen
   `aufruf.asynchron(name, args, Umgebung)`. Die `Umgebung` trägt den Token-Zähler des Zugs, das
   Fristende des Laufs und den mitgeschickten Entwurf der Person (`vorlage`).
-- Heute ein Dienst: `strukturentwurf` — **nur über das Verfahren v2** (Plan 2026-12-15, TV-4;
+- Heute drei Dienste (`dienst._DIENSTE`): `upload_angebot` (Grenzen und Orte für `ui_upload`),
+  `strukturabgleich` (Entwurf gegen eine Sammlung, ohne LLM) und `strukturentwurf` — **nur über
+  das Verfahren v2** (Plan 2026-12-15, TV-4;
   Nachbau des Themenbaum-Generators, `services/strukturentwurf_v2.py`, Treiber
   `TOPIC_TREE_DRIVER` = `local` (Vorgabe) oder `generator`; ein alter Wert `classic` gilt als
   `local`, mit Warnung im Log). Jeder Fall — Thema, Dokument, Materialien, Ordner, beides,
@@ -394,7 +399,7 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
 | Modul mit Datenquelle | Umformer in `datenquelle._UMFORMER` (Ergebnis → Block-Daten, Textfassung, Quittung) wie `ui_module/themenbaum.py`; das Werkzeug muss in `services/mcp/tool_defs.py` stehen. Ohne Umformer wird das Modul nicht angeboten |
 | Nachladen ohne Zug für ein anderes Modul | eigener Endpunkt wie `api/ui_themenbaum.py` und eigene Host-Kette; `zweig` ist auf den Themenbaum zugeschnitten |
 | Neue Fähigkeit oder Host-Aktion | Schema-Enum, `ModulFaehigkeit`, `ModulHost`, `BlockModulHost` (Freigabe), `WidgetModulHost` und Shell-Naht, `VorschauModulHost` im Studio, Studio-Text `uiModule.faehigkeit.<name>` |
-| Abfragendes Modul mit anderer Antwortform | eine Datei wie `ui_module/strukturentwurf_antwort.py` und die Weichen in `antwort.merke_frage`, `_grund`, `antwort_block`, `frage_block`, `sicherheits_text`, `frage_satz` (U2); Gold-Zug `ui_antwort` in `evals/run_golden.py` kennt `ui_entscheidung` (`waehle`) und `ui_strukturentwurf` (`uebernehmen`) |
+| Abfragendes Modul mit anderer Antwortform | eine Datei wie `ui_module/strukturentwurf_antwort.py` und ein Eintrag (`Form`) in `antwort_formen.FORMEN`; `ui_module/antwort.py` bleibt unverändert; Gold-Zug `ui_antwort` in `evals/run_golden.py` kennt `ui_entscheidung` (`waehle`) und `ui_strukturentwurf` (`uebernehmen`) |
 | Modul mit Dienst (U2) | Dienst in `ui_module/dienst._DIENSTE` eintragen (Auftrag prüfen, erzeugen, Block, Quittung); ohne Eintrag wird das Modul nicht angeboten. Ruft der Dienst MCP-Werkzeuge, nennt das Manifest sie unter `dienst.braucht` (U4) — sonst umginge das Modul deren Sperre. Ein Werkzeug, das der Dienst nur nebenbei nutzt, prüft er selbst gegen `Umgebung.verfuegbar` (die im Zug angebotenen Werkzeuge; U5). Im Muster-Weg sind das nur die `tools:` des Musters |
 | Vom System gesetztes Modul | Code an der Stelle, die den Block baut (wie `turn_persist` oder `themenbaum_aktion`) |
 | Textfassung `link_liste` oder `zusammenfassung` | eigene Textfassung bauen; der allgemeine Weg kennt nur `markdown` (Text-Feld) und `nummerierte_liste` |
@@ -785,10 +790,10 @@ Evaluation (`ui_any`/`ui_none`, Modul-Nutzung); CI-Wächter.
 | Ableitung ist Code je Modul (`abgeleitet.py`) | jede Quelle (Karten, Links) hat eigene Regeln | bei neuen abgeleiteten Modulen bewusst ergänzen |
 | Inhaltsrahmen fest, eigener Werkzeugweg | trägt Systemarten; Schreib-Vorschau muss vor einer Freigabe sichtbar sein | bleibt so (F-4) |
 | Datenquelle kennt nur `browse_collection_tree`; Fehlertexte und Zählung sind auf den Baum zugeschnitten | erste und einzige Datenquelle | beim zweiten Fall verallgemeinern |
-| Dienst-Verzeichnis kennt nur `strukturentwurf` (Auftrag, Fehlertexte, Frist im Dienst selbst) | erster Dienst | bei Kestra/B-API-Jobs eine zweite Umsetzung derselben Schnittstelle |
+| Dienst-Verzeichnis (`dienst._DIENSTE`) ist fest im Code: `strukturentwurf`, `strukturabgleich`, `upload_angebot` (Auftrag, Fehlertexte, Frist im Dienst selbst) | drei eigene Dienste | bei Kestra/B-API-Jobs eine zweite Umsetzung derselben Schnittstelle |
 | Nachladen (`zweig`) und Endpunkt `/api/ui/themenbaum/zweig` nur für den Themenbaum | kleinste öffentliche Fläche ohne LLM (H-1) | allgemeiner Endpunkt erst bei Bedarf |
 | Nachgeladene Unterthemen gelten nur bis zum Neuladen | Speichern hieße die Nachricht ohne Zug ändern (H-8) | Entscheid Nutzer offen |
-| Antwortweg abfragender Module: eine Weiche je Modul in `ui_module/antwort.py` (U2: Entscheidung, Strukturentwurf) | zwei Antwortformen | beim dritten abfragenden Modul ein Verzeichnis der Formen |
+| Antwortformen abfragender Module stehen im Code (`antwort_formen.FORMEN`: Strukturentwurf, Upload; ohne Eintrag gilt die Wahl aus Kennungen) | jede Form prüft und rahmt anders | bleibt so |
 | Allgemeine Textfassung nur für `markdown` und `nummerierte_liste` | Themenbaum und abgeleitete bauen ihre eigene | bei Bedarf weitere Vorlagen umsetzen |
 | `darstellung.breit` wird nirgends ausgewertet | Vertrag vorbereitet, Größer-Knopf nicht angebunden | anbinden, sobald ein Modul es braucht |
 | ~~Alle Module statisch im Haupt-Bündel~~ | erledigt: Nachladen seit U3-0 (§2.5), Widget-Teile ohne Manifest seit BU-3 | — |

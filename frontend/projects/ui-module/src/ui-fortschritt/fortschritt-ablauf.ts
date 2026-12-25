@@ -12,7 +12,7 @@
  *   Zug dazwischen kann den Auftrag schon abgeholt haben (Knopf „Stand prüfen“, zweiter Tab) — dann
  *   antwortet das Backend 409 statt eines zweiten Abholens.
  * - Fehler nach Status (403 mit `code` `abgewiesen` → eigener Halt, R1-e): 409/404/400/422 → abgeschlossen (kein wartender Auftrag mehr — etwa ein alter
- *   Block im Verlauf); 401/403 → Halt; AbortError → still Schluss; alles andere → Störung, weiter.
+ *   Block im Verlauf); 401/403 → Halt, bis die Person „Jetzt prüfen“ drückt; AbortError → still Schluss; alles andere → Störung, weiter.
  * - `trennen()` (Element entfernt) beendet alles; eine späte Antwort ändert nichts (Lauf-Nummer).
  * - `abbrechen()` (K2b) schickt „Auftrag abbrechen“ als Zug; das Backend fragt erst nach. Das Nachfragen
  *   läuft weiter: nach dem bestätigten Abbruch antwortet `stand` mit 409 → abgeschlossen.
@@ -48,6 +48,8 @@ export interface FortschrittUmgebung {
   zeichne(): void;
 }
 
+/** Von hier aus fragt „Jetzt prüfen“ — auch nach dem Halt: die Person kann sich inzwischen angemeldet haben. */
+const PRUEFBAR: ReadonlySet<Phase> = new Set<Phase>(['wartet', 'manuell', 'halt']);
 const ENDGUELTIG = new Set([400, 404, 409, 422]);
 
 /** Die Block-Daten, wenn sie die Form des Manifests haben (das Backend prüft sie auch). */
@@ -124,7 +126,7 @@ export class FortschrittAblauf {
   /** „Jetzt prüfen“ und der fällige Zeitgeber. */
   async pruefen(): Promise<void> {
     const daten = this.u.daten();
-    if (!this.verbunden || !daten || (this.phase !== 'wartet' && this.phase !== 'manuell')) return;
+    if (!this.verbunden || !daten || !PRUEFBAR.has(this.phase)) return;
     this.loesche();
     const nr = this.nummer;
     const vorher = this.phase;

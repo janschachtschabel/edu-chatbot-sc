@@ -160,13 +160,13 @@ describe('antwortDaten (U3-1a)', () => {
     e = setzeRolle(e, e.dateien.findIndex((d) => d.name === 'Lehrplan.pdf'), 'struktur');
     const a = antwortDaten(e, 'erfasst');
     expect(a.aktion).toBe('erfasst');
-    // sortiert nach Pfad: 0 P/A/.DS_Store, 1 P/A/blatt.pdf, 2 P/A/leer.txt, 3 P/Lehrplan.pdf
+    // sortiert nach Pfad, Systemdateien dahinter: 0 P/A/blatt.pdf, 1 P/A/leer.txt, 2 P/Lehrplan.pdf, 3 P/A/.DS_Store
     expect(a.struktur).toEqual({ name: 'P', dateien: 1, alle_dateien: 2,
-      dateiliste: [{ i: 3, name: 'Lehrplan.pdf', endung: 'pdf', groesse: 300, rolle: 'struktur' }],
+      dateiliste: [{ i: 2, name: 'Lehrplan.pdf', endung: 'pdf', groesse: 300, rolle: 'struktur' }],
       kinder: [{ name: 'A', dateien: 1, alle_dateien: 1, kinder: [], dateiliste: [
-        { i: 1, name: 'blatt.pdf', endung: 'pdf', groesse: 100, rolle: 'inhalt' },
+        { i: 0, name: 'blatt.pdf', endung: 'pdf', groesse: 100, rolle: 'inhalt' },
         // Review TG-3a–c, R3-4: ausgeschlossen heißt ohne Namen
-        { i: 2, endung: 'txt', groesse: 0, rolle: 'ignorieren' }] }] });
+        { i: 1, endung: 'txt', groesse: 0, rolle: 'ignorieren' }] }] });
     expect(a.zahlen).toEqual({ ordner: 2, dateien: 4, inhalte: 1, ignoriert: 2, strukturdokumente: 1, bytes: 400 });
     expect(a.strukturdokument).toEqual({ name: 'Lehrplan.pdf', groesse: 300, endung: 'pdf' });
     expect(JSON.stringify(a)).not.toContain('DS_Store');

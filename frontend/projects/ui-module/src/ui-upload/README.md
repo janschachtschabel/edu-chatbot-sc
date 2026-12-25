@@ -4,7 +4,8 @@ Nachgeladenes Modul (`laden: "bei_bedarf"`): rahmenloses Custom Element `<boerdi
 eigenen Bündel (siehe `docs/ui-module.md` §2.5).
 
 - **Erfassen nur im Browser** (`upload-erfassen.ts`): Ordner per Knopf (`webkitdirectory`) oder
-  Ablegen (FileSystem-Einträge, rekursiv), Filter (Systemdateien, leer, zu groß), Grenzen (Anzahl,
+  Ablegen (FileSystem-Einträge, rekursiv), Filter (Systemdateien — auch alles in versteckten
+  Ordnern und `__MACOSX`, vor der Höchstzahl —, leer, zu groß), Grenzen (Anzahl,
   Tiefe), ungültige Pfade verworfen; Datei-Eingaben und Ablage-Einträge liest `upload-eingabe.ts`.
 - **Rollen** (`upload-rollen.ts`): Inhalt, Strukturdokument (bis zu fünf seit Plan 2026-11-16,
   TG-3e — ein sechstes ist nicht wählbar; so viele erlaubt das Antwort-Schema und die Ablage in WLO —

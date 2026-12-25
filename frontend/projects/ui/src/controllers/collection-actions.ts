@@ -69,11 +69,12 @@ export interface CollectionActionsContext {
   removeMessage: (id: string) => void;
   /** Setzt ``scrollTargetId`` (konsumiert in ``ngAfterViewChecked``). */
   setScrollTarget: (id: string) => void;
-  /** Setzt ``latestDebug`` (Debug-Panel). */
   /** Debug-Panel: Debug-Block (nur mit Freigabe, sonst `null`) und `ui` der Antwort. */
   setLatestDebug: (debug: DebugInfo | null | undefined, ui?: UiInfo) => void;
   /** K2b: die Sperre eines wartenden Auftragsschritts (`eingabe_gesperrt` der Antwort). */
   setEingabeGesperrt?: (gesperrt: boolean) => void;
+  /** Was die Antwort über die Anmeldung sagt (abgewiesen, Frist, Name) — wie nach einem getippten Zug. */
+  anmeldungAuswerten: (resp: ChatResponse) => void;
   /** Komponenten-``dispatchPageAction`` (host callback + Output + window-Event). */
   dispatchPageAction: (pa: { action: string; payload: any } | null | undefined) => void;
   /** ``messagesContainer?.nativeElement`` — LIVE (ViewChild füllt sich
@@ -143,6 +144,7 @@ async function runCardAction(
     ctx.setScrollTarget(blase);
     ctx.setLatestDebug(resp.debug, resp.ui);
     ctx.setEingabeGesperrt?.(resp.eingabe_gesperrt === true);
+    ctx.anmeldungAuswerten(resp);
     ctx.dispatchPageAction(resp.page_action);
   } catch (err) {
     if (veraltet()) return false;
@@ -440,6 +442,7 @@ export async function loadMore(msgId: string, ctx: CollectionActionsContext): Pr
         ui: m.ui && mitNeuenKarten(m.ui, merged, resp.pagination ?? null),
       };
     }));
+    ctx.anmeldungAuswerten(resp);
   } catch (err) {
     if (veraltet()) return;
     // Review 2026-10-30: nur die Art des Fehlers — sein Text kann Antwortinhalt tragen.

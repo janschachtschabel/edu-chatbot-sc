@@ -67,6 +67,34 @@ test('die Frage erscheint, die Antwort geht als ui_antwort mit, der Block ist da
   await expect(gruppe.getByRole('radio')).toHaveCount(0);
 });
 
+// Der Server meldet `connected` vor der Sitzungssperre: „beschäftigt“ danach heißt, er hat den Zug nicht genommen.
+test('Server beschäftigt nach `connected`: alle offenen Fragen sind wieder offen, die Antwort geht beim zweiten Mal', async ({ page }) => {
+  const w = await mount(page);
+  w.enqueue(
+    chatResponse({ content: 'Kurz nachgefragt:', ui: { ui_bloecke: [frageBlock(),
+      frageBlock({ ...FRAGE, frage: 'Für welches Fach?' }, 'a1b2c3d4e5f60719')] } }),
+    chatResponse({ content: 'Gut, dann für Klasse 7–8.' }),
+  );
+  await w.open();
+  await page.locator('.chat-input').fill('Ein Arbeitsblatt zur Optik');
+  await page.locator('.btn-send').click();
+  await w.waitForTurns(1);
+  await page.route('**/api/chat/stream', (r) => r.fulfill({ contentType: 'text/event-stream', body:
+    'event: connected\ndata: {"history":true,"after_id":3}\n\nevent: error\ndata: {"code":"session_busy","message":"x"}\n\n' }),
+  { times: 1 });
+  const stufe = page.locator('ui-entscheidung').first();
+  await stufe.getByRole('radio', { name: /Klasse 7–8/ }).check();
+  await stufe.getByRole('button', { name: 'Antworten' }).click();
+  await expect(page.locator('.message-row').last()).not.toContainText('Kurz nachgefragt:');
+  await expect(page.getByRole('button', { name: 'Antworten' })).toHaveCount(2);
+
+  await stufe.getByRole('radio', { name: /Klasse 7–8/ }).check();
+  await stufe.getByRole('button', { name: 'Antworten' }).click();
+  await w.waitForTurns(2);
+  await expect(page.getByText('Gut, dann für Klasse 7–8.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Antworten' })).toHaveCount(0);
+});
+
 test('per Tastatur: Pfeiltaste wählt, Enter antwortet', async ({ page }) => {
   const w = await frageStellen(page);
   const erste = page.getByRole('radio', { name: 'Klasse 5–6' });

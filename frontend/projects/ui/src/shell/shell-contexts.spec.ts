@@ -37,6 +37,8 @@ function fakeHost(): {
     ungefragt: rec('ungefragt'),
     messages: () => msgs,
     updateMessages: rec('updateMessages'),
+    fragenSchliessen: () => () => undefined,
+    anmeldungAuswerten: rec('anmeldungAuswerten'),
     addBotMessage: (...a: any[]) => { calls['addBotMessage'] = (calls['addBotMessage'] || []); calls['addBotMessage'].push(a); return 'bot-id'; },
     removeMessage: rec('removeMessage'),
     setScrollTarget: rec('setScrollTarget'),
