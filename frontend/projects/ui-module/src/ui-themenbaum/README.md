@@ -60,8 +60,8 @@ Person den Entwurf übernimmt oder dazu schreibt.
   Shell → `POST /api/ui/themenbaum/zweig` (kein Zug, keine KI, nichts gespeichert; Tiefe und
   Menge setzt das Manifest) und hängt die Antwort (Form der Block-Daten) ein. Sichtbar und
   nachgeladen wird bis Ebene 8 (auch mitgebrachte tiefere Kinder bleiben verborgen), tiefer
-  bleibt „In edu-sharing öffnen“; die Einrückung je Ebene schrumpft mit der Breite (20 px breit, rund
-  13 px bei 320 px). Ein Vorfahr, der in einem nachgeladenen Zweig wieder auftaucht (Kreis im
+  bleibt „In edu-sharing öffnen“; die Einrückung je Ebene schrumpft mit der Breite (4 % der Zeile:
+  20 px ab rund 500 px Baumbreite, etwa 8 px bei 320 px Fensterbreite, nie unter 6 px). Ein Vorfahr, der in einem nachgeladenen Zweig wieder auftaucht (Kreis im
   Repositorium), steht dort als Blatt. Zustände am Eintrag: „lädt …“ (`aria-busy`, Kreisel ohne
   Animation bei `prefers-reduced-motion`), „nicht geladen“ (Knopf „Erneut laden“; ein Eintrag
   ohne mitgelieferte Kinder ist danach wieder zu, →/Enter/Klick versuchen es direkt neu; bei 403

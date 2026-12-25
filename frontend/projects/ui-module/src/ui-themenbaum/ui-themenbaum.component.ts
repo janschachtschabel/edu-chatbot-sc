@@ -124,7 +124,7 @@ export class UiThemenbaum {
   });
 
   private wurzelTitel(): string {
-    return this.titel() || this.texte().ueberschrift('');
+    return this.titel() || this.texte().ueberschrift;
   }
 
   private zielAus({ nodeId, title, angaben: { url } }: ThemenbaumPunkt, erneut: Eintrag | null): Ziel {

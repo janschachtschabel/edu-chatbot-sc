@@ -134,6 +134,22 @@ test('Tastatur: Pfeile, Klappen, Tab zum Link des Themas; der Chat springt nicht
   await expect(knoten(modul, 'Grundlagen')).toBeFocused();
 });
 
+test('„Alles auf-/zuklappen“ lässt das gewählte Thema im Bild', async ({ page }) => {
+  await page.setViewportSize({ width: 460, height: 900 });
+  const modul = await zeigen(page);
+  await knoten(modul, 'Quantenphysik').locator('.a__zeile').first().click();
+  await modul.getByRole('button', { name: 'Alles aufklappen' }).click();
+  await expect(modul.getByRole('treeitem', { expanded: true })).toHaveCount(THEMEN.length);
+  const sichtbar = () => knoten(modul, 'Quantenphysik').evaluate((li) => {
+    const [z, b] = [li.firstElementChild!.getBoundingClientRect(), li.closest('[role="tree"]')!.getBoundingClientRect()];
+    return z.top >= b.top - 1 && z.bottom <= b.bottom + 1;
+  });
+  expect(await sichtbar()).toBe(true);
+  await modul.getByRole('button', { name: 'Alles zuklappen' }).click();
+  await expect(modul.getByRole('treeitem', { expanded: true })).toHaveCount(0);
+  expect(await sichtbar()).toBe(true);
+});
+
 test('zwei Abgleiche im Verlauf klappen unabhängig', async ({ page }) => {
   await zeigen(page, 2);
   const zwei = page.locator('boerdi-ui-strukturabgleich');

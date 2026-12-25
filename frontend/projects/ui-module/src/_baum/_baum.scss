@@ -1,5 +1,5 @@
-// Gemeinsamer Baum-Kern (Paket U2, Plan 2026-11-04 T-1): das Aussehen beider Bäume — Bestand
-// (`ui-themenbaum`) und Entwurf (`ui-strukturentwurf`). Seit U2 hier statt im Themenbaum
+// Gemeinsamer Baum-Kern (Paket U2, Plan 2026-11-04 T-1): das Aussehen der Bäume — Bestand
+// (`ui-themenbaum`), Entwurf (`ui-strukturentwurf`) und Abgleich (`ui-strukturabgleich`). Seit U2 hier statt im Themenbaum
 // (Regeln unverändert); jedes Modul behält seine Klassen (`@include baum.baum('ui-…')`).
 // Nur Theme-Token. Zeilen mindestens 28 px hoch, Knöpfe 32 px (WCAG 2.5.8); Fokus sichtbar am
 // Baumeintrag selbst; der Pfeil dreht sich ohne Übergang.

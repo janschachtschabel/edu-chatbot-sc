@@ -1140,3 +1140,23 @@ describe('UiThemenbaum — wie der Entwurf (UE-B)', () => {
     }
   });
 });
+
+describe('ui_themenbaum — Schreibrichtung fremder Titel', () => {
+  it('Titel und Ziel mit dir="auto", der Name der Überschrift in <bdi>', async () => {
+    const { el } = await render(v2([['n1', 'جبر']], { wurzel_wlo_id: 'w' }, 'رياضيات'));
+    const titel = el.querySelector<HTMLElement>('.ui-themenbaum__titel')!;
+    expect([titel.textContent, titel.dir]).toEqual(['جبر', 'auto']);
+    const ziel = el.querySelector<HTMLElement>('.ui-themenbaum__ziel')!;
+    expect([ziel.textContent, ziel.dir]).toEqual(['جبر', 'auto']);
+    const kopf = el.querySelector('.ui-themenbaum__kopf')!;
+    expect(kopf.querySelector('bdi')?.textContent).toBe('رياضيات');
+    expect(kopf.textContent).toContain('Unterthemen von رياضيات');
+  });
+
+  it('ohne Titel nur „Unterthemen“, kein leeres <bdi>', async () => {
+    const { el } = await render(v2([['n1', 'A']]), 'en');
+    const kopf = el.querySelector('.ui-themenbaum__kopf')!;
+    expect(kopf.lastElementChild?.textContent?.trim()).toBe('Subtopics');
+    expect(kopf.querySelector('bdi')).toBeNull();
+  });
+});

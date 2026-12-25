@@ -10,14 +10,14 @@
  * `key`, `title`, `shorttitle`, `status`, `origin`, `confidence`, `nodeId`, `properties`
  * (`cm:title`, `ccm:collectionshorttitle`, `cm:description`, `cclom:general_keyword`, Vokabulare),
  * `contents` und `subcollections`. Jeder Punkt trägt die WIRKSAMEN Vokabularwerte (eigene oder die
- * des Rahmens `metadata.generation.frame`); „wie oben“ heißt: gleich dem Rahmen (wie
+ * des Rahmens `metadata.generation.frame`); „wie Vorgabe“ heißt: gleich dem Rahmen (wie
  * `baum_bau.rahmen_folgen`). In den Vokabular-Properties stehen nur Werte aus der Vokabular-Kopie
  * (Nutzer 15.12.). Jede Feldänderung an einem Punkt aus dem Bestand oder einem Vorschlag macht ihn
  * `changed`, ein bewegter unveränderter Punkt wird `moved` (TE-4, RE-13a).
  */
 import type { Baum, EntwurfInhalt, EntwurfKnoten, EntwurfRest, Rahmen } from '../_baum/baum-format';
 import { kuerze } from '../_vertrag/kuerzen';
-import { kennt, normalisiert, nurBekannte, PROPERTY, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
+import { FRAME, kennt, normalisiert, nurBekannte, PROPERTY, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 
 // EF-C (Plan 2026-12-25): das Format beschreibt `_baum/baum-format.ts`, für beide Themenbaum-Module.
 export type { Baum, EntwurfKnoten, EntwurfRest, Rahmen } from '../_baum/baum-format';
@@ -221,10 +221,6 @@ export interface Wurzel {
   readonly frame?: Rahmen;
 }
 
-const FRAME_FELD = {
-  fach: 'discipline_uri', stufe: 'educational_context_uri', rolle: 'intended_end_user_role_uri',
-} as const;
-
 /** Gleiche Werte, gleich welche Reihenfolge (wie das Backend: `sorted(...) == sorted(...)`). */
 export const gleich = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && [...a].sort().every((x, i) => x === [...b].sort()[i]);
@@ -240,7 +236,7 @@ function werteListe(feld: VokabularFeld, uris: readonly string[]): string[] | Ab
 
 /** Der Rahmen eines Felds (nur bekannte Werte; leer, wo keiner gesetzt ist). */
 export function rahmenWerte(w: Wurzel, feld: VokabularFeld): string[] {
-  return nurBekannte(feld, w.frame?.[FRAME_FELD[feld]]);
+  return nurBekannte(feld, w.frame?.[FRAME[feld]]);
 }
 
 /** Die Werte am Punkt (nur bekannte). */
@@ -248,7 +244,7 @@ export function punktWerte(k: EntwurfKnoten, feld: VokabularFeld): string[] {
   return nurBekannte(feld, k.properties?.[PROPERTY[feld]]);
 }
 
-/** Die eigenen Werte eines Punkts — leer heißt „wie oben“ (keine oder dieselben wie der Rahmen). */
+/** Die eigenen Werte eines Punkts — leer heißt „wie Vorgabe“ (keine oder dieselben wie der Rahmen). */
 export function eigeneWerte(k: EntwurfKnoten, w: Wurzel, feld: VokabularFeld): string[] {
   const p = punktWerte(k, feld);
   return p.length && !gleich(p, rahmenWerte(w, feld)) ? p : [];
@@ -260,7 +256,7 @@ export function wirksameWerte(k: EntwurfKnoten, w: Wurzel, feld: VokabularFeld):
   return p.length ? p : rahmenWerte(w, feld);
 }
 
-/** Die Werte eines Punkts setzen (MS-1: eine Liste); leer heißt „wie oben“ (der Punkt trägt den Rahmen).
+/** Die Werte eines Punkts setzen (MS-1: eine Liste); leer heißt „wie Vorgabe“ (der Punkt trägt den Rahmen).
  *  Nur bekannte Werte, höchstens {@link VOKABULAR_WERTE} — sonst lehnt die Regel ab. */
 export function setzeVokabular(
   baum: Baum, key: string, feld: VokabularFeld, uris: readonly string[], w: Wurzel,
@@ -279,7 +275,7 @@ export function setzeVokabular(
   return neu ?? { grund: 'fehlt' };
 }
 
-/** Den Rahmen eines Felds setzen (MS-1: eine Liste; leer = keine Vorgabe). Punkte „wie oben“ (ohne Wert oder mit
+/** Den Rahmen eines Felds setzen (MS-1: eine Liste; leer = keine Vorgabe). Punkte „wie Vorgabe“ (ohne Wert oder mit
  *  genau dem alten Rahmen) folgen ihm — wie `baum_bau.rahmen_folgen`; ändert sich so ihr wirksamer
  *  Wert, ist das eine Feldänderung wie in {@link setzeFelder}: Bestand und Vorschläge werden `changed`,
  *  `moved` und `new` bleiben (TV-8, Review NIT 7). */
@@ -290,7 +286,7 @@ export function setzeRahmen(
   if ('grund' in neu) return neu;
   const vorher = rahmenWerte(w, feld);
   const frame: Record<string, readonly string[]> = {};
-  for (const f of VOKABULAR_FELDER) frame[FRAME_FELD[f]] = f === feld ? neu : rahmenWerte(w, f);
+  for (const f of VOKABULAR_FELDER) frame[FRAME[f]] = f === feld ? neu : rahmenWerte(w, f);
   const wurzel: Wurzel = { ...w, frame: frame as Rahmen };
   if (gleich(vorher, neu)) return { baum, wurzel };
   const punkt = (k: EntwurfKnoten): EntwurfKnoten => {

@@ -23,9 +23,9 @@
  *
  * Plan 2026-12-15, TE-4: Vorgaben-Kopf und Vokabular je Punkt sind Auswahlfelder (`change`), jede
  * Wahl ein Rückgängig-Schritt mit Ansage. Seit MS-1 Mehrfachauswahl: ein Kästchen nimmt seinen Wert
- * zur Liste hinzu oder heraus, „Wie die Vorgaben“ leert die eigene Liste des Punkts. „Übernehmen“ ist gesperrt, solange ein Punkt keinen Titel
- * hat (Grund sichtbar). Kommt ein neuer Stand aus der Redaktion (`uebernahme.zaehler`), übernimmt
- * der Zustand ihn, und das Element merkt ihn wie jede Änderung vor. „In großer Ansicht bearbeiten“
+ * zur Liste hinzu oder heraus, „Wie die Vorgaben“ leert die eigene Liste des Punkts. „Übernehmen“ ist gesperrt,
+ * solange ein Punkt keinen Titel hat oder der Entwurf zu groß ist (Grund sichtbar). Kommt ein neuer Stand
+ * aus der Redaktion (`uebernahme.zaehler`), übernimmt der Zustand ihn, und das Element merkt ihn wie jede Änderung vor. „In großer Ansicht bearbeiten“
  * gibt den Stand an die Gastseite (`host.grosseAnsicht`), nur wenn es sie gibt.
  */
 import { jsonBytes, STRUKTUR_HOECHSTENS_BYTES } from '@boerdi/ui/host-events/json-groesse';
@@ -152,7 +152,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   set beschaeftigt(b: boolean) {
     this._beschaeftigt = b;
     const haupt = this.wurzel.querySelector('[data-tat="uebernehmen"]');
-    if (b || this.zustand.leereTitel.length) haupt?.setAttribute('aria-disabled', 'true');
+    if (b || this.zustand.gesperrt) haupt?.setAttribute('aria-disabled', 'true');
     else haupt?.removeAttribute('aria-disabled');
   }
   get beschaeftigt(): boolean { return this._beschaeftigt; }
@@ -168,6 +168,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   disconnectedCallback(): void {
     window.removeEventListener('keydown', this.escHinweis, true);
     this.uhrAus();
+    this.gerolltZu = '';                                   // wieder eingehängt steht der Baum oben
     this.ansage.aufraeumen();
     this.host?.vormerken(null);
   }
@@ -238,11 +239,8 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       }
       // EF-10: der Baum folgt dem gewählten Punkt — nur, wenn er wechselt oder wandert: beim Tippen bleibt
       // stehen, wohin die Person gerollt hat
-      const aktiv = z.aktiv;
-      const stelle = aktiv ? `${aktiv.knoten.key}|${aktiv.pfad}` : '';
-      const eintrag = this.eintragVon(aktiv?.knoten.key);
-      if (eintrag && stelle !== this.gerolltZu) rolleImBaum(eintrag);
-      this.gerolltZu = stelle;
+      const eintrag = this.eintragVon(z.aktiv?.knoten.key);
+      if (this.merkeStelle() && eintrag) rolleImBaum(eintrag);
       this.fokussiere(fokus);
       const status = this.teile.nach.querySelector<HTMLElement>('[data-fokus="status"]');
       if (this.statusFokus && status) {
@@ -297,14 +295,23 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     if (!this.isConnected || !this.host) return;
     const z = this.zustand;
     const daten = z.nurLesen ? null : z.antwortDaten(false);
-    // TV-8 (Review 2, MINOR 5): über dem Deckel ein sichtbarer Grund (die Shell sendet dann nicht)
+    // TV-8 (Review 2, MINOR 5): über dem Deckel ein sichtbarer Grund, und der Stand geht nirgends mit
     const zuGross = !!daten && jsonBytes(daten) > STRUKTUR_HOECHSTENS_BYTES;
     if (zuGross !== z.zuGross) {
       z.zuGross = zuGross;
       this.teile.ende.replaceChildren(...abschluss(z, this._beschaeftigt, (t) => this.kennung(t), this.grossMoeglich()));
       if (zuGross) this.ansage.sagen(z.texte.zuGross);
     }
-    this.host.vormerken(daten);
+    this.host.vormerken(zuGross ? null : daten);
+  }
+
+  /** EF-10: den gewählten Knoten und seine Stelle merken; `true`, wenn es eine andere ist als zuletzt. */
+  private merkeStelle(): boolean {
+    const a = this.zustand.aktiv;
+    const stelle = a ? `${a.knoten.key}|${a.pfad}` : '';
+    const neu = stelle !== this.gerolltZu;
+    this.gerolltZu = stelle;
+    return neu;
   }
 
   private eintragVon(id?: string): HTMLElement | null {
@@ -352,13 +359,17 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     const eintrag = this.zustand.sichtbar.find((s) => s.knoten.key === id);
     this.zustand.aktivieren(id);
     if (eintrag?.aufklappbar) this.zustand.setzeOffen([id], !this.zustand.istOffen(eintrag));
+    this.gerolltZu = '';                                   // ein angeschnittener Eintrag rückt ganz ins Bild
     this.zeichne();
   }
 
   private tat(tat: string): void {
     const z = this.zustand;
     switch (tat) {
-      case 'alles': z.allesUmschalten(); return this.zeichne();
+      case 'alles':
+        z.allesUmschalten();
+        this.gerolltZu = '';                               // der gewählte Knoten bleibt im Bild
+        return this.zeichne();
       case 'kind': return this.zeichne(z.hinzufuegen('kind'));
       case 'danach': case 'erster': return this.zeichne(z.hinzufuegen('danach'));
       case 'hoch': case 'runter': case 'ein': case 'aus': return this.zeichne(z.bewegen(tat, true));
@@ -385,6 +396,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       this.ansage.sagen(z.texte.gesperrt(leer));
       return;
     }
+    if (z.zuGross) return this.ansage.sagen(z.texte.zuGross);
     // Review U2, Befund 4 (wie `ui-entscheidung`): der Knopf verschwindet mit dem neuen Kontext,
     // die Statuszeile erscheint — und bekommt dann den Fokus.
     this.statusFokus = true;
@@ -413,6 +425,8 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     if (feld) {
       // Esc oder Enter (im Titel) führt zurück in den Baum. Die Taste endet hier — Esc schlösse
       // sonst das ganze Chat-Fenster (`widget.component.ts`, Review U2, Befund 2).
+      // Eingabemethode offen (229 = Safari nach `compositionend`): die Taste gehört ihr
+      if (e.isComposing || e.keyCode === 229) return e.stopPropagation();
       if (e.key === 'Escape' || (e.key === 'Enter' && feld === 'titel')) {
         e.preventDefault();
         e.stopPropagation();
@@ -500,7 +514,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
 
   /** TE-4, MS-1: ein Kästchen einer Mehrfachauswahl (Vorgabe des Kopfs oder Vokabular des aktiven
    *  Punkts) — sein Wert kommt zur Liste hinzu oder heraus. Ändert sich nichts (abgelehnt, oder „wie
-   *  oben“ bleibt), zeigt das Kästchen wieder den Stand. */
+   *  Vorgabe“ bleibt), zeigt das Kästchen wieder den Stand. */
   private auswahl(e: Event): void {
     const ziel = e.target as HTMLInputElement;
     const gruppe = ziel.type === 'checkbox' ? ziel.closest('fieldset') : null;
@@ -543,6 +557,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     const id = ziel.getAttribute?.('role') === 'treeitem' ? ziel.dataset['id'] : undefined;
     if (!id || this.zeichnet) return;
     this.zustand.aktivieren(id);
+    this.merkeStelle();                                    // sonst rollte das nächste Tippen hierher zurück
     this.baum.markiere(this.zustand.aktiv?.knoten.key ?? null);
     this.teile.nach.replaceChildren(...nachDemBaum(this.zustand, (t) => this.kennung(t)));
     this.zeichneDetails(false);

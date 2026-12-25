@@ -95,7 +95,7 @@ const FILTER_AB = 20;
  *  gewählter Wert außerhalb der Liste (ein Hochschulfach) steht als eigener Eintrag vorn (TV-8, Review
  *  MINOR 4) und bleibt es auch abgewählt (der Zustand merkt ihn). Ob sie offen ist und was im Filter
  *  steht, merkt sich der Zustand (das Element zeichnet neu); Esc klappt sie zu und schließt nicht das
- *  Chat-Fenster. `hinweis`: am Punkt ohne eigene Wahl die Kennung des Hinweises „wie oben“ — die
+ *  Chat-Fenster. `hinweis`: am Punkt ohne eigene Wahl die Kennung des Hinweises „wie Vorgabe“ — die
  *  gewählten Kästchen sind die Vorgabe und sagen es. */
 function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: VokabularFeld, werte: readonly string[],
                   kurz: string, hinweis = '', ...zusatz: Node[]): HTMLDetailsElement {
@@ -171,6 +171,7 @@ function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: Vokabul
   auf.append(kopf, gruppe);
   auf.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !auf.open) return;
+    if (e.isComposing || e.keyCode === 229) return e.stopPropagation(); // gehört der Eingabemethode
     e.preventDefault();
     e.stopPropagation();
     auf.open = false;
@@ -340,6 +341,7 @@ export function nachDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
     const erster = knopf(t.ersterPunkt, 'erster');
     erster.id = k('erster');
     leiste.append(erster);
+    if (z.kannZurueck) leiste.append(knopf(t.rueckgaengig, 'rueckgaengig'));
     teile.push(leiste);
   } else if (a) {
     const lesen = el('div', `${P}__details ${P}__details--lesen`);
@@ -401,7 +403,7 @@ export function details(z: EntwurfZustand, k: Kennung): Node[] {
   const hinweis = el('span', `${P}__neben`, t.kwHinweis);
   hinweis.id = k('kw-hinweis');
   // TE-4 (RE-13a): Titelfehler am Feld; Kurztitel nach den Schlagworten (der Platzhalter zeigt den
-  // abgeleiteten), dann je Vokabular „wie oben“ oder ein eigener Wert
+  // abgeleiteten), dann je Vokabular „wie Vorgabe“ oder ein eigener Wert
   const fehler = el('span', `${P}__fehler`, t.titelFehlt);
   fehler.id = k('titel-fehler');
   const kurz = el('input');
@@ -414,13 +416,13 @@ export function details(z: EntwurfZustand, k: Kennung): Node[] {
   kurz.dataset['fokus'] = 'kurztitel';
   const kurzHinweis = el('span', `${P}__neben`, t.kurztitelHinweis);
   kurzHinweis.id = k('kurztitel-hinweis');
-  // MS-1: „wie oben“ (keine eigene Wahl) zeigt die Vorgaben gewählt und sagt es; eigene Werte setzt
+  // MS-1: „wie Vorgabe“ (keine eigene Wahl) zeigt die Vorgaben gewählt und sagt es; eigene Werte setzt
   // „Wie die Vorgaben“ zurück
   const vokabular = VOKABULAR_FELDER.map((f) => {
     const oben = rahmenWerte(z.wurzel, f);
     const eigene = eigeneWerte(a.knoten, z.wurzel, f);
     const kurz = eigene.length ? z.labels(f, eigene).join(', ')
-      : t.wieObenMit(oben.length ? z.labels(f, oben).join(', ') : t.keineVorgabe);
+      : t.wieObenMit(oben.length ? z.labels(f, oben).join(', ') : t.vorgabenKeine);
     const hinweis = eigene.length ? '' : k(`wie-oben-${f}`);
     let zusatz: HTMLElement = el('p', `${P}__neben`, t.wieObenHinweis);
     zusatz.id = hinweis;
@@ -476,9 +478,9 @@ export function abschluss(z: EntwurfZustand, beschaeftigt: boolean, k: Kennung, 
   const ende = el('div', `${P}__abschluss`);
   if (!z.nurLesen) {
     const haupt = knopf(t.uebernehmen, 'uebernehmen', `${P}__knopf ${P}__knopf--haupt`);
-    // RE-13a: gesperrt mit sichtbarem Grund (Punkte ohne Titel)
+    // RE-13a: gesperrt mit sichtbarem Grund (Punkte ohne Titel, zu groß)
     const leer = z.leereTitel.length;
-    if (beschaeftigt || leer) haupt.setAttribute('aria-disabled', 'true');
+    if (beschaeftigt || z.gesperrt) haupt.setAttribute('aria-disabled', 'true');
     if (leer) {
       const grund = el('p', `${P}__fehler`, t.gesperrt(leer));
       grund.id = k('gesperrt');
@@ -548,9 +550,9 @@ export class BaumZeichner {
       li.dataset['id'] = id;
       this.eintraege.set(id, li);
     }
-    const { quelle, knoten } = angabenVon(z.daten);
+    const { quelle } = angabenVon(z.daten);
     // Zahlen, die den Punkt beschreiben: Inhalte in edu-sharing (EF-C, auch 0), eigene Dateien (TG-3f)
-    const anzahl = knoten?.[id]?.inhalte_anzahl;
+    const anzahl = z.knoten[id]?.inhalte_anzahl;
     const dateien = e.knoten.contents?.length;
     const offen = e.aufklappbar && z.istOffen(e);
     const zahlen: Zahlen = [

@@ -886,7 +886,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(ansage(el)).toBe('Vorgabe Fach: Physik, Chemie. Gilt für alle Knoten ohne eigenen Wert.');
     expect(vorgemerkt()).toMatchObject({ bearbeitet: true });
     expect(rahmen(vorgemerkt())).toMatchObject({ discipline_uri: [PHYSIK, CHEMIE], educational_context_uri: [SEK1] });
-    expect(props(vorgemerkt(), 0)[FACH]).toEqual([PHYSIK, CHEMIE]);    // die Punkte „wie oben“ folgen
+    expect(props(vorgemerkt(), 0)[FACH]).toEqual([PHYSIK, CHEMIE]);    // die Punkte „wie Vorgabe“ folgen
     expect(vorgemerkt()['metadata'].vocab_labels[CHEMIE]).toBe('Chemie');
     expect(kurz(vorgabe(el, 'fach'))).toBe('Fach: Physik, Chemie');
     expect(vorgabe(el, 'fach').closest('details')!.open).toBe(true);     // bleibt aufgeklappt
@@ -1000,10 +1000,10 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(props(vorgemerkt(), 0)).toMatchObject({ 'cm:title': ['Licht'], 'ccm:collectionshorttitle': ['Lichtweg'] });
   });
 
-  it('Vokabular je Punkt (MS-1): „wie oben“ zeigt die Vorgaben, eigene Liste, „Wie die Vorgaben“ setzt zurück', async () => {
+  it('Vokabular je Punkt (MS-1): „wie Vorgabe“ zeigt die Vorgaben, eigene Liste, „Wie die Vorgaben“ setzt zurück', async () => {
     const { f, el } = await render(BEISPIEL);
-    expect(kurz(vokabular(el, 'fach'))).toBe('Fach: wie oben (Physik)');
-    expect(kurz(vokabular(el, 'rolle'))).toBe('Zielgruppe: wie oben (keine Vorgabe)');
+    expect(kurz(vokabular(el, 'fach'))).toBe('Fach: wie Vorgabe (Physik)');
+    expect(kurz(vokabular(el, 'rolle'))).toBe('Zielgruppe: wie Vorgabe (keine)');
     expect(gewaehlt(vokabular(el, 'fach'))).toEqual([PHYSIK]);                  // die wirksamen Werte
     expect(vokabular(el, 'fach').textContent).toContain('Ohne eigene Wahl gilt die Vorgabe.');
     expect(knopf(el, 'Wie die Vorgaben')).toBeUndefined();
@@ -1017,13 +1017,13 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     zurueck.focus();
     zurueck.click();
     await f.whenStable();
-    expect(ansage(el)).toBe('Fach von „Ausbreitung des Lichts“: wie oben.');
+    expect(ansage(el)).toBe('Fach von „Ausbreitung des Lichts“: wie Vorgabe.');
     expect(props(vorgemerkt(), 0)[FACH]).toEqual([PHYSIK]);                    // der Punkt trägt den wirksamen Wert
-    expect(kurz(vokabular(el, 'fach'))).toBe('Fach: wie oben (Physik)');
+    expect(kurz(vokabular(el, 'fach'))).toBe('Fach: wie Vorgabe (Physik)');
     expect(el.activeElement).toBe(kaestchen(vokabular(el, 'fach'), PHYSIK));    // der Knopf ist weg: ins Feld
     await schalte(f, vokabular(el, 'rolle'), LEHRER);
-    await schalte(f, vokabular(el, 'rolle'), LEHRER);                           // leer = wie oben
-    expect(ansage(el)).toBe('Zielgruppe von „Ausbreitung des Lichts“: wie oben.');
+    await schalte(f, vokabular(el, 'rolle'), LEHRER);                           // leer = wie Vorgabe
+    expect(ansage(el)).toBe('Zielgruppe von „Ausbreitung des Lichts“: wie Vorgabe.');
     expect(props(vorgemerkt(), 0)).not.toHaveProperty(ROLLE);
   });
 
@@ -1048,9 +1048,9 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     const { f, el } = await render(mitPunkten(BEISPIEL, [{ id: 'k1', titel: 'Ohne' }]));
     const zahl = h.vormerken.mock.calls.length;
     const s = vokabular(el, 'fach');
-    expect(kaestchen(s, PHYSIK).closest('label')?.textContent).toBe('Physik (wie oben)');
+    expect(kaestchen(s, PHYSIK).closest('label')?.textContent).toBe('Physik (wie Vorgabe)');
     expect(kaestchen(s, CHEMIE).closest('label')?.textContent).toBe('Chemie');
-    // der Hinweis „wie oben“ hängt am Feld
+    // der Hinweis „wie Vorgabe“ hängt am Feld
     expect(el.querySelector(`#${s.getAttribute('aria-describedby')}`)?.textContent).toBe('Ohne eigene Wahl gilt die Vorgabe.');
     await schalte(f, s, PHYSIK);
     expect(ansage(el)).toBe('„Physik“ ist die Vorgabe. Ohne eigene Wahl gilt sie; wähle andere Werte, um sie zu ersetzen.');
@@ -1115,7 +1115,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     await schalte(f, vokabular(el, 'fach'), CHEMIE);                 // Punkt: Physik, Chemie
     await schalte(f, vorgabe(el, 'fach'), CHEMIE);                   // Rahmen: Physik, Chemie
     expect(props(vorgemerkt(), 0)[FACH]).toEqual([PHYSIK, CHEMIE]);
-    expect(kurz(vokabular(el, 'fach'))).toBe('Fach: wie oben (Physik, Chemie)');
+    expect(kurz(vokabular(el, 'fach'))).toBe('Fach: wie Vorgabe (Physik, Chemie)');
   });
 
   it('Nutzer 15.12. (TV-5): Freitext oder fremde URIs landen nie in den Properties', async () => {
@@ -1304,9 +1304,9 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
   it('englisch: Vorgaben und Felder', async () => {
     const { el } = await render(BEISPIEL, { sprache: 'en' });
     expect(kurz(vorgabe(el, 'rolle'))).toBe('Target group: no default');
-    expect(kurz(vokabular(el, 'fach'))).toBe('Subject: as above (Physik)');
+    expect(kurz(vokabular(el, 'fach'))).toBe('Subject: as default (Physik)');
     expect(vorgabe(el, 'fach').querySelector('input[type="search"]')?.getAttribute('aria-label')).toBe('Filter: Subject');
-    expect(kaestchen(vokabular(el, 'fach'), PHYSIK).closest('label')?.textContent).toBe('Physik (as above)');
+    expect(kaestchen(vokabular(el, 'fach'), PHYSIK).closest('label')?.textContent).toBe('Physik (as default)');
     expect(vorgabe(el, 'fach').textContent).toContain('No matches');
     expect(text(el)).toContain('Target group');
     expect(text(el)).toContain('Short title');
@@ -1474,7 +1474,7 @@ describe('ui_strukturentwurf (Element) — Gestaltung 2026-12-17', () => {
     expect(felder).toEqual(['titel', 'kurztitel', 'beschreibung', 'keywords']);
     const vok = bearbeiten(el).querySelector<HTMLDetailsElement>('details.ui-strukturentwurf__vokabular')!;
     expect(vok.open).toBe(false);
-    expect(vok.querySelector('summary')?.textContent).toBe('Fach, Bildungsstufe, Zielgruppe: wie oben');
+    expect(vok.querySelector('summary')?.textContent).toBe('Fach, Bildungsstufe, Zielgruppe: wie Vorgabe');
     expect(vok.querySelectorAll('fieldset[data-vokabular]')).toHaveLength(3);
   });
 
@@ -1633,7 +1633,7 @@ describe('ui_strukturentwurf (Element) — Gestaltung 2026-12-17', () => {
     expect(bearbeiten(el).querySelector('summary')?.textContent).toBe('Edit node: Ausbreitung des Lichts');
     expect(knopf(el, 'Undo').getAttribute('aria-label')).toBe('Undo');
     expect(bearbeiten(el).querySelector('details.ui-strukturentwurf__vokabular summary')?.textContent)
-      .toBe('Subject, educational level, target group: as above');
+      .toBe('Subject, educational level, target group: as default');
   });
 
   it('nur lesend: keine Leiste, kein Bearbeiten, keine Vorgaben-Auswahl', async () => {

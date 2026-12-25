@@ -156,6 +156,19 @@ describe('CollectionTreeBruecke', () => {
       expect((a.deps.ausRedaktion as ReturnType<typeof vi.fn>).mock.calls[1][0]).toEqual(mit('Neu'));
     });
 
+    it('zählt ab dem Zähler, den der Server dem Block mitgab — sonst übernähme das Modul nichts', async () => {
+      const a = aufbau();
+      const msg = nachricht();
+      (msg.ui!.ui_bloecke![0] as { daten: unknown }).daten = mitUebernahme(DATEN, { quelle: 'redaktion', zaehler: 4 });
+      a.msgs.wert = [msg];
+      // zuerst meldet das Modul (ohne Systemfelder), wie nach dem Laden aus dem Verlauf
+      a.bruecke.melden('m1', 'b1', DATEN, 'edit');
+      await warten(0);
+      await a.bruecke.bestaetigen({ proposal_id: 'b1', tree: BAUM });
+      expect(a.deps.blockErsetzen).toHaveBeenLastCalledWith('m1', 'b1',
+        mitUebernahme(mit('Neu'), { quelle: 'redaktion', zaehler: 5, hinweise: ['h'] }));
+    });
+
     it('sendet das Echo des übernommenen Stands nicht zurück', async () => {
       const a = aufbau();
       a.bruecke.melden('m1', 'b1', DATEN, 'edit');

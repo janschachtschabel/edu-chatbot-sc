@@ -18,6 +18,7 @@
  * die Gastseite geht der Baum ohne `boerdi` (das Backend filtert, `strukturentwurf_redaktion`).
  */
 import type { UiBlock } from '@boerdi/ui-module';
+import type { EntwurfDaten } from '@boerdi/ui-module/_baum/baum-format';
 
 import type { ChatMessage } from '../grouping/message-types';
 import { jsonBytes, STRUKTUR_HOECHSTENS_BYTES } from './json-groesse';
@@ -235,6 +236,13 @@ export class CollectionTreeBruecke {
       && (m.ui?.ui_bloecke ?? []).some((b) => b.block_id === blockId && offenerEntwurf(b)));
   }
 
+  /** Der Übernahme-Zähler, den das Modul an diesem Block schon gesehen hat (0: keiner). */
+  private blockZaehler(nachrichtId: string, blockId: string): number {
+    const block = this.deps.messages().find((m) => m.id === nachrichtId)?.ui?.ui_bloecke?.find((b) => b.block_id === blockId);
+    const z = (block?.daten as Partial<EntwurfDaten> | undefined)?.metadata?.generation?.boerdi?.uebernahme?.zaehler;
+    return typeof z === 'number' ? z : 0;
+  }
+
   /** Ein Baum von der Gastseite — der Reihe nach, damit der jüngste zuletzt gilt. */
   bestaetigen(detail: unknown): Promise<CollectionTreeErgebnis> {
     const lauf = this.kette.then(() => this.uebernehmen(detail));
@@ -274,7 +282,8 @@ export class CollectionTreeBruecke {
     // die Person hat währenddessen weiter bearbeitet: ihr Stand gilt (Review TE, MINOR 7)
     if (stand.aenderungen !== aenderungen) return { ok: false, grund: 'veraltet' };
     if (this.blockOffen(stand.nachrichtId, blockId)) {
-      stand.zaehler += 1;
+      // der Server zählt mit (`apply_collection_tree` beginnt bei 1): das Modul nimmt nur einen höheren an
+      stand.zaehler = Math.max(stand.zaehler, this.blockZaehler(stand.nachrichtId, blockId)) + 1;
       stand.daten = standDaten(ergebnis.daten);
       stand.zuletztGesehen = schluessel(stand.daten);
       const uhr = this.uhren.get(blockId);

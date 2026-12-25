@@ -347,10 +347,10 @@ describe('entwurf-regeln — Vokabular und Rahmen (RE-12/RE-13)', () => {
     expect(wirksameWerte(p('a', 'A'), W, 'fach')).toEqual([PHYSIK]);
     expect(wirksameWerte(p('a', 'A', { properties: { [FACH]: [CHEMIE] } }), W, 'fach')).toEqual([CHEMIE]);
     expect(eigeneWerte(p('a', 'A', { properties: { [FACH]: [`${CHEMIE}/`] } }), W, 'fach')).toEqual([CHEMIE]);
-    expect(eigeneWerte(p('a', 'A', { properties: { [FACH]: [PHYSIK] } }), W, 'fach')).toEqual([]);   // wie oben
+    expect(eigeneWerte(p('a', 'A', { properties: { [FACH]: [PHYSIK] } }), W, 'fach')).toEqual([]);   // wie Vorgabe
   });
 
-  it('Punktwerte setzen (MS-1): eine Liste; leer = „wie oben“ (der Punkt trägt den Rahmen)', () => {
+  it('Punktwerte setzen (MS-1): eine Liste; leer = „wie Vorgabe“ (der Punkt trägt den Rahmen)', () => {
     const chemie = finde(ok(setzeVokabular(BAUM, 'b', 'fach', [CHEMIE], W)), 'b')!.knoten;
     expect(chemie.properties?.[FACH]).toEqual([CHEMIE]);
     const zwei = finde(ok(setzeVokabular(BAUM, 'b', 'fach', [CHEMIE, `${PHYSIK}/`, CHEMIE], W)), 'b')!.knoten;
@@ -404,7 +404,7 @@ describe('entwurf-regeln — Vokabular und Rahmen (RE-12/RE-13)', () => {
     expect(beide.wurzel.frame?.discipline_uri).toEqual([PHYSIK, CHEMIE]);
   });
 
-  it('keine Vorgabe: der Rahmen wird leer, Punkte „wie oben“ verlieren den Wert', () => {
+  it('keine Vorgabe: der Rahmen wird leer, Punkte „wie Vorgabe“ verlieren den Wert', () => {
     const baum: Baum = [p('a', 'A', { properties: { [FACH]: [PHYSIK] } })];
     const r = ok(setzeRahmen(baum, W, 'fach', []));
     expect(r.wurzel.frame?.discipline_uri).toEqual([]);
@@ -413,7 +413,7 @@ describe('entwurf-regeln — Vokabular und Rahmen (RE-12/RE-13)', () => {
     ohne.baum.forEach((k, i) => expect(k).toBe(BAUM[i]));    // nichts geändert: unberührt
   });
 
-  it('Punkte „wie oben“ folgen dem neuen Rahmen; Bestand und Vorschläge werden changed, eigene Werte bleiben', () => {
+  it('Punkte „wie Vorgabe“ folgen dem neuen Rahmen; Bestand und Vorschläge werden changed, eigene Werte bleiben', () => {
     const baum: Baum = [
       mit('a', 'A', [p('a1', 'A1', { properties: { [FACH]: [PHYSIK] } })]),
       p('b', 'B', { status: 'unchanged', properties: { [FACH]: [PHYSIK] } }),
@@ -430,7 +430,7 @@ describe('entwurf-regeln — Vokabular und Rahmen (RE-12/RE-13)', () => {
     expect(r.baum[3]).toBe(baum[3]);                      // eigener Wert (jetzt gleich dem Rahmen), unberührt
   });
 
-  it('MS-1: „wie oben“ ist ein Mengenvergleich — gleiche Werte in anderer Reihenfolge folgen dem Rahmen', () => {
+  it('MS-1: „wie Vorgabe“ ist ein Mengenvergleich — gleiche Werte in anderer Reihenfolge folgen dem Rahmen', () => {
     const zwei: Wurzel = { title: 'T', frame: { discipline_uri: [PHYSIK, CHEMIE] } };
     const baum: Baum = [
       p('a', 'A', { status: 'new', properties: { [FACH]: [CHEMIE, PHYSIK] } }),

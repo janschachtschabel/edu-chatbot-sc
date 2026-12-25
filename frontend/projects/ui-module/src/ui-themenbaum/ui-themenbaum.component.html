@@ -3,7 +3,11 @@
     <span class="bb-icon" aria-hidden="true" [innerHTML]="symbol | safeSvg"></span>
     <!-- U2 (T-2): die Herkunft — der Bestand sieht nie aus wie ein Entwurf. -->
     <span class="ui-themenbaum__marke">{{ texte().marke }}</span>
-    <span>{{ texte().ueberschrift(titel()) }}</span>
+    @if (titel(); as t) {
+      <span>{{ texte().ueberschriftVon }} <bdi>{{ t }}</bdi></span>
+    } @else {
+      <span>{{ texte().ueberschrift }}</span>
+    }
   </h3>
   @if (themen().length) {
     <p class="ui-themenbaum__neben ui-themenbaum__angaben">{{ texte().themen(themen().length, !!kopf().wurzel_mehr) }}</p>
@@ -16,7 +20,7 @@
   <p class="ui-themenbaum__ansage" role="status" aria-live="polite">{{ ansage.text() }}</p>
   @if (ziel(); as z) {
     <div class="ui-themenbaum__aktionen" role="group" [attr.aria-label]="texte().aktionen(z.titel)">
-      <span class="ui-themenbaum__ziel" aria-hidden="true">{{ z.titel }}</span>
+      <span class="ui-themenbaum__ziel" dir="auto" aria-hidden="true">{{ z.titel }}</span>
       <button type="button" class="ui-themenbaum__knopf" [attr.aria-disabled]="beschaeftigt() ? 'true' : null"
               (click)="inhalte(z)">{{ texte().inhalte }}</button>
       @if (z.erneut; as e) {
@@ -59,7 +63,7 @@
         </span>
         <!-- UE-B: Titel und Angaben in einer Spalte — die Zahl rutscht nie unter den Pfeil. -->
         <span class="ui-themenbaum__text">
-          <span class="ui-themenbaum__titel" [id]="kennung('k' + e.pfad + '-name')">{{ e.knoten.title }}</span>
+          <span class="ui-themenbaum__titel" dir="auto" [id]="kennung('k' + e.pfad + '-name')">{{ e.knoten.title }}</span>
           @if (e.knoten.angaben.inhalte_anzahl !== undefined) {
             <span class="ui-themenbaum__neben" [id]="kennung('k' + e.pfad + '-anzahl')">{{ texte().anzahl(e.knoten.angaben.inhalte_anzahl) }}</span>
           }

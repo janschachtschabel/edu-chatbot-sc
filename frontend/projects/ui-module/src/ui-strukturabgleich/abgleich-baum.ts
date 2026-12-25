@@ -5,7 +5,7 @@
  *
  * Links stehen in den Zeilen; in der Tab-Folge ist nur, was zum aktiven Eintrag gehört.
  */
-import { fokussiereEintrag } from '../_baum/baum-fokus';
+import { fokussiereEintrag, rolleImBaum } from '../_baum/baum-fokus';
 import { type BaumEintrag, flach, tastenAktion } from '../_baum/baum-tasten';
 import { PFEIL, svgSymbol } from '../_baum/pfeil';
 import { heisstGleich, istUngewiss, type Knoten, summe, text, zahl } from './abgleich-daten';
@@ -46,6 +46,7 @@ export class AbgleichBaum {
       this.alles.addEventListener('click', () => {
         this.stand.offen = new Set(this.allesOffen() ? [] : this.klappbar);
         this.zeige();
+        rolleImBaum(this.eintraege.get(this.stand.aktiv)!);        // der gewählte Eintrag bleibt im Bild
       });
     }
     this.zeige();

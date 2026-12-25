@@ -236,13 +236,13 @@ for (const richtung of ['ltr', 'rtl'] as const) {
     await expect(liste).toBeHidden();
     await expect(page.locator('.chat-input')).toBeVisible();
 
-    // am Punkt: „wie oben“, eigene Wahl, „Wie die Vorgaben“
+    // am Punkt: „wie Vorgabe“, eigene Wahl, „Wie die Vorgaben“
     await aufklappen(page, BEARBEITEN);
     await aufklappen(page, VOKABULAR);
     const angaben = page.getByRole('group', { name: 'Angaben zu Ausbreitung des Lichts' });
     const rolle = angaben.locator('summary', { hasText: /^Zielgruppe:/ });
-    await expect(rolle).toHaveText('Zielgruppe: wie oben (keine Vorgabe)');
-    await expect(angaben.locator('summary', { hasText: /^Fach:/ })).toHaveText('Fach: wie oben (Chemie, Biologie)');
+    await expect(rolle).toHaveText('Zielgruppe: wie Vorgabe (keine)');
+    await expect(angaben.locator('summary', { hasText: /^Fach:/ })).toHaveText('Fach: wie Vorgabe (Chemie, Biologie)');
     await rolle.focus();
     await page.keyboard.press('Space');
     const rollen = angaben.getByRole('group', { name: 'Zielgruppe' });
@@ -253,7 +253,7 @@ for (const richtung of ['ltr', 'rtl'] as const) {
     const zurueck = rollen.getByRole('button', { name: 'Wie die Vorgaben' });
     await zurueck.focus();
     await page.keyboard.press('Enter');
-    await expect(rolle).toHaveText('Zielgruppe: wie oben (keine Vorgabe)');
+    await expect(rolle).toHaveText('Zielgruppe: wie Vorgabe (keine)');
     await rollen.getByRole('checkbox', { name: 'Lehrer/in' }).focus();
     await page.keyboard.press('Space');
 
@@ -939,4 +939,53 @@ test('EF-10: der gewählte Punkt bleibt im rollenden Baum sichtbar — Tasten, L
   await modul.getByRole('button', { name: 'Knoten danach' }).click();
   await expect(modul.getByRole('treeitem')).toHaveCount(21);
   expect(await zeileSichtbar(modul.getByRole('treeitem').nth(20))).toBe(true);
+});
+
+test('Review 25.12.: nach dem Wechsel per Taste rollt der Baum beim Tippen im Titelfeld nicht zurück', async ({ page }) => {
+  await page.setViewportSize({ width: 460, height: 900 });
+  await entwurfZeigen(page, LANG);
+  await expect(page.locator('.chat-input')).toBeFocused();
+  const modul = page.locator('.ui-strukturentwurf');
+  const baum = modul.getByRole('tree');
+  await modul.getByRole('treeitem', { name: 'Thema 1', exact: true }).focus();
+  await page.keyboard.press('End');
+  await expect(modul.getByRole('treeitem', { name: 'Thema 20', exact: true })).toBeFocused();
+  await page.keyboard.press('F2');
+  await expect(page.getByRole('textbox', { name: 'Titel', exact: true })).toBeFocused();
+  await baum.evaluate((e) => { e.scrollTop = 0; });
+  await page.keyboard.type('Neu');
+  await expect(modul.getByRole('treeitem', { name: 'Neu', exact: true })).toHaveCount(1);
+  expect(await baum.evaluate((e) => e.scrollTop)).toBe(0);
+});
+
+test('Review 25.12.: „Alles auf-/zuklappen“ lässt den gewählten Knoten im Bild', async ({ page }) => {
+  await page.setViewportSize({ width: 460, height: 900 });
+  await entwurfZeigen(page, { ...LANG, collection: LANG.collection.map((k) => ({ ...k,
+    subcollections: [1, 2, 3].map((n) => ({ key: `${k.key}-${n}`, title: `${k.title}, Teil ${n}` })) })) });
+  await expect(page.locator('.chat-input')).toBeFocused();
+  const modul = page.locator('.ui-strukturentwurf');
+  const punkt = modul.getByRole('treeitem', { name: 'Thema 8', exact: true });
+  await punkt.focus();
+  await modul.getByRole('button', { name: 'Alles aufklappen' }).click();
+  await expect(modul.getByRole('treeitem')).toHaveCount(80);
+  expect(await zeileSichtbar(punkt)).toBe(true);
+  await modul.getByRole('button', { name: 'Alles zuklappen' }).click();
+  await expect(modul.getByRole('treeitem')).toHaveCount(20);
+  expect(await zeileSichtbar(punkt)).toBe(true);
+});
+
+test('Review 25.12.: nach dem Löschen des letzten Knotens holt „Rückgängig“ ihn zurück', async ({ page }) => {
+  await entwurfZeigen(page);
+  await expect(page.locator('.chat-input')).toBeFocused();
+  const modul = page.locator('.ui-strukturentwurf');
+  for (const uebrig of [2, 1, 0]) {
+    await modul.getByRole('button', { name: 'Löschen' }).click();
+    await expect(modul.getByRole('treeitem')).toHaveCount(uebrig);
+  }
+  await expect(modul.getByRole('button', { name: 'Knoten hinzufügen' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(modul.getByRole('button', { name: 'Rückgängig' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(modul.getByRole('treeitem')).toHaveCount(1);
+  await expect(modul.getByRole('button', { name: 'Rückgängig' })).toBeFocused();
 });
