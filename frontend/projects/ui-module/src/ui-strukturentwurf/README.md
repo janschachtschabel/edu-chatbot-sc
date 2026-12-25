@@ -18,7 +18,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
 
 - **Art:** abfragend (`antworten`, `herunterladen`). Erstes Modul mit **Dienst**
   (`dienst: {name: strukturentwurf, parameter}`): die KI nennt nur den Auftrag — `thema`, `fach?`,
-  `bildungsstufe?`, `anzahl_oben` (5–20, sonst 10), `tiefe` (1–3, sonst 2), `hinweise?`,
+  `bildungsstufe?`, `anzahl_oben` (5–20, sonst 10), `tiefe` (1–4, sonst 2), `hinweise?`,
   `vorlage?`, `vertiefen?`, `erneut_zeigen?` —, das Backend erzeugt den Baum über das Verfahren v2
   (`backend/src/boerdi/services/strukturentwurf_v2.py`, Anfrage aus
   `backend/src/boerdi/themenbaum_v2/anfrage_bau.py`; seit TV-6 gibt es kein anderes Verfahren).

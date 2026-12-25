@@ -15,7 +15,6 @@ export const TEXTE = {
     strukturHinweis: (h: Hinweis): string => {
       switch (h.code) {
         case 'oben': return `Oben ${h.anzahl === 1 ? 'steht' : 'stehen'} ${h.anzahl} Knoten – üblich sind ${OBEN_MIN} bis ${OBEN_MAX}.`;
-        case 'tief': return `Der Baum geht ${h.anzahl} Ebenen tief – flacher ist übersichtlicher.`;
         case 'einzelkind': return `„${h.titel}“ hat genau einen Unterknoten – fasse ihn mit dem übergeordneten Knoten zusammen oder ergänze weitere.`;
         case 'breit': return `„${h.titel}“ hat ${h.anzahl} Unterknoten – üblich sind höchstens ${KINDER_MAX}.`;
         case 'name': return `„${h.titel}“: Jahreszahl, Klasse, Format oder Sammelbegriff im Namen – das beschreibt Inhalte, ist aber kein Thema.`;
@@ -154,7 +153,6 @@ export const TEXTE = {
     strukturHinweis: (h: Hinweis): string => {
       switch (h.code) {
         case 'oben': return `There ${h.anzahl === 1 ? 'is 1 node' : `are ${h.anzahl} nodes`} at the top – ${OBEN_MIN} to ${OBEN_MAX} is usual.`;
-        case 'tief': return `The tree is ${h.anzahl} levels deep – flatter is clearer.`;
         case 'einzelkind': return `“${h.titel}” has exactly one child node – merge it with its parent or add more.`;
         case 'breit': return `“${h.titel}” has ${h.anzahl} child nodes – at most ${KINDER_MAX} is usual.`;
         case 'name': return `“${h.titel}”: year, grade, format or catch-all in the name – that describes content, not a topic.`;

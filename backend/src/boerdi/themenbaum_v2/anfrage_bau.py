@@ -132,6 +132,11 @@ def _shape(e: Eingaben, use_case: str) -> dict[str, Any] | None:
         shape["depth"] = max(1, min(int(e.tiefe), MAX_TIEFE))
     if e.anzahl_oben is not None and use_case != "document":
         shape["main_topics"] = {"max": max(1, min(int(e.anzahl_oben), 20))}
+    if shape.get("depth") == MAX_TIEFE and use_case == "topic" and e.vorlage is None:
+        # Vier Ebenen aus einem Thema: ohne engere Breite rund 200 Knoten (gemessen 26.12.);
+        # mit 6 oben (``vorbelegung``) und 2–3 je Knoten höchstens 240, der Deckel liegt bei 250.
+        # Aus Eingaben (Dokument, Ordner, Material) kommt die Breite von dort.
+        shape["children"] = {"min": 2, "max": 3}
     return shape or None
 
 

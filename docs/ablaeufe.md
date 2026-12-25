@@ -353,7 +353,7 @@ dann der Entwurf.
    „Nochmal“ (zurück zu `daten`, Auswahl verworfen), „Andere Grundlage“ bzw. „Frei weiter“.
 
 Die KI-Schritte tragen `agent.vorbelegen: true` (TG-5): Die Antworten belegen die Argumente von
-`ui_strukturentwurf` vor — `umfang` wird `tiefe`/`anzahl_oben` (1/6, 2/10, 3/12; ein verneintes
+`ui_strukturentwurf` vor — `umfang` wird `tiefe`/`anzahl_oben` (1/6, 2/10, 3/12, „sehr ausführlich“ 4/6; ein verneintes
 Wort zählt nicht), `stufe` die `bildungsstufe` (nur bekannte Labels, sonst eine Zeile), eine
 getippte Grundlage das Thema — ohne sie (Durchtest TG-7, m1) auf dem Ordner-Weg der Name des
 Wurzelordners, auf dem Dokument-Weg der Name des ersten Strukturdokuments ohne Endung, auf dem

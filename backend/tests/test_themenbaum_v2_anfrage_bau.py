@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from boerdi.services.ablauf.vorbelegung import umfang
 from boerdi.themenbaum_v2 import anfrage_bau as ab
 from boerdi.themenbaum_v2 import anfrage_quellen as aq
 from boerdi.themenbaum_v2 import anfrage_vorlage as avl
@@ -19,6 +20,7 @@ from boerdi.themenbaum_v2 import baum_bau
 from boerdi.themenbaum_v2 import fundstellen as fs
 from boerdi.themenbaum_v2.schema_anfrage import AnfrageV2
 from boerdi.themenbaum_v2.verfahren import erzeuge
+from boerdi.themenbaum_v2.verfahren.lauf import MAX_KNOTEN
 from boerdi.ui_module import strukturentwurf as se
 from tests.helfer_themenbaum_verfahren import Attrappe, je_titel, plan, titel
 
@@ -113,8 +115,17 @@ def test_rahmen_nur_aus_vokabularwerten():
 
 def test_form_wird_in_die_grenzen_gelegt():
     a = _bau(tiefe=9, anzahl_oben=50).anfrage
-    assert a["shape"] == {"depth": 4, "main_topics": {"max": 20}}
+    assert a["shape"] == {"depth": 4, "main_topics": {"max": 20},
+                          "children": {"min": 2, "max": 3}}   # vier Ebenen: schmaler je Knoten
     assert _bau(tiefe=0, anzahl_oben=0).anfrage["shape"] == {"depth": 1, "main_topics": {"max": 1}}
+
+
+def test_sehr_ausfuehrlich_bleibt_unter_dem_deckel():
+    """Vier Ebenen aus dem Ablauf (``vorbelegung``): auch die volle Breite passt unter 250."""
+    tiefe, oben = umfang("Sehr ausführlich")
+    form = _bau(tiefe=tiefe, anzahl_oben=oben).anfrage["shape"]
+    breit = form["children"]["max"]
+    assert sum(form["main_topics"]["max"] * breit ** e for e in range(form["depth"])) <= MAX_KNOTEN
 
 
 def test_ohne_thema_kein_thema_baum():

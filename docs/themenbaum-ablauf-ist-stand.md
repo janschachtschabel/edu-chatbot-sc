@@ -194,6 +194,7 @@ flowchart TD
   umfang -->|"Kompakt (1 Ebene, etwa 6 Punkte)"| hinweise
   umfang -->|"Mittel (2 Ebenen, etwa 10 oben)"| hinweise
   umfang -->|"Ausführlich (3 Ebenen, etwa 12 oben)"| hinweise
+  umfang -->|"Sehr ausführlich (4 Ebenen, etwa 6 oben)"| hinweise
   umfang -->|"Freitext"| hinweise
   hinweise -->|"Nein, weiter"| zum_entwurf
   hinweise -->|"Freitext"| zum_entwurf

@@ -64,8 +64,8 @@
         "tiefe": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 3,
-          "description": "Ebenen, 1-3; ohne Angabe 2. 3 nur fuer eine feine Gliederung; nicht jeder Knoten bekommt alle Ebenen."
+          "maximum": 4,
+          "description": "Ebenen, 1-4; ohne Angabe 2. 3 nur fuer eine feine, 4 nur fuer eine sehr feine Gliederung; nicht jeder Knoten bekommt alle Ebenen."
         },
         "hinweise": {
           "type": "string",
