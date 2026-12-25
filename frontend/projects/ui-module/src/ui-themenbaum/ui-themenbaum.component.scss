@@ -69,6 +69,16 @@
   }
 }
 
+// Nutzer 25.12.: Ast, Pfeil und Zeichen erst, wenn feststeht, ob das Thema aufklappbar ist — der Titel steht
+// schon an seinem Platz, nichts wechselt später die Form.
+.ui-themenbaum__eintrag--ungewiss {
+  &::after,
+  > .ui-themenbaum__zeile::before,
+  > .ui-themenbaum__zeile > .ui-themenbaum__pfeil {
+    visibility: hidden;
+  }
+}
+
 @keyframes ui-themenbaum-drehen {
   to { transform: rotate(360deg); }
 }

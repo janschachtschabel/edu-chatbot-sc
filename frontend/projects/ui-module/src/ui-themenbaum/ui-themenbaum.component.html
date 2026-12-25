@@ -51,7 +51,7 @@
 <!-- Eine Ebene des Baums; ruft sich für offene Einträge selbst auf (U1-h: beliebig tief). -->
 <ng-template #ebene let-liste>
   @for (e of liste; track e.pfad) {
-    <li role="treeitem" class="ui-themenbaum__eintrag" [id]="kennung('k' + e.pfad)"
+    <li role="treeitem" class="ui-themenbaum__eintrag" [class.ui-themenbaum__eintrag--ungewiss]="e.ungewiss" [id]="kennung('k' + e.pfad)"
         [attr.aria-labelledby]="kennung('k' + e.pfad + '-name')" [attr.aria-describedby]="beschreibung(e)"
         [attr.aria-level]="e.ebene" [attr.aria-setsize]="e.setsize" [attr.aria-posinset]="e.posinset"
         [attr.aria-expanded]="e.aufklappbar ? istOffen(e) : null" [attr.aria-busy]="e.zustand === 'laedt' ? 'true' : null"

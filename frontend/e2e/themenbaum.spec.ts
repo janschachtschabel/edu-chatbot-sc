@@ -289,3 +289,51 @@ for (const theme of ['light', 'dark'] as const) {
     expect(funde, `Kontrast zu schwach (Themenbaum, nicht lesbar, ${theme}):\n${bericht(funde)}`).toEqual([]);
   });
 }
+
+// Nutzer 25.12.: ein Unterthema ohne Unterthemen trug erst das Auf/Zu-Zeichen mit kurzem Pfeil; beim Anklicken
+// verschwand das Zeichen, der Pfeil wurde länger und blieb es. Der Entwurf zeichnet Blätter gleich richtig.
+test('ein Klick auf ein Thema ohne Unterthemen ändert seinen Pfeil nicht', async ({ page }, info) => {
+  await mount(page).then(async (w) => {
+    w.enqueue(chatResponse({ content: 'Hier die Themen.', ui: { ui_bloecke: [{ ...baumBlock(), daten: baumV2([
+      ['a1', 'Geometrische Optik', { inhalte_anzahl: 123 }, [['b1', 'Ausbreitung', { inhalte_anzahl: 11 }], ['b2', 'Reflexion', { inhalte_anzahl: 24 }]]],
+      ['a2', 'Farben', { inhalte_anzahl: 23 }]], 'Optik') }] } }));
+    let frei = () => {};
+    const warten = new Promise<void>((ok) => { frei = ok; });
+    await page.route(`${API}/api/ui/themenbaum/zweig`, async (route) => {
+      await warten;
+      await route.fulfill({ json: { daten: baumV2([['b1', 'Ausbreitung', { inhalte_anzahl: 11 }],
+        ['b2', 'Reflexion', { inhalte_anzahl: 24 }, [['c1', 'Spiegel']]]]) } });
+    });
+    await w.open();
+    await page.locator('.chat-input').fill('Optik');
+    await page.locator('.btn-send').click();
+    await w.waitForTurns(1);
+    await page.getByRole('treeitem', { name: 'Geometrische Optik' }).click();
+    const blatt = page.getByRole('treeitem', { name: 'Ausbreitung' });
+    const zweig = page.getByRole('treeitem', { name: 'Reflexion' });
+    /** Ast, Spitze und Zeichen, wie sie zu sehen sind; dazu der Anfang des Titels. */
+    const bild = (ort: typeof blatt) => ort.evaluate((li) => {
+      const zeile = li.querySelector('.ui-themenbaum__zeile')!;
+      const ast = getComputedStyle(li, '::after');
+      const spitze = getComputedStyle(zeile, '::before');
+      return { ast: ast.visibility === 'visible' ? Math.round(parseFloat(ast.inlineSize)) : 0, spitze: spitze.visibility,
+        zeichen: !!li.querySelector('.ui-themenbaum__pfeil .bb-icon') && getComputedStyle(li.querySelector('.ui-themenbaum__pfeil')!).visibility,
+        titel: Math.round(li.querySelector('.ui-themenbaum__titel')!.getBoundingClientRect().left) };
+    });
+    // Solange geprüft wird: Titel da, noch kein Ast und kein Zeichen.
+    const offenes = await bild(blatt);
+    expect(offenes).toMatchObject({ ast: 0, spitze: 'hidden', zeichen: 'hidden' });
+    frei();
+    await expect(blatt).not.toHaveAttribute('aria-expanded');
+    const vorher = await bild(blatt);
+    const nebenan = await bild(zweig);
+    expect(vorher).toMatchObject({ spitze: 'visible', zeichen: false, titel: offenes.titel });
+    expect(nebenan).toMatchObject({ spitze: 'visible', zeichen: 'visible', titel: offenes.titel });
+    expect(vorher.ast).toBeGreaterThan(nebenan.ast);                 // Blatt: der Ast reicht bis zum Titel
+    await blatt.click();
+    await expect(blatt).toHaveAttribute('aria-selected', 'true');
+    expect(await bild(blatt)).toEqual(vorher);
+    await expect(page.getByText('keine Unterthemen')).toHaveCount(0);
+    await page.locator('ui-themenbaum').screenshot({ path: info.outputPath('baum.png') });
+  });
+});

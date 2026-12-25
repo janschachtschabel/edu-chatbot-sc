@@ -21,6 +21,9 @@ import {
 /** Eingabe laut manifest.json (`eingabe`): ein Baum v2 wie beim Entwurf, nur mit dem, was die Anzeige braucht. */
 export type UiThemenbaumDaten = Pick<EntwurfDaten, 'metadata' | 'collection'>;
 
+/** So lange bleiben die Pfeile der Unterthemen offen, bevor alle als aufklappbar gelten. */
+const HOECHSTENS_WARTEN_MS = 4000;
+
 /** Wofür die Aktionsleiste gilt. */
 interface Ziel {
   readonly id: string;
@@ -167,7 +170,7 @@ export class UiThemenbaum {
   /** Aufklappen; fehlen die Unterthemen noch, lädt es sie (U1-h). */
   private aufklappen(e: Eintrag): void {
     this.setzeOffen(e.knoten.nodeId, true);
-    if (e.ladbar) void this.laden(e.knoten);
+    if (e.ladbar) void this.laden(e.knoten, e.nurPruefen);
   }
 
   private umschalten(e: Eintrag): void {
@@ -179,15 +182,24 @@ export class UiThemenbaum {
     this.zweige.update((alt) => new Map(alt).set(id, zustand));
   }
 
-  /** Die Unterthemen eines Knotens über den Host holen und einhängen. */
-  private async laden(knoten: ThemenbaumPunkt): Promise<void> {
-    this.setzeZweig(knoten.nodeId, { status: 'laedt' });
+  /** Die Unterthemen eines Knotens über den Host holen und einhängen. `nurPruefen`: sie sind schon da, es fehlt
+   *  nur, welche davon aufklappbar sind — scheitert das, bleibt es ohne Meldung bei den mitgelieferten. */
+  private async laden(knoten: ThemenbaumPunkt, nurPruefen = false): Promise<void> {
+    const laeuft = nurPruefen ? 'prueft' : 'laedt';
+    this.setzeZweig(knoten.nodeId, { status: laeuft });
+    const frist = setTimeout(() => this.setzeZweig(knoten.nodeId, { status: laeuft, zeigen: true }), HOECHSTENS_WARTEN_MS);
     let antwort: ReturnType<typeof lies> | null = null;
     let status: unknown;
     try {
       antwort = lies(await this.host.zweig(knoten.nodeId));
     } catch (err) {
       status = (err as { status?: unknown } | null)?.status;
+    } finally {
+      clearTimeout(frist);
+    }
+    if (nurPruefen && !antwort?.punkte?.length) {
+      this.setzeZweig(knoten.nodeId, { status: 'ungeprueft' });
+      return;
     }
     const t = this.texte();
     if (antwort?.kopf.nicht_lesbar === 'gesperrt') {
@@ -213,16 +225,18 @@ export class UiThemenbaum {
       return;
     }
     const fokusImBaum = this.fokusImBaum();
+    const vorher = this.aktiv();
     const aktiveId = this.sichtbar().find((s) => s.pfad === this.aktiv())?.knoten.nodeId;
     this.setzeZweig(knoten.nodeId, { status: 'fertig', knoten: liste, mehr: antwort?.kopf.wurzel_mehr === true });
-    this.ansage.sagen(liste.length ? t.geladen(liste.length, knoten.title) : t.keine(knoten.title));
+    if (!nurPruefen) this.ansage.sagen(liste.length ? t.geladen(liste.length, knoten.title) : t.keine(knoten.title));
     // Wurde eine gekürzte Liste ersetzt, folgt die Auswahl dem Thema (die Pfade verschieben sich). Zuerst die
     // alte Stelle: eine Sammlung kann zweimal im Baum stehen (Review UE-E, Befund 5).
     const neu = this.sichtbar();
     const ziel = neu.find((s) => s.pfad === this.aktiv() && s.knoten.nodeId === aktiveId)
       ?? neu.find((s) => s.knoten.nodeId === aktiveId) ?? neu.find((s) => s.knoten.nodeId === knoten.nodeId);
     if (ziel) this.aktiv.set(ziel.pfad);
-    if (fokusImBaum) afterNextRender(() => this.fokus(this.aktiv(), true /* nur der Baum rollt */), { injector: this.injector });
+    // Nach dem stillen Prüfen nur, wenn die Stelle eine andere ist — sonst rollte der Baum unter der Hand.
+    if (fokusImBaum && (!nurPruefen || this.aktiv() !== vorher)) afterNextRender(() => this.fokus(this.aktiv(), true /* nur der Baum rollt */), { injector: this.injector });
   }
 
   /** Steht der Fokus im Baum (nicht in Aktionsleiste oder Hinweis-Link, Review U1-h, Befund 3)?
