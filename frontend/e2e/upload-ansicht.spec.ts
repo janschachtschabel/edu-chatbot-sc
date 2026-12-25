@@ -220,7 +220,7 @@ test.describe('ui_upload kompakt: Höhen, Breite, Zielgrößen (§6)', () => {
 
 /** Lage der Linien je Punkt einer Gruppe, waagerecht in Leserichtung (rtl: von rechts) — wie in
  *  `strukturentwurf.spec.ts`: Senkrechte unter dem Eltern-Pfeil, Ast von dort bis knapp vor den Inhalt
- *  (Pfeil-Zeichen beim Ordner, Name bei der Datei). */
+ *  das Zeichen des Ordners, bei der Datei gleich weit. */
 async function linienPruefen(modul: Locator) {
   const lage = await modul.evaluate((host) => {
     const wurzel = host.shadowRoot!.querySelector('.u__baum')!;
@@ -260,7 +260,8 @@ async function linienPruefen(modul: Locator) {
     expect(l.astBis, `${wo}: Ast läuft in die Spitze`).toBeGreaterThan(l.spitzeVon);
     expect(l.astBis, `${wo}: Ast ragt nicht über die Spitze`).toBeLessThanOrEqual(l.spitzeBis + .5);
     expect(l.inhalt - l.spitzeBis, `${wo}: Spitze vor dem Inhalt`).toBeGreaterThanOrEqual(0);
-    expect(l.inhalt - l.spitzeBis, `${wo}: Spitze knapp vor dem Inhalt`).toBeLessThanOrEqual(2);
+    if (l.ordner) expect(l.inhalt - l.spitzeBis, `${wo}: Spitze knapp vor dem Zeichen`).toBeLessThanOrEqual(3);
+    expect(Math.abs((l.spitzeBis - l.senkrecht) - (lage[0]!.spitzeBis - lage[0]!.senkrecht)), `${wo}: gleich lang`).toBeLessThanOrEqual(1);
   }
 }
 

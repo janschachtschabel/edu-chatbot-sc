@@ -184,19 +184,19 @@
   container-type: inline-size;
 }
 
-.ui-strukturentwurf__umbau .ui-strukturentwurf__aktionen {
-  // Review-Befund 5: ohne Container-Abfragen feste 32 px (die Leiste bricht dann notfalls um)
+.ui-strukturentwurf__umbau-zeile {
+  // Review-Befund 5: ohne Container-Abfragen feste 32 px (die Zeile bricht dann notfalls um)
   --se-knopf: 32px;
 
+  display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  min-inline-size: 0;
 }
 
 @supports (container-type: inline-size) {
-  .ui-strukturentwurf__umbau .ui-strukturentwurf__aktionen {
-    --se-knopf: clamp(24px, calc((100cqi - 28px) / 8), 32px);
-
-    gap: 4px clamp(0px, calc((100cqi - 8 * 24px) / 7), 4px);
+  .ui-strukturentwurf__umbau-zeile {
+    --se-knopf: clamp(24px, calc((100cqi - 20px) / 6), 32px);
   }
 }
 
@@ -281,44 +281,28 @@
   }
 }
 
-// Das Wort der Hinzufügen-Knöpfe: schmal nur für Vorleser (wie `__ansage`)
-.ui-strukturentwurf__wort {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+// Die Hinzufügen-Knöpfe zeigen ihr Wort immer: so breit wie Symbol und Wort, kein Hinweis nötig
+.ui-strukturentwurf__hinzu {
+  inline-size: auto;
+  max-inline-size: 100%;
+  padding-inline: 8px 12px;
+  font-size: inherit;
+
+  .bb-icon {
+    font-size: 1.15rem;
+  }
+
+  &::after {
+    content: none;
+  }
 }
 
-// … breit sichtbar, der Knopf so breit wie Symbol und Wort, kein Hinweis nötig
-@container (min-width: 520px) {
-  .ui-strukturentwurf__hinzu {
-    inline-size: auto;
-    padding-inline: 10px 12px;
-    font-size: inherit;
-
-    .bb-icon {
-      font-size: 1.15rem;
-    }
-
-    &::after {
-      content: none;
-    }
-  }
-
-  .ui-strukturentwurf__hinzu .ui-strukturentwurf__wort {
-    position: static;
-    inline-size: auto;
-    block-size: auto;
-    overflow: visible;
-    clip-path: none;
-  }
-
-  // zwischen Hinzufügen und Umbauen etwas Luft
-  .ui-strukturentwurf__hinzu + .ui-strukturentwurf__umbau-knopf:not(.ui-strukturentwurf__hinzu) {
-    margin-inline-start: 8px;
-  }
+// Der Abschluss im Bereich „Knoten bearbeiten“
+.ui-strukturentwurf__fertig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
 }
 
 // TE-4 (RE-13): der Vorgaben-Kopf — drei Auswahlfelder, immer untereinander in voller Breite

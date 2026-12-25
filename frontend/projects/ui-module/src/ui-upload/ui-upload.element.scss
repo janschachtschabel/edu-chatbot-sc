@@ -92,9 +92,7 @@ $mitte: max(0px, calc(14px - .5lh));
 @include linien.linien(
   $gruppe: '.u__gruppe',
   $eintrag: '.u__knoten',
-  $zeile: '.u__zeile',
-  $offen: '.u__knoten--offen',
-  $zu: '.u__knoten--zu'
+  $zeile: '.u__zeile'
 );
 
 .u__rolle { color: var(--mat-sys-on-surface-variant); font-size: 0.875em; }

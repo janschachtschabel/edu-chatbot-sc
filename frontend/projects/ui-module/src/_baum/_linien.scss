@@ -1,13 +1,13 @@
 // Baumlinien als Baustein (Plan 2026-12-24, UK-1): aus `ui-strukturentwurf.element.scss` gelöst, damit
 // auch andere Bäume sie zeichnen. Der Aufrufer nennt die Selektoren für Gruppe, Eintrag, Zeile (Kind des
-// Eintrags) sowie die Zusätze am Eintrag für „offen“ und „zu“; ohne einen davon ist er ein Blatt.
+// Eintrags).
 //
 // Plan 2026-12-15, TV-5 (NV-11) und 2026-12-17 (Themenbaum-Linien): Baumlinien wie in einem Dateibaum —
 // nur Zeichnung über die schon vorhandene Einrückung, keine Box wird breiter oder verschoben (gemessen
 // in e2e/strukturentwurf.spec.ts bei 320 px, 520 px und 200 % Zoom). Je Punkt einer Gruppe: die
 // Senkrechte genau unter der Mitte des Eltern-Pfeils (`::before`), ein Ast von dort bis knapp vor den
-// Inhalt des Punkts (`::after`, vor das Zeichen ›/⌄, bei Blättern vor den Titel) und eine Pfeilspitze
-// (`::before` der Zeile). Beim letzten Punkt endet die Senkrechte am Ast (└) — ohne Abdeckfläche, so
+// Platz des Zeichens ›/⌄ (`::after`) und eine Pfeilspitze (`::before` der Zeile). Alle Äste sind gleich
+// lang (Nutzer 25.12.): was sich aufklappen lässt, trägt zusätzlich das Zeichen, ein Blatt nur den Pfeil. Beim letzten Punkt endet die Senkrechte am Ast (└) — ohne Abdeckfläche, so
 // schneidet nichts in die Hervorhebung (Hover/aktiv); die Linien liegen über ihr. `outline` hält 3:1
 // auf `surface` (hell 4,3:1, dunkel 5,8:1; SC 1.4.11 gilt für Zierlinien nicht, sie sollen trotzdem
 // sichtbar sein). Keine Bewegung — nichts für `prefers-reduced-motion`. Logische Eigenschaften: von
@@ -19,32 +19,18 @@
 $linie: 1px solid var(--mat-sys-outline);
 $einzug: clamp(6px, calc(100% / 24), 20px);
 $pfeil-mitte: 11px;
-$titel-anfang: 26px;
 $spitze: 4px;
-$luecke: 1.5px;                            // zwischen Spitze und Inhalt (geprüft: höchstens 2 px)
+$luecke: 1.5px;                            // zwischen Spitze und Zeichen ⌄ (vor › bis 3 px)
 // die Senkrechte des Eltern-Pfeils, vom Punkt aus gesehen (die Linie ist 1 px breit)
 $senkrecht: calc(#{$pfeil-mitte} - .5px - #{$einzug});
 // TV-8 (Review, NIT 6): die Mitte der ersten Zeile folgt der Schrift — Zeile mindestens 28 px Inhalt
 // plus 2 px Polster oben (`_baum.scss`), also 16 px, mit größerem Text 2 px + eine halbe Zeilenhöhe
 $ast-mitte: max(16px, calc(2px + .5lh));
-// Wo die Spitze endet: vor dem sichtbaren Zeichen (1em breit, mittig im Pfeil). Das Zeichen ⌄ reicht
-// ±.25em um die Mitte, das Zeichen › beginnt erst .17em vor ihr (Pfad in `_baum/pfeil.ts`).
-$ziel-offen: calc(#{$pfeil-mitte} - .25em - #{$luecke});
-$ziel-zu: calc(#{$pfeil-mitte} - .17em - #{$luecke});
-$ziel-blatt: calc(#{$titel-anfang} - #{$luecke});
+// Wo die Spitze endet: vor dem breiteren Zeichen ⌄ (±.25em um die Mitte des Pfeils, Pfad in
+// `_baum/pfeil.ts`) — auch vor › und beim Blatt, so ändert Auf- und Zuklappen den Pfeil nicht.
+$ziel: calc(#{$pfeil-mitte} - .25em - #{$luecke});
 
-@mixin ast-bis($zeile, $ziel) {
-  > #{$zeile}::before {
-    inset-inline-start: calc(#{$ziel} - #{$spitze});
-  }
-
-  // der Ast läuft unter die Spitze, nicht über sie hinaus
-  &::after {
-    inline-size: calc(#{$ziel} - #{$spitze} + 1px - #{$senkrecht});
-  }
-}
-
-@mixin linien($gruppe, $eintrag, $zeile, $offen, $zu) {
+@mixin linien($gruppe, $eintrag, $zeile) {
   #{$gruppe} > #{$eintrag} {
     position: relative;
 
@@ -83,6 +69,7 @@ $ziel-blatt: calc(#{$titel-anfang} - #{$luecke});
       inset-block-start: 16px;              // Rückfall ohne `lh` (TV-8, Review 2, NIT 12)
       inset-block-start: $ast-mitte;
       inset-inline-start: $senkrecht;
+      inline-size: calc(#{$ziel} - #{$spitze} + 1px - #{$senkrecht});   // bis unter die Spitze, nicht darüber hinaus
       border-block-start: $linie;
     }
 
@@ -90,18 +77,9 @@ $ziel-blatt: calc(#{$titel-anfang} - #{$luecke});
     > #{$zeile}::before {
       inset-block-start: calc(16px - 2.5px);
       inset-block-start: calc(#{$ast-mitte} - 2.5px);
+      inset-inline-start: calc(#{$ziel} - #{$spitze});
       border-block: 3px solid transparent;
       border-inline-start: $spitze solid var(--mat-sys-outline);
-    }
-
-    @include ast-bis($zeile, $ziel-blatt);
-
-    &#{$offen} {
-      @include ast-bis($zeile, $ziel-offen);
-    }
-
-    &#{$zu} {
-      @include ast-bis($zeile, $ziel-zu);
     }
   }
 

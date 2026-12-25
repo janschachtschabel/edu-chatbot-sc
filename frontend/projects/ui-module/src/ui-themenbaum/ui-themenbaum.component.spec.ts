@@ -463,7 +463,7 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
   });
 
   // Nutzer 25.12.: ein Unterthema ohne Unterthemen sah erst aufklappbar aus und wurde beim Anklicken zum Blatt.
-  describe('Pfeil und Zeichen eines Unterthemas erst, wenn feststeht, ob es aufklappbar ist', () => {
+  describe('Auf/Zu-Zeichen eines Unterthemas erst, wenn feststeht, ob es aufklappbar ist', () => {
     const OPTIK = v2([['aaaa-1', 'Geometrische Optik', {}, [['bbbb-1', 'Ausbreitung'], ['bbbb-2', 'Reflexion']]]]);
     const GEPRUEFT = v2([['bbbb-1', 'Ausbreitung'], ['bbbb-2', 'Reflexion', {}, [['cccc-1', 'Spiegel']]]]);
 

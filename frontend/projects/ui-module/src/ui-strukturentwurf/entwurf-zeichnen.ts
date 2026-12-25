@@ -63,8 +63,8 @@ function symbol(zeichen: Zeichen): HTMLSpanElement {
 }
 
 /** Gestaltung 2026-12-17: ein Knopf der Umbau-Leiste — Symbol, Name als `aria-label` und sichtbarer Hinweis
- *  (`data-hinweis`, gezeigt per Stilblatt bei Hover und Tastaturfokus). `mitWort`: das Wort steht im Knopf
- *  (bei schmalem Modul nur für Vorleser, dann zeigt der Hinweis es). */
+ *  (`data-hinweis`, gezeigt per Stilblatt bei Hover und Tastaturfokus). `mitWort`: das Wort steht im Knopf,
+ *  auch schmal (Nutzer 25.12.: „+“ allein wurde für „Unterknoten“ gehalten). */
 function umbauKnopf(text: string, tat: keyof typeof UMBAU, mitWort = false): HTMLButtonElement {
   const b = knopf('', tat, `${P}__knopf ${P}__umbau-knopf${mitWort ? ` ${P}__hinzu` : ''}`);
   const s = symbol(UMBAU[tat]);
@@ -324,17 +324,23 @@ export function nachDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
   }
   const a = z.aktiv;
   if (!z.nurLesen && a) {
-    // Gestaltung 2026-12-17: EINE Zeile direkt unter dem Baum, bezogen auf den markierten Knoten (sein Name
-    // steht im Gruppennamen und in „Knoten bearbeiten“ darunter); die Breite misst der Rahmen (Container)
+    // Gestaltung 2026-12-17: direkt unter dem Baum, bezogen auf den markierten Knoten (sein Name steht im
+    // Gruppennamen und in „Knoten bearbeiten“ darunter); die Breite misst der Rahmen (Container). Breit eine
+    // Zeile, schmal zwei: Hinzufügen mit Wort, darunter die Symbole
     const rahmen = el('div', `${P}__umbau`);
     const leiste = el('div', `${P}__aktionen`);
     leiste.setAttribute('role', 'group');
     leiste.setAttribute('aria-label', t.bearbeiten(a.knoten.title));
     // Review U2, Befund 10/14: der Fokus bleibt am Knopf; die Tasten gelten im Baum (Hinweis unten).
-    leiste.append(umbauKnopf(t.unterpunkt, 'kind', true), umbauKnopf(t.danach, 'danach', true),
-      umbauKnopf(t.hoch, 'hoch'), umbauKnopf(t.runter, 'runter'), umbauKnopf(t.ein, 'ein'), umbauKnopf(t.aus, 'aus'),
+    const hinzu = el('div', `${P}__umbau-zeile`);
+    hinzu.append(umbauKnopf(t.unterpunkt, 'kind', true), umbauKnopf(t.danach, 'danach', true));
+    const umbau = el('div', `${P}__umbau-zeile`);
+    umbau.append(umbauKnopf(t.hoch, 'hoch'), umbauKnopf(t.runter, 'runter'), umbauKnopf(t.ein, 'ein'), umbauKnopf(t.aus, 'aus'),
       umbauKnopf(t.loeschen, 'loeschen'), umbauKnopf(t.rueckgaengig, 'rueckgaengig'));
+    leiste.append(hinzu, umbau);
     rahmen.append(leiste);
+    // angesagt hat ihn schon die Statuszeile
+    if (z.ablehnung) rahmen.append(el('p', `${P}__fehler`, z.ablehnung));
     teile.push(rahmen);
   } else if (!z.nurLesen) {
     const leiste = el('div', `${P}__aktionen`);
@@ -439,6 +445,11 @@ export function details(z: EntwurfZustand, k: Kennung): Node[] {
   werte.append(...vokabular);
   box.append(feld_(t.titel, titel, fehler), feld_(t.kurztitel, kurz, kurzHinweis), feld_(t.beschreibung, beschreibung),
     feld_(t.keywords, kw, hinweis), werte, ...inhalteDesPunkts(z, a.knoten));
+  // Nutzer 25.12.: ein eigener Abschluss für den Knoten — sonst wurde „Übernehmen“ (der ganze Entwurf) dafür
+  // gehalten, und der Entwurf war zu. Gespeichert wird nichts: jede Eingabe gilt sofort
+  const fertig = el('div', `${P}__fertig`);
+  fertig.append(knopf(t.fertig, 'fertig'), el('span', `${P}__neben`, t.giltSofort));
+  box.append(fertig);
   auf.append(box);
   aktualisiereDetails(auf, z, k);
   return [auf];

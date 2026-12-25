@@ -21,9 +21,7 @@
   @include linien.linien(
     $gruppe: '.#{$p}__gruppe',
     $eintrag: '.#{$p}__eintrag',
-    $zeile: '.#{$p}__zeile',
-    $offen: "[aria-expanded='true']",
-    $zu: "[aria-expanded='false']"
+    $zeile: '.#{$p}__zeile'
   );
 }
 

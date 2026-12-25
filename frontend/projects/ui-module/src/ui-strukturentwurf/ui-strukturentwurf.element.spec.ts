@@ -142,7 +142,7 @@ describe('ui_strukturentwurf (Element)', () => {
 
   it('Unterpunkt und Punkt danach; das Titelfeld bekommt den Fokus', async () => {
     const { f, el } = await render(BEISPIEL);
-    knopf(el, 'Knoten danach').click();
+    knopf(el, 'Auf gleicher Ebene').click();
     await f.whenStable();
     expect(titel(el)).toEqual(['Ausbreitung des Lichts', 'Neuer Knoten', 'Reflexion', 'Brechung']);
     expect(el.activeElement?.id).toBe('se-b0000001-titel');
@@ -207,7 +207,7 @@ describe('ui_strukturentwurf (Element)', () => {
     kw.dispatchEvent(new Event('input'));
     await f.whenStable();
     expect(kw.value).toBe('Licht, ');
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     const [daten] = h.antworten.mock.calls[0];
     expect(daten.collection[0].properties).toMatchObject({ 'cm:description': ['Neu beschrieben.'],
       'cclom:general_keyword': ['Licht'] });
@@ -217,27 +217,27 @@ describe('ui_strukturentwurf (Element)', () => {
     const k1 = BEISPIEL.collection[0].key;
     const { el } = await render(mitAngaben(BEISPIEL, { knoten: { [k1]: { fundstelle: 'S. 3', ausstehend: true } } }));
     expect(el.querySelector('.ui-strukturentwurf__ausstehend')).toBeNull();
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     const [daten] = h.antworten.mock.calls[0];
     expect(angaben(daten).knoten).toEqual({ [k1]: { fundstelle: 'S. 3' } });
   });
 
   it('Übernehmen antwortet mit dem bereinigten Stand und einem lesbaren Satz', async () => {
     const { f, el } = await render(BEISPIEL);
-    knopf(el, 'Knoten danach').click();
+    knopf(el, 'Auf gleicher Ebene').click();
     await f.whenStable();
     const feld = el.querySelector<HTMLInputElement>('#se-b0000001-titel')!;
     feld.value = '   ';
     feld.dispatchEvent(new Event('input'));
     await f.whenStable();
     // TE-4 (RE-13a): ein leerer Titel sperrt „Übernehmen“; die Vormerkung bleibt nie leer (Schema)
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     expect(h.antworten).not.toHaveBeenCalled();
     expect(h.vormerken.mock.calls.at(-1)![0].collection[1].title).toBe('Neuer Knoten');
     feld.value = '  Linsen ';
     feld.dispatchEvent(new Event('input'));
     await f.whenStable();
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     const [daten, text] = h.antworten.mock.calls[0];
     expect(daten).toMatchObject({ metadata: { title: 'Optik in Klasse 8', generation: { boerdi: { quelle: 'ki' } } },
       uebernommen: true, bearbeitet: true });
@@ -248,9 +248,9 @@ describe('ui_strukturentwurf (Element)', () => {
   it('während eines Zugs geht nichts hinaus', async () => {
     beschaeftigt = true;
     const { el } = await render(BEISPIEL);
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     expect(h.antworten).not.toHaveBeenCalled();
-    expect(knopf(el, 'Übernehmen').getAttribute('aria-disabled')).toBe('true');
+    expect(knopf(el, 'Ganzen Entwurf übernehmen').getAttribute('aria-disabled')).toBe('true');
   });
 
   it('merkt den Stand vor — unverändert und nach jeder Änderung (T-10)', async () => {
@@ -277,8 +277,8 @@ describe('ui_strukturentwurf (Element)', () => {
     const antwort = manifest.beispiele[0].antwort as Record<string, unknown>;
     const { el } = await render(BEISPIEL, { nurLesen: true, antwort });
     expect(titel(el)).toEqual(['Licht und Schatten', 'Linsen']);
-    expect(text(el)).toContain('Übernommen.');
-    expect(knopf(el, 'Übernehmen')).toBeUndefined();
+    expect(text(el)).toContain('Entwurf übernommen. Er lässt sich hier nicht mehr ändern.');
+    expect(knopf(el, 'Ganzen Entwurf übernehmen')).toBeUndefined();
     expect(knopf(el, 'Löschen')).toBeUndefined();
     expect(knopf(el, 'Als JSON herunterladen')).toBeDefined();
     // Nur lesend nichts vormerken — die Vormerkung wird zurückgenommen (Review U2, Befund 12).
@@ -288,7 +288,7 @@ describe('ui_strukturentwurf (Element)', () => {
   it('TV-8 (Review, NIT 11): ungültige Daten (kein Baum v2) — nur lesend, mit Grund, nichts vorgemerkt', async () => {
     const { el } = await render({ version: 1, struktur: [{ id: 'a', titel: 'A' }] } as unknown as EntwurfDaten);
     expect(el.querySelector('input, select, textarea')).toBeNull();
-    expect(knopf(el, 'Übernehmen')).toBeUndefined();
+    expect(knopf(el, 'Ganzen Entwurf übernehmen')).toBeUndefined();
     expect(knopf(el, 'Knoten hinzufügen')).toBeUndefined();
     // UE-E: nur der Satz — kein Titel, keine Zahl, kein leerer Baum
     expect(text(el).trim()).toBe('Dieser Entwurf lässt sich nicht lesen.');
@@ -340,7 +340,7 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(stand).toEqual(['Reflexion', 'Brechung']);
     expect(text(el)).toContain('Dieser Entwurf ist nicht mehr offen.');
     expect(text(el)).toContain('Du siehst deinen bearbeiteten Stand.');
-    expect(knopf(el, 'Übernehmen')).toBeUndefined();
+    expect(knopf(el, 'Ganzen Entwurf übernehmen')).toBeUndefined();
     knopf(el, 'Als JSON herunterladen').click();
     expect(JSON.parse(h.herunterladen.mock.calls[0][2]).collection.map((k: { title: string }) => k.title)).toEqual(stand);
     for (const [daten] of h.vormerken.mock.calls) expect(daten).toBeNull();      // T-10: nichts geht mit
@@ -366,7 +366,7 @@ describe('ui_strukturentwurf (Element)', () => {
   it('englisch', async () => {
     const { el } = await render(BEISPIEL, { sprache: 'en' });
     expect(el.querySelector('.ui-strukturentwurf__marke')?.textContent).toBe('Draft (AI)');
-    expect(knopf(el, 'Accept')).toBeDefined();
+    expect(knopf(el, 'Accept whole draft')).toBeDefined();
     expect(text(el)).toContain('6 nodes');
   });
 });
@@ -380,7 +380,7 @@ describe('ui_strukturentwurf (Element) — Review U2 (Frontend)', () => {
     const { f, el } = await render(BEISPIEL);
     knopf(el, 'Löschen').click();
     await f.whenStable();
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     const [gesendet] = h.antworten.mock.calls[0];
     f.setzeKontext(kontext({ nurLesen: true, antwort: gesendet }));
     await f.whenStable();
@@ -411,7 +411,7 @@ describe('ui_strukturentwurf (Element) — Review U2 (Frontend)', () => {
     await f.whenStable();
     expect(el.activeElement?.id).toBe('se-b0000001-k-k3');
     expect(brechung().getAttribute('aria-level')).toBe('1');
-    knopf(el, 'Knoten danach').click();
+    knopf(el, 'Auf gleicher Ebene').click();
     await f.whenStable();
     const neu = items(el).find((i) => name(el, i) === 'Neuer Knoten')!;
     neu.focus();
@@ -423,10 +423,10 @@ describe('ui_strukturentwurf (Element) — Review U2 (Frontend)', () => {
 
   it('Befund 4: nach „Übernehmen“ steht der Fokus auf der Statuszeile', async () => {
     const { f, el } = await render(BEISPIEL);
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     f.setzeKontext(kontext({ nurLesen: true, antwort: h.antworten.mock.calls[0][0] }));
     await f.whenStable();
-    expect(el.activeElement?.textContent?.trim()).toBe('Übernommen.');
+    expect(el.activeElement?.textContent?.trim()).toBe('Entwurf übernommen. Er lässt sich hier nicht mehr ändern.');
   });
 
   it('Befund 8: zu viele Schlagworte werden angesagt, der Hinweis hängt am Feld', async () => {
@@ -589,9 +589,9 @@ describe('ui_strukturentwurf (Element) — Paket BU-2', () => {
     feld.focus();
     f.knoten.beschaeftigt = true;
     expect(el.querySelector('#se-b0000001-titel')).toBe(feld);
-    expect(knopf(el, 'Übernehmen').getAttribute('aria-disabled')).toBe('true');
+    expect(knopf(el, 'Ganzen Entwurf übernehmen').getAttribute('aria-disabled')).toBe('true');
     f.knoten.beschaeftigt = false;
-    expect(knopf(el, 'Übernehmen').hasAttribute('aria-disabled')).toBe(false);
+    expect(knopf(el, 'Ganzen Entwurf übernehmen').hasAttribute('aria-disabled')).toBe(false);
   });
 
   it('das Schlagwort-Feld zeigt nach dem Verlassen die bereinigte Liste', async () => {
@@ -635,7 +635,7 @@ describe('ui_strukturentwurf (Element) — Review BU-2', () => {
 
   it('Befund 2: lehnt die Shell die Antwort ab, holt eine spätere Statuszeile den Fokus nicht', async () => {
     const { f, el } = await render(BEISPIEL);
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     f.setzeKontext({ ...KONTEXT });                         // nicht angenommen: weiter offen
     const eingabe = document.createElement('input');
     document.body.appendChild(eingabe);
@@ -647,7 +647,7 @@ describe('ui_strukturentwurf (Element) — Review BU-2', () => {
   it('Befund 2: während eines Zugs (live am Host) geht nichts hinaus, auch bevor der Spiegel ankommt', async () => {
     const { el } = await render(BEISPIEL);
     beschaeftigt = true;                                    // Host weiß es schon, das Element noch nicht
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     expect(h.antworten).not.toHaveBeenCalled();
   });
 
@@ -728,7 +728,7 @@ describe('ui_strukturentwurf: Inhalte am Punkt (TG-3f)', () => {
     const optik = items(el)[0];
     optik.focus();
     await taste(f, optik, 'Delete');
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     const [daten] = h.antworten.mock.calls[0];
     expect(daten.collection.map((k: { title: string }) => k.title)).toEqual(['Kräfte', 'Akustik']);
     expect(daten.collection[0].contents).toEqual(AUS_ORDNERN.collection[0].contents);
@@ -789,7 +789,7 @@ describe('ui_strukturentwurf: Zahl der Inhalte in edu-sharing (EF-C)', () => {
     feld.value = 'Rechnen';
     feld.dispatchEvent(new Event('input'));
     await taste(f, items(el)[0], 'ArrowDown', { altKey: true, shiftKey: true });
-    knopf(el, 'Knoten danach').click();
+    knopf(el, 'Auf gleicher Ebene').click();
     expect(zahlen(el)).toEqual({ Geometrie: ['1 Inhalt'], Rechnen: ['70 Inhalte'], 'Neuer Knoten': [],
       Stochastik: ['0 Inhalte'], Analysis: [] });
     items(el)[1].focus();
@@ -804,7 +804,7 @@ describe('ui_strukturentwurf: Zahl der Inhalte in edu-sharing (EF-C)', () => {
     items(el)[1].focus();
     await taste(f, items(el)[1], 'Delete');
     knopf(el, 'Als JSON herunterladen').click();
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     const soll = { k1: { inhalte_anzahl: 70, url: 'https://x.test/algebra', mehr: true }, k3: { inhalte_anzahl: 0 } };
     const [antwort] = h.antworten.mock.calls[0];
     expect(angaben(antwort).knoten).toEqual(soll);
@@ -818,7 +818,7 @@ describe('ui_strukturentwurf: Zahl der Inhalte in edu-sharing (EF-C)', () => {
 describe('ui_strukturentwurf: Auswahl des Entwurfs (Nachprüfung TG-3d–f, MINOR 2)', () => {
   it('`quelle_block` geht mit der Antwort unverändert zurück', async () => {
     const { el } = await render(mitAngaben(AUS_ORDNERN, { quelle_block: 'bauswahl1' }));
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     const [daten] = h.antworten.mock.calls[0];
     expect(daten.metadata.generation.boerdi.quelle_block).toBe('bauswahl1');
   });
@@ -912,7 +912,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(gewaehlt(vorgabe(el, 'fach')).sort()).toEqual([CHEMIE, PHYSIK].sort());
     expect(kurz(vorgabe(el, 'fach'))).toBe('Fach: Physik, Chemie');
     expect(text(el)).not.toContain('Bisher mehrere Werte');
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     expect(rahmen(h.antworten.mock.calls[0][0]).discipline_uri).toEqual([PHYSIK, CHEMIE]);   // unverändert: bleibt
     await schalte(f, vorgabe(el, 'fach'), BIO);
     expect(rahmen(vorgemerkt()).discipline_uri).toEqual([PHYSIK, CHEMIE, BIO]);
@@ -960,7 +960,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     const { f, el } = await render(mitRahmen(BEISPIEL, {
       discipline_uri: [PHYSIK, 'Physik', `${HS}erfunden`, `${PHYSIK}/`], intended_end_user_role_uri: ['http://example.org/x'],
     }));
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     expect(rahmen(h.antworten.mock.calls[0][0])).toEqual({ discipline_uri: [PHYSIK], intended_end_user_role_uri: [] });
     await schalte(f, vorgabe(el, 'stufe'), SEK1);
     expect(rahmen(vorgemerkt())).toEqual({ discipline_uri: [PHYSIK], educational_context_uri: [SEK1],
@@ -1146,7 +1146,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(JSON.stringify(vorgemerkt())).not.toContain('example.org');
     await unterschieben(vorgabe(el, 'stufe'), 'Oberstufe');
     expect(JSON.stringify(vorgemerkt())).not.toContain('Oberstufe');
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     const [antwort] = h.antworten.mock.calls[0];
     expect(props(antwort, 0)).not.toHaveProperty(FACH);
     expect(JSON.stringify(antwort)).not.toMatch(/Physik frei|example\.org|Oberstufe|"Lehrer"/);
@@ -1170,7 +1170,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     await tippe(f, feld, ' ');
     expect(feld.getAttribute('aria-invalid')).toBe('true');
     expect(el.querySelector(`#${feld.getAttribute('aria-describedby')}`)?.textContent).toBe('Der Titel fehlt.');
-    const haupt = knopf(el, 'Übernehmen');
+    const haupt = knopf(el, 'Ganzen Entwurf übernehmen');
     expect(haupt.getAttribute('aria-disabled')).toBe('true');
     expect(el.querySelector(`#${haupt.getAttribute('aria-describedby')}`)?.textContent).toBe(
       'Ein Knoten hat keinen Titel. Ergänze ihn, dann kannst du übernehmen.');
@@ -1178,10 +1178,10 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     expect(h.antworten).not.toHaveBeenCalled();
     expect(ansage(el)).toBe('Ein Knoten hat keinen Titel. Ergänze ihn, dann kannst du übernehmen.');
     f.knoten.beschaeftigt = false;                                // der Spiegel hebt die Sperre nicht auf
-    expect(knopf(el, 'Übernehmen').getAttribute('aria-disabled')).toBe('true');
+    expect(knopf(el, 'Ganzen Entwurf übernehmen').getAttribute('aria-disabled')).toBe('true');
     await tippe(f, feld, 'Licht');
     expect(feld.hasAttribute('aria-invalid')).toBe(false);
-    expect(knopf(el, 'Übernehmen').hasAttribute('aria-disabled')).toBe(false);
+    expect(knopf(el, 'Ganzen Entwurf übernehmen').hasAttribute('aria-disabled')).toBe(false);
   });
 
   it('Status: Feldänderung macht unchanged → changed, Umsortieren lässt den Status, neue Punkte new', async () => {
@@ -1200,7 +1200,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
     await schalte(f, vokabular(el, 'fach'), CHEMIE);
     expect(vorgemerkt()['collection'][2]).toMatchObject({ status: 'changed', properties: { [FACH]: [CHEMIE] } });
     expect(vorgemerkt()['collection'][2]).not.toHaveProperty('confidence');
-    knopf(el, 'Knoten danach').click();
+    knopf(el, 'Auf gleicher Ebene').click();
     await f.whenStable();
     expect(vorgemerkt()['collection'][3].status).toBe('new');
   });
@@ -1212,7 +1212,7 @@ describe('ui_strukturentwurf (Element) — Format v2 (Plan 2026-12-15, TE-4)', (
       gelesen: [{ name: 'd.pdf', zeichen: 1, weg: 'ganz', anfang: 'x', abschnitte: [] }] });
     const { el } = await render(daten);
     knopf(el, 'Als JSON herunterladen').click();
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     const json = JSON.parse(h.herunterladen.mock.calls[0][2]);
     const [antwort] = h.antworten.mock.calls[0];
     for (const d of [json, antwort]) {
@@ -1354,7 +1354,7 @@ describe('TV-8 (Review 2, MINOR 4): Vormerken beim Tippen entprellt — nichts g
     vi.useFakeTimers();
     const { el } = await render(BEISPIEL);
     tippen(el, 'Licht', 'Lichtweg');
-    knopf(el, 'Übernehmen').click();
+    knopf(el, 'Ganzen Entwurf übernehmen').click();
     expect(h.antworten.mock.calls.at(-1)![0]['collection'][0].title).toBe('Lichtweg');
     expect(letzte()['collection'][0].title).toBe('Lichtweg');
   });
@@ -1390,7 +1390,7 @@ describe('TV-8 (Review 2, MINOR 5 / NIT 8): zu großer Entwurf, Texte', () => {
     const { el } = await render(gross);
     const grund = el.querySelector('#se-b0000001-zu-gross');
     expect(grund?.textContent).toContain('zu groß');
-    expect(knopf(el, 'Übernehmen').getAttribute('aria-describedby')).toContain('se-b0000001-zu-gross');
+    expect(knopf(el, 'Ganzen Entwurf übernehmen').getAttribute('aria-describedby')).toContain('se-b0000001-zu-gross');
     expect([...el.querySelectorAll('[data-tat="gross"]')]).toHaveLength(0);
     const { el: klein } = await render(BEISPIEL);
     expect(klein.querySelector('#se-b0000001-zu-gross')).toBeNull();
@@ -1490,14 +1490,14 @@ describe('ui_strukturentwurf (Element) — Gestaltung 2026-12-17', () => {
     expect(vok().querySelector('summary')?.textContent).toBe('Fach, Bildungsstufe, Zielgruppe: eigene Wahl bei Fach');
   });
 
-  it('Unterknoten und Knoten danach: Bearbeiten klappt auf, der Fokus geht ins Titelfeld', async () => {
+  it('Unterknoten und „Auf gleicher Ebene“: Bearbeiten klappt auf, der Fokus geht ins Titelfeld', async () => {
     const { f, el } = await render(BEISPIEL);
     knopf(el, 'Unterknoten').click();
     await f.whenStable();
     expect(bearbeiten(el).open).toBe(true);
     expect(el.activeElement?.id).toBe('se-b0000001-titel');
     umschalten(bearbeiten(el), false);
-    knopf(el, 'Knoten danach').click();
+    knopf(el, 'Auf gleicher Ebene').click();
     await f.whenStable();
     expect(bearbeiten(el).open).toBe(true);
     expect(el.activeElement?.id).toBe('se-b0000001-titel');
@@ -1554,7 +1554,7 @@ describe('ui_strukturentwurf (Element) — Gestaltung 2026-12-17', () => {
     }
     const [kind, danach, ...symbole] = knoepfe;
     expect(kind.textContent?.trim()).toBe('Unterknoten');
-    expect(danach.textContent?.trim()).toBe('Knoten danach');
+    expect(danach.textContent?.trim()).toBe('Auf gleicher Ebene');
     expect(symbole.map((b) => [b.getAttribute('aria-label'), b.dataset['hinweis'], b.textContent?.trim()])).toEqual([
       ['Hoch', 'Hoch', ''], ['Runter', 'Runter', ''], ['Einrücken', 'Einrücken', ''], ['Ausrücken', 'Ausrücken', ''],
       ['Löschen', 'Löschen', ''], ['Rückgängig', 'Rückgängig', '']]);

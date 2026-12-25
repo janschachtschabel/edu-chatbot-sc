@@ -69,14 +69,10 @@
   }
 }
 
-// Nutzer 25.12.: Ast, Pfeil und Zeichen erst, wenn feststeht, ob das Thema aufklappbar ist — der Titel steht
-// schon an seinem Platz, nichts wechselt später die Form.
-.ui-themenbaum__eintrag--ungewiss {
-  &::after,
-  > .ui-themenbaum__zeile::before,
-  > .ui-themenbaum__zeile > .ui-themenbaum__pfeil {
-    visibility: hidden;
-  }
+// Nutzer 25.12.: Titel, Ast und Pfeil stehen sofort; nur das Auf/Zu-Zeichen wartet, bis feststeht, ob das
+// Thema aufklappbar ist — sonst verschwände es bei einem Blatt wieder.
+.ui-themenbaum__eintrag--ungewiss > .ui-themenbaum__zeile > .ui-themenbaum__pfeil {
+  visibility: hidden;
 }
 
 @keyframes ui-themenbaum-drehen {

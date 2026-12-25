@@ -377,6 +377,9 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       case 'hoch': case 'runter': case 'ein': case 'aus': return this.zeichne(z.bewegen(tat, true));
       case 'loeschen': return this.zeichne(z.loeschen(true));
       case 'rueckgaengig': return this.zeichne(z.rueckgaengig(this.fokusInBaum()));
+      case 'fertig':
+        z.bearbeitenOffen = false;
+        return this.zeichne('baum');
       case 'uebernehmen': return this.uebernehmen();
       case 'gross':
         this.merkeVorJetzt();

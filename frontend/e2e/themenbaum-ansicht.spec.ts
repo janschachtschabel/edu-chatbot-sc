@@ -151,7 +151,7 @@ for (const richtung of ['ltr', 'rtl'] as const) {
     for (const l of lage) {
       expect(l.senkrecht).toBeLessThanOrEqual(1);
       expect(l.ende).toBeGreaterThanOrEqual(0);
-      expect(l.ende).toBeLessThanOrEqual(2);
+      expect(l.ende).toBeLessThanOrEqual(3);
     }
   });
 }

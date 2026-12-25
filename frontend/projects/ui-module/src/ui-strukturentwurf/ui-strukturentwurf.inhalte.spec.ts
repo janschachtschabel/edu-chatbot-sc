@@ -120,7 +120,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
 
   it('die Antwort und der Export behalten unassigned, die nodeIds und die Namen', () => {
     const el = render(AUS_MATERIALIEN);
-    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Übernehmen')!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Ganzen Entwurf übernehmen')!.click();
     const [daten] = h.antworten.mock.calls[0];
     expect(daten.unassigned).toEqual(AUS_MATERIALIEN.unassigned);
     expect(daten.collection[0].contents[0].nodeId).toBe(NODE);
@@ -168,7 +168,7 @@ describe('ui_strukturentwurf: Zuordnung Datei → Punkt (N3)', () => {
     expect(zusammenfassung(rest)).toBe('Nicht zugeordnet: 5 Inhalte');
     expect(namen(rest)).toEqual(['Bruchrechnung', 'Present Perfect', 'Aufbau eines Schichtvulkans',
       'Der Ausbruch des Vesuv', 'Ätna heute']);
-    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Übernehmen')!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Ganzen Entwurf übernehmen')!.click();
     const [antwort] = h.antworten.mock.calls[0];
     expect(antwort.unassigned.map((e: { id: string }) => e.id)).toEqual(['5', '6', '0', '1', '9']);
     expect(antwort.unassigned[2]).toEqual({ id: '0', nodeId: NODE, reason: 'no_matching_node' });

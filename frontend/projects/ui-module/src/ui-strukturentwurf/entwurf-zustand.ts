@@ -122,6 +122,9 @@ export class EntwurfZustand {
   kwText: string | null = null;
   /** TV-8 (Review 2, MINOR 5): liegt die Antwort über dem Deckel (1 000 000 Bytes)? Misst das Element. */
   zuGross = false;
+  /** Nutzer 25.12.: warum der letzte Umbau nicht ging („Tiefer als vier Ebenen …“) — sichtbar unter der Leiste,
+   *  bis zum nächsten Schritt oder zur nächsten Auswahl. */
+  ablehnung = '';
   private aktivId: string | null = null;
   private rueck: readonly Stand[] = [];
   /** Der zuletzt gesehene `uebernahme.zaehler`. */
@@ -284,6 +287,7 @@ export class EntwurfZustand {
   }
 
   aktivieren(id: string): void {
+    this.ablehnung = '';
     this.aktivId = id;
   }
 
@@ -380,7 +384,8 @@ export class EntwurfZustand {
   /** Einen neuen Stand übernehmen (mit Rückgängig-Schritt) oder den Grund der Ablehnung ansagen. */
   private uebernehmeStand(neu: Baum | Ablehnung, meldung: string): boolean {
     if ('grund' in neu) {
-      this.sagen(this.texte.grund[neu.grund]);
+      this.ablehnung = this.texte.grund[neu.grund];
+      this.sagen(this.ablehnung);
       return false;
     }
     this.merkeSchritt(this.stand());
@@ -393,6 +398,7 @@ export class EntwurfZustand {
     if (this.rueck.length >= RUECK_HOECHSTENS) this.bleibtGeaendert = true;
     this.rueck = [...this.rueck, vorher].slice(-RUECK_HOECHSTENS);
     this.geaendert = true;
+    this.ablehnung = '';
     // gelten bis zur nächsten Bearbeitung; dieselbe leere Liste bleibt (das Element zeichnet sonst neu)
     if (this.uebernahmeHinweise.length) this.uebernahmeHinweise = [];
   }
@@ -492,6 +498,7 @@ export class EntwurfZustand {
     this.wurzel = wurzel;
     this.knoten = knoten;
     this.uebernahmeHinweise = [];
+    this.ablehnung = '';
     this.rueck = r.slice(0, -1);
     this.geaendert = r.length > 1 || this.bleibtGeaendert;
     this.aktivId = ziel;
