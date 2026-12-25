@@ -64,6 +64,13 @@ jobs:
       - uses: azure/setup-helm@v4
         with:
           version: v3.20.0
+      # Der Helm-Server von edu-sharing ist von GitHub aus nicht immer erreichbar: gefragt wird er nur,
+      # wenn sich Chart.lock ändert oder der Speicher abgelaufen ist.
+      - name: Common Lib aus dem Zwischenspeicher
+        uses: actions/cache@v4
+        with:
+          path: deploy/helm/boerdi-chat/charts
+          key: helm-common-lib-${{ hashFiles('deploy/helm/boerdi-chat/Chart.lock') }}
       # Fällt das Helm-Repository aus, überspringen die Rendertests; hartes Gate ist der Job `helm`.
       - name: Common Lib für die Chart-Tests
         continue-on-error: true
@@ -289,6 +296,11 @@ jobs:
       - uses: azure/setup-helm@v4
         with:
           version: v3.20.0
+      - name: Common Lib aus dem Zwischenspeicher
+        uses: actions/cache@v4
+        with:
+          path: deploy/helm/boerdi-chat/charts
+          key: helm-common-lib-${{ hashFiles('deploy/helm/boerdi-chat/Chart.lock') }}
       - name: Chart prüfen
         env:
           CHART: deploy/helm/boerdi-chat
