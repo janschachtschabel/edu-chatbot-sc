@@ -120,7 +120,7 @@ export class UiBeispiel {
 | `link(url)` | `oeffnen` | `{href, hinweis}` mit Sitzungs-Kennung bzw. Warnung; nur `http(s)`, sonst wie ohne Fähigkeit leer |
 | `aktion(name, …)` | `oeffnen` | `volltext`, `sammlung`, `lernpfad`, `alsEntwurf` (U2), `mehrLaden` der Shell |
 | `antworten(daten, text)` | `antworten` | nächster Zug mit `ui_antwort` |
-| `vormerken(daten \| null)` (U2) | `antworten` | die nächste **getippte** Nachricht nimmt `daten` als `ui_antwort` mit, solange der Block offen ist (Block wird `beantwortet` statt `veraltet`) |
+| `vormerken(daten \| null)` (U2) | `antworten` | die nächste **getippte** Nachricht nimmt `daten` als `ui_antwort` mit, solange der Block offen ist (Block wird `beantwortet` statt `veraltet`); über dem Deckel `vormerken(null, zuGross)`: der Stand geht nicht mit, zählt aber als Änderung |
 | `zweig(nodeId)` | `nachladen` | Daten ohne Zug nachladen (heute nur Themenbaum); ohne Fähigkeit Ablehnung mit `status: 403` |
 | `hochladen(datei, onFortschritt?, rolle?)` | `hochladen` | Eine Datei ohne Zug „Nur lesen“ (U3-2c, Paket U: `POST /api/ui/dokumente`, `rolle` = `inhalt` \| `struktur` \| `beides` als Formularfeld, nur wenn angegeben); löst mit dem Befund auf, lehnt mit `status` und `code` ab |
 | `ablegen(schritt)` | `hochladen` | Ein Schritt der Ablage im persönlichen Bereich (U3-3b, `POST /api/ui/ablage/*`), ohne Zug; `vorbereiten` bringt seit M6 die eigenen letzten Ablagen mit (`letzte`) |
@@ -272,12 +272,19 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
    verworfen, der Text zählt wie getippt. Bei offener Schreib-Abnahme zählt sie als NEIN.
 3. Die geprüfte Antwort steht gerahmt vor der Nachricht an die KI; ohne Antwort die
    übergangene Frage selbst. Gespeichert als `_ui_antwort` an der Nutzernachricht.
+   Für die Sicherheitsprüfung sind Titel eines nicht bearbeiteten Entwurfs Namen, auch wenn er aus
+   der Redaktion kam: Moderation, dazu ein Krisenwort als Hinweis mit Hilfsnummern, keine Sperre
+   („Suizid-Prävention“ ist ein Thema). Erst was die Person hier bearbeitet, gilt als ihr Text.
+   Weist der Server den Zug ab (Drosselung, Moderation ausgefallen), öffnet er die Frage wieder
+   (`ui.frage_wieder_offen`); der Verlauf zeigt sie dann als `offen`.
 4. Im Verlauf wird der Block `beantwortet` (mit Antwort) oder `veraltet`. Jeder andere Zug der
    Person macht offene Fragen im Widget sofort `veraltet` — auch Karten-Aktionen, „Weitere laden“
    und der Tour-Start; nicht Kontext-Ping, Tour-Tick und das Nachladen im Themenbaum (kein Zug).
-   Nahm der Server den Zug nicht an (Netzfehler, „beschäftigt“, bei Karten-Aktionen jede Absage mit
-   4xx außer 408), öffnet das Widget genau die Fragen wieder, die dieser Zug schloss — nicht nach
-   einem späteren Zug und nicht in einer anderen Sitzung.
+   Lehnte der Server den Zug sicher ab (`frageNochOffen`: „beschäftigt“, 4xx außer 408, oder ein
+   Netzfehler auf jedem versuchten Weg), öffnet das Widget genau die Fragen wieder, die dieser Zug
+   schloss — nicht nach einem späteren Zug und nicht in einer anderen Sitzung. Ist es ungewiss (Frist,
+   5xx, 408, oder „beschäftigt“ erst beim zweiten Versuch nach einem Netzfehler), bleiben sie zu; nur
+   die eigene Modul-Antwort öffnet auch dann, damit die Person ihre Eingaben noch einmal senden kann.
 
 **Datenquelle** (`ui_module/datenquelle.py`)
 

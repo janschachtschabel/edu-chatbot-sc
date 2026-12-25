@@ -137,6 +137,11 @@ def test_dieselbe_datei_zweimal_gewaehlt_ist_ein_dokument():
     assert [d["upload_id"] for d in upload.gelesene(geprueft["daten"])] == [_A, _B]
 
 
+def test_dieselbe_kennung_mit_unsichtbaren_zeichen_im_namen_gilt():
+    geprueft = _pruefe(_daten(_dok(_A, "Plan\u00ad.pdf"), _dok(_A, "Plan.pdf")))
+    assert geprueft is not None and len(upload.gelesene(geprueft["daten"])) == 1
+
+
 def test_unstimmige_dokumente_werden_abgewiesen():
     a, b = _dok(_A, "Lehrplan A.pdf"), _dok(_B, "Lehrplan B.pdf")
     falsch_vorne = _daten(a, b)

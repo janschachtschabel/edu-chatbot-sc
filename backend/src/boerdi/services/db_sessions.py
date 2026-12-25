@@ -239,6 +239,23 @@ async def save_message(
     return obj.id
 
 
+async def antwort_abgewiesen_merken(session: AsyncSession, session_id: str, block_id: str) -> None:
+    """Review 25.12.2026: der Zug der jüngsten Nutzernachricht wurde abgewiesen — ihre
+    Modul-Antwort auf ``block_id`` galt nie (``ui_module.antwort.ABGEWIESEN``). Ohne eine solche
+    Antwort (getippt, Verlauf abgeschaltet) geschieht nichts. Der Aufrufer schreibt fest."""
+    from boerdi.ui_module.antwort import ABGEWIESEN
+    from boerdi.ui_module.antwort import DEBUG_KEY as UI_ANTWORT_KEY
+
+    obj = (await session.execute(
+        select(ChatMessage)
+        .where(ChatMessage.session_id == session_id, ChatMessage.role == "user")
+        .order_by(ChatMessage.id.desc()).limit(1))).scalar_one_or_none()
+    roh = (obj.debug or {}).get(UI_ANTWORT_KEY) if obj is not None else None
+    if isinstance(roh, dict) and roh.get("block_id") == block_id:
+        # ein neues Dict: Änderungen innerhalb von JSONB sieht SQLAlchemy nicht
+        obj.debug = {**obj.debug, UI_ANTWORT_KEY: {**roh, ABGEWIESEN: True}}
+
+
 async def an_letzte_antwort_anhaengen(session: AsyncSession, session_id: str, text: str,
                                       debug: dict) -> bool:
     """Paket R2-f: ``text`` an die jüngste Assistenten-Nachricht der Sitzung hängen, ihre UI-Blöcke

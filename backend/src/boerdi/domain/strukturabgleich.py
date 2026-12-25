@@ -123,10 +123,14 @@ def wlo_aus(baum: Any) -> list[dict[str, Any]]:
 def oben_gekuerzt(baum: dict[str, Any], wlo: list[dict[str, Any]]) -> bool:
     """Kann auf Ebene 1 etwas fehlen? ``truncated`` ist auch wahr, wenn nur ein Unterzweig gekürzt
     ist. Der Server nennt die erste gekürzte Stelle (``truncatedAt``) und prüft Ebene 1 zuerst —
-    ist es ein Zweig, der hier als gekürzt steht, ist Ebene 1 vollständig. Sonst vorsichtig."""
-    ort = baum.get("truncatedAt")
-    return baum.get("truncated") is True and not any(
-        w["nodeId"] == ort and w["mehr"] for w in wlo)
+    ist es ein Zweig, der hier als gekürzt steht, ist Ebene 1 vollständig. Sonst vorsichtig, auch
+    bei einer vollen Ebene 1 (:data:`WLO_OBEN`, so viele fragen und lesen wir höchstens)."""
+    if baum.get("truncated") is not True:
+        return False
+    ort, oben = baum.get("truncatedAt"), baum.get("results")
+    if isinstance(oben, list) and len(oben) >= WLO_OBEN:
+        return True
+    return not any(w["nodeId"] == ort and w["mehr"] for w in wlo)
 
 
 def wlo_aus_liste(liste: Any) -> list[dict[str, Any]]:

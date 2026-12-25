@@ -35,6 +35,8 @@ logger = logging.getLogger(__name__)
 OFFENE_FRAGE: Final = "_offene_frage"
 #: Im Debug-Block der Nutzernachricht: die geprüfte Antwort.
 DEBUG_KEY: Final = "_ui_antwort"
+#: Merker an dieser Antwort: der Zug wurde abgewiesen, sie galt nie (Review 25.12.2026).
+ABGEWIESEN: Final = "abgewiesen"
 
 ANTWORT_FRAME_START: Final = (
     "[ANTWORT AUF DEINE FRAGE — die Person hat im Auswahlfeld geantwortet; ihre Nachricht "
@@ -194,10 +196,10 @@ class PruefText:
 
 def sicherheits_teile(message: str, geprueft: dict[str, Any] | None) -> PruefText:
     """Wie :func:`sicherheits_text`, getrennt in freien Text und Namen (R3-1)."""
-    geprueft = geprueft or {}
-    if ((f := form(geprueft.get("modul"))) and f.sicherheit_nur_namen is not None
-            and f.sicherheit_nur_namen(geprueft)):
-        namen = f.sicherheit(geprueft.get("daten") or {})
+    daten = (geprueft or {}).get("daten") or {}
+    if ((f := form((geprueft or {}).get("modul"))) and f.sicherheit_nur_namen is not None
+            and f.sicherheit_nur_namen(daten)):
+        namen = f.sicherheit(daten)
         return PruefText(frei=bekannte_namen_neutral(message, namen), namen=namen)
     return PruefText(frei=sicherheits_text(message, geprueft))
 
@@ -275,15 +277,19 @@ def _freigabe_box(block: dict[str, Any]) -> bool:
             and isinstance(daten.get("freigabe"), dict))
 
 
-def status_ableiten(nachrichten: list[dict[str, Any]], uis: list[dict[str, Any]]) -> None:
+def status_ableiten(nachrichten: list[dict[str, Any]], uis: list[dict[str, Any]],
+                    offene_frage: str | None = None) -> None:
     """Status der abfragenden Blöcke im Verlauf, an Ort und Stelle in ``uis`` (je Nachricht das
     ``ui``-Dict, gleiche Reihenfolge wie ``nachrichten``).
 
     Gespeichert ist jeder abfragende Block ``offen``. Antwortet eine spätere Nutzernachricht auf
     ihn (``_ui_antwort`` mit seiner Kennung), ist er ``beantwortet`` samt Antwort; folgt eine
     Nutzernachricht ohne diese Antwort, ist er ``veraltet`` — jeder Vordergrund-Zug schließt die
-    Frage. Sonst bleibt er ``offen``. Mehrere Antworten auf einen Block gibt es nur nach einem
-    abgewiesenen Zug (``services/ui_antwort.frage_wieder_oeffnen``) — es gilt die letzte.
+    Frage. Sonst bleibt er ``offen``.
+
+    Nach einem abgewiesenen Zug (``services/ui_antwort.frage_wieder_oeffnen``) ist die Frage trotz
+    der Nachricht offen: ``offene_frage`` — die Kennung aus der Sitzung — bleibt ``offen``. Die
+    abgewiesene Antwort trägt :data:`ABGEWIESEN` und zählt nie; von mehreren gilt die letzte.
     """
     antworten: list[tuple[int, str | None, dict[str, Any] | None]] = []
     for i, n in enumerate(nachrichten):
@@ -291,7 +297,8 @@ def status_ableiten(nachrichten: list[dict[str, Any]], uis: list[dict[str, Any]]
             continue
         debug = n.get("debug") if isinstance(n.get("debug"), dict) else {}
         roh = debug.get(DEBUG_KEY) if isinstance(debug, dict) else None
-        if isinstance(roh, dict) and isinstance(roh.get("daten"), dict):
+        if (isinstance(roh, dict) and isinstance(roh.get("daten"), dict)
+                and roh.get(ABGEWIESEN) is not True):
             antworten.append((i, roh.get("block_id"), roh["daten"]))
         else:
             antworten.append((i, None, None))
@@ -302,6 +309,8 @@ def status_ableiten(nachrichten: list[dict[str, Any]], uis: list[dict[str, Any]]
                 block["status"] = "veraltet"
                 continue
             if block.get("art") != "abfragen" or block.get("status") != "offen":
+                continue
+            if offene_frage is not None and block.get("block_id") == offene_frage:
                 continue
             spaeter = [(kennung, daten) for j, kennung, daten in antworten if j > i]
             treffer = next((daten for kennung, daten in reversed(spaeter)

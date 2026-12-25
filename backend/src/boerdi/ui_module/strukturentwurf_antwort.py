@@ -45,16 +45,9 @@ def merken(block_id: str, modul: str, daten: dict[str, Any]) -> dict[str, Any]:
 
 
 def aus_offener_frage(offen: dict[str, Any]) -> dict[str, Any]:
-    """Was die geprüfte Antwort von der offenen Frage übernimmt (:func:`merken`)."""
+    """Was die geprüfte Antwort von der offenen Frage übernimmt (:func:`merken`) — für den Satz an
+    die KI (:func:`zeilen`). Die Sicherheitsprüfung hängt nicht daran (``antwort_formen``)."""
     return {"redaktion": True} if offen.get("redaktion") is True else {}
-
-
-def nur_namen(geprueft: dict[str, Any]) -> bool:
-    """R3-1: unbearbeitet trägt der Entwurf nur Titel aus Ordnern, WLO oder der KI — keine Äußerung
-    der Person; hat sie ihn bearbeitet, kann ein Titel ihr eigener Satz sein. Titel aus der
-    Redaktion hat immer ein Mensch geschrieben."""
-    return ((geprueft.get("daten") or {}).get("bearbeitet") is False
-            and not geprueft.get("redaktion"))
 
 
 def grund(daten: dict[str, Any]) -> str | None:

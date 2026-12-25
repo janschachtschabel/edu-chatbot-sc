@@ -86,6 +86,16 @@ def test_sonst_bleibt_ebene_1_vorsichtig(monkeypatch, kopf):
     assert neu["w"] is True
 
 
+@pytest.mark.parametrize("anzahl, gekuerzt", [(sa.WLO_OBEN - 1, False), (sa.WLO_OBEN, True),
+                                             (sa.WLO_OBEN + 1, True)])
+def test_eine_volle_erste_ebene_bleibt_vorsichtig(anzahl, gekuerzt):
+    """So viele, wie wir anfragten: der Server kann oben mehr haben, auch wenn er einen Zweig
+    nennt."""
+    baum = {"truncated": True, "truncatedAt": "n0", "results": [
+        {"nodeId": f"n{i}", "title": f"T{i}", "hasMoreChildren": i == 0} for i in range(anzahl)]}
+    assert sa.oben_gekuerzt(baum, sa.wlo_aus(baum)) is gekuerzt
+
+
 def test_die_liste_ignoriert_die_marken_weiter():
     [w] = sa.wlo_aus_liste({"items": [{"nodeId": "a", "title": "A", "depth": 1,
                                        "childrenUnread": True}]})

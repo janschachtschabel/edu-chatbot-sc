@@ -232,6 +232,11 @@ async def dokument_hochladen(
             aufrufer=aufrufer_kennung() if person else None, name=name, format=erg.format,
             groesse=len(rumpf), befund=erg.befund, gliederung=erg.gliederung,
             markdown=erg.markdown, ttl_h=cfg.aufbewahrung_h, rolle=rolle, angaben=angaben)
+        if angaben is None and ist_material(rolle):
+            # erneutes Hochladen: die Zeile behält ihre früheren Kurzangaben
+            zeile = await ablage.lesen(session, session_id, kennung,
+                                       aufrufer_kennung() if person else None)
+            angaben = ablage.angaben(zeile) if zeile is not None else None
         await session.commit()
     except ablage.GrenzeErreicht as grenze:
         await session.rollback()

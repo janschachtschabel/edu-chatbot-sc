@@ -306,3 +306,40 @@ def test_zwei_gleichzeitige_uploads_derselben_datei_ergeben_eine_zeile(db_url, g
 
     kennungen, ids = _lauf(db_url, ablauf)
     assert kennungen[0] == kennungen[1] and ids == [kennungen[0]]
+
+
+@pytest.mark.parametrize("loeschen_zuerst", [True, False])
+def test_loeschen_und_erneutes_hochladen_zugleich(db_url, grenzen, loeschen_zuerst):
+    """``loeschen`` nimmt die Sperre der Sitzung nicht. Wer zuerst die Zeile hat, gewinnt: hält das
+    Löschen sie, legt ``speichern`` danach neu an (nie eine tote Kennung); hält ``speichern`` sie,
+    löscht das Löschen die aufgefrischte Zeile."""
+    from boerdi.services.dokumente import ablage
+
+    async def ablauf(sitzungen):
+        async with sitzungen() as s:
+            alt = await _neu(s, "Plan.pdf")
+            await s.commit()
+
+        async def loeschen(s):
+            await ablage.loeschen(s, _SID, alt)
+
+        async def hochladen(s):
+            return await _neu(s, "Plan.pdf")
+
+        erst, dann = (loeschen, hochladen) if loeschen_zuerst else (hochladen, loeschen)
+        async with sitzungen() as s1, sitzungen() as s2:
+            a = await erst(s1)
+            zweiter = asyncio.create_task(dann(s2))
+            await asyncio.sleep(0.3)
+            assert not zweiter.done()                 # wartet auf die Zeile
+            await s1.commit()
+            c = await asyncio.wait_for(zweiter, 10)
+            await s2.commit()
+        async with sitzungen() as s:
+            return alt, a or c, [z.id for z in await ablage.alle_lesbaren(s, _SID, None)]
+
+    alt, neu, ids = _lauf(db_url, ablauf)
+    if loeschen_zuerst:
+        assert neu != alt and ids == [neu]
+    else:
+        assert neu == alt and ids == []

@@ -43,6 +43,7 @@ from __future__ import annotations
 
 from typing import Any, Final
 
+from boerdi.services.dokumente.aufnahme import sauberer_name
 from boerdi.ui_module import upload_bereitgestellt as bereit
 from boerdi.ui_module.rahmen import zeile
 from boerdi.ui_module.rollen import ist_gliederung, ist_material
@@ -172,7 +173,8 @@ def grund(daten: dict[str, Any]) -> str | None:
         # Review 25.12.2026: dieselbe Datei zweimal gewählt hat eine Kennung (``ablage.speichern``)
         # — unter einer Kennung aber nie zwei verschiedene Dokumente
         kennungen = [d.get("upload_id") for d in liste if isinstance(d, dict)]
-        namen = {(d.get("upload_id"), d.get("name")) for d in liste if isinstance(d, dict)}
+        namen = {(d.get("upload_id"), sauberer_name(str(d.get("name") or "")))
+                 for d in liste if isinstance(d, dict)}
         if len(kennungen) != len(liste) or len(namen) != len(set(kennungen)):
             return "Dokument doppelt"
         if (daten.get("dokument") or {}).get("upload_id") != kennungen[0]:

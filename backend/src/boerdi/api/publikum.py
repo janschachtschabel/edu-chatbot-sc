@@ -112,15 +112,16 @@ def antwort_fuer(resp: ChatResponse, intern: bool) -> ChatResponse:
 _DIAGNOSE = ("debug", "trace_id")
 
 
-def verlauf_fuer(nachrichten: list[dict[str, Any]], intern: bool) -> list[dict[str, Any]]:
+def verlauf_fuer(nachrichten: list[dict[str, Any]], intern: bool, *,
+                 offene_frage: str | None = None) -> list[dict[str, Any]]:
     """Jede Nachricht des Verlaufs mit ``ui`` (nur gesetzte Felder); Debug-Block und Trace-ID
-    nur für die Anlage."""
+    nur für die Anlage. ``offene_frage``: die ``block_id``, die in der Sitzung gerade offen ist."""
     # Die Muster einmal je Abruf — nicht je Nachricht (Paket U1-c, abgeleitete Blöcke).
     muster = abgeleitet.muster_zuordnung() if nachrichten else None
     uis = [_ui_fuer_den_verlauf(n.get("debug"), n.get("cards"), muster) for n in nachrichten]
     # Paket U1-d1: gespeichert ist jede Frage ``offen`` — beantwortet oder veraltet ergibt sich
     # erst aus den späteren Nutzernachrichten (deren Debug-Block bekommt nur die Anlage).
-    antwort.status_ableiten(nachrichten, uis)
+    antwort.status_ableiten(nachrichten, uis, offene_frage)
     return [
         {**{k: v for k, v in n.items() if intern or k not in _DIAGNOSE}, **_anzeige(n), "ui": ui}
         for n, ui in zip(nachrichten, uis, strict=True)

@@ -120,7 +120,9 @@ async def speichern(s: AsyncSession, *, session_id: str, block_id: str, aufrufer
                == hashlib.md5(markdown.encode(), usedforsecurity=False).hexdigest())
         .order_by(DokumentUpload.erstellt, DokumentUpload.id).limit(1)
         .with_for_update().execution_options(populate_existing=True))).scalar_one_or_none()
-    # Erst nach der Sperre auf der Zeile: jeder Weg sperrt Dokumente vor Vorgängen (Verklemmung)
+    # Erst nach der Sperre auf der Zeile — Dokument vor Vorgang, wie ``loeschen``. (Umgekehrt geht
+    # nur ``arbeitsstand``: es hält den Vorgang und schreibt nach einer Anmeldung Dokumente zu,
+    # :func:`zuschreiben`. Eine Verklemmung dort löst Postgres, ein Zug bricht ab.)
     if weg:
         await vorgaenge_dokumente.dokument_teile_entfernen(s, weg)
     if vorhanden is not None:

@@ -19,6 +19,7 @@ zu versuchen — die Knoten dafür öffnen die Frage wieder (:func:`frage_wieder
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from dataclasses import dataclass
 from typing import Any
@@ -27,7 +28,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from boerdi.api.schemas import ChatRequest
 from boerdi.api.schemas_ui import UiInfo
-from boerdi.services.db_sessions import update_session
+from boerdi.services.db_sessions import (
+    antwort_abgewiesen_merken,
+    sitzung_entities_frisch,
+    update_session,
+)
 from boerdi.ui_module.antwort import OFFENE_FRAGE, antwort_pruefen
 
 logger = logging.getLogger(__name__)
@@ -84,12 +89,20 @@ async def frage_wieder_oeffnen(session: AsyncSession | None, req: ChatRequest, s
     oder das Schreiben scheitert (die Absage geht trotzdem hinaus). Nie bei hohem Risiko rufen."""
     if frage is None:
         return UiInfo()
-    entities = session_state.setdefault("entities", {})
-    entities[OFFENE_FRAGE] = frage
+    block_id = frage.get("block_id")
     try:
-        await update_session(session, req.session_id, entities=entities)
+        # Nur die Frage, auf einem FRISCH gelesenen Stand unter Sperre (wie der Verweis in
+        # ``api/ui_ablage``): was ein Endpunkt außerhalb des Zugs inzwischen schrieb, bleibt
+        frisch = await sitzung_entities_frisch(session, req.session_id)
+        if frisch is None:
+            await session.rollback()
+            return UiInfo()
+        await antwort_abgewiesen_merken(session, req.session_id, block_id)
+        await update_session(session, req.session_id, entities={**frisch, OFFENE_FRAGE: frage})
     except Exception as fehler:  # noqa: BLE001 — wie das Speichern der Absage
         logger.warning("Offene Frage nicht zurückgeschrieben (%s)", type(fehler).__name__)
-        entities.pop(OFFENE_FRAGE, None)
+        with contextlib.suppress(Exception):
+            await session.rollback()
         return UiInfo()
-    return UiInfo(frage_wieder_offen=frage.get("block_id"))
+    session_state.setdefault("entities", {})[OFFENE_FRAGE] = frage
+    return UiInfo(frage_wieder_offen=block_id)

@@ -27,6 +27,18 @@ kritischen; dazu kleinere.
 - Sammlung ohne Unterthemen und nicht lesbare Zweige bekommen einen eigenen Satz.
 - Symbole wachsen mit der Schrift, der Suchbegriff in der Trefferliste wird nicht mehr abgeschnitten.
 
+## Nachprüfung
+
+Zwei weitere unabhängige Prüfungen der Korrekturen: kein schwerer Befund, die kleineren sind behoben.
+
+- Ist ungewiss, ob ein Zug ankam (Frist, 5xx), öffnet nur die eigene Modul-Antwort wieder.
+- Eine wieder geöffnete Frage ist auch nach dem Neuladen offen.
+- Titel aus der Redaktion („Suizid-Prävention“) gelten bei der Prüfung als Namen: Hinweis, keine Sperre.
+- Upload: Ein gewählter Ordner mit Punkt vorn („.NET Grundlagen“) wird angenommen.
+
+Offen: Bearbeitet die Person den Entwurf, gehen alle Titel durch die Krisenmuster, auch unveränderte.
+Bei ausgelastetem Modell bleibt eine beantwortete Frage geschlossen.
+
 ## Deploy
 
 Backend und Widget zusammen (ein Image), keine Migration.
