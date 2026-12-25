@@ -187,7 +187,7 @@ describe("FassungenPanelComponent", () => {
     knopf(zeile(h, "03-patterns/m09"), "Werksfassung wiederherstellen");
   });
 
-  it("bietet bei zwei eigenen Fassungen nur den Tausch an (Review #1)", async () => {
+  it("bietet bei zwei eigenen Fassungen Tausch und Löschen an (Review #1, Nutzer 25.12.)", async () => {
     const h = await mount({ available: true, bereiche: [
       { area: "01-base/x", status: "eigen", version: 4, hat_eigene_fassung: true }] });
     const z = zeile(h, "01-base/x");
@@ -195,11 +195,64 @@ describe("FassungenPanelComponent", () => {
     // Review A-7: warum „Werksfassung“ gesperrt ist, sagt ein verknüpfter Satz.
     const grund = (wahl(z, "werk").getAttribute("aria-describedby") ?? "").split(" ")
       .map((id) => h.el.querySelector(`#${id}`)?.textContent ?? "").join(" ");
-    expect(grund).toContain("erst nach dem Tausch");
-    knopf(z, "Mit stillgelegter tauschen").click();
+    expect(grund).toContain("löschen Sie zuerst die abgelegte");
+    knopf(z, "Die beiden eigenen Fassungen tauschen").click();
     await settle(h);
     expect(h.http.expectOne(`${BASE}/umschalten`).request.body).toEqual(
       { area: "01-base/x", ziel: "eigen", expected_version: 4 });
+  });
+
+  it("löscht die abgelegte Fassung erst nach der Rückfrage", async () => {
+    const h = await mount({ available: true, bereiche: [
+      { area: "01-base/x", status: "eigen", version: 4, hat_eigene_fassung: true }] });
+    const z = zeile(h, "01-base/x");
+    expect(z.textContent).toContain("Eine zweite eigene Fassung ist abgelegt.");
+    knopf(z, "Abgelegte Fassung löschen").click();
+    await settle(h);
+    h.http.expectNone(`${BASE}/umschalten`);
+    knopf(z, "Behalten").click();
+    await settle(h);
+    expect(z.querySelector(".fs-nachfrage")).toBeNull();
+    knopf(z, "Abgelegte Fassung löschen").click();
+    await settle(h);
+    knopf(z, "Endgültig löschen").click();
+    await settle(h);
+    const req = h.http.expectOne(`${BASE}/umschalten`);
+    expect(req.request.body).toEqual({ area: "01-base/x", ziel: "verwerfen", expected_version: 4 });
+    req.flush({ status: "ok", area: "01-base/x", version: 5 });
+    await settle(h);
+    h.http.expectOne(BASE).flush({ available: true, bereiche: [
+      { area: "01-base/x", status: "eigen", version: 5, hat_eigene_fassung: false }] });
+    await settle(h);
+    expect(wahl(zeile(h, "01-base/x"), "werk").disabled).toBe(false);
+    expect(h.el.querySelector('[role="status"]')?.textContent).toContain("abgelegte Fassung gelöscht");
+  });
+
+  it("scheitert das Löschen, bleibt der Fokus in der Zeile; ohne Werksfassung kein Wechsel versprochen", async () => {
+    const h = await mount({ available: true, bereiche: [
+      { area: "01-base/x", status: "nur-eigen", version: 4, hat_eigene_fassung: true }] });
+    const liste = { available: true, bereiche: [
+      { area: "01-base/x", status: "nur-eigen", version: 5, hat_eigene_fassung: true }] };
+    const loeschen = async (): Promise<void> => {
+      knopf(zeile(h, "01-base/x"), "Abgelegte Fassung löschen").click();
+      await settle(h);
+      knopf(zeile(h, "01-base/x"), "Endgültig löschen").click();
+      await settle(h);
+    };
+    await loeschen();
+    h.http.expectOne(`${BASE}/umschalten`).flush({ detail: "Konflikt" }, { status: 409, statusText: "Conflict" });
+    await settle(h);
+    h.http.expectOne(BASE).flush(liste);
+    await settle(h);
+    expect(document.activeElement?.classList.contains("fs-verwerfen")).toBe(true);
+    await loeschen();
+    h.http.expectOne(`${BASE}/umschalten`).flush({ status: "ok", area: "01-base/x", version: 6 });
+    await settle(h);
+    h.http.expectOne(BASE).flush(liste);
+    await settle(h);
+    const meldung = h.el.querySelector('[role="status"]')?.textContent;
+    expect(meldung).toContain("abgelegte Fassung gelöscht");
+    expect(meldung).not.toContain("wechseln");
   });
 
   it("bezieht jeden Knopf auf seinen Bereich und macht den Vergleich per Tastatur erreichbar (Review #9)", async () => {
@@ -208,7 +261,7 @@ describe("FassungenPanelComponent", () => {
     const gruppe = z.querySelector('[role="group"]');
     const namen = (gruppe?.getAttribute("aria-labelledby") ?? "").split(" ")
       .map((id) => h.el.querySelector(`#${id}`)?.textContent ?? "").join(" ");
-    expect(namen).toContain("Aktiv");
+    expect(namen).toContain("Gilt jetzt");
     expect(namen).toContain("03-patterns/m05");
     knopf(z, "Unterschied zeigen").click();
     await settle(h);
@@ -274,7 +327,7 @@ describe("FassungenPanelComponent", () => {
     await settle(h);
     const meldung = h.el.querySelector('[role="status"]')?.textContent ?? "";
     expect(meldung).toContain("aktualisiert");
-    expect(meldung).not.toContain("liegt still");
+    expect(meldung).not.toContain("abgelegt");
   });
 
   it("zeigt die stillgelegte Fassung vor dem Zurückholen (Review 2 #10)", async () => {
@@ -286,7 +339,7 @@ describe("FassungenPanelComponent", () => {
       zeilen_eigene: ["--- werk", "+++ eigene", "-W", "+E"] });
     await settle(h);
     const text = zeile(h, "03-patterns/m06").textContent ?? "";
-    expect(text).toContain("Stillgelegte");
+    expect(text).toContain("Abgelegte");
     expect(text).toContain("+E");
   });
 
@@ -311,7 +364,7 @@ describe("FassungenPanelComponent", () => {
     expect(z.textContent).toContain("Noch keine eigene Fassung");
     // Umschalten verliert nichts — einmal über der Liste gesagt, an jedem Schalter verknüpft.
     const hinweis = h.el.querySelector(`#${wahl(z, "werk").getAttribute("aria-describedby")}`);
-    expect(hinweis?.textContent).toContain("bleibt erhalten");
+    expect(hinweis?.textContent).toContain("nicht gelöscht");
   });
 
   it("zeigt die Unterschiede je Feld als Tabelle, den Zeilen-Vergleich als Rohansicht (Paket 16)", async () => {

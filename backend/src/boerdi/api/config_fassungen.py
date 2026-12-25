@@ -8,7 +8,8 @@ Die Werksfassung ist der Seed im Image (``CONFIG_SEED_DIR``), die gelebte steht 
   Angepasstes lassen (derselbe Ablauf wie ``boerdi import-config --werksabgleich``).
 * ``POST /api/config/fassungen/umschalten`` — ``werk``: die gelebte Fassung stilllegen und die
   Werksfassung schreiben (ein gelöschter Werksbereich kommt so zurück); ``eigen``: die
-  stillgelegte Fassung zurückholen. Bedingt auf ``expected_version`` wie jedes Speichern (409).
+  stillgelegte Fassung zurückholen; ``verwerfen``: die
+  stillgelegte löschen. Bedingt auf ``expected_version`` wie jedes Speichern (409).
 * ``GET  /api/config/fassungen/vergleich?area=…`` — Werk gegen gelebt als Zeilen (``difflib``)
   und je Feld (``felder``, Paket 16).
 
@@ -49,7 +50,7 @@ router = APIRouter(
 
 class Umschalten(BaseModel):
     area: str
-    ziel: Literal["werk", "eigen", "geprueft"]
+    ziel: Literal["werk", "eigen", "geprueft", "verwerfen"]
     #: Die Version, die das Studio zeigt — fehlt nur, wenn es den Bereich nicht gibt.
     expected_version: int | None = None
 
@@ -122,8 +123,8 @@ async def umschalten(payload: Umschalten, lang: Lang) -> dict:
                                await sicherheits_kennungen())
     if einwand:
         raise HTTPException(400, msg(lang, einwand.meldung, **einwand.werte))
-    wer = {"werk": "werkfassung", "eigen": "eigene-fassung", "geprueft": "werk-geprueft"}[
-        payload.ziel]
+    wer = {"werk": "werkfassung", "eigen": "eigene-fassung", "geprueft": "werk-geprueft",
+           "verwerfen": "fassung-verworfen"}[payload.ziel]
     if vorher.data is None:
         # Gelöscht oder nie angelegt: anlegen — nur, wenn ihn nicht inzwischen jemand anlegte
         # (Review #5; dann 409 wie jedes bedingte Schreiben).

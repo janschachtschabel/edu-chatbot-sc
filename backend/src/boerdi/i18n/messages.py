@@ -163,16 +163,15 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
         # ── Werk und eigene Fassung (Paket 12) ─────────────────────────
         "fassung.keinWerk": "Für {area} gibt es keine Werksfassung.",
         "fassung.keineEigene": (
-            "Für {area} ist keine eigene Fassung stillgelegt — es gibt nichts zurückzuholen."
+            "Für {area} ist keine eigene Fassung abgelegt."
         ),
         "fassung.versionFehlt": (
             "Die Version fehlt — bitte die Ansicht neu laden und noch einmal umschalten."
         ),
         "fassung.unbekannt": "Den Bereich {area} gibt es weder im Werk noch in der Datenbank.",
         "fassung.zweiEigene": (
-            "Für {area} liegt schon eine eigene Fassung still, und die gelebte ist ebenfalls "
-            "angepasst — mit der Werksfassung ginge eine verloren. Erst „Eigene Fassung "
-            "verwenden“ (tauscht beide) oder eine der beiden von Hand zusammenführen."
+            "Für {area} gibt es zwei eigene Fassungen, abgelegt werden kann nur eine. Löschen Sie "
+            "zuerst die abgelegte, dann lässt sich zur Werksfassung wechseln."
         ),
         "fassung.inzwischenDa": (
             "{area} wurde inzwischen angelegt — bitte die Ansicht neu laden."
@@ -181,8 +180,8 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
             "{area} ist nicht angepasst oder steht schon auf der aktuellen Werksfassung."
         ),
         "fassung.loeschenMitEigener": (
-            "{area} trägt eine stillgelegte eigene Fassung, die beim Löschen verloren ginge — "
-            "erst unter Sicherung → „Werk und eigene Fassung“ zurückholen."
+            "{area} trägt eine abgelegte eigene Fassung, die beim Löschen verloren ginge — "
+            "erst unter Sicherung → „Werk und eigene Fassung“ zurückholen oder dort löschen."
         ),
         # ── Lasttest (C1-e2) ───────────────────────────────────────────
         "loadtest.disabled": (
@@ -342,24 +341,23 @@ _GRUND: Final[dict[Locale, dict[str, str]]] = {
         ),
         "fassung.keinWerk": "There is no factory version of {area}.",
         "fassung.keineEigene": (
-            "No own version of {area} is set aside — there is nothing to bring back."
+            "No own version of {area} is set aside."
         ),
         "fassung.versionFehlt": "The version is missing — please reload the view and switch again.",
         "fassung.unbekannt": (
             "The area {area} exists neither in the factory set nor in the database."
         ),
         "fassung.zweiEigene": (
-            "An own version of {area} is already set aside and the live one is customized too — "
-            "switching to the factory version would lose one. Use “Use own version” first (it "
-            "swaps both) or merge them by hand."
+            "{area} has two own versions, and only one can be set aside. Delete the one set aside "
+            "first, then you can switch to the factory version."
         ),
         "fassung.inzwischenDa": "{area} was created meanwhile — please reload the view.",
         "fassung.nichtsZuPruefen": (
             "{area} is not customized or is already based on the current factory version."
         ),
         "fassung.loeschenMitEigener": (
-            "{area} has an own version set aside that deleting would lose — bring it back first "
-            "under Backup → “Factory and own version”."
+            "{area} has an own version set aside that deleting would lose — bring it back or "
+            "delete it first under Backup → “Factory and own version”."
         ),
         "loadtest.disabled": (
             "The load test is disabled on this instance (BOERDI_ALLOW_LOADTEST). "

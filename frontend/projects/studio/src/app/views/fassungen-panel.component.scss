@@ -168,3 +168,14 @@
   align-self: center;
   font-size: 0.875rem;
 }
+
+// Rückfrage vor dem Löschen der stillgelegten Fassung
+.fs-nachfrage {
+  padding: var(--st-3);
+  border: 1px solid var(--st-text-muted);
+  border-radius: var(--st-radius);
+
+  > p {
+    margin: 0 0 var(--st-2);
+  }
+}

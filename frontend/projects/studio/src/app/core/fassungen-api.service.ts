@@ -72,8 +72,9 @@ export interface FeldUnterschied {
   readonly eigen: string | null;
 }
 
-/** `geprueft`: eigene Fassung behalten, aktuelle Werksfassung als gesehen merken. */
-export type FassungZiel = 'werk' | 'eigen' | 'geprueft';
+/** `geprueft`: eigene Fassung behalten, aktuelle Werksfassung als gesehen merken. `verwerfen`: die
+ *  stillgelegte Fassung löschen — nicht umkehrbar, die Ansicht fragt vorher nach. */
+export type FassungZiel = 'werk' | 'eigen' | 'geprueft' | 'verwerfen';
 
 const BASE = '/config/fassungen';
 

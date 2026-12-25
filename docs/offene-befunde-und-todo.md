@@ -773,8 +773,8 @@ Kurz erklärt — je Punkt, worum es geht und welche Antwort gebraucht wird — 
   wie bei einem gelöschten Ablauf). Hat die Redaktion einen davon angepasst (etwa eingeschaltet), bleibt er als eigener
   Ablauf und erscheint in der Zeile „… angepasst ohne Werk behalten“ bzw. im Log (`verwaist`) —
   dann im Studio prüfen und selbst löschen. **Ausnahme:** Trägt so ein Bereich eine stillgelegte
-  eigene Fassung (Studio: „Eine eigene Fassung liegt still“), lässt ihn das Studio nicht löschen,
-  und `--exact` schont ihn. Dann von Hand: erst sichern —
+  eigene Fassung, lässt ihn das Studio nicht löschen, und `--exact` schont ihn. Seit 2026-12-26 geht
+  das im Studio: Sicherung → „Abgelegte Fassung löschen“, dann den Bereich. Sonst von Hand: erst sichern —
   `SELECT data, eigene_fassung FROM config_areas WHERE area = '06-ablaeufe/<id>';` (Schnappschüsse
   enthalten die stillgelegte Fassung nicht) —, dann
   `DELETE FROM config_areas WHERE area = '06-ablaeufe/<id>';` (der Trigger aus Migration 0003

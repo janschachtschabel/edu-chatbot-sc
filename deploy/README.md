@@ -648,7 +648,8 @@ Seit Paket 12 meist unnötig: `migrate` ruft `import-config --werksabgleich`, un
 **unberührter** Bereich folgt der neuen Werksfassung beim Start von selbst. Ein im
 Studio **angepasster** Bereich bleibt — das Studio zeigt ihn unter Sicherung →
 „Werk und eigene Fassung“ als „neue Werksfassung verfügbar“, mit Unterschied und
-Knopf „Werksfassung verwenden“ (die eigene Fassung wird stillgelegt, nicht gelöscht).
+Schalter „Werksfassung“ (die eigene Fassung wird abgelegt, nicht gelöscht; gibt es schon eine
+abgelegte, muss sie vorher gelöscht werden).
 Der Weg über die Kommandozeile bleibt für Server ohne Studio-Zugang:
 
 ```bash
@@ -673,10 +674,10 @@ diese Änderungen — dann stattdessen im Studio unter „Alle Bereiche“ den B
 ### Werk und eigene Fassung beim Umzug
 
 Sicherungen, Snapshots und `export-config` enthalten die **gelebte** Fassung je Bereich — eine im
-Studio stillgelegte eigene Fassung (Sicherung → „Werk und eigene Fassung“) und die gemerkte
+Studio abgelegte eigene Fassung (Sicherung → „Werk und eigene Fassung“) und die gemerkte
 Werksbasis reisen nicht mit. Auf dem neuen Server gilt ein eingespielter Bereich deshalb als
-angepasst, bis er der Werksfassung gleicht; wer eine stillgelegte Fassung behalten will, holt sie
-vor dem Umzug zurück („Eigene Fassung verwenden“).
+angepasst, bis er der Werksfassung gleicht; wer eine abgelegte Fassung behalten will, holt sie
+vor dem Umzug zurück (Schalter „Eigene Fassung“).
 
 ### Was der Werkszustand umfasst — und was nicht
 
