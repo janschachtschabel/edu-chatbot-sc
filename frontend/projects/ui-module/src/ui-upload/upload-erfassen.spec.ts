@@ -42,6 +42,14 @@ describe('erfasse (U3-1a)', () => {
     expect(e.wurzel).toMatchObject({ name: 'P', ordner: [], dateien: [0, 1, 2, 3, 4] });
   });
 
+  it('der gewählte Ordner selbst darf mit einem Punkt beginnen — versteckte darin, Systemordner und lose Dateien nicht', () => {
+    const e = erfasse([q('.NET Grundlagen/a.pdf'), q('.NET Grundlagen/.git/o1'), q('.NET Grundlagen/.DS_Store')], G);
+    expect(e.wurzel).toMatchObject({ name: '.NET Grundlagen', dateien: [0] });
+    expect(e.dateien.map((d) => d.rolle)).toEqual(['inhalt', 'ignorieren', 'ignorieren']);
+    const system = erfasse([q('__MACOSX/a.pdf'), q('$RECYCLE.BIN/b.pdf'), q('.DS_Store')], G);
+    expect(system.dateien.map((d) => d.grund)).toEqual(['system', 'system', 'system']);
+  });
+
   it('sehr viele Systemdateien sprengen die Zahlen der Antwort nicht (Schema: höchstens 5000)', () => {
     const e = erfasse([...Array.from({ length: 6000 }, (_, i) => q(`P/.git/o${i}`)), q('P/a.pdf')]);
     expect(e.dateien.length).toBeLessThanOrEqual(5000);
@@ -115,6 +123,14 @@ describe('ausEintraegen (Drag & Drop, U3-1a)', () => {
     expect(e.dateien.filter((d) => d.rolle === 'inhalt').map((d) => d.relPfad)).toEqual(['P/a.pdf', 'P/b.pdf']);
     expect(e.dateien.filter((d) => d.grund === 'system')).toHaveLength(3);
     expect(e.warnungen).toEqual([]);
+  });
+
+  it('betritt einen gezogenen Ordner mit Punkt vorn, einen Systemordner und eine lose Punktdatei nicht', async () => {
+    const zu = (name: string) => ({ isFile: false, isDirectory: true, name, createReader: () => { throw new Error('betreten'); } });
+    const quellen = await ausEintraegen([ordner('.NET Grundlagen', [datei('a.pdf'), zu('.git')]), zu('__MACOSX'), datei('.DS_Store')] as never);
+    const e = erfasse(quellen);
+    expect(e.dateien.filter((d) => d.rolle === 'inhalt').map((d) => d.relPfad)).toEqual(['.NET Grundlagen/a.pdf']);
+    expect(e.dateien.filter((d) => d.grund === 'system')).toHaveLength(3);
   });
 
   it('hört nach der Höchstzahl auf zu lesen', async () => {

@@ -447,6 +447,16 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
     expect(warn).toHaveBeenCalled();
   });
 
+  it('ein bearbeiteter, aber zu großer Stand zählt bei der Übernahme als Änderung; eine Rücknahme nicht', () => {
+    const { c } = make();
+    const shell = c as unknown as { modulVormerken: (a: object) => void; _themenbaum: { geaendert: () => void } };
+    const geaendert = vi.spyOn(shell._themenbaum, 'geaendert');
+    shell.modulVormerken({ nachrichtId: 'm1', blockId: 'b1', daten: null });
+    expect(geaendert).not.toHaveBeenCalled();
+    shell.modulVormerken({ nachrichtId: 'm1', blockId: 'b1', daten: null, zuGross: { collection: [] } });
+    expect(geaendert).toHaveBeenCalledExactlyOnceWith('b1', { collection: [] });
+  });
+
   it('meldet dem Backend die Module seines Registers (Review U1-d1, Befund 8)', () => {
     const { c } = make();
     const env = (c as unknown as { _api: { buildEnvironment: () => Record<string, unknown> } })._api.buildEnvironment();
@@ -478,7 +488,8 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
     await f.whenStable();
 
     expect(c.messages().some((m) => m.sender === 'bot' && m.content === DE['error.generic'])).toBe(true);
-    // Beide sind wieder offen: der Server führt sie noch so, er bekam den Zug nie zu sehen.
+    // Beide sind wieder offen: ein Netzfehler auf beiden Wegen gilt als „nie angekommen“ (`frageNochOffen`). Blieb es
+    // ungewiss (Frist, 5xx …), öffnete nur die eigene Antwort — siehe „ungewiss“ unten.
     expect(status(c)).toEqual([['b0000025', 'offen'], ['b0000026', 'offen']]);
     const block = c.messages().flatMap((m) => m.ui?.ui_bloecke ?? []).find((b) => b.block_id === 'b0000026');
     expect(block?.antwort ?? null).toBeNull();
@@ -532,6 +543,34 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
     await zug;
     await f.whenStable();
     expect(status(c)).toEqual([['b0000053', 'offen']]);
+  });
+
+  describe('ungewiss, ob der Server den Zug hat', () => {
+    const fehler = (mehr: object) => () => Object.assign(new Error('x'), mehr);
+    const netz = () => new TypeError('Failed to fetch');
+    const frist = fehler({ name: 'StreamStaleError' });
+    for (const [name, strom, post] of [
+      ['Strom 502, POST 504', fehler({ status: 502 }), fehler({ status: 504 })],
+      ['Strom Netz, POST Frist', netz, frist],
+      ['Strom Netz, POST 409 (der erste Versuch kann laufen)', netz, fehler({ status: 409 })],
+      ['Strom Frist ohne `connected`', frist, netz],
+    ] as const) {
+      it(`${name}: die übrigen Fragen bleiben zu, die eigene Antwort lässt sich noch einmal senden`, async () => {
+        const { c, f } = make();
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        api(c).stream = vi.fn(() => Promise.reject(strom()));
+        api(c).post = vi.fn(() => Promise.reject(post()));
+        store(c).addBotMessage('Alt', false, [], undefined, { ui_bloecke: [frage('b0000061')] });
+        store(c).addBotMessage('F', false, [], undefined, { ui_bloecke: [frage('b0000062')] });
+        antworten(c, 'b0000062');
+        await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+        await f.whenStable();
+        expect(status(c)).toEqual([['b0000061', 'veraltet'], ['b0000062', 'offen']]);
+        await c.sendMessage('etwas anderes');
+        await f.whenStable();
+        expect(status(c)).toEqual([['b0000061', 'veraltet'], ['b0000062', 'veraltet']]);
+      });
+    }
   });
 
   it('nach einem Sitzungswechsel öffnet der alte Zug nichts mehr', async () => {

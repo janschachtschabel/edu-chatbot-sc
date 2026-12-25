@@ -55,7 +55,7 @@ describe('Freigabe-Box (Paket N4)', () => {
     expect(el.textContent).not.toContain('Material 1');
   });
 
-  it('während ein Zug läuft: die Knöpfe sind sichtbar gesperrt, bleiben aber fokussierbar', async () => {
+  it('während ein Zug läuft: die Knöpfe sind mit `aria-disabled` gesperrt, bleiben aber fokussierbar', async () => {
     const h = host();
     const laeuft = signal(true);
     (h as unknown as { beschaeftigt: () => boolean }).beschaeftigt = laeuft;

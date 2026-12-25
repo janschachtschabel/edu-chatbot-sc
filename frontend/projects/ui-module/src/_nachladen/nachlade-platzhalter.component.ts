@@ -11,9 +11,11 @@ type Stand = 'laedt' | 'bereit' | 'fehler';
 
 const TEXTE = {
   de: { laedt: 'Wird geladen …', fehler: 'Die interaktive Ansicht ließ sich nicht laden.', nochmal: 'Erneut versuchen',
-    wieder: 'Die interaktive Ansicht ließ sich wieder nicht laden. Lade die Seite neu, wenn es dabei bleibt.' },
+    wieder: 'Die interaktive Ansicht ließ sich wieder nicht laden. Lade die Seite neu, wenn es dabei bleibt.',
+    offen: 'Die Frage ist wieder offen.' },
   en: { laedt: 'Loading …', fehler: 'The interactive view could not be loaded.', nochmal: 'Try again',
-    wieder: 'The interactive view could not be loaded again. Reload the page if this keeps happening.' },
+    wieder: 'The interactive view could not be loaded again. Reload the page if this keeps happening.',
+    offen: 'The question is open again.' },
 } as const;
 
 /** Der Satz, den das Element zu seinem neuen Stand zeichnete (`data-stand`). Hat er den Fokus bekommen, liest ein
@@ -117,8 +119,8 @@ export class NachladePlatzhalter {
   private bereit(): void {
     const ort = this.ort()?.nativeElement;
     const aktiv = (ort?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
-    // Der Knopf verschwindet — sein Fokus geht an den Platz des Moduls statt verloren (WCAG 2.4.3).
-    if (aktiv?.classList.contains('nachladen__nochmal') && ort?.parentElement?.contains(aktiv)) ort.focus();
+    // Textfassung und Knopf verschwinden — ihr Fokus geht an den Platz des Moduls statt verloren (WCAG 2.4.3).
+    if (aktiv?.closest('.nachladen__text, .nachladen__fehler') && ort?.parentElement?.contains(aktiv)) ort.focus();
     this.stand.set('bereit');
   }
 
@@ -128,12 +130,14 @@ export class NachladePlatzhalter {
       element = ort.ownerDocument.createElement(this.ziel.element) as NachladeElement;
       element.host = this.bruecke;
     }
-    const warOffen = !!this.element && !element.kontext.nurLesen;
+    const warNurLesen = this.element?.kontext.nurLesen;
     element.daten = daten;
     element.kontext = kontext;
     element.beschaeftigt = beschaeftigt;
-    if (!kontext.nurLesen) this.ansage.set('');
-    else if (warOffen) this.ansage.set(neuerStand(element));
+    // Nur der Wechsel wird angesagt, nicht die erste Anzeige.
+    if (warNurLesen !== undefined && warNurLesen !== kontext.nurLesen) {
+      this.ansage.set(kontext.nurLesen ? neuerStand(element) : this.t().offen);
+    }
     // Erst mit allen Eigenschaften einhängen: `connectedCallback` sieht schon Daten und Host.
     if (!this.element) {
       this.element = element;

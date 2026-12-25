@@ -302,7 +302,9 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       this.teile.ende.replaceChildren(...abschluss(z, this._beschaeftigt, (t) => this.kennung(t), this.grossMoeglich()));
       if (zuGross) this.ansage.sagen(z.texte.zuGross);
     }
-    this.host.vormerken(zuGross ? null : daten);
+    // … er zählt nur als Änderung, damit eine laufende Übernahme der Redaktion ihn nicht überschreibt
+    if (zuGross) this.host.vormerken(null, daten);
+    else this.host.vormerken(daten);
   }
 
   /** EF-10: den gewählten Knoten und seine Stelle merken; `true`, wenn es eine andere ist als zuletzt. */

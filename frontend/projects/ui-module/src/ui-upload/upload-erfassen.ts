@@ -4,7 +4,8 @@
  * Nichts davon verlässt das Gerät: aus Pfaden, Größen und Typen entsteht der Ordnerbaum, den das
  * Modul zeigt. Jede Datei bekommt eine Rolle (`inhalt`, `struktur`, `beides`, `ignorieren`; `beides`
  * seit Plan 2026-11-20, P1: Gliederung und Material zugleich); ignoriert sind
- * Systemdateien, leere und zu große Dateien. Systemdateien (auch alles in versteckten und Systemordnern)
+ * Systemdateien, leere und zu große Dateien. Systemdateien (auch alles in versteckten und Systemordnern; der
+ * gewählte Ordner selbst darf mit einem Punkt beginnen, etwa `.NET Grundlagen`)
  * stehen hinter den übrigen, in keinem Ordner des Baums, und zählen nicht zur Höchstzahl — `ignoriert` nennt
  * sie der Person weiterhin. Über der Höchstzahl bleiben die ersten nach Pfad, zu tiefe
  * Ordner werden in der tiefsten erlaubten Ebene zusammengefasst, Pfade mit `..`, `.` oder Steuerzeichen
@@ -60,13 +61,17 @@ export interface Erfassung<T> {
   readonly warnungen: readonly Warnung[];
 }
 
-/** Versteckt (Punkt vorn), Sperrdatei von Office oder ein bekannter Name von Windows und macOS. */
-const SYSTEM = /^(\..*|~\$.*|thumbs\.db|desktop\.ini|__macosx|\$recycle\.bin|system volume information)$/i;
+/** Sperrdatei von Office oder ein bekannter Name von Windows und macOS. */
+const SYSTEM = /^(~\$.*|thumbs\.db|desktop\.ini|__macosx|\$recycle\.bin|system volume information)$/i;
 /** So viele Systemdateien zählen höchstens mit — mehr als 5000 Dateien nimmt das Schema der Antwort nicht an. */
 const MAX_SYSTEM = 4000;
 // eslint-disable-next-line no-control-regex
 const STEUERZEICHEN = /[\u0000-\u001f\u007f]/;
 const MAX_PFAD = 500;
+
+/** Ein Systemname oder versteckt (Punkt vorn) — den obersten Ordner hat die Person selbst gewählt, sein Punkt zählt
+ *  nicht (`gewaehlt`). */
+const istSystem = (name: string, gewaehlt: boolean) => SYSTEM.test(name) || (!gewaehlt && name.startsWith('.'));
 
 function segmente(relPfad: string): string[] | null {
   if (relPfad.length > MAX_PFAD) return null;
@@ -92,7 +97,7 @@ export function erfasse<T>(quellen: readonly Quelle<T>[], g: Grenzen = GRENZEN):
   const system: { teile: string[]; q: Quelle<T> }[] = [];
   for (const q of quellen) {
     const teile = segmente(q.relPfad);
-    if (teile) (teile.some((s) => SYSTEM.test(s)) ? system : gueltig).push({ teile, q });
+    if (teile) (teile.some((s, i) => istSystem(s, i === 0 && teile.length > 1)) ? system : gueltig).push({ teile, q });
     else warnungen.add('ungueltiger_pfad');
   }
   gueltig.sort((a, b) => (a.q.relPfad < b.q.relPfad ? -1 : a.q.relPfad > b.q.relPfad ? 1 : 0));
@@ -157,7 +162,8 @@ interface OrdnerEintrag extends Eintrag {
 /**
  * Drag & Drop (`DataTransferItem.webkitGetAsEntry()`) → Quellen. Ordner liefern ihre Einträge in
  * Stücken; gelesen wird, bis ein leeres Stück kommt oder `grenze` Dateien beisammen sind (der Aufrufer
- * gibt `maxDateien + 1`, damit `erfasse` „zu viele“ erkennt). Versteckte und Systemordner betritt es nicht:
+ * gibt `maxDateien + 1`, damit `erfasse` „zu viele“ erkennt). Systemordner und versteckte unter dem
+ * gezogenen Ordner betritt es nicht:
  * jeder zählt als eine leere Systemdatei. Systemdateien zählen nicht zur `grenze`.
  */
 export async function ausEintraegen(eintraege: readonly Eintrag[], grenze = GRENZEN.maxDateien + 1): Promise<Quelle<File>[]> {
@@ -165,7 +171,7 @@ export async function ausEintraegen(eintraege: readonly Eintrag[], grenze = GREN
   let zaehlt = 0;
   async function besuche(e: Eintrag, pfad: string): Promise<void> {
     if (zaehlt >= grenze) return;
-    if (SYSTEM.test(e.name)) {
+    if (istSystem(e.name, e.isDirectory && pfad === e.name)) {
       const f = new File([], e.name);
       quellen.push({ relPfad: pfad, name: f.name, size: 0, type: '', handle: f });
     } else if (e.isFile) {

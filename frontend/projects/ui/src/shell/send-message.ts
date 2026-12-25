@@ -24,7 +24,7 @@ import type { TranslateFn } from '../i18n/i18n';
 import { sitzungsWache } from '../session/session-id';
 import { fehlerKurz } from '../obs/fehler-kurz';
 import type { UiAntwortAnfrage } from '../stream/chat-api';
-import { drosselHinweis, fristHinweis, probeHinweis } from '../stream/http-fehler';
+import { drosselHinweis, frageNochOffen, fristHinweis, probeHinweis, sicherAbgelehnt } from '../stream/http-fehler';
 import { ChatStreamEvent } from '../stream/stream-client';
 
 /** Was die Nachfrage im Verlauf braucht (Paket 7, P2; Review C-3/C-4). */
@@ -99,6 +99,10 @@ export interface SendMessageContext {
   answerFromHistory: (msg: string, nachfrage: VerlaufNachfrage) => Promise<ChatResponse | null>;
 }
 
+/** Was der Server mit dem Zug tat: `angenommen` (`connected` im Strom oder eine Antwort), `abgelehnt` (sicher nicht
+ *  begonnen, nach der Regel von `frageNochOffen`) oder `ungewiss` (Frist, 5xx, 408 … — er kann laufen). */
+export type ZugErgebnis = 'angenommen' | 'abgelehnt' | 'ungewiss';
+
 /** Ein laufender Zug — was die Wege nach einem gescheiterten Strom brauchen. */
 interface Zug {
   readonly ctx: SendMessageContext;
@@ -116,8 +120,8 @@ interface Zug {
   readonly getippt: string;
   /** `true`, sobald der Zug nicht mehr zählt (`sitzungsWache`). */
   readonly veraltet: () => boolean;
-  /** Hat der Server den Zug angenommen (`connected` oder eine Antwort)? Wird im Lauf gesetzt. */
-  readonly angenommen: { wert: boolean };
+  /** Wird im Lauf gesetzt. */
+  readonly ergebnis: { wert: ZugErgebnis };
 }
 
 /** Paket 7 (P1): läuft noch ein Zug derselben Sitzung? Im Strom als Kennung im
@@ -152,8 +156,8 @@ function sichtbareSchnellantworten(resp: ChatResponse): string[] | undefined {
  * `sendMessage`; Erfolgs-Seiteneffekte über `ctx.onResult`. `uiAntwort` (U1-d1): die Antwort auf
  * einen abfragenden UI-Block; `text` ist dann ihre lesbare Fassung, die Nutzerblase.
  *
- * Gibt zurück, ob der Server den Zug angenommen hat (`connected` im Strom oder eine Antwort) —
- * ohne das kam er nie an, und eine lokal beantwortete Frage ist wieder offen (Review U1-d1).
+ * Gibt zurück, was der Server mit dem Zug tat — ohne Annahme ist eine lokal beantwortete Frage wieder
+ * offen (Review U1-d1).
  */
 export async function runSendMessage(
   text: string | undefined,
@@ -161,9 +165,9 @@ export async function runSendMessage(
   actionParams: Record<string, any> | undefined,
   ctx: SendMessageContext,
   uiAntwort?: UiAntwortAnfrage,
-): Promise<boolean> {
+): Promise<ZugErgebnis> {
   const msg = text || ctx.currentInput().trim();
-  if (!msg || ctx.isLoading()) return false;
+  if (!msg || ctx.isLoading()) return 'abgelehnt';
 
   ctx.clearInput();
   ctx.addUserMessage(msg);
@@ -180,17 +184,17 @@ export async function runSendMessage(
   // Loading-Bubble + Scroll dorthin.
   const loadingId = ctx.addBotMessage('', true);
   ctx.setScrollTarget(loadingId);
-  const angenommen = { wert: false };
+  const ergebnis: Zug['ergebnis'] = { wert: 'ungewiss' };
 
   try {
     const zug: Zug = {
       ctx, msg, env: ctx.pageContextEnv(), action, actionParams, uiAntwort, vomGastgeber, loadingId,
       veraltet,
-      getippt: !text && !action ? msg : '', angenommen,
+      getippt: !text && !action ? msg : '', ergebnis,
     };
     const resp = await antwortHolen(zug);
-    if (resp) angenommen.wert = true;
-    if (!resp || veraltet()) return angenommen.wert;
+    if (resp) ergebnis.wert = 'angenommen';
+    if (!resp || veraltet()) return ergebnis.wert;
     // Loading entfernen, echte Antwort anhängen.
     ctx.removeMessage(loadingId);
     const botMsgId = ctx.addBotMessage(
@@ -210,7 +214,7 @@ export async function runSendMessage(
       console.error('boerdi: Nachlauf des Zugs gescheitert —', fehlerKurz(err));
     }
   } catch (err) {
-    if (veraltet()) return angenommen.wert;
+    if (veraltet()) return ergebnis.wert;
     ctx.removeMessage(loadingId);
     // Paket 18C/D: meldet der Strom eine Fehlernummer, nennt die Blase sie — dieselbe
     // steht in der gespeicherten Blase und führt im Studio zum Zug.
@@ -223,7 +227,7 @@ export async function runSendMessage(
 
   ctx.setLoading(false);
   ctx.focusInput();
-  return angenommen.wert;
+  return ergebnis.wert;
 }
 
 /** Die Antwort des Zugs: aus dem Strom, sonst aus dem Verlauf oder vom
@@ -245,7 +249,7 @@ async function antwortHolen(zug: Zug): Promise<ChatResponse | null> {
   let nachId: number | null = null;
   const onEvent = (evt: ChatStreamEvent) => {
     if (evt.event === 'connected') {
-      zug.angenommen.wert = true;
+      zug.ergebnis.wert = 'angenommen';
       angenommen = evt.data?.history === true;
       nachId = typeof evt.data?.after_id === 'number' ? evt.data.after_id : null;
     }
@@ -284,9 +288,10 @@ async function nachStromFehler(
   if ((streamErr as Error)?.name === 'StreamStaleError') return hinweis(zug, t('error.stale'));
   if (istBeschaeftigt(streamErr)) {
     // `connected` geht vor der Sitzungssperre hinaus: abgewiesen heißt trotzdem „nie angenommen“
-    zug.angenommen.wert = false;
+    zug.ergebnis.wert = 'abgelehnt';
     return hinweis(zug, t('error.busy'));
   }
+  if (zug.ergebnis.wert === 'ungewiss' && frageNochOffen(streamErr)) zug.ergebnis.wert = 'abgelehnt';
   // Paket 18F: zu viele Anfragen (429) — ein zweiter Versand liefe in dieselbe Grenze.
   const gedrosselt = drosselHinweis(t, streamErr)
     ?? probeHinweis(t, streamErr, zug.ctx.probe?.() ?? false);
@@ -348,6 +353,10 @@ async function perPost(zug: Zug, streamErr: unknown): Promise<ChatResponse | nul
       : ctx.post(zug.msg, zug.env, zug.action, zug.actionParams, zug.uiAntwort));
   } catch (postErr) {
     if (veraltet()) return null;
+    // Beide Versuche zählen: „beschäftigt“ sagt der POST auch, wenn der erste Versuch gerade läuft — sicher ist es
+    // nur, wenn der Server schon den Strom ablehnte (etwa 404 ohne die Route).
+    if (zug.ergebnis.wert === 'abgelehnt'
+      && !(istBeschaeftigt(postErr) ? sicherAbgelehnt(streamErr) : frageNochOffen(postErr))) zug.ergebnis.wert = 'ungewiss';
     // Paket 19 (M-15): der POST hat jetzt eine Frist — dieselbe ehrliche Blase
     // wie beim Strom, die getippte Frage zurück ins Feld.
     const gedrosselt = drosselHinweis(ctx.t, postErr) ?? fristHinweis(ctx.t, postErr)

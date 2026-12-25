@@ -192,6 +192,16 @@ export class CollectionTreeBruecke {
     }, ENTPRELLUNG_MS));
   }
 
+  /** Die Person hat den Entwurf geändert, aber der Stand geht nicht mit (über dem Deckel). Er zählt nur, damit eine
+   *  laufende Übernahme ihn nicht überschreibt; Neuzeichnen ohne Änderung zählt wie in `melden` nicht. */
+  geaendert(blockId: string, daten: Record<string, unknown>): void {
+    const stand = this.staende.get(blockId);
+    const neu = schluessel(standDaten(daten));
+    if (!stand || stand.zuletztGesehen === neu) return;
+    stand.aenderungen += 1;
+    stand.zuletztGesehen = neu;
+  }
+
   private async senden(blockId: string, absicht: Absicht): Promise<void> {
     const stand = this.staende.get(blockId);
     if (!stand) return;

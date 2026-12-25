@@ -81,6 +81,58 @@ describe('Brücke und Element zusammen: die erste Übernahme kommt an', () => {
   }
 });
 
+describe('Brücke und Element zusammen: bearbeitet, während eine Übernahme läuft', () => {
+  /** Eine Übernahme, die erst mit `fertig()` ankommt; die Vormerkungen gehen den Weg der Shell (`modulVormerken`). */
+  async function laufend(start: Record<string, unknown>) {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const block = { block_id: 'b1', modul: 'ui_strukturentwurf', version: 2, art: 'abfragen', status: 'offen', daten: start };
+    const msgs = () => [{ id: 'm1', sender: 'bot', text: '', ui: { ui_bloecke: [{ ...block }] } }] as never;
+    const { knoten, el } = render(start);
+    let fertig: () => void = () => undefined;
+    const bruecke = new CollectionTreeBruecke({
+      aktiv: () => true, element: () => knoten, sessionId: () => 's', messages: msgs, vorschlag: async () => ({}),
+      ausRedaktion: () => new Promise((ok) => { fertig = () => ok({ daten: daten(['Aus der Redaktion']), hinweise: [] }); }),
+      neuerEntwurf: async () => null, blockErsetzen: (_m, _b, d) => { block.daten = d; knoten.daten = d; },
+    });
+    h.vormerken.mockImplementation((d, zuGross) => {
+      bruecke.melden('m1', 'b1', d, 'update');
+      if (zuGross) bruecke.geaendert('b1', zuGross);
+    });
+    bruecke.neueBloecke(msgs());
+    knoten.kontext = { ...KONTEXT };                       // das Modul merkt vor, sobald es geladen ist
+    const lauf = bruecke.bestaetigen({ proposal_id: 'b1', tree: {} });
+    await vi.advanceTimersByTimeAsync(0);
+    return { knoten, el, ergebnis: async () => { fertig(); return lauf; } };
+  }
+  afterEach(() => vi.useRealTimers());
+
+  it('über den Deckel getippt: die Bearbeitung bleibt, die Übernahme gilt als veraltet', async () => {
+    const { el, ergebnis } = await laufend(daten(['Alt'], undefined, 'x'.repeat(999_600)));
+    eintrag(el, 'k1').click();
+    if (!el.querySelector('[data-feld="titel"]')) tat(el, 'bearbeiten').click();
+    tippe(el, 'Von mir ' + 'x'.repeat(150));
+    await vi.advanceTimersByTimeAsync(VORMERKEN_MS);
+    expect(vorgemerkt()).toBeNull();
+    expect(await ergebnis()).toEqual({ ok: false, grund: 'veraltet' });
+    expect(titel(el)[0]).toContain('Von mir');
+  });
+
+  it('nur ausgewählt, der Entwurf ist schon zu groß: das ist keine Bearbeitung', async () => {
+    const { el, ergebnis } = await laufend(daten(['Alt'], undefined, 'x'.repeat(1_000_001)));
+    eintrag(el, 'k1').click();
+    expect(vorgemerkt()).toBeNull();
+    expect(await ergebnis()).toEqual({ ok: true });
+  });
+
+  it('ausgehängt: die zurückgenommene Vormerkung ist keine Bearbeitung', async () => {
+    const { knoten, ergebnis } = await laufend(daten(['Alt']));
+    knoten.remove();
+    expect(vorgemerkt()).toBeNull();
+    expect(await ergebnis()).toEqual({ ok: true });
+  });
+});
+
 describe('Rollen: der Baum folgt der Auswahl, nicht dem Tippen', () => {
   /** jsdom misst nicht: der Baum ist 100 px hoch, jede Zeile liegt darunter — jedes Nachrollen setzt `scrollTop`. */
   let gerollt = 0;

@@ -79,6 +79,11 @@ function adresse(url: string, dok: Document): unknown {
   return richtlinie.createScriptURL(url);
 }
 
+/** Das Element, das ein Bündel definiert: `ui_upload` → `boerdi-ui-upload` (Element-Vertrag). */
+export function elementVon(modul: string): string {
+  return `boerdi-${modul.replaceAll('_', '-')}`;
+}
+
 function lade(modul: string, url: string, eintrag: NachladeEintrag, optionen: LaderOptionen): Promise<void> {
   const dok = optionen.dokument ?? document;
   return new Promise<void>((erfuellt, abgelehnt) => {
@@ -98,7 +103,9 @@ function lade(modul: string, url: string, eintrag: NachladeEintrag, optionen: La
       skript.crossOrigin = 'anonymous';
       skript.async = true;
       skript.dataset['boerdiModul'] = modul;
-      skript.addEventListener('load', () => ende(), { once: true });
+      // Lief das Skript, ohne sein Element zu definieren, ist das Laden gescheitert — sonst hülfe kein neuer Versuch.
+      skript.addEventListener('load', () => ende(customElements.get(elementVon(modul)) ? undefined
+        : new Error(`${modul} hat sein Element nicht definiert`)), { once: true });
       skript.addEventListener('error', () => ende(new Error(`${modul} konnte nicht geladen werden`)), { once: true });
       (skript as unknown as { src: unknown }).src = adresse(url, dok);
       dok.head.appendChild(skript);

@@ -134,7 +134,7 @@ import {
 import { dispatchHostEvent, HOST_EVENTS } from '../host-events/event-names';
 import { antwortAusVerlaufHolen } from './antwort-aus-verlauf';
 import { fokusZurueckholen } from './fokus-nach-dem-zug';
-import { SendMessageContext, direktStartKnopf, runSendMessage } from './send-message';
+import { SendMessageContext, ZugErgebnis, direktStartKnopf, runSendMessage } from './send-message';
 import { ControllerContexts, ShellHost, buildControllerContexts } from './shell-contexts';
 import { LifecycleContext, ShellLifecycle } from './lifecycle';
 import { fehlerKurz } from '../obs/fehler-kurz';
@@ -493,9 +493,10 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
       return;
     }
     this._store.update((msgs) => alsBeantwortet(msgs, nachrichtId, blockId, daten));
-    // `_zugSenden` direkt statt `sendMessage`: nur es sagt, ob der Server den Zug angenommen hat.
-    void this._zugSenden(blase, undefined, undefined, { block_id: blockId, daten }).then((angenommen) => {
-      if (!angenommen) this._store.update((msgs) => wiederOffen(msgs, nachrichtId, blockId));
+    // `_zugSenden` direkt statt `sendMessage`: nur es sagt, was der Server mit dem Zug tat. Die eigene Antwort öffnet
+    // auch, wenn das ungewiss ist — die Person soll ihre Eingaben noch einmal schicken können.
+    void this._zugSenden(blase, undefined, undefined, { block_id: blockId, daten }).then((ergebnis) => {
+      if (ergebnis !== 'angenommen') this._store.update((msgs) => wiederOffen(msgs, nachrichtId, blockId));
     });
   };
 
@@ -510,6 +511,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   protected readonly modulVormerken: ShellVormerken = (auftrag) => {
     this._vormerkungen.setzen(auftrag);
     this._themenbaum.melden(auftrag.nachrichtId, auftrag.blockId, auftrag.daten, 'update');
+    if (auftrag.zuGross) this._themenbaum.geaendert(auftrag.blockId, auftrag.zuGross);
   };
   /** Plan 2026-12-15 (TE-2/TE-3): Themenbaum ↔ Bearbeitungsansicht der Gastseite. */
   private readonly _themenbaum = new CollectionTreeBruecke({
@@ -863,17 +865,18 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   /** Öffnet, was der gerade entstehende Zug schloss — gesetzt in `_sendCtx.addUserMessage`. */
   private _fragenOeffnen: (() => void) | null = null;
 
-  /** Einen Zug senden; nahm der Server ihn nicht an, sind die Fragen, die er schloss, wieder offen. Der Merker
+  /** Einen Zug senden; lehnte der Server ihn sicher ab, sind die Fragen, die er schloss, wieder offen — bleibt es
+   *  ungewiss, nicht: er kann sie geschlossen haben. Der Merker
    *  steht gleich nach dem Aufruf: die Blase entsteht vor dem ersten `await` (wie bei `_hostTurn`). */
   private async _zugSenden(
     text?: string, action?: string, actionParams?: Record<string, any>, uiAntwort?: UiAntwortAnfrage,
-  ): Promise<boolean> {
+  ): Promise<ZugErgebnis> {
     const zug = runSendMessage(text, action, actionParams, this._sendCtx, uiAntwort);
     const oeffnen = this._fragenOeffnen;
     this._fragenOeffnen = null;
-    const angenommen = await zug;
-    if (!angenommen) oeffnen?.();
-    return angenommen;
+    const ergebnis = await zug;
+    if (ergebnis === 'abgelehnt') oeffnen?.();
+    return ergebnis;
   }
 
   /** Einen Chat-Turn senden. `text` leer → Eingabefeld; optionale Direct-
@@ -884,7 +887,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     text?: string, action?: string, actionParams?: Record<string, any>, uiAntwort?: UiAntwortAnfrage,
   ): Promise<void> {
     // U2 (T-10): eine getippte Nachricht (Eingabefeld, Schnellantwort) nimmt den vorgemerkten
-    // Stand eines offenen Blocks mit — der Block wird beantwortet statt veraltet. Kam der Zug nie an,
+    // Stand eines offenen Blocks mit — der Block wird beantwortet statt veraltet. Ist nicht sicher, dass der Zug ankam,
     // ist er wieder offen (wie `modulAntworten`). Ein Auftrag des Gastgebers (`startTask`) ist keine
     // Nachricht der Person und nimmt nichts mit (Review U2, Befund 5).
     const getippt = !action && !uiAntwort && !this._hostTurn && !this.isLoading()
@@ -893,8 +896,8 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     if (!mit) return this._zugSenden(text, action, actionParams, uiAntwort).then(() => undefined);
     this._store.update((msgs) => alsBeantwortet(msgs, mit.nachrichtId, mit.blockId, mit.daten));
     return this._zugSenden(text, undefined, undefined, { block_id: mit.blockId, daten: mit.daten })
-      .then((angenommen) => {
-        if (!angenommen) this._store.update((msgs) => wiederOffen(msgs, mit.nachrichtId, mit.blockId));
+      .then((ergebnis) => {
+        if (ergebnis !== 'angenommen') this._store.update((msgs) => wiederOffen(msgs, mit.nachrichtId, mit.blockId));
       });
   }
 

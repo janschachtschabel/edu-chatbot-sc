@@ -122,8 +122,28 @@ describe('NachladePlatzhalter (U3-0)', () => {
       await setze(f, true);
       expect(ansage(f)).toBe(zeile);
       expect(zeile.textContent).toBe('Nicht mehr offen.');
-      await setze(f, false);                       // die Antwort kam nicht an: wieder offen
+    });
+
+    it('sagt eine wieder offene Frage einmal an; die erste Anzeige und „beschäftigt“ sagen nichts', async () => {
+      const laeuft = signal(false);
+      const f = await render(satz, { ...host(), beschaeftigt: laeuft } as unknown as ModulHost);
+      await f.whenStable();
+      const zeile = ansage(f);
+      await setze(f, false);
       expect(zeile.textContent).toBe('');
+      await setze(f, true);
+      await setze(f, false);                       // die Antwort kam nicht an
+      expect(zeile.textContent).toBe('Die Frage ist wieder offen.');
+      const aenderungen: unknown[] = [];
+      const beobachter = new MutationObserver((e) => aenderungen.push(...e));
+      beobachter.observe(zeile, { childList: true, characterData: true, subtree: true });
+      laeuft.set(true);
+      await f.whenStable();
+      laeuft.set(false);
+      await f.whenStable();
+      await Promise.resolve();
+      beobachter.disconnect();
+      expect(aenderungen).toEqual([]);
     });
 
     it('schweigt, wenn der Fokus schon auf dem Satz steht (sonst läse ein Vorleser ihn zweimal)', async () => {
@@ -261,6 +281,21 @@ describe('NachladePlatzhalter (U3-0)', () => {
       customElements.define('boerdi-ui-verspaetet', class extends ProbeElement {});
       await vi.waitFor(() => expect(el.querySelector('boerdi-ui-verspaetet')).toBeTruthy());
       expect(el.textContent).not.toContain('Textfassung');
+    });
+
+    it('erscheint es, während der Fokus auf einem Link der Textfassung steht, geht er nicht verloren', async () => {
+      const h = host();
+      (h.markdown as ReturnType<typeof vi.fn>).mockReturnValue('<p><a href="https://x.test/">Quelle</a></p>');
+      const f = await render({ element: 'boerdi-ui-spaet-link', text: 'T', laden: () => Promise.reject(new Error('Frist')) }, h);
+      await f.whenStable();
+      const { el } = teile(f);
+      document.body.append(el);
+      const link = el.querySelector('a')!;
+      link.focus();
+      expect(document.activeElement).toBe(link);
+      customElements.define('boerdi-ui-spaet-link', class extends ProbeElement {});
+      await vi.waitFor(() => expect(el.querySelector('boerdi-ui-spaet-link')).toBeTruthy());
+      expect(document.activeElement).toBe(el.querySelector('.nachladen__ort'));
     });
 
     it('spricht Englisch', async () => {

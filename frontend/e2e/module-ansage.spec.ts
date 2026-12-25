@@ -237,6 +237,16 @@ for (const [ordner, daten, satz] of [
   });
 }
 
+test('Entwurf: kam die Antwort nicht an, sagt genau ein Satz, dass die Frage wieder offen ist', async ({ page }) => {
+  const { kasten } = await zeige(page, block('ui_strukturentwurf', manifest('ui-strukturentwurf').beispiele[0].daten,
+    { version: manifest('ui-strukturentwurf').version, art: 'abfragen', status: 'offen' }));
+  const titel = await kasten.getByRole('heading', { level: 3 }).first().innerText();
+  await abJetzt(page, kasten);
+  await page.route('**/api/chat**', (r) => r.abort('failed'));
+  await kasten.locator('[data-tat="uebernehmen"]').click();
+  await einmal(page, 'Die Frage ist wieder offen.', titel);
+});
+
 test('Fortschritt: fertig und abgeholt wird je genau einmal angesagt', async ({ page }) => {
   const { w, kasten } = await zeige(page, block('ui_fortschritt', { ablauf: 'lesen', kuerzel: '0123456789ab', text: 'Ich lese.' }));
   await expect(kasten.getByRole('button', { name: 'Jetzt prüfen' })).toBeVisible();

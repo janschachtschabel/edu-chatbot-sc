@@ -52,8 +52,10 @@ describe('BlockModulHost', () => {
     const mit = host(['antworten']);
     mit.h.vormerken({ collection: [] });
     mit.h.vormerken(null);
-    expect(mit.b.vormerken).toHaveBeenNthCalledWith(1, 'b0000007', { collection: [] });
-    expect(mit.b.vormerken).toHaveBeenNthCalledWith(2, 'b0000007', null);
+    mit.h.vormerken(null, { collection: ['zu groß'] });
+    expect(mit.b.vormerken).toHaveBeenNthCalledWith(1, 'b0000007', { collection: [] }, undefined);
+    expect(mit.b.vormerken).toHaveBeenNthCalledWith(2, 'b0000007', null, undefined);
+    expect(mit.b.vormerken).toHaveBeenNthCalledWith(3, 'b0000007', null, { collection: ['zu groß'] });
     const ohne = host(['herunterladen']);
     ohne.h.vormerken({ collection: [] });
     expect(ohne.b.vormerken).not.toHaveBeenCalled();
