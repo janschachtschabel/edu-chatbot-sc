@@ -63,7 +63,8 @@ def aus_bestand(payload: Any, titel: str, *, ersatz_titel: str = "Gliederung aus
     extras: dict[str, dict[str, Any]] = {}
 
     def merke_anzahl(punkt: dict[str, Any], roh: dict[str, Any]) -> None:
-        if (anzahl := themenbaum.inhalte_anzahl(roh)) is not None:
+        # EF-7: die Zahl gehört zur Sammlung — nur mit ``nodeId``
+        if punkt.get("nodeId") and (anzahl := themenbaum.inhalte_anzahl(roh)) is not None:
             extras[punkt["key"]] = {"inhalte_anzahl": anzahl}
 
     zahl = 0

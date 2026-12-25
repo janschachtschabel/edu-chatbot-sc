@@ -597,14 +597,16 @@ export class BaumZeichner {
     if (e.aufklappbar) pfeil.append(symbol(PFEIL));
     const titel = fremd('span', `${P}__titel`, e.knoten.title);
     titel.id = k(`n-${id}`);
-    zeile.append(pfeil, titel);
+    const text = el('span', `${P}__text`);
+    text.append(titel);
+    zeile.append(pfeil, text);
     // Plan 2026-11-16, TG-3f: nur die Zahl; die Namen zeigt der gewählte Punkt aufklappbar (N3)
     const neben = zahlen.filter(([, text]) => text).map(([art, text]) => {
       const zahl = el('span', `${P}__neben`, text);
       zahl.id = k(`${art}-${id}`);
       return zahl;
     });
-    zeile.append(...neben);
+    text.append(...neben);
     if (neben.length) li.setAttribute('aria-describedby', neben.map((n) => n.id).join(' '));
     else li.removeAttribute('aria-describedby');
     const alt = li.firstElementChild;

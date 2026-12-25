@@ -26,12 +26,16 @@ Themenbaum-Module aufnehmen, der Sammlungsbaum (`ui_themenbaum`) nutzt dasselbe 
 - **EF-6 Anzeige:** In beiden Modulen neben dem Titel als „70 Inhalte“ (`aria-describedby`). Im Entwurf nur an
   Punkten mit der Angabe (also aus edu-sharing übernommen); die dem Punkt zugeordneten Dateien (`contents`)
   bleiben davon getrennt.
-- **EF-7 Gilt nur, solange sie stimmt:** Bekommt ein Punkt eine andere `nodeId` (nach dem Anlegen,
-  `mit_kennungen`; Rückweg der Redaktion), fallen `inhalte_anzahl`, `url`, `mehr` und `nicht_lesbar` weg — sie meinten die Quellsammlung.
+- **EF-7 Gilt nur, solange sie stimmt:** Nach dem Anlegen in edu-sharing (`mit_kennungen`) immer, sonst wenn ein
+  Punkt eine andere `nodeId` bekommt (Rückweg der Redaktion), fallen `inhalte_anzahl`, `url`, `mehr` und `nicht_lesbar` weg — sie meinten die Quellsammlung.
 - **EF-8 Grenzen:** Die Anzeige bleibt bei 30 × 10 Punkten je Abruf und lädt bis Ebene 8 nach. Die Grenzen des
   Entwurfs (4 Ebenen, 250 Punkte) gelten beim Umwandeln.
 - **EF-9 Unverändert:** Die KI sieht im Anzeigebaum weiter keine Knoten; Optik und Bedienung bleiben;
   `ui_strukturabgleich` hat eine andere Aufgabe (Vergleich) und behält seine Form.
+
+- **EF-10 Eine Darstellung (Nutzer, 25.12.):** Der Entwurf übernimmt vom Sammlungsbaum, dass der Baum in sich
+  rollt und Titel und Zahl eine Spalte neben dem Pfeil teilen. Der gewählte Punkt bleibt dabei sichtbar, auch
+  nach Verschieben über die Leiste und nach „Knoten danach“. Grenze aller nachgeladenen Module: 70 → 75 kB gzip.
 
 ## Beispiel
 
@@ -55,7 +59,7 @@ Themenbaum-Module aufnehmen, der Sammlungsbaum (`ui_themenbaum`) nutzt dasselbe 
 - Jeder Anzeigebaum mit Titel und UUID-Kennungen besteht auch den Vertrag des Entwurfs und `baum_bau.fehler`.
 - Bisherige Bäume v2 (Beispiele des Entwurfs, Testdaten) bestehen unverändert.
 - Ein Block `ui_themenbaum` Version 1 zeigt die Textfassung.
-- Grenze der Modul-Größe (70 kB gzip zusammen) hält; vorher rund 250 B frei.
+- Grenze der Modul-Größe (seit EF-10 75 kB gzip zusammen) hält.
 
 ## Nicht dabei
 

@@ -206,3 +206,11 @@ def test_verfeinern_behaelt_die_anzahl_nur_an_derselben_sammlung():
 
 def test_an_die_redaktion_geht_keine_anzahl():
     assert "inhalte_anzahl" not in json.dumps(redaktion.vorschlag(_entwurf()))
+
+
+def test_ohne_kennung_der_sammlung_keine_anzahl():
+    """EF-7: die Zahl gehört zur Sammlung — ein Punkt ohne ``nodeId`` trägt keine."""
+    entwurf = aus_bestand({"results": [
+        {"nodeId": "kein-uuid", "title": "Licht", "contentsCount": 5},
+        {"nodeId": _uuid(1), "title": "Farben", "contentsCount": 3}]}, "Optik")
+    assert [p.extras.get("inhalte_anzahl") for p in b.punkte(entwurf)] == [None, 3]

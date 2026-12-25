@@ -9,6 +9,7 @@
 
 :host {
   display: block;
+  container-type: inline-size;
 }
 
 // Die Bereiche des Elements (`ui-strukturentwurf.element.ts`) sind kein eigenes Kästchen: ihre
@@ -27,6 +28,10 @@
 
 // Titel neben dem Pfeil und Baumlinien (seit UE-B gemeinsam mit Bestand und Abgleich)
 @include ansicht.baumlinien('ui-strukturentwurf');
+
+// EF-10 (25.12.): wie der Bestand — Titel und Zahl in einer Spalte, der Baum rollt in sich
+@include ansicht.textspalte('ui-strukturentwurf');
+@include ansicht.rollt('ui-strukturentwurf');
 
 .ui-strukturentwurf__angaben {
   display: flex;

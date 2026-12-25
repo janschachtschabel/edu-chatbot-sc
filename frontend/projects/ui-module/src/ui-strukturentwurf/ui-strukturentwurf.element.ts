@@ -31,6 +31,7 @@
 import { jsonBytes, STRUKTUR_HOECHSTENS_BYTES } from '@boerdi/ui/host-events/json-groesse';
 
 import { AnsageKern } from '../_baum/ansage-kern';
+import { fokussiereEintrag, rolleImBaum } from '../_baum/baum-fokus';
 import { tastenAktion } from '../_baum/baum-tasten';
 import type { ElementHost, NachladeElement } from '../_nachladen/element-vertrag';
 import type { ModulKontext } from '../_vertrag/ui-block';
@@ -85,6 +86,8 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
   private feld: Feld | null = null;
   private detailsFuer = '';
   private statusFokus = false;
+  /** Punkt und Stelle, zu denen der Baum zuletzt gerollt ist (EF-10). */
+  private gerolltZu = '';
   private zeichnet = false;
   /** Die ausstehende, entprellte Vormerkung (beim Tippen). */
   private vormerkUhr: ReturnType<typeof setTimeout> | null = null;
@@ -101,7 +104,7 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     const stil = el('style');
     stil.textContent = STIL;
     const section = el('section', P);
-    const baum = el('ul', `${P}__baum`);
+    const baum = el('ul', `${P}__baum ${P}__rollt`);
     baum.setAttribute('role', 'tree');
     this.baum = new BaumZeichner(baum);
     this.teile = { vor: bereich(), nach: bereich(), details: bereich(), rahmen: bereich(), unten: bereich(), ende: bereich() };
@@ -230,7 +233,16 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       // gab (Safari, Firefox macOS)
       for (const g of listen()) g.scrollTop = rollen.get(g.dataset['rollen']) ?? 0;
       // Ersetzt oder verschoben (auch ein verschobener Eintrag verliert den Fokus): zurückholen.
-      if (vorher && this.wurzel.activeElement !== vorher && schluessel) this.wurzel.querySelector<HTMLElement>(schluessel)?.focus();
+      if (vorher && this.wurzel.activeElement !== vorher && schluessel) {
+        this.wurzel.querySelector<HTMLElement>(schluessel)?.focus({ preventScroll: this.baum.wurzel.contains(vorher) });
+      }
+      // EF-10: der Baum folgt dem gewählten Punkt — nur, wenn er wechselt oder wandert: beim Tippen bleibt
+      // stehen, wohin die Person gerollt hat
+      const aktiv = z.aktiv;
+      const stelle = aktiv ? `${aktiv.knoten.key}|${aktiv.pfad}` : '';
+      const eintrag = this.eintragVon(aktiv?.knoten.key);
+      if (eintrag && stelle !== this.gerolltZu) rolleImBaum(eintrag);
+      this.gerolltZu = stelle;
       this.fokussiere(fokus);
       const status = this.teile.nach.querySelector<HTMLElement>('[data-fokus="status"]');
       if (this.statusFokus && status) {
@@ -295,10 +307,14 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
     this.host.vormerken(daten);
   }
 
+  private eintragVon(id?: string): HTMLElement | null {
+    return id ? this.wurzel.getElementById(this.kennung(`k-${id}`)) : null;
+  }
+
   private fokussiere(fokus: Fokus): void {
     if (fokus === 'baum') {
-      const id = this.zustand.aktiv?.knoten.key;
-      if (id) this.wurzel.getElementById(this.kennung(`k-${id}`))?.focus();
+      const eintrag = this.eintragVon(this.zustand.aktiv?.knoten.key);
+      if (eintrag) fokussiereEintrag(eintrag);
     } else if (fokus === 'titel') {
       // Gestaltung 2026-12-17: „Knoten bearbeiten“ ist zugeklappt — zum Umbenennen und nach dem Hinzufügen auf
       const bearbeiten = this.teile.details.firstElementChild as HTMLDetailsElement | null;

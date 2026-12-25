@@ -4,7 +4,7 @@
  *
  * Ein nachgeladenes Modul kostet erst, wenn sein Block erscheint — aber dann auf dem Gerät der Person,
  * oft im Mobilnetz. Deshalb je Bündel höchstens 30 kB gzip und
- * alle zusammen höchstens 70 kB gzip (kB dezimal, wie das Widget-Budget). Im Verzeichnis dürfen nur gehashte Bündel liegen
+ * alle zusammen höchstens 75 kB gzip (kB dezimal, wie das Widget-Budget). Im Verzeichnis dürfen nur gehashte Bündel liegen
  * (`<ordner>.<8 hex>.js`) — alles andere würde das Backend nie ausliefern.
  *
  * Aufruf: node scripts/check-module-budget.mjs [verzeichnis]   (Vorgabe: dist/widget-module)
@@ -21,8 +21,10 @@ import { gzipSync } from 'node:zlib';
 // Nutzer-Entscheid 16.12.2026: je Modul bis 30 kB gzip, für alle gleich — die Ausnahmen entfallen
 // (beide Module liegen darunter). Die Summe steigt dazu von 60 auf 70 kB, sonst wäre die Grenze je
 // Modul nicht nutzbar.
+// Nutzer-Entscheid 25.12.2026: Summe 70 → 75 kB (beide Themenbäume mit Anzahl und gleicher Darstellung); je
+// Modul bleibt es bei 30 kB.
 export const JE_MODUL_GZIP = 30_000;
-export const ZUSAMMEN_GZIP = 70_000;
+export const ZUSAMMEN_GZIP = 75_000;
 const DATEI = /^(ui-[a-z0-9-]+)\.[0-9a-f]{8}\.js$/;
 
 export function pruefe(ort) {

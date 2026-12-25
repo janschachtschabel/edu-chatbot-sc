@@ -885,3 +885,58 @@ test('Review: breiter Hinzufügen-Knopf (mit Wort, ohne Hinweis) — Esc geht an
   await expect.poll(() => page.evaluate(() => (window as unknown as { __esc?: boolean }).__esc)).toBe(true);
   await expect(kind).not.toHaveAttribute('data-still', '');
 });
+
+// Plan 2026-12-25 (EF-10): der Entwurf stellt den Baum dar wie der Sammlungsbaum — er rollt in sich, Titel und
+// Zahl teilen sich eine Spalte neben dem Pfeil.
+const LANG = {
+  metadata: { title: 'Physik', generation: { boerdi: { quelle: 'wlo',
+    knoten: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`k${i + 1}`, { inhalte_anzahl: 1204 }])) } } },
+  collection: Array.from({ length: 20 }, (_, i) => ({ key: `k${i + 1}`,
+    title: i === 1 ? 'Experimentieren im Physikunterricht der Oberstufe' : `Thema ${i + 1}` })),
+};
+const zeileSichtbar = (punkt: import('@playwright/test').Locator) => punkt.evaluate((li) => {
+  const z = li.firstElementChild!.getBoundingClientRect();
+  const b = li.closest('[role="tree"]')!.getBoundingClientRect();
+  return z.top >= b.top - 1 && z.bottom <= b.bottom + 1;
+});
+
+for (const breite of [460, 320]) {
+  test(`EF-10 (${breite} px): der Baum rollt in sich wie der Sammlungsbaum, nichts steht unter dem Pfeil`, async ({ page }) => {
+    await page.setViewportSize({ width: breite, height: 900 });
+    await entwurfZeigen(page, LANG);
+    const baum = page.locator('.ui-strukturentwurf').getByRole('tree');
+    await expect(baum.getByRole('treeitem')).toHaveCount(20);
+    const m = await baum.evaluate((e) => ({ sicht: e.clientHeight, inhalt: e.scrollHeight, ueber: e.scrollWidth - e.clientWidth }));
+    expect(m.sicht).toBeLessThanOrEqual(320);
+    expect(m.inhalt).toBeGreaterThan(m.sicht);
+    expect(m.ueber).toBeLessThanOrEqual(0);
+    const links = await baum.locator('.ui-strukturentwurf__zeile').evaluateAll((zs) => zs.map((z) =>
+      Math.min(...[...z.querySelectorAll('.ui-strukturentwurf__titel, .ui-strukturentwurf__neben')]
+        .map((t) => t.getBoundingClientRect().left)) - z.querySelector('.ui-strukturentwurf__pfeil')!.getBoundingClientRect().right));
+    expect(links.filter((l) => l < 0)).toEqual([]);
+  });
+}
+
+test('EF-10: der gewählte Punkt bleibt im rollenden Baum sichtbar — Tasten, Leiste, neuer Punkt', async ({ page }) => {
+  await page.setViewportSize({ width: 460, height: 900 });
+  await entwurfZeigen(page, LANG);
+  const modul = page.locator('.ui-strukturentwurf');
+  const punkt = (name: string) => modul.getByRole('treeitem', { name, exact: true });
+  await punkt('Thema 1').focus();
+  await page.keyboard.press('End');
+  await expect(punkt('Thema 20')).toBeFocused();
+  expect(await zeileSichtbar(punkt('Thema 20'))).toBe(true);
+  await page.keyboard.press('Home');
+  await expect(punkt('Thema 1')).toBeFocused();
+  expect(await zeileSichtbar(punkt('Thema 1'))).toBe(true);
+  // verschieben über die Leiste: der Fokus bleibt am Knopf, der Baum folgt dem Punkt
+  for (let i = 0; i < 14; i += 1) await modul.locator('[data-tat="runter"]').click();
+  await expect(punkt('Thema 1')).toHaveAttribute('aria-posinset', '15');
+  expect(await zeileSichtbar(punkt('Thema 1'))).toBe(true);
+  // neuer Punkt: der Fokus geht ins Titelfeld, der Baum zeigt ihn
+  await punkt('Thema 1').focus();
+  await page.keyboard.press('End');
+  await modul.getByRole('button', { name: 'Knoten danach' }).click();
+  await expect(modul.getByRole('treeitem')).toHaveCount(21);
+  expect(await zeileSichtbar(modul.getByRole('treeitem').nth(20))).toBe(true);
+});
