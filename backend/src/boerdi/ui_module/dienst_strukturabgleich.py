@@ -361,9 +361,12 @@ def _abdeckung_eintragen(z: Any, zeilen: list[dict[str, Any]], *, grund: str | N
                                                  if z is not None else "nicht_gezaehlt")
             continue
         # Review U5, Befund 2: die Sammlung hat schon mehr — dann ist es keine Lücke, auch wenn
-        # die Volltextsuche weniger findet
-        in_sammlung = (zeile.get("wlo") or {}).get("anzahl", 0) if zeile["art"] != "neu" else 0
-        luecke = abdeckung.ist_luecke(t) and not in_sammlung > abdeckung.LUECKE_BIS
+        # die Volltextsuche weniger findet. Ist ihre Zahl unbekannt, ist sie nicht leer: keine
+        # Lücke behaupten (Review 25.12.2026)
+        wlo = zeile.get("wlo") if zeile["art"] != "neu" else None
+        in_sammlung = wlo.get("anzahl") if wlo else 0
+        luecke = (abdeckung.ist_luecke(t) and in_sammlung is not None
+                  and in_sammlung <= abdeckung.LUECKE_BIS)
         zeile["abdeckung"] = {"total": t["total"], "luecke": luecke,
                               **({"top": t["top"]} if t["top"] else {}),
                               **({"geraten": t["geraten"]} if t.get("geraten") else {})}

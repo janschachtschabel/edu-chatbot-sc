@@ -511,3 +511,15 @@ def test_die_zahl_zaehlt_nur_direkt_liegendes() -> None:
     assert _anzahl({"fileCount": 8, "contentsCount": 70}) == 8
     assert _anzahl({"contentCount": 0}) == 0
     assert _anzahl({"contentsCount": 70}) is None
+
+
+def test_unbekannte_zahl_der_sammlung_ist_keine_luecke(monkeypatch):
+    """Review 25.12.: nennt der Server nur die Gesamtzahl (``contentsCount``), ist die direkte
+    Zahl unbekannt, nicht 0 — eine gefüllte Sammlung darf dann nicht als Lücke dastehen."""
+    monkeypatch.setitem(_BAUM["results"][0], "contentsCount", 70)
+    monkeypatch.delitem(_BAUM["results"][0], "fileCount")
+    monkeypatch.setattr(client, "call_mcp_tool_antwort", _ZweiServer(_zaehle({"k1": 0})))
+    erg = asyncio.run(asynchron(MODUL, {"sammlung": SAMMLUNG, "abdeckung": True},
+                                Umgebung(teile=_teile(_ENTWURF), verfuegbar=_MIT_ZAEHLUNG)))
+    k1 = next(z for z in erg.block.daten["zeilen"] if z["id"] == "k1")
+    assert "anzahl" not in k1["wlo"] and k1["abdeckung"] == {"total": 0, "luecke": False}
