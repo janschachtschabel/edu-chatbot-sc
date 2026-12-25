@@ -14,6 +14,7 @@ import pytest
 
 from boerdi.domain.werkzeug_angebot import NICHT_ANGEBOTEN
 from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import datenquelle, katalog, themenbaum
 from boerdi.ui_module.werkzeuge import modul_werkzeuge
 from tests.test_agent_loop import _lauf, _OutcomeFake, _resp_text, _resp_tools, _tool_call
@@ -38,7 +39,7 @@ def _knoten(node_id: str, title: str, **mehr) -> dict:
 def _payload(**mehr) -> dict:
     p = {"parent": "aaaa-1111", "depth": 2, "total": 2, "truncated": True, "results": [
         _knoten("bbbb-2222", "Algebra", hasMoreChildren=True, children=[
-            _knoten("cccc-3333", "Gleichungen", fileCount=12),
+            _knoten("cccc-3333", "Gleichungen", contentsCount=12),
             _knoten("dddd-4444", "Terme"),
         ]),
         _knoten("eeee-5555", "Geometrie", topicPageUrl="https://wirlernenonline.de/geometrie/",
@@ -106,9 +107,12 @@ def test_argumente_und_vorgaben_gibt_es_im_werkzeug_wirklich():
 
 
 def test_drei_ebenen_passen_nicht_zur_eingabe():
-    enkel = {"id": "x1", "titel": "Enkel"}
-    daten = {"knoten": [{"id": "a1", "titel": "A", "kinder": [
-        {"id": "b1", "titel": "B", "kinder": [enkel]}]}]}
+    enkel = {"key": "k1-1-1", "title": "Enkel", "nodeId": "x1"}
+    kind = {"key": "k1-1", "title": "B", "nodeId": "b1"}
+    daten = {"metadata": {"title": "", "generation": {"boerdi": {"quelle": "wlo"}}},
+             "collection": [{"key": "k1", "title": "A", "nodeId": "a1", "subcollections": [kind]}]}
+    assert not katalog.daten_fehler(_manifest_baum(), daten)
+    kind["subcollections"] = [enkel]
     assert katalog.daten_fehler(_manifest_baum(), daten)
 
 
@@ -118,22 +122,25 @@ def test_drei_ebenen_passen_nicht_zur_eingabe():
 def test_aus_dem_werkzeug_ergebnis_werden_schlanke_knoten():
     daten = themenbaum.daten_aus(_payload(), titel="Mathe")
 
-    assert daten.pop("wurzel_url").endswith("collections?id=aaaa-1111")   # Review U1-e, Befund 2
-    assert daten.pop("entwurf_moeglich") is True       # U2: die Brücke zum Entwurf ist offen
+    angaben = b.boerdi(daten)
+    assert angaben.pop("wurzel_url").endswith("collections?id=aaaa-1111")  # Review U1-e, Befund 2
+    assert angaben.pop("entwurf_moeglich") is True     # U2: die Brücke zum Entwurf ist offen
     assert daten == {
-        "titel": "Mathe", "wurzel_id": "aaaa-1111", "gekuerzt": True,
-        "knoten": [
-            {"id": "bbbb-2222", "titel": "Algebra",
-             "url": "https://wirlernenonline.de/sammlung/bbbb-2222", "mehr": True,
-             "kinder": [
-                 {"id": "cccc-3333", "titel": "Gleichungen",
-                  "url": "https://wirlernenonline.de/sammlung/cccc-3333", "anzahl": 12},
-                 {"id": "dddd-4444", "titel": "Terme",
-                  "url": "https://wirlernenonline.de/sammlung/dddd-4444"},
-             ]},
-            # Die Themenseite geht vor der Sammlungs-Adresse (wie im MCP-Widget).
-            {"id": "eeee-5555", "titel": "Geometrie",
-             "url": "https://wirlernenonline.de/geometrie/", "anzahl": 7},
+        "metadata": {"title": "Mathe", "generation": {"boerdi": {
+            "quelle": "wlo", "wurzel_wlo_id": "aaaa-1111", "gekuerzt": True,
+            "knoten": {
+                "k1": {"url": "https://wirlernenonline.de/sammlung/bbbb-2222", "mehr": True},
+                "k1-1": {"url": "https://wirlernenonline.de/sammlung/cccc-3333",
+                         "inhalte_anzahl": 12},
+                "k1-2": {"url": "https://wirlernenonline.de/sammlung/dddd-4444"},
+                # Die Themenseite geht vor der Sammlungs-Adresse (wie im MCP-Widget).
+                "k2": {"url": "https://wirlernenonline.de/geometrie/", "inhalte_anzahl": 7},
+            }}}},
+        "collection": [
+            {"key": "k1", "title": "Algebra", "nodeId": "bbbb-2222", "subcollections": [
+                {"key": "k1-1", "title": "Gleichungen", "nodeId": "cccc-3333"},
+                {"key": "k1-2", "title": "Terme", "nodeId": "dddd-4444"}]},
+            {"key": "k2", "title": "Geometrie", "nodeId": "eeee-5555"},
         ]}
     assert not katalog.daten_fehler(_manifest_baum(), daten)
     assert "GEHEIM" not in json.dumps(daten)
@@ -149,15 +156,15 @@ def test_die_knoten_sind_gedeckelt_und_unsicheres_faellt_weg():
     oben[4]["title"] = "   "
     daten = themenbaum.daten_aus(_payload(results=oben, truncated=False))
 
-    knoten = daten["knoten"]
+    knoten = b.oben(daten)
     assert len(knoten) == themenbaum.HOECHSTENS_OBEN == 30
-    assert len(knoten[0]["kinder"]) == themenbaum.HOECHSTENS_KINDER == 10
-    assert knoten[0]["mehr"] is True                       # gekürzt = sichtbar mehr
-    assert daten["gekuerzt"] is True
-    assert len(knoten[1]["titel"]) <= 200
-    assert "url" not in knoten[2]
-    assert all(k["id"] not in ("bad id mit leerzeichen",) for k in knoten)
-    assert all(k["titel"].strip() for k in knoten)
+    assert len(knoten[0].kinder) == themenbaum.HOECHSTENS_KINDER == 10
+    assert knoten[0].extras["mehr"] is True                # gekürzt = sichtbar mehr
+    assert b.boerdi(daten)["gekuerzt"] is True
+    assert len(knoten[1].titel) <= 200
+    assert "url" not in knoten[2].extras
+    assert all(p.node_id not in (None, "bad id mit leerzeichen") for p in knoten)
+    assert all(p.titel.strip() for p in knoten)
     assert not katalog.daten_fehler(_manifest_baum(), daten)
 
 
@@ -210,7 +217,7 @@ async def test_das_backend_ruft_das_werkzeug_mit_argumenten_und_festen_vorgaben(
     # Nur die genannten Argumente; die Vorgaben überschreiben, was die KI sonst noch schickt.
     assert rufer.calls == [(WERKZEUG, {"subject": "Mathe", "depth": 2, "maxResults": 31})]
     assert block is not None and block.modul == THEMENBAUM and block.art == "anzeigen"
-    assert block.daten["titel"] == "Mathe" and len(block.daten["knoten"]) == 2
+    assert b.titel(block.daten) == "Mathe" and len(b.oben(block.daten)) == 2
     assert "Algebra" in block.text                         # Textfassung für alte Widgets
 
 
@@ -289,8 +296,8 @@ async def test_ein_leerer_baum_ist_ein_block_mit_leerzustand(monkeypatch):
     monkeypatch.setattr(datenquelle, "_rufen",
                         _Rufer(json.dumps(_payload(results=[], total=0, truncated=False))))
     block, text, _outcome = await datenquelle.aufruf(THEMENBAUM, {"nodeId": "aaaa-1111"})
-    assert block is not None and block.daten["knoten"] == []
-    assert block.daten["wurzel_id"] == "aaaa-1111"
+    assert block is not None and block.daten["collection"] == []
+    assert b.boerdi(block.daten)["wurzel_wlo_id"] == "aaaa-1111"
     assert "keine Unterthemen" in text
 
 
@@ -347,7 +354,7 @@ def test_der_agent_bekommt_den_baum_ohne_dass_knoten_durchs_modell_laufen(monkey
 
     assert run.stop_reason == "text" and run.text == "Hier sind die Themen in Mathe."
     [block] = run.ui_bloecke
-    assert block.modul == THEMENBAUM and len(block.daten["knoten"]) == 2
+    assert block.modul == THEMENBAUM and len(b.oben(block.daten)) == 2
     assert out.calls == []                        # nicht der allgemeine MCP-Weg (keine Karten)
     assert run.tools_called == [THEMENBAUM]           # Review U1-e, Befund 6: protokolliert
     an_das_modell = json.dumps(msgs, ensure_ascii=False, default=str)

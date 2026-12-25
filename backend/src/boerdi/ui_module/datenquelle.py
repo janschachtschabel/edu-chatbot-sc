@@ -29,6 +29,7 @@ from typing import Any, Final, NamedTuple
 from boerdi.api.schemas_debug import ToolOutcome
 from boerdi.api.schemas_ui import UiBlock
 from boerdi.domain.ui_bloecke import neuer_block
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import katalog, themenbaum
 from boerdi.ui_module.katalog import Manifest
 
@@ -386,8 +387,8 @@ async def aufruf(name: str, args: Any, *, titel: str | None = None) -> Ergebnis:
                     grund)
         return _fehlschlag(name, _fehler_laden(name, werkzeug_name), grund, latenz_ms)
     block = neuer_block(name, manifest["version"], manifest["art"], daten, text_aus(daten))
-    # Die Zahl der Einträge oben (Themenbaum: ``knoten``) — leer ist ein Block, aber kein Treffer.
-    anzahl = len(daten.get("knoten") or [])
+    # Die Zahl der Einträge oben (Themenbaum: ein Baum v2) — leer ist ein Block, kein Treffer.
+    anzahl = len(b.oben(daten))
     # Die KI erfährt die Wahl — zum Prüfen, ob es die gemeinte ist, und für Folgeaufrufe.
     wahl = sammlung_per_name.gewaehlt_satz(gewaehlt) if gewaehlt else ""
     # Hängen Zeilen an (nicht gewählte Namensvettern), beginnt der nächste Satz in einer neuen.

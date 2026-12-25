@@ -148,8 +148,12 @@ def _baum(*titel: str, kinder: dict[str, tuple] | None = None, **oben) -> dict:
     return {"parent": OPTIK, "results": ergebnisse, **oben}
 
 
-def _titel(knoten: list[dict]) -> list[str]:
-    return [k["titel"] for k in knoten]
+def _titel(baum: dict) -> list[str]:
+    return [p.titel for p in b.oben(baum)]
+
+
+def _kinder(baum: dict, i: int) -> list[str]:
+    return [k["title"] for k in b.oben(baum)[i].kinder]
 
 
 def test_wo_keine_position_unterscheidet_sortiert_das_modul_nach_titel():
@@ -159,13 +163,12 @@ def test_wo_keine_position_unterscheidet_sortiert_das_modul_nach_titel():
     vom_server = ("Farben", "Geometrische Optik", "Menschliches Auge", "Wellenoptik",
                   "Kompendium_Fachinhalte", "Kompendium_Lehrpläne")
     daten = themenbaum.daten_aus(_baum(*vom_server, childrenPositioned=False))
-    assert _titel(daten["knoten"]) == ["Farben", "Geometrische Optik", "Kompendium_Fachinhalte",
-                                       "Kompendium_Lehrpläne", "Menschliches Auge", "Wellenoptik"]
+    assert _titel(daten) == ["Farben", "Geometrische Optik", "Kompendium_Fachinhalte",
+                             "Kompendium_Lehrpläne", "Menschliches Auge", "Wellenoptik"]
     # wie im Wörterbuch: ä wie a, ohne Groß/Klein
     daten = themenbaum.daten_aus(_baum("Zoo", "Ökologie", "akustik", "Ägypten", "Äther",
                                        "Ørsted", "Łódź", childrenPositioned=False))
-    assert _titel(daten["knoten"]) == ["Ägypten", "akustik", "Äther", "Łódź", "Ökologie",
-                                       "Ørsted", "Zoo"]
+    assert _titel(daten) == ["Ägypten", "akustik", "Äther", "Łódź", "Ökologie", "Ørsted", "Zoo"]
 
 
 def test_der_entwurf_aus_dem_baum_steht_in_derselben_reihenfolge():
@@ -179,7 +182,7 @@ def test_der_entwurf_aus_dem_baum_steht_in_derselben_reihenfolge():
     entwurf = gueltig(strukturentwurf_bestand.aus_bestand(roh, "Optik"))
     baum = themenbaum.daten_aus(roh)
     oben = b.oben(entwurf)
-    assert [p.titel for p in oben] == _titel(baum["knoten"]) == [
+    assert [p.titel for p in oben] == _titel(baum) == [
         "Farben", "Kompendium_Fachinhalte", "Wellenoptik"]
     assert [k["title"] for k in oben[0].kinder] == ["Additiv", "Spektrum"]
     assert [k["title"] for k in oben[2].kinder] == ["Beugung", "Abbe"]      # gesetzt
@@ -201,21 +204,21 @@ def test_eine_gesetzte_oder_ungenannte_reihenfolge_bleibt_die_des_servers(merkma
     weiß das Modul nichts — und ändert nichts."""
     lehrplan = ("Zellen", "Organe", "Atmung", "Blutkreislauf")
     oben = {} if merkmal is None else {"childrenPositioned": merkmal}
-    assert _titel(themenbaum.daten_aus(_baum(*lehrplan, **oben))["knoten"]) == list(lehrplan)
+    assert _titel(themenbaum.daten_aus(_baum(*lehrplan, **oben))) == list(lehrplan)
     # ``1`` oder ein Text ist kein ``false``
     for kein_bool in (0, "false"):
         daten = themenbaum.daten_aus(_baum(*lehrplan, childrenPositioned=kein_bool))
-        assert _titel(daten["knoten"]) == list(lehrplan)
+        assert _titel(daten) == list(lehrplan)
 
 
 def test_das_merkmal_gilt_je_ebene():
     baum = _baum("Zellen", "Atmung", childrenPositioned=True, kinder={
         "Zellen": (("Zellkern", "Aufbau", "Mitose"), False),       # keine Position: nach Titel
         "Atmung": (("Lunge", "Bronchien", "Alveolen"), True)})     # gesetzt: wie geliefert
-    knoten = themenbaum.daten_aus(baum)["knoten"]
-    assert _titel(knoten) == ["Zellen", "Atmung"]
-    assert _titel(knoten[0]["kinder"]) == ["Aufbau", "Mitose", "Zellkern"]
-    assert _titel(knoten[1]["kinder"]) == ["Lunge", "Bronchien", "Alveolen"]
+    daten = themenbaum.daten_aus(baum)
+    assert _titel(daten) == ["Zellen", "Atmung"]
+    assert _kinder(daten, 0) == ["Aufbau", "Mitose", "Zellkern"]
+    assert _kinder(daten, 1) == ["Lunge", "Bronchien", "Alveolen"]
 
 
 def test_sortiert_wird_vor_dem_deckel():
@@ -223,8 +226,9 @@ def test_sortiert_wird_vor_dem_deckel():
     gelieferte."""
     viele = [f"Thema {i:02d}" for i in range(themenbaum.HOECHSTENS_OBEN, -1, -1)]   # 30 … 00
     daten = themenbaum.daten_aus(_baum(*viele, childrenPositioned=False))
-    assert _titel(daten["knoten"])[:2] == ["Thema 00", "Thema 01"]
-    assert len(daten["knoten"]) == themenbaum.HOECHSTENS_OBEN and daten["wurzel_mehr"] is True
+    assert _titel(daten)[:2] == ["Thema 00", "Thema 01"]
+    assert len(b.oben(daten)) == themenbaum.HOECHSTENS_OBEN
+    assert b.boerdi(daten)["wurzel_mehr"] is True
 
 
 # ── S13: der Ort eines Ausfalls im Strukturabgleich ──────────────────────────────────────────

@@ -280,7 +280,8 @@ def test_die_linkbox_maskiert_den_titel():
 def test_der_themenbaum_maskiert_den_titel_statt_ihn_umzuschreiben():
     from boerdi.ui_module import themenbaum
 
-    zeile = themenbaum._zeile({"titel": "Mengen [A]", "url": "https://x.de/s"}, "")
+    zeile = themenbaum.textfassung(themenbaum.daten_aus({"results": [
+        {"nodeId": "a-1", "title": "Mengen [A]", "url": "https://x.de/s"}]}))
     assert zeile == r"- [Mengen \[A\]](https://x.de/s)"
 
 

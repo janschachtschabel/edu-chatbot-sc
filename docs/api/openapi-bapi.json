@@ -1814,7 +1814,7 @@
         "type": "object"
       },
       "ThemenbaumZweigAntwort": {
-        "description": "Die Unterthemen in der Form der Block-Daten von ``ui_themenbaum`` (ohne Überschrift) —\noder ``{\"knoten\": [], \"nicht_lesbar\": \"gesperrt\"}`` für einen nicht zugänglichen Zweig (N5).",
+        "description": "Die Unterthemen in der Form der Block-Daten von ``ui_themenbaum``: ein Baum v2\n(``wlo.themenbaum@2``) mit leerem Titel. Für einen nicht zugänglichen Zweig ist ``collection``\nleer, und ``metadata.generation.boerdi.nicht_lesbar`` ist ``gesperrt`` (N5).",
         "properties": {
           "daten": {
             "additionalProperties": true,

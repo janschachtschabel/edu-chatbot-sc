@@ -12,6 +12,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import datenquelle, katalog, themenbaum
 from tests.test_ui_themenbaum import THEMENBAUM, WERKZEUG, _knoten, _payload, _Rufer
 from tests.test_ui_themenbaum_zweig import _KNOTEN, _PFAD, _SITZUNG, auf, client  # noqa: F401
@@ -32,9 +33,9 @@ def _baum(**kennzeichen_oben) -> dict:
 ])
 def test_ein_nicht_lesbarer_zweig_traegt_sein_kennzeichen(kennzeichen, erwartet):
     daten = themenbaum.daten_aus(_baum(**kennzeichen))
-    algebra, geometrie = daten["knoten"]
-    assert algebra["nicht_lesbar"] == erwartet
-    assert "nicht_lesbar" not in geometrie and "nicht_lesbar" not in geometrie["kinder"][0]
+    algebra, geometrie, dreiecke = b.punkte(daten)
+    assert algebra.extras["nicht_lesbar"] == erwartet
+    assert "nicht_lesbar" not in geometrie.extras and "nicht_lesbar" not in dreiecke.extras
     assert not katalog.daten_fehler(katalog.katalog()[THEMENBAUM], daten)
 
 
@@ -46,7 +47,7 @@ def test_ohne_kennzeichen_bleiben_die_daten_wie_bisher():
 def test_nur_ein_echtes_true_zaehlt():
     """Die Felder kommen vom Server; ``"true"`` oder ``1`` sind kein Kennzeichen."""
     daten = themenbaum.daten_aus(_baum(childrenUnread="true", childrenRefused=1))
-    assert "nicht_lesbar" not in daten["knoten"][0]
+    assert "nicht_lesbar" not in b.oben(daten)[0].extras
 
 
 # ── Was die KI erfährt ──────────────────────────────────────────────────────────────────────────
@@ -74,7 +75,7 @@ def test_die_quittung_zaehlt_beide_gruende_und_die_zweite_ebene():
         _knoten("eeee-5555", "Geometrie", children=[
             _knoten("cccc-3333", "Dreiecke", childrenRefused=True)]),
     ]))
-    assert daten["knoten"][2]["kinder"][0]["nicht_lesbar"] == "gesperrt"
+    assert b.extras(daten, "k3-1")["nicht_lesbar"] == "gesperrt"
     assert not katalog.daten_fehler(katalog.katalog()[THEMENBAUM], daten)
     text = themenbaum.quittung(daten)
     assert "Bei 2 Themen ließen sich" in text and "Bei 1 Thema sind" in text
@@ -84,7 +85,7 @@ def test_die_quittung_zaehlt_beide_gruende_und_die_zweite_ebene():
 def test_abgelehnt_geht_vor_ausfall():
     """Trägt ein Knoten beide Kennzeichen, bleibt es beim Abgelehnten: neu laden hülfe nicht."""
     daten = themenbaum.daten_aus(_baum(childrenUnread=True, childrenRefused=True))
-    assert daten["knoten"][0]["nicht_lesbar"] == "gesperrt"
+    assert b.oben(daten)[0].extras["nicht_lesbar"] == "gesperrt"
 
 
 def test_die_textfassung_sagt_es_am_thema():
@@ -155,7 +156,10 @@ def test_ein_abgelehnter_zweig_kommt_beim_aufklappen_als_gesperrt_an(
     monkeypatch.setattr(datenquelle, "_rufen", r)
     antwort = client.post(_PFAD, json={"session_id": _SITZUNG, "node_id": _KNOTEN})
     assert antwort.status_code == 200
-    assert antwort.json()["daten"] == {"knoten": [], "nicht_lesbar": "gesperrt"}
+    assert antwort.json()["daten"] == {
+        "metadata": {"title": "", "generation": {"boerdi": {"quelle": "wlo",
+                                                            "nicht_lesbar": "gesperrt"}}},
+        "collection": []}
     assert [c[0] for c in r.calls] == [WERKZEUG]
 
 

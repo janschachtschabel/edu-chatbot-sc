@@ -22,8 +22,9 @@ ohne Text des Servers: 403 ``aus``/``nicht_angeboten`` (nochmal versuchen hilft 
 ``nicht_geladen`` (vielleicht später), 404 für eine unbekannte Sitzung.
 
 N5 (2026-11-14): Gibt das Repository den Zweig nicht heraus, ist das kein Fehler des Endpunkts —
-er antwortet 200 mit ``{"knoten": [], "nicht_lesbar": "gesperrt"}``, und das Widget zeigt den
-Hinweis am Eintrag statt „nicht geladen“ mit „Erneut laden“.
+er antwortet 200 mit einem leeren Baum v2 und ``nicht_lesbar: "gesperrt"`` unter
+``metadata.generation.boerdi``, und das Widget zeigt den Hinweis am Eintrag statt „nicht geladen“
+mit „Erneut laden“.
 """
 
 from __future__ import annotations
@@ -63,8 +64,9 @@ class ThemenbaumZweigAnfrage(BaseModel):
 
 
 class ThemenbaumZweigAntwort(BaseModel):
-    """Die Unterthemen in der Form der Block-Daten von ``ui_themenbaum`` (ohne Überschrift) —
-    oder ``{"knoten": [], "nicht_lesbar": "gesperrt"}`` für einen nicht zugänglichen Zweig (N5)."""
+    """Die Unterthemen in der Form der Block-Daten von ``ui_themenbaum``: ein Baum v2
+    (``wlo.themenbaum@2``) mit leerem Titel. Für einen nicht zugänglichen Zweig ist ``collection``
+    leer, und ``metadata.generation.boerdi.nicht_lesbar`` ist ``gesperrt`` (N5)."""
 
     daten: dict[str, Any]
 

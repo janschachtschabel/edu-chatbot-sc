@@ -229,10 +229,10 @@ def test_der_bestandsbaum_sagt_ob_die_bruecke_geht(monkeypatch):
 
     payload = {"parent": WURZEL, "results": [_knoten(1, "Algebra")]}
     daten = themenbaum.daten_aus(payload, "Mathematik")
-    assert daten["entwurf_moeglich"] is True
+    assert b.boerdi(daten)["entwurf_moeglich"] is True
     assert katalog.daten_fehler(katalog.katalog()[THEMENBAUM], daten) == []
     monkeypatch.setattr(schalter, "aktiv", lambda name: name != STRUKTURENTWURF)
-    assert "entwurf_moeglich" not in themenbaum.daten_aus(payload, "Mathematik")
+    assert "entwurf_moeglich" not in b.boerdi(themenbaum.daten_aus(payload, "Mathematik"))
 
 
 

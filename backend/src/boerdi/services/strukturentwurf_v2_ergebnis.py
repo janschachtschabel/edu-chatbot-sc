@@ -68,6 +68,10 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
         return aus
 
     vorher = {p.key: p for p in b.punkte(basis)}
+    # EF-7 (Plan 2026-12-25): die Angaben aus dem Bestand (Anzahl, Adresse …) gehören zur
+    # Sammlung, nicht zum Schlüssel — ein Punkt behält sie nur mit derselben ``nodeId``.
+    bestand = {p.node_id: felder for p in vorher.values() if p.node_id
+               and (felder := {f: p.extras[f] for f in b.BESTAND_FELDER if f in p.extras})}
     angaben = copy.deepcopy(b.boerdi(basis))
     angaben.setdefault("quelle", "ki")
     knoten_angaben: dict[str, dict[str, Any]] = {}
@@ -76,13 +80,14 @@ def aus_verfahren(tree: v2.TopicTree, basis: dict[str, Any], hinweise: list[str]
         k["contents"] = refs(p.verweise)
         if k.get("nodeId") is not None and not UUID.fullmatch(str(k["nodeId"])):
             k.pop("nodeId")
+        eintrag = dict(bestand.get(p.node_id, {}))
         if (alt := vorher.get(p.key)) is not None:
             if "origin" not in k and isinstance(alt.knoten.get("origin"), dict):
                 k["origin"] = copy.deepcopy(alt.knoten["origin"])
-            eintrag = {f: copy.deepcopy(w) for f, w in alt.extras.items()
-                       if f in (*_AUS_DER_BASIS, "fach")}
-            if eintrag:
-                knoten_angaben[p.key] = eintrag
+            eintrag |= {f: copy.deepcopy(w) for f, w in alt.extras.items()
+                        if f in (*_AUS_DER_BASIS, "fach")}
+        if eintrag:
+            knoten_angaben[p.key] = eintrag
     rest = refs(daten.get("unassigned") or [], rest=True)
     daten["unassigned"] = _rest(rest, daten, basis, namen, ids) if rest_aus_basis else rest
     if unbekannt:

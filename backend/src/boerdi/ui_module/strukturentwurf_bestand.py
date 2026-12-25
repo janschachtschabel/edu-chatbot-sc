@@ -3,7 +3,8 @@
 Aus dem Ergebnis von ``browse_collection_tree`` (zwei Ebenen, Vorgaben des Themenbaums) wird ein
 bearbeitbarer Entwurf — ohne LLM. Anders als der Themenbaum (``ui_module/themenbaum``, nur fünf
 Felder) übernimmt er Beschreibung und Schlagworte und merkt sich je Punkt die Kennung der
-WLO-Sammlung (``wlo_id``), damit eine spätere Übergabe weiß, was es schon gibt.
+WLO-Sammlung (``wlo_id``), damit eine spätere Übergabe weiß, was es schon gibt. Dazu die Anzahl
+der Inhalte, wo der Server sie nennt (``boerdi.knoten[key].inhalte_anzahl``, Plan 2026-12-25).
 
 Gedeckelt wie jeder Entwurf (``ui_module/strukturentwurf``); wo der Bestand mehr hat, steht
 ``gekuerzt``.
@@ -59,6 +60,12 @@ def aus_bestand(payload: Any, titel: str, *, ersatz_titel: str = "Gliederung aus
     # bleiben, wo keine unterscheidet, nach Titel.
     payload = themenbaum.geordnet(payload)
     vergeben: set[str] = set()
+    extras: dict[str, dict[str, Any]] = {}
+
+    def merke_anzahl(punkt: dict[str, Any], roh: dict[str, Any]) -> None:
+        if (anzahl := themenbaum.inhalte_anzahl(roh)) is not None:
+            extras[punkt["key"]] = {"inhalte_anzahl": anzahl}
+
     zahl = 0
     gekuerzt = payload.get("truncated") is True or len(payload["results"]) > se.HOECHSTENS_OBEN
     knoten: list[dict[str, Any]] = []
@@ -68,6 +75,7 @@ def aus_bestand(payload: Any, titel: str, *, ersatz_titel: str = "Gliederung aus
             break
         if (k := _punkt(roh, None, vergeben)) is None:
             continue
+        merke_anzahl(k, roh)
         zahl += 1
         kinder_roh = roh.get("children") if isinstance(roh.get("children"), list) else []
         gekuerzt = gekuerzt or roh.get("hasMoreChildren") is True
@@ -78,6 +86,7 @@ def aus_bestand(payload: Any, titel: str, *, ersatz_titel: str = "Gliederung aus
                 break
             if kind := _punkt(kind_roh, k["key"], vergeben):
                 k["subcollections"].append(kind)
+                merke_anzahl(kind, kind_roh)
                 zahl += 1
         knoten.append(k)
     if not knoten:
@@ -88,6 +97,8 @@ def aus_bestand(payload: Any, titel: str, *, ersatz_titel: str = "Gliederung aus
         angaben["wurzel_wlo_id"] = wurzel
     if gekuerzt:
         angaben["gekuerzt"] = True
+    if extras:
+        angaben["knoten"] = extras
     return baum_bau.neuer_baum(ueberschrift or ersatz_titel, knoten, quelle="wlo",
                                angaben=angaben)
 
@@ -137,14 +148,20 @@ def mit_kennungen(entwurf: Any, angelegt: Any) -> dict[str, Any] | None:
     status}]}``) oder dessen Liste ``nodes``. Zugeordnet wird über den Titelpfad (Titel mit „/“
     verbunden, unter der Elternsammlung, ``collection-tree.ts``). Nur Kennungen in UUID-Form;
     mehrdeutige Pfade bekommen keine. Alte Kennungen (``nodeId``, ``wurzel_wlo_id``, etwa aus
-    einem Entwurf aus dem Bestand) fallen weg — sie zeigten auf die Quellsammlung (Befund 2)."""
+    einem Entwurf aus dem Bestand) fallen weg — sie zeigten auf die Quellsammlung (Befund 2) —,
+    und mit ihnen, was von dort stammt (Anzahl, Adresse, „es gibt mehr“; Plan 2026-12-25, EF-7)."""
     nodes = angelegt.get("nodes") if isinstance(angelegt, dict) else angelegt
     baum = b.lesen(entwurf)
     if baum is None or not isinstance(nodes, list):
         return None
     kennungen = _kennungen(nodes)
     neu = copy.deepcopy(baum)
-    b.boerdi_schreiben(neu).pop("wurzel_wlo_id", None)
+    for feld in ("wurzel_wlo_id", "wurzel_url", "wurzel_mehr"):
+        b.boerdi_schreiben(neu).pop(feld, None)
+    for p in b.punkte(neu):
+        for feld in b.BESTAND_FELDER:
+            if feld in p.extras:
+                baum_bau.knoten_extra(neu, p.key, feld, None)
     punkte = _punkte(neu)
     je_pfad: dict[str, int] = {}
     for _k, pfad in punkte:
