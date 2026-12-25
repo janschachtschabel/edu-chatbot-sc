@@ -88,8 +88,10 @@ def offener_entwurf(bot_resp: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
-def _punkte(knoten: Any) -> int:
-    return sum(1 + _punkte(k.get("kinder")) for k in knoten or [] if isinstance(k, dict))
+def _punkte(collection: Any) -> int:
+    """Count of points in a tree v2 (``wlo.themenbaum@2``)."""
+    return sum(1 + _punkte(k.get("subcollections")) for k in collection or []
+               if isinstance(k, dict))
 
 
 def baue_entwurf_antwort(
@@ -101,8 +103,8 @@ def baue_entwurf_antwort(
     if entwurf is None:
         return None, getippt, {"status": "kein_entwurf"}
     daten = dict(entwurf.get("daten") or {})
-    text = (f"Entwurf „{daten.get('titel') or ''}“ übernommen "
-            f"({_punkte(daten.get('knoten'))} Punkte).")
+    text = (f"Entwurf „{(daten.get('metadata') or {}).get('title') or ''}“ übernommen "
+            f"({_punkte(daten.get('collection'))} Punkte).")
     return ({"block_id": str(entwurf.get("block_id") or ""),
              "daten": {**daten, "uebernommen": True, "bearbeitet": False}}, text,
             {"status": "gesendet", "uebernommen": True})

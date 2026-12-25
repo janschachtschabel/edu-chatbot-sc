@@ -12,11 +12,13 @@ import pytest
 
 from tests.test_golden_ui_module import _antwort, _block, _fake_post, rg
 
-_ENTWURF = {"block_id": "efgh5678", "modul": "ui_strukturentwurf", "version": 1,
+_ENTWURF = {"block_id": "efgh5678", "modul": "ui_strukturentwurf", "version": 2,
             "art": "abfragen", "status": "offen", "text": "",
-            "daten": {"titel": "Optik", "quelle": "ki", "knoten": [
-                {"id": "k1", "titel": "Licht", "kinder": [{"id": "k1-1", "titel": "Quellen"}]},
-                {"id": "k2", "titel": "Farben"}]}}
+            "daten": {"metadata": {"title": "Optik", "generation": {"boerdi": {"quelle": "ki"}}},
+                      "collection": [
+                {"key": "k1", "title": "Licht",
+                 "subcollections": [{"key": "k1-1", "title": "Quellen"}]},
+                {"key": "k2", "title": "Farben"}]}}
 
 
 def _flow() -> dict:
