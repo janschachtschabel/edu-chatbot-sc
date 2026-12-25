@@ -223,7 +223,7 @@ def test_wlo_ablage_folgt_den_systemfeldern_des_upload_dienstes(monkeypatch):
 
 def test_nur_namen_geht_ohne_frage_nach_dem_weg_zu_den_dateinamen():
     """Plan 2026-11-17, U6 (altes Soll: anonym ``schnell`` statt ``wlo_frage``): der Ort ist im
-    Upload-Feld gewählt — „Nur Namen senden“ führt ohne Frage zu ``inhalte_aus_dateien``."""
+    Upload-Feld gewählt — „Nur Namen lesen“ führt ohne Frage zu ``inhalte_aus_dateien``."""
     ablauf = _seed("themenbaum")
     [fall] = [t for t in ablauf.tests if t.name == "Dateien nur mit Namen, anonym"]
     assert fall.angemeldet is False

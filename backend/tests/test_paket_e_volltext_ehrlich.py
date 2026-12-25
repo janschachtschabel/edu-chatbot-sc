@@ -177,7 +177,7 @@ def test_r1_der_chat_ausweg_hat_ein_eigenes_feld_nur_mit_ort_chat(lage):  # noqa
     assert feld.daten == {"zweck": "bereitstellen", "rolle_vorgabe": "gliederung",
                           "vorauswahl": "auto", "orte": ["chat"]}
     assert feld.weiter == "nach_upload"      # Plan 2026-11-21, E1
-    # angemeldet mit Flow-Träger wäre sonst „In WLO ablegen und erschließen“ vorgewählt — die
+    # angemeldet mit Flow-Träger wäre sonst „Lesen und erschließen“ vorgewählt — die
     # Schleife
     erg = asyncio.run(modul_dienst.aufruf(katalog.katalog()["ui_upload"], dict(feld.daten),
                                           Umgebung(aus_ablauf=True)))

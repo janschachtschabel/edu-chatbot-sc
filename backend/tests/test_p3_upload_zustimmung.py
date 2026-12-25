@@ -1,5 +1,6 @@
-"""Plan 2026-11-20, P3 (UO-3, sicherheitsrelevant): der Klick „In WLO ablegen und erschließen“ ist
-die Zustimmung zum Metadaten-Flow — nur für Knoten, die genau dieser Upload neu angelegt hat.
+"""Plan 2026-11-20, P3 (UO-3, sicherheitsrelevant): der Klick „In edu-sharing ablegen und
+erschließen“ ist die Zustimmung zum Metadaten-Flow — nur für Knoten, die genau dieser Upload neu
+angelegt hat.
 
 Ein Auftragsschritt mit ``zustimmung: upload`` startet ohne Freigabe-Box (Vorschau + Bestätigung
 des MCP im selben Zug), wenn ALLES gilt: persönliche Anmeldung, Teil ``ablage`` mit Häkchen
@@ -274,8 +275,8 @@ def _wartet_am_upload(ablauf: AblaufArea, block: str = BLOCK) -> dict:
             "halte": 0}
 
 
-#: Die Antwort des Moduls nach „In WLO ablegen und erschließen“ (``upload-antwort.ts``): alles
-#: abgelegt, nichts angehalten.
+#: Die Antwort des Moduls nach „In edu-sharing ablegen und erschließen“ (``upload-antwort.ts``):
+#: alles abgelegt, nichts angehalten.
 WLO_ANTWORT = {"aktion": "bereitgestellt", "ort": "wlo", "dateien": [],
                "ablage": {"layout": "ordner", "gesamt": 3, "abgelegt": 3, "unklar": 0, "fehler": 0,
                           "abgebrochen": 0, "ordner_verweigert": False, "vorgang_abgelegt": True,

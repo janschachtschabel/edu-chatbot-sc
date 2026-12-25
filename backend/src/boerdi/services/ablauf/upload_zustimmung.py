@@ -1,8 +1,8 @@
 """Plan 2026-11-20, P3 (Nutzer-Entscheid UO-3): der Upload-Klick als Zustimmung zum Flow.
 
 Ein ``auftrag``-Schritt mit ``repo_schreibt`` startet sonst erst nach der Freigabe-Box (Paket N4).
-Mit ``zustimmung: upload`` gilt der Klick „In WLO ablegen und erschließen“ als Zustimmung — aber
-nur, wenn der Server es hier nachweist (:func:`passt`), sonst kommt die Box wie bisher
+Mit ``zustimmung: upload`` gilt der Klick „In edu-sharing ablegen und erschließen“ als Zustimmung —
+aber nur, wenn der Server es hier nachweist (:func:`passt`), sonst kommt die Box wie bisher
 (fail closed; nie ein Start ohne Zustimmung, nie ein stiller Fehler):
 
 - eine **persönliche Anmeldung** in diesem Zug;
@@ -73,7 +73,7 @@ def _grund(ablage: Any, block_id: Any, node_ids: Any) -> str | None:
 def wlo_antwort(antwort: Any) -> bool:
     """Ist die Antwort am Upload-Schritt eine Ablage in WLO (``bereitgestellt`` mit ``ort: wlo``
     oder die ältere Form ``uebertragen``) — auch eine angehaltene? Zweites Review P4–P6, MINOR 1:
-    jede andere Antwort („Nur hier im Chat lesen“, „Nur die Dateinamen senden“) nimmt den Weg ohne
+    jede andere Antwort („Nur lesen“, „Nur Namen lesen“) nimmt den Weg ohne
     WLO (``treiber.weiter`` löst die Marke ``abgelegt_block`` des Blocks)."""
     return isinstance(antwort, dict) and (
         (antwort.get("aktion") == "bereitgestellt" and antwort.get("ort") == "wlo")

@@ -7,7 +7,7 @@ import {
 import { setzeRolle } from './upload-rollen';
 
 /**
- * Plan 2026-11-17, Paket U4 (Teil b): „Wo sollen sie verarbeitet werden?“ — die Orte aus dem Vertrag
+ * Plan 2026-11-17, Paket U4 (Teil b): „Was soll mit den Dateien passieren?“ — die Orte aus dem Vertrag
  * (`orte`, `grenzen.lokal_*`), gegen die Auswahl geprüft (E13).
  */
 function q(relPfad: string, size = 10, type = 'application/pdf'): Quelle<null> {
@@ -172,7 +172,7 @@ describe('Orte gegen die Auswahl (E13)', () => {
   });
 });
 
-// Plan 2026-11-20, P2: das Häkchen „Metadaten von WLO erzeugen lassen“ und der alte Schlüssel
+// Plan 2026-11-20, P2: das Häkchen „Metadaten erzeugen“ und der alte Schlüssel
 describe('Häkchen und Rollen-Vorgabe (P2)', () => {
   it('der Flow ist da, wenn WLO geht und kein Hinweis „ohne_erschliessung“ steht', () => {
     expect(flowDa(orteAus({ orte: ORTE_WLO }).wlo)).toBe(true);

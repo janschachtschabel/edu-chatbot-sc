@@ -517,7 +517,7 @@ def test_review_u4_in_wlo_nur_wenn_der_ablauf_es_erlaubt(client, lage):
     assert (r.status_code, r.json()["detail"]) == (403, "ort_nicht_erlaubt")
 
 
-# ── Plan 2026-11-20, P2: das Häkchen „Metadaten von WLO erzeugen lassen“ ─────────────────────────
+# ── Plan 2026-11-20, P2: das Häkchen „Metadaten erzeugen“ ─────────────────────────
 
 @pytest.mark.parametrize(("gesendet", "flow", "erwartet"), [
     ({"erschliessen": True}, True, True),

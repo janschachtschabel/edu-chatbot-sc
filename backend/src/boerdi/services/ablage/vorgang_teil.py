@@ -26,7 +26,7 @@ prüft ``services/ablauf/upload_zustimmung``, bevor der Upload-Klick als Zustimm
 Review P4 (20.11.), MAJOR 1: ``abgelegt_block`` (:data:`ABGELEGT`) setzt erst die erste abgelegte
 Datei — den Teil schreibt schon ``/vorbereiten`` für die Vorschau. Abläufe erkennen eine Ablage
 dieser Auswahl an der Marke, nicht an ``block_id`` (sonst gälte eine abgebrochene Vorschau, auf die
-„Nur hier im Chat lesen“ folgte, als Ablage).
+„Nur lesen“ folgte, als Ablage).
 """
 
 from __future__ import annotations
@@ -105,7 +105,7 @@ def aus_plan(plan: dict[str, Any], batch_token: str, block_id: str,
     den er ersetzt (dessen abgelegte Einträge bleiben als ``frueher``); ``rollen`` die erbetenen
     Rollen je Index (W4) — so weiß ein späterer Schritt, welcher Knoten das Strukturdokument ist;
     ``nummern`` die feste Nummer ``i`` der Auswahl je Index (TG-3b). ``erschliessen`` (Plan
-    2026-11-20, P2): das Häkchen „Metadaten von WLO erzeugen lassen“ — nur wahr, wenn der
+    2026-11-20, P2): das Häkchen „Metadaten erzeugen“ — nur wahr, wenn der
     Metadaten-Flow beim Vorbereiten startbar war (prüft ``api/ui_ablage``)."""
     erbeten = list(rollen or [])
     feste = list(nummern or [])

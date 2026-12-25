@@ -319,7 +319,7 @@ Die zugehörigen Pläne:
     Wunsch an die Flow-Autoren, dieselbe Rückmeldung §2. Die Stelle ist vorbereitet — ein Flow am
     Auftragsschritt des Ablaufs, kein Code.
   - **Häkchen im freien Chat — gewollt kein Verbraucher:** Im freien Chat zeigt `ui_upload` kein Häkchen
-    „Metadaten von WLO erzeugen lassen“ und hält `ablage.erschliessen` nicht fest (Entscheid zu Review
+    „Metadaten erzeugen“ und hält `ablage.erschliessen` nicht fest (Entscheid zu Review
     P2, Befund 1); eine Ablage im freien Chat bindet keinen Lauf und erschließt nie ohne Freigabe-Box.
     Soll der freie Chat einmal erschließen, braucht es dort einen Verbraucher (eigener Entscheid).
   - **„Anmelden“ am ausgegrauten Ort WLO:** Das Modul nennt den Konto-Knopf der Eingabezeile; ein
@@ -753,7 +753,7 @@ Kurz erklärt — je Punkt, worum es geht und welche Antwort gebraucht wird — 
   `01-base/upload-config`: `vorauswahl`) → Werksabgleich in ruhiger Zeit; im Studio angepasste
   Fassungen bleiben (mit Rückfrage und Box) — dann „Werksfassung verwenden“. Neues Studio-Feld
   „Vorgewählter Ort im freien Chat“ (Vorgabe Chat, auch angemeldet). **Verhalten:** keine Rückfrage
-  vor Kestra auf den Upload-Wegen, der Klick „In WLO ablegen und erschließen“ ist die Zustimmung (nur
+  vor Kestra auf den Upload-Wegen, der Klick „In edu-sharing ablegen und erschließen“ ist die Zustimmung (nur
   für frisch abgelegte Knoten dieses Uploads, sonst Box); auch Lehrpläne werden in WLO erschlossen.
   Eigene Abläufe nach dem Deploy im Studio prüfen (neue Befunde `zustimmung_upload`,
   `ablage_reserviert`, `knopf_nichtssagend`, `dienst_daten_wert`). Einzelheiten

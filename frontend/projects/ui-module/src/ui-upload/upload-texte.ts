@@ -5,18 +5,18 @@
  */
 import type { AntwortWarnung } from './upload-antwort';
 import type { Rolle } from './upload-erfassen';
+import type { Merkmal } from './upload-merkmale';
 
 export type Sprache = 'de' | 'en';
 
 const DE = {
   titel: 'Ordner und Dateien',
-  hinweisLeer: 'Ziehe einen Ordner hierher oder wähle ihn aus. Dabei wird noch nichts hochgeladen.',
   // Review der Oberfläche, 8: die Namen der Orte statt „lesen lassen“/„übertragen“ (seit P2 nach §4)
-  lesenNachAnmeldung: '„Nur hier im Chat lesen“ geht erst, wenn du bei WLO angemeldet bist.',
+  lesenNachAnmeldung: '„Nur lesen“ geht nur mit Anmeldung.',
   // Review P2, Befund 1: „erschließen“ nur, wenn der Ablauf-Schritt das Häkchen vorsieht
   ablageNachAnmeldung: (erschliessen: boolean): string => (erschliessen
-    ? '„In WLO ablegen und erschließen“ – in deinem persönlichen Bereich, dort entstehen Volltexte und Metadaten – geht nur mit WLO-Anmeldung.'
-    : '„In WLO ablegen“ – in deinem persönlichen Bereich, dort entstehen Volltexte – geht nur mit WLO-Anmeldung.'),
+    ? '„Lesen und erschließen“ geht nur mit Anmeldung: Die Dateien kommen in deinen Bereich in edu-sharing, mit Volltext und Metadaten.'
+    : '„In edu-sharing ablegen“ geht nur mit Anmeldung: Die Dateien kommen in deinen Bereich, mit Volltext.'),
   ablage: 'Ordner oder Dateien hier ablegen',
   ordnerWaehlen: 'Ordner wählen',
   dateienWaehlen: 'Dateien wählen',
@@ -29,36 +29,47 @@ const DE = {
     struktur: 'Gliederung', inhalt: 'Material', beides: 'Gliederung und Material', ignorieren: 'Nicht verwenden',
   } satisfies Record<Rolle, string>,
   rollenLegende: 'Gliederung: liefert die Struktur, wird nicht einsortiert · Material: wird in den Baum einsortiert · Gliederung und Material: beides',
+  // UK-E6: die Zahl je Rolle; die Legende steckt hinter „Erklären“
+  rollen: (z: RollenZahlen) => rollenSatz('de', 'Rollen', z, ['Gliederung', 'Material', 'Gliederung und Material'], 'keine'),
+  erklaeren: 'Erklären',
+  auswahlUndRollen: 'Ausgewählte Dateien und Rollen',
   rolleVon: (name: string) => `Rolle von ${name}`,
-  // Review P1, NIT 7: wie die Option „Nicht verwenden“
-  alleIgnorieren: 'Alle nicht verwenden',
-  wiederEinschliessen: 'Wieder verwenden',
-  alleIgnorierenIn: (name: string) => `Alle Dateien in ${name} nicht verwenden`,
-  wiederEinschliessenIn: (name: string) => `Dateien in ${name} wieder verwenden`,
+  // UK-E2: das Kästchen je Ordner, in den Worten der Option „Nicht verwenden“ (Review P1, NIT 7)
+  verwenden: 'verwenden',
+  verwendenIn: (name: string) => `Dateien in ${name} verwenden`,
+  vonDateien: (n: number, m: number) => `${zahl('de', n)} von ${zahl('de', m)} ${mehrzahl('de', m, 'Datei', 'Dateien')}`,
+  // UK-E5: hinter der Größe
+  merkmal: { nur_name: 'nur der Name', nicht_in_wlo: 'nicht in edu-sharing', leer: 'leer', zu_gross: 'zu groß' } satisfies Record<Merkmal, string>,
   // Plan 2026-11-17, Paket U4: die Frage nach dem Ort als Chips. Plan 2026-11-20, P2: Wortlaut nach §4
-  frage: 'Wo sollen die Dateien verarbeitet werden?',
-  ort: { chat: 'Nur hier im Chat lesen', wlo: 'In WLO ablegen und erschließen' },
+  frage: 'Was soll mit den Dateien passieren?',
+  ort: { chat: 'Nur lesen', wlo: 'Lesen und erschließen' },
   // ohne Metadaten-Flow (`ohne_erschliessung`) kein „erschließen“
-  ortWloAblegen: 'In WLO ablegen',
+  ortWloAblegen: 'In edu-sharing ablegen',
+  // Plan 2026-12-24, §4: die kurze Zeile auf der Karte; die vollen Sätze (`erklaer…`) stehen unter „Genauer“
+  zeileChat: (n: number) => `Nichts wird in edu-sharing abgelegt. Bis ${zahl('de', n)} ${mehrzahl('de', n, 'Datei', 'Dateien')}.`,
+  zeileWlo: 'Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst.',
+  zeileWloOhne: (grund: string | null) => `Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst. Metadaten lassen sich gerade nicht erzeugen${grund ? ` (${grund})` : ''}.`,
+  genauer: 'Genauer',
+  genauerName: 'Genauer: was mit den Dateien geschieht',
   // Review der Oberfläche, 9: „ohne Anmeldung“ nur, wenn die Schalter es tragen; Paket C: „auch von Scans“ nur
   // mit Texterkennung; zweites Review, 2: die Frist beginnt bei jeder Nutzung neu (`ablage.beruehren`)
-  erklaerChat: (n: number, h: number, ohneAnmeldung: boolean, scans: boolean) => `Nichts wird in WLO gespeichert${ohneAnmeldung ? ', keine Anmeldung nötig' : ''}. Der Chat liest den Text${scans ? ' (auch von Scans)' : ''} und vergisst ihn spätestens ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} nach der letzten Nutzung. Bis ${zahl('de', n)} ${mehrzahl('de', n, 'Datei', 'Dateien')}.`,
-  erklaerWlo: (erschliessen: boolean) => `Deine Dateien werden Inhalte in deinem persönlichen Bereich in WLO und bleiben dort.${erschliessen ? ' WLO liest den Text und erzeugt Titel, Beschreibung, Fach, Stufe und Schlagworte. Dauert ein paar Minuten.' : ''}`,
+  erklaerChat: (n: number, h: number, ohneAnmeldung: boolean, scans: boolean) => `Nichts wird in edu-sharing abgelegt${ohneAnmeldung ? ', keine Anmeldung nötig' : ''}. Der Chat liest den Text${scans ? ' (auch von Scans)' : ''}. ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht. Bis ${zahl('de', n)} ${mehrzahl('de', n, 'Datei', 'Dateien')}.`,
+  erklaerWlo: (erschliessen: boolean) => `Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort.${erschliessen ? ' Eine KI liest den Text und erzeugt daraus Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache. Das dauert ein paar Minuten.' : ''}`,
   // Review P2, Befund 3: der Grund (`grund_erschliessung`) in Klammern, Plan §4
-  erklaerWloOhne: (grund: string | null) => `Deine Dateien werden Inhalte in deinem persönlichen Bereich in WLO und bleiben dort. Metadaten kann WLO gerade nicht erzeugen${grund ? ` (${grund})` : ''}.`,
+  erklaerWloOhne: (grund: string | null) => `Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort. Metadaten lassen sich gerade nicht erzeugen${grund ? ` (${grund})` : ''}.`,
   ohneFlow: { flow_nicht_freigegeben: 'in diesem Chat nicht freigegeben', dienst_nicht_erreichbar: 'der Dienst dafür ist gerade nicht erreichbar' },
   // P2 (UO-2): das Häkchen unter WLO
-  haken: 'Metadaten von WLO erzeugen lassen',
-  hakenHinweis: 'WLO setzt dabei Titel, Beschreibung, Fach, Stufe und Schlagworte neu – der Dateiname bleibt nicht der Titel.',
-  hakenAus: 'Ohne Häkchen legt WLO die Dateien nur ab.',
+  haken: 'Metadaten erzeugen',
+  hakenHinweis: 'Eine KI liest den Text und setzt Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu.',
+  hakenAus: 'Ohne Häkchen entstehen keine Metadaten.',
   nichtWaehlbar: (grund: string) => `nicht wählbar – ${grund}`,
   gesperrt: {
     // Review P2, Befund 3: ohne Anmelde-Aktion im Modul nennt der Satz den Konto-Knopf der Eingabezeile
     aus: 'gerade ausgeschaltet', nur_angemeldet: 'melde dich über den Konto-Knopf unten an',
-    ablauf: 'in diesem Ablauf nicht vorgesehen', keine: 'keine der Dateien hat eine Art, die WLO annimmt',
+    ablauf: 'in diesem Ablauf nicht vorgesehen', keine: 'keine der Dateien hat eine Art, die edu-sharing annimmt',
   },
   // zweites Review, 5: mit dem Ausweg (Frist, „Arbeitsstand löschen“, WLO)
-  sitzungVoll: (h: number, wlo: boolean) => `hier im Chat ist für dieses Gespräch kein Platz mehr – wieder frei nach ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} ohne Nutzung oder mit „Arbeitsstand löschen“${wlo ? ' – oder in WLO ablegen' : ''}`,
+  sitzungVoll: (h: number, wlo: boolean) => `hier im Chat ist für dieses Gespräch kein Platz mehr – wieder frei nach ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} ohne Nutzung oder mit „Arbeitsstand löschen“${wlo ? ' – oder in edu-sharing ablegen' : ''}`,
   keineHier: 'keine Datei, die der Chat lesen kann – PDF, Word, Text oder Markdown',
   zuGrossDateiHier: (mb: number) => `jede Datei ist zu groß für hier (höchstens ${zahl('de', mb)} MB je Datei)`,
   zuVieleHier: (n: number) => `zu viele Dateien für hier (höchstens ${zahl('de', n)})`,
@@ -66,13 +77,13 @@ const DE = {
   // der Rest der Sitzung (`lokal_frei_*`)
   freiHier: (n: number) => `zu viele Dateien für hier – in diesem Gespräch ${mehrzahl('de', n, 'geht', 'gehen')} noch ${zahl('de', n)} ${mehrzahl('de', n, 'Datei', 'Dateien')}`,
   freiMbHier: (mb: number) => `zu viel für hier – in diesem Gespräch gehen noch ${zahl('de', mb)} MB`,
-  mitAnmeldung: (satz: string) => `${satz} – mit Anmeldung über WLO`,
+  mitAnmeldung: (satz: string) => `${satz} – mit Anmeldung geht es über edu-sharing`,
   // Review P2, Befund 4: wie die Option „Nicht verwenden“
   zuVieleStapel: (n: number) => `höchstens ${zahl('de', n)} Dateien auf einmal – bitte einige auf „Nicht verwenden“ stellen`,
-  // P2: ein Knopf je Ort; „Weiter zur Vorschau“ legt noch nichts ab — erst der Knopf in der Vorschau
-  hierLesen: 'Hier lesen',
-  zurVorschau: 'Weiter zur Vorschau',
-  nurNamen: 'Nur die Dateinamen senden (der Inhalt bleibt auf deinem Gerät)',
+  // P2: ein Knopf je Ort; „Zur Vorschau“ legt noch nichts ab — erst der Knopf in der Vorschau
+  hierLesen: 'Dateien lesen',
+  zurVorschau: 'Zur Vorschau',
+  nurNamen: 'Nur Namen lesen (Inhalte bleiben auf deinem Gerät)',
   nichtLesbar: (n: number) => `${zahl('de', n)} ${mehrzahl('de', n, 'Datei kann', 'Dateien kann')} der Chat nicht lesen – davon geht nur der Name mit.`,
   zuGrossHinweis: (n: number, mb: number) => `${zahl('de', n)} ${mehrzahl('de', n, 'Datei ist', 'Dateien sind')} größer als ${zahl('de', mb)} MB – davon geht nur der Name mit.`,
   sendetDatei: (k: number, n: number, prozent: number) => `Datei ${zahl('de', k)} von ${zahl('de', n)} wird hochgeladen … ${prozent} %`,
@@ -89,8 +100,8 @@ const DE = {
   haeltAn: 'Hält nach dieser Datei an …',
   angehalten: (dateien: string) => `Angehalten – gelesen: ${dateien}.`,
   mitGelesenen: 'Mit den gelesenen weiter',
-  weiterOderNamen: 'Mach mit den gelesenen weiter oder sende nur die Namen.',
-  nurNamenRest: 'Sende nur die Namen.',
+  weiterOderNamen: 'Mach mit den gelesenen weiter oder lass nur die Namen lesen.',
+  nurNamenRest: 'Lass nur die Namen lesen.',
   bleibenHier: (h: number) => `Bereits gelesene Dateien bleiben bis zu ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} nach der letzten Nutzung hier im Chat; ein daraus erstellter Entwurf bleibt im Arbeitsstand.`,
   weiterNachLesen: 'Weiter',
   // Review TG-1, m4: der Name enthält die Beschriftung (Label in Name) und sagt, was gesendet wird
@@ -110,9 +121,9 @@ const DE = {
     // hängt die Ansicht an (`weiterOderNamen`/`nurNamenRest`); nach `grenze_gesamt` geht es weiter.
     grenze_anzahl: 'Hier im Chat liegen für dieses Gespräch schon so viele Dateien, wie gehen.',
     // zweites Review, 7: der Ablauf lässt den Ort nicht zu — endet wie `grenze_anzahl`
-    ort_nicht_erlaubt: 'In diesem Ablauf ist „Hier im Chat“ nicht vorgesehen.',
+    ort_nicht_erlaubt: 'In diesem Ablauf ist „Nur lesen“ nicht vorgesehen.',
     grenze_gesamt: 'Diese Datei passt nicht mehr dazu – hier im Chat liegt für dieses Gespräch schon fast so viel, wie geht. Mach ohne diese weiter; eine kleinere passt vielleicht noch.',
-    nur_angemeldet: 'Dafür bitte bei WLO anmelden.',
+    nur_angemeldet: 'Das geht nur mit Anmeldung.',
     aus: 'Dateien im Chat lesen ist gerade ausgeschaltet.',
     keine_anfrage: 'Dieses Auswahlfeld ist nicht mehr offen. Bitte im Chat neu fragen.',
     sitzung_unbekannt: 'Dieses Auswahlfeld ist nicht mehr offen. Bitte im Chat neu fragen.',
@@ -132,20 +143,32 @@ const DE = {
   nurLesenDokument: (name: string, abschnitte: string) => `Gelesen: ${name}, ${abschnitte}.`,
   // Plan 2026-11-16, TG-3a (G-E1): seit dem Teil `struktur` gehen auch die Dateinamen an den Chat.
   // Paket U4: der Satz richtet sich nach dem gewählten Ort — was geht wohin, wie lange
-  datenschutzLeer: 'Beim Auswählen wird nichts hochgeladen. Danach wählst du, wo die Dateien verarbeitet werden.',
-  datenschutz: 'Ordner- und Dateinamen gehen an den Chat; alle Inhalte bleiben auf deinem Gerät.',
+  datenschutzLeer: 'Dabei wird noch nichts hochgeladen.',
+  datenschutz: 'Ordner- und Dateinamen gehen an den Chat und sein KI-Modell; alle Inhalte bleiben auf deinem Gerät.',
+  // Plan 2026-12-24, §4 (die Frist: danach sofort unlesbar, gelöscht erst beim nächsten Aufbewahrungslauf): der kurze Satz — Ziel, Frist, KI und die Ausnahme von der Frist, immer ohne Klick zu sehen
+  kurzChat: (h: number) => `Der Chat und sein KI-Modell lesen Ordner- und Dateinamen und den Text; die Dateien selbst speichert er nicht. ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht, ein Entwurf daraus bleibt.`,
+  kurzWlo: 'Die Vorschau legt noch nichts ab. Ordner- und Dateinamen gehen an den Chat und sein KI-Modell.',
+  ohneMetadaten: 'Metadaten entstehen dabei nicht.',
+  // Review 24.12.: was der Chat nach dem Ablegen für seinen Entwurf liest (`metadaten_lesen`, `dokumente/strukturdokument`) —
+  // den Volltext nur von Gliederungen, auch ohne Häkchen; angehängt, darum mit Leerzeichen vorn
+  entwurf: (metadaten: boolean, gliederung: boolean) => (metadaten || gliederung
+    ? ` Für einen Entwurf liest das Chat-Modell danach auch ${[metadaten && 'die Metadaten', gliederung && 'den Text der Gliederung'].filter(Boolean).join(' und ')}.` : ''),
   // Paket C: angehängt, wenn der Server `orte.chat.texterkennung` meldet
   datenschutzOcr: 'Gescannte Seiten gehen als Bild an das KI-Modell.',
-  datenschutzChat: (h: number) => `Ordner- und Dateinamen gehen an den Chat. „Hier lesen“ schickt die lesbaren Dateien an den Chat; er behält nur ihren Text, bis zu ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} nach der letzten Nutzung, und für kurze Angaben liest sein KI-Modell den Anfang jedes Inhalts; ein daraus erstellter Entwurf bleibt im Arbeitsstand. Alle anderen Dateien bleiben auf deinem Gerät.`,
+  datenschutzChat: (h: number) => `Ordner- und Dateinamen gehen an den Chat und sein KI-Modell. „Dateien lesen“ schickt die lesbaren Dateien an den Chat; er behält nur ihren Text, bis zu ${zahl('de', h)} ${mehrzahl('de', h, 'Stunde', 'Stunden')} nach der letzten Nutzung, und für kurze Angaben liest sein KI-Modell den Anfang jedes Inhalts; ein daraus erstellter Entwurf bleibt im Arbeitsstand. Alle anderen Dateien bleiben auf deinem Gerät.`,
   // P2: der Satz nennt den Knopf, der wirklich ablegt (in P3 die Zustimmung zum Metadaten-Flow)
-  datenschutzWlo: 'Ordner- und Dateinamen gehen an den Chat. „Weiter zur Vorschau“ zeigt zuerst, was abgelegt wird; erst „In WLO ablegen und erschließen“ legt die Dateien in deinem persönlichen Bereich in WLO ab. Dort bleiben sie, bis du sie löschst, und WLO erzeugt aus ihrem Text Titel, Beschreibung, Fach, Stufe und Schlagworte.',
-  datenschutzWloOhne: 'Ordner- und Dateinamen gehen an den Chat. „Weiter zur Vorschau“ zeigt zuerst, was abgelegt wird; erst „In WLO ablegen“ legt die Dateien in deinem persönlichen Bereich in WLO ab. Dort bleiben sie, bis du sie löschst; Metadaten erzeugt WLO dabei nicht.',
+  datenschutzWlo: 'Ordner- und Dateinamen gehen an den Chat und sein KI-Modell. „In edu-sharing ablegen und erschließen“ legt die Dateien in deinem Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst. Eine KI liest ihren Text und setzt Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu.',
+  datenschutzWloOhne: 'Ordner- und Dateinamen gehen an den Chat und sein KI-Modell. „In edu-sharing ablegen“ legt die Dateien in deinem Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst. Metadaten entstehen dabei nicht.',
+  // UK-5: ab dem Senden — die Zustimmung ist gegeben; die Metadaten erzeugt erst der nächste Schritt des Ablaufs
+  // `null`: unklar, ob etwas ankam — dann nichts zu den Metadaten
+  bleibtWlo: (erschliessen: boolean | null) => `Ordner- und Dateinamen gehen an den Chat und sein KI-Modell. Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst${erschliessen === null ? '.' : erschliessen ? '. Metadaten entstehen erst im nächsten Schritt.' : '; Metadaten entstehen dabei nicht.'}`,
+  namenAnChat: 'Ordner- und Dateinamen gehen an den Chat und sein KI-Modell.',
   // Review TG-3a–c, NIT: ein Dateiname nur aus Leerzeichen
   dateiOhneName: '(ohne Namen)',
   nichtVerwendet: 'Nicht verwendet.',
   andereAuswahl: 'Andere Auswahl',
   // Zweites Review P4–P6, MINOR 1: der Grund am gesperrten „Andere Auswahl“ nach einer Ablage
-  schonInWlo: 'Die Dateien liegen schon in WLO.',
+  schonInWlo: 'Die Dateien liegen schon in edu-sharing.',
   beschaeftigt: 'Bitte warten, bis die Antwort da ist.',
   ordner: (n: number) => `${zahl('de', n)} Ordner`,
   dateien: (n: number) => `${zahl('de', n)} ${mehrzahl('de', n, 'Datei', 'Dateien')}`,
@@ -159,22 +182,21 @@ const DE = {
     zu_viele_ordner: () => 'Sehr viele Ordner – nicht alle gehen an den Chat.',
     namen_gekuerzt: () => 'Namen über 120 Zeichen sind gekürzt.',
   } satisfies Record<AntwortWarnung, (n: number) => string>,
-  blaseNamen: (name: string, ordner: string, dateien: string) => `Nur die Namen gesendet – „${name}“: ${ordner}, ${dateien}.`,
+  blaseNamen: (name: string, umfang: string) => `Nur die Namen gesendet – „${name}“: ${umfang}.`,
   // Review 12: eigene Form, wenn alle per Texterkennung gelesen sind
   blaseChat: (n: number, ocr = 0) => `Hier im Chat bereitgestellt: ${zahl('de', n)} ${mehrzahl('de', n, 'Datei', 'Dateien')}${
     !ocr ? '' : ocr < n ? `, davon ${zahl('de', ocr)} per Texterkennung gelesen` : n === 1 ? ', per Texterkennung gelesen' : ', alle per Texterkennung gelesen'}.`,
-  nurLesen: (ordner: string, dateien: string) => `Erfasst: ${ordner}, ${dateien}.`,
-  nurLesenNamen: (ordner: string, dateien: string) => `Nur Namen gesendet: ${ordner}, ${dateien}.`,
+  nurLesen: (umfang: string) => `Erfasst: ${umfang}.`,
+  nurLesenNamen: (umfang: string) => `Nur Namen gesendet: ${umfang}.`,
   nurLesenChat: (dateien: string) => `Hier im Chat bereitgestellt: ${dateien}.`,
 };
 
 const EN: typeof DE = {
   titel: 'Folders and files',
-  hinweisLeer: 'Drop a folder here or choose one. Nothing is uploaded yet.',
-  lesenNachAnmeldung: '“Only read here in the chat” only works once you are signed in to WLO.',
+  lesenNachAnmeldung: '“Read only” only works when you are signed in.',
   ablageNachAnmeldung: (erschliessen: boolean): string => (erschliessen
-    ? '“Store and index in WLO” – in your personal area, where full texts and metadata are created – only works with a WLO sign-in.'
-    : '“Store in WLO” – in your personal area, where full texts are created – only works with a WLO sign-in.'),
+    ? '“Read and enrich” only works when you are signed in: the files go to your area in edu-sharing, with full text and metadata.'
+    : '“Store in edu-sharing” only works when you are signed in: the files go to your area, with full text.'),
   ablage: 'Drop folders or files here',
   ordnerWaehlen: 'Choose folder',
   dateienWaehlen: 'Choose files',
@@ -184,38 +206,46 @@ const EN: typeof DE = {
   auswahl: 'Selection',
   rolle: { struktur: 'Outline', inhalt: 'Material', beides: 'Outline and material', ignorieren: "Don't use" },
   rollenLegende: 'Outline: provides the structure, is not sorted in · Material: is sorted into the tree · Outline and material: both',
+  rollen: (z: RollenZahlen) => rollenSatz('en', 'Roles', z, ['outline', 'material', 'outline and material'], 'none'),
+  erklaeren: 'Explain',
+  auswahlUndRollen: 'Selected files and roles',
   rolleVon: (name: string) => `Role of ${name}`,
-  alleIgnorieren: "Don't use any",
-  wiederEinschliessen: 'Use again',
-  alleIgnorierenIn: (name: string) => `Don't use any files in ${name}`,
-  wiederEinschliessenIn: (name: string) => `Use files in ${name} again`,
-  frage: 'Where should the files be processed?',
-  ort: { chat: 'Only read here in the chat', wlo: 'Store and index in WLO' },
-  ortWloAblegen: 'Store in WLO',
-  erklaerChat: (n: number, h: number, ohneAnmeldung: boolean, scans: boolean) => `Nothing is stored in WLO${ohneAnmeldung ? ', no sign-in needed' : ''}. The chat reads the text${scans ? ' (scans too)' : ''} and forgets it at the latest ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use. Up to ${zahl('en', n)} ${mehrzahl('en', n, 'file', 'files')}.`,
-  erklaerWlo: (erschliessen: boolean) => `Your files become content in your personal area in WLO and stay there.${erschliessen ? ' WLO reads the text and creates title, description, subject, level and keywords. Takes a few minutes.' : ''}`,
-  erklaerWloOhne: (grund: string | null) => `Your files become content in your personal area in WLO and stay there. WLO cannot create metadata right now${grund ? ` (${grund})` : ''}.`,
+  verwenden: 'use',
+  verwendenIn: (name: string) => `Use files in ${name}`,
+  vonDateien: (n: number, m: number) => `${zahl('en', n)} of ${zahl('en', m)} ${mehrzahl('en', m, 'file', 'files')}`,
+  merkmal: { nur_name: 'name only', nicht_in_wlo: 'not in edu-sharing', leer: 'empty', zu_gross: 'too large' },
+  frage: 'What should happen to the files?',
+  ort: { chat: 'Read only', wlo: 'Read and enrich' },
+  ortWloAblegen: 'Store in edu-sharing',
+  zeileChat: (n: number) => `Nothing is stored in edu-sharing. Up to ${zahl('en', n)} ${mehrzahl('en', n, 'file', 'files')}.`,
+  zeileWlo: 'The files stay in your area in edu-sharing until you delete them.',
+  zeileWloOhne: (grund: string | null) => `The files stay in your area in edu-sharing until you delete them. Metadata cannot be created right now${grund ? ` (${grund})` : ''}.`,
+  genauer: 'More',
+  genauerName: 'More: what happens to the files',
+  erklaerChat: (n: number, h: number, ohneAnmeldung: boolean, scans: boolean) => `Nothing is stored in edu-sharing${ohneAnmeldung ? ', no sign-in needed' : ''}. The chat reads the text${scans ? ' (scans too)' : ''}. ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use the text is no longer available and will be deleted. Up to ${zahl('en', n)} ${mehrzahl('en', n, 'file', 'files')}.`,
+  erklaerWlo: (erschliessen: boolean) => `Your files become content in your personal area in edu-sharing and stay there.${erschliessen ? ' An AI reads the text and creates title, description, keywords, subject, level, audience, type and language from it. This takes a few minutes.' : ''}`,
+  erklaerWloOhne: (grund: string | null) => `Your files become content in your personal area in edu-sharing and stay there. Metadata cannot be created right now${grund ? ` (${grund})` : ''}.`,
   ohneFlow: { flow_nicht_freigegeben: 'not enabled in this chat', dienst_nicht_erreichbar: 'the service for it cannot be reached right now' },
-  haken: 'Let WLO create metadata',
-  hakenHinweis: 'WLO then sets title, description, subject, level and keywords anew – the file name does not stay the title.',
-  hakenAus: 'Without the tick, WLO only stores the files.',
+  haken: 'Create metadata',
+  hakenHinweis: 'An AI reads the text and sets title, description, keywords, subject, level, audience, type and language anew.',
+  hakenAus: 'Without the tick, no metadata is created.',
   nichtWaehlbar: (grund: string) => `not available – ${grund}`,
   gesperrt: {
     aus: 'switched off right now', nur_angemeldet: 'sign in with the account button below',
-    ablauf: 'not intended in this workflow', keine: 'none of the files has a type WLO accepts',
+    ablauf: 'not intended in this workflow', keine: 'none of the files has a type edu-sharing accepts',
   },
-  sitzungVoll: (h: number, wlo: boolean) => `no room left here in the chat for this conversation – free again after ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} without use or with “Delete work in progress”${wlo ? ' – or store in WLO' : ''}`,
+  sitzungVoll: (h: number, wlo: boolean) => `no room left here in the chat for this conversation – free again after ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} without use or with “Delete work in progress”${wlo ? ' – or store in edu-sharing' : ''}`,
   keineHier: 'no file the chat can read – PDF, Word, text or Markdown',
   zuGrossDateiHier: (mb: number) => `every file is too large for here (at most ${zahl('en', mb)} MB per file)`,
   zuVieleHier: (n: number) => `too many files for here (at most ${zahl('en', n)})`,
   zuGrossHier: (mb: number) => `too much for here (at most ${zahl('en', mb)} MB in total)`,
   freiHier: (n: number) => `too many files for here – ${zahl('en', n)} more ${mehrzahl('en', n, 'file fits', 'files fit')} in this conversation`,
   freiMbHier: (mb: number) => `too much for here – ${zahl('en', mb)} MB more fit in this conversation`,
-  mitAnmeldung: (satz: string) => `${satz} – with sign-in via WLO`,
+  mitAnmeldung: (satz: string) => `${satz} – when signed in, it works via edu-sharing`,
   zuVieleStapel: (n: number) => `at most ${zahl('en', n)} files at once – please set some to “Don't use”`,
-  hierLesen: 'Read here',
-  zurVorschau: 'Continue to preview',
-  nurNamen: 'Send file names only (the content stays on your device)',
+  hierLesen: 'Read files',
+  zurVorschau: 'Go to preview',
+  nurNamen: 'Read names only (contents stay on your device)',
   nichtLesbar: (n: number) => `The chat cannot read ${zahl('en', n)} ${mehrzahl('en', n, 'file', 'files')} – only the name goes along.`,
   zuGrossHinweis: (n: number, mb: number) => `${zahl('en', n)} ${mehrzahl('en', n, 'file is', 'files are')} larger than ${zahl('en', mb)} MB – only the name goes along.`,
   sendetDatei: (k: number, n: number, prozent: number) => `Uploading file ${zahl('en', k)} of ${zahl('en', n)} … ${prozent} %`,
@@ -229,8 +259,8 @@ const EN: typeof DE = {
   haeltAn: 'Stopping after this file …',
   angehalten: (dateien: string) => `Stopped – read: ${dateien}.`,
   mitGelesenen: 'Continue with the files read',
-  weiterOderNamen: 'Continue with the files read or send names only.',
-  nurNamenRest: 'Send names only.',
+  weiterOderNamen: 'Continue with the files read or have only the names read.',
+  nurNamenRest: 'Have only the names read.',
   bleibenHier: (h: number) => `Files already read stay here in the chat for up to ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use; a draft made from them stays in your work in progress.`,
   weiterNachLesen: 'Continue',
   weiterNachLesenName: 'Continue: read files to the chat',
@@ -245,9 +275,9 @@ const EN: typeof DE = {
     grenze_ocr: 'This conversation has used up its scanned pages. PDFs with text still work.',
     abgewiesen: 'The chat cannot process this file.',
     grenze_anzahl: 'This conversation already holds as many files here in the chat as allowed.',
-    ort_nicht_erlaubt: 'This workflow does not provide for “Here in the chat”.',
+    ort_nicht_erlaubt: 'This workflow does not provide for “Read only”.',
     grenze_gesamt: 'This file no longer fits – this conversation already holds nearly as much here in the chat as allowed. Continue without it; a smaller one may still fit.',
-    nur_angemeldet: 'Please sign in to WLO for this.',
+    nur_angemeldet: 'This only works when you are signed in.',
     aus: 'Reading files in the chat is switched off right now.',
     keine_anfrage: 'This picker is no longer open. Please ask in the chat again.',
     sitzung_unbekannt: 'This picker is no longer open. Please ask in the chat again.',
@@ -264,16 +294,23 @@ const EN: typeof DE = {
   nurLesenDokumente: (n: number, abschnitte: string) => `Read: ${n} documents, ${abschnitte}.`,
   abschnitte: (n: number) => `${zahl('en', n)} ${mehrzahl('en', n, 'section', 'sections')}`,
   nurLesenDokument: (name: string, abschnitte: string) => `Read: ${name}, ${abschnitte}.`,
-  datenschutzLeer: 'Nothing is uploaded while you choose. Afterwards you pick where the files are processed.',
-  datenschutz: 'Folder and file names go to the chat; all contents stay on your device.',
+  datenschutzLeer: 'Nothing is uploaded yet.',
+  datenschutz: 'Folder and file names go to the chat and its AI model; all contents stay on your device.',
+  kurzChat: (h: number) => `The chat and its AI model read folder and file names and the text; the files themselves are not kept. ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use the text is no longer available and will be deleted, a draft made from it stays.`,
+  kurzWlo: 'The preview does not store anything yet. Folder and file names go to the chat and its AI model.',
+  ohneMetadaten: 'No metadata is created.',
+  entwurf: (metadaten: boolean, gliederung: boolean) => (metadaten || gliederung
+    ? ` For a draft, the chat model then also reads ${[metadaten && 'the metadata', gliederung && 'the text of the outline'].filter(Boolean).join(' and ')}.` : ''),
   datenschutzOcr: 'Scanned pages go to the AI model as images.',
-  datenschutzChat: (h: number) => `Folder and file names go to the chat. “Read here” sends the readable files to the chat; it keeps only their text, for up to ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use, and its AI model reads the beginning of each content file for short details; a draft made from them stays in your work in progress. All other files stay on your device.`,
-  datenschutzWlo: 'Folder and file names go to the chat. “Continue to preview” first shows what will be stored; only “Store and index in WLO” stores the files in your personal area in WLO. They stay there until you delete them, and WLO creates title, description, subject, level and keywords from their text.',
-  datenschutzWloOhne: 'Folder and file names go to the chat. “Continue to preview” first shows what will be stored; only “Store in WLO” stores the files in your personal area in WLO. They stay there until you delete them; WLO does not create metadata.',
+  datenschutzChat: (h: number) => `Folder and file names go to the chat and its AI model. “Read files” sends the readable files to the chat; it keeps only their text, for up to ${zahl('en', h)} ${mehrzahl('en', h, 'hour', 'hours')} after last use, and its AI model reads the beginning of each content file for short details; a draft made from them stays in your work in progress. All other files stay on your device.`,
+  datenschutzWlo: 'Folder and file names go to the chat and its AI model. “Store in edu-sharing and enrich” stores the files in your area in edu-sharing; they stay there until you delete them. An AI reads their text and sets title, description, keywords, subject, level, audience, type and language anew.',
+  datenschutzWloOhne: 'Folder and file names go to the chat and its AI model. “Store in edu-sharing” stores the files in your area in edu-sharing; they stay there until you delete them. No metadata is created.',
+  bleibtWlo: (erschliessen: boolean | null) => `Folder and file names go to the chat and its AI model. Stored files stay in edu-sharing until you delete them${erschliessen === null ? '.' : erschliessen ? '. Metadata is created only in the next step.' : '; no metadata is created.'}`,
+  namenAnChat: 'Folder and file names go to the chat and its AI model.',
   dateiOhneName: '(no name)',
   nichtVerwendet: 'Not used.',
   andereAuswahl: 'Choose again',
-  schonInWlo: 'The files are already in WLO.',
+  schonInWlo: 'The files are already in edu-sharing.',
   beschaeftigt: 'Please wait for the answer.',
   ordner: (n: number) => `${zahl('en', n)} ${mehrzahl('en', n, 'folder', 'folders')}`,
   dateien: (n: number) => `${zahl('en', n)} ${mehrzahl('en', n, 'file', 'files')}`,
@@ -287,15 +324,23 @@ const EN: typeof DE = {
     zu_viele_ordner: () => 'Very many folders – not all of them go to the chat.',
     namen_gekuerzt: () => 'Names longer than 120 characters are shortened.',
   },
-  blaseNamen: (name: string, ordner: string, dateien: string) => `Sent names only – “${name}”: ${ordner}, ${dateien}.`,
+  blaseNamen: (name: string, umfang: string) => `Sent names only – “${name}”: ${umfang}.`,
   blaseChat: (n: number, ocr = 0) => `Provided here in the chat: ${zahl('en', n)} ${mehrzahl('en', n, 'file', 'files')}${
     !ocr ? '' : ocr < n ? `, ${zahl('en', ocr)} of them read by text recognition` : n === 1 ? ', read by text recognition' : ', all read by text recognition'}.`,
-  nurLesen: (ordner: string, dateien: string) => `Captured: ${ordner}, ${dateien}.`,
-  nurLesenNamen: (ordner: string, dateien: string) => `Sent names only: ${ordner}, ${dateien}.`,
+  nurLesen: (umfang: string) => `Captured: ${umfang}.`,
+  nurLesenNamen: (umfang: string) => `Sent names only: ${umfang}.`,
   nurLesenChat: (dateien: string) => `Provided here in the chat: ${dateien}.`,
 };
 
 export type UploadTexte = typeof DE;
+
+export type RollenZahlen = Readonly<Record<'struktur' | 'inhalt' | 'beides', number>>;
+
+/** „Rollen: 1 Gliederung · 3 Material“ — nur, was es gibt. */
+function rollenSatz(sprache: Sprache, wort: string, z: RollenZahlen, namen: readonly [string, string, string], keine: string): string {
+  const teile = [z.struktur, z.inhalt, z.beides].flatMap((n, i) => (n ? [`${zahl(sprache, n)} ${namen[i]}`] : []));
+  return `${wort}: ${teile.join(' · ') || keine}`;
+}
 
 /** Wie `fehlerSatz` beim Übertragen: der Typ hält DE und EN gleich (Querschnitts-Review FE-8). */
 export function chatFehlerSatz(t: UploadTexte, code: string): string {

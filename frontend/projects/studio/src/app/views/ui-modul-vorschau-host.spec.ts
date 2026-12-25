@@ -23,7 +23,7 @@ describe('VorschauModulHost.hochladen', () => {
   });
 });
 
-// Plan 2026-11-20, P2: die Vorschau hält das Häkchen „Metadaten von WLO erzeugen lassen“ fest, wie es kam — der
+// Plan 2026-11-20, P2: die Vorschau hält das Häkchen „Metadaten erzeugen“ fest, wie es kam — der
 // Knopf, der ablegt, heißt so wie im Betrieb
 describe('VorschauModulHost.ablegen', () => {
   it('vorbereiten gibt erschliessen zurück, wie es kam', async () => {

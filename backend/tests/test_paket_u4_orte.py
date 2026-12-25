@@ -90,7 +90,7 @@ def test_ein_ablauf_schraenkt_die_orte_ein(lage):
 
 
 def test_namen_gehen_immer_auch_wenn_der_ablauf_sie_nicht_nennt(lage):
-    """„Nur Namen senden“ ist der Datenschutz-Ausweg (E7) — nie gesperrt."""
+    """„Nur Namen lesen“ ist der Datenschutz-Ausweg (E7) — nie gesperrt."""
     o = upload_orte.orte(erlaubt=["wlo"])
     assert o["namen"] == {"geht": True}
     assert o["vorauswahl"] == "wlo"

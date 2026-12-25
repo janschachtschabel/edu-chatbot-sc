@@ -137,10 +137,10 @@ def test_der_alte_schluessel_verspricht_kein_nur_ablegen_mehr(lage, monkeypatch)
     dokument = _text({"einzeldatei_als_struktur": True, "erschliessen": True}, ablauf=True)
     assert dokument == datei_weg
     assert "Metadaten entstehen auf diesem Weg nicht" not in dokument
-    assert "Häkchen „Metadaten von WLO erzeugen lassen“" in dokument
+    assert "Häkchen „Metadaten erzeugen“" in dokument
 
 
-# ── Häkchen „Metadaten von WLO erzeugen lassen“ ──────────────────────────────────────────────────
+# ── Häkchen „Metadaten erzeugen“ ──────────────────────────────────────────────────
 
 def test_erschliessen_nur_wenn_der_schritt_es_setzt(lage):  # noqa: F811
     # Review P2, Befund 1: ohne Angabe kein Häkchen (vorher: ab Werk an)

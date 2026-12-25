@@ -80,9 +80,9 @@ test.describe('ui_upload und ui_fortschritt zugleich (Querschnitts-Review M1)', 
 
     const upload = page.locator('boerdi-ui-upload');
     await upload.locator('input[webkitdirectory]').setInputFiles(ordner());
-    // Plan 2026-11-20, P2: „Weiter zur Vorschau“, dann der Knopf, der ablegt (ohne `erschliessen` in der Antwort: „In WLO ablegen“)
-    await upload.getByRole('button', { name: 'Weiter zur Vorschau' }).click();
-    await upload.getByRole('button', { name: 'In WLO ablegen', exact: true }).click();
+    // Plan 2026-11-20, P2: „Zur Vorschau“, dann der Knopf, der ablegt (ohne `erschliessen` in der Antwort: „In edu-sharing ablegen“)
+    await upload.getByRole('button', { name: 'Zur Vorschau' }).click();
+    await upload.getByRole('button', { name: 'In edu-sharing ablegen', exact: true }).click();
     await expect.poll(() => dateien.length).toBe(1);
 
     // Während die erste Datei hängt: das Ergebnis des Auftrags wird abgeholt.
@@ -94,7 +94,7 @@ test.describe('ui_upload und ui_fortschritt zugleich (Querschnitts-Review M1)', 
     await expect(page.getByText('Gelesen.')).toBeVisible();
 
     weiter();
-    await expect(upload.getByText('2 von 2 Dateien in WLO abgelegt.').first()).toBeVisible();
+    await expect(upload.getByText('2 von 2 Dateien in edu-sharing abgelegt.').first()).toBeVisible();
     expect(dateien).toEqual(['0', '1']);
     await expect(upload.getByText('Nicht verwendet')).toHaveCount(0);
     // Die Frage ist noch offen: die Person kann mit den Zahlen im Chat weitermachen.

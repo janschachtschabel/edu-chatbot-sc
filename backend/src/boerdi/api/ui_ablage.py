@@ -1,8 +1,8 @@
 """``POST /api/ui/ablage/{vorbereiten,datei,abschluss}`` — Ablage im persönlichen Bereich (U3-3a).
 
 Das Modul ``ui_upload`` überträgt einen erfassten Ordner, nachdem die Person die Vorschau gesehen
-und „In WLO ablegen und erschließen“ bzw. „In WLO ablegen“ gewählt hat (bis Plan 2026-11-20, P2:
-„Jetzt übertragen“). Kein Zug und keine KI — das Backend reicht an das MCP durch
+und „In edu-sharing ablegen und erschließen“ bzw. „In edu-sharing ablegen“ gewählt hat (bis Plan
+2026-11-20, P2: „Jetzt übertragen“). Kein Zug und keine KI — das Backend reicht an das MCP durch
 (``services/ablage/mcp_ablage``, MA-1…MA-4):
 
 1. ``vorbereiten`` (JSON: Ordnername, je Datei Titel, sha256, Größe, Art, Rolle und die feste
@@ -115,7 +115,7 @@ class Vorbereiten(BaseModel):
     block_id: str = Field(pattern=_BLOCK)
     ordner: str = Field(min_length=1, max_length=120)
     eintraege: list[Eintrag] = Field(min_length=1, max_length=200)
-    #: Plan 2026-11-20, P2: das Häkchen „Metadaten von WLO erzeugen lassen“. Ein älteres Widget
+    #: Plan 2026-11-20, P2: das Häkchen „Metadaten erzeugen“. Ein älteres Widget
     #: schickt es nicht — dann aus (es versprach nichts).
     erschliessen: StrictBool = False
 

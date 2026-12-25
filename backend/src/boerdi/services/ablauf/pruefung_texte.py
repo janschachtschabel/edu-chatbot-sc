@@ -73,10 +73,10 @@ _T: Final[dict[str, dict[str, str]]] = {
                               "create”) would otherwise count as consent"},
     "knopf_nichtssagend": {"de": "Schritt {s}: der Knopf „{l}“ ({o}) sagt nicht, was geschieht — "
                                  "er steht vor {z}, der ins Repositorium schreibt; nenne die "
-                                 "Folge (etwa „In WLO ablegen und erschließen“)",
+                                 "Folge (etwa „In edu-sharing ablegen und erschließen“)",
                            "en": "Step {s}: the button “{l}” ({o}) does not say what happens — "
                                  "it comes before {z}, which writes to the repository; name the "
-                                 "outcome (such as “Store and index in WLO”)"},
+                                 "outcome (such as “Store in edu-sharing and enrich”)"},
     "optionen_doppelt": {"de": "Schritt {s}: Kennungen der Schnellantworten doppelt: {ids}",
                          "en": "Step {s}: duplicate quick reply ids: {ids}"},
     "optionen_label_doppelt": {"de": "Schritt {s}: Schnellantworten gleich beschriftet: {l}",

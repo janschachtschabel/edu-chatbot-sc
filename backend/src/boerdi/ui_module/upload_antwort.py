@@ -93,7 +93,7 @@ def _ohne_ignorierte_namen(ordner: dict[str, Any]) -> dict[str, Any]:
 
 def merken(block_id: str, modul: str, daten: dict[str, Any]) -> dict[str, Any]:
     # Review Paket U, MINOR 4: die Orte, die der Ablauf zulässt — Antwort und Endpunkte prüfen sie.
-    # Review P3 (Koordinator): ``haekchen`` — zeigt der Block „Metadaten von WLO erzeugen lassen“
+    # Review P3 (Koordinator): ``haekchen`` — zeigt der Block „Metadaten erzeugen“
     # (nur, wenn der Schritt ``erschliessen`` ausdrücklich setzt, ``dienst_upload``)? Nur dann hält
     # ``/api/ui/ablage/vorbereiten`` ``erschliessen`` im Teil ``ablage`` fest
     return {"block_id": block_id, "modul": modul, "frage": "Ordner erfassen",

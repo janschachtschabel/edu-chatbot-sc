@@ -98,6 +98,13 @@ export function strukturWaehlbar<T>(e: Erfassung<T>, index: number): boolean {
   return !!d && kannStrukturSein(d) && (istGliederung(d.rolle) || strukturZahl(e) < MAX_STRUKTUR);
 }
 
+/** Wie viele Dateien welche Rolle haben — für die Rollenzeile und die Ansage. */
+export function rollenZahlen(e: Erfassung<unknown>): Record<AblageRolle, number> {
+  const zahlen = { struktur: 0, inhalt: 0, beides: 0 };
+  for (const d of e.dateien) if (d.rolle !== 'ignorieren') zahlen[d.rolle]++;
+  return zahlen;
+}
+
 export function setzeRolle<T>(e: Erfassung<T>, index: number, rolle: Rolle): Erfassung<T> {
   const ziel = e.dateien[index];
   if (!ziel || ziel.grund) return e;
@@ -106,12 +113,18 @@ export function setzeRolle<T>(e: Erfassung<T>, index: number, rolle: Rolle): Erf
   return mitRollen(e, (d, i) => (i === index ? rolle : d.rolle));
 }
 
-/** Alle Dateien unter `ordnerPfad` ignorieren (`an`) oder wieder als Inhalt einschließen. */
-export function alleIgnorieren<T>(e: Erfassung<T>, ordnerPfad: string, an: boolean): Erfassung<T> {
+/** Alle Dateien unter `ordnerPfad` ignorieren (`an`) oder wieder einschließen: verwendete behalten ihre Rolle,
+ *  ignorierte bekommen die aus `gemerkt` — ohne Merker und über {@link MAX_STRUKTUR} Gliederungen `inhalt`. */
+export function alleIgnorieren<T>(
+  e: Erfassung<T>, ordnerPfad: string, an: boolean, gemerkt: ReadonlyMap<number, Rolle> = new Map(),
+): Erfassung<T> {
   const praefix = ordnerPfad ? `${ordnerPfad}/` : '';
-  return mitRollen(e, (d) => {
+  let frei = MAX_STRUKTUR - strukturZahl(e);
+  return mitRollen(e, (d, i) => {
     if (praefix && !d.relPfad.startsWith(praefix)) return d.rolle;
     if (an) return 'ignorieren';
-    return d.grund || d.rolle !== 'ignorieren' ? d.rolle : 'inhalt';
+    if (d.grund || d.rolle !== 'ignorieren') return d.rolle;
+    const rolle = gemerkt.get(i) ?? 'inhalt';
+    return istGliederung(rolle) && frei-- <= 0 ? 'inhalt' : rolle;
   });
 }

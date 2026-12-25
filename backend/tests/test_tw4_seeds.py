@@ -107,8 +107,8 @@ def test_tg2_kein_seed_nennt_die_alten_knoepfe_des_upload_felds():
         assert not [a for a in alt if a in text], datei.name
     dokument = yaml.safe_load((SEEDS / "themenbaum.yaml").read_text(encoding="utf-8"))
     texte = {s["id"]: s["text"] for s in dokument["schritte"] if "text" in s}
-    assert "„In WLO ablegen und erschließen“" in texte["dokument_laden"]["de"]
-    assert "“Store and index in WLO”" in texte["dokument_laden"]["en"]
+    assert "„Lesen und erschließen“" in texte["dokument_laden"]["de"]
+    assert "“Read and enrich”" in texte["dokument_laden"]["en"]
     assert "„Hochladen“" not in texte["dokument_laden"]["de"]
     assert not [s for s, t in texte.items() if "Lesen lassen" in t["de"]]
 

@@ -3566,7 +3566,7 @@
           },
           "erschliessen": {
             "type": "boolean",
-            "description": "Nur aus einem Ablauf, der die Erschließung danach nutzt (Auftragsschritt mit zustimmung: upload): setzt der Schritt den Wert (true oder false), erscheint das Häkchen 'Metadaten von WLO erzeugen lassen' mit dieser Vorgabe; die Person kann es umstellen. Es erscheint nur, wenn der Metadaten-Flow da ist. Ohne Angabe (auch im freien Chat) kein Häkchen: der Ort heißt 'In WLO ablegen', WLO legt nur ab."
+            "description": "Nur aus einem Ablauf, der die Erschließung danach nutzt (Auftragsschritt mit zustimmung: upload): setzt der Schritt den Wert (true oder false), erscheint das Häkchen 'Metadaten erzeugen' mit dieser Vorgabe; die Person kann es umstellen. Es erscheint nur, wenn der Metadaten-Flow da ist. Ohne Angabe (auch im freien Chat) kein Häkchen: der Ort heißt 'In edu-sharing ablegen', WLO legt nur ab."
           }
         }
       }
@@ -3703,7 +3703,7 @@
         "erschliessen": {
           "type": "boolean",
           "x-nur-system": true,
-          "description": "Vorgabe des Häkchens 'Metadaten von WLO erzeugen lassen' (setzt das System aus dem Ablauf-Schritt). Fehlt der Wert, gibt es kein Häkchen (nur ablegen). Gezeigt nur, wenn WLO geht und der Metadaten-Flow da ist."
+          "description": "Vorgabe des Häkchens 'Metadaten erzeugen' (setzt das System aus dem Ablauf-Schritt). Fehlt der Wert, gibt es kein Häkchen (nur ablegen). Gezeigt nur, wenn WLO geht und der Metadaten-Flow da ist."
         },
         "orte": {
           "type": "object",
@@ -3771,7 +3771,7 @@
               "required": [
                 "geht"
               ],
-              "description": "In WLO ablegen und erschließen (Anmeldung, Kestra).",
+              "description": "Lesen und erschließen (Anmeldung, Kestra).",
               "properties": {
                 "geht": {
                   "type": "boolean",
@@ -3813,7 +3813,7 @@
               "required": [
                 "geht"
               ],
-              "description": "Nur Namen senden, nichts hochladen.",
+              "description": "Nur Namen lesen, nichts hochladen.",
               "properties": {
                 "geht": {
                   "type": "boolean",

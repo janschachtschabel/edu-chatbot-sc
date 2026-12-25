@@ -4,7 +4,7 @@
  * `Ergebnis`), ruft den Host (`host.ablegen`) und lässt das Element neu zeichnen und ansagen.
  *
  * Schritte: Dateien prüfen (sha256, k von n) → Freigabe vorbereiten (mit dem Häkchen `erschliessen`, Plan
- * 2026-11-20, P2) → Vorschau mit „In WLO ablegen und erschließen“ bzw. „In WLO ablegen“ (je nachdem, was der
+ * 2026-11-20, P2) → Vorschau mit „In edu-sharing ablegen und erschließen“ bzw. „In edu-sharing ablegen“ (je nachdem, was der
  * Server festhielt)/„Abbrechen“ → je Datei senden, **nacheinander** → Ergebnis. „Anhalten“ wirkt nach der laufenden Datei
  * (eine halb gesendete Datei abzubrechen ließe offen, ob sie angekommen ist). Ein Fehler des Stapels
  * (Anmeldung, Schalter, abgelaufene Freigabe, Netz) hält an, der einer Datei nicht. Danach legt der
@@ -19,7 +19,7 @@ import { fehlerSatz, type UebertragenTexte } from './upload-uebertragen-texte';
 import {
   ansageFaellig,
   ablageErlaubt, auswahl, codeAblage, type Ergebnis, type LetzteAblagen, letzteAus, MAX_STAPEL, maxBytesAblage, nochmalSenden, type Plan, planAus, sha256Hex,
-  stapelEnde, standAus, uebertragenAntwort, zaehlung,
+  stapelEnde, standAus, uebertragenAntwort, vielleichtAbgelegt, zaehlung,
 } from './upload-uebertragen';
 
 export type UebertragenLauf =
@@ -48,13 +48,16 @@ export interface UebertragenUmgebung {
   /** Der Block ist nicht mehr offen (ein Zug kam dazwischen): der Stapel läuft weiter, eine Antwort geht
    *  nicht mehr hin (Querschnitts-Review M1/M2). */
   nurLesen?(): boolean;
-  /** P2: das Häkchen „Metadaten von WLO erzeugen lassen“ (nur mit Metadaten-Flow); fehlt es: aus. */
+  /** P2: das Häkchen „Metadaten erzeugen“ (nur mit Metadaten-Flow); fehlt es: aus. */
   erschliessen?(): boolean;
 }
 
 export class UebertragenAblauf {
   lauf: UebertragenLauf | null = null;
   ergebnisse: Ergebnis[] = [];
+  /** Einträge, bei denen ein Versuch offen blieb — auch wenn ein späterer klar scheiterte; nur für den Satz zum
+   *  Verbleib, nicht für Stand und Antwort. */
+  readonly offenGeblieben = new Set<number>();
   /** Paket M6: die eigenen letzten Ablagen, die `vorbereiten` mitbringt. */
   letzte: LetzteAblagen = { ablagen: [], gekappt: false };
   /** Aufgeklappt? Das Element zeichnet alles neu — ohne diesen Merker klappte die Liste jedes Mal zu
@@ -89,6 +92,7 @@ export class UebertragenAblauf {
     this.nummer++;
     this.lauf = null;
     this.ergebnisse = [];
+    this.offenGeblieben.clear();
     this.letzte = { ablagen: [], gekappt: false };
     this.letzteOffen = false;
     this.dateien = [];
@@ -213,6 +217,8 @@ export class UebertragenAblauf {
       }
       if (nr !== this.nummer) return;          // inzwischen neu gewählt oder zurückgesetzt
       this.ergebnisse[i] = ergebnis;
+      if (vielleichtAbgelegt(ergebnis)) this.offenGeblieben.add(i);
+      else if (ergebnis.stand === 'stored' || ergebnis.stand === 'dropped') this.offenGeblieben.delete(i);
     }
     this.lauf = { phase: 'fertig', plan, ...(halt ? { halt } : {}) };
     // Ohne Antwortknopf („nur lesen“) schlösse sonst niemand den Stapel ab — ein offener Stapel sperrt

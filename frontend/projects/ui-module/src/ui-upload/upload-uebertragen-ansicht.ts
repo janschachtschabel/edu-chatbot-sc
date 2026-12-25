@@ -7,7 +7,7 @@
  * Hinweis). Fremdtext (Datei-, Ordnernamen) nur als `textContent`.
  */
 import type { ElementHost } from '../_nachladen/element-vertrag';
-import { type Ergebnis, type LetzteAblagen, nochmalSenden, type Plan, type Stand, wiederholbarAblage, zaehlung } from './upload-uebertragen';
+import { type Ergebnis, type LetzteAblagen, nachsendbar, type Plan, type Stand, zaehlung } from './upload-uebertragen';
 import type { UebertragenLauf } from './upload-uebertragen-ablauf';
 import { fehlerSatz, type UebertragenTexte } from './upload-uebertragen-texte';
 
@@ -29,6 +29,8 @@ export interface UebertragenAnsicht {
   readonly beschaeftigt: boolean;
   /** Der Block ist nicht mehr offen: nur der Stand, kein Antwortknopf (Querschnitts-Review M1/M2). */
   readonly nurLesen?: boolean;
+  /** Der volle Datenschutz-Satz — steht direkt vor den Knöpfen (UK-E12); „nur lesen“ ohne. */
+  readonly satz: readonly Node[];
   link: ElementHost['link'];
   knoten<K extends keyof HTMLElementTagNameMap>(tag: K, klasse?: string, text?: string): HTMLElementTagNameMap[K];
   knopf(text: string, daten: Record<string, string>, haupt?: boolean, gesperrt?: boolean): HTMLButtonElement;
@@ -54,8 +56,9 @@ function balken(a: UebertragenAnsicht, anteil: number | null, satz: string): HTM
   return b;
 }
 
-/** Die Liste in einem benannten, per Tastatur rollbaren Bereich (bis 200 Einträge; Befund 9). */
-function liste(a: UebertragenAnsicht, plan: Plan): HTMLElement {
+/** Die Liste in einem benannten, per Tastatur rollbaren Bereich (bis 200 Einträge; Befund 9). In der Vorschau
+ *  steht hinter dem Namen die Größe — „wartet“ hieße es dort bei jeder. */
+function liste(a: UebertragenAnsicht, plan: Plan, vorschau = false): HTMLElement {
   const bereich = a.knoten('div', 'u__ergebnis');
   bereich.setAttribute('role', 'region');
   bereich.setAttribute('aria-label', a.t.liste);
@@ -63,6 +66,7 @@ function liste(a: UebertragenAnsicht, plan: Plan): HTMLElement {
   // Beim Senden zeichnet das Element je Datei neu: ohne Schlüssel fiele der Fokus auf `body`
   // (Review 2026-11-07, Befund 1). Die Rollposition stellt `zeichne()` wieder her.
   bereich.dataset['fokus'] = 's:liste';
+  bereich.dataset['rollt'] = 'liste';
   const ul = a.knoten('ul', 'u__ergebnis-liste');
   for (const e of plan.eintraege) {
     const ergebnis = a.ergebnisse[e.index] ?? { stand: 'wartet' as const };
@@ -71,11 +75,12 @@ function liste(a: UebertragenAnsicht, plan: Plan): HTMLElement {
     symbol.setAttribute('aria-hidden', 'true');
     const stand = ergebnis.code && ergebnis.stand === 'failed'
       ? `${a.t.stand.failed}: ${fehlerSatz(a.t, ergebnis.code)}` : a.t.stand[ergebnis.stand];
-    const name = a.knoten('span', 'u__name', e.name);
+    const name = a.knoten('span', 'u__name');
+    name.append(a.knoten('bdi', undefined, e.name));
     // W4: die Rolle ist Teil der Freigabe — eine Gliederung steht in der Vorschau dabei (Review P1, NIT 7: in den
     // Worten der Rollen-Auswahl; `beides` liest das MCP als Strukturdokument)
     if (e.rolle === 'struktur' || e.rolle === 'beides') name.append(' – ', a.knoten('span', 'u__rolle', a.t.rolle[e.rolle]));
-    li.append(symbol, name, a.knoten('span', 'u__zahl', stand));
+    li.append(symbol, name, a.knoten('span', 'u__zahl', vorschau ? a.t.groesse(e.groesse) : stand));
     const ziel = ergebnis.link ? a.link(ergebnis.link) : null;
     if (ziel?.href) {
       const anker = a.knoten('a', 'u__link', a.t.ansehen(e.name));
@@ -125,7 +130,7 @@ export function uebertragenTeile(a: UebertragenAnsicht, dateien: (n: number) => 
   if (lauf.phase === 'pruefen' || lauf.phase === 'vorbereiten') {
     const satz = lauf.phase === 'pruefen' ? t.prueft(lauf.fertig, lauf.gesamt) : t.bereitet;
     const anteil = lauf.phase === 'pruefen' ? lauf.fertig / Math.max(1, lauf.gesamt) : null;
-    return [...teile, balken(a, anteil, satz), fokussierbar(a.knoten('p', 'u__hinweis', satz))];
+    return [...teile, balken(a, anteil, satz), fokussierbar(a.knoten('p', 'u__hinweis', satz)), ...a.satz];
   }
   // Paket U4: nach einem Fehler vor dem Senden steht darunter wieder die Frage nach dem Ort — „Hochladen“
   // versucht es neu (vorher ein eigener Knopf „Übertragen vorbereiten …“).
@@ -141,15 +146,15 @@ export function uebertragenTeile(a: UebertragenAnsicht, dateien: (n: number) => 
       a.knopf(plan.erschliessen ? t.ablegenErschliessen : t.ablegen, { uebertragen: 'los' }, true, a.gesperrt),
       a.knopf(t.abbrechen, { uebertragen: 'abbrechen' }, false, false),
     );
-    return [...teile, kopf, a.knoten('p', 'u__hinweis', t.umfang(dateien(plan.eintraege.length), bytes)), liste(a, plan),
-      ...letzteAblagen(a), leiste];
+    return [...teile, kopf, a.knoten('p', 'u__hinweis', t.umfang(dateien(plan.eintraege.length), bytes)), liste(a, plan, true),
+      ...letzteAblagen(a), ...a.satz, leiste];
   }
   if (lauf.phase === 'sendet') {
     const satz = t.sendet(lauf.position, lauf.anzahl, Math.round(lauf.anteil * 100));
     const leiste = a.knoten('div', 'u__knoepfe');
     leiste.append(a.knopf(a.anhalten ? t.haeltAn : t.anhalten, { uebertragen: 'anhalten' }, false, a.anhalten));
     return [...teile, a.knoten('p', 'u__hinweis', ziel), balken(a, lauf.anteil, satz),
-      fokussierbar(a.knoten('p', 'u__hinweis', satz)), liste(a, plan), leiste];
+      fokussierbar(a.knoten('p', 'u__hinweis', satz)), liste(a, plan), ...a.satz, leiste];
   }
   // fertig
   const z = zaehlung(a.ergebnisse);
@@ -157,11 +162,9 @@ export function uebertragenTeile(a: UebertragenAnsicht, dateien: (n: number) => 
   teile.push(kopf, a.knoten('p', 'u__hinweis', ziel));
   if (a.ordnerVerweigert) teile.push(a.knoten('p', 'u__hinweis', t.ordnerVerweigert));
   if (a.vorgangFehlt) teile.push(a.knoten('p', 'u__hinweis', t.vorgangFehlt));
-  teile.push(liste(a, plan));
+  teile.push(liste(a, plan), ...a.satz);
   const leiste = a.knoten('div', 'u__knoepfe');
-  // Nachsenden nur, wo es helfen kann: kein Halt oder ein heilbarer (Netz, Last) — Befund 6.
-  const nochmal = nochmalSenden(a.ergebnisse).length > 0 && (!lauf.halt || wiederholbarAblage(lauf.halt));
-  if (nochmal) leiste.append(a.knopf(t.nochmal, { uebertragen: 'nochmal' }, false, a.gesperrt || a.weiterLaeuft));
+  if (nachsendbar(a.ergebnisse, lauf.halt).length) leiste.append(a.knopf(t.nochmal, { uebertragen: 'nochmal' }, false, a.gesperrt || a.weiterLaeuft));
   if (!a.nurLesen) {
     leiste.append(a.knopf(t.weiter, { uebertragen: 'weiter' }, true, a.gesperrt || a.beschaeftigt || a.weiterLaeuft));
   }

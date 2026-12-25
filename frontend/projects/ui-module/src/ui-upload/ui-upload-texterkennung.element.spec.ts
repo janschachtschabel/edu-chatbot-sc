@@ -5,6 +5,7 @@ import type { ElementHost, NachladeElement } from '../_nachladen/element-vertrag
 import type { ModulKontext } from '../_vertrag/ui-block';
 import './ui-upload.element';
 import { orteAus } from './upload-orte';
+import { sichtbar } from './upload-pruefhilfe.fixture';
 import { texte } from './upload-texte';
 
 /**
@@ -75,7 +76,7 @@ describe('Paket C: Texterkennung im Upload-Feld', () => {
 
   it('Datenschutz: mit Texterkennung sagt das Feld vor dem Hochladen, dass Seiten als Bild an das KI-Modell gehen', async () => {
     const mit = await feld([datei('P/scan.pdf')], host());
-    expect(mit.textContent).toContain('Gescannte Seiten gehen als Bild an das KI-Modell.');
+    expect(sichtbar(mit)).toContain('Gescannte Seiten gehen als Bild an das KI-Modell.');
     document.body.innerHTML = '';
     const ohne = await feld([datei('P/scan.pdf')], host(), daten(false));
     expect(ohne.textContent).not.toContain('Gescannte Seiten');
@@ -85,7 +86,7 @@ describe('Paket C: Texterkennung im Upload-Feld', () => {
     const h = host();
     h.hochladen.mockResolvedValueOnce(befund(1, ['ocr'])).mockResolvedValueOnce(befund(2));
     const w = await feld([datei('P/scan.pdf'), datei('P/text.pdf')], h);
-    knopf(w, 'Hier lesen')!.click();
+    knopf(w, 'Dateien lesen')!.click();
     for (let i = 0; i < 5; i++) await warte();
     expect(h.antworten).toHaveBeenCalledTimes(1);
     expect(h.antworten.mock.calls[0][1]).toBe('Hier im Chat bereitgestellt: 2 Dateien, davon 1 per Texterkennung gelesen.');
@@ -97,7 +98,7 @@ describe('Paket C: Texterkennung im Upload-Feld', () => {
     const h = host();
     h.hochladen.mockResolvedValueOnce(befund(1));
     const w = await feld([datei('P/text.pdf')], h);
-    knopf(w, 'Hier lesen')!.click();
+    knopf(w, 'Dateien lesen')!.click();
     for (let i = 0; i < 5; i++) await warte();
     expect(h.antworten.mock.calls[0][1]).toBe('Hier im Chat bereitgestellt: 1 Datei.');
   });
@@ -111,7 +112,7 @@ describe('Paket C: Texterkennung im Upload-Feld', () => {
       return new Promise((ok) => { fertig = ok; });
     });
     const w = await feldMitUhr([datei('P/scan.pdf')], h);
-    knopf(w, 'Hier lesen')!.click();
+    knopf(w, 'Dateien lesen')!.click();
     await vi.advanceTimersByTimeAsync(4000);
     expect(w.textContent).not.toContain('Texterkennung');
     await vi.advanceTimersByTimeAsync(1500);
@@ -132,7 +133,7 @@ describe('Paket C: Texterkennung im Upload-Feld', () => {
         return new Promise(() => undefined);
       });
       const w = await feldMitUhr([f], h, d);
-      knopf(w, 'Hier lesen')!.click();
+      knopf(w, 'Dateien lesen')!.click();
       await vi.advanceTimersByTimeAsync(6000);
       expect(w.textContent).not.toContain('Texterkennung läuft');
       document.body.innerHTML = '';

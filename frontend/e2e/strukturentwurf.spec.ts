@@ -8,7 +8,7 @@
 import { expect, test } from '@playwright/test';
 
 import { chatResponse } from './fixtures/backend-payloads';
-import { mount } from './fixtures/harness';
+import { mount, verlaufRuht } from './fixtures/harness';
 
 // Plan 2026-12-15, TV-5: der Entwurf ist der Baum v2 (`wlo.themenbaum@2`, Manifest-Version 2)
 const ENTWURF = {
@@ -258,10 +258,11 @@ for (const richtung of ['ltr', 'rtl'] as const) {
 // MS-Fix (Review MAJOR 1): jedes Kästchen zeichnet neu — die rollende Liste bleibt, wo sie war, auch wenn
 // ein Klick keinen Fokus gibt (Safari, Firefox macOS)
 test('Mehrfachauswahl: ein Klick tief in der Liste lässt sie stehen (Vorgaben und Punkt)', async ({ page }) => {
+  await page.clock.install();
   await entwurfZeigen(page);
-  // 2026-12-17: erst wenn der Zug fertig ist (der Verlauf rollt danach ans Ende) — seit die Vorgaben
-  // untereinander stehen, ist der Block höher, und das Rollen des Verlaufs traf sonst die offene Liste
-  await expect(page.locator('.chat-input')).toBeFocused();
+  // Rollt der Verlauf noch von selbst ans Ende, während Playwright klickt, rückt Playwright das Kästchen neu ins
+  // Bild und verstellt dabei die Liste (in der CI 93 px) — das wäre nicht das Modul
+  await verlaufRuht(page);
   await aufklappen(page, VORGABEN);
   await aufklappen(page, BEARBEITEN);
   await aufklappen(page, VOKABULAR);

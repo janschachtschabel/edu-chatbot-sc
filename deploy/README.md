@@ -505,7 +505,7 @@ Zähler zeigt einen dauerhaften Ausfall, bevor er auffällt.
 
 ### Texterkennung gescannter PDF (`DOCUMENT_OCR`)
 
-Lädt eine Person „Hier im Chat“ eine PDF ohne Textschicht hoch (Scan), rendert das Backend ihre
+Lädt eine Person mit „Nur lesen“ eine PDF ohne Textschicht hoch (Scan), rendert das Backend ihre
 Seiten (pypdfium2, 150 DPI, Graustufen-JPEG, CPU ≈ 0,1 s je Seite) und schickt jede als **Bild an
 das Chat-Modell** — über denselben Weg wie der Chat (b-api bzw. OpenAI, Schlüssel des Zuges).
 Plan 2026-11-19, Paket C. Gesteuert wird im **Studio** (UI-Module → Hochladen): `ocr` (ab Werk an)
@@ -548,7 +548,7 @@ Bild an das KI-Modell gehen.
 - **Schlüssel:** wie die Kurzangaben und die Moderation des Uploads rechnen die Seiten über den
   Schlüssel des Zuges ab, wenn das Widget ihn mitschickt; sonst (auch unter
   `B_API_KEY_MODE=forward`) über `B_API_KEY` — der Upload ist kein Zug und wird nicht abgewiesen.
-- **Nur „Hier im Chat“ und nur ganz gescannte PDF:** der Weg über WLO liest den Volltext des
+- **Nur bei „Nur lesen“ und nur ganz gescannte PDF:** der Weg über WLO liest den Volltext des
   Repositorys; eine PDF mit Text auf einem Teil der Seiten (Teil-Scan) geht nicht an die
   Texterkennung. Die Moderation prüft wie bei jedem Upload die Übersicht und die ersten 4 000
   Zeichen.

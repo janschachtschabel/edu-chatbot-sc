@@ -114,7 +114,7 @@ export type AblageRolle = 'inhalt' | 'struktur' | 'beides';
 export type AblageSchritt =
   | {
     readonly schritt: 'vorbereiten'; readonly ordner: string; readonly eintraege: readonly AblageEintrag[];
-    /** Plan 2026-11-20, P2: das Häkchen „Metadaten von WLO erzeugen lassen“; das Backend hält es nur mit
+    /** Plan 2026-11-20, P2: das Häkchen „Metadaten erzeugen“; das Backend hält es nur mit
      *  Metadaten-Flow fest und sagt in der Antwort (`erschliessen`), ob. */
     readonly erschliessen?: boolean;
   }

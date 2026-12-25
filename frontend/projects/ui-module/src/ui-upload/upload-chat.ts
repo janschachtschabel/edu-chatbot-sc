@@ -6,7 +6,7 @@
  * Antwort an den Chat trägt davon nur die `upload_id` (Teile rechnet der Server selbst).
  *
  * Antwort: `aktion: "bereitgestellt"` mit `ort: "chat"` und `dateien: [{i, rolle, upload_id}]`;
- * „Nur die Dateinamen senden“ mit `ort: "namen"` ohne Dateien.
+ * „Nur Namen lesen“ mit `ort: "namen"` ohne Dateien.
  */
 import type { AblageRolle } from '../_vertrag/modul-host';
 import { antwortDaten, type UploadAntwort } from './upload-antwort';

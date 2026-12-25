@@ -1191,8 +1191,8 @@ async def weiter(ablauf: AblaufArea, lauf: dict[str, Any], antwort: dict[str, An
 async def _ohne_ablage_marke(umgebung: Umgebung, block_id: Any, neue_teile: list[Teil]
                              ) -> Umgebung:
     """Zweites Review P4–P6, MINOR 1: lagen in diesem Block schon Dateien in WLO (Marke
-    ``abgelegt_block``) und antwortet die Person danach ohne WLO („Andere Auswahl“, dann „Nur hier
-    im Chat lesen“ oder die Dateinamen), verliert der Teil ``ablage`` die Marke — sonst nähme der
+    ``abgelegt_block``) und antwortet die Person danach ohne WLO („Andere Auswahl“, dann „Nur
+    lesen“ oder die Dateinamen), verliert der Teil ``ablage`` die Marke — sonst nähme der
     Ablauf den WLO-Weg (``erschliessen_weg`` → Flow bzw. Box) für eine Auswahl, die nicht in WLO
     liegt. Gewählt statt einer Lauf-Marke in den Regeln: die Regeln lesen nur Teile, und die Marke
     am Teil ist die eine Stelle, an der die Abläufe eine Ablage dieser Auswahl erkennen. Der Teil

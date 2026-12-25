@@ -290,20 +290,20 @@ flowchart TD
 | 5 | `grundlage` | nachricht | Frage: Worauf soll dein Themenbaum aufbauen? Wäh… |  | grundlage | Worauf soll dein Themenbaum aufbauen? Wähle, was du mitbringst – „Mehreres davon“, wenn du Ordner, ein Dokume… |
 | 6 | `thema` | nachricht | Frage: Zu welchem Thema soll der Themenbaum ents… |  | thema | Zu welchem Thema soll der Themenbaum entstehen? Schreib es in ein paar Worten, etwa „Optik in Klasse 8“ oder … |
 | 7 | `daten` | verzweigung | Verzweigung | bereit, grundlage, structure |  |  |
-| 8 | `dokument_laden` | modul | Modul ui_upload · Rolle gliederung |  |  | Wähle das Dokument (etwa einen Lehrplan, auch mehrere) und wo es verarbeitet wird: „In WLO ablegen und erschl… |
-| 9 | `ordner_laden` | modul | Modul ui_upload · Rolle material |  |  | Wähle den Ordner mit deinen Unterlagen und wo er verarbeitet wird: „In WLO ablegen und erschließen“ (nur ange… |
+| 8 | `dokument_laden` | modul | Modul ui_upload · Rolle gliederung |  |  | Wähle das Dokument (etwa einen Lehrplan, auch mehrere) und was damit passieren soll: „Lesen und erschließen“ … |
+| 9 | `ordner_laden` | modul | Modul ui_upload · Rolle material |  |  | Wähle den Ordner mit deinen Unterlagen und was damit passieren soll: „Lesen und erschließen“ (nur angemeldet)… |
 | 10 | `aus_ordnern` | werkzeug | Werkzeug strukturentwurf_aus_ordnern | structure | draft |  |
 | 11 | `ordner_pruefen` | modul | Modul ui_strukturentwurf | draft |  | So sehen deine Ordner als Themenbaum aus; je Punkt sind die Dateien seines Ordners gemerkt. Ordner sind dein … |
 | 12 | `ordner_frage` | verzweigung | Verzweigung | ohne_gliederung, struktur, strukturdokument |  |  |
 | 13 | `ordnung_frage` | nachricht | Frage: Du hast Ordner und eine Gliederung bereit… |  | ordnung | Du hast Ordner und eine Gliederung bereitgestellt. Woraus soll die Struktur deines Themenbaums entstehen? „Be… |
 | 14 | `ordner_weiter` | nachricht | Frage: Woraus soll die Struktur entstehen? „Mein… |  | ordnerweg | Woraus soll die Struktur entstehen? „Meine Ordnerstruktur übernehmen“: jede Datei bleibt in ihrem Ordner. „Or… |
-| 15 | `dateien_laden` | modul | Modul ui_upload · Rolle material |  |  | Wähle deine Dateien oder einen Ordner und wo sie verarbeitet werden: „In WLO ablegen und erschließen“ (nur an… |
+| 15 | `dateien_laden` | modul | Modul ui_upload · Rolle material |  |  | Wähle deine Dateien oder einen Ordner und was damit passieren soll: „Lesen und erschließen“ (nur angemeldet) … |
 | 16 | `alles_laden` | modul | Modul ui_upload · Rolle auto |  |  | Wähle alles, was du mitbringst – Ordner, ein Dokument mit Gliederung (etwa einen Lehrplan) und Dateien, auch … |
 | 17 | `nach_upload` | verzweigung | Verzweigung | ablage, document, metadaten, structure, struktur, strukturdokument |  |  |
 | 18 | `aus_dateien` | werkzeug | Werkzeug inhalte_aus_dateien | struktur | metadaten |  |
 | 19 | `dateien_fehlt` | verzweigung | Verzweigung | strukturdokument |  |  |
 | 20 | `erschliessen_weg` | verzweigung | Verzweigung | ablage |  |  |
-| 21 | `metadaten` | auftrag | Kestra node-metadata-write | ablage (inhalte[{'stand': 'stored'}].node_id) | metadatenlauf | WLO erschließt die abgelegten Dateien – das dauert ein paar Minuten. Du kannst warten oder später unter „Mein… |
+| 21 | `metadaten` | auftrag | Kestra node-metadata-write | ablage (inhalte[{'stand': 'stored'}].node_id) | metadatenlauf | Die abgelegten Dateien werden erschlossen – das dauert ein paar Minuten. Du kannst warten oder später unter … |
 | 22 | `lesen` | werkzeug | Werkzeug metadaten_lesen | ablage | metadaten |  |
 | 23 | `nach_lesen` | verzweigung | Verzweigung | grundlage, structure, struktur, strukturdokument |  |  |
 | 24 | `angaben_da` | verzweigung | Verzweigung | metadaten, struktur |  |  |
@@ -333,7 +333,7 @@ flowchart TD
 | 48 | `dokument_fehlt` | verzweigung | Verzweigung | structure, struktur |  |  |
 | 49 | `ohne_dokumenttext_ordner` | nachricht | Frage: Aus deiner Gliederung ließ sich kein Entw… |  | ohne_gliederung | Aus deiner Gliederung ließ sich kein Entwurf erstellen – deine Ordner und Materialien sind noch da. Du kannst… |
 | 50 | `ohne_dokumenttext_material` | nachricht | Frage: Aus deiner Gliederung ließ sich kein Entw… |  | ohne_gliederung | Aus deiner Gliederung ließ sich kein Entwurf erstellen – deine Materialien sind noch da. Du kannst mit deinen… |
-| 51 | `ordner_chat` | modul | Modul ui_upload · Rolle auto |  |  | Wähle deine Auswahl noch einmal – Ordner bzw. Dateien mit Material und der Gliederung – und klick auf „Hier l… |
-| 52 | `dokument_chat` | modul | Modul ui_upload · Rolle gliederung |  |  | Wähle das Dokument noch einmal und klick auf „Hier lesen“ – es wird nur hier im Chat gelesen, nichts wird in … |
+| 51 | `ordner_chat` | modul | Modul ui_upload · Rolle auto |  |  | Wähle deine Auswahl noch einmal – Ordner bzw. Dateien mit Material und der Gliederung – und klick auf „Dateie… |
+| 52 | `dokument_chat` | modul | Modul ui_upload · Rolle gliederung |  |  | Wähle das Dokument noch einmal und klick auf „Dateien lesen“ – es wird nur hier im Chat gelesen, nichts wird … |
 | 53 | `ohne_daten` | nachricht | Frage: Damit komme ich noch nicht weiter: Es feh… |  |  | Damit komme ich noch nicht weiter: Es fehlt ein gelesenes Dokument, ein Ordner mit Unterordnern oder Dateien … |
 | 54 | `ohne_metadaten` | nachricht | Frage: Wie soll es ohne die Angaben aus WLO weit… |  |  | Wie soll es ohne die Angaben aus WLO weitergehen? |

@@ -4,7 +4,7 @@ Nach der Auswahl fragt ``ui_upload``, wo die Dateien verarbeitet werden. Dieses 
 laufenden Zug (wie ``dienst_upload.schalter``), was die Oberfläche dafür braucht — als Daten, nie
 als Satz (die Oberfläche übersetzt die Codes):
 
-- ``chat`` „Nur hier im Chat lesen“ (bis Plan 2026-11-20, P2: „Hier im Chat“): liest Inhalte und
+- ``chat`` „Nur lesen“ (bis Plan 2026-11-20, P2: „Hier im Chat“): liest Inhalte und
   Strukturdokumente selbst, begrenzt (Studio ``lokal_max_dateien``, ``lokal_max_mb_gesamt``), auch
   ohne Anmeldung (``dokument_ohne_anmeldung``).
   Gesperrt mit ``aus`` (Studio), ``nur_angemeldet`` oder — Review Paket U (19.11.), MAJOR 3 —
@@ -14,13 +14,13 @@ als Satz (die Oberfläche übersetzt die Codes):
   ``ueber_grenze`` nennt den Code, den die Oberfläche zeigt, wenn die Auswahl die Grenze
   überschreitet: ``ueber_grenze_anmelden`` (ohne Anmeldung, und die Anmeldung öffnete den ganzen
   Weg über WLO: Ablage da, Flow startbar, vom Ablauf erlaubt — MINOR 5) bzw. ``ueber_grenze``.
-- ``wlo`` „In WLO ablegen und erschließen“: Stapel-Ablage des MCP plus Kestra-Flow über den MCP.
+- ``wlo`` „Lesen und erschließen“: Stapel-Ablage des MCP plus Kestra-Flow über den MCP.
   Ohne Anmeldung gesperrt mit ``nur_angemeldet`` (wenn die Ablage danach ginge), sonst ``aus``.
   Mit Anmeldung, aber ohne Flow-Träger: geht als Ablage ohne Erschließung, Hinweis
   ``ohne_erschliessung`` mit dem Grund ``grund_erschliessung`` (Review P2, Befund 3):
   ``flow_nicht_freigegeben`` (der MCP trägt, gibt den Flow aber nicht frei) bzw.
   ``dienst_nicht_erreichbar`` (kein Träger: MCP fehlt oder ist kurz weg).
-- ``namen`` „Nur die Dateinamen senden“: geht immer (Datenschutz-Ausweg, E7).
+- ``namen`` „Nur Namen lesen“: geht immer (Datenschutz-Ausweg, E7).
 
 Vorauswahl (E13, Plan 2026-11-20 P2/UO-5): ``vorzug`` ``auto`` ist die Regel — angemeldet mit dem
 ganzen WLO-Weg → ``wlo``; sonst ``chat``, wenn es geht; sonst ``wlo``, wenn es geht; sonst

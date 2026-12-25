@@ -1,20 +1,22 @@
 /**
- * Darstellung der Frage „Wo sollen sie verarbeitet werden?“ in `<boerdi-ui-upload>` (Plan 2026-11-17,
- * Paket U4, E7/E13): abgerundete Chips nebeneinander, je Chip eine Erklärzeile darunter; ein
+ * Darstellung der Frage „Was soll mit den Dateien passieren?“ in `<boerdi-ui-upload>` (Plan 2026-11-17,
+ * Paket U4, E7/E13; Plan 2026-12-24, UK-E7): zwei Karten, je Karte eine kurze Zeile; ein
  * gesperrter Ort bleibt sichtbar und nennt seinen Grund als Text. Darunter Hinweise zum gewählten
- * Ort und der Datenschutz-Satz dazu (was geht wohin, wie lange).
+ * Ort und der kurze Datenschutz-Satz dazu (was geht wohin, wie lange); die vollen Sätze stehen hinter
+ * „Genauer“ (UK-E8).
  *
- * Die Chips sind echte Radioknöpfe in einem `fieldset` mit `legend`: Pfeiltasten wählen, Tab springt
+ * Die Karten sind echte Radioknöpfe in einem `fieldset` mit `legend`: Pfeiltasten wählen, Tab springt
  * in die Gruppe auf den gewählten Ort, gesperrte überspringt der Browser — ohne eigenes Tastaturmuster.
- * Den gewählten Chip zeigt der Radiokreis und eine Umrandung, nicht nur eine Farbe. Fremdtext steht
+ * Die gewählte Karte zeigt der Radiokreis und eine Umrandung, nicht nur eine Farbe. Fremdtext steht
  * hier nicht; die Knoten baut das Element (`knoten`), damit Gestalt und Fokus-Schlüssel gleich sind.
  *
- * Plan 2026-11-20, P2 (UO-2): unter dem gewählten Ort WLO das Häkchen „Metadaten von WLO erzeugen lassen“
+ * Plan 2026-11-20, P2 (UO-2): unter dem gewählten Ort WLO das Häkchen „Metadaten erzeugen“
  * (ein echtes Kontrollkästchen mit Label, die Hinweiszeile per `aria-describedby`) — nur, wenn der
- * Metadaten-Flow da ist; sonst heißt der Ort „In WLO ablegen“ und nennt den Grund. Review P2, Befund 1: nur, wenn der
- * Ablauf-Schritt das Häkchen vorsieht (`hakenVorgesehen`) — ohne das heißt der Ort „In WLO ablegen“, nur ablegen.
+ * Metadaten-Flow da ist; sonst heißt der Ort „In edu-sharing ablegen“ und nennt den Grund. Review P2, Befund 1: nur, wenn der
+ * Ablauf-Schritt das Häkchen vorsieht (`hakenVorgesehen`) — ohne das heißt der Ort „In edu-sharing ablegen“, nur ablegen.
  */
 import { flowDa, type LokaleGrenzen, type Orte, type OrtStand } from './upload-orte';
+import { mehrKnopf } from './upload-mehr';
 import type { UploadTexte } from './upload-texte';
 import { MAX_STAPEL } from './upload-uebertragen';
 
@@ -32,12 +34,16 @@ export interface OrteAnsicht {
   readonly ohneAnmeldung: boolean;
   /** Was beim Übertragen nach WLO wegfällt (Art, Größe) — ein Satz oder leer. */
   readonly ausgelassenWlo: string;
+  /** Geht eine Gliederung nach edu-sharing? Ihren Text liest danach der Chat — auch ohne Häkchen. */
+  readonly gliederung: boolean;
   /** Die Wahl ruht (ein Zug läuft). */
   readonly gesperrt: boolean;
-  /** P2: ist das Häkchen „Metadaten von WLO erzeugen lassen“ gesetzt (Wahl der Person, sonst die Vorgabe)? */
+  /** P2: ist das Häkchen „Metadaten erzeugen“ gesetzt (Wahl der Person, sonst die Vorgabe)? */
   readonly erschliessen: boolean;
   /** Review P2, Befund 1: sieht der Ablauf-Schritt das Häkchen vor (`erschliessen` in den Daten)? */
   readonly hakenVorgesehen: boolean;
+  /** „Genauer“ ist aufgeklappt. */
+  readonly genauer: boolean;
   knoten<K extends keyof HTMLElementTagNameMap>(tag: K, klasse?: string, text?: string): HTMLElementTagNameMap[K];
 }
 
@@ -73,19 +79,32 @@ function mitHaken(a: Pick<OrteAnsicht, 'orte' | 'hakenVorgesehen'>): boolean {
   return a.hakenVorgesehen && flowDa(a.orte.wlo);
 }
 
-/** Die Erklärzeile eines Orts: was er tut — oder, gesperrt, warum nicht. */
-export function erklaerung(
-  a: Pick<OrteAnsicht, 't' | 'grenzen' | 'ohneAnmeldung' | 'erschliessen' | 'hakenVorgesehen'>, ort: 'chat' | 'wlo', s: OrtStand,
-): string {
+/** So viele Dateien gehen „Hier im Chat“ noch. */
+const anzahlHier = (g: LokaleGrenzen) => Math.min(g.maxDateien, g.freiDateien ?? Infinity);
+
+/** Warum WLO gerade keine Metadaten erzeugt — `undefined`, wenn es das kann oder der Schritt sie nicht vorsieht
+ *  (dann ist der fehlende Flow kein Thema; Review P2, Befund 1). */
+function ohneFlow(a: Pick<OrteAnsicht, 't' | 'hakenVorgesehen'>, s: OrtStand): string | null | undefined {
+  if (!a.hakenVorgesehen || s.hinweis !== 'ohne_erschliessung') return undefined;
+  return s.grund_erschliessung ? a.t.ohneFlow[s.grund_erschliessung] : null;
+}
+
+/** Der volle Satz, was ein wählbarer Ort tut (unter „Genauer“). */
+function erklaerung(a: OrteAnsicht, ort: 'chat' | 'wlo'): string {
+  const { t, grenzen: g } = a;
+  const s = a.orte[ort];
+  if (ort === 'chat') return t.erklaerChat(anzahlHier(g), g.aufbewahrungH, a.ohneAnmeldung, s.texterkennung === true);
+  const grund = ohneFlow(a, s);
+  return grund === undefined ? t.erklaerWlo(a.hakenVorgesehen && a.erschliessen) : t.erklaerWloOhne(grund);
+}
+
+/** Die Zeile auf der Karte: kurz, was der Ort tut — oder, gesperrt, warum nicht. */
+export function zeile(a: Pick<OrteAnsicht, 't' | 'grenzen' | 'hakenVorgesehen'>, ort: 'chat' | 'wlo', s: OrtStand): string {
   const { t, grenzen: g } = a;
   if (s.geht) {
-    if (ort === 'chat') {
-      return t.erklaerChat(Math.min(g.maxDateien, g.freiDateien ?? Infinity), g.aufbewahrungH, a.ohneAnmeldung, s.texterkennung === true);
-    }
-    // ohne Häkchen im Schritt nur ablegen — dann ist der fehlende Flow kein Thema (Review P2, Befund 1)
-    if (!a.hakenVorgesehen) return t.erklaerWlo(false);
-    if (s.hinweis === 'ohne_erschliessung') return t.erklaerWloOhne(s.grund_erschliessung ? t.ohneFlow[s.grund_erschliessung] : null);
-    return t.erklaerWlo(a.erschliessen);
+    if (ort === 'chat') return t.zeileChat(anzahlHier(g));
+    const ohne = ohneFlow(a, s);
+    return ohne === undefined ? t.zeileWlo : t.zeileWloOhne(ohne);
   }
   let grund: string;
   if (s.grund === 'ueber_grenze' || s.grund === 'ueber_grenze_anmelden') {
@@ -103,16 +122,39 @@ export function erklaerung(
   return t.nichtWaehlbar(grund);
 }
 
-/** Der Datenschutz-Satz zum gewählten Ort; bei WLO nennt er den Knopf, der wirklich ablegt (P2). `erschliessen`:
+/** Der volle Datenschutz-Satz zum gewählten Ort; bei WLO nennt er den Knopf, der wirklich ablegt (P2). `erschliessen`:
  *  wird wirklich erschlossen — vor der Vorschau Häkchen und Flow, in der Vorschau der Wert des Servers (Review P2,
  *  Befund 2). */
-export function datenschutzSatz(t: UploadTexte, orte: Orte, wahl: 'chat' | 'wlo' | null, g: LokaleGrenzen, erschliessen: boolean): string {
-  if (wahl === 'chat') {
-    // Paket C: die Seitenbilder verlassen den Server — das sagt das Feld vor dem Hochladen
-    return orte.chat.texterkennung ? `${t.datenschutzChat(g.aufbewahrungH)} ${t.datenschutzOcr}` : t.datenschutzChat(g.aufbewahrungH);
-  }
+export function datenschutzSatz(t: UploadTexte, wahl: 'chat' | 'wlo' | null, g: LokaleGrenzen, erschliessen: boolean): string {
+  if (wahl === 'chat') return t.datenschutzChat(g.aufbewahrungH);
   if (wahl === 'wlo') return erschliessen ? t.datenschutzWlo : t.datenschutzWloOhne;
   return t.datenschutz;
+}
+
+/** §4: der kurze Satz zum gewählten Ort — er steht immer ohne Klick da. */
+function kurzSatz(a: OrteAnsicht): string {
+  const { t } = a;
+  if (a.wahl === 'chat') {
+    // Paket C: die Seitenbilder verlassen den Server — das sagt das Feld vor dem Hochladen
+    return t.kurzChat(a.grenzen.aufbewahrungH) + (a.orte.chat.texterkennung ? ` ${t.datenschutzOcr}` : '');
+  }
+  if (a.wahl === 'wlo') {
+    return t.kurzWlo + (a.hakenVorgesehen ? '' : ` ${t.ohneMetadaten}`) + t.entwurf(mitHaken(a) && a.erschliessen, a.gliederung);
+  }
+  return t.datenschutz;
+}
+
+/** Der kurze Satz mit „Genauer“ und dahinter die vollen Sätze; gehen nur die Namen, ist er schon alles. */
+export function satzTeile(a: OrteAnsicht): Node[] {
+  const satz = a.knoten('p', 'u__hinweis', kurzSatz(a));
+  if (!a.wahl) return [satz];
+  const voll = a.knoten('div', 'u__voll');
+  voll.id = 'u-genauer';
+  voll.append(a.knoten('p', 'u__hinweis', erklaerung(a, a.wahl)),
+    // ohne den Satz zu den Namen: er steht im kurzen Satz direkt darüber
+    a.knoten('p', 'u__hinweis', datenschutzSatz(a.t, a.wahl, a.grenzen, mitHaken(a) && a.erschliessen).replace(`${a.t.namenAnChat} `, '')));
+  satz.append(' ', mehrKnopf('genauer', a.t.genauer, a.genauer, voll, a.t.genauerName));
+  return [satz, voll];
 }
 
 /** P2: das Häkchen unter dem Ort WLO, mit seiner Hinweiszeile (sie wechselt mit dem Häkchen). */
@@ -126,16 +168,17 @@ function haken(a: OrteAnsicht): Node[] {
   feld.dataset['fokus'] = 'c:erschliessen';
   feld.setAttribute('aria-describedby', 'u-erschliessen');
   label.append(feld, a.knoten('span', undefined, a.t.haken));
-  const zeile = a.knoten('p', 'u__erklaer', a.erschliessen ? a.t.hakenHinweis : a.t.hakenAus);
-  zeile.id = 'u-erschliessen';
-  return [label, zeile];
+  const hinweis = a.knoten('p', 'u__erklaer', a.erschliessen ? a.t.hakenHinweis : a.t.hakenAus);
+  hinweis.id = 'u-erschliessen';
+  return [label, hinweis];
 }
 
-function chip(a: OrteAnsicht, ort: 'chat' | 'wlo'): HTMLElement {
+/** Eine Karte: Radioknopf mit Namen, die Zeile dazu, unter WLO das Häkchen. Das Label deckt die ganze Karte ab (Stilblatt). */
+function karte(a: OrteAnsicht, ort: 'chat' | 'wlo'): HTMLElement {
   const s = a.orte[ort];
   const an = a.wahl === ort;
-  const huelle = a.knoten('div', 'u__ort');
-  const label = a.knoten('label', `u__chip${an ? ' u__chip--an' : ''}${s.geht ? '' : ' u__chip--aus'}`);
+  const huelle = a.knoten('div', `u__ort${an ? ' u__ort--an' : ''}${s.geht ? '' : ' u__ort--aus'}`);
+  const label = a.knoten('label', 'u__wahl');
   const radio = a.knoten('input');
   radio.type = 'radio';
   radio.name = 'u-ort';
@@ -147,26 +190,25 @@ function chip(a: OrteAnsicht, ort: 'chat' | 'wlo'): HTMLElement {
   const id = `u-ort-${ort}`;
   radio.setAttribute('aria-describedby', id);
   label.append(radio, a.knoten('span', undefined, ortName(a.t, a.orte, ort, a.hakenVorgesehen)));
-  const zeile = a.knoten('p', 'u__erklaer', erklaerung(a, ort, s));
-  zeile.id = id;
-  huelle.append(label, zeile);
+  const text = a.knoten('p', 'u__erklaer', zeile(a, ort, s));
+  text.id = id;
+  huelle.append(label, text);
   if (ort === 'wlo' && an && mitHaken(a)) huelle.append(...haken(a));
   return huelle;
 }
 
-/** Frage, Chips, Hinweise zum gewählten Ort und der Datenschutz-Satz. */
+/** Frage, Karten, Hinweise zum gewählten Ort und der Datenschutz-Satz. */
 export function orteTeile(a: OrteAnsicht): Node[] {
   const gruppe = a.knoten('fieldset', 'u__orte');
   gruppe.append(a.knoten('legend', 'u__frage', a.t.frage));
-  const chips = a.knoten('div', 'u__chips');
-  chips.append(chip(a, 'chat'), chip(a, 'wlo'));
-  gruppe.append(chips);
+  const karten = a.knoten('div', 'u__karten');
+  karten.append(karte(a, 'chat'), karte(a, 'wlo'));
+  gruppe.append(karten);
   const teile: Node[] = [gruppe];
   if (a.wahl === 'chat' && a.nichtLesbar) teile.push(a.knoten('p', 'u__hinweis', a.t.nichtLesbar(a.nichtLesbar)));
   if (a.wahl === 'chat' && a.zuGross) {
     teile.push(a.knoten('p', 'u__hinweis', a.t.zuGrossHinweis(a.zuGross, Math.round(a.grenzen.maxBytesDatei / MB))));
   }
   if (a.wahl === 'wlo' && a.ausgelassenWlo) teile.push(a.knoten('p', 'u__hinweis', a.ausgelassenWlo));
-  teile.push(a.knoten('p', 'u__hinweis', datenschutzSatz(a.t, a.orte, a.wahl, a.grenzen, mitHaken(a) && a.erschliessen)));
-  return teile;
+  return [...teile, ...satzTeile(a)];
 }

@@ -118,7 +118,7 @@ export class UiBeispiel {
 | `antworten(daten, text)` | `antworten` | nächster Zug mit `ui_antwort` |
 | `vormerken(daten \| null)` (U2) | `antworten` | die nächste **getippte** Nachricht nimmt `daten` als `ui_antwort` mit, solange der Block offen ist (Block wird `beantwortet` statt `veraltet`) |
 | `zweig(nodeId)` | `nachladen` | Daten ohne Zug nachladen (heute nur Themenbaum); ohne Fähigkeit Ablehnung mit `status: 403` |
-| `hochladen(datei, onFortschritt?, rolle?)` | `hochladen` | Eine Datei ohne Zug „Nur hier im Chat lesen“ (U3-2c, Paket U: `POST /api/ui/dokumente`, `rolle` = `inhalt` \| `struktur` \| `beides` als Formularfeld, nur wenn angegeben); löst mit dem Befund auf, lehnt mit `status` und `code` ab |
+| `hochladen(datei, onFortschritt?, rolle?)` | `hochladen` | Eine Datei ohne Zug „Nur lesen“ (U3-2c, Paket U: `POST /api/ui/dokumente`, `rolle` = `inhalt` \| `struktur` \| `beides` als Formularfeld, nur wenn angegeben); löst mit dem Befund auf, lehnt mit `status` und `code` ab |
 | `ablegen(schritt)` | `hochladen` | Ein Schritt der Ablage im persönlichen Bereich (U3-3b, `POST /api/ui/ablage/*`), ohne Zug; `vorbereiten` bringt seit M6 die eigenen letzten Ablagen mit (`letzte`) |
 | `auftrag(schritt)` | `auftrag` | K1b: `stand` fragt den Stand eines Ablauf-Auftrags ohne Zug (`POST /api/ui/auftrag/stand`, `{stand}`; 409 = kein wartender Auftrag); `abholen` lässt die Shell das Ergebnis im Zug holen (Direktaktion `ablauf_auftrag_pruefen`, ohne Nutzerblase) → `{gesendet}` |
 | `markdown(text)`, `treffer()`, `beschaeftigt()` | immer | Darstellung; ohne `oeffnen` baut der Kontext von `treffer()` keine Adressen (`withBsid`/`externalLinkWarning` leer) |
@@ -447,7 +447,7 @@ vor. Alte Antworten (`ordner_als_entwurf`, `dokument.ziel`) hebt die Antwortform
 Schema-Prüfung an (`Form.rueckwaerts`). Die Antwortformen abfragender Module stehen seit U3-1 in
 einem Verzeichnis (`ui_module/antwort_formen.py`).
 
-**Strukturdokument lesen (U3-2; seit Paket U in „Hier im Chat“ aufgegangen, s. u. — der Knopf „Lesen
+**Strukturdokument lesen (U3-2; seit Paket U in „Nur lesen“ (damals „Hier im Chat“) aufgegangen, s. u. — der Knopf „Lesen
 lassen“ ist entfallen, Lesewege und Ablage blieben):** Ist in `ui_upload` ein Strukturdokument markiert und erlaubt es
 das System (Studio „UI-Module → Hochladen“, Bereich `01-base/upload-config`; ohne WLO-Anmeldung nur
 mit `dokument_ohne_anmeldung`), lädt das Modul genau diese Datei über die Host-Fähigkeit `hochladen`
@@ -478,8 +478,8 @@ Auszüge, Weg „ganz“ mit Vorwärmen) ist seit TV-6 entfernt.
 
 **Ein Upload-Weg — „Wo verarbeiten?“ (Plan 2026-11-17, Paket U; Vertrag Teil a, Oberfläche Teil b):** Statt
 „Senden“, „Lesen lassen“ und „Übertragen“ wählt die Person nach der Auswahl einen **Ort** und klickt
-den Knopf dieses Orts (seit Plan 2026-11-20, P2: „Hier lesen“ bzw. „Weiter zur Vorschau“ — ein Knopf
-„Hochladen“ heißt so nicht mehr); klein daneben „Nur die Dateinamen senden (der Inhalt bleibt auf
+den Knopf dieses Orts (seit Plan 2026-11-20, P2: „Dateien lesen“ bzw. „Zur Vorschau“ — ein Knopf
+„Hochladen“ heißt so nicht mehr); klein daneben „Nur Namen lesen (Inhalte bleiben auf
 deinem Gerät)“. Das Backend liefert die Daten dafür, die Oberfläche übersetzt nur Codes. Wortlaut,
 Rollen, Vorauswahl und Häkchen: Abschnitt „Ort, Rollen und Erschließung“ unten.
 
@@ -503,7 +503,7 @@ Rollen, Vorauswahl und Häkchen: Abschnitt „Ort, Rollen und Erschließung“ u
   Träger: MCP fehlt oder ist kurz weg — „der Dienst dafür ist gerade nicht erreichbar“); unbekannte
   Codes lässt die Oberfläche weg.
   `chat.ueber_grenze`: der Code, den die Oberfläche zeigt, wenn die Auswahl die Grenzen überschreitet
-  (dann ist „Nur hier im Chat lesen“ für diese Auswahl gesperrt) — `ueber_grenze_anmelden`, wenn eine
+  (dann ist „Nur lesen“ für diese Auswahl gesperrt) — `ueber_grenze_anmelden`, wenn eine
   Anmeldung den WLO-Weg öffnete, sonst `ueber_grenze`. `namen` geht immer.
   `chat.texterkennung: true` (Plan 2026-11-19, Paket C): gescannte PDF liest der Server per
   Texterkennung (`services/dokumente/ocr.aktiv`: Studio `ocr`, `DOCUMENT_OCR` nicht `off`, Anbieter
@@ -525,12 +525,12 @@ Rollen, Vorauswahl und Häkchen: Abschnitt „Ort, Rollen und Erschließung“ u
 - `grenzen` zusätzlich `lokal_max_dateien` (Studio, 1–30, Vorgabe 10), `lokal_max_mb_gesamt` (1–200,
   Vorgabe 50) und `lokal_max_mb_datei` (= `max_mb`). Sie gelten **je Sitzung** für Inhalte und
   Strukturdokumente zusammen; das Backend erzwingt sie (s. u.). Seit Teil b dazu
-  `lokal_aufbewahrung_h` (= Studio `aufbewahrung_h`, 1–72) — die Oberfläche nennt die Frist in der
-  Erklärzeile und im Datenschutz-Satz.
+  `lokal_aufbewahrung_h` (= Studio `aufbewahrung_h`, 1–72) — die Oberfläche nennt die Frist im kurzen
+  Datenschutz-Satz und unter „Genauer“.
 - Dienst-Argument `orte` (Liste aus `chat`, `wlo`, `namen`): schränkt die Orte ein, wirkt nur aus
   einem Ablauf (wie `vorauswahl`, `rolle_vorgabe` und `erschliessen`, s. u.); `namen` bleibt immer.
 
-*Hochladen „Nur hier im Chat lesen“:* je lesbare Datei (pdf, docx, txt, md) `POST /api/ui/dokumente` mit
+*Hochladen „Nur lesen“:* je lesbare Datei (pdf, docx, txt, md) `POST /api/ui/dokumente` mit
 `session_id`, `block_id`, `datei` und neu `rolle` (`inhalt` | `struktur` | `beides`, Vorgabe `struktur`).
 Antwort `{upload_id, name, format, befund, ueberschriften_vorschau, rolle, angaben?}` — `angaben`
 nur bei Material (`inhalt`, `beides`): `{titel, beschreibung ≤ 400, schlagworte ≤ 8[, fach, stufe]}` (LLM über den
@@ -555,7 +555,7 @@ festgehaltenen Wert in der Antwort zurück. Dazu trägt jeder Eintrag in `ablage
 (Streuwert der Kennung des Aufrufers) — beides braucht die Zustimmung durch den Upload.
 Sobald die erste Datei wirklich in WLO liegt (`stand: stored`), setzt der Server
 `ablage.abgelegt_block` auf den `block_id` des Upload-Felds; nur danach verzweigt der Themenbaum auf
-den Erschließungsweg (eine abgebrochene Vorschau mit anschließender Wahl „Nur hier im Chat lesen“
+den Erschließungsweg (eine abgebrochene Vorschau mit anschließender Wahl „Nur lesen“
 lässt den Weg unberührt)
 (`docs/ablaeufe.md`, „Zustimmung durch den Upload“). Den Teil `ablage` schreibt nur der Server; die
 Prüfung meldet jeden Ablauf-Schritt, der ihn füllen will (`ablage_reserviert`).
@@ -584,45 +584,50 @@ Bei `wlo` schreibt der Ablage-Endpunkt `ablage`, bei `namen` gibt es nur die Aus
 nur den Rahmen `[BEREITGESTELLT VON DER PERSON …]` mit Zahlen (bei `wlo` `[ABLAGE …]`, bei `namen`
 `[ORDNER …]`); lesen kann sie hier gelesene Inhalte und Strukturdokumente mit `dokument_lesen`.
 
-*Bedienung (Teil b, Modul `ui-upload/upload-orte*.ts`, `upload-chat*.ts`):* nach der Auswahl die
-Frage **„Wo sollen die Dateien verarbeitet werden?“** als zwei Chips — echte Radioknöpfe in
-`fieldset`/`legend` (Pfeiltasten wählen, gesperrte überspringt der Browser), gewählt mit Radiokreis und
-kräftiger Umrandung (nicht nur Farbe). Je Chip eine Erklärzeile (`aria-describedby`); Wortlaut seit
-Plan 2026-11-20 (P2) im Abschnitt „Ort, Rollen und Erschließung“ unten. Der Ort heißt **In WLO ablegen
-und erschließen** nur, wenn der Ablauf-Schritt das Häkchen vorsieht und der Metadaten-Flow da ist;
-sonst **In WLO ablegen** (nur ablegen). Die frühere Regel „auf dem Dokument-Weg
-(`einzeldatei_als_struktur`) nur ablegen“ (Plan 2026-11-20 §8, E3) ist aufgehoben (UO-6).
-Ein gesperrter Ort
-bleibt sichtbar und nennt den Grund als Text („nicht wählbar – melde dich über den Konto-Knopf unten
-an“, „… zu viele Dateien für hier (höchstens {n}) – mit Anmeldung über WLO“, „… gerade ausgeschaltet“,
-„… in diesem Ablauf nicht vorgesehen“; nur in der Oberfläche gerechnet: mehr als 200 Dateien bzw.
-keine übertragbare Art für WLO). Die Grenzen `lokal_*` prüft das Modul gegen die lesbaren Dateien der
-Auswahl (Material und Gliederungen zusammen); darüber ist „Nur hier im Chat lesen“ gesperrt und die
-Vorauswahl wechselt (s. o.).
+*Bedienung (Teil b, Modul `ui-upload/upload-orte*.ts`, `upload-chat*.ts`; kompakt seit Plan 2026-12-24):*
+Ohne Auswahl trägt die Ablagefläche beide Knöpfe („Ordner wählen“, „Dateien wählen“). Danach von oben:
+die Zahlen mit „Andere Auswahl“, Warnungen, der Baum (bis 8 Zeilen ganz offen, darüber nur die Wurzel;
+ab `min(20rem, 50vh)` rollt er in sich; Baumlinien; je Ordner ein Kästchen „verwenden“, je Datei Größe,
+Merkmal und Rollenfeld), die Rollenzeile mit „Erklären“, dann die Frage **„Was soll mit den
+Dateien passieren?“** als zwei Karten — echte Radioknöpfe in `fieldset`/`legend` (Pfeiltasten wählen,
+gesperrte überspringt der Browser), gewählt mit Radiokreis und kräftiger Umrandung (nicht nur Farbe).
+Je Karte eine kurze Zeile (`aria-describedby`); Wortlaut im Abschnitt „Ort, Rollen und Erschließung“
+unten. Der Ort heißt **Lesen und erschließen** nur, wenn der Ablauf-Schritt das Häkchen vorsieht
+und der Metadaten-Flow da ist; sonst **In edu-sharing ablegen** (nur ablegen). Die frühere Regel „auf dem
+Dokument-Weg (`einzeldatei_als_struktur`) nur ablegen“ (Plan 2026-11-20 §8, E3) ist aufgehoben (UO-6).
+Ein gesperrter Ort bleibt sichtbar und nennt den Grund als Text („nicht wählbar – melde dich über den
+Konto-Knopf unten an“, „… zu viele Dateien für hier (höchstens {n}) – mit Anmeldung geht es über edu-sharing“, „… gerade
+ausgeschaltet“, „… in diesem Ablauf nicht vorgesehen“; nur in der Oberfläche gerechnet: mehr als 200
+Dateien bzw. keine übertragbare Art für WLO). Die Grenzen `lokal_*` prüft das Modul gegen die lesbaren
+Dateien der Auswahl (Material und Gliederungen zusammen); darüber ist „Nur lesen“ gesperrt
+und die Vorauswahl wechselt (s. o.).
 Darunter Hinweise zum Ort (nicht lesbare Dateien: „nur der Name geht mit“; was WLO nicht annimmt) und
-der Datenschutz-Satz zum Ort. **Ein Hauptknopf je Ort** — „Hier lesen“ bzw. „Weiter zur Vorschau“ —,
-daneben „Nur die Dateinamen senden (der Inhalt bleibt auf deinem Gerät)“ und „Andere Auswahl“; geht
-kein Ort, ist „Nur die Dateinamen senden“ der Hauptknopf. „Hier lesen“
+ein kurzer Datenschutz-Satz zum Ort, ohne Klick sichtbar; „Genauer“ dahinter zeigt die vollen Sätze.
+**Ein Hauptknopf je Ort** — „Dateien lesen“ bzw. „Zur Vorschau“ —, daneben ohne Rahmen „Nur
+Namen lesen (Inhalte bleiben auf deinem Gerät)“; geht kein Ort, ist er der Hauptknopf. Läuft ein
+Weg oder steht die Vorschau, liegen Baum und Rollenzeile zugeklappt in „Ausgewählte Dateien und Rollen“.
+In der Vorschau steht der volle Datenschutz-Satz direkt über den Knöpfen, davor, was WLO nicht annimmt
+(Art, Größe); das steht auch beim Ablegen. „Dateien lesen“
 lädt die lesbaren Dateien **nacheinander** mit Rolle hoch (`host.hochladen(datei, fortschritt, rolle)`
 — der Host-Vertrag `_vertrag/modul-host.ts` und die Widget-Kette reichen `rolle` als Formularfeld
 durch), „Datei k von n“, Fehler je Datei als Satz mit dem Namen, „Noch einmal versuchen“ nur, wo es
 hilft, und „Ohne diese weiter“. *Review der Oberfläche (19.11.):* `grenze_anzahl` **beendet** den Lauf
 (jede weitere Datei scheiterte ebenso) — dann „Mit den gelesenen weiter“ (Antwort mit den bisher
-gelesenen) und „Nur die Dateinamen senden“; `grenze_gesamt` lässt „Ohne diese weiter“ zu (eine kleinere Datei
+gelesenen) und „Nur Namen lesen“; `grenze_gesamt` lässt „Ohne diese weiter“ zu (eine kleinere Datei
 passt vielleicht). Während des Hochladens „Nach dieser Datei anhalten“; danach „Mit den gelesenen
 weiter“ oder „Andere Auswahl“. Ein entferntes Element (Widget zu) lädt nach der laufenden Datei nichts
 mehr hoch und antwortet nicht im Verborgenen. Nach Fehler oder Ende mit gelesenen Dateien: „Bereits
 gelesene Dateien bleiben bis zu {h} Stunden hier im Chat.“ Dateien über `grenzen.lokal_max_mb_datei`
-gehen wie nicht lesbare nur mit dem Namen; ohne lesbare Datei ist „Nur hier im Chat lesen“ gesperrt (eigener
+gehen wie nicht lesbare nur mit dem Namen; ohne lesbare Datei ist „Nur lesen“ gesperrt (eigener
 Grund). Dieselbe Datei (Name, Größe, Rolle; im Browser zusätzlich das Änderungsdatum) geht einmal hoch
 und teilt die `upload_id`; Dubletten zählen einmal gegen die Grenzen. Schickt
 das Backend den Rest der Sitzung (`grenzen.lokal_frei_dateien`, `lokal_frei_mb`) bzw. den Sperrgrund
-`grenze_sitzung`, sperrt das Modul „Nur hier im Chat lesen“ schon vorher mit eigenem Text; fehlen sie, gilt nur
+`grenze_sitzung`, sperrt das Modul „Nur lesen“ schon vorher mit eigenem Text; fehlen sie, gilt nur
 die Grenze je Auswahl. Angesagt (`aria-live`) werden nur die erste, jede zehnte und die letzte Datei.
-„Weiter zur Vorschau“ (Ort WLO) beginnt die Übertragung (prüfen → Vorschau des Servers mit
-**„In WLO ablegen und erschließen“** bzw. **„In WLO ablegen“** — je nachdem, ob der Server
+„Zur Vorschau“ (Ort WLO) beginnt die Übertragung (prüfen → Vorschau des Servers mit
+**„In edu-sharing ablegen und erschließen“** bzw. **„In edu-sharing ablegen“** — je nachdem, ob der Server
 `erschliessen` festhielt; vorher „Jetzt übertragen“ — und „Abbrechen“ → je Datei → Abschluss);
-„Weiter zur Vorschau“ legt noch nichts ab. Ein Fehler vor dem Senden bringt die Frage zurück. Ohne `orte` (älteres Backend, Studio-Vorschau) leitet das Modul die Orte aus `schalter` ab.
+„Zur Vorschau“ legt noch nichts ab. Ein Fehler vor dem Senden bringt die Frage zurück. Ohne `orte` (älteres Backend, Studio-Vorschau) leitet das Modul die Orte aus `schalter` ab.
 Ältere Antworten (`dokument`, `uebertragen`) zeigt es „nur lesend“ weiter.
 
 *Vertrag nach dem Backend-Review (19.11., Ergänzung):*
@@ -637,8 +642,8 @@ die Grenze je Auswahl. Angesagt (`aria-live`) werden nur die erste, jede zehnte 
   `nur_angemeldet`, `grenze_sitzung`, dann `ablauf`.
 - **`ueber_grenze_anmelden`** nur, wenn die Anmeldung den ganzen WLO-Weg öffnete: Ablage da,
   Metadaten-Flow startbar und `wlo` vom Ablauf erlaubt — sonst `ueber_grenze`.
-- **`schalter.dokument_ohne_anmeldung`** (Studio): „Nur hier im Chat lesen“ geht auch ohne Anmeldung — die
-  Erklärzeile nennt „ohne Anmeldung“ nur dann.
+- **`schalter.dokument_ohne_anmeldung`** (Studio): „Nur lesen“ geht auch ohne Anmeldung — der
+  Satz unter „Genauer“ nennt „ohne Anmeldung“ nur dann.
 - **Orte des Ablaufs serverseitig:** die offene Frage merkt sich die erlaubten Orte (`orte`, aus
   den mit `ablauf` gesperrten; andere Sperrgründe binden nicht). Eine Antwort `bereitgestellt` an
   einem anderen Ort wird verworfen; `POST /api/ui/dokumente` antwortet dann 403
@@ -656,37 +661,44 @@ die Grenze je Auswahl. Angesagt (`aria-live`) werden nur die erste, jede zehnte 
   Sitzung oder Fehler beim Lesen), für Inhalte und Strukturdokumente; nie Namen.
 
 **Ort, Rollen und Erschließung (Plan 2026-11-20, Upload-Ort und Erschließung, P1–P6):** Mit
-WLO-Anmeldung ist „In WLO ablegen und erschließen“ der Normalfall, auch für Lehrpläne; „Nur hier im
-Chat lesen“ ist der Weg ohne Anmeldung und für Dateien, die nicht nach WLO sollen. Was vorausgewählt
+WLO-Anmeldung ist „Lesen und erschließen“ der Normalfall, auch für Lehrpläne; „Nur
+lesen“ ist der Weg ohne Anmeldung und für Dateien, die nicht nach WLO sollen. Was vorausgewählt
 ist, legt der Anwendungsfall fest (Studio bzw. Ablauf-Schritt), nicht der Code.
 
-*Zwei Orte und ein Nebenknopf (Wortlaut de; en sinngemäß, `upload-texte.ts`):*
+*Zwei Orte und ein Nebenknopf (Wortlaut de; en sinngemäß, `upload-texte.ts`; sichtbar heißt das Repository
+seit Plan 2026-12-24, UE-1 edu-sharing — in Codes und Schlüsseln bleibt `wlo`):*
 
 | Stelle | Text |
 |---|---|
-| Frage | Wo sollen die Dateien verarbeitet werden? |
-| WLO (mit Häkchen im Schritt, Flow da) | **In WLO ablegen und erschließen** — „Deine Dateien werden Inhalte in deinem persönlichen Bereich in WLO und bleiben dort. WLO liest den Text und erzeugt Titel, Beschreibung, Fach, Stufe und Schlagworte. Dauert ein paar Minuten.“ |
-| WLO ohne Häkchen im Schritt | **In WLO ablegen** — derselbe Satz ohne den Teil über die Metadaten |
-| WLO ohne Flow (`ohne_erschliessung`) | **In WLO ablegen** — „… Metadaten kann WLO gerade nicht erzeugen ({Grund}).“ mit dem Grund aus `grund_erschliessung` (ohne Code ohne Klammer) |
+| Frage | Was soll mit den Dateien passieren? |
+| WLO (mit Häkchen im Schritt, Flow da) | **Lesen und erschließen** — Karte: „Die Dateien bleiben in deinem Bereich in edu-sharing, bis du sie löschst.“ Unter „Genauer“: „Deine Dateien werden Inhalte in deinem persönlichen Bereich in edu-sharing und bleiben dort. Eine KI liest den Text und erzeugt daraus Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache. Das dauert ein paar Minuten.“ |
+| WLO ohne Häkchen im Schritt | **In edu-sharing ablegen** — Karte wie oben; unter „Genauer“ ohne den Teil über die Metadaten |
+| WLO ohne Flow (`ohne_erschliessung`) | **In edu-sharing ablegen** — Karte: „… Metadaten lassen sich gerade nicht erzeugen ({Grund}).“ mit dem Grund aus `grund_erschliessung` (ohne Code ohne Klammer) |
 | WLO ohne Anmeldung | ausgegraut: „nicht wählbar – melde dich über den Konto-Knopf unten an“ (das Modul hat keine eigene Anmelde-Aktion) |
-| Chat | **Nur hier im Chat lesen** — „Nichts wird in WLO gespeichert[, keine Anmeldung nötig]. Der Chat liest den Text [(auch von Scans)] und vergisst ihn spätestens {h} Stunden nach der letzten Nutzung. Bis {n} Dateien.“ |
-| Nebenknopf | Nur die Dateinamen senden (der Inhalt bleibt auf deinem Gerät) |
-| Knöpfe | Chat „Hier lesen“; WLO „Weiter zur Vorschau“, in der Vorschau „In WLO ablegen und erschließen“ bzw. „In WLO ablegen“ |
+| Chat | **Nur lesen** — Karte: „Nichts wird in edu-sharing abgelegt. Bis {n} Dateien.“ Unter „Genauer“: „Nichts wird in edu-sharing abgelegt[, keine Anmeldung nötig]. Der Chat liest den Text [(auch von Scans)]. {h} Stunden nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht. Bis {n} Dateien.“ |
+| Kurzer Satz, Chat | „Der Chat und sein KI-Modell lesen Ordner- und Dateinamen und den Text; die Dateien selbst speichert er nicht. {h} Stunden nach der letzten Nutzung ist der Text nicht mehr abrufbar und wird gelöscht, ein Entwurf daraus bleibt.“ (bei Texterkennung: „Gescannte Seiten gehen als Bild an das KI-Modell.“) |
+| Kurzer Satz, WLO | „Die Vorschau legt noch nichts ab. Ordner- und Dateinamen gehen an den Chat und sein KI-Modell.“ (ohne Häkchen im Schritt: „Metadaten entstehen dabei nicht.“), dazu der Entwurfs-Satz |
+| Entwurfs-Satz, WLO | „Für einen Entwurf liest das Chat-Modell danach auch die Metadaten und den Text der Gliederung.“ — „die Metadaten“ nur mit Erschließung, „den Text der Gliederung“ nur, wenn eine Datei mit Rolle Gliederung bzw. Gliederung und Material nach WLO geht (auch ohne Häkchen: `dokumente/strukturdokument` liest den Volltext für jeden Entwurf aus dem Dokument, im Ablauf wie im freien Chat; vom Material gehen nur die Angaben an das Modell); keins von beiden: kein Satz. Er steht am kurzen Satz, in der Vorschau über dem Knopf und ab dem Senden, am Ende nur für eine abgelegte Gliederung |
+| Vorschau, über dem Knopf | „Ordner- und Dateinamen gehen an den Chat und sein KI-Modell. „In edu-sharing ablegen und erschließen“ legt die Dateien in deinem Bereich in edu-sharing ab; dort bleiben sie, bis du sie löschst. Eine KI liest ihren Text und setzt Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und Sprache neu.“ bzw. „… „In edu-sharing ablegen“ legt …; … Metadaten entstehen dabei nicht.“ |
+| Ab dem Senden | „Ordner- und Dateinamen gehen an den Chat und sein KI-Modell. Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst. Metadaten entstehen erst im nächsten Schritt.“ bzw. „…; Metadaten entstehen dabei nicht.“ Liegt am Ende keine Datei in WLO: nur „Ordner- und Dateinamen gehen an den Chat und sein KI-Modell.“; ist das unklar (keine Antwort, kein Netz, allgemeiner Fehler): dazu „Abgelegte Dateien bleiben in edu-sharing, bis du sie löschst.“ |
+| Nebenknopf | Nur Namen lesen (Inhalte bleiben auf deinem Gerät) |
+| Knöpfe | Chat „Dateien lesen“; WLO „Zur Vorschau“, in der Vorschau „In edu-sharing ablegen und erschließen“ bzw. „In edu-sharing ablegen“ |
 
-*Häkchen „Metadaten von WLO erzeugen lassen“:* ein echtes Kontrollkästchen unter dem **gewählten** Ort
-WLO, mit der Hinweiszeile „WLO setzt dabei Titel, Beschreibung, Fach, Stufe und Schlagworte neu – der
-Dateiname bleibt nicht der Titel.“ (abgewählt: „Ohne Häkchen legt WLO die Dateien nur ab.“). Es
+*Häkchen „Metadaten erzeugen“:* ein echtes Kontrollkästchen in der **gewählten** Karte
+WLO, mit der Hinweiszeile „Eine KI liest den Text und setzt Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ und
+Sprache neu.“ (abgewählt: „Ohne Häkchen entstehen keine Metadaten.“). Es
 erscheint **nur**, wenn der Ablauf-Schritt `erschliessen` ausdrücklich setzt (`true` oder `false` als
 Vorgabe) — damit erklärt der Ablauf, dass ein späterer Schritt die Wahl nutzt (Auftragsschritt mit
 `zustimmung: upload`, `docs/ablaeufe.md`) — **und** der Metadaten-Flow da ist. Ohne die Angabe (freier
-Chat, Schritt ohne sie) gibt es kein Häkchen: der Ort heißt „In WLO ablegen“, `vorbereiten` schickt
-`erschliessen: false`, Erklärzeile und Datenschutz-Satz sagen „nur ablegen“. Die Wahl der Person bleibt
+Chat, Schritt ohne sie) gibt es kein Häkchen: der Ort heißt „In edu-sharing ablegen“, `vorbereiten` schickt
+`erschliessen: false`, der kurze Satz und die Sätze unter „Genauer“ sagen „nur ablegen“. Die Wahl der Person bleibt
 über eine neue Auswahl im selben Block erhalten; gesperrt, solange ein Zug läuft. In der Vorschau gilt
 der Wert, den der Server festhielt (Knopf und Datenschutz-Satz folgen ihm). Im freien Chat hat das
 Häkchen bewusst keinen Verbraucher — darum zeigt es sich dort nicht.
 
-*Rollen je Datei (UO-4):* Auswahl in Klartext mit einer Legende unter der Liste (`#u-legende`, jedes
-Auswahlfeld verweist per `aria-describedby`): „Gliederung: liefert die Struktur, wird nicht einsortiert ·
+*Rollen je Datei (UO-4):* Auswahl in Klartext; unter dem Baum steht „Rollen: 1 Gliederung · 3 Material“,
+die Legende hinter „Erklären“ (`#u-legende`, mit `hidden` im DOM; jedes Auswahlfeld verweist per
+`aria-describedby`): „Gliederung: liefert die Struktur, wird nicht einsortiert ·
 Material: wird in den Baum einsortiert · Gliederung und Material: beides“.
 
 | Anzeige | Wert | Wirkung |
@@ -694,7 +706,7 @@ Material: wird in den Baum einsortiert · Gliederung und Material: beides“.
 | Gliederung | `struktur` | Strukturdokument für den Entwurf; wird nicht als Material einsortiert |
 | Material | `inhalt` | wird in den Baum einsortiert; bekommt Kurzangaben bzw. Metadaten |
 | Gliederung und Material | `beides` | beides; beim MCP als `structure` abgelegt, im Teil `ablage` bleibt `beides` |
-| Nicht verwenden | `ignorieren` | geht nicht mit (Sammelknöpfe „Alle nicht verwenden“ / „Wieder verwenden“) |
+| Nicht verwenden | `ignorieren` | geht nicht mit (je Ordner das Kästchen „verwenden“; wieder angehakt bekommt jede Datei ihre letzte Rolle zurück) |
 
 Höchstzahl 5 und die lesbaren Formate gelten für `struktur` und `beides`. Im Backend fragen alle
 Lesestellen `ui_module/rollen.py` (`ist_gliederung`: `struktur`, `beides`; `ist_material`: `inhalt`,

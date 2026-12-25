@@ -232,8 +232,8 @@ class Schritt(AreaModel):
     #: und im Handbuch. Vorgabe ``None`` (wegen ``treiber.fassung``).
     repo_schreibt: Annotated[bool | None, NurBei("typ", "auftrag")] = None
     #: ``auftrag`` mit ``repo_schreibt`` (Plan 2026-11-20, P3, UO-3): wer dem Start zustimmt.
-    #: ``freigabe`` (Vorgabe): die Freigabe-Box. ``upload``: der Klick „In WLO ablegen und
-    #: erschließen“ — nur für Knoten, die der Upload-Block dieses Laufs neu angelegt hat
+    #: ``freigabe`` (Vorgabe): die Freigabe-Box. ``upload``: der Klick „In edu-sharing
+    #: ablegen und erschließen“ — nur für Knoten, die der Upload-Block dieses Laufs neu angelegt hat
     #: (``services/ablauf/upload_zustimmung``), sonst doch die Box. Vorgabe ``None`` (wegen
     #: ``treiber.fassung``); ``freigabe`` und ``""`` aus dem Studio sind nicht gesetzt.
     zustimmung: Annotated[Annotated[str, Choices("freigabe", "upload"),
