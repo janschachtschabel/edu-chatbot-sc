@@ -17,7 +17,8 @@ Jede WLO-Sammlung wird höchstens einem Punkt zugeordnet; was übrig bleibt, ist
 Ebene 1 wird gegen Ebene 1 abgeglichen. Ebene 2 zuerst unter der zugeordneten Sammlung des
 Elternpunkts, danach — für Punkte, deren Elternpunkt keine hat — gegen die übrigen Sammlungen der
 Ebene 2 (Review U4, Befund 3: sonst schnappte ein ungebundener Punkt die Kinder weg). Die
-Inhaltszahl (``fileCount``, sonst ``contentsCount``) zählt, was direkt in der Sammlung liegt.
+Inhaltszahl (``fileCount`` bzw. ``contentCount``) zählt, was direkt in der Sammlung liegt;
+``contentsCount`` zählt Unterthemen mit und wird nicht gelesen (gemessen 25.12.2026).
 """
 
 from __future__ import annotations
@@ -79,7 +80,7 @@ def _text(wert: Any) -> str:
 
 
 def _anzahl(k: dict[str, Any]) -> int | None:
-    for feld in ("fileCount", "contentsCount", "contentCount"):
+    for feld in ("fileCount", "contentCount"):
         if type(k.get(feld)) is int and k[feld] >= 0:
             return k[feld]
     return None
@@ -100,7 +101,7 @@ def _wlo_knoten(roh: Any, ebene: int, eltern: dict[str, Any] | None) -> dict[str
 
 def wlo_aus(baum: Any) -> list[dict[str, Any]]:
     """Die Sammlungen der Ebenen 1 und 2 aus der Antwort von ``browse_collection_tree``
-    (``{results: [{nodeId, title, fileCount?, contentsCount?, hasMoreChildren?, children}]}``)."""
+    (``{results: [{nodeId, title, fileCount?, hasMoreChildren?, children}]}``)."""
     ergebnisse = baum.get("results") if isinstance(baum, dict) else None
     aus: list[dict[str, Any]] = []
     for roh in (ergebnisse if isinstance(ergebnisse, list) else [])[:WLO_OBEN]:
