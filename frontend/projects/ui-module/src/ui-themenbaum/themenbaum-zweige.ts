@@ -12,6 +12,13 @@
  * eigene Kinder: ob es Unterthemen hat, weiß erst ein neuer Abruf. Gekürzte Zweige (`mehr`)
  * zeigen die mitgelieferten Kinder und laden beim Aufklappen die volle Liste.
  *
+ * **Erst prüfen, dann zeichnen (Nutzer 25.12.2026).** Mitgelieferte Kinder sagen nicht, ob sie selbst Kinder
+ * haben. Alle bekamen deshalb ein Auf/Zu-Zeichen, und ein Blatt verriet sich erst beim Anklicken: das Zeichen
+ * verschwand, der Pfeil wurde länger. Jetzt lädt auch ein Knoten mit bekannten Kindern beim Aufklappen still
+ * seinen Zweig (`prueft`). Die Kinder stehen sofort da und sind bedienbar; Ast, Pfeil und Zeichen fehlen
+ * ihnen (`ungewiss`), bis feststeht, welche Form stimmt. Dauert das zu lange (`zeigen`) oder scheitert es
+ * (`ungeprueft`, ohne Meldung: es fehlt ja nichts), gelten alle als aufklappbar.
+ *
  * **Grenze:** bis {@link HOECHSTE_EBENE}; tiefer lädt und zeigt der Baum nichts (Einrückung bei
  * 320 px), „In edu-sharing öffnen“ zeigt dann alles. Auch mitgelieferte Kinder eines Knotens auf dieser
  * Ebene bleiben verborgen (Review U1-h, Befund 6).
@@ -46,9 +53,12 @@ export const HOECHSTE_EBENE = 8;
 
 /** Zustand eines Zweigs je Knoten-Kennung. `nochmal: false` nach 403 (hier nicht angeboten);
  *  `gedrosselt` nach 429 (zu viele Anfragen — eigener Text, neuer Versuch erlaubt); `gesperrt`,
- *  wenn das Aufklappen meldet, dass das Repository den Zweig mit dieser Anmeldung nicht herausgibt. */
+ *  wenn das Aufklappen meldet, dass das Repository den Zweig mit dieser Anmeldung nicht herausgibt;
+ *  `ungeprueft`, wenn nur das Prüfen vollständig mitgelieferter Kinder scheiterte. */
 export type ZweigZustand =
-  | { readonly status: 'laedt' }
+  | { readonly status: 'laedt'; readonly zeigen?: boolean }
+  | { readonly status: 'prueft'; readonly zeigen?: boolean }
+  | { readonly status: 'ungeprueft' }
   | { readonly status: 'gesperrt' }
   | { readonly status: 'fehler'; readonly nochmal: boolean; readonly gedrosselt?: boolean }
   | { readonly status: 'fertig'; readonly knoten: readonly ThemenbaumPunkt[]; readonly mehr: boolean };
@@ -65,10 +75,14 @@ export interface Eintrag {
   readonly aufklappbar: boolean;
   /** Aufklappen lädt (noch nicht geladen, lädt gerade nicht, nicht gesperrt, nicht zu tief). */
   readonly ladbar: boolean;
+  /** Das Laden prüft nur: die Kinder sind vollständig mitgeliefert, offen ist, welche selbst Kinder haben. */
+  readonly nurPruefen: boolean;
   readonly zustand: 'laedt' | 'fehler' | 'gedrosselt' | 'leer' | 'ungelesen' | 'gesperrt' | null;
   readonly nochmal: boolean;
   /** „weitere“: der Zweig ist gekürzt. */
   readonly mehr: boolean;
+  /** Ob er selbst Unterthemen hat, wird gerade geprüft — noch ohne Ast, Pfeil und Zeichen zeichnen. */
+  readonly ungewiss: boolean;
   /** Nur bei offenen Einträgen gefüllt. */
   readonly kinder: readonly Eintrag[];
 }
@@ -89,6 +103,7 @@ interface Ort {
   readonly eltern: string | null;
   readonly bekannt: boolean;
   readonly vorfahren: ReadonlySet<string>;
+  readonly ungewiss?: boolean;
 }
 
 const WURZEL: Ort = { ebene: 1, eltern: null, bekannt: true, vorfahren: new Set() };
@@ -113,13 +128,13 @@ export function ebenen(
   liste: readonly ThemenbaumPunkt[], offen: ReadonlySet<string>, zweige: ReadonlyMap<string, ZweigZustand>,
   ort: Ort = WURZEL,
 ): Eintrag[] {
-  const { ebene, eltern, bekannt, vorfahren } = ort;
+  const { ebene, eltern, bekannt, vorfahren, ungewiss = false } = ort;
   return liste.map((knoten, i) => {
     const pfad = eltern === null ? `${i}` : `${eltern}-${i}`;
-    const lage = { pfad, knoten, ebene, eltern, posinset: i + 1, setsize: liste.length };
+    const lage = { pfad, knoten, ebene, eltern, posinset: i + 1, setsize: liste.length, ungewiss };
     if (vorfahren.has(knoten.nodeId)) {
       // Ein Vorfahr im eigenen Zweig: ein Blatt, sonst klappte er sich selbst endlos auf.
-      return { ...lage, aufklappbar: false, ladbar: false, zustand: null, nochmal: false, mehr: false, kinder: [] };
+      return { ...lage, aufklappbar: false, ladbar: false, nurPruefen: false, zustand: null, nochmal: false, mehr: false, kinder: [] };
     }
     const zweig = zweige.get(knoten.nodeId);
     const geladen = zweig?.status === 'fertig' ? zweig : null;
@@ -130,18 +145,23 @@ export function ebenen(
       || (!zweig && knoten.angaben.nicht_lesbar === 'gesperrt');
     const tiefer = ebene < HOECHSTE_EBENE;
     // N5: nach einem Ausfall lohnt ein neuer Versuch, auch wenn die Kinder sonst als bekannt gelten.
-    const kannLaden = !geladen && !gesperrt && tiefer && (!bekannt || mehr || knoten.angaben.nicht_lesbar === 'ausfall');
+    const unvollstaendig = !bekannt || mehr || knoten.angaben.nicht_lesbar === 'ausfall';
+    const nurPruefen = !unvollstaendig && kinder.liste.length > 0 && ebene + 1 < HOECHSTE_EBENE;
+    const kannLaden = !geladen && !gesperrt && tiefer && zweig?.status !== 'ungeprueft' && (unvollstaendig || nurPruefen);
+    const laeuft = zweig?.status === 'laedt' || zweig?.status === 'prueft';
     const aufklappbar = tiefer && (kinder.liste.length > 0 || kannLaden);
     return {
       ...lage,
       aufklappbar,
-      ladbar: kannLaden && zweig?.status !== 'laedt',
+      ladbar: kannLaden && !laeuft,
+      nurPruefen,
       zustand: zustandVon(zweig, !kinder.liste.length, knoten, tiefer),
       nochmal: zweig?.status === 'fehler' && zweig.nochmal,
       mehr,
       kinder: aufklappbar && offen.has(knoten.nodeId)
         ? ebenen(kinder.liste, offen, zweige, {
           ebene: ebene + 1, eltern: pfad, bekannt: kinder.bekannt, vorfahren: new Set(vorfahren).add(knoten.nodeId),
+          ungewiss: laeuft && !zweig.zeigen && ebene + 1 < HOECHSTE_EBENE,
         })
         : [],
     };

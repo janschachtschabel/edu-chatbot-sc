@@ -445,7 +445,7 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
     expect(items(el).filter((i) => i.getAttribute('tabindex') === '0').map(name)).toEqual(['Terme']);
   });
 
-  it('mitgelieferte Kinder klappen ohne Laden auf; ein Knoten ohne Kinder ist ein Blatt; tiefer wieder aufklappbar', async () => {
+  it('mitgelieferte Kinder stehen sofort da, ihr Zweig wird einmal still geprüft; ein Knoten ohne Kinder ist ein Blatt; tiefer wieder aufklappbar', async () => {
     const { f, el } = await termeAktiv();
     await taste(f, el, 'ArrowRight');
     await offene.at(-1)!.aufloesen(ZWEIG);
@@ -455,11 +455,80 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
     await taste(f, el, 'ArrowRight');                      // in „Klammern“
     expect(aktiv()).toBe('Klammern');
     await taste(f, el, 'ArrowRight');                      // Klammern auf: Kinder sind bekannt
-    expect(h.zweig.mock.calls.length).toBe(aufrufe);
+    expect(h.zweig.mock.calls.slice(aufrufe)).toEqual([['x1']]);
     const aus = eintrag(el, 'Ausmultiplizieren');
     expect(aus.getAttribute('aria-level')).toBe('4');
     expect(aus.getAttribute('aria-expanded')).toBe('false');            // unbekannt → aufklappbar
     expect(eintrag(el, 'Faktorisieren').hasAttribute('aria-expanded')).toBe(false);   // bekannt leer
+  });
+
+  // Nutzer 25.12.: ein Unterthema ohne Unterthemen sah erst aufklappbar aus und wurde beim Anklicken zum Blatt.
+  describe('Pfeil und Zeichen eines Unterthemas erst, wenn feststeht, ob es aufklappbar ist', () => {
+    const OPTIK = v2([['aaaa-1', 'Geometrische Optik', {}, [['bbbb-1', 'Ausbreitung'], ['bbbb-2', 'Reflexion']]]]);
+    const GEPRUEFT = v2([['bbbb-1', 'Ausbreitung'], ['bbbb-2', 'Reflexion', {}, [['cccc-1', 'Spiegel']]]]);
+
+    const ungewiss = (el: HTMLElement) => items(el).filter((i) => i.classList.contains('ui-themenbaum__eintrag--ungewiss')).map(name);
+
+    async function geklickt() {
+      const { f, el } = await render(OPTIK);
+      items(el)[0].click();
+      await f.whenStable();
+      return { f, el };
+    }
+
+    it('die Titel stehen sofort; danach ist das Blatt von Anfang an eines und ein Klick ändert es nicht', async () => {
+      const { f, el } = await geklickt();
+      expect(h.zweig.mock.calls).toEqual([['aaaa-1']]);
+      expect(items(el).map(name)).toEqual(['Geometrische Optik', 'Ausbreitung', 'Reflexion']);
+      expect(ungewiss(el)).toEqual(['Ausbreitung', 'Reflexion']);
+      expect(items(el)[0].hasAttribute('aria-busy')).toBe(false);       // still: kein „lädt …“
+
+      await offene[0].aufloesen(GEPRUEFT);
+      await f.whenStable();
+      expect(ungewiss(el)).toEqual([]);
+      expect(ansage(el)).toBe('');
+      const blatt = eintrag(el, 'Ausbreitung');
+      expect(blatt.hasAttribute('aria-expanded')).toBe(false);
+      expect(eintrag(el, 'Reflexion').getAttribute('aria-expanded')).toBe('false');
+      const vorher = blatt.querySelector('.ui-themenbaum__zeile')!.innerHTML;
+      blatt.click();
+      await f.whenStable();
+      expect(eintrag(el, 'Ausbreitung').querySelector('.ui-themenbaum__zeile')!.innerHTML).toBe(vorher);
+      expect(h.zweig).toHaveBeenCalledTimes(1);
+    });
+
+    for (const status of [403, 429, 502]) {
+      it(`scheitert die Prüfung (${status}), gelten alle als aufklappbar — ohne Fehler, ohne neuen Versuch`, async () => {
+        const { f, el } = await geklickt();
+        await offene[0].ablehnen(status);
+        await f.whenStable();
+        expect(ungewiss(el)).toEqual([]);
+        expect(eintrag(el, 'Ausbreitung').getAttribute('aria-expanded')).toBe('false');   // weiter unbekannt
+        expect(el.textContent).not.toContain('nicht geladen');
+        expect(knopf(el, 'Erneut laden')).toBeUndefined();
+        expect(ansage(el)).toBe('');
+        items(el)[0].click();
+        await f.whenStable();
+        items(el)[0].click();
+        await f.whenStable();
+        expect(h.zweig).toHaveBeenCalledTimes(1);
+        expect(items(el).length).toBe(3);
+      });
+    }
+
+    it('dauert es zu lange, gelten alle als aufklappbar; die späte Antwort gilt trotzdem', async () => {
+      const uhr = vi.spyOn(globalThis, 'setTimeout');
+      const { f, el } = await geklickt();
+      const frist = uhr.mock.calls.find(([, ms]) => ms === 4000)![0] as () => void;
+      uhr.mockRestore();
+      expect(ungewiss(el).length).toBe(2);
+      frist();
+      await f.whenStable();
+      expect(ungewiss(el)).toEqual([]);
+      await offene[0].aufloesen(GEPRUEFT);
+      await f.whenStable();
+      expect(eintrag(el, 'Ausbreitung').hasAttribute('aria-expanded')).toBe(false);
+    });
   });
 
   it('ohne Unterthemen wird der Knoten ein Blatt: Hinweis, Ansage, Enter zeigt dann die Inhalte', async () => {
