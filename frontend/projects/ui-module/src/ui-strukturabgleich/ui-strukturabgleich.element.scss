@@ -1,0 +1,144 @@
+// Strukturabgleich (Paket U4; seit Plan 2026-12-24, UE-C als Baum wie Bestand und Entwurf) — nur Theme-Token.
+// Die Art steht immer als Wort im Merkmal, nie nur als Farbe. Links mindestens 24 px hoch (WCAG 2.5.8).
+// `npm run module:register` übersetzt diese Datei nach `ui-strukturabgleich.stil.generated.ts` (Shadow Root).
+@use '../_baum/ansicht';
+@use '../_baum/baum';
+
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@include baum.baum('a');
+@include ansicht.baumlinien('a');
+@include ansicht.textspalte('a');
+@include ansicht.rollt('a');
+
+.a__kopf,
+.a p {
+  margin: 0;
+}
+
+.a__alles {
+  align-self: flex-start;
+}
+
+// Merkmal, Zahlen und Nebenzeile fließen neben dem Titel; der Kasten trägt nur die Beschreibung für Vorleser.
+.a__angaben {
+  display: contents;
+}
+
+// Der Abstand nach oben hält die Trefferfläche des Links aus dem Titel darüber (ein Klick dort klappt den Zweig).
+.a__anders {
+  flex-basis: 100%;
+  margin-block-start: 4px;
+}
+
+.a__neben {
+  overflow-wrap: anywhere;
+}
+
+// Offene Zweige zeigen ihre Punkte selbst — die Summe steht nur am zugeklappten.
+.a__eintrag[aria-expanded='true'] > .a__zeile .a__summe {
+  display: none;
+}
+
+.a__art {
+  padding: 0 6px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-extra-small);
+  font-size: .72rem;
+  white-space: nowrap;
+
+  &--vorhanden {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+
+  &--aehnlich {
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-on-surface);
+  }
+
+  &--neu {
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
+
+  &--luecke {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+
+  &--ungewiss {
+    border-style: dashed;
+    background: var(--mat-sys-surface);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+a {
+  display: inline-block;
+  min-block-size: 24px;
+  color: var(--mat-sys-primary);
+}
+
+// Im Kopf und in der Baumzeile wächst nur die Trefferfläche, nicht die Zeile. `min-block-size` wirkt bei `inline`
+// nicht, und die Höhe des Textkastens hängt an der Schrift, ist aber nie kleiner als 1em — darum daraus gerechnet.
+.a__unter a,
+.a__zeile a {
+  display: inline;
+  padding-block: calc(12px - .5em);
+}
+
+a:focus-visible,
+summary:focus-visible,
+.a__liste:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: -2px;
+}
+
+details {
+  padding-block-start: 4px;
+  border-block-start: 1px solid var(--mat-sys-outline-variant);
+}
+
+summary {
+  min-block-size: 24px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.a__genauer {
+  border: 0;
+
+  > summary {
+    display: flex;
+    align-items: center;
+    inline-size: fit-content;
+    font-size: .78rem;
+    font-weight: 400;
+    color: var(--mat-sys-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    svg:dir(rtl) { transform: scaleX(-1); }
+  }
+
+  &[open] svg { transform: rotate(90deg); }
+}
+
+.a__liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a__punkt {
+  padding-block: 2px;
+  overflow-wrap: anywhere;
+}

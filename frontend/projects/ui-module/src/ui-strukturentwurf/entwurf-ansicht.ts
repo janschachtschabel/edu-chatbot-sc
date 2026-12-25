@@ -5,6 +5,7 @@
  * (offen, aktiv) gilt je Knoten-Kennung (`key`, Baum v2), damit er Verschieben und Einrücken übersteht.
  */
 import type { BaumEintrag } from '../_baum/baum-tasten';
+import { kuerze } from '../_vertrag/kuerzen';
 import type { Baum, EntwurfKnoten } from './entwurf-regeln';
 
 export interface EntwurfEintrag extends BaumEintrag {
@@ -47,7 +48,7 @@ export function vorfahren(baum: Baum, id: string, pfad: readonly string[] = []):
 export function schlagworte(text: string, hoechstens: number, zeichen: number): string[] {
   const aus: string[] = [];
   for (const teil of text.split(',')) {
-    const wort = teil.trim().replace(/\s+/g, ' ').slice(0, zeichen);
+    const wort = kuerze(teil.trim().replace(/\s+/g, ' '), zeichen);
     if (wort && !aus.some((a) => a.toLowerCase() === wort.toLowerCase())) aus.push(wort);
   }
   return aus.slice(0, hoechstens);

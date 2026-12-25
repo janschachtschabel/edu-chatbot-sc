@@ -71,7 +71,7 @@ describe('SwimlanesComponent', () => {
     const cta = host.querySelector('a.result-group--cta') as HTMLAnchorElement;
     expect(cta.getAttribute('href')).toBe('https://tp.test/full');
     expect(cta.getAttribute('target')).toBe('_blank');
-    expect(cta.querySelector('strong')?.textContent?.trim()).toBe('Zur Themenseite „Bruchrechnung"');
+    expect(cta.querySelector('strong')?.textContent?.trim()).toBe('Zur Themenseite „Bruchrechnung“');
     expect(cta.querySelector('.result-group__cta-sub')?.textContent?.trim()).toBe('Alle Inhalte auf der Themenseite ansehen');
     expect(cta.getAttribute('title')).toBe('Zur vollständigen Themenseite: Bruchrechnung');
   });

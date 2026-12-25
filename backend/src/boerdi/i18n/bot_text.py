@@ -137,7 +137,7 @@ BOT_TEXT: Final[Catalogue] = {
         "action.draft.loadFailed": (
             'Die Gliederung von "{title}" ließ sich gerade nicht als Entwurf laden.'
         ),
-        "action.draft.ohneTitel": "Gliederung aus WLO",
+        "action.draft.ohneTitel": "Gliederung aus edu-sharing",
         "action.draft.inactive": (
             'Entwürfe sind hier abgeschaltet — die Gliederung von "{title}" kann ich nicht als '
             "Entwurf öffnen."
@@ -233,12 +233,14 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.freigabeErneutKnopf": "Vorschau erneut zeigen",
         "action.ablauf.freigabeAbbrechenKnopf": "Ablauf abbrechen",
         "action.ablauf.freigabeAbgebrochen": (
-            "Der Ablauf ist abgebrochen — in WLO wurde nichts geändert."),
+            "Der Ablauf ist abgebrochen. An diesem Schritt wurde in edu-sharing nichts "
+            "geändert."),
         "action.ablauf.freigabeAbgebrochenPlan": (
             "Der Ablauf ist abgebrochen. Was der Plan schon erledigt hat, bleibt in WLO; "
             "fortgesetzt wird er nicht."),
         "action.ablauf.freigabeOhneAnmeldung": (
-            "Zum Ändern in WLO brauche ich deine Anmeldung — geändert wurde nichts."),
+            "Zum Ändern in edu-sharing brauche ich deine Anmeldung. Dieser Klick hat nichts "
+            "geändert."),
         "action.ablauf.freigabeSpaeter": (
             "Die Vorschau ließ sich gerade nicht holen (WLO ausgelastet, keine Antwort oder die "
             "Anmeldung abgewiesen) — geändert wurde nichts. Versuche es gleich mit „Vorschau "
@@ -255,32 +257,93 @@ BOT_TEXT: Final[Catalogue] = {
         # Folgerunde zum Bestätigungs-Review (Beobachtung a): „Freigeben“ kam nicht aus einem
         # Klick der Person (Gastseite, Tour- oder Seiten-Signal) — die Freigabe bleibt offen.
         "action.ablauf.freigabeNurKnopf": (
-            "Freigeben kannst nur du selbst, mit dem Knopf in der Vorschau – gestartet wurde "
-            "nichts."),
+            "Freigeben kannst nur du selbst, mit dem Knopf in der Vorschau. Dieser Versuch hat "
+            "nichts ausgelöst."),
         # Paket N4 (Plan 2026-11-19): die Freigabe-Box vor dem Start eines schreibenden Auftrags
-        "action.ablauf.auftragFreigabeTitel": "Erschließung in WLO freigeben",
-        "action.ablauf.auftragFreigabeKopf": "{n} Materialien werden in WLO erschlossen",
-        "action.ablauf.auftragFreigabeKopf1": "1 Material wird in WLO erschlossen",
-        "action.ablauf.auftragFreigabeKopfFlow": "Dieser Auftrag schreibt in WLO: {flow}",
+        "action.ablauf.auftragFreigabeTitel": "Erschließung in edu-sharing freigeben",
+        "action.ablauf.auftragFreigabeKopf": "{n} Inhalte werden in edu-sharing erschlossen",
+        "action.ablauf.auftragFreigabeKopf1": "1 Inhalt wird in edu-sharing erschlossen",
+        "action.ablauf.auftragFreigabeKopfFlow": "Dieser Auftrag schreibt in edu-sharing: {flow}",
         "action.ablauf.auftragFreigabeBitte": " – bitte prüfen und freigeben",
-        "action.ablauf.auftragFreigabeAnzahl": "({n} Materialien)",
-        "action.ablauf.auftragFreigabeAnzahl1": "(1 Material)",
+        "action.ablauf.auftragFreigabeAnzahl": "({n} Inhalte)",
+        "action.ablauf.auftragFreigabeAnzahl1": "(1 Inhalt)",
         "action.ablauf.auftragFreigabeSatz": (
             "Überschrieben werden Titel, Beschreibung, Schlagworte, Fach, Stufe, Zielgruppe, Typ "
-            "und Sprache – je Material als neue Version."),
+            "und Sprache – je Inhalt als neue Version."),
         "action.ablauf.auftragFreigabeProbleme": (
-            "{n} Materialien gehen nicht mit:"),
-        "action.ablauf.auftragFreigabeProbleme1": "1 Material geht nicht mit:",
+            "{n} Inhalte gehen nicht mit:"),
+        "action.ablauf.auftragFreigabeProbleme1": "1 Inhalt geht nicht mit:",
         "action.ablauf.auftragFreigabeWeitere": "… und {n} weitere",
         "action.ablauf.auftragFreigabeKnoepfe": (
             "Mit „Freigeben“ startet die Erschließung, mit „Abbrechen“ bleibt alles, wie es ist."),
         "action.ablauf.auftragVerworfen": (
-            "Abgebrochen – in WLO wird nichts überschrieben."),
+            "Abgebrochen – mit dieser Vorschau wird in edu-sharing nichts überschrieben."),
+        # Letzte Gegenprüfung: für diesen Lauf und Schritt ging schon einmal ein Start hinaus
+        "action.ablauf.auftragVerworfenFrueher": (
+            "Diese Vorschau ist abgebrochen. Deine frühere Freigabe kann schon Inhalte "
+            "überschrieben haben."),
+        # Review UE-E, Gegenprüfung: ein zweiter Klick auf eine Box, deren Entscheidung schon da
+        # war (``ablauf/auftrag_vermerk``) — je Stand des Auftrags ein eigener Satz.
+        "action.ablauf.auftragEntschieden.wasMetadaten": "die Erschließung",
+        "action.ablauf.auftragEntschieden.wasAuftrag": "der Auftrag",
+        "action.ablauf.auftragEntschieden.laeuft": "Deine Freigabe war schon da, {was} läuft.",
+        "action.ablauf.auftragEntschieden.gestartet": (
+            "Deine Freigabe war schon da, {was} ist gestartet. Den Stand kann ich gerade nicht "
+            "abfragen."),
+        "action.ablauf.auftragEntschieden.fertig": (
+            "Deine Freigabe war schon da, {was} ist fertig."),
+        "action.ablauf.auftragEntschieden.fehler": (
+            "Deine Freigabe war schon da, {was} ist fehlgeschlagen. Einzelne Inhalte können "
+            "trotzdem überschrieben sein."),
+        "action.ablauf.auftragEntschieden.abgebrochen": (
+            "Deine Freigabe war schon da, danach wurde hier abgebrochen. Inhalte können trotzdem "
+            "überschrieben sein oder noch werden."),
+        "action.ablauf.auftragEntschieden.beendet": (
+            "Deine Freigabe war schon da, aber ich konnte den Stand nicht speichern. Der Auftrag "
+            "läuft nicht mehr. Inhalte können schon überschrieben sein."),
+        "action.ablauf.auftragEntschieden.unklar": (
+            "Deine Freigabe war schon da. Ob {was} läuft, ist unklar. Sieh an den Inhalten in "
+            "edu-sharing nach, bevor du neu freigibst."),
+        "action.ablauf.auftragEntschieden.vorbei": (
+            "Deine Freigabe war schon da und gilt nur einmal. Dieser Klick hat nichts ausgelöst."),
+        "action.ablauf.auftragEntschieden.nichtAbgebrochen": (
+            "Das Abbrechen hat nicht gewirkt. {satz}"),
+        "action.ablauf.auftragEntschieden.stoppen": "Stoppen geht mit „{knopf}“.",
+        "action.ablauf.auftragEntschieden.nichtGestartet": (
+            "Deine Freigabe war schon da, {was} ist aber nicht gestartet. Überschrieben wurde "
+            "damit nichts."),
+        "action.ablauf.auftragEntschieden.verworfen": (
+            "Das Abbrechen war schon da. Mit dieser Vorschau wurde nichts gestartet."),
+        "action.ablauf.auftragEntschieden.verworfenFreigeben": (
+            "Diese Vorschau hast du schon abgebrochen. Mit ihr wurde nichts gestartet."),
+        "action.ablauf.auftragEntschieden.neu": (
+            "Diese Vorschau war abgelaufen, es gibt eine neuere. Mit dieser wurde nichts "
+            "gestartet."),
+        "action.ablauf.auftragEntschieden.unbekannt": (
+            "Dieser Klick hat nichts ausgelöst. Was aus dieser Vorschau wurde, weiß ich hier nicht "
+            "mehr."),
+        # Der Stand nach dem Start ließ sich nicht speichern: der Auftrag endete (abgebrochen oder
+        # schon fertig) bzw. ist offen, ob er läuft (auch, ob er je startete)
+        "action.ablauf.auftragNichtGespeichert.beendet": (
+            "Ich konnte den Stand nicht speichern. Der Auftrag läuft nicht mehr. Inhalte können "
+            "schon überschrieben sein."),
+        "action.ablauf.auftragNichtGespeichert.unklar": (
+            "Ich konnte den Stand nicht speichern. Ob {was} läuft, ist unklar. Sieh an den "
+            "Inhalten in edu-sharing nach, bevor du neu freigibst."),
+        "action.ablauf.auftragStartUnklar": (
+            "Ob {was} gestartet ist, ist unklar. Sieh an den Inhalten in edu-sharing nach, bevor "
+            "du neu freigibst."),
+        "action.ablauf.auftragErneutWarnung": (
+            "Achtung: Deine frühere Freigabe kann schon etwas gestartet haben. Gibst du neu frei, "
+            "läuft es vielleicht ein zweites Mal."),
+        "action.ablauf.freigabeAbgebrochenAuftrag": (
+            "Der Ablauf ist abgebrochen. Deine Freigabe davor kann schon Inhalte überschrieben "
+            "haben. Sieh bitte in edu-sharing nach."),
         "action.ablauf.auftragFreigabeNeu": (
             "Die Vorschau war abgelaufen. Hier ist sie neu – bitte noch einmal freigeben."),
         "action.ablauf.auftragFreigabeKeins": (
-            "Keins der Materialien kann an die Erschließung gehen ({n} mit Problem) – es wird "
-            "nichts überschrieben."),
+            "Keiner der Inhalte kann an die Erschließung gehen ({n} mit Problem). Sie startet "
+            "nicht."),
         "action.ablauf.freigabeVorbereitet": (
             "Die Änderung ist vorbereitet, die Seite führt sie aus. Der Ablauf endet hier — starte "
             "ihn danach neu, falls noch Schritte fehlen."),
@@ -1063,7 +1126,7 @@ BOT_TEXT: Final[Catalogue] = {
         "action.draft.loadFailed": (
             'Could not load the structure of "{title}" as a draft right now.'
         ),
-        "action.draft.ohneTitel": "Structure from WLO",
+        "action.draft.ohneTitel": "Structure from edu-sharing",
         "action.draft.inactive": (
             'Drafts are switched off here — I cannot open the structure of "{title}" as a draft.'
         ),
@@ -1145,12 +1208,13 @@ BOT_TEXT: Final[Catalogue] = {
         "action.ablauf.freigabeErneutKnopf": "Show the preview again",
         "action.ablauf.freigabeAbbrechenKnopf": "Cancel workflow",
         "action.ablauf.freigabeAbgebrochen": (
-            "The workflow is cancelled — nothing was changed in WLO."),
+            "The workflow is cancelled. Nothing was changed in edu-sharing at this step."),
         "action.ablauf.freigabeAbgebrochenPlan": (
             "The workflow is cancelled. What the plan has already done stays in WLO; it will "
             "not be continued."),
         "action.ablauf.freigabeOhneAnmeldung": (
-            "To change anything in WLO I need you to be signed in — nothing was changed."),
+            "To change anything in edu-sharing I need you to be signed in. This click changed "
+            "nothing."),
         "action.ablauf.freigabeSpaeter": (
             "The preview could not be fetched just now (WLO busy, no answer, or the sign-in was "
             "rejected) — nothing was changed. Try again shortly with “Show the preview again”."),
@@ -1164,29 +1228,85 @@ BOT_TEXT: Final[Catalogue] = {
             "This preview belongs to a workflow that no longer waits for it (cancelled or shown "
             "again) — nothing was changed."),
         "action.ablauf.freigabeNurKnopf": (
-            "Only you can approve this, with the button in the preview – nothing was started."),
+            "Only you can approve this, with the button in the preview. This attempt did "
+            "nothing."),
         # Paket N4 (Plan 2026-11-19): the approval box before a job that writes
-        "action.ablauf.auftragFreigabeTitel": "Approve indexing in WLO",
-        "action.ablauf.auftragFreigabeKopf": "{n} materials will be indexed in WLO",
-        "action.ablauf.auftragFreigabeKopf1": "1 material will be indexed in WLO",
-        "action.ablauf.auftragFreigabeKopfFlow": "This job writes to WLO: {flow}",
+        "action.ablauf.auftragFreigabeTitel": "Approve enrichment in edu-sharing",
+        "action.ablauf.auftragFreigabeKopf": "{n} items will be enriched in edu-sharing",
+        "action.ablauf.auftragFreigabeKopf1": "1 item will be enriched in edu-sharing",
+        "action.ablauf.auftragFreigabeKopfFlow": "This job writes to edu-sharing: {flow}",
         "action.ablauf.auftragFreigabeBitte": " – please review and approve",
-        "action.ablauf.auftragFreigabeAnzahl": "({n} materials)",
-        "action.ablauf.auftragFreigabeAnzahl1": "(1 material)",
+        "action.ablauf.auftragFreigabeAnzahl": "({n} items)",
+        "action.ablauf.auftragFreigabeAnzahl1": "(1 item)",
         "action.ablauf.auftragFreigabeSatz": (
             "This overwrites title, description, keywords, subject, level, audience, type and "
-            "language – each material as a new version."),
-        "action.ablauf.auftragFreigabeProbleme": "{n} materials cannot be included:",
-        "action.ablauf.auftragFreigabeProbleme1": "1 material cannot be included:",
+            "language – each item as a new version."),
+        "action.ablauf.auftragFreigabeProbleme": "{n} items cannot be included:",
+        "action.ablauf.auftragFreigabeProbleme1": "1 item cannot be included:",
         "action.ablauf.auftragFreigabeWeitere": "… and {n} more",
         "action.ablauf.auftragFreigabeKnoepfe": (
-            "“Approve” starts the indexing, “Cancel” leaves everything as it is."),
-        "action.ablauf.auftragVerworfen": "Cancelled – nothing will be overwritten in WLO.",
+            "“Approve” starts the enrichment, “Cancel” leaves everything as it is."),
+        "action.ablauf.auftragVerworfen": (
+            "Cancelled – this preview will not overwrite anything in edu-sharing."),
+        "action.ablauf.auftragVerworfenFrueher": (
+            "This preview is cancelled. Your earlier approval may already have overwritten "
+            "items."),
+        "action.ablauf.auftragEntschieden.wasMetadaten": "the enrichment",
+        "action.ablauf.auftragEntschieden.wasAuftrag": "the job",
+        "action.ablauf.auftragEntschieden.laeuft": (
+            "Your approval had already arrived, {was} is running."),
+        "action.ablauf.auftragEntschieden.gestartet": (
+            "Your approval had already arrived, {was} has been started. I cannot check its status "
+            "right now."),
+        "action.ablauf.auftragEntschieden.fertig": (
+            "Your approval had already arrived, {was} has finished."),
+        "action.ablauf.auftragEntschieden.fehler": (
+            "Your approval had already arrived, {was} failed. Some items may have been "
+            "overwritten anyway."),
+        "action.ablauf.auftragEntschieden.abgebrochen": (
+            "Your approval had already arrived, and it was cancelled here afterwards. Items may "
+            "have been overwritten anyway, or still be."),
+        "action.ablauf.auftragEntschieden.beendet": (
+            "Your approval had already arrived, but I could not save the state. The job is no "
+            "longer running. Items may already have been overwritten."),
+        "action.ablauf.auftragEntschieden.unklar": (
+            "Your approval had already arrived. Whether {was} is running is unclear. Check the "
+            "items in edu-sharing before you approve again."),
+        "action.ablauf.auftragEntschieden.vorbei": (
+            "Your approval had already arrived and counts only once. This click did nothing."),
+        "action.ablauf.auftragEntschieden.nichtAbgebrochen": "Cancelling had no effect. {satz}",
+        "action.ablauf.auftragEntschieden.stoppen": "To stop it, use “{knopf}”.",
+        "action.ablauf.auftragEntschieden.nichtGestartet": (
+            "Your approval had already arrived, but {was} did not start. It overwrote nothing."),
+        "action.ablauf.auftragEntschieden.verworfen": (
+            "It was already cancelled. Nothing was started with this preview."),
+        "action.ablauf.auftragEntschieden.verworfenFreigeben": (
+            "You have already cancelled this preview. Nothing was started with it."),
+        "action.ablauf.auftragEntschieden.neu": (
+            "This preview had expired and there is a newer one. Nothing was started with this "
+            "one."),
+        "action.ablauf.auftragEntschieden.unbekannt": (
+            "This click did nothing. What became of this preview is no longer known here."),
+        "action.ablauf.auftragNichtGespeichert.beendet": (
+            "I could not save the state. The job is no longer running. Items may already have been "
+            "overwritten."),
+        "action.ablauf.auftragNichtGespeichert.unklar": (
+            "I could not save the state. Whether {was} is running is unclear. Check the items in "
+            "edu-sharing before you approve again."),
+        "action.ablauf.auftragStartUnklar": (
+            "Whether {was} started is unclear. Check the items in edu-sharing before you approve "
+            "again."),
+        "action.ablauf.auftragErneutWarnung": (
+            "Careful: your earlier approval may already have started something. If you approve "
+            "again, it may run a second time."),
+        "action.ablauf.freigabeAbgebrochenAuftrag": (
+            "The workflow is cancelled. Your earlier approval may already have overwritten items. "
+            "Please check in edu-sharing."),
         "action.ablauf.auftragFreigabeNeu": (
             "The preview had expired. Here it is again – please approve once more."),
         "action.ablauf.auftragFreigabeKeins": (
-            "None of the materials can be indexed ({n} with a problem) – nothing will be "
-            "overwritten."),
+            "None of the items can be enriched ({n} with a problem). The enrichment does not "
+            "start."),
         "action.ablauf.freigabeVorbereitet": (
             "The change is prepared and the page carries it out. The workflow ends here — start "
             "it again afterwards if steps are still missing."),

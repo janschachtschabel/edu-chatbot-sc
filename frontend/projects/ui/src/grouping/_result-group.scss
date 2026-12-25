@@ -34,14 +34,15 @@ $text-muted: var(--mat-sys-on-surface-variant);
 .result-group {
   border: 1px solid $border;
   border-radius: var(--mat-sys-corner-small);
-  padding: 6px 10px 8px;
+  padding: 8px 10px;
   background: var(--mat-sys-surface);
 
   &__heading {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: .82rem;
+    margin: 0;                   // `h3`: das Aussehen kommt nicht vom Browser
+    font-size: .86rem;
     font-weight: 600;
     color: $text;
     // 2 px: Überschrift → erster Eintrag im Takt der Einträge untereinander (2026-11-03,
@@ -95,12 +96,21 @@ $text-muted: var(--mat-sys-on-surface-variant);
     &:hover:not(:disabled) {
       color: var(--mat-sys-primary);
     }
+
+    // Materials Overlay allein (12 % Tönung) ist als Fokus nicht zu erkennen (WCAG 1.4.11)
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: -2px;
+    }
   }
 
   &__item {
     display: flex;
     align-items: center;
     gap: 6px;
+    // Ziel mindestens 24 px hoch (WCAG 2.5.8); vorher 23 px aus Zeile und Polster.
+    box-sizing: border-box;
+    min-block-size: 24px;
     padding: 3px 6px;
     border-radius: var(--mat-sys-corner-extra-small);
     text-decoration: none;
@@ -111,6 +121,11 @@ $text-muted: var(--mat-sys-on-surface-variant);
     &:hover {
       background: color-mix(in srgb, var(--mat-sys-primary) 7%, var(--mat-sys-surface));
       text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: -2px;
     }
 
     &-icon {

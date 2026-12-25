@@ -15,6 +15,7 @@
  * (Nutzer 15.12.). Jede Feldänderung an einem Punkt aus dem Bestand oder einem Vorschlag macht ihn
  * `changed`, ein bewegter unveränderter Punkt wird `moved` (TE-4, RE-13a).
  */
+import { kuerze } from '../_vertrag/kuerzen';
 import { kennt, normalisiert, nurBekannte, PROPERTY, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 
 export const TITEL_PROP = 'cm:title';
@@ -126,7 +127,7 @@ export function kurztitelAus(titel: string): string {
     if (laenge(mehr) > KURZTITEL_ZEICHEN) break;
     aus = mehr;
   }
-  return aus || [...titel].slice(0, KURZTITEL_ZEICHEN).join('');
+  return aus || kuerze(titel, KURZTITEL_ZEICHEN);
 }
 
 /** Der Kurztitel des Punkts: `shorttitle`, sonst die Property `ccm:collectionshorttitle` (TV-8, Review 2,
@@ -236,17 +237,17 @@ export function setzeFelder(baum: Baum, key: string, felder: Felder): Baum | Abl
     const k: Offen = { ...alt };
     const props: Record<string, readonly string[]> = { ...(alt.properties ?? {}) };
     if (typeof felder.titel === 'string') {
-      k.title = felder.titel.slice(0, TITEL_ZEICHEN);
+      k.title = kuerze(felder.titel, TITEL_ZEICHEN);
       const abgeleitet = felder.kurztitelAbgeleitet ?? !eigenerKurztitel(alt);
       if (!abgeleitet) k.shorttitle = kurztitelVon(alt) || alt.shorttitle;
       else if (alt.shorttitle !== undefined) k.shorttitle = kurztitelAus(zeile(k.title));
     }
     if (typeof felder.kurztitel === 'string') {
-      const kurz = felder.kurztitel.replace(/\s+/g, ' ').trimStart().slice(0, KURZTITEL_ZEICHEN);
+      const kurz = kuerze(felder.kurztitel.replace(/\s+/g, ' ').trimStart(), KURZTITEL_ZEICHEN);
       k.shorttitle = kurz.trim() ? kurz : kurztitelAus(zeile(k.title));
     }
     if (typeof felder.beschreibung === 'string') {
-      const text = felder.beschreibung.slice(0, BESCHREIBUNG_ZEICHEN);
+      const text = kuerze(felder.beschreibung, BESCHREIBUNG_ZEICHEN);
       setzeProp(props, BESCHREIBUNG_PROP, text ? [text] : []);
     }
     if (felder.keywords) setzeProp(props, SCHLAGWORTE_PROP, felder.keywords);
@@ -484,14 +485,14 @@ export function neueKennung(baum: Baum): string {
  *  einen trägt, wird aus dem Titel abgeleitet (TV-8, Review MAJOR 1). */
 export function bereinigt(baum: Baum, ersatz: string): Baum {
   return baum.map((k) => {
-    const title = zeile(k.title).slice(0, TITEL_ZEICHEN) || ersatz;
-    const kurz = [...kurztitelVon(k).trim()].slice(0, KURZTITEL_ZEICHEN).join('');
+    const title = kuerze(zeile(k.title), TITEL_ZEICHEN) || ersatz;
+    const kurz = kuerze(kurztitelVon(k).trim(), KURZTITEL_ZEICHEN);
     const props: Record<string, readonly string[]> = { ...(k.properties ?? {}) };
     const traegt = k.shorttitle !== undefined || KURZTITEL_PROP in props;
     const shorttitle = kurz && kurz !== kurztitelAus(zeile(k.title)) ? kurz : kurz || traegt ? kurztitelAus(title) : '';
     if (TITEL_PROP in props) setzeProp(props, TITEL_PROP, [title]);
     if (KURZTITEL_PROP in props) setzeProp(props, KURZTITEL_PROP, shorttitle ? [shorttitle] : []);
-    const text = beschreibung(k).trim().slice(0, BESCHREIBUNG_ZEICHEN);
+    const text = kuerze(beschreibung(k).trim(), BESCHREIBUNG_ZEICHEN);
     if (BESCHREIBUNG_PROP in props) setzeProp(props, BESCHREIBUNG_PROP, text ? [text] : []);
     for (const f of VOKABULAR_FELDER) {
       if (PROPERTY[f] in props) setzeProp(props, PROPERTY[f], punktWerte(k, f));

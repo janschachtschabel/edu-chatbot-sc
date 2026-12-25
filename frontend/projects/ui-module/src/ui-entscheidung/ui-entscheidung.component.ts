@@ -3,6 +3,7 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { kuerze } from '../_vertrag/kuerzen';
 import { MODUL_HOST } from '../_vertrag/modul-host';
 import type { ModulKontext } from '../_vertrag/ui-block';
 
@@ -21,6 +22,15 @@ export interface UiEntscheidungAntwort {
 }
 
 const FREITEXT_MAX = 1000;
+
+/** Sagt die Frage selbst, dass mehrere Antworten gehen („Wähle eine oder mehrere …“)? Dann stünde die
+ *  Anleitung doppelt da (UE-D). Es zählt nur die Aufforderung selbst, im Zweifel bleibt die Anleitung stehen:
+ *  „Unterrichtest du eine oder mehrere Klassen?“ sagt nichts über die Antworten. */
+const SAGT_MEHRFACH = new RegExp([
+  String.raw`\bwähle(n sie)?( [^\s.?!]+){0,3} (eine|einen|eins) oder mehrere\b`,
+  String.raw`\(mehrfachauswahl\b|\bmehrfachauswahl (ist )?möglich`,
+  String.raw`(^|[.?!:(–—]\s*)(please )?(pick|choose|select) one or more\b`,
+].join('|'), 'i');
 
 const TEXTE = {
   de: {
@@ -47,8 +57,9 @@ const TEXTE = {
  *
  * Native Formularelemente statt eigener Widgets: `fieldset`/`legend` gibt der Gruppe ihren Namen,
  * Radio bzw. Checkbox bringen Tastatur (Pfeile, Leertaste) und Zustand für Screenreader mit,
- * Enter sendet das Formular. Nur lesend (`kontext().nurLesen`): beantwortet mit der gegebenen
- * Antwort, sonst ehrlich als nicht mehr offen.
+ * Enter sendet das Formular. Nur lesend (`kontext().nurLesen`) bleiben die Frage und eine Zeile
+ * (UE-D, Plan 2026-12-24): die gegebene Antwort, sonst ehrlich, dass sie nicht mehr offen ist. Kam
+ * die Antwort nicht an (`wiederOffen` der Shell), steht das Formular mit Wahl und Text wieder da.
  *
  * Mit `freitext` ist die eigene Antwort ein Punkt der Gruppe („Eigene Antwort“, Rückmeldung
  * 2026-11-09): bei Einzelwahl ein Radio wie die anderen — wer schreibt, wählt ihn, und die Wahl oben
@@ -62,38 +73,43 @@ const TEXTE = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './ui-entscheidung.component.scss',
   template: `
-    <form class="ui-entscheidung" (submit)="senden($event)">
-      <fieldset class="ui-entscheidung__gruppe" [disabled]="kontext().nurLesen">
-        <legend class="ui-entscheidung__frage">{{ daten().frage }}</legend>
-        @if (mehrfach() && !kontext().nurLesen) {
-          <p class="ui-entscheidung__anleitung">{{ texte().mehrfach }}</p>
-        }
-        <div class="ui-entscheidung__optionen">
-          @for (o of daten().optionen; track o.id) {
-            <label class="ui-entscheidung__option">
-              <input [type]="mehrfach() ? 'checkbox' : 'radio'" [name]="gruppe()" [value]="o.id"
-                     [checked]="gewaehlt().includes(o.id)" (change)="umschalten(o.id)"
-                     (keydown)="tasteInOption($event)"
-                     [attr.aria-describedby]="o.hinweis ? kennung('opt-' + o.id) : null" />
-              <span class="ui-entscheidung__text">
-                <span class="ui-entscheidung__label">{{ o.label }}</span>
-                @if (o.hinweis) {
-                  <span class="ui-entscheidung__hinweis" [id]="kennung('opt-' + o.id)">{{ o.hinweis }}</span>
-                }
-              </span>
-            </label>
+    @if (kontext().nurLesen) {
+      <div class="ui-entscheidung" role="group" [attr.aria-labelledby]="kennung('frage')">
+        <h3 class="ui-entscheidung__frage" [id]="kennung('frage')">{{ daten().frage }}</h3>
+        <p #statusZeile class="ui-entscheidung__status" tabindex="-1">{{ status() }}</p>
+      </div>
+    } @else {
+      <form class="ui-entscheidung" (submit)="senden($event)">
+        <fieldset class="ui-entscheidung__gruppe">
+          <legend><h3 class="ui-entscheidung__frage">{{ daten().frage }}</h3></legend>
+          @if (anleitung()) {
+            <p class="ui-entscheidung__anleitung">{{ texte().mehrfach }}</p>
           }
-          @if (daten().freitext) {
-            <label class="ui-entscheidung__option" (pointerdown)="zeiger = true">
-              <input data-eigen [type]="mehrfach() ? 'checkbox' : 'radio'" [name]="gruppe()" value=""
-                     [checked]="eigenAngehakt()" (change)="eigenUmschalten($event)" (click)="eigenKlick($event)"
-                     (keydown)="tasteInOption($event)"
-                     [attr.aria-controls]="kontext().nurLesen ? null : kennung('eingabe-freitext')" />
-              <span class="ui-entscheidung__text">
-                <span class="ui-entscheidung__label" [id]="kennung('eingabe-eigen')">{{ texte().eigen }}</span>
-              </span>
-            </label>
-            @if (!kontext().nurLesen) {
+          <div class="ui-entscheidung__optionen">
+            @for (o of daten().optionen; track o.id) {
+              <label class="ui-entscheidung__option">
+                <input [type]="mehrfach() ? 'checkbox' : 'radio'" [name]="gruppe()" [value]="o.id"
+                       [checked]="auswahl().includes(o.id)" (change)="umschalten(o.id)"
+                       (keydown)="tasteInOption($event)"
+                       [attr.aria-describedby]="o.hinweis ? kennung('opt-' + o.id) : null" />
+                <span class="ui-entscheidung__text">
+                  <span class="ui-entscheidung__label">{{ o.label }}</span>
+                  @if (o.hinweis) {
+                    <span class="ui-entscheidung__hinweis" [id]="kennung('opt-' + o.id)">{{ o.hinweis }}</span>
+                  }
+                </span>
+              </label>
+            }
+            @if (daten().freitext) {
+              <label class="ui-entscheidung__option" (pointerdown)="zeiger = true">
+                <input data-eigen [type]="mehrfach() ? 'checkbox' : 'radio'" [name]="gruppe()" value=""
+                       [checked]="eigen()" (change)="eigenUmschalten($event)" (click)="eigenKlick($event)"
+                       (keydown)="tasteInOption($event)"
+                       [attr.aria-controls]="kennung('eingabe-freitext')" />
+                <span class="ui-entscheidung__text">
+                  <span class="ui-entscheidung__label" [id]="kennung('eingabe-eigen')">{{ texte().eigen }}</span>
+                </span>
+              </label>
               <textarea #freitextFeld class="ui-entscheidung__freitext" [id]="kennung('eingabe-freitext')" rows="2"
                         [maxLength]="freitextMax" [attr.aria-labelledby]="kennung('eingabe-eigen')"
                         [attr.aria-describedby]="kennung('eingabe-eigen-hinweis')"
@@ -102,16 +118,12 @@ const TEXTE = {
               <span class="ui-entscheidung__nur-vorlesen" [id]="kennung('eingabe-eigen-hinweis')">{{
                 mehrfach() ? texte().eigenHinweisMehrfach : texte().eigenHinweisEinzel }}</span>
             }
-          }
-        </div>
-      </fieldset>
-      @if (kontext().nurLesen) {
-        <p #statusZeile class="ui-entscheidung__status" tabindex="-1">{{ status() }}</p>
-      } @else {
+          </div>
+        </fieldset>
         <button type="submit" class="ui-entscheidung__senden" [disabled]="!bereit()"
                 [attr.aria-disabled]="beschaeftigt() ? 'true' : null">{{ texte().antworten }}</button>
-      }
-    </form>
+      </form>
+    }
   `,
 })
 export class UiEntscheidung {
@@ -126,6 +138,7 @@ export class UiEntscheidung {
   protected readonly freitextMax = FREITEXT_MAX;
   protected readonly texte = computed(() => TEXTE[this.kontext().sprache]);
   protected readonly mehrfach = computed(() => this.daten().mehrfach === true);
+  protected readonly anleitung = computed(() => this.mehrfach() && !SAGT_MEHRFACH.test(this.daten().frage));
   protected readonly gruppe = computed(() => `ue-${this.kontext().blockId}`);
 
   protected readonly auswahl = signal<readonly string[]>([]);
@@ -134,23 +147,16 @@ export class UiEntscheidung {
   protected readonly eigen = signal(false);
   /** Was mit der Antwort mitgeht: der Text, wenn „Eigene Antwort“ gewählt und er nicht leer ist. */
   private readonly eigeneAntwort = computed(() =>
-    this.daten().freitext && this.eigen() ? this.freitext().trim().slice(0, FREITEXT_MAX) : '');
+    this.daten().freitext && this.eigen() ? kuerze(this.freitext().trim(), FREITEXT_MAX) : '');
   protected readonly bereit = computed(() => this.auswahl().length > 0 || this.eigeneAntwort() !== '');
   /** Review, Befund 1: der letzte Druck auf „Eigene Antwort“ kam von Maus oder Finger. */
   protected zeiger = false;
 
-  /** Die gegebene Antwort, solange nur gelesen wird — sonst die eigene Wahl. */
+  /** Die gegebene Antwort (Backend oder Shell) — `null`, solange die Frage offen oder wenn sie veraltet ist. */
   private readonly gegeben = computed<UiEntscheidungAntwort | null>(() => {
     const a = this.kontext().antwort;
     return a && Array.isArray(a['gewaehlt']) ? (a as unknown as UiEntscheidungAntwort) : null;
   });
-
-  protected readonly gewaehlt = computed<readonly string[]>(() =>
-    this.kontext().nurLesen ? (this.gegeben()?.gewaehlt ?? []) : this.auswahl());
-
-  /** Review, Befund 3: nur lesend ist „Eigene Antwort“ angehakt, wenn die Antwort einen Text trug. */
-  protected readonly eigenAngehakt = computed(() =>
-    this.kontext().nurLesen ? !!this.gegeben()?.freitext?.trim() : this.eigen());
 
   protected readonly beschaeftigt = computed(() => this.host.beschaeftigt());
   protected readonly gesperrt = computed(() => !this.bereit() || this.beschaeftigt());
@@ -159,7 +165,7 @@ export class UiEntscheidung {
     const a = this.gegeben();
     if (!a) return this.texte().veraltet;
     const teile = [this.labels(a.gewaehlt).join(', '), a.freitext?.trim() ?? ''].filter(Boolean);
-    return `${this.texte().beantwortet}: ${teile.join(' — ')}`;
+    return `${this.texte().beantwortet}: ${teile.join(' – ')}`;
   });
 
   /** Eine id im Block. Getrennte Namensräume (Review U1-d1): `opt-<id>` für Möglichkeiten,

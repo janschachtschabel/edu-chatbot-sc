@@ -13,6 +13,7 @@
  * gekürzter Name (über 120 Zeichen) meldet `namen_gekuerzt` — keine stille Kürzung. Höchstens 500
  * Dateien kappt schon `erfasse` (`zu_viele`).
  */
+import { kuerze } from '../_vertrag/kuerzen';
 import type { AblageRolle } from '../_vertrag/modul-host';
 import type { Erfassung, OrdnerKnoten, Rolle, Warnung } from './upload-erfassen';
 import { istGliederung, strukturZahl } from './upload-rollen';
@@ -86,7 +87,7 @@ export interface UploadAntwort {
 
 export function einZeiler(name: string): string {
   // Nach Codepunkten kürzen: ein Emoji an Stelle 120 bliebe sonst ein halbes Zeichen.
-  return Array.from(name.replace(/\s+/g, ' ').trim()).slice(0, MAX_NAME).join('');
+  return kuerze(name.replace(/\s+/g, ' ').trim(), MAX_NAME);
 }
 
 /** Wird `name` von `einZeiler` gekürzt? */

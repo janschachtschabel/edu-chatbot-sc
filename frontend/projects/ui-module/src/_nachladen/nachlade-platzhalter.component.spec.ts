@@ -31,7 +31,24 @@ class ZaehlElement extends HTMLElement {
   get daten(): Record<string, unknown> { return {}; }
 }
 
+/** Zeichnet wie die echten Module einen Satz zum Stand (`data-stand`), sobald es nur noch lesend ist. */
+class SatzElement extends HTMLElement {
+  daten = {};
+  beschaeftigt = false;
+  host!: NachladeElement['host'];
+  fokus = false;
+  private _k!: ModulKontext;
+  private readonly wurzel = this.attachShadow({ mode: 'open' });
+  get kontext(): ModulKontext { return this._k; }
+  set kontext(k: ModulKontext) {
+    this._k = k;
+    this.wurzel.innerHTML = k.nurLesen ? '<h3>Titel</h3><p tabindex="-1" data-stand>Nicht mehr offen.</p>' : '<h3>Titel</h3>';
+    if (this.fokus) this.wurzel.querySelector<HTMLElement>('[data-stand]')?.focus();
+  }
+}
+
 beforeAll(() => {
+  if (!customElements.get('boerdi-ui-satz')) customElements.define('boerdi-ui-satz', SatzElement);
   if (!customElements.get('boerdi-ui-probe')) customElements.define('boerdi-ui-probe', ProbeElement);
   if (!customElements.get('boerdi-ui-zaehl')) customElements.define('boerdi-ui-zaehl', ZaehlElement);
 });
@@ -85,6 +102,49 @@ describe('NachladePlatzhalter (U3-0)', () => {
     el.host.antworten({ x: 1 }, 'ok');
     expect(h.antworten).toHaveBeenCalledWith({ x: 1 }, 'ok');
     expect((f.nativeElement as HTMLElement).querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
+  describe('Statuswechsel (Gegenprüfung UE-E)', () => {
+    const satz = { element: 'boerdi-ui-satz', text: 'T', laden: async () => {} };
+    const setze = async (f: Awaited<ReturnType<typeof render>>, nurLesen: boolean) => {
+      f.componentRef.setInput('kontext', { ...KONTEXT, nurLesen });
+      await f.whenStable();
+    };
+    const ansage = (f: Awaited<ReturnType<typeof render>>) =>
+      (f.nativeElement as HTMLElement).querySelector('.nachladen__ansage')!;
+
+    it('sagt den Satz des Moduls an, nicht das Modul, in einer Zeile, die schon vorher dastand', async () => {
+      const f = await render(satz);
+      await f.whenStable();
+      const zeile = ansage(f);
+      expect(zeile.getAttribute('role')).toBe('status');
+      expect(zeile.textContent).toBe('');
+      await setze(f, true);
+      expect(ansage(f)).toBe(zeile);
+      expect(zeile.textContent).toBe('Nicht mehr offen.');
+      await setze(f, false);                       // die Antwort kam nicht an: wieder offen
+      expect(zeile.textContent).toBe('');
+    });
+
+    it('schweigt, wenn der Fokus schon auf dem Satz steht (sonst läse ein Vorleser ihn zweimal)', async () => {
+      const f = await render(satz);
+      await f.whenStable();
+      document.body.append(f.nativeElement as HTMLElement);
+      ((f.nativeElement as HTMLElement).querySelector('boerdi-ui-satz') as SatzElement).fokus = true;
+      await setze(f, true);
+      expect(ansage(f).textContent).toBe('');
+    });
+
+    it('schweigt bei der ersten Anzeige (die gehört zum Verlauf)', async () => {
+      TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(),
+        { provide: MODUL_HOST, useValue: host() }, { provide: NACHLADE_ZIEL, useValue: satz }] });
+      const f = TestBed.createComponent(NachladePlatzhalter);
+      f.componentRef.setInput('daten', {});
+      f.componentRef.setInput('kontext', { ...KONTEXT, nurLesen: true });
+      await f.whenStable();
+      await f.whenStable();
+      expect(ansage(f).textContent).toBe('');
+    });
   });
 
   it('gibt neue Daten und neuen Kontext an dasselbe Element weiter (kein Neuaufbau)', async () => {

@@ -3,13 +3,26 @@
 // was der Bestand allein hat: „weitere“, der Hinweis-Link, die Brücke zum Entwurf und das
 // Nachladen (U1-h). Der Lade-Kreisel dreht sich nur ohne `prefers-reduced-motion`; „lädt …“
 // steht in beiden Fällen daneben.
+//
+// Seit Plan 2026-12-24 (UE-B) sieht der Baum aus wie der Themenbaum-Entwurf: Linien und Pfeile aus demselben
+// Baustein. Er rollt in sich, damit die Aktionen zum gewählten Thema nah bleiben.
+@use '../_baum/ansicht';
 @use '../_baum/baum';
 
 :host {
   display: block;
+  container-type: inline-size;
 }
 
 @include baum.baum('ui-themenbaum');
+@include ansicht.baumlinien('ui-themenbaum');
+@include ansicht.textspalte('ui-themenbaum');
+@include ansicht.rollt('ui-themenbaum');
+@include ansicht.leise('ui-themenbaum');
+
+.ui-themenbaum__angaben {
+  margin: 0;
+}
 
 .ui-themenbaum__mehr {
   font-style: italic;
@@ -18,6 +31,7 @@
 // Review U1-e: der Link zur ganzen Sammlung im Hinweis „mehr, als hier stehen“ — als Link
 // erkennbar (unterstrichen), nicht nur durch die Farbe.
 .ui-themenbaum__hinweis-link {
+  padding-block: calc(12px - .5em);  // Trefferfläche 24 px in jeder Schrift (WCAG 2.5.8), ohne die Zeile höher zu machen
   color: var(--mat-sys-primary);
   font-weight: 600;
   text-decoration: underline;
@@ -28,20 +42,12 @@
   }
 }
 
-// U2 (T-13): „Als Entwurf bearbeiten“ — eine eigene Zeile unter dem Baum, für die Wurzel.
-.ui-themenbaum__bruecke {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
 // ── U1-h: Nachladen im Baum ───────────────────────────────────────────────
 
 // Ladezustand und Fehler am Eintrag: Text, nicht nur Farbe.
 .ui-themenbaum__zustand {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;             // die Zeile richtet sich nach dem Text, nicht nach dem Kreisel
   gap: 4px;
 
   &--fehler {
@@ -50,6 +56,7 @@
 }
 
 .ui-themenbaum__kreisel {
+  align-self: center;
   inline-size: 10px;
   block-size: 10px;
   border: 2px solid var(--mat-sys-outline-variant);

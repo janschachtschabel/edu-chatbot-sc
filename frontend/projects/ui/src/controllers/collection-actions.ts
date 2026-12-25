@@ -29,8 +29,8 @@ import {
 } from '../grouping/message-types';
 import type { TranslateFn } from '../i18n/i18n';
 import { fehlerKurz } from '../obs/fehler-kurz';
-import { offeneFragenSchliessen } from '../ui-bloecke/fragen-status';
-import { drosselHinweis, fristHinweis } from '../stream/http-fehler';
+import { freigabeWiederOffen, offeneFragenSchliessen } from '../ui-bloecke/fragen-status';
+import { drosselHinweis, fristHinweis, sicherAbgelehnt } from '../stream/http-fehler';
 import { sitzungsWache } from '../session/session-id';
 
 /** Live-Zustand/Seiteneffekte der ChatComponent, die die Aktionen
@@ -103,11 +103,18 @@ interface KartenAktionAuftrag {
   readonly fragenOffen?: boolean;
   readonly fehlerSchluessel: string;
   readonly protokoll: string;
+  /** Das Senden scheiterte (nie nach einem Sitzungswechsel); ein zurückgegebener Schlüssel ersetzt den Fehlertext. */
+  readonly gescheitert?: (err: unknown) => string | undefined;
+  /** Eine Antwort kam (nie nach einem Sitzungswechsel); `false`: sie zählt nicht als gesendet. */
+  readonly angekommen?: (resp: ChatResponse) => boolean;
 }
 
 /** Der gemeinsame Ablauf der Karten-Aktionen: Loading-Bubble → sendMessage → Render →
  *  Scroll/Debug/PageAction, im Fehlerfall die übersetzte Fehler-Bubble. Seit U1-e eine Stelle
- *  statt vier fast wortgleicher Kopien (Upgrade-Pfad des früheren `simplify:`-Vermerks). */
+ *  statt vier fast wortgleicher Kopien (Upgrade-Pfad des früheren `simplify:`-Vermerks).
+ *
+ *  Kam eine Antwort an, ist der Zug gesendet: ein Fehler danach betrifft nur ihre Anzeige
+ *  (Review UE-E, letzte Gegenprüfung) — nie `gescheitert`, nie „kam nicht an“. */
 async function runCardAction(
   auftrag: KartenAktionAuftrag, title: string, ctx: CollectionActionsContext,
 ): Promise<boolean> {
@@ -115,11 +122,16 @@ async function runCardAction(
   const veraltet = sitzungsWache(() => ctx.sessionId());
   ctx.setLoading(true);
   const loadingId = ctx.addBotMessage('', true);
+  let gesendet = true;
+  let angekommen = false;
+  let blase = '';
 
   try {
     const resp = await ctx.sendMessage(auftrag.nachricht, undefined, auftrag.aktion, auftrag.parameter,
       ...(auftrag.fragenOffen ? [{ fragenOffen: true }] : []));
     if (veraltet()) return false;
+    angekommen = true;
+    gesendet = auftrag.angekommen?.(resp) ?? true;
     // Review Q1, Befund 5: das Backend kennt EINE offene Frage je Sitzung. Bringt die Antwort eine neue,
     // ist die alte dort ersetzt — hier also ebenso veraltet (ihr Stapel läuft trotzdem weiter, M2).
     if (auftrag.fragenOffen && resp.ui?.ui_bloecke?.some((b) => b.art === 'abfragen')) {
@@ -127,16 +139,26 @@ async function runCardAction(
     }
     ctx.removeMessage(loadingId);
     if (auftrag.fragenOffen) ctx.ungefragt();   // von selbst geschickt: die Antwort kann eine Vorschau sein
-    const botMsgId = ctx.addBotMessage(resp.content, false, resp.cards, resp.quick_replies, resp.ui, resp.pagination, undefined, resp.web_links, resp.display_rules);
-    ctx.setScrollTarget(botMsgId);
+    blase = ctx.addBotMessage(resp.content, false, resp.cards, resp.quick_replies, resp.ui, resp.pagination, undefined, resp.web_links, resp.display_rules);
+    ctx.setScrollTarget(blase);
     ctx.setLatestDebug(resp.debug, resp.ui);
     ctx.setEingabeGesperrt?.(resp.eingabe_gesperrt === true);
     ctx.dispatchPageAction(resp.page_action);
   } catch (err) {
     if (veraltet()) return false;
+    if (angekommen) {
+      console.warn('boerdi: Antwort nicht angezeigt —', fehlerKurz(err));
+      if (!blase) {
+        ctx.removeMessage(loadingId);
+        ctx.setScrollTarget(ctx.addBotMessage(ctx.t('error.antwortAnzeige')));
+      }
+      ctx.setLoading(false);
+      return gesendet;
+    }
     console.warn(`boerdi: ${auftrag.protokoll} —`, fehlerKurz(err));
     ctx.removeMessage(loadingId);
-    const errId = ctx.addBotMessage(
+    const eigener = auftrag.gescheitert?.(err);
+    const errId = ctx.addBotMessage(eigener ? ctx.t(eigener) :
       drosselHinweis(ctx.t, err) ?? fristHinweis(ctx.t, err)
         ?? ctx.t(auftrag.fehlerSchluessel, { title }));
     ctx.setScrollTarget(errId);
@@ -144,7 +166,7 @@ async function runCardAction(
     return false;
   }
   ctx.setLoading(false);
-  return true;
+  return gesendet;
 }
 
 /** Inhalte einer Sammlung als neuen Bot-Turn laden (Card-Button „Inhalte zeigen"). */
@@ -274,19 +296,45 @@ export async function auftragAbbrechen(
   return { gesendet };
 }
 
+/** Freigaben, bei denen offen ist, ob ein Klick ankam — bis eine Antwort kommt. */
+const UNKLARE_FREIGABEN = new Set<string>();
+
 /** Paket N4: „Freigeben“ bzw. „Abbrechen“ der Freigabe-Box eines schreibenden Auftrags — eine
- *  Direktaktion wie „Auftrag abbrechen“, gebunden an Ablauf und Kennung der Vorlage. */
+ *  Direktaktion wie „Auftrag abbrechen“, gebunden an Ablauf und Kennung der Vorlage.
+ *
+ *  Review UE-E, Befund 1: scheitert das Senden, zeigt genau diese Box ihre Knöpfe wieder — auch wenn unklar ist,
+ *  ob die Entscheidung ankam (`unklar`, eigener Satz). Ebenso, wenn die Antwort sagt, dass die Freigabe noch offen
+ *  ist (`freigabe_offen`).
+ *
+ *  Garantiert ist nur: eine Kennung wird höchstens einmal eingelöst. Ein weiterer Klick mit ihr startet und stoppt
+ *  nichts; die Antwort sagt, was aus der ersten Entscheidung wurde (`services/ablauf/auftrag_vermerk`). Nicht
+ *  garantiert ist, dass der Stand immer bekannt ist — dann sagt der Satz „unklar“. */
 export async function auftragFreigabe(
   entscheidung: 'freigeben' | 'verwerfen', ablauf: string, freigabe: string, ctx: CollectionActionsContext,
-): Promise<{ gesendet: boolean }> {
+): Promise<{ gesendet: boolean; unklar?: true }> {
   const freigeben = entscheidung === 'freigeben';
+  const schluessel = `${ablauf} ${freigabe}`;
+  let unklar = false;
   const gesendet = await runCardAction({
     nachricht: freigeben ? 'Freigeben' : 'Abbrechen',
     aktion: freigeben ? 'ablauf_auftrag_freigeben' : 'ablauf_auftrag_verwerfen',
     parameter: { ablauf, id: freigabe },
     fehlerSchluessel: 'error.auftragFreigabe', protokoll: 'Freigabe nicht gesendet',
+    gescheitert: (err) => {
+      // Ein früherer Klick kann angekommen sein: eine Absage auf diesen widerlegt das nicht.
+      unklar = !sicherAbgelehnt(err) || UNKLARE_FREIGABEN.has(schluessel);
+      if (unklar) UNKLARE_FREIGABEN.add(schluessel);
+      ctx.updateMessages((msgs) => freigabeWiederOffen(msgs, ablauf, freigabe));
+      return unklar ? 'error.auftragFreigabeUnklar' : undefined;
+    },
+    angekommen: (resp) => {
+      UNKLARE_FREIGABEN.delete(schluessel);
+      if (!resp.freigabe_offen) return true;
+      ctx.updateMessages((msgs) => freigabeWiederOffen(msgs, ablauf, freigabe));
+      return false;
+    },
   }, '', ctx);
-  return { gesendet };
+  return { gesendet, ...(unklar ? { unklar } : {}) };
 }
 
 /** Ein Abruf eines Moduls ohne Zug: Fehler mit Art, Status und Code geloggt — nie der Dateiname

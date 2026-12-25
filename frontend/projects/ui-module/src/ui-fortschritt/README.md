@@ -26,7 +26,7 @@ weiter darunter (ohne JavaScript, Modul aus, Bündel nicht ladbar).
   Anzeige wie bisher — maßgeblich ist immer die letzte Antwort.
 - **Fehler nach Status**: 409/404/400/422 → „abgeschlossen“ (etwa ein alter Block im Verlauf);
   401/403 → Hinweis auf die Anmeldung, 403 `abgewiesen` (die B-API weist den Schlüssel ab, R1-e) → eigener Satz; sonst (503, Netz) → Hinweis und weiter mit dem nächsten Abstand.
-- **Darstellung** (`fortschritt-stil.ts`, `fortschritt-texte.ts`): Gerüst einmal gebaut, `zeichne()` setzt
+- **Darstellung** (`ui-fortschritt.element.scss`, `fortschritt-texte.ts`): Gerüst einmal gebaut, `zeichne()` setzt
   nur Texte und `hidden` — der Fokus bleibt stehen; verschwindet ein fokussierter Knopf, geht er auf den
   Rahmen. „Jetzt prüfen“ ist während einer Frage `aria-disabled` (nicht `disabled`, sonst fiele der Fokus
   auf `body`). Wechsel des Stands werden über eine bleibende `aria-live`-Zeile angesagt, nicht jede Frage.

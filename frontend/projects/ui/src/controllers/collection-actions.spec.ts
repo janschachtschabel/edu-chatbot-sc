@@ -742,4 +742,93 @@ describe('auftragFreigabe (Paket N4)', () => {
     await expect(auftragFreigabe('freigeben', 'a', 'f1', ctx)).resolves.toEqual({ gesendet: false });
     expect(calls.sent).toEqual([]);
   });
+
+  // Review UE-E, Befund 1: nur eine Ablehnung (4xx) heißt sicher „kam nicht an“
+  const fehler = (mehr: object) => Object.assign(new Error('x'), mehr);
+  for (const [was, err, schluessel] of [
+    ['409 (Sitzung beschäftigt)', fehler({ status: 409 }), 'error.auftragFreigabe'],
+    ['422', fehler({ status: 422 }), 'error.auftragFreigabe'],
+    ['429', fehler({ status: 429 }), 'error.rateLimited'],
+  ] as const) {
+    it(`${was}: kam sicher nicht an`, async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { ctx, calls } = makeCtx({ respond: () => Promise.reject(err) });
+      await expect(auftragFreigabe('freigeben', 'a', 'f1', ctx)).resolves.toEqual({ gesendet: false });
+      expect(calls.bot.at(-1)!.content).toBe(DE[schluessel]);
+    });
+  }
+  for (const [was, err] of [
+    ['408', fehler({ status: 408 })],
+    ['502', fehler({ status: 502 })],
+    ['504', fehler({ status: 504 })],
+    ['Frist abgelaufen', fehler({ name: 'StreamStaleError' })],
+    ['Abbruch mitten in der Antwort', new DOMException('x', 'AbortError')],
+    ['Netzfehler (kann auch nach dem Senden kommen)', new TypeError('Failed to fetch')],
+  ] as const) {
+    it(`${was}: unklar, und der Satz sagt es`, async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { ctx, calls } = makeCtx({ respond: () => Promise.reject(err) });
+      await expect(auftragFreigabe('freigeben', 'a', 'f1', ctx)).resolves.toEqual({ gesendet: false, unklar: true });
+      expect(calls.bot.at(-1)!.content).toBe(DE['error.auftragFreigabeUnklar']);
+    });
+  }
+
+  // Gegenprüfung: der erste Klick kann angekommen sein — ein 409 auf den zweiten widerlegt das nicht
+  it('504, dann 409: bleibt unklar, bis eine Antwort kommt', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const folge: (() => Promise<unknown>)[] = [
+      () => Promise.reject(fehler({ status: 504 })), () => Promise.reject(fehler({ status: 409 })),
+      () => Promise.resolve({ content: 'da' }), () => Promise.reject(fehler({ status: 409 }))];
+    const { ctx, calls } = makeCtx({ respond: () => folge.shift()!() as never });
+    const klick = (id = 'u1') => auftragFreigabe('freigeben', 'a', id, ctx);
+    await klick();
+    await expect(klick()).resolves.toEqual({ gesendet: false, unklar: true });
+    expect(calls.bot.at(-1)!.content).toBe(DE['error.auftragFreigabeUnklar']);
+    await expect(klick()).resolves.toEqual({ gesendet: true });
+    await expect(klick()).resolves.toEqual({ gesendet: false });
+    expect(calls.bot.at(-1)!.content).toBe(DE['error.auftragFreigabe']);
+  });
+
+  it('„unklar“ gilt je Freigabe, nicht für eine andere', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const folge = [504, 409];
+    const { ctx } = makeCtx({ respond: () => Promise.reject(fehler({ status: folge.shift() })) });
+    await auftragFreigabe('freigeben', 'a', 'v1', ctx);
+    await expect(auftragFreigabe('freigeben', 'a', 'v2', ctx)).resolves.toEqual({ gesendet: false });
+  });
+
+  it('200, aber die Freigabe ist noch offen (Fehlerblase): die Box geht wieder auf', async () => {
+    const { ctx, calls } = makeCtx({ respond: () => Promise.resolve({ content: 'Fehler', freigabe_offen: true }) as never });
+    const zu = [{ id: 'm', sender: 'bot', content: '', ui: { ui_bloecke: [{ block_id: 'b', modul: 'ui_inhaltsrahmen',
+      status: 'veraltet', daten: { freigabe: { ablauf: 'a', id: 'w1' } } }] } }] as never;
+    let msgs = zu as ReturnType<typeof ctx.messages>;
+    ctx.updateMessages = (f) => { msgs = f(msgs); };
+    await expect(auftragFreigabe('freigeben', 'a', 'w1', ctx)).resolves.toEqual({ gesendet: false });
+    expect(msgs[0].ui!.ui_bloecke![0].status).toBe('nur_anzeige');
+    expect(calls.bot.at(-1)!.content).toBe('Fehler');        // die Antwort steht einmal da, kein zweiter Fehlertext
+  });
+
+  // Letzte Gegenprüfung: die Antwort kam an — ein Fehler danach betrifft nur die Anzeige
+  for (const [was, kaputt, sicht] of [
+    ['vor der Antwort-Blase', 'removeMessage', DE['error.antwortAnzeige']],
+    ['nach der Antwort-Blase', 'dispatchPageAction', 'Läuft.'],
+  ] as const) {
+    it(`Anzeige wirft ${was}: die Box bleibt zu, kein „unklar“`, async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { ctx, calls } = makeCtx({ respond: () => makeResp({ content: 'Läuft.' }) });
+      const echt = ctx[kaputt] as (...a: unknown[]) => void;
+      let erstes = true;
+      (ctx as unknown as Record<string, unknown>)[kaputt] = (...a: unknown[]) => {
+        if (erstes) { erstes = false; throw new Error('Anzeige'); }
+        echt(...a);
+      };
+      const wieder = vi.fn();
+      ctx.updateMessages = wieder;
+      await expect(auftragFreigabe('freigeben', 'a', `z-${kaputt}`, ctx)).resolves.toEqual({ gesendet: true });
+      expect(wieder).not.toHaveBeenCalled();
+      expect(calls.bot.at(-1)!.content).toBe(sicht);
+      expect(calls.removed).toHaveLength(1);
+      expect(calls.loading).toEqual([true, false]);
+    });
+  }
 });

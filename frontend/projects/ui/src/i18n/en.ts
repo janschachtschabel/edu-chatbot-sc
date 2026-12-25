@@ -139,14 +139,14 @@ export const EN: Catalogue = {
   // ── Result boxes (result-groups.component) ─────────────────────────
   'groups.topics': 'Topic pages',
   'groups.collections': 'Collections',
-  'groups.materials': 'Selected materials',
+  'groups.materials': 'Selected items',
   'groups.web': 'Web page contents',
   'groups.showContent': 'Show contents of {title} in the chat',
   'groups.webItem': '{title} (web page)',
   'groups.webItemUntitled': 'Web page',
   'groups.cta.withTerm': 'Results for “{term}”',
   'groups.cta.all': 'All results in search',
-  'groups.cta.sub': 'Show all matching materials',
+  'groups.cta.sub': 'Show all matching items',
   'groups.ctaTooltip.all': 'Show all results in search',
   'groups.ctaTooltip.withTerm': 'Show all results in search for “{term}”',
 
@@ -206,6 +206,9 @@ export const EN: Catalogue = {
   'error.auftragAbholen': 'I could not fetch the result of the job just now. Tap “Check status” again in a moment.',
   'error.auftragAbbrechen': 'I could not cancel the job just now. Please try again in a moment.',
   'error.auftragFreigabe': 'Your decision did not get through just now. Please try again in a moment.',
+  'error.auftragFreigabeUnklar': 'I cannot tell whether your decision got through. Please choose again in the '
+    + 'preview: if it had already arrived, I will tell you, and nothing starts twice.',
+  'error.antwortAnzeige': 'The answer has arrived but cannot be displayed. Reload the page.',
   'error.transcription': 'Voice input could not be processed. Please type your message.',
   'error.micDenied': 'I cannot reach your microphone. Allow access in your browser '
     + 'or simply type your question.',

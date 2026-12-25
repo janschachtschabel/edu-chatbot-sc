@@ -1,33 +1,17 @@
 <section class="ui-themenbaum">
-  <div class="ui-themenbaum__kopf" [id]="kennung('kopf')">
+  <h3 class="ui-themenbaum__kopf" [id]="kennung('kopf')">
     <span class="bb-icon" aria-hidden="true" [innerHTML]="symbol | safeSvg"></span>
     <!-- U2 (T-2): die Herkunft — der Bestand sieht nie aus wie ein Entwurf. -->
     <span class="ui-themenbaum__marke">{{ texte().marke }}</span>
-    {{ texte().ueberschrift(daten().titel ?? '') }}
-  </div>
+    <span>{{ texte().ueberschrift(daten().titel ?? '') }}</span>
+  </h3>
   @if (daten().knoten.length) {
-    <ul class="ui-themenbaum__baum" role="tree" [attr.aria-labelledby]="kennung('kopf')">
+    <p class="ui-themenbaum__neben ui-themenbaum__angaben">{{ texte().themen(daten().knoten.length, !!daten().wurzel_mehr) }}</p>
+    <ul class="ui-themenbaum__baum ui-themenbaum__rollt" role="tree" [attr.aria-labelledby]="kennung('kopf')">
       <ng-container *ngTemplateOutlet="ebene; context: { $implicit: baum() }" />
     </ul>
-    @if (daten().wurzel_mehr) {
-      <p class="ui-themenbaum__hinweis ui-themenbaum__hinweis--wurzel">
-        {{ texte().wurzelMehr }}
-        @if (wurzelLink(); as l) {
-          <a class="ui-themenbaum__hinweis-link" [href]="l.href" target="_blank" rel="noopener noreferrer"
-             [attr.title]="l.hinweis || null">{{ texte().alleAnsehen }}</a>
-        }
-      </p>
-    }
-    @if (daten().gekuerzt) { <p class="ui-themenbaum__hinweis">{{ texte().gekuerzt }}</p> }
   } @else {
     <p class="ui-themenbaum__leer">{{ texte().leer }}</p>
-  }
-  @if (daten().wurzel_id && daten().entwurf_moeglich && !kontext().nurLesen) {
-    <!-- U2 (T-13): die Brücke zum Entwurf — für die Wurzel des Baums. -->
-    <div class="ui-themenbaum__bruecke">
-      <button type="button" class="ui-themenbaum__knopf" [attr.aria-disabled]="beschaeftigt() ? 'true' : null"
-              (click)="alsEntwurf()">{{ texte().alsEntwurf }}</button>
-    </div>
   }
   <p class="ui-themenbaum__ansage" role="status" aria-live="polite">{{ ansage.text() }}</p>
   @if (ziel(); as z) {
@@ -44,6 +28,20 @@
       }
     </div>
   }
+  @if (daten().knoten.length && (daten().wurzel_mehr || daten().gekuerzt)) {
+    <p class="ui-themenbaum__hinweis" [class.ui-themenbaum__hinweis--wurzel]="daten().wurzel_mehr">
+      {{ texte().hinweis(!!daten().wurzel_mehr, !!daten().gekuerzt) }}
+      @if (wurzelLink(); as l) {
+        <a class="ui-themenbaum__hinweis-link" [href]="l.href" target="_blank" rel="noopener noreferrer"
+           [attr.title]="l.hinweis || null">{{ texte().alleAnsehen }}</a>
+      }
+    </p>
+  }
+  @if (daten().wurzel_id && daten().entwurf_moeglich && !kontext().nurLesen) {
+    <!-- U2 (T-13): die Brücke zum Entwurf — für die Wurzel des Baums; seit UE-B ein leiser Weg am Ende. -->
+    <button type="button" class="ui-themenbaum__leise" [attr.aria-disabled]="beschaeftigt() ? 'true' : null"
+            (click)="alsEntwurf()">{{ texte().alsEntwurf }}</button>
+  }
 </section>
 
 <!-- Eine Ebene des Baums; ruft sich für offene Einträge selbst auf (U1-h: beliebig tief). -->
@@ -59,21 +57,24 @@
         <span class="ui-themenbaum__pfeil" aria-hidden="true" [class.ui-themenbaum__pfeil--offen]="e.aufklappbar && istOffen(e)">
           @if (e.aufklappbar) { <span class="bb-icon" [innerHTML]="pfeil | safeSvg"></span> }
         </span>
-        <span class="ui-themenbaum__titel" [id]="kennung('k' + e.pfad + '-name')">{{ e.knoten.titel }}</span>
-        @if (e.knoten.anzahl !== undefined) {
-          <span class="ui-themenbaum__neben" [id]="kennung('k' + e.pfad + '-anzahl')">{{ texte().anzahl(e.knoten.anzahl) }}</span>
-        }
-        @if (e.mehr) {
-          <span class="ui-themenbaum__neben ui-themenbaum__mehr" [id]="kennung('k' + e.pfad + '-mehr')">{{ texte().mehr }}</span>
-        }
-        @if (e.zustand) {
-          <span class="ui-themenbaum__neben ui-themenbaum__zustand"
-                [class.ui-themenbaum__zustand--fehler]="e.zustand === 'fehler' || e.zustand === 'gedrosselt' || e.zustand === 'ungelesen'"
-                [id]="kennung('k' + e.pfad + '-zustand')">
-            @if (e.zustand === 'laedt') { <span class="ui-themenbaum__kreisel" aria-hidden="true"></span> }
-            {{ zustandText(e) }}
-          </span>
-        }
+        <!-- UE-B: Titel und Angaben in einer Spalte — die Zahl rutscht nie unter den Pfeil. -->
+        <span class="ui-themenbaum__text">
+          <span class="ui-themenbaum__titel" [id]="kennung('k' + e.pfad + '-name')">{{ e.knoten.titel }}</span>
+          @if (e.knoten.anzahl !== undefined) {
+            <span class="ui-themenbaum__neben" [id]="kennung('k' + e.pfad + '-anzahl')">{{ texte().anzahl(e.knoten.anzahl) }}</span>
+          }
+          @if (e.mehr) {
+            <span class="ui-themenbaum__neben ui-themenbaum__mehr" [id]="kennung('k' + e.pfad + '-mehr')">{{ texte().mehr }}</span>
+          }
+          @if (e.zustand) {
+            <span class="ui-themenbaum__neben ui-themenbaum__zustand"
+                  [class.ui-themenbaum__zustand--fehler]="e.zustand === 'fehler' || e.zustand === 'gedrosselt' || e.zustand === 'ungelesen'"
+                  [id]="kennung('k' + e.pfad + '-zustand')">
+              @if (e.zustand === 'laedt') { <span class="ui-themenbaum__kreisel" aria-hidden="true"></span> }
+              {{ zustandText(e) }}
+            </span>
+          }
+        </span>
       </span>
       @if (e.kinder.length) {
         <ul role="group" class="ui-themenbaum__gruppe">

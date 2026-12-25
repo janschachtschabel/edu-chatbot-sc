@@ -15,13 +15,14 @@
 // Bewusste Abweichung von ALT (dort eine Spalte, jede Karte über die volle
 // Chat-Breite): Nutzer-Vorgabe 2026-07-31 — „die Kacheln dürfen nicht zu groß
 // sein". Ein auto-fill-Raster deckelt die Kachelbreite und füllt die Zeile mit
-// so vielen Karten, wie hineinpassen; unter ~260 px bleibt es von selbst
-// einspaltig (schmales Widget, Handy). ``align-items: stretch`` ist der
+// so vielen Karten, wie hineinpassen; unter 260 px (schmales Widget, Handy)
+// steht eine Spalte so breit wie der Platz — `min(…, 100%)`, sonst ragte die
+// Kachel bei 320 px Fensterbreite rechts hinaus. ``align-items: stretch`` ist der
 // Grid-Default und hier tragend: zusammen mit ``.wlo-card { flex: 1 }`` sind
 // alle Kacheln einer Zeile gleich hoch.
 .cards-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 12px;
   margin-top: 10px;
 }

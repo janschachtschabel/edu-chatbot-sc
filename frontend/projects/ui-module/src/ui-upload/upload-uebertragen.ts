@@ -12,6 +12,7 @@
  */
 import { antwortDaten, einZeiler, type UploadAntwort } from './upload-antwort';
 import { codeVon } from './upload-chat';
+import { kuerze } from '../_vertrag/kuerzen';
 import type { AblageRolle } from '../_vertrag/modul-host';
 import type { Erfassung } from './upload-erfassen';
 import { alsAblageRolle } from './upload-rollen';
@@ -124,7 +125,7 @@ export function titelVon(name: string): string {
   const zeile = (t: string) => t.replace(/\s+/g, ' ').trim();
   const punkt = name.lastIndexOf('.');
   const ohne = zeile(punkt > 0 ? name.slice(0, punkt) : name);
-  return Array.from(ohne || zeile(name)).slice(0, MAX_TITEL).join('');
+  return kuerze(ohne || zeile(name), MAX_TITEL);
 }
 
 export function ablageErlaubt(daten: Readonly<Record<string, unknown>>): boolean {

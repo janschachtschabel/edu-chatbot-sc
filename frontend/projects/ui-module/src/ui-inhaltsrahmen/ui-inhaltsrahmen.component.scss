@@ -15,7 +15,7 @@ $text-muted: var(--mat-sys-on-surface-variant);
 .inline-document {
   border: 1px solid $border;
   border-radius: var(--mat-sys-corner-small);
-  padding: 6px 10px 8px;
+  padding: 8px 10px 10px;
   background: var(--mat-sys-surface);
   // Abstand zwischen Blöcken setzt der Platzhalter (8 px Lücke) — wie früher die Box.
   margin: 0;
@@ -25,9 +25,9 @@ $text-muted: var(--mat-sys-on-surface-variant);
 
   &__heading {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 6px;
-    font-size: .82rem;
+    font-size: .86rem;
     font-weight: 600;
     color: $text;
     margin-bottom: 4px;
@@ -37,13 +37,28 @@ $text-muted: var(--mat-sys-on-surface-variant);
       color: $text-muted;
       font-size: 1em;
     }
+
+    // Symbol an der ersten Titelzeile, auf der Mitte der 24 px hohen Knöpfe
+    > .bb-icon {
+      align-items: center;
+      block-size: 24px;
+    }
   }
 
+  // Ein langer Titel bricht um (gekappt gab es keinen Weg, ihn ganz zu lesen); einzeilig steht er auf
+  // der Mitte der Knöpfe, mehrzeilig bleiben Symbol und Knöpfe an der ersten Zeile.
   &__title {
     flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-inline-size: 0;
+    margin: 0;
+    font: inherit;
+    padding-block: max(0px, calc(12px - .5lh));
+    line-height: 1.35;
+    // nur lange Wörter trennen („Unterrichtsverlaufsplan“ bei 320 px), kurze wandern in die nächste Zeile
+    hyphens: auto;
+    hyphenate-limit-chars: 14 5 5;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   // Drucken und Herunterladen rechts in der Kopfzeile; Zielfläche mindestens 24 px (WCAG 2.5.8).

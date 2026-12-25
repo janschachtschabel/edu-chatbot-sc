@@ -1,6 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import {
-  ChangeDetectionStrategy, Component, computed, inject, Injector, input, type StaticProvider, type Type,
+  ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injector, input, signal, type StaticProvider,
+  type Type,
 } from '@angular/core';
 import type { SafeHtml } from '@angular/platform-browser';
 
@@ -15,8 +16,18 @@ import { blockDarstellbar } from './modul-darstellbar';
 import { schriftProzent } from './schrift-skala';
 import { type ShellAntworten, type ShellGrosseAnsicht, type ShellTreffer, type ShellVormerken, WidgetModulHost } from './widget-modul-host';
 
+/** So lange nach der Anzeige gehört ein Modul noch zum Verlauf: Vorleser lesen die Region erst kurz nach dem
+ *  Einfügen aus — sofort auf „off“, und die erste Anzeige bliebe stumm. */
+const ANSAGE_MS = 1000;
+
 interface Darstellung {
   readonly block: UiBlock;
+  readonly text: string;
+  /** Was angesagt wird: neu bei jedem Status, damit etwa die beantwortete Frage nicht verstummt. Bei
+   *  nachgeladenen Modulen sagt der Platzhalter den neuen Stand an (sie zeichnen dabei alles neu) — für sie zählt
+   *  hier nur die erste Anzeige. */
+  readonly anzeige: string;
+  readonly nachgeladen: boolean;
   /** `null` = Textfassung (Modul fehlt oder Version passt nicht). */
   readonly komponente: Type<unknown> | null;
   readonly eingaben: { daten: Record<string, unknown>; kontext: ModulKontext };
@@ -37,6 +48,10 @@ interface Darstellung {
  * Block-Kennung und nur den Fähigkeiten aus dem Manifest. Der Injector bleibt je Block derselbe,
  * solange Kennung und Modul gleich sind — ein neuer erzeugte das Modul neu, und eigener Zustand
  * (etwa „mehr anzeigen“ der Trefferliste) ginge verloren.
+ *
+ * Der Verlauf ist eine Live-Region. Ein Modul gehört nur bei seiner Anzeige dazu; danach `aria-live="off"`, sonst
+ * läse ein Vorleser nach jedem Klick alles vor, was das Modul neu zeichnet. Was zu sagen ist, sagen die eigenen
+ * Statuszeilen der Module (`role="status"`, sie gehen vor).
  */
 @Component({
   selector: 'boerdi-ui-bloecke',
@@ -47,11 +62,11 @@ interface Darstellung {
   host: { '[hidden]': '!darstellungen().length', '[class.ui-bloecke--unten]': 'platz() === "unten"' },
   template: `
     @for (d of darstellungen(); track d.block.block_id) {
-      <div class="ui-block" [attr.data-modul]="d.block.modul">
+      <div class="ui-block" [attr.data-modul]="d.block.modul" [attr.aria-live]="still().has(d.anzeige) ? 'off' : null">
         @if (d.komponente) {
           <ng-container *ngComponentOutlet="d.komponente; inputs: d.eingaben; injector: d.injector" />
         } @else {
-          <div class="ui-block__text" [innerHTML]="renderMarkdown()(d.block.text ?? '')"></div>
+          <div class="ui-block__text" [innerHTML]="renderMarkdown()(d.text)"></div>
         }
       </div>
     }
@@ -90,6 +105,23 @@ export class UiBloeckeComponent {
   private readonly basis = new WidgetModulHost(this);
   private readonly hosts = new Map<string, Injector>();
 
+  /** Anzeigen, die ein Vorleser schon bekommen hat. */
+  protected readonly still = signal<ReadonlySet<string>>(new Set());
+  private readonly wartend = new Map<string, ReturnType<typeof setTimeout>>();
+
+  constructor() {
+    effect(() => {
+      // Ein nachgeladenes Modul ist erst da, wenn es sich meldet (`gezeichnet`).
+      for (const d of this.darstellungen()) if (!d.nachgeladen) this.stillNachAnsage(d.anzeige);
+    });
+    inject(DestroyRef).onDestroy(() => this.wartend.forEach((uhr) => clearTimeout(uhr)));
+  }
+
+  private stillNachAnsage(anzeige: string): void {
+    if (this.wartend.has(anzeige)) return;
+    this.wartend.set(anzeige, setTimeout(() => this.still.update((s) => new Set(s).add(anzeige)), ANSAGE_MS));
+  }
+
   /** Der Injector eines Blocks — einmal je Kennung und Modul angelegt. */
   private blockInjector(block: UiBlock): Injector {
     const schluessel = `${block.block_id} ${block.modul}`;
@@ -111,6 +143,7 @@ export class UiBloeckeComponent {
     return {
       element,
       text: block.text ?? '',
+      gezeichnet: () => this.stillNachAnsage(block.block_id),
       laden: () => {
         const lader = this.nachladen();
         return lader ? lader(block.modul) : Promise.reject(new Error('Kein Lader für nachgeladene Module'));
@@ -127,8 +160,12 @@ export class UiBloeckeComponent {
       // Ohne Daten (alter Verlauf) bekäme das Modul nichts zu zeigen — dann die Textfassung. Dieselbe
       // Regel lesen die Tore der Shell (`modul-darstellbar.ts`).
       const passt = blockDarstellbar(block, this.register);
+      const nachgeladen = passt && !!this.register[block.modul].element;
       return {
         block,
+        text: block.text ?? '',               // alter Verlauf: kann trotz Typ fehlen
+        nachgeladen,
+        anzeige: nachgeladen ? block.block_id : `${block.block_id} ${block.status ?? ''}`,
         komponente: passt ? this.register[block.modul].komponente : null,
         injector: passt ? this.blockInjector(block) : undefined,
         eingaben: {

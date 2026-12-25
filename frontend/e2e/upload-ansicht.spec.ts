@@ -396,7 +396,7 @@ test.describe('ui_upload kompakt: Gestalt und Bedienung (§6)', () => {
       const r = select.getBoundingClientRect();
       liste.scrollTop += r.top + r.height / 2 - liste.getBoundingClientRect().bottom;
     });
-    // Die Zahlen im Kopf werden mit „1 ignoriert“ länger und brechen je nach Breite und Schrift um (immer bei 400 px):
+    // Die Zahlen im Kopf werden mit „1 nicht verwendet“ länger und brechen je nach Breite und Schrift um (immer bei 400 px):
     // die eine Textzeile darf der Baum tiefer rücken, darum zählt die Lage ohne die Höhe des Kopfs
     const lage = () => feldNr.evaluate((select) => ({
       chat: Math.round((select.getRootNode() as ShadowRoot).host.closest('.messages-area')!.scrollTop),

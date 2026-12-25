@@ -29,7 +29,7 @@ from typing import Any, Final
 from boerdi.api.schemas import ChatRequest, ChatResponse
 from boerdi.i18n import bot_text, resolve_locale
 from boerdi.services import arbeitsstand, probe, vorgaenge
-from boerdi.services.ablauf import auftrag_teile, treiber, typen
+from boerdi.services.ablauf import auftrag_teile, auftrag_vermerk, treiber, typen
 from boerdi.services.ablauf import zug_basis as basis
 from boerdi.services.ablauf.ausloeser import laden
 from boerdi.services.auftraege import ablage, client, dateien, mcp_starter
@@ -485,6 +485,7 @@ async def pruefen(session: Any, req: ChatRequest, session_state: dict, *,
         basis.verweis_auffrischen(entities, v, aufrufer)
         return await basis.nur_text(session, req, "action.ablauf.unbekannt", entities)
     ablauf = laden(gewollt)
+    vorgang_id = str(v.id)
     auftrag = await ablage.offen(session, v.id)
     if (not treiber.gilt(ablauf, lauf)
             or auftrag is None or auftrag.schritt != lauf.get("schritt")):
@@ -511,6 +512,7 @@ async def pruefen(session: Any, req: ChatRequest, session_state: dict, *,
     await basis.frei(session)             # M7: die b-api-Abfrage hält keine DB-Verbindung
     vorweg: list[str] = []
     vom_client = False                    # der Stand kam nicht vom Träger, sondern vom Client
+    unbekannt = False                     # niemand weiß, was aus dem Auftrag wurde
     try:
         stand = await stand_von(auftrag.job_id)
     except client.AuftragFehler as fehler:
@@ -522,6 +524,7 @@ async def pruefen(session: Any, req: ChatRequest, session_state: dict, *,
             vorweg.append(stand_weg_satz(auftrag.job_id, lauf,
                                          resolve_locale(req.environment.locale)))
             stand = client.Stand("fertig")
+            unbekannt = True
         elif fehler.grund == "abgewiesen":
             # Ein abgewiesener Schlüssel heilt kein zweiter Klick — der Lauf endet, damit ein
             # Neustart (Wendung, Modul) nicht am wartenden Lauf hängt (Review Q2, Befund 1).
@@ -533,7 +536,7 @@ async def pruefen(session: Any, req: ChatRequest, session_state: dict, *,
                                     spaeter=spaeter)
         else:
             stand = client.Stand("fehler")  # Auftrag weg (30 Tage) oder Aufträge aus: gescheitert
-            vom_client = True
+            vom_client = unbekannt = True
     # Durchtest Paket K (19.11.): ein Flow, der beim Träger scheiterte, sagt es selbst — nicht nur
     # der Ersatzweg („nicht eingerichtet … Anmeldung abgelaufen“). Nicht, wenn der Stand oben aus
     # einem endgültigen Grund des Clients entstand (Auftrag weg, Aufträge aus).
@@ -602,6 +605,8 @@ async def pruefen(session: Any, req: ChatRequest, session_state: dict, *,
         await basis.nicht_festgehalten(aus)
         return await basis.nur_text(session, req, "action.ablauf.konflikt", entities)
     entities[arbeitsstand.VERWEIS] = arbeitsstand.verweis_fuer(v, aufrufer)
+    if unbekannt:
+        auftrag_vermerk.ausgang_unbekannt(entities, vorgang_id, lauf)
     if bericht := bericht_satz(aus, resolve_locale(req.environment.locale)):
         vorweg.append(bericht)
     aus.texte[:0] = vorweg

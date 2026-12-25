@@ -3,8 +3,8 @@
   "version": 1,
   "art": "anzeigen",
   "titel": {
-    "de": "Abgleich mit WLO",
-    "en": "Comparison with WLO"
+    "de": "Abgleich mit edu-sharing",
+    "en": "Comparison with edu-sharing"
   },
   "beschreibung": "Gleicht den Strukturentwurf der Person (aus dem Arbeitsstand) mit einer bestehenden WLO-Sammlung ab und zeigt je Gliederungspunkt, ob es ihn dort schon gibt (vorhanden), etwas Aehnliches gibt (aehnlich) oder nicht (neu) - mit der Zahl der Inhalte direkt darin. Darunter die Sammlungen, die es nur in WLO gibt. Ohne KI, nur Bestand und Entwurf; es wird nichts geaendert.",
   "wann": [
@@ -103,7 +103,7 @@
           "properties": {
             "id": {
               "type": "string",
-              "maxLength": 40
+              "maxLength": 64
             },
             "titel": {
               "type": "string",

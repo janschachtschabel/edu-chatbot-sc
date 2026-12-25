@@ -23,6 +23,9 @@ export type ElementHost = Pick<ModulHost,
  *  Zuweisung neu. `beschaeftigt` spiegelt `host.beschaeftigt()`, weil ein Element keine Signale liest.
  *  `host` wird nur einmal gesetzt, vor dem Einhängen.
  *
+ *  **Neuer Stand:** wird aus einer offenen Frage „nur lesen“, sagt der Platzhalter den Satz an, den das Element dazu
+ *  zeichnet. Das Element markiert ihn mit `data-stand` und sagt ihn nicht selbst noch einmal an.
+ *
  *  **Pflicht für jedes Bündel:** sich nur definieren, wenn der Name noch frei ist —
  *  `if (!customElements.get(name)) customElements.define(name, Klasse)`. Ein Bündel kann zweimal
  *  laufen (zwei Widgets mit verschiedener API-Basis, ein später doch noch geladenes Skript nach
@@ -42,6 +45,9 @@ export interface NachladeZiel {
   readonly text: string;
   /** Lädt das Bündel (einmal je Modul); lehnt ab, wenn es nicht geht (Netz, SRI, CSP, Frist). */
   laden(): Promise<void>;
+  /** Das Element steht im Verlauf und hat sich zum ersten Mal gezeichnet — ab dann sagen nur noch seine eigene
+   *  Statuszeile und die des Platzhalters an (`ui-bloecke`). */
+  gezeichnet?(): void;
 }
 
 export const NACHLADE_ZIEL = new InjectionToken<NachladeZiel>('NACHLADE_ZIEL');

@@ -144,6 +144,7 @@ import { MeineVorgaengeComponent } from './meine-vorgaenge.component';
 import { KontoKnopfComponent } from './konto-knopf.component';
 import { MessageStore } from './message-store';
 import { ScrollFollowController } from './scroll-follow';
+import { verlaufHoeheMelden } from './verlauf-hoehe';
 import { ShellRender } from './shell-render';
 // Tour-Rückbau: Kennung und Start-Chip der Führung, mit der Startnachricht geteilt
 import { FUEHRUNG_ABLAUF, fuehrungsStartChip } from './fuehrung-start';
@@ -391,6 +392,8 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   private readonly _scroll = new ScrollFollowController({
     container: () => this._messagesContainer()?.nativeElement,
   });
+  /** Die Module begrenzen ihre rollenden Bäume nach der Höhe des Verlaufs. */
+  private readonly _verlaufHoehe = effect((beiEnde) => beiEnde(verlaufHoeheMelden(this._messagesContainer()?.nativeElement)));
 
   // ── Template-Sicht (8-4S-f3) ────────────────────────────────────
   // Das Row-Template liest ausschließlich über diese Felder/Getter — die Logik

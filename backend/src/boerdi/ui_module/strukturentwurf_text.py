@@ -22,8 +22,8 @@ from boerdi.themenbaum_v2 import baum as b
 
 #: Zeichen der Kompaktfassung (≈ 1500 Token): reicht für ~250 kurze Titel.
 KOMPAKT_ZEICHEN: Final = 6000
-_KOPF: Final = {"ki": "Entwurf (KI)", "wlo": "Entwurf (aus WLO)", "ordner": "Entwurf (aus Ordnern)",
-                 "dokument": "Entwurf (aus Dokument)"}
+_KOPF: Final = {"ki": "Entwurf (KI)", "wlo": "Entwurf (aus edu-sharing)",
+                 "ordner": "Entwurf (aus Ordnern)", "dokument": "Entwurf (aus Dokument)"}
 
 
 def _baum(daten: Any) -> dict[str, Any]:
@@ -96,7 +96,7 @@ def quittung(daten: dict[str, Any]) -> str:
     titel = "; ".join(p.titel for p in oben)
     # Paket N3: nur die Zahl, nie Namen (wie ``_dateien``)
     rest = len(baum.get("unassigned") or [])
-    rest_satz = (f" {rest} {'Material' if rest == 1 else 'Materialien'} keinem Knoten "
+    rest_satz = (f" {rest} {'Inhalt' if rest == 1 else 'Inhalte'} keinem Knoten "
                  "zugeordnet (die Person sieht sie im Entwurf)." if rest else "")
     return (f"OK: Der Entwurf „{b.titel(baum)}“ steht unter deiner Antwort als "
             f"bearbeitbare Gliederung ({len(oben)} Themen oben, {b.anzahl(baum)} Knoten). "

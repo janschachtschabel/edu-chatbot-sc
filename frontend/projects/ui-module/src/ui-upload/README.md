@@ -36,7 +36,7 @@ eigenen Bündel (siehe `docs/ui-module.md` §2.5).
     bleibt nur für Vorleser. Liegen Dateien schon in WLO, ist „Andere Auswahl“ gesperrt, der Grund steht
     darunter. Darunter die Warnungen.
   - *Baum:* bis 8 Zeilen (Ordner und Dateien) alle Ordner offen, darüber nur die Wurzel; höchstens
-    `min(20rem, 50vh)` hoch (bis 300 px Modulbreite 16rem) und rollt dann in sich. Baumlinien aus
+    20rem hoch (bis 300 px Modulbreite 16rem) und höchstens 60 % des Verlaufs, und rollt dann in sich. Baumlinien aus
     `_baum/_linien.scss` (wie im Strukturentwurf). Lose Dateien ohne künstlichen Ordner.
   - *Je Ordner* ein Kästchen „verwenden“ (an, teils, leer; ohne nutzbare Datei gesperrt), daneben
     „2 von 3 Dateien“, wenn nicht alle dabei sind. Wieder angehakt bekommt jede Datei ihre letzte Rolle zurück

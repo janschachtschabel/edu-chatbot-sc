@@ -24,20 +24,24 @@ $text-muted: var(--mat-sys-on-surface-variant);
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 8px 10px;
   border: 1px solid var(--mat-sys-primary);
   border-color: color-mix(in srgb, var(--mat-sys-primary) 28%, var(--mat-sys-surface));
-  border-radius: var(--mat-sys-corner-medium);
+  border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-surface);
   color: $text;
   text-decoration: none;
-  transition: border-color .12s ease, background .12s ease, transform .12s ease;
+  transition: border-color .12s ease, background .12s ease;
 
   &:hover {
     border-color: color-mix(in srgb, var(--mat-sys-primary) 55%, var(--mat-sys-surface));
     background: color-mix(in srgb, var(--mat-sys-primary) 4%, var(--mat-sys-surface));
-    transform: translateY(-1px);
     text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
   }
 
   .result-group__cta-icon {
@@ -84,15 +88,6 @@ $text-muted: var(--mat-sys-on-surface-variant);
   }
 }
 
-// simplify: prefers-reduced-motion — die CTA-Hover-transform/-transition wird
-// bei „Bewegung reduzieren" abgeschaltet (additiv, WCAG 2.3.3; ALT hatte den
-// Block nicht). Kein optischer Unterschied im Normalfall.
 @media (prefers-reduced-motion: reduce) {
-  .result-group--cta {
-    transition: none;
-
-    &:hover {
-      transform: none;
-    }
-  }
+  .result-group--cta { transition: none; }
 }

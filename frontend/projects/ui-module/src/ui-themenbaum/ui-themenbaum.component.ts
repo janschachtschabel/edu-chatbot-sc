@@ -8,6 +8,7 @@ import { ICONS } from '@boerdi/ui/icons/icons';
 import { SafeSvgPipe } from '@boerdi/ui/icons/safe-svg.pipe';
 
 import { BaumAnsage } from '../_baum/baum-ansage';
+import { fokussiereEintrag } from '../_baum/baum-fokus';
 import { tastenAktion } from '../_baum/baum-tasten';
 import { MODUL_HOST } from '../_vertrag/modul-host';
 import type { ModulKontext } from '../_vertrag/ui-block';
@@ -118,7 +119,7 @@ export class UiThemenbaum {
     return this.zielAus(eintrag.knoten, eintrag.nochmal ? eintrag : null);
   });
 
-  /** Die Sammlung der Wurzel in WLO — für den Hinweis „mehr, als hier stehen“ (Review U1-e). */
+  /** Die Sammlung der Wurzel in edu-sharing — für den Hinweis unter dem Baum (Review U1-e). */
   protected readonly wurzelLink = computed(() => {
     const url = this.daten().wurzel_url;
     const link = url ? this.host.link(url) : null;
@@ -218,11 +219,13 @@ export class UiThemenbaum {
     const aktiveId = this.sichtbar().find((s) => s.pfad === this.aktiv())?.knoten.id;
     this.setzeZweig(knoten.id, { status: 'fertig', knoten: liste, mehr });
     this.ansage.sagen(liste.length ? t.geladen(liste.length, knoten.titel) : t.keine(knoten.titel));
-    // Wurde eine gekürzte Liste ersetzt, folgt die Auswahl dem Thema (die Pfade verschieben sich).
+    // Wurde eine gekürzte Liste ersetzt, folgt die Auswahl dem Thema (die Pfade verschieben sich). Zuerst die
+    // alte Stelle: eine Sammlung kann zweimal im Baum stehen (Review UE-E, Befund 5).
     const neu = this.sichtbar();
-    const ziel = neu.find((s) => s.knoten.id === aktiveId) ?? neu.find((s) => s.knoten.id === knoten.id);
+    const ziel = neu.find((s) => s.pfad === this.aktiv() && s.knoten.id === aktiveId)
+      ?? neu.find((s) => s.knoten.id === aktiveId) ?? neu.find((s) => s.knoten.id === knoten.id);
     if (ziel) this.aktiv.set(ziel.pfad);
-    if (fokusImBaum) afterNextRender(() => this.fokus(this.aktiv()), { injector: this.injector });
+    if (fokusImBaum) afterNextRender(() => this.fokus(this.aktiv(), true /* nur der Baum rollt */), { injector: this.injector });
   }
 
   /** Steht der Fokus im Baum (nicht in Aktionsleiste oder Hinweis-Link, Review U1-h, Befund 3)?
@@ -240,21 +243,24 @@ export class UiThemenbaum {
     if (e.aufklappbar) this.umschalten(e);
   }
 
-  private fokus(pfad: string): void {
+  private fokus(pfad: string, ruhig = false): void {
     this.aktiv.set(pfad);
     const finde = () => this.el.nativeElement.querySelector<HTMLElement>(`#${this.kennung('k' + pfad)}`);
     const eintrag = finde();
     if (eintrag) {
-      eintrag.focus();
+      fokussiereEintrag(eintrag, ruhig);
       return;
     }
     // Eben aufgeklappt (→ → im selben Frame): das Kind ist noch nicht gezeichnet — danach fokussieren.
     afterNextRender(() => {
-      if (this.aktiv() === pfad) finde()?.focus();
+      const jetzt = this.aktiv() === pfad ? finde() : null;
+      if (jetzt) fokussiereEintrag(jetzt, ruhig);
     }, { injector: this.injector });
   }
 
   protected taste(ereignis: KeyboardEvent): void {
+    // Alt+← ist „Zurück“, Strg/Cmd+Pos1 der Seitenanfang: sie gehören dem Browser
+    if (ereignis.altKey || ereignis.ctrlKey || ereignis.metaKey) return;
     const aktion = tastenAktion(ereignis.key, this.sichtbar(), this.aktiv(), (e) => this.istOffen(e));
     if (!aktion) return;                       // Tab und alles andere: Verhalten des Browsers
     switch (aktion.art) {

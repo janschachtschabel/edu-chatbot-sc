@@ -118,7 +118,7 @@ describe('<boerdi-ui-fortschritt> (K1b)', () => {
   it('403 → Hinweis auf die Anmeldung', async () => {
     const { wurzel } = erzeuge(host([Object.assign(new Error('x'), { status: 403 })]));
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(stand(wurzel)).toBe('Den Stand sehe ich nur, solange du in WLO angemeldet bist.');
+    expect(stand(wurzel)).toBe('Den Stand sehe ich nur, solange du angemeldet bist.');
   });
 
   it('R1-e: 403 abgewiesen → eigener Satz, nicht „nur angemeldet“', async () => {
@@ -259,6 +259,19 @@ describe('<boerdi-ui-fortschritt> (K1b)', () => {
     await vi.advanceTimersByTimeAsync(5_000);
     const balken = wurzel.querySelector('progress') as HTMLProgressElement;
     expect(balken.getAttribute('aria-valuetext')).toBe('2 von 5 fertig, 1 fehlgeschlagen');
+  });
+
+  it('UE-E: neu gezeichnet ohne Änderung setzt keinen Text neu — angesagt wird nur über die Statuszeile', async () => {
+    const { el, wurzel } = erzeuge();
+    const neu: string[] = [];
+    const beobachter = new MutationObserver((e) => neu.push(...e.map((x) => (x.target as HTMLElement).className)));
+    beobachter.observe(wurzel, { childList: true, characterData: true, subtree: true });
+    el.beschaeftigt = true;
+    el.beschaeftigt = false;
+    el.daten = { ...DATEN };
+    expect(beobachter.takeRecords()).toEqual([]);
+    expect(neu).toEqual([]);
+    expect(wurzel.querySelectorAll('[aria-live], [role="status"]')).toHaveLength(1);
   });
 
   it('K6: englisch „12 of 40 done“', async () => {

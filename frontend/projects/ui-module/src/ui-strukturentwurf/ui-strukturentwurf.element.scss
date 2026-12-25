@@ -3,8 +3,9 @@
 // Beschriftung über dem Feld (bei 320 px kein Nebeneinander).
 // Seit Paket BU-2 der Stil des nachgeladenen Elements: `npm run module:register` übersetzt ihn nach
 // `ui-strukturentwurf.stil.generated.ts` (Shadow Root).
+@use '../_baum/ansicht';
 @use '../_baum/baum';
-@use '../_baum/linien';
+@use '../_baum/bausteine';
 
 :host {
   display: block;
@@ -24,28 +25,8 @@
 
 @include baum.baum('ui-strukturentwurf');
 
-// Der Titel bleibt neben dem Pfeil: die Grundbreite höchstens so breit wie der Platz dort (18 px Pfeil
-// + 6 px Abstand) — sonst rutschte ein langer Titel auf schmalen Bäumen (320 px, tiefe Ebene) unter den
-// Pfeil, und Ast und Spitze zeigten ins Leere. Nur im Entwurf: der Bestand (ohne Linien) lässt ihn auf
-// Ebene 8 lieber umbrechen (e2e/themenbaum.spec.ts, Titel mindestens 120 px).
-.ui-strukturentwurf__titel {
-  flex-basis: min(10rem, calc(100% - 24px));
-}
-
-// Das Zeichen sitzt genau in der Mitte des Pfeils, auch gedreht (⌄): sonst ist sein Kasten so hoch wie
-// eine Textzeile, das Zeichen oben darin, und die Drehung um die Kastenmitte schob es 1,7 px zur Seite.
-.ui-strukturentwurf__pfeil .bb-icon {
-  display: flex;
-}
-
-// Die Baumlinien (Zeichnung und Maße: `_baum/_linien.scss`)
-@include linien.linien(
-  $gruppe: '.ui-strukturentwurf__gruppe',
-  $eintrag: '.ui-strukturentwurf__eintrag',
-  $zeile: '.ui-strukturentwurf__zeile',
-  $offen: "[aria-expanded='true']",
-  $zu: "[aria-expanded='false']"
-);
+// Titel neben dem Pfeil und Baumlinien (seit UE-B gemeinsam mit Bestand und Abgleich)
+@include ansicht.baumlinien('ui-strukturentwurf');
 
 .ui-strukturentwurf__angaben {
   display: flex;
@@ -63,13 +44,20 @@
   font-weight: 600;
 }
 
+// UE-D: „Hinweise zur Struktur“ und die Inhalte am Punkt — ein Ziel von mindestens 24 px Höhe (WCAG 2.5.8);
+// der Rand nimmt das Polster zurück, die Zeile steht im selben Takt wie vorher.
+.ui-strukturentwurf__hinweise summary,
+.ui-strukturentwurf__inhalte summary {
+  box-sizing: border-box;
+  min-block-size: 24px;
+  margin-block: -3px;
+  padding-block: 3px;
+  cursor: pointer;
+}
+
 // R4: Hinweise nach dem Leitfaden — zurückhaltend, zugeklappt; Text statt Farbe
 .ui-strukturentwurf__hinweise {
   font-size: .8rem;
-
-  summary {
-    cursor: pointer;
-  }
 
   ul {
     margin: 4px 0 0;
@@ -427,24 +415,13 @@
   border-block-start: 1px solid var(--mat-sys-outline-variant);
 }
 
-// Die eine Hauptaktion: gefüllt, damit sie sich von den umrissenen Knöpfen abhebt.
 .ui-strukturentwurf__knopf--haupt {
-  border-color: var(--mat-sys-primary);
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-
-  &:hover:not(:disabled, [aria-disabled='true']) {
-    background: color-mix(in srgb, var(--mat-sys-on-primary) 12%, var(--mat-sys-primary));
-  }
+  @include bausteine.haupt;
 }
 
 // Paket N3: Inhalte am Punkt und die nicht zugeordneten — aufklappbar, zurückhaltend wie die Hinweise
 .ui-strukturentwurf__inhalte {
   font-size: .8rem;
-
-  summary {
-    cursor: pointer;
-  }
 
   // Review N3, NIT 12: bis 500 Titel — die Liste rollt statt das Modul zu strecken
   ul {

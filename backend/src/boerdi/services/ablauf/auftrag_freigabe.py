@@ -171,7 +171,7 @@ def _n(lang: str, schluessel: str, n: int) -> str:
 
 
 def kopf(daten: dict[str, Any], lang: str) -> str:
-    """Kopfzeile: beim Metadaten-Flow „N Materialien werden erschlossen“, sonst neutral mit dem
+    """Kopfzeile: beim Metadaten-Flow „N Inhalte werden erschlossen“, sonst neutral mit dem
     Flow — die Zahl nur, wenn es Einträge gibt."""
     if daten["metadaten"]:
         return _n(lang, "action.ablauf.auftragFreigabeKopf", daten["anzahl"])

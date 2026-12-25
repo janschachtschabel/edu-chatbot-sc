@@ -14,6 +14,7 @@ sie abbricht (``walkCapped``, ``skipLimitReached``).
 from __future__ import annotations
 
 import asyncio
+import re
 from types import SimpleNamespace
 
 from boerdi.domain import strukturabgleich as sa
@@ -22,6 +23,7 @@ from boerdi.services.mcp import baum_lesen, client, faehigkeiten
 from boerdi.services.mcp.client import McpAntwort
 from boerdi.ui_module import dienst_strukturabgleich as dienst
 from boerdi.ui_module import katalog
+from boerdi.ui_module import strukturentwurf as se
 from boerdi.ui_module.aufruf import Umgebung, asynchron
 from tests.helfer_baum import kurzform, roh_v2
 
@@ -148,7 +150,7 @@ def test_vier_ebenen_unter_der_zugeordneten_sammlung():
 def test_ohne_die_liste_bleibt_es_bei_zwei_ebenen():
     erg = sa.abgleichen(_ENTWURF, sa.wlo_aus_liste(_LISTE))
     assert [z["id"] for z in erg["zeilen"]] == ["k1", "k1-1", "k2", "k2-1"]
-    # Was tiefer liegt, hat dann keinen Punkt — es steht unter „nur in WLO“.
+    # Was tiefer liegt, hat dann keinen Punkt — es steht unter „nur in edu-sharing“.
     assert {"g-l-s", "g-l-s-b"} <= {w["nodeId"] for w in erg["nur_in_wlo"]}
 
 
@@ -362,7 +364,7 @@ def test_bricht_die_liste_ab_ist_nur_die_tiefste_gelesene_ebene_ungewiss(monkeyp
         assert _ungewiss(daten["zeilen"]) == {"k1-1-2", "k2-1-1", "k1-1-1-1", "k1-1-1-2"}, marke
         # … auf Ebene 1 und 2 bleibt „neu“ verbindlich.
         assert daten["unvollstaendig"] is True and daten["gekuerzt"] is True
-        assert "nicht vollständig gelesen: 4 der neuen Knoten" in erg.text
+        assert "nicht vollständig gelesen: Die 4 nicht gefundenen Knoten" in erg.text
         assert "größer als gezeigt" not in erg.text
         assert not katalog.daten_fehler(katalog.katalog()[MODUL], daten)
 
@@ -596,7 +598,40 @@ def test_die_liste_zusammen_mit_der_abdeckung(monkeypatch):
                                   "luecke_bis": 2, "filter_unaufgeloest": False}
     assert {z["id"] for z in daten["zeilen"] if "abdeckung" in z} == {"k1", "k1-1", "k2", "k2-1"}
     assert "4 von 4 Knoten gezählt" in erg.text and "nur für Ebene 1 bis 2" in erg.text
-    assert "- Quantenoptik (0 Treffer in WLO)" in erg.block.text
+    assert "- Quantenoptik (0 Treffer in edu-sharing)" in erg.block.text
+
+
+def test_lange_schluessel_bleiben_ganz_und_werden_gezaehlt(monkeypatch):
+    """Review UE-E, Befund 2: Schlüssel v2 haben über 40 Zeichen (erlaubt 64). Auf 40 gekürzt fand
+    die Zählung sie nicht („nicht gezählt“, keine Lücke), zwei Zeilen trugen dieselbe Kennung."""
+    stamm = "optik-licht-und-schatten-in-der-klasse-8-"          # 41 Zeichen, gleich bis Zeichen 40
+    lang = [stamm + "a", stamm + "b" * (64 - len(stamm))]
+    entwurf = kurzform({"titel": "Optik", "quelle": "ki", "knoten": [
+        {"id": lang[0], "titel": "Lochkamera"}, {"id": lang[1], "titel": "Polarisation"}]})
+
+    async def server(tool, args, **kw):
+        if tool != abdeckung.WERKZEUG:
+            return McpAntwort("{}", strukturiert={"results": [], "truncated": False})
+        assert [q["id"] for q in args["queries"]] == lang
+        return McpAntwort("ok", strukturiert={"results": [
+            {"id": lang[0], "total": 50, "top": []}, {"id": lang[1], "total": 0, "top": []}],
+            "missing": []})
+
+    monkeypatch.setattr(client, "call_mcp_tool_antwort", server)
+    erg = asyncio.run(asynchron(MODUL, {"sammlung": OPTIK, "abdeckung": True}, Umgebung(
+        teile=_teile(entwurf), verfuegbar=frozenset({BROWSE, abdeckung.WERKZEUG}))))
+    daten = erg.block.daten
+    assert not katalog.daten_fehler(katalog.katalog()[MODUL], daten)
+    assert [z["id"] for z in daten["zeilen"]] == lang
+    assert [z["abdeckung"]["luecke"] for z in daten["zeilen"]] == [False, True]
+    assert daten["abdeckung"]["gezaehlt"] == 2 and daten["abdeckung"]["ungezaehlt"] == 0
+
+
+def test_die_grenze_der_kennung_steht_im_manifest_wie_im_code():
+    zeile = katalog.katalog()[MODUL]["eingabe"]["properties"]["zeilen"]["items"]
+    assert zeile["properties"]["id"]["maxLength"] == se.KENNUNG_ZEICHEN == 64
+    assert re.fullmatch(se.KENNUNG, "x" * se.KENNUNG_ZEICHEN)
+    assert not re.fullmatch(se.KENNUNG, "x" * (se.KENNUNG_ZEICHEN + 1))
 
 
 def test_die_textfassung_trennt_neu_und_nicht_gefunden():
@@ -625,4 +660,4 @@ def test_die_textfassung_nennt_den_punkt_einer_luecke_auch_mit_tiefen_zeilen_daz
                         {"titel": "Spiegel", "ebene": 2, "art": "neu",
                          "abdeckung": {"total": 1, "luecke": True}}],
              "abdeckung": {"gezaehlt": 1}}
-    assert "- Optik &#91;1&#93; › Spiegel (1 Treffer in WLO)" in dienst.textfassung(daten)
+    assert "- Optik &#91;1&#93; › Spiegel (1 Treffer in edu-sharing)" in dienst.textfassung(daten)

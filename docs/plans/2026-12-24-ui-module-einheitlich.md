@@ -17,6 +17,7 @@ Auftrag des Nutzers vom 24.12.2026: Beschriftungen im Upload kürzer; „Themen 
 | UE-B | `ui_themenbaum` wie der Entwurf: gleicher Kopf, Zahl der Themen, Linien und Pfeile, Trennstriche, Aktionszeile zum gewählten Thema, ein Hinweis statt zwei, Baum rollt in sich, „Als Entwurf bearbeiten“ als leiser Weg; Name nach UE-1 | `ui-module-einheitlich` |
 | UE-C | `ui_strukturabgleich`: eine Zeile je Thema, Baum mit Linien und Klappen, rollt in sich, große Abgleiche zugeklappt mit Summe, „Lücken“ zu, Zählregeln hinter „Genauer“ | `ui-module-einheitlich` |
 | UE-D | Kleine Fehler: Linkzeilen 24 px, Kacheln bei 218 px, Titel im Inhaltsrahmen umbrechen, Klappknöpfe der Freigabe mit Zustand, beantwortete Rückfrage kurz; übrige Texte nach UE-1 | `ui-module-einheitlich` |
+| UE-E | Gesamt-Review aller neun Module mit Befundbehebung (Auftrag 24.12.): zwei unabhängige Durchgänge, (1) Code, Vertrag, Sicherheit, (2) Bedienung, Barrierefreiheit, Darstellung im echten Browser; danach Behebung und Gegenprüfung ab 2 MAJOR oder 1 CRITICAL | `ui-module-einheitlich` |
 
 Der Entwurf selbst ändert sein Aussehen nicht. Gemeinsames kommt als Baustein nach `_baum/`.
 

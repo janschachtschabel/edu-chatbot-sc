@@ -7,19 +7,13 @@
 // Datei ein festes Raster (Name mit Größe · Rolle); wird das Modul schmal (Container-Abfrage), rückt das
 // Rollen-Feld unter den Namen.
 // Bedienelemente mindestens 28 px hoch (WCAG 2.5.8 verlangt 24 px), Fokus immer sichtbar.
+@use '../_baum/bausteine';
 @use '../_baum/linien';
 
-// nur für Vorleser
-@mixin unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
 :host { display: block; color: var(--mat-sys-on-surface); container-type: inline-size; }
-.u {
-  position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0;
-  border: 1px solid var(--mat-sys-outline-variant); border-radius: var(--mat-sys-corner-small);
-  padding: 8px 10px 10px; background: var(--mat-sys-surface); font-size: .82rem; line-height: 1.4;
-}
+.u { @include bausteine.kasten; gap: 8px; }
 .u p { margin: 0; }
-.u__titel { margin: 0; font-size: .86rem; font-weight: 600; }
+.u__titel { @include bausteine.titel; }
 .u__befund { font-weight: 600; }
 // UK-E10: die Zahlen, daneben „Andere Auswahl“; reicht der Platz nicht, steht der Knopf darunter
 .u__kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; }
@@ -34,13 +28,11 @@
 .u__ablage--ueber { border-style: solid; border-color: var(--mat-sys-primary); background: var(--mat-sys-surface-container); }
 .u__knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 // der Fokus an allem gleich, auch an den Zeilen, auf die das Modul ihn setzt
-:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
+:focus-visible { @include bausteine.ring; }
 button, select { font: inherit; }
-button {
-  min-height: 32px; border: 1px solid var(--mat-sys-outline); border-radius: var(--mat-sys-corner-full);
-  padding: 4px 14px; background: var(--mat-sys-surface); color: var(--mat-sys-primary); cursor: pointer;
-}
-button.u__haupt { background: var(--mat-sys-primary); border-color: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+button { color: var(--mat-sys-primary); cursor: pointer; }
+button:not(.u__leise, .u__auf) { @include bausteine.knopf; }
+button.u__haupt { @include bausteine.haupt; }
 // ein Knopf ohne Rahmen, wie ein Link; bündig mit dem Text darüber und darunter
 button.u__leise {
   min-height: 28px; border: 0; border-radius: var(--mat-sys-corner-extra-small); padding: 2px 0; background: transparent;
@@ -54,11 +46,15 @@ button.u__mehr { display: inline-flex; align-items: center; min-height: 0; paddi
 button.u__namen { text-align: start; text-decoration: none; }
 .u__namen > :first-child { text-decoration: underline; text-underline-offset: 2px; }
 .u__klein { display: block; color: var(--mat-sys-on-surface-variant); }
-button:disabled { cursor: not-allowed; opacity: .6; }
-// UK-E14: so breit wie der gewählte Wert, wo der Browser `field-sizing` kennt — sonst wie der längste
+button:disabled { cursor: not-allowed; opacity: .5; }
+// UK-E14: so breit wie der gewählte Wert, wo der Browser `field-sizing` kennt — sonst (Firefox) höchstens
+// 7.5rem, damit der längste Wert den Namen nicht zusammendrückt
+@supports not (field-sizing: content) {
+  .u__datei > select { max-width: 7.5rem; }
+}
 select {
   box-sizing: border-box; min-height: 28px; max-width: 100%; field-sizing: content;
-  border: 1px solid var(--mat-sys-outline-variant);
+  border: 1px solid var(--mat-sys-outline);
   border-radius: var(--mat-sys-corner-extra-small); background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface); padding: 2px 4px; font-size: .78rem;
 }
@@ -72,7 +68,7 @@ input[type='checkbox'], input[type='radio'] {
 // Über der Höchsthöhe rollt der Baum in sich, am Ende rollt die Seite weiter (UK-E3).
 $mitte: max(0px, calc(14px - .5lh));
 .u__baum, .u__gruppe { list-style: none; margin: 0; padding: 0; }
-.u__baum { max-height: min(20rem, 50vh); overflow-y: auto; }
+.u__baum { max-height: min(20rem, #{bausteine.$verlauf}); overflow-y: auto; }
 .u__gruppe { padding-inline-start: clamp(6px, 4%, 20px); }
 .u__zeile { display: grid; align-items: start; column-gap: 8px; min-height: 28px; padding: 2px; border-radius: var(--mat-sys-corner-extra-small); }
 .u__zeile:hover { background: color-mix(in srgb, var(--mat-sys-primary) 6%, var(--mat-sys-surface)); }
@@ -106,14 +102,14 @@ $mitte: max(0px, calc(14px - .5lh));
 .u__hinweis, .u__warnungen, .u__fehler { font-size: .78rem; }
 .u__warnungen { margin: 0; padding-inline-start: 1.2em; }
 .u__fehler { color: var(--mat-sys-error); }
-.u__fortschritt { width: 100%; height: 6px; accent-color: var(--mat-sys-primary); }
+@include bausteine.balken;
 .u__wlo {
   display: flex; flex-direction: column; gap: 6px; padding-top: 8px;
   border-top: 1px solid var(--mat-sys-outline-variant);
 }
 .u__wlo > .u__titel { font-size: .84rem; }
 // UK-E11: Baum und Rollen während eines Laufs; ebenso die letzten Ablagen — die Zeile ist ein Textknopf
-summary { width: fit-content; min-height: 24px; cursor: pointer; font-size: .78rem; color: var(--mat-sys-primary); }
+summary { width: fit-content; min-height: 24px; cursor: pointer; font-weight: 600; }
 .u__auswahl > * + * { margin-block-start: 6px; }
 .u__ergebnis { max-height: 18em; overflow-y: auto; border-radius: var(--mat-sys-corner-extra-small); }
 .u__ergebnis-liste { list-style: none; margin: 0; padding: 0; }
@@ -155,8 +151,8 @@ summary { width: fit-content; min-height: 24px; cursor: pointer; font-size: .78r
 .u__haken { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; min-height: 28px; margin-inline-start: 22px; cursor: pointer; }
 .u__haken + .u__erklaer { padding-inline-start: 44px; }
 .u__voll { display: grid; gap: 4px; }
-[hidden] { display: none; }
-.u__unsichtbar { @include unsichtbar; }
+[hidden] { display: none !important; }
+.u__unsichtbar { @include bausteine.unsichtbar; }
 // UK-E7: ist Platz, stehen die beiden Orte nebeneinander
 @container (min-width: 560px) {
   .u__karten { grid-template-columns: 1fr 1fr; }
@@ -164,20 +160,10 @@ summary { width: fit-content; min-height: 24px; cursor: pointer; font-size: .78r
 // UK-E2/E3: schmal steht das Rollenfeld unter dem Namen, das Wort am Kästchen nur noch für Vorleser
 @container (max-width: 300px) {
   .u { gap: 6px; padding: 6px 8px 8px; }
-  .u__baum { max-height: min(16rem, 50vh); }
+  .u__baum { max-height: min(16rem, #{bausteine.$verlauf}); }
   .u__datei { grid-template-columns: minmax(0, 1fr); }
   .u__datei > select { justify-self: start; }
   .u__datei > .u__text { padding-block-end: 0; }
   .u__verwenden { min-width: 24px; justify-content: center; }
-  .u__verwenden > .u__wort { @include unsichtbar; }
-}
-@media (prefers-reduced-motion: reduce) {
-  // Querschnitts-Review FE-6: der unbestimmte Balken zeichnet der Browser selbst und animiert ihn —
-  // bei reduzierter Bewegung eine ruhige Spur; den Stand sagt der Satz daneben.
-  progress:not([value]) {
-    -webkit-appearance: none; appearance: none; border: 0; height: 4px;
-    border-radius: var(--mat-sys-corner-full); background: var(--mat-sys-surface-container-highest);
-  }
-  progress:not([value])::-webkit-progress-bar { background: transparent; }
-  progress:not([value])::-moz-progress-bar { animation: none; background: transparent; }
+  .u__verwenden > .u__wort { @include bausteine.unsichtbar; }
 }

@@ -32,8 +32,8 @@ dem Manifest zulässt. Große Daten (Baum, Trefferliste) laufen nicht durch das 
 nennt nur Kennungen, das Backend holt die Daten über eine **Datenquelle**. Die meisten Module liegen
 im einen Widget-Bündel; große oder seltene laden nach (§2.5: `ui_upload`, `ui_strukturabgleich`,
 `ui_fortschritt`, `ui_strukturentwurf`, dazu das Debug-Panel als Widget-Teil). Die Grenze ist
-**210 kB gzip** (Warnung ab 200 kB; seit TB-E4 am 2026-11-10 je +10 kB für die Formeln; Stand danach
-192,4 kB, gemessen mit `node scripts/check-widget-budget.mjs`).
+**800 kB roh und 235 kB gzip** (Warnung ab 225 kB gzip; Nutzer-Entscheid 2026-12-07), geprüft von
+`node scripts/check-widget-budget.mjs`; nachgeladene Module: §2.5.
 
 ---
 
@@ -55,7 +55,10 @@ Unterstrich (`ui-themenbaum` → `ui_themenbaum`, Klasse `UiThemenbaum`).
 
 Ordner ohne `ui-`-Präfix sind keine Module; das Register übergeht sie. Neben `_vertrag/` ist das
 seit U2 **`_baum/`**, der gemeinsame Baum-Kern von Bestand und Entwurf (Tastenregel
-`baum-tasten.ts`, Ansage `baum-ansage.ts`, SCSS-Mixin `_baum.scss`). Module importieren einander
+`baum-tasten.ts`, Ansage `baum-ansage.ts`, Fokus im rollenden Baum `baum-fokus.ts`, SCSS-Mixins
+`_baum.scss`, `_ansicht.scss`, `_linien.scss` und `_bausteine.scss`; seit UE-B sehen Bestand und Entwurf damit gleich aus, seit UE-C
+auch der Abgleich). `_bausteine.scss` (UE-E) nutzen alle Module: Kasten, Titel, Knöpfe, Fokusring,
+Fortschrittsbalken und die Höhe `$verlauf`, ab der etwas in sich rollt. Module importieren einander
 nicht (ESLint); Gemeinsames gehört nach `_baum/` oder `_vertrag/`.
 
 Daneben der gemeinsame Vertrag `src/_vertrag/` (nur mit Plan ändern):
@@ -66,6 +69,7 @@ Daneben der gemeinsame Vertrag `src/_vertrag/` (nur mit Plan ändern):
 | `manifest.ts` | Lesetyp `UiModulManifest`, `ModulFaehigkeit` |
 | `ui-block.ts` | `UiBlock`, `ModulKontext` (spiegelt `backend/src/boerdi/api/schemas_ui.py`) |
 | `modul-host.ts` | Token `MODUL_HOST`, Schnittstelle `ModulHost` |
+| `kuerzen.ts` | `kuerze(text, zeichen)`: Text nach Codepunkten kürzen, nie mit `.slice(0, n)` (halbiert Emoji) |
 | `register.ts` | Token `UI_MODUL_REGISTER`, Laufzeit-Felder des Manifests |
 | `modul-namen.ts` | Namen, die Shell und Studio brauchen (`INHALTSRAHMEN`, `LINKBOX`, `TREFFERLISTE`) |
 
@@ -146,12 +150,22 @@ bleiben sie stehen.
 - Importe nur aus `_vertrag/` und Einzeldateien von `@boerdi/ui`, nie aus der Shell oder dem
   Sammel-Export (ESLint prüft das).
 - Barrierefrei nach WCAG 2.2 AA, bedienbar ab 320 px, Texte de und en.
+- **Ansagen:** Die Module stehen im Verlauf (`role="log"`). Er sagt ein Modul einmal an, wenn es erscheint, und wieder,
+  wenn sich sein Status ändert; danach steht der Block auf `aria-live="off"` (`ui-bloecke.component.ts`). Was sich
+  beim Bedienen ändert, sagt das Modul selbst über **eine bleibende** `role="status"`-Zeile, sonst hört es niemand.
+  Bei nachgeladenen Modulen sagt der Platzhalter den Wechsel auf „nur lesen“ an: Das Modul markiert seinen Satz dazu
+  mit `data-stand` und sagt ihn nicht noch einmal selbst.
+- **Einheitlich** (e2e `module-bedienung.spec.ts`): der Titel ist eine `h3`, Überschriften darin liegen darunter; Kasten
+  und Knöpfe aus `_bausteine.scss`. Ein Abschnitt zum Aufklappen trägt das Dreieck davor, ein Zusatztext im Satz den Pfeil
+  dahinter; ein Klappknopf ohne `summary` sagt offen, dass er schließt („Liste ausblenden“). Was in edu-sharing liegt, heißt
+  „Inhalt“, im Upload „Datei“.
+- **Tasten:** Kombinationen mit Alt, Strg oder Cmd gehören dem Browser, außer das Modul belegt sie selbst.
 
 ---
 
 ### 2.5 Nachgeladene Module (`laden: "bei_bedarf"`, Paket U3-0)
 
-Das Widget ist eine Datei mit festem Budget (`check-widget-budget.mjs`, Warnung ab 190 kB gzip).
+Das Widget ist eine Datei mit festem Budget (`check-widget-budget.mjs`, Warnung ab 225 kB gzip).
 Selten gebrauchte oder große Module kommen deshalb **nicht** ins Haupt-Bündel, sondern in ein eigenes:
 
 - **Quelltext:** `ui-<name>/ui-<name>.element.ts` statt der Komponente — ein rahmenloses Custom Element
@@ -340,7 +354,8 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
    Feld, `faehigkeiten`, `darstellung.platz`, mehrere Beispiele. `agent: true`, wenn die KI es
    rufen soll.
 3. **Komponente bauen:** Texte de/en im Modul (nach `kontext().sprache`), alles nach außen über
-   den Host, `nurLesen` beachten.
+   den Host, `nurLesen` beachten. Das Repository heißt in sichtbaren Texten edu-sharing, nicht WLO
+   (`node --test scripts/ui-texte.test.mjs` prüft alle Module, auch in CI).
 4. **Register erneuern:** `npm run module:register` schreibt
    - `frontend/projects/ui-module/src/register.generated.ts` (statischer Import, Laufzeit-Felder),
    - `backend/src/boerdi/ui_module/manifeste.json` (alle Manifeste vollständig),
@@ -420,12 +435,12 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
 | [`ui_themenbaum`](../frontend/projects/ui-module/src/ui-themenbaum/README.md) | anzeigen | Modul-Werkzeug; Direktaktion `show_collection_tree` | `browse_collection_tree` (mit `order: "position"`, wenn der Server den Wert führt, SW-5) (`depth: 2`, `maxResults: 31`) | oeffnen, nachladen | oben | U1-e, U1-h |
 | [`ui_strukturentwurf`](../frontend/projects/ui-module/src/ui-strukturentwurf/README.md) | abfragen, **nachgeladen** (seit BU-2) | Modul-Werkzeug mit **Dienst** `strukturentwurf`; Direktaktion `edit_collection_as_draft` (Brücke aus dem Themenbaum); mit `collection-tree-events` Abgleich mit der Bearbeitungsansicht der Gastseite (`collectionTreeProposed`/`…Confirmed`, Endpunkte `/api/ui/strukturentwurf/vorschlag` und `/redaktion`, Direktaktion `apply_collection_tree`, Format v2: Kurztitel, Vorgaben-Kopf Fach/Stufe/Zielgruppe, Status je Punkt — Plan 2026-12-15; Fach/Stufe/Zielgruppe als Mehrfachauswahl an Kopf und Punkt — MS-1, Plan 2026-12-16; Aufbau Kopf → Baum → einzeilige Umbau-Leiste mit Symbolknöpfen → zugeklappt „Knoten bearbeiten“ und „Vorgaben für alle Knoten“ — Gestaltung 2026-12-17); Werkzeug `strukturentwurf_aus_ordnern` im Ablauf „aus Ordnern“ (`quelle: ordner`; der Knopf in `ui_upload` ist seit TG-2 entfallen) | — | antworten, herunterladen | oben | U2 |
 | [`ui_upload`](../frontend/projects/ui-module/src/ui-upload/README.md) | abfragen, **nachgeladen** (`laden: bei_bedarf`) | Modul-Werkzeug mit **Dienst** `upload_angebot` | — | antworten, hochladen, oeffnen | oben | U3-1, U3-2, U3-3, U (ein Upload-Weg) |
-| [`ui_strukturabgleich`](../frontend/projects/ui-module/src/ui-strukturabgleich/README.md) | anzeigen, **nachgeladen** | Modul-Werkzeug mit **Dienst** `strukturabgleich` (ohne LLM; liest den Teil `draft`); mit `abdeckung: true` Lücken in ganz WLO | `browse_collection_tree` im Dienst (`depth: 2`, mit Inhaltszahlen; `dienst.braucht`); führt der Server `list_collection_tree`, liest der Dienst damit bis Ebene 4 (SW-4); `count_wlo_content_matches` nur, wenn im Zug angeboten | oeffnen | oben | U4, U5 |
+| [`ui_strukturabgleich`](../frontend/projects/ui-module/src/ui-strukturabgleich/README.md) | anzeigen, **nachgeladen** | Modul-Werkzeug mit **Dienst** `strukturabgleich` (ohne LLM; liest den Teil `draft`); mit `abdeckung: true` Lücken in ganz edu-sharing; seit UE-C (Plan 2026-12-24) als Baum mit einer Zeile je Punkt, groß zugeklappt mit Summe | `browse_collection_tree` im Dienst (`depth: 2`, mit Inhaltszahlen; `dienst.braucht`); führt der Server `list_collection_tree`, liest der Dienst damit bis Ebene 4 (SW-4); `count_wlo_content_matches` nur, wenn im Zug angeboten | oeffnen | oben | U4, U5 |
 | [`ui_fortschritt`](../frontend/projects/ui-module/src/ui-fortschritt/README.md) | anzeigen, **nachgeladen** | nur der Ablauf-Treiber, wenn ein `auftrag`-Schritt startet (`agent: false`) | — | auftrag | oben | K1b, K2b (Abbrechen) |
 
-**Zwei Anwendungsfälle, zwei Module (U2):** `ui_themenbaum` zeigt **nur Bestand** („Aus WLO“) —
+**Zwei Anwendungsfälle, zwei Module (U2):** `ui_themenbaum` zeigt **nur Bestand** („Aus edu-sharing“) —
 die Knoten laufen nie durchs Modell. `ui_strukturentwurf` ist eine **neue** Gliederung („Entwurf
-(KI)“ bzw. „Entwurf (aus WLO)“), bearbeitbar, herunterladbar, übernehmbar; ihr Stand geht kompakt
+(KI)“ bzw. „Entwurf (aus edu-sharing)“), bearbeitbar, herunterladbar, übernehmbar; ihr Stand geht kompakt
 an die KI. Erkennung: Werkzeugbeschreibungen schließen sich aus, der Master-Skill regelt den
 mehrdeutigen Fall („Themenbaum für <Fachportal>“ → Bestand + Schnellantwort „Neue Gliederung dazu
 entwerfen“; „entwirf / gliedere / neue Struktur / Unterrichtsreihe“ → Entwurf).
@@ -587,7 +602,7 @@ nur den Rahmen `[BEREITGESTELLT VON DER PERSON …]` mit Zahlen (bei `wlo` `[ABL
 *Bedienung (Teil b, Modul `ui-upload/upload-orte*.ts`, `upload-chat*.ts`; kompakt seit Plan 2026-12-24):*
 Ohne Auswahl trägt die Ablagefläche beide Knöpfe („Ordner wählen“, „Dateien wählen“). Danach von oben:
 die Zahlen mit „Andere Auswahl“, Warnungen, der Baum (bis 8 Zeilen ganz offen, darüber nur die Wurzel;
-ab `min(20rem, 50vh)` rollt er in sich; Baumlinien; je Ordner ein Kästchen „verwenden“, je Datei Größe,
+ab 20rem, höchstens 60 % des Verlaufs, rollt er in sich; Baumlinien; je Ordner ein Kästchen „verwenden“, je Datei Größe,
 Merkmal und Rollenfeld), die Rollenzeile mit „Erklären“, dann die Frage **„Was soll mit den
 Dateien passieren?“** als zwei Karten — echte Radioknöpfe in `fieldset`/`legend` (Pfeiltasten wählen,
 gesperrte überspringt der Browser), gewählt mit Radiokreis und kräftiger Umrandung (nicht nur Farbe).

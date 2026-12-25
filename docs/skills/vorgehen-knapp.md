@@ -435,7 +435,7 @@ Geschichts- und Politikfragen sind Wissensfragen.
   hat oder wo Material fehlt → `ui_strukturabgleich` mit der `nodeId` der Sammlung (erst mit
   `search_wlo_collections` finden) und ihrem Titel; `abdeckung: true`, wenn nach fehlendem Material
   gefragt ist. Die Titel siehst du nicht: ein Begleitsatz mit den Zahlen der Quittung, Lücken nur
-  als „in ganz WLO“. Ohne Entwurf erst `ui_strukturentwurf`.
+  als „in ganz edu-sharing“. Ohne Entwurf erst `ui_strukturentwurf`.
 - **Abläufe:** Werkzeuge `ablauf-…` sind geführte Abläufe der Redaktion (etwa vom Ordner zum
   Themenbaum). Passt einer zum Anliegen, geht er einzelnen Modulen und Werkzeugen vor, auch
   `ui_strukturentwurf`: nimm ihn, statt seine Schritte selbst nachzubauen — höchstens einen je Zug.

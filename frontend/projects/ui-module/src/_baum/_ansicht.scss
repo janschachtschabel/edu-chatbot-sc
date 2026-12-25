@@ -1,0 +1,118 @@
+// Zusätze zum Mixin `baum` (Plan 2026-12-24, UE-B): `baumlinien` (Entwurf, Bestand, Abgleich), `textspalte`,
+// `rollt` und `leise` (Bestand, Abgleich). Nach `baum` einbinden.
+@use 'linien';
+@use 'bausteine' as *;
+
+// Die Zeile mit Baumlinien (Zeichnung und Maße: `_linien.scss`); aus dem Strukturentwurf gelöst (UE-B).
+@mixin baumlinien($p) {
+  // Der Titel bleibt neben dem Pfeil: die Grundbreite höchstens so breit wie der Platz dort (18 px Pfeil
+  // + 6 px Abstand) — sonst rutschte ein langer Titel auf schmalen Bäumen (320 px, tiefe Ebene) unter den
+  // Pfeil, und Ast und Spitze zeigten ins Leere.
+  .#{$p}__titel {
+    flex-basis: min(10rem, calc(100% - 24px));
+  }
+
+  // Das Zeichen sitzt genau in der Mitte des Pfeils, auch gedreht (⌄): sonst ist sein Kasten so hoch wie
+  // eine Textzeile, das Zeichen oben darin, und die Drehung um die Kastenmitte schob es 1,7 px zur Seite.
+  .#{$p}__pfeil .bb-icon {
+    display: flex;
+  }
+
+  @include linien.linien(
+    $gruppe: '.#{$p}__gruppe',
+    $eintrag: '.#{$p}__eintrag',
+    $zeile: '.#{$p}__zeile',
+    $offen: "[aria-expanded='true']",
+    $zu: "[aria-expanded='false']"
+  );
+}
+
+// UE-B: Titel und Angaben teilen sich eine Spalte neben dem Pfeil — was nicht in die Zeile passt, bricht
+// darin um statt unter den Pfeil zu rutschen. Pfeil und erste Textzeile stehen auf der Mitte der 28 px,
+// auf der auch der Ast läuft (wie im Upload-Modul).
+@mixin textspalte($p) {
+  .#{$p}__zeile {
+    align-items: flex-start;
+    flex-wrap: nowrap;
+  }
+
+  .#{$p}__pfeil {
+    align-items: center;
+    block-size: max(28px, 1lh);
+  }
+
+  .#{$p}__text {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+    min-inline-size: 0;
+    padding-block: max(0px, calc(14px - .5lh));
+  }
+
+  .#{$p}__titel {
+    flex: 0 1 auto;
+  }
+}
+
+// UE-B: ein langer Baum rollt in sich, damit bleibt nah, was darunter steht; am Ende rollt der Chat weiter.
+// Fast so hoch wie im Upload-Modul (`ui-upload.element.scss`, 20rem): 19rem sind neuneinhalb Zeilen — die
+// angeschnittene sagt auch ohne sichtbaren Rollbalken, dass es weitergeht. Schmal (Container: das Modul)
+// weniger Polster, und der Titel im Kopf bricht als Ganzes unter die Marke um statt mitten im Wort; in `rem`,
+// damit das auch bei großer Schrift greift.
+@mixin rollt($p) {
+  .#{$p}__rollt {
+    max-block-size: min(19rem, #{$verlauf});
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  @container (max-width: 19rem) {
+    .#{$p} {
+      padding: 6px 8px 8px;
+    }
+
+    .#{$p}__kopf {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+
+    .#{$p}__rollt {
+      max-block-size: min(16rem, #{$verlauf});
+    }
+
+    .#{$p}__zeile {
+      padding-inline-end: 2px;
+    }
+  }
+}
+
+// UE-B: ein Knopf ohne Rahmen, wie ein Link — für Wege, die nicht im Vordergrund stehen.
+@mixin leise($p) {
+  .#{$p}__leise {
+    align-self: flex-start;
+    min-block-size: 28px;
+    padding: 2px 0;
+    border: 0;
+    border-radius: var(--mat-sys-corner-extra-small);
+    background: transparent;
+    color: var(--mat-sys-primary);
+    font: inherit;
+    font-size: .78rem;
+    text-align: start;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
+    }
+
+    &[aria-disabled='true'] {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+  }
+}

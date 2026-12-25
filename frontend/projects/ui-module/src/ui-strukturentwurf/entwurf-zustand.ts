@@ -148,9 +148,16 @@ export class EntwurfZustand {
     return this.geaendert;
   }
 
+  /** Veraltet, aber von der Person bearbeitet: gezeigt wird ihr Stand, nicht die Quelle. */
+  private get eigenerStand(): boolean {
+    return this.geaendert && !this._ungueltig && this.kontext?.nurLesen === true && !this.kontext.antwort;
+  }
+
   /** Neue Daten oder neuer Kontext. Wird der Block nach dem Senden wieder offen (der Zug kam nicht
    *  an), bleibt der gesendete Stand — sonst gingen alle Bearbeitungen still verloren. Nur lesend
-   *  zeigt er die Quelle: beantwortet die Antwort der Person, sonst die Daten des Blocks. */
+   *  zeigt er die Quelle: beantwortet die Antwort der Person, sonst die Daten des Blocks. Ausnahme (Review
+   *  UE-E, Befund 3): wurde der bearbeitete Entwurf veraltet, bleibt der Stand der Person stehen, solange es
+   *  dieses Element gibt ({@link eigenerStand}) — er geht nicht mit (T-10), lässt sich aber herunterladen. */
   eingaben(daten: Record<string, unknown>, kontext: ModulKontext): void {
     this._ungueltig = !istV2(daten);
     this.daten = this._ungueltig ? LEER : (daten as unknown as EntwurfDaten);
@@ -158,7 +165,7 @@ export class EntwurfZustand {
     const zaehler = angaben(this.daten).uebernahme?.zaehler;
     const neueUebernahme = typeof zaehler === 'number' && zaehler > this.uebernahmeZaehler;
     if (typeof zaehler === 'number') this.uebernahmeZaehler = Math.max(this.uebernahmeZaehler, zaehler);
-    if (this.nurLesen || !this.bereit) {
+    if (!this.bereit || (this.nurLesen && (neueUebernahme || !this.eigenerStand))) {
       const q = this.quelle();
       this.struktur = q.collection;
       this.wurzel = wurzelAus(q);
@@ -251,7 +258,7 @@ export class EntwurfZustand {
     const k = this.kontext;
     if (this._ungueltig && !istV2(k?.antwort)) return this.texte.status.ungueltig;
     if (!k?.nurLesen) return '';
-    if (!k.antwort) return this.texte.status.veraltet;
+    if (!k.antwort) return this.texte.status.veraltet + (this.eigenerStand ? this.texte.status.eigener : '');
     return this.texte.status[k.antwort['uebernommen'] === true ? 'uebernommen' : 'mitgeschickt'];
   }
 

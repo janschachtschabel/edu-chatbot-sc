@@ -4,7 +4,7 @@ Eine **neue** Gliederung (Themenbaum), die es so in WLO noch nicht gibt — von 
 oder aus einer WLO-Sammlung übernommen —, die die Person im Chat bearbeitet, herunterlädt und
 übernimmt (Paket U2, Plan [`docs/plans/2026-11-04-paket-u2-themenbaum-entwurf.md`](../../../../../docs/plans/2026-11-04-paket-u2-themenbaum-entwurf.md)).
 Den **Bestand** zeigt `ui_themenbaum` (`../ui-themenbaum/`); beide teilen Baum, Tasten, Ansage und
-Aussehen über `../_baum/`. Der Kopf sagt „Entwurf (KI)“ bzw. „Entwurf (aus WLO)“ — ein Entwurf
+Aussehen über `../_baum/`. Der Kopf sagt „Entwurf (KI)“ bzw. „Entwurf (aus edu-sharing)“ — ein Entwurf
 sieht nie aus wie Bestand.
 
 **Seit Paket BU-2 nachgeladen** (`laden: "bei_bedarf"`): ein rahmenloses Custom Element
@@ -40,7 +40,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Dateien und Materialien eines Knotens stehen in `contents` (höchstens 500 im Entwurf); der Baum
   zeigt nur ihre Zahl („3 Dateien“, als Beschreibung des Eintrags), die Namen aufklappbar
   (`<details>`, Höhe begrenzt) beim gewählten Knoten und unter dem Baum („Nicht zugeordnet:
-  n Materialien“, `unassigned`) — ein Material ohne Namen heißt nach seiner Nummer. Bearbeitet
+  n Inhalte“, `unassigned`) — ein Inhalt ohne Namen heißt nach seiner Nummer. Bearbeitet
   werden sie nicht; sie bleiben beim Umbenennen und Verschieben am Knoten, Löschen schiebt sie nach
   `unassigned` (`reason: no_matching_node`, „Rückgängig“ holt sie zurück).
   Plan 2026-11-19, A6: mit `quelle: dokument` steht unter `boerdi.gelesen[]` (höchstens 10) je
@@ -123,7 +123,10 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   nur Zeichnung (Pseudo-Elemente, `--mat-sys-outline`, keine Box verschiebt sich; Maß-Test in
   `e2e/strukturentwurf.spec.ts`).
 - **Nur lesend** (`beantwortet`/`veraltet`): zeigt die Antwort der Person bzw. den ursprünglichen
-  Entwurf mit „Übernommen.“, „Mit deiner Nachricht gesendet.“ oder „nicht mehr offen“.
+  Entwurf mit „Übernommen.“, „Mit deiner Nachricht gesendet.“ oder „nicht mehr offen“. Wird ein
+  **bearbeiteter** Entwurf veraltet (etwa durch „Inhalte anzeigen“ an einer Karte), bleibt der Stand der
+  Person stehen, nur lesend und herunterladbar („Du siehst deinen bearbeiteten Stand.“). Er geht nicht mit
+  (T-10); nach dem Neuladen gilt wieder der ursprüngliche Entwurf.
 - **Grenzen / offen:** keine Übergabe an Kestra/B-API (die Datei ist die Übergabe), kein Drag &
   Drop, kein „Unterthemen vorschlagen“ je Knoten ohne Zug (Sicherheitsprüfung), Wurzel-Titel nicht
   bearbeitbar (nur über die Übernahme aus der Redaktion), Vokabular-Labels nur deutsch.

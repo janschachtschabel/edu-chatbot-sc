@@ -15,7 +15,9 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from boerdi.domain import surrogate
 
 #: Name eines UI-Moduls: ``ui_`` plus Kleinbuchstaben, Ziffern, Unterstrich (Paket U1).
 UI_MODUL_NAME = r"^ui_[a-z0-9_]{2,40}$"
@@ -56,6 +58,11 @@ class UiAntwort(BaseModel):
 
     block_id: str = Field(pattern=r"^[a-z0-9]{8,32}$")
     daten: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("daten")
+    @classmethod
+    def _ohne_halbe_zeichen(cls, daten: dict[str, Any]) -> dict[str, Any]:
+        return surrogate.ersetzt(daten)
 
 
 class AblaufTeilText(BaseModel):

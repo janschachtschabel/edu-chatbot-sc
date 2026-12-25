@@ -52,6 +52,15 @@ export function httpFehler(resp: Response, wo: string): HttpFehler {
   });
 }
 
+/** Review UE-E, Befund 1: kam der Zug SICHER nicht beim Bot an? Nur, wenn der Server ihn abgelehnt hat (4xx: noch
+ *  beschäftigt, zu viele Anfragen, ungültig …) — dann lief keiner. Alles andere ist unklar: Fristablauf (auch
+ *  408), Abbruch mitten in der Antwort, 5xx (auch von einem Proxy, während der Zug weiterläuft) und ein Netzfehler — der
+ *  Browser sagt nicht, ob die Anfrage schon draußen war. */
+export function sicherAbgelehnt(err: unknown): boolean {
+  const status = (err as { status?: unknown } | null)?.status;
+  return typeof status === 'number' && status >= 400 && status < 500 && status !== 408;
+}
+
 /** Der Satz für „zu viele Anfragen“ (429), mit Wartezeit, wenn sie mitkam — sonst `null`, und
  *  der Aufrufer zeigt seinen eigenen Fehler. */
 export function drosselHinweis(t: TranslateFn, err: unknown): string | null {

@@ -59,26 +59,44 @@ describe('UiLinkbox', () => {
     const [wlo, fremd] = [...el.querySelectorAll('a')] as HTMLAnchorElement[];
     expect(wlo.getAttribute('href')).toBe('https://wirlernenonline.de/?bsid=s1');
     expect(wlo.getAttribute('title')).toBe('WLO (Webseite)');
-    expect(fremd.getAttribute('title')).toBe('Webseite — Externe Seite');
+    expect(fremd.getAttribute('title')).toBe('example.org (Webseite) — Externe Seite');
     for (const a of [wlo, fremd]) {
       expect(a.getAttribute('target')).toBe('_blank');
       expect(a.getAttribute('rel')).toBe('noopener noreferrer');
     }
   });
 
-  it('ein Link ohne Titel trägt sichtbar „Webseite“', async () => {
-    const el = await render({ links: [{ titel: '', url: 'https://example.org/x' }] });
-    expect(el.querySelector('.result-group__item-title')?.textContent).toBe('Webseite');
+  it('ein Link ohne Titel heißt nach seiner Seite, ohne lesbare Adresse „Webseite“', async () => {
+    const el = await render({ links: [{ titel: '', url: 'https://www.example.org/x' }, { titel: '', url: 'kaputt' }] });
+    expect([...el.querySelectorAll('.result-group__item-title')].map((t) => t.textContent)).toEqual(['example.org', 'Webseite']);
+  });
+
+  it('mehr als acht Links: gekürzt, „Alle zeigen (n)“ klappt auf und setzt den Fokus auf den ersten neuen', async () => {
+    const links = (n: number) => Array.from({ length: n }, (_, i) => ({ titel: `L${i + 1}`, url: `https://example.org/${i}` }));
+    expect((await render({ links: links(8) })).querySelector('button')).toBeNull();
+    TestBed.resetTestingModule();
+    const el = await render({ links: links(12) });
+    document.body.append(el);
+    const knopf = el.querySelector('button')!;
+    expect(el.querySelectorAll('a')).toHaveLength(8);
+    expect([knopf.textContent, knopf.getAttribute('aria-expanded')]).toEqual(['Alle zeigen (12)', 'false']);
+    knopf.click();
+    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('L9'));
+    expect(el.querySelectorAll('a')).toHaveLength(12);
+    expect([knopf.textContent, knopf.getAttribute('aria-expanded')]).toEqual(['Weniger zeigen', 'true']);
+    knopf.click();
+    await vi.waitFor(() => expect(el.querySelectorAll('a')).toHaveLength(8));
+    el.remove();
   });
 
   it('die Texte gleichen denen der bisherigen Box (Shell-Wörterbuch)', async () => {
     for (const [sprache, buch] of [['de', DE], ['en', EN]] as const) {
       TestBed.resetTestingModule();
       const el = await render({ links: [
-        { titel: 'T', url: 'https://wirlernenonline.de/' }, { titel: '', url: 'https://wirlernenonline.de/2' },
+        { titel: 'T', url: 'https://wirlernenonline.de/' }, { titel: '', url: 'wirlernenonline.de ohne Adresse' },
       ] }, sprache);
       expect(el.querySelector('.result-group__heading')?.textContent?.trim()).toBe(buch['groups.web']);
-      const [mit, ohne] = [...el.querySelectorAll('a')];
+      const [mit, ohne] = [...el.querySelectorAll('.result-group__item')];
       expect(mit.getAttribute('title')).toBe(buch['groups.webItem'].replace('{title}', 'T'));
       expect(ohne.getAttribute('title')).toBe(buch['groups.webItemUntitled']);
     }
@@ -87,7 +105,7 @@ describe('UiLinkbox', () => {
   it('spricht Englisch, wenn das Widget es tut', async () => {
     const el = await render({ links: [{ titel: '', url: 'https://example.org/x' }] }, 'en');
     expect(el.querySelector('.result-group__heading')?.textContent?.trim()).toBe('Web page contents');
-    expect(el.querySelector('a')?.getAttribute('title')).toBe('Web page — Externe Seite');
+    expect(el.querySelector('a')?.getAttribute('title')).toBe('example.org (web page) — Externe Seite');
   });
 
   it('Symbole sind für Vorleser verborgen (aria-hidden, Review U1 gesamt)', async () => {

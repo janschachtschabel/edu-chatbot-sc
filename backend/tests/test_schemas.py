@@ -84,6 +84,8 @@ def test_chat_response_field_parity_spec_5_1() -> None:
     # ``warten: gesperrt`` wartet — das Widget sperrt die Eingabe, Vorgabe ``False``.
     # ``auth_display_name`` (Plan 2026-11-19, B4): der Name der bestätigten Person für das Kürzel,
     # nur in der Antwort des Zuges, Vorgabe ``None``.
+    # ``freigabe_offen`` (Paket UE-E, 2026-12-24): die Freigabe ist nicht verbraucht, die Box
+    # zeigt ihre Knöpfe wieder. Vorgabe ``False``.
     #
     # ``ui`` (Paket 18C/D, Phase 3): der öffentliche Teil des Debug-Blocks
     # (``api/schemas_ui``), zusätzlich — ab Phase 4 liest das Widget nur noch dort.
@@ -93,6 +95,7 @@ def test_chat_response_field_parity_spec_5_1() -> None:
         "inline_documents", "topic_page", "display_rules", "tour",
         "prepared_write", "result", "result_stop_reason", "auth_invalid", "ui",
         "auth_expires_at", "eingabe_gesperrt", "auth_display_name",
+        "freigabe_offen",
     }
 
 

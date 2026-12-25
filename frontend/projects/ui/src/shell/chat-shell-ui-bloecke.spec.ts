@@ -523,8 +523,8 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
         { role: 'user', content: 'Klasse 6' },
       ]);
       expect(el.querySelector('ui-entscheidung button[type="submit"]')).toBeNull();
-      expect(el.querySelector('ui-entscheidung fieldset')?.hasAttribute('disabled')).toBe(true);
-      expect((el.querySelector('ui-entscheidung input[value="b"]') as HTMLInputElement).checked).toBe(true);
+      expect(el.querySelectorAll('ui-entscheidung input')).toHaveLength(0);          // UE-D: nur Frage und Antwort
+      expect(el.querySelector('ui-entscheidung')?.textContent).toContain('Welche Klasse?');
       expect(el.querySelector('.ui-entscheidung__status')?.textContent?.trim()).toBe('Deine Antwort: Klasse 6');
     });
   });
@@ -611,6 +611,61 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
       await (c as unknown as { modulTreffer: { zweig: (id: string) => Promise<unknown> } }).modulTreffer.zweig('aaaa-1111');
       expect(zweig).toHaveBeenCalled();
       expect(status(c)).toEqual([['b0000036', 'offen']]);
+    });
+  });
+
+  // Review UE-E, Befund 1: die Freigabe-Box war nach einem gescheiterten POST ohne Knöpfe
+  describe('Freigabe-Box: das Senden der Entscheidung scheitert', () => {
+    const box = (block_id: string, id: string): UiBlock => ({
+      block_id, modul: 'ui_inhaltsrahmen', version: 1, art: 'anzeigen', status: 'nur_anzeige', text: 'Vorschau',
+      daten: { titel: 'Freigeben', art: 'schreib_vorschau', markdown: 'Vorschau', freigabe: {
+        ablauf: 'themenbaum', id, anzahl: 1, eintraege: [{ titel: 'A', ordner: '' }], probleme: [],
+        flow: 'f', metadaten: true,
+      } },
+    });
+    const knopf = (el: HTMLElement, name: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('ui-freigabe-liste button')].find((b) => b.textContent?.trim() === name);
+
+    for (const [was, fehler, satz] of [
+      ['kam sicher nicht an (409)', Object.assign(new Error('x'), { status: 409 }), 'error.auftragFreigabe'],
+      ['unklar (504)', Object.assign(new Error('x'), { status: 504 }), 'error.auftragFreigabeUnklar'],
+    ] as const) {
+      it(`${was}: genau diese Box ist wieder offen, der zweite Klick trägt dieselbe Kennung`, async () => {
+        const { c, f, el } = make();
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const post = vi.fn().mockRejectedValueOnce(fehler).mockResolvedValue(ANTWORT);
+        api(c).post = post;
+        store(c).addBotMessage('Alt', false, [], undefined, { ui_bloecke: [frage('b0000041'), box('b0000042', 'f0')] });
+        store(c).addBotMessage('Neu', false, [], undefined, { ui_bloecke: [box('b0000043', 'f1')] });
+        f.detectChanges();
+        const letzte = () => [...el.querySelectorAll<HTMLElement>('ui-inhaltsrahmen')].at(-1)!;
+        knopf(letzte(), 'Freigeben')!.click();
+        expect(status(c)).toEqual([['b0000041', 'veraltet'], ['b0000042', 'veraltet'], ['b0000043', 'veraltet']]);
+        await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+        await f.whenStable();
+
+        expect(status(c)).toEqual([['b0000041', 'veraltet'], ['b0000042', 'veraltet'], ['b0000043', 'nur_anzeige']]);
+        expect(c.messages().filter((m) => m.content === DE[satz])).toHaveLength(1);
+        await vi.waitFor(() => { f.detectChanges(); expect(knopf(letzte(), 'Freigeben')?.disabled).toBe(false); });
+        knopf(letzte(), 'Freigeben')!.click();
+        await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+        expect(post.mock.calls[1].slice(3, 5)).toEqual(['ablauf_auftrag_freigeben', { ablauf: 'themenbaum', id: 'f1' }]);
+        await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+        expect(status(c).at(-1)).toEqual(['b0000043', 'veraltet']);
+      });
+    }
+
+    it('wechselt das Gespräch währenddessen, öffnet nichts wieder', async () => {
+      const { c } = make();
+      let scheitern: (e: unknown) => void = () => undefined;
+      api(c).post = vi.fn(() => new Promise((_r, nein) => { scheitern = nein; }));
+      store(c).addBotMessage('Neu', false, [], undefined, { ui_bloecke: [box('b0000044', 'f1')] });
+      const zug = (c as unknown as { modulTreffer: { auftrag: (s: object) => Promise<unknown> } }).modulTreffer
+        .auftrag({ schritt: 'freigeben', ablauf: 'themenbaum', freigabe: 'f1' });
+      (c as unknown as { sessionId: string }).sessionId = 'bb-andere';
+      scheitern(new TypeError('x'));
+      await expect(zug).resolves.toEqual({ gesendet: false });
+      expect(status(c)).toEqual([['b0000044', 'veraltet']]);
     });
   });
 

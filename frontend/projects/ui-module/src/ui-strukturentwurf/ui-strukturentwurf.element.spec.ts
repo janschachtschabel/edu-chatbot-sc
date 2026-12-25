@@ -102,19 +102,19 @@ describe('ui_strukturentwurf (Element)', () => {
     });
   }
 
-  it('sagt im Kopf „Entwurf (KI)“ bzw. „Entwurf (aus WLO)“ — nie wie der Bestand', async () => {
+  it('sagt im Kopf „Entwurf (KI)“ bzw. „Entwurf (aus edu-sharing)“ — nie wie der Bestand', async () => {
     const { el } = await render(BEISPIEL);
     expect(el.querySelector('.ui-strukturentwurf__marke')?.textContent).toBe('Entwurf (KI)');
     const wlo = await render(manifest.beispiele[1].daten as unknown as EntwurfDaten);
-    expect(wlo.el.querySelector('.ui-strukturentwurf__marke')?.textContent).toBe('Entwurf (aus WLO)');
+    expect(wlo.el.querySelector('.ui-strukturentwurf__marke')?.textContent).toBe('Entwurf (aus edu-sharing)');
     expect(text(wlo.el)).toContain('mehr Knoten, als der Entwurf übernommen hat');
   });
 
-  it('Review U3-1, Befund 5: ein Entwurf aus Ordnern sagt seine Herkunft und kürzt ohne WLO-Satz', async () => {
+  it('Review U3-1, Befund 5: ein Entwurf aus Ordnern sagt seine Herkunft und kürzt ohne den Satz zur Sammlung', async () => {
     const { el } = await render(mitAngaben(BEISPIEL, { quelle: 'ordner', gekuerzt: true }));
     expect(el.querySelector('.ui-strukturentwurf__marke')?.textContent).toBe('Entwurf (aus Ordnern)');
     expect(text(el)).toContain('Der Ordner hat mehr Ebenen oder Unterordner');
-    expect(text(el)).not.toContain('Sammlung in WLO');
+    expect(text(el)).not.toContain('Sammlung in edu-sharing');
   });
 
   it('Baum mit Ebene, Position, Zustand; ohne Dateien keine Beschreibung am Eintrag', async () => {
@@ -290,7 +290,9 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(el.querySelector('input, select, textarea')).toBeNull();
     expect(knopf(el, 'Übernehmen')).toBeUndefined();
     expect(knopf(el, 'Knoten hinzufügen')).toBeUndefined();
-    expect(text(el)).toContain('Dieser Entwurf lässt sich nicht lesen.');
+    // UE-E: nur der Satz — kein Titel, keine Zahl, kein leerer Baum
+    expect(text(el).trim()).toBe('Dieser Entwurf lässt sich nicht lesen.');
+    expect(el.querySelector<HTMLElement>('[role="tree"]')!.hidden).toBe(true);
     expect(h.vormerken.mock.calls.every(([d]) => d === null)).toBe(true);
     // TV-8 (Review 2, NIT 11): nichts zum Herunterladen — es gäbe nur einen leeren Baum
     expect(knopf(el, 'Als JSON herunterladen')).toBeUndefined();
@@ -300,11 +302,55 @@ describe('ui_strukturentwurf (Element)', () => {
     expect(text(en.el)).toContain('This draft cannot be read.');
   });
 
+  it('UE-E: Alt+Pfeil und Strg/Cmd+Pos1/Ende gehören dem Browser; Alt+Umschalt+Pfeil verschiebt weiter', async () => {
+    const { el } = await render(BEISPIEL);
+    const druecke = (key: string, mehr: KeyboardEventInit) => {
+      const e = new KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true, ...mehr });
+      items(el)[0].dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const vorher = titel(el);
+    for (const [key, mehr] of [['ArrowLeft', { altKey: true }], ['ArrowRight', { altKey: true }], ['Home', { ctrlKey: true }], ['End', { metaKey: true }]] as const) {
+      expect(druecke(key, mehr), key).toBe(false);
+    }
+    expect(titel(el)).toEqual(vorher);
+    expect(druecke('ArrowDown', { altKey: true, shiftKey: true })).toBe(true);
+    expect(titel(el)).not.toEqual(vorher);
+    expect(druecke('z', { ctrlKey: true })).toBe(true);
+    expect(titel(el)).toEqual(vorher);
+  });
+
   it('veraltet ohne Antwort: der ursprüngliche Entwurf, nur lesend', async () => {
     const { f, el } = await render(BEISPIEL, { nurLesen: true });
     expect(text(el)).toContain('Dieser Entwurf ist nicht mehr offen.');
     await taste(f, items(el)[0], 'Delete');
     expect(items(el)).toHaveLength(3);
+  });
+
+  // Review UE-E, Befund 3: eine Karten-Aktion schließt den Entwurf, ohne ihn mitzuschicken
+  it('veraltet nach Bearbeitung: der bearbeitete Stand bleibt stehen, nur lesend und herunterladbar', async () => {
+    const { f, el } = await render(BEISPIEL);
+    knopf(el, 'Löschen').click();
+    await f.whenStable();
+    const stand = titel(el);
+    h.vormerken.mockClear();
+    f.setzeKontext({ ...KONTEXT, nurLesen: true });
+    await f.whenStable();
+    expect(titel(el)).toEqual(stand);
+    expect(stand).toEqual(['Reflexion', 'Brechung']);
+    expect(text(el)).toContain('Dieser Entwurf ist nicht mehr offen.');
+    expect(text(el)).toContain('Du siehst deinen bearbeiteten Stand.');
+    expect(knopf(el, 'Übernehmen')).toBeUndefined();
+    knopf(el, 'Als JSON herunterladen').click();
+    expect(JSON.parse(h.herunterladen.mock.calls[0][2]).collection.map((k: { title: string }) => k.title)).toEqual(stand);
+    for (const [daten] of h.vormerken.mock.calls) expect(daten).toBeNull();      // T-10: nichts geht mit
+    f.knoten.daten = structuredClone(BEISPIEL) as unknown as Record<string, unknown>;   // Daten neu gesetzt
+    await f.whenStable();
+    expect(titel(el)).toEqual(stand);
+
+    const neu = await render(BEISPIEL, { nurLesen: true });                        // nach dem Neuladen
+    expect(titel(neu.el)).toHaveLength(3);
+    expect(text(neu.el)).not.toContain('Du siehst deinen bearbeiteten Stand.');
   });
 
   it('leer: ein Knopf für den ersten Punkt', async () => {
@@ -1284,10 +1330,10 @@ describe('TV-8 (Review 2, MINOR 5 / NIT 8): zu großer Entwurf, Texte', () => {
     expect(klein.querySelector('#se-b0000001-zu-gross')).toBeNull();
   });
 
-  it('englisch: „File 3“ groß wie „Material 3“', async () => {
+  it('englisch: „File 3“ groß wie „Item 3“', async () => {
     const { TEXTE } = await import('./entwurf-texte');
     expect(TEXTE.en.material('3', true)).toBe('File 3');
-    expect(TEXTE.en.material('3')).toBe('Material 3');
+    expect(TEXTE.en.material('3')).toBe('Item 3');
   });
 });
 

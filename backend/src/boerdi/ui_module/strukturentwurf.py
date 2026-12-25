@@ -27,7 +27,9 @@ BESCHREIBUNG_ZEICHEN: Final = 300
 KEYWORDS: Final = 8
 KEYWORD_ZEICHEN: Final = 40
 FACH_ZEICHEN: Final = 60
-KENNUNG: Final = r"^[A-Za-z0-9_-]{1,64}$"
+#: Länge der Kennung eines Punkts (Schlüssel v2) — die eine Grenze, auch für den Abgleich.
+KENNUNG_ZEICHEN: Final = 64
+KENNUNG: Final = rf"^[A-Za-z0-9_-]{{1,{KENNUNG_ZEICHEN}}}$"
 #: TG-3f: Inhalte (Dateiverweise) im ganzen Entwurf — wie ``upload_antwort.MAX_DATEIEN``.
 HOECHSTENS_INHALTE: Final = 500
 

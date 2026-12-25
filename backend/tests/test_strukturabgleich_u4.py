@@ -312,7 +312,7 @@ def test_u5_filter_unbekannt_und_zaehlung_ohne_antwort(monkeypatch):
                                 Umgebung(teile=_teile(kurzform({**_KURZ, "fach": "Quidditch"})),
                                          verfuegbar=_MIT_ZAEHLUNG)))
     assert erg.block.daten["abdeckung"]["filter_unaufgeloest"] is True
-    assert "kennt WLO nicht" in erg.text
+    assert "kennt edu-sharing nicht" in erg.text
     monkeypatch.setattr(client, "call_mcp_tool_antwort",
                         _ZweiServer(McpAntwort("MCP error: keine Antwort", "timeout")))
     erg = asyncio.run(asynchron(MODUL, {"sammlung": SAMMLUNG, "abdeckung": True},
@@ -470,4 +470,34 @@ def test_r3c_die_textfassung_nennt_den_punkt_einer_luecke():
                         {"titel": "Linsen", "ebene": 2, "art": "neu",
                          "abdeckung": {"total": 0, "luecke": True}}],
              "abdeckung": {"gezaehlt": 2}}
-    assert "- Optik › Linsen (0 Treffer in WLO)" in d.textfassung(daten)
+    assert "- Optik › Linsen (0 Treffer in edu-sharing)" in d.textfassung(daten)
+
+
+@pytest.mark.parametrize("ungewiss", [0, 2])
+def test_nicht_gefunden_zaehlt_im_kopf_nicht_als_neu(ungewiss):
+    """Review UE-C: Kopf und Zeilen widersprachen sich — „nicht gefunden“ stand in der Zahl als
+    „neu“. Textfassung und Quittung zählen jetzt wie das Modul."""
+    from boerdi.ui_module import dienst_strukturabgleich as d
+
+    zeilen = [{"titel": t, "ebene": 1, "art": "neu", **({"ungewiss": True} if i < ungewiss else {})}
+              for i, t in enumerate(("Optik", "Linsen", "Lupe"))]
+    daten = {"sammlung": {"titel": "Physik"}, "zeilen": zeilen, "gekuerzt": bool(ungewiss),
+             "zahlen": {"vorhanden": 1, "aehnlich": 0, "neu": 3, "nur_in_wlo": 4}}
+    for text in (d.textfassung(daten), d.quittung(daten)):
+        if ungewiss:
+            assert "0 ähnlich, 1 neu, 2 nicht gefunden, 4 " in text
+        else:
+            assert "0 ähnlich, 3 neu, 4 " in text and "nicht gefunden" not in text
+
+
+@pytest.mark.parametrize(("ungewiss", "satz"), [
+    (1, "größer als gezeigt: Der eine nicht gefundene Knoten kann in edu-sharing doch stehen"),
+    (2, "größer als gezeigt: Die 2 nicht gefundenen Knoten können in edu-sharing doch stehen")])
+def test_die_quittung_spricht_bei_einem_ungewissen_knoten_in_der_einzahl(ungewiss, satz):
+    from boerdi.ui_module import dienst_strukturabgleich as d
+
+    zeilen = [{"titel": t, "ebene": 1, "art": "neu", "ungewiss": True}
+              for t in ("Optik", "Linsen")[:ungewiss]]
+    daten = {"sammlung": {"titel": "Physik"}, "zeilen": zeilen, "gekuerzt": True,
+             "zahlen": {"vorhanden": 1, "aehnlich": 0, "neu": ungewiss, "nur_in_wlo": 4}}
+    assert satz in d.quittung(daten)

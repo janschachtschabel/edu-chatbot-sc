@@ -37,6 +37,9 @@ _IM_GESPERRTEN_LAUF: frozenset[str] = frozenset({
     auftrag_zug.AKTION, auftrag_zug.AKTION_ABBRECHEN, auftrag_zug.AKTION_SPAETER,
     vorgang_aktion.AKTION_NEU, vorgang_aktion.AKTION_LOESCHEN,
     abbruch_zug.AKTION,
+    # Review UE-E, Gegenprüfung: ein zweiter Klick auf die Freigabe-Box sagt auch hier, was aus der
+    # ersten Entscheidung wurde — er startet und stoppt nichts (die Freigabe ist verbraucht)
+    *auftrag_freigabe_zug.AKTIONEN,
 })
 
 

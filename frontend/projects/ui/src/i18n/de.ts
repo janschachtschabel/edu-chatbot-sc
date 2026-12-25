@@ -165,25 +165,25 @@ export const DE: Catalogue = {
   // ── Ergebnis-Boxen (result-groups.component) ───────────────────────
   'groups.topics': 'Themenseiten',
   'groups.collections': 'Sammlungen',
-  'groups.materials': 'Ausgewählte Materialien',
+  'groups.materials': 'Ausgewählte Inhalte',
   'groups.web': 'Webseiten-Inhalte',
   'groups.showContent': 'Inhalt von {title} im Chat anzeigen',
   'groups.webItem': '{title} (Webseite)',
   'groups.webItemUntitled': 'Webseite',
-  'groups.cta.withTerm': 'Treffer zur Suche „{term}"',
+  'groups.cta.withTerm': 'Treffer zur Suche „{term}“',
   'groups.cta.all': 'Alle Treffer in der Suche',
-  'groups.cta.sub': 'Alle passenden Materialien anzeigen',
+  'groups.cta.sub': 'Alle passenden Inhalte anzeigen',
   /** Tooltip derselben Box (C1-b3). Bewusst ZWEI ganze Sätze statt eines
    *  Präfixes plus angeklebtem Zusatz: eine andere Sprache stellt den Suchbegriff
    *  womöglich voran oder braucht eine andere Fügung. */
   'groups.ctaTooltip.all': 'Alle Treffer in der Suche anzeigen',
-  'groups.ctaTooltip.withTerm': 'Alle Treffer in der Suche anzeigen zu „{term}"',
+  'groups.ctaTooltip.withTerm': 'Alle Treffer in der Suche anzeigen zu „{term}“',
 
   // ── Themenseiten-Schwimmlinien (swimlanes.component) ───────────────
   'swimlanes.heading': '{heading} (Auszug)',
   'swimlanes.headingFallback': 'Inhalte',
   'swimlanes.cta.title': 'Zur vollständigen Themenseite: {title}',
-  'swimlanes.cta.label': 'Zur Themenseite „{title}"',
+  'swimlanes.cta.label': 'Zur Themenseite „{title}“',
   'swimlanes.cta.sub': 'Alle Inhalte auf der Themenseite ansehen',
 
   // ── Inhaltstypen (C1-b3) ───────────────────────────────────────────
@@ -273,6 +273,9 @@ export const DE: Catalogue = {
   'error.auftragAbholen': 'Das Ergebnis des Auftrags konnte ich gerade nicht abholen. Tippe gleich noch einmal auf „Stand prüfen“.',
   'error.auftragAbbrechen': 'Den Auftrag konnte ich gerade nicht abbrechen. Versuch es gleich noch einmal.',
   'error.auftragFreigabe': 'Deine Entscheidung kam gerade nicht an. Versuch es gleich noch einmal.',
+  'error.auftragFreigabeUnklar': 'Ich weiß gerade nicht, ob deine Entscheidung angekommen ist. Wähle in der '
+    + 'Vorschau noch einmal: War sie schon da, sage ich es dir, und nichts startet doppelt.',
+  'error.antwortAnzeige': 'Die Antwort ist da, lässt sich aber nicht anzeigen. Lade die Seite neu.',
   'error.transcription': 'Spracheingabe konnte nicht verarbeitet werden. Bitte tippe deine Nachricht.',
   /** Paket 19 (N-38): Mikrofon verweigert oder nicht vorhanden — vorher endete
    *  das stumm. Ein Satz für beide Fälle: die Abhilfe ist dieselbe. */

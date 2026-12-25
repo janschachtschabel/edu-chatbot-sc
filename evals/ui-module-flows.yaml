@@ -332,4 +332,4 @@ flows:
           register: sie
           ui_any: [ui_strukturabgleich]
           ui_none: [ui_strukturentwurf]
-          must_offer: "Der Abgleich des Entwurfs mit der Optik-Sammlung (vorhanden, ähnlich, neu) und die Lücken in ganz WLO, mit einem kurzen Begleitsatz."
+          must_offer: "Der Abgleich des Entwurfs mit der Optik-Sammlung (vorhanden, ähnlich, neu) und die Lücken in ganz edu-sharing, mit einem kurzen Begleitsatz."

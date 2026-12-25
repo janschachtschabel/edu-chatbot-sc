@@ -73,3 +73,10 @@ def test_die_textfassung_nennt_die_herkunft_ordner():
 
     daten = gueltig(aus_ordnern(_o("Physik", _o("A"))))
     assert st.textfassung(daten).startswith("**Entwurf (aus Ordnern)")
+
+
+def test_die_textfassung_nennt_edu_sharing_wie_die_marke_im_widget():
+    """Plan 2026-12-24, UE-1: dieselbe Beschriftung wie `entwurf-texte.ts`."""
+    from boerdi.ui_module import strukturentwurf_text as st
+
+    assert st._KOPF["wlo"] == "Entwurf (aus edu-sharing)"

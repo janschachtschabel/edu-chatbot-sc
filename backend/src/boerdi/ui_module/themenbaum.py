@@ -232,8 +232,8 @@ def quittung(daten: dict[str, Any]) -> str:
     gekuerzt = " Einige Zweige sind gekürzt; die Person kann sie dort öffnen." if daten.get(
         "gekuerzt") else ""
     if daten.get("wurzel_mehr"):
-        gekuerzt += (" Es gibt mehr Themen, als der Baum zeigt; alle sieht die Person in WLO "
-                     "(Link am Baum).")
+        gekuerzt += (" Es gibt mehr Themen, als der Baum zeigt; alle sieht die Person in "
+                     "edu-sharing (Link unter dem Baum).")
     nicht_lesbar = _nicht_lesbar_satz(daten)
     # Eine Schlussanweisung, nicht je Grund eine (Review N5, Befund 4).
     schluss = (" — darin steht, dass ein Teil der Unterthemen nicht lesbar war." if nicht_lesbar

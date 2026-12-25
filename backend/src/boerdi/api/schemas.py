@@ -450,6 +450,10 @@ class ChatResponse(BaseModel):
     # Paket K2b: ein Auftragsschritt mit ``warten: gesperrt`` wartet — das Widget nimmt bis zur
     # nächsten Antwort ohne diese Marke nur die Knöpfe an (das Backend weist anderes ohnehin ab).
     eingabe_gesperrt: bool = False
+    # Review UE-E, Gegenprüfung: der Zug sollte eine Auftrags-Freigabe entscheiden, sie ist aber
+    # noch offen (der Zug scheiterte oder endete vorher) — das Widget zeigt die Knöpfe der Box
+    # wieder, obwohl die Antwort mit 200 kam.
+    freigabe_offen: bool = False
 
 
 # ── Session / Memory ──────────────────────────────────────────────
