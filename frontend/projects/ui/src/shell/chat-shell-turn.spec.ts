@@ -1124,6 +1124,34 @@ describe('ChatShellComponent — Ticket-Anmeldung', () => {
     expect(c.messages().map((m) => m.content)).toContain(DE['auth.expired']);
   });
 
+  for (const [was, ausloesen] of [
+    ['Karten-Aktion', (c: any) => c.browseCollection('c1', 'Optik')],
+    ['„Weitere laden“', (c: any) => c.loadMoreCards(c._store.addBotMessage('T', false, [], undefined, {}, {
+      total_count: 12, skip_count: 0, page_size: 5, has_more: true, collection_id: 'c1', collection_title: 'M' }))],
+  ] as [string, (c: any) => Promise<void>][]) {
+    it(`auch nach einer ${was}: ein abgewiesener Zugang räumt den Block und sagt es`, async () => {
+      sessionStorage.setItem('boerdi.mcp-access', BLOCK);
+      const f = makeFixture();
+      f.componentRef.setInput('mcpAuthBase', 'https://mcp.example.org');
+      const c = f.componentInstance;
+      (c as any)._api = fakeApi({ resp: { ...RESP, auth_invalid: true } as unknown as ChatResponse });
+      await ausloesen(c);
+      expect(sessionStorage.getItem('boerdi.mcp-access')).toBeNull();
+      expect(c.messages().map((m) => m.content)).toContain(DE['auth.expired']);
+    });
+  }
+
+  it('eine Karten-Aktion plant die Frist der Anmeldung und übernimmt den Namen', async () => {
+    const f = makeFixture();
+    const c = f.componentInstance as any;
+    const planen = vi.spyOn(c._frist, 'planen');
+    const name = vi.spyOn(c, '_nameUebernehmen');
+    c._api = fakeApi({ resp: { ...RESP, auth_expires_at: '2026-12-25T10:00:00Z', auth_display_name: 'Kim' } as unknown as ChatResponse });
+    await c.browseCollection('c1', 'Optik');
+    expect(planen).toHaveBeenCalledWith('2026-12-25T10:00:00Z');
+    expect(name).toHaveBeenCalledWith('Kim');
+  });
+
   it('frühe Züge warten auf den Tausch (Paket 10, S-4)', async () => {
     // Kurzaudit 2026-10-10, S-4: der Tausch startet erst mit der Anmelde-Adresse aus
     // der Konfiguration; Kontext-Ping und frühe Aufträge gingen davor anonym hinaus.

@@ -466,6 +466,48 @@ describe('runSendMessage — beschäftigt und Antwort aus dem Verlauf (Paket 7)'
     expect(r.loading.at(-1)).toBe(false);
   });
 
+  it('„beschäftigt“ NACH `connected` → sicher abgelehnt: die Modul-Antwort kam nicht an', async () => {
+    const r = makeCtx({ input: '', stream: (_m, onEvent) => { onEvent(angenommen); return Promise.reject(beschaeftigt()); } });
+    const uiAntwort = { block_id: 'b1', daten: { gewaehlt: ['a'] } };
+    await expect(runSendMessage('Klasse 5', undefined, undefined, r.ctx, uiAntwort)).resolves.toBe('abgelehnt');
+    expect(r.streamCalls[0].uiAntwort).toEqual(uiAntwort);
+    expect(r.postCalls).toEqual([]);
+    expect(r.bots.at(-1)?.content).toBe(BUSY_TEXT);
+  });
+
+  describe('was der Server mit dem Zug tat', () => {
+    const http = (status: number) => () => Object.assign(new Error(`x ${status}`), { status });
+    const netzfehler = () => new TypeError('Failed to fetch');
+    const frist = () => Object.assign(new Error('Frist'), { name: 'StreamStaleError' });
+    for (const [name, strom, post, erwartet] of [
+      ['Strom Netz, POST Netz', netzfehler, netzfehler, 'abgelehnt'],
+      ['Strom 422', http(422), netzfehler, 'abgelehnt'],
+      ['Strom 429', http(429), netzfehler, 'abgelehnt'],
+      ['Strom 404 (ohne Route), POST 409', http(404), http(409), 'abgelehnt'],
+      ['Strom Netz, POST 409 (der erste Versuch kann laufen)', netzfehler, http(409), 'ungewiss'],
+      ['Strom 502, POST 504', http(502), http(504), 'ungewiss'],
+      ['Strom 502, POST 422', http(502), http(422), 'ungewiss'],
+      ['Strom 408, POST Netz', http(408), netzfehler, 'ungewiss'],
+      ['Strom Netz, POST Frist', netzfehler, frist, 'ungewiss'],
+      ['Strom Frist', frist, netzfehler, 'ungewiss'],
+    ] as const) {
+      it(`${name}: ${erwartet}`, async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const r = makeCtx({ input: '', stream: () => Promise.reject(strom()), post: () => Promise.reject(post()) });
+        await expect(runSendMessage('Frage', undefined, undefined, r.ctx)).resolves.toBe(erwartet);
+      });
+    }
+
+    it('`connected` ohne Verlauf, dann POST 422: angenommen bleibt angenommen', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const r = makeCtx({ input: '', post: () => Promise.reject(http(422)()), stream: (_m, onEvent) => {
+        onEvent({ event: 'connected', data: { history: false } } as ChatStreamEvent);
+        return Promise.reject(netzfehler());
+      } });
+      await expect(runSendMessage('Frage', undefined, undefined, r.ctx)).resolves.toBe('angenommen');
+    });
+  });
+
   it('409 auf dem POST-Rückfall → dieselbe Blase statt der Fehlerblase', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const r = makeCtx({

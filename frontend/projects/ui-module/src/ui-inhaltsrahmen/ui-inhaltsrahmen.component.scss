@@ -89,7 +89,7 @@ $text-muted: var(--mat-sys-on-surface-variant);
 
     .bb-icon {
       display: inline-flex;
-      font-size: .95em;
+      font-size: .7917rem;       // 12,67 px; `em` hinge an der festen Browser-Schrift des Knopfs und wuchs nicht mit
     }
   }
 
@@ -120,14 +120,14 @@ $text-muted: var(--mat-sys-on-surface-variant);
     li { margin: .15em 0; }
 
     ul, ol {
-      padding-left: 1.3em;
+      padding-inline-start: 1.3em;
       margin: .3em 0;
     }
 
     blockquote {
-      border-left: 2px solid $border;
+      border-inline-start: 2px solid $border;
       margin: .4em 0;
-      padding-left: .6em;
+      padding-inline-start: .6em;
       color: $text-muted;
     }
 

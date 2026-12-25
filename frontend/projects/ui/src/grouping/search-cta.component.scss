@@ -69,9 +69,7 @@ $text-muted: var(--mat-sys-on-surface-variant);
     strong {
       font-weight: 600;
       color: $text;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      overflow-wrap: anywhere;   // umbrechen statt kürzen: hinten steht der Suchbegriff
     }
   }
 

@@ -17,6 +17,7 @@ from boerdi.main import create_app
 from boerdi.services import llm, themenbaum_aktion
 from boerdi.services.rate_limits import RateVerdict
 from boerdi.settings import get_settings
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import datenquelle, schalter
 from tests.test_ui_themenbaum import WERKZEUG, _Rufer
 
@@ -106,9 +107,10 @@ def test_der_zweig_kommt_als_schlanke_daten_mit_den_festen_vorgaben(client, auf,
     assert r.status_code == 200
     assert rufer.calls == [(WERKZEUG, {"nodeId": _KNOTEN, "depth": 2, "maxResults": 31})]
     daten = r.json()["daten"]
-    assert [k["titel"] for k in daten["knoten"]] == ["Algebra", "Geometrie"]
-    assert [k["titel"] for k in daten["knoten"][0]["kinder"]] == ["Gleichungen", "Terme"]
-    assert "titel" not in daten          # Überschrift trägt das Modul, kein Text des Aufrufers
+    assert [p.titel for p in b.oben(daten)] == ["Algebra", "Geometrie"]
+    assert [k["title"] for k in b.oben(daten)[0].kinder] == ["Gleichungen", "Terme"]
+    # Überschrift trägt das Modul, kein Text des Aufrufers (``title`` ist Pflichtfeld, hier leer)
+    assert daten["metadata"]["title"] == ""
     assert set(r.json()) == {"daten"}
 
 

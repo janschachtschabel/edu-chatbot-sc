@@ -115,7 +115,7 @@ const TREFFER = {
   },
   kacheln: () => true, beschaeftigt: () => false,
   volltext: vi.fn(), sammlung: vi.fn(), lernpfad: vi.fn(), alsEntwurf: vi.fn(), mehrLaden: vi.fn(),
-  zweig: vi.fn(async (nodeId: string) => ({ knoten: [{ id: `${nodeId}-1`, titel: 'Gleichungen' }] })),
+  zweig: vi.fn(async (nodeId: string) => ({ collection: [{ key: 'k1', title: 'Gleichungen', nodeId: `${nodeId}-1` }] })),
   hochladen: vi.fn(async (blockId: string, datei: File) => ({ upload_id: `${blockId}-${datei.name}` })),
   ablegen: vi.fn(async () => ({ stand: 'stored' })),
   auftrag: vi.fn(async () => ({ stand: 'laeuft' })),
@@ -304,7 +304,7 @@ describe('UiBloeckeComponent', () => {
     const el = await render([block()]);
     (el.querySelector('.test-baum') as HTMLButtonElement).click();
     expect(TREFFER.zweig).toHaveBeenCalledWith('n2');
-    await vi.waitFor(() => expect(ZWEIG_ERHALTEN).toEqual([{ knoten: [{ id: 'n2-1', titel: 'Gleichungen' }] }]));
+    await vi.waitFor(() => expect(ZWEIG_ERHALTEN).toEqual([{ collection: [{ key: 'k1', title: 'Gleichungen', nodeId: 'n2-1' }] }]));
   });
 
   it('„mehr laden“ geht an die eigene Nachricht — nicht über die Block-Kennung', async () => {
@@ -391,6 +391,20 @@ describe('UiBloeckeComponent', () => {
     await fixture.whenStable();
     await Promise.resolve();
     expect(SPAET).toEqual(['abgelehnt']);
+  });
+
+  it('eine wieder geöffnete Frage gehört wieder zur Ansage — nicht mehr still von ihrer ersten Anzeige', async () => {
+    const mitStatus = (status: UiBlock['status']) => [block({ art: 'abfragen', status })];
+    const el = await render(mitStatus('offen'));
+    const stumm = () => el.querySelector('.ui-block')!.getAttribute('aria-live');
+    await vi.waitFor(() => expect(stumm()).toBe('off'), { timeout: 2000 });
+    fixture.componentRef.setInput('bloecke', mitStatus('beantwortet'));
+    await fixture.whenStable();
+    expect(stumm()).toBeNull();
+    fixture.componentRef.setInput('bloecke', mitStatus('offen'));      // der Zug kam nie an
+    await fixture.whenStable();
+    expect(stumm()).toBeNull();
+    await vi.waitFor(() => expect(stumm()).toBe('off'), { timeout: 2000 });
   });
 
   it('ohne Blöcke rendert nichts', async () => {

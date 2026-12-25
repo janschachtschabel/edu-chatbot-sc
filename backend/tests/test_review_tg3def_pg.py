@@ -115,7 +115,7 @@ def test_minor5_abgelaufene_zuerst_und_nur_desselben_aufrufers(db_url):
     assert fuer_person == [person]                          # das der Person bleibt
 
 
-def test_minor5_erneutes_hochladen_nach_netzfehler_ersetzt_statt_zu_verdraengen(db_url):
+def test_minor5_erneutes_hochladen_nach_netzfehler_verdraengt_nichts(db_url):
     from boerdi.services.dokumente import ablage
 
     sid = "sitzung-m5-00002"
@@ -131,7 +131,8 @@ def test_minor5_erneutes_hochladen_nach_netzfehler_ersetzt_statt_zu_verdraengen(
         return alle, wieder, lesbar
 
     alle, wieder, lesbar = _lauf(db_url, ablauf, sid)
-    assert lesbar == [*alle[:4], wieder]                   # d0 bleibt, d4 ist ersetzt
+    # d0 bleibt; d4 behält Zeile und Kennung (Review 25.12.2026, vorher ersetzt)
+    assert wieder == alle[4] and lesbar == alle
 
 
 def test_zwei_gleichzeitige_speichern_halten_die_grenze(db_url):

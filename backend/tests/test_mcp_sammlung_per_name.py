@@ -20,6 +20,7 @@ from boerdi.services.mcp import arg_resolvers as ar
 from boerdi.services.mcp import faehigkeiten, sammlung_per_name, tool_args
 from boerdi.services.mcp.parsers.skill_registry import skill_registry_note
 from boerdi.services.mcp.tool_defs import TOOL_DEFINITIONS
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import datenquelle, katalog, werkzeuge
 from tests._mcp_katalog import serverliste
 from tests.test_mcp_client import (  # noqa: F401 — ``mcp_state`` ist eine Fixture
@@ -677,7 +678,8 @@ async def test_der_baum_einer_sammlung_per_titel_traegt_ihren_titel(monkeypatch)
     assert r.calls == [(WERKZEUG, {"collection": "Optik", "discipline": "Physik", "depth": 2,
                                    "maxResults": 31})]
     assert block is not None and outcome.status == "success"
-    assert block.daten["titel"] == "Optik" and block.daten["wurzel_id"] == OPTIK
+    assert b.titel(block.daten) == "Optik"
+    assert b.boerdi(block.daten)["wurzel_wlo_id"] == OPTIK
     # Die KI erfährt, welche Sammlung gezeigt wird — zum Prüfen und für Folgeaufrufe.
     assert text.startswith(f"Gewählt wurde die Sammlung mit der nodeId {OPTIK}: „Optik“, "
                            "sie liegt unter „Physik“.")
@@ -703,7 +705,7 @@ async def test_ein_titel_aus_dem_repository_reist_entschaerft_zur_ki(monkeypatch
     assert "abweichender Schreibweise" in satz and "Fach wurde nicht erkannt" in satz
     assert "Physk" not in text                                  # kein Wert aus der Antwort
     # Die Überschrift im Widget ist der Titel, wie er ist — dort ist er Text, kein Satz an die KI.
-    assert block.daten["titel"].startswith("Optik“, nodeId")
+    assert b.titel(block.daten).startswith("Optik“, nodeId")
 
 
 @pytest.mark.anyio
@@ -713,7 +715,7 @@ async def test_die_ueberschrift_behaelt_klammern_und_apostroph(monkeypatch):
     monkeypatch.setattr(datenquelle, "_rufen", _Rufer(
         _baum_per_titel(title="Deutsch als Zweitsprache (DaZ) – Newton's Welt")))
     block, text, _outcome = await datenquelle.aufruf(THEMENBAUM, {"collection": "DaZ"})
-    assert block.daten["titel"] == "Deutsch als Zweitsprache (DaZ) – Newton's Welt"
+    assert b.titel(block.daten) == "Deutsch als Zweitsprache (DaZ) – Newton's Welt"
     assert "„Deutsch als Zweitsprache (DaZ) – Newton's Welt“" in text
 
 
@@ -898,7 +900,7 @@ async def test_der_themenbaum_nennt_der_ki_die_nicht_gewaehlten(monkeypatch):
     monkeypatch.setattr(datenquelle, "_rufen", _Rufer(_baum_mit_namensvettern()))
     block, text, _outcome = await datenquelle.aufruf(
         THEMENBAUM, {"collection": "Mechanik", "discipline": "Physik"})
-    assert block is not None and block.daten["titel"] == "Mechanik"
+    assert block is not None and b.titel(block.daten) == "Mechanik"
     zeilen = text.split("\n")
     assert zeilen[0].startswith(f"Gewählt wurde die Sammlung mit der nodeId {_MECHANIK}: ")
     assert zeilen[0].endswith("Nicht gewählt, weil ohne Fachangabe (1 gleichnamige):")

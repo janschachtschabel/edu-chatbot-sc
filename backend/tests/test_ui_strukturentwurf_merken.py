@@ -43,7 +43,8 @@ def test_aus_der_gepruefte_antwort_wird_die_vorlage_spaeterer_zuege():
 def test_nur_ein_entwurf_wird_gemerkt_keine_auswahl_und_kein_bestand():
     entities: dict = {}
     merken.aus_antwort(entities, {"modul": "ui_entscheidung", "daten": {"gewaehlt": ["a"]}})
-    merken.aus_bloecken(entities, [neuer_block(THEMENBAUM, 1, "anzeigen", {"knoten": []}, "t")])
+    # EF-B: auch der Anzeigebaum ist ein Baum v2 — gemerkt wird trotzdem nur ein Entwurf
+    merken.aus_bloecken(entities, [neuer_block(THEMENBAUM, 2, "anzeigen", _DATEN, "t")])
     assert merken.vorlage(entities) is None
 
 

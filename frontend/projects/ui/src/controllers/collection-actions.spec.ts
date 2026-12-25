@@ -80,10 +80,11 @@ function makeCtx(opts: CtxOpts = {}): { ctx: CollectionActionsContext; calls: Ca
     removeMessage: (id) => calls.removed.push(id),
     setScrollTarget: (id) => calls.scroll.push(id),
     setLatestDebug: (d) => calls.debug.push(d),
+    anmeldungAuswerten: () => undefined,
     dispatchPageAction: (pa) => calls.page.push(pa),
     messagesContainer: opts.messagesContainer ?? (() => undefined),
     t: opts.t ?? createTranslator(DE, DE),
-    ladeZweig: opts.ladeZweig ?? (async () => ({ knoten: [] })),
+    ladeZweig: opts.ladeZweig ?? (async () => ({ collection: [] })),
     ladeDokument: opts.ladeDokument ?? (async () => ({ upload_id: 'u-1' })),
     ladeAblage: opts.ladeAblage ?? (async () => ({ stand: 'stored' })),
     ladeAuftragStand: opts.ladeAuftragStand ?? (async () => ({ stand: 'laeuft' })),
@@ -162,10 +163,10 @@ describe('themenbaumZweig (U1-h, Unterthemen im selben Baum)', () => {
   it('lädt den Zweig ohne Zug: keine Blase, kein Laden-Zustand, die Daten gehen zurück', async () => {
     const gefragt: string[] = [];
     const { ctx, calls } = makeCtx({
-      ladeZweig: async (nodeId) => { gefragt.push(nodeId); return { knoten: [{ id: 'cccc-3333', titel: 'Gleichungen' }] }; },
+      ladeZweig: async (nodeId) => { gefragt.push(nodeId); return { collection: [{ key: 'k1', title: 'Gleichungen', nodeId: 'cccc-3333' }] }; },
     });
 
-    await expect(themenbaumZweig('bbbb-2222', ctx)).resolves.toEqual({ knoten: [{ id: 'cccc-3333', titel: 'Gleichungen' }] });
+    await expect(themenbaumZweig('bbbb-2222', ctx)).resolves.toEqual({ collection: [{ key: 'k1', title: 'Gleichungen', nodeId: 'cccc-3333' }] });
 
     expect(gefragt).toEqual(['bbbb-2222']);
     expect(calls.sent).toEqual([]);
@@ -175,14 +176,14 @@ describe('themenbaumZweig (U1-h, Unterthemen im selben Baum)', () => {
 
   it('geht auch, während ein Zug läuft (kein Zug, keine Sperre)', async () => {
     const { ctx } = makeCtx({ isLoading: () => true });
-    await expect(themenbaumZweig('bbbb-2222', ctx)).resolves.toEqual({ knoten: [] });
+    await expect(themenbaumZweig('bbbb-2222', ctx)).resolves.toEqual({ collection: [] });
   });
 
   it('wechselt die Sitzung während des Ladens, wird abgelehnt (Sitzungs-Wache)', async () => {
     let sitzung = 'bb-1';
     const { ctx } = makeCtx({
       sessionId: () => sitzung,
-      ladeZweig: async () => { sitzung = 'bb-2'; return { knoten: [] }; },
+      ladeZweig: async () => { sitzung = 'bb-2'; return { collection: [] }; },
     });
     await expect(themenbaumZweig('bbbb-2222', ctx)).rejects.toThrow(/Sitzung/);
   });

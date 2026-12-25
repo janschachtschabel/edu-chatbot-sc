@@ -6,14 +6,19 @@ die Antwort der Person) ein **Baum v2** des Themenbaumgenerators (``schema.Topic
 braucht, steht unter ``metadata.generation.boerdi`` (:data:`BOERDI`, NV-2)::
 
     quelle, quelle_block, thema, wurzel_wlo_id, gekuerzt, gelesen, uebernahme,
+    wurzel_url, wurzel_mehr, entwurf_moeglich, nicht_lesbar   (Anzeigebaum, EF-2)
     fach, bildungsstufe, zielgruppe
                     Freitext ohne Vokabular-URI — ein Wert als Text, mehrere als Liste (MS-E1)
     inhalte         Nummer (str) → Name des Materials (``node_id`` steht als ``nodeId`` am Verweis)
-    knoten          Schlüssel → {fundstelle?, abschnitte?, fach?}
+    knoten          Schlüssel → {fundstelle?, abschnitte?, fach?} und aus dem Bestand
+                    {inhalte_anzahl?, url?, mehr?, nicht_lesbar?} (:data:`BESTAND_FELDER`)
     ohne_texte      gemerkt ohne Beschreibungen/Schlagworte (``strukturentwurf_merken``)
 
-Jeder Punkt trägt in ``properties`` die **wirksamen** Vokabularwerte (eigene oder die des
-Rahmens ``generation.frame``) — wie ``finalize`` des Generators.
+Seit EF-B (Plan 2026-12-25) hat auch der Anzeigebaum ``ui_themenbaum`` dieses Format — ohne
+``properties`` und andere leere Felder.
+
+Jeder Punkt eines Entwurfs trägt in ``properties`` die **wirksamen** Vokabularwerte (eigene oder
+die des Rahmens ``generation.frame``) — wie ``finalize`` des Generators.
 
 TV-6 (Nutzer 15.12.): Entwürfe im alten Format ``wlo.sammlungsstruktur@1`` werden nicht mehr
 verarbeitet — :func:`lesen` nimmt nur einen Baum v2, alles andere ist kein Entwurf (``None``).
@@ -35,8 +40,11 @@ from boerdi.themenbaum_v2 import vokabular
 TYP: Final = "wlo.themenbaum@2"
 #: Der Schlüssel der Chatbot-Angaben unter ``metadata.generation`` (NV-2).
 BOERDI: Final = "boerdi"
+#: Angaben eines Punkts über seine Sammlung in edu-sharing (EF-2). Sie gelten nur, solange er
+#: dieselbe ``nodeId`` trägt (EF-7).
+BESTAND_FELDER: Final = ("inhalte_anzahl", "url", "mehr", "nicht_lesbar")
 #: Felder der Chatbot-Angaben je Punkt (``boerdi.knoten[schluessel]``).
-KNOTEN_FELDER: Final = ("fundstelle", "abschnitte", "fach")
+KNOTEN_FELDER: Final = ("fundstelle", "abschnitte", "fach", *BESTAND_FELDER)
 #: Vokabularfeld → Property am Punkt bzw. Feld im Rahmen (``generation.frame``).
 PROPERTY: Final = {"fach": v2.FACH, "stufe": v2.STUFE, "rolle": v2.ROLLE}
 FRAME: Final = {"fach": "discipline_uri", "stufe": "educational_context_uri",

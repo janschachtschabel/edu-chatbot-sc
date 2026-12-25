@@ -9,7 +9,7 @@ Der Zweig hat die Form der Block-Daten (``themenbaum.daten_aus``): er kommt übe
 Datenquelle wie der Baum selbst (``datenquelle.aufruf``) — Vorgaben aus dem Manifest
 (``depth: 2``, ``maxResults: 31``), Deckel, nur http/https, Prüfung gegen ``eingabe``. Ohne
 Überschrift: die steht im Modul schon. Gibt das Repository den Zweig mit dieser Anmeldung nicht
-heraus, kommt statt eines Fehlers eine leere Liste mit ``nicht_lesbar: "gesperrt"`` (N5).
+heraus, kommt statt eines Fehlers ein leerer Baum mit ``boerdi.nicht_lesbar: "gesperrt"`` (N5).
 
 Angeboten wie die Direktaktion (``themenbaum_aktion.angebot``), aber **ohne Sperren einer
 Sicherheitsprüfung**: Sperren entstehen nur aus dem Text eines Zugs, und hier gibt es keinen.

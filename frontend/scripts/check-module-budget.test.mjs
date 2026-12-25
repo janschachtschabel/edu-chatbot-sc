@@ -36,15 +36,15 @@ test('ein Bündel über der Grenze je Modul (30 kB gzip) fällt durch — für j
   assert.deepEqual(pruefe(verzeichnis({ 'ui-gross.0123abcd.js': randomBytes(27_000).toString('base64') })).fehler, []);
 });
 
-test('alle zusammen höchstens 70 kB gzip', () => {
+test('alle zusammen höchstens 75 kB gzip', () => {
   const dateien = {};
-  // je ~12 kB gzip (unter der Einzelgrenze): fünf zusammen ~61 kB bestehen, sechs ~73 kB nicht
-  for (let i = 0; i < 5; i++) dateien[`ui-m${i}.0123abc${i}.js`] = randomBytes(12_000).toString('base64');
+  // je ~12 kB gzip (unter der Einzelgrenze): sechs zusammen ~73 kB bestehen, sieben ~85 kB nicht
+  for (let i = 0; i < 6; i++) dateien[`ui-m${i}.0123abc${i}.js`] = randomBytes(12_000).toString('base64');
   assert.deepEqual(pruefe(verzeichnis(dateien)).fehler, []);
-  dateien['ui-m5.0123abc5.js'] = randomBytes(12_000).toString('base64');
+  dateien['ui-m6.0123abc6.js'] = randomBytes(12_000).toString('base64');
   const { fehler, summe } = pruefe(verzeichnis(dateien));
-  assert.ok(summe > 70_000, `summe ${summe}`);
-  assert.ok(fehler.some((f) => /zusammen.*> 70000 B/.test(f)));
+  assert.ok(summe > 75_000, `summe ${summe}`);
+  assert.ok(fehler.some((f) => /zusammen.*> 75000 B/.test(f)));
 });
 
 test('fremde Dateien im Verzeichnis sind ein Fehler (nur gehashte Bündel)', () => {

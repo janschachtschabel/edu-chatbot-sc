@@ -163,7 +163,7 @@ export function lokaleGrenzen(daten: Readonly<Record<string, unknown>>): LokaleG
 
 /** Dieselbe Datei für „Hier im Chat“: gleiche Rolle, Größe und gleicher Name — wie
  *  `upload_bereitgestellt._dubletten_grund` — und im Browser zusätzlich das Änderungsdatum. Der Server
- *  ersetzt ein Dokument nur bei gleichem Text; zwei Dateien mit diesem Schlüssel gehen deshalb einmal
+ *  führt ein Dokument nur bei gleichem Text weiter; zwei Dateien mit diesem Schlüssel gehen deshalb einmal
  *  hoch und teilen die `upload_id` (zweites Review, 1/3). */
 export function dublettenSchluessel(d: Pick<LokaleDatei<unknown>, 'rolle' | 'groesse' | 'name' | 'handle'>): string {
   const geaendert = (d.handle as { lastModified?: unknown } | null)?.lastModified;

@@ -142,6 +142,26 @@ describe('UiTrefferliste (Kacheln)', () => {
     });
   }
 
+  it('beim letzten „mehr anzeigen“ geht der Fokus an die erste neue Kachel; vorher bleibt er am Knopf', async () => {
+    const { el } = await render({ karten: karten(12), such_metas: [], seiten: null, typ_fokus: '' }, host({ kacheln: true }));
+    document.body.append(el);
+    const mehr = () => el.querySelector<HTMLButtonElement>('.pagination-bar button');
+    mehr()!.focus();
+    mehr()!.click();                                    // 5 → 10 von 12
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(document.activeElement).toBe(mehr());
+    const fokus = vi.spyOn(HTMLElement.prototype, 'focus');
+    mehr()!.click();                                    // 10 → 12: der Knopf verschwindet
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(mehr()).toBeNull();
+    const kachel = el.querySelectorAll('.wlo-card-wrapper')[10];
+    expect(kachel.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.matches('a[href], button')).toBe(true);
+    expect(fokus).toHaveBeenCalledWith({ preventScroll: true });
+    fokus.mockRestore();
+    el.remove();
+  });
+
   it('anfangs eine Seite der Sammlung sichtbar (page_size wie bisher)', async () => {
     const seiten = { total_count: 20, skip_count: 0, page_size: 10, has_more: true, collection_id: 'c1', collection_title: 'M' };
     const { el } = await render({ karten: karten(12), such_metas: [], seiten, typ_fokus: '' }, host({ kacheln: true }));

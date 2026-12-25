@@ -66,6 +66,15 @@ def test_sonst_bleibt_eine_doppelte_upload_id_abgewiesen(zweite):
     assert bereit.grund(daten, upload_antwort.dateien(s)) == "upload_id doppelt"
 
 
+def test_namen_vergleichen_wie_die_ablage_sie_speichert():
+    """Review 25.12.2026: die Ablage nimmt unsichtbare Zeichen aus dem Namen (``sauberer_name``) —
+    „Plan\u00ad.pdf“ und „Plan.pdf“ bekommen eine Kennung, die Antwort muss gelten."""
+    s = _struktur(_datei(0, "Plan\u00ad.pdf"), _datei(1, "Plan.pdf"))
+    daten = _antwort(s, [{"i": 0, "rolle": "inhalt", "upload_id": _A},
+                         {"i": 1, "rolle": "inhalt", "upload_id": _A}])
+    assert bereit.grund(daten, upload_antwort.dateien(s)) is None
+
+
 def test_metadaten_tragen_je_i_dieselben_angaben():
     s = _struktur(_datei(0, "Linsen.pdf"), _datei(1, "Linsen.pdf"), _datei(2, "Folien.pptx"))
     daten = _antwort(s, [{"i": 0, "rolle": "inhalt", "upload_id": _A},
@@ -82,6 +91,21 @@ def test_metadaten_tragen_je_i_dieselben_angaben():
     # und das Aufräumen setzt beide zurück
     weg = ml.ohne_uploads(neu, {_A}, teile["struktur"])
     assert not any(e["lesbar"] for e in weg["inhalte"])
+
+
+def test_zwei_gleiche_strukturdokumente_sind_ein_eintrag_im_vorgang():
+    """Review der UI-Module 25.12.2026, Punkt 2: dieselbe Datei zweimal als Gliederung."""
+    s = _struktur(_datei(0, "Plan.pdf", rolle="struktur"), _datei(1, "Plan.pdf", rolle="struktur"),
+                  _datei(2, "Plan.pdf"))
+    daten = _antwort(s, [{"i": 0, "rolle": "struktur", "upload_id": _A},
+                         {"i": 1, "rolle": "struktur", "upload_id": _A},
+                         {"i": 2, "rolle": "inhalt", "upload_id": _B}])
+    assert bereit.grund(daten, upload_antwort.dateien(s)) is None
+    teile = {t[0]: t[2] for t in at.teile_aus_antwort(
+        {"modul": "ui_upload", "block_id": "b0000001", "daten": daten})}
+    assert teile["strukturdokument"]["dokumente"] == [
+        {"quelle": "chatbot", "ref": f"dokument:{_A}", "name": "Plan.pdf"}]
+    assert {e["upload_id"] for e in teile["metadaten"]["inhalte"] if e.get("upload_id")} == {_B}
 
 
 # ── NIT 9: der Grund je nicht gelesener Datei ───────────────────────────────────────────────────

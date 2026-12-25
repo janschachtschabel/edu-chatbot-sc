@@ -59,7 +59,7 @@ let naechsteKennung = 0;
             }
             @for (g of gruppiert(); track g.ordner) {
               <div class="freigabe__gruppe" [attr.data-ordner]="g.ordner">
-                <p class="freigabe__ordner">{{ g.ordner || t().ohneOrdner }}</p>
+                <p class="freigabe__ordner"><bdi>{{ g.ordner || t().ohneOrdner }}</bdi></p>
                 <ul>
                   @for (e of g.eintraege; track $index) {
                     <li class="freigabe__eintrag"><bdi>{{ e.titel }}</bdi></li>
@@ -79,8 +79,10 @@ let naechsteKennung = 0;
     @if (!quittung()) {
       <div class="freigabe__knoepfe">
         <button type="button" class="freigabe__knopf freigabe__knopf--haupt" data-schritt="freigeben" [disabled]="sendet()"
+                [attr.aria-disabled]="beschaeftigt() ? 'true' : null"
                 (click)="entscheiden('freigeben')">{{ t().freigeben }}</button>
         <button type="button" class="freigabe__knopf" data-schritt="verwerfen" [disabled]="sendet()"
+                [attr.aria-disabled]="beschaeftigt() ? 'true' : null"
                 (click)="entscheiden('verwerfen')">{{ t().abbrechen }}</button>
       </div>
     }
@@ -105,6 +107,8 @@ export class FreigabeListe {
   protected readonly filter = signal('');
   protected readonly seiten = signal(1);
   protected readonly sendet = signal(false);
+  /** Während ein Zug läuft, gesperrt — `aria-disabled`, damit der Fokus bleibt (wie in `ui_entscheidung`). */
+  protected readonly beschaeftigt = computed(() => this.host.beschaeftigt?.() ?? false);
   protected readonly hinweis = signal('');
   private readonly entschieden = signal<'freigeben' | 'verwerfen' | null>(null);
 
@@ -153,7 +157,7 @@ export class FreigabeListe {
   }
 
   protected async entscheiden(schritt: 'freigeben' | 'verwerfen'): Promise<void> {
-    if (this.sendet() || this.host.beschaeftigt?.()) return;
+    if (this.sendet() || this.beschaeftigt()) return;
     this.sendet.set(true);
     this.hinweis.set('');
     try {

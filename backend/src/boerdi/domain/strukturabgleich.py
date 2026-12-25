@@ -17,7 +17,8 @@ Jede WLO-Sammlung wird höchstens einem Punkt zugeordnet; was übrig bleibt, ist
 Ebene 1 wird gegen Ebene 1 abgeglichen. Ebene 2 zuerst unter der zugeordneten Sammlung des
 Elternpunkts, danach — für Punkte, deren Elternpunkt keine hat — gegen die übrigen Sammlungen der
 Ebene 2 (Review U4, Befund 3: sonst schnappte ein ungebundener Punkt die Kinder weg). Die
-Inhaltszahl (``fileCount``, sonst ``contentsCount``) zählt, was direkt in der Sammlung liegt.
+Inhaltszahl (``fileCount`` bzw. ``contentCount``) zählt, was direkt in der Sammlung liegt;
+``contentsCount`` zählt Unterthemen mit und wird nicht gelesen (gemessen 25.12.2026).
 """
 
 from __future__ import annotations
@@ -79,7 +80,7 @@ def _text(wert: Any) -> str:
 
 
 def _anzahl(k: dict[str, Any]) -> int | None:
-    for feld in ("fileCount", "contentsCount", "contentCount"):
+    for feld in ("fileCount", "contentCount"):
         if type(k.get(feld)) is int and k[feld] >= 0:
             return k[feld]
     return None
@@ -100,18 +101,36 @@ def _wlo_knoten(roh: Any, ebene: int, eltern: dict[str, Any] | None) -> dict[str
 
 def wlo_aus(baum: Any) -> list[dict[str, Any]]:
     """Die Sammlungen der Ebenen 1 und 2 aus der Antwort von ``browse_collection_tree``
-    (``{results: [{nodeId, title, fileCount?, contentsCount?, hasMoreChildren?, children}]}``)."""
+    (``{results: [{nodeId, title, fileCount?, hasMoreChildren?, children}]}``).
+
+    Ein Zweig, den der Server nicht lesen konnte (``childrenUnread``) oder nicht lesen durfte
+    (``childrenRefused``), ist nicht leer: ``mehr``, dazu ``ungelesen`` für die Begründung."""
     ergebnisse = baum.get("results") if isinstance(baum, dict) else None
     aus: list[dict[str, Any]] = []
     for roh in (ergebnisse if isinstance(ergebnisse, list) else [])[:WLO_OBEN]:
         if (oben := _wlo_knoten(roh, 1, None)) is None:
             continue
+        if roh.get("childrenUnread") is True or roh.get("childrenRefused") is True:
+            oben |= {"mehr": True, "ungelesen": True}
         aus.append(oben)
         kinder = roh.get("children") if isinstance(roh.get("children"), list) else []
         for kind in kinder[:WLO_KINDER]:
             if (k := _wlo_knoten(kind, 2, oben)) is not None:
                 aus.append(k)
     return aus
+
+
+def oben_gekuerzt(baum: dict[str, Any], wlo: list[dict[str, Any]]) -> bool:
+    """Kann auf Ebene 1 etwas fehlen? ``truncated`` ist auch wahr, wenn nur ein Unterzweig gekürzt
+    ist. Der Server nennt die erste gekürzte Stelle (``truncatedAt``) und prüft Ebene 1 zuerst —
+    ist es ein Zweig, der hier als gekürzt steht, ist Ebene 1 vollständig. Sonst vorsichtig, auch
+    bei einer vollen Ebene 1 (:data:`WLO_OBEN`, so viele fragen und lesen wir höchstens)."""
+    if baum.get("truncated") is not True:
+        return False
+    ort, oben = baum.get("truncatedAt"), baum.get("results")
+    if isinstance(oben, list) and len(oben) >= WLO_OBEN:
+        return True
+    return not any(w["nodeId"] == ort and w["mehr"] for w in wlo)
 
 
 def wlo_aus_liste(liste: Any) -> list[dict[str, Any]]:

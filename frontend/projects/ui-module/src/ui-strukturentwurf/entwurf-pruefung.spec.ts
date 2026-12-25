@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { strukturHinweise } from './entwurf-pruefung';
 import type { Baum, EntwurfKnoten } from './entwurf-regeln';
+import { TEXTE } from './entwurf-texte';
 
 /** Paket R4 (TB-4, Entscheid R-E11): Struktur-Hinweise nach dem Leitfaden — nur Warnungen. */
 let nr = 0;
@@ -49,6 +50,23 @@ describe('strukturHinweise', () => {
 
   it('doppelte Titel unter Geschwistern, ohne Groß/Klein', () => {
     expect(codes([...oben(4), k('Licht'), k('licht ')])).toEqual(['doppelt']);
+  });
+
+  it('ein mehrfacher Titel zählt einmal; leere Titel fallen aus', () => {
+    expect(strukturHinweise([...oben(3), k('Licht'), k('Licht'), k('licht')])).toEqual([{ code: 'doppelt', titel: 'Licht' }]);
+    expect(strukturHinweise([...oben(3), k(''), k(' ', [k('Linsen')])])).toEqual([]);
+    expect(codes([...oben(4), k('', [k('Sonstiges'), k('A')])])).toEqual(['name']);
+  });
+
+  it('Sätze: Einzahl und „mehrfach“', () => {
+    const satz = (baum: Baum, sprache: 'de' | 'en') => TEXTE[sprache].strukturHinweis(strukturHinweise(baum)[0]);
+    expect(satz(oben(1), 'de')).toBe('Oben steht 1 Knoten – üblich sind 5 bis 15.');
+    expect(satz(oben(2), 'de')).toBe('Oben stehen 2 Knoten – üblich sind 5 bis 15.');
+    expect(satz(oben(1), 'en')).toBe('There is 1 node at the top – 5 to 15 is usual.');
+    expect(satz(oben(2), 'en')).toBe('There are 2 nodes at the top – 5 to 15 is usual.');
+    const doppelt = [...oben(4), k('Licht'), k('Licht')];
+    expect(satz(doppelt, 'de')).toBe('„Licht“ steht mehrfach auf derselben Ebene.');
+    expect(satz(doppelt, 'en')).toBe('“Licht” appears more than once on the same level.');
   });
 
   it('höchstens zehn Hinweise — der Rest als Zahl', () => {

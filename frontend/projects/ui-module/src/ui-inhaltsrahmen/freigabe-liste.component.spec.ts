@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DomSanitizer } from '@angular/platform-browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -53,6 +53,29 @@ describe('Freigabe-Box (Paket N4)', () => {
     const auf = knopf(el, 'Liste zeigen');
     expect(auf.getAttribute('aria-expanded')).toBe('false');
     expect(el.textContent).not.toContain('Material 1');
+  });
+
+  it('während ein Zug läuft: die Knöpfe sind mit `aria-disabled` gesperrt, bleiben aber fokussierbar', async () => {
+    const h = host();
+    const laeuft = signal(true);
+    (h as unknown as { beschaeftigt: () => boolean }).beschaeftigt = laeuft;
+    const { f, el } = await render(daten(), {}, h);
+    for (const text of ['Freigeben', 'Abbrechen']) {
+      expect(knopf(el, text).getAttribute('aria-disabled')).toBe('true');
+      expect(knopf(el, text).disabled).toBe(false);
+    }
+    knopf(el, 'Freigeben').click();
+    expect(h.auftrag).not.toHaveBeenCalled();
+    laeuft.set(false);
+    await f.whenStable();
+    expect(knopf(el, 'Freigeben').getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('Ordnernamen stehen für sich (bdi) — ein arabischer Name kippt die Zeile nicht', async () => {
+    const { f, el } = await render(daten());
+    knopf(el, 'Liste zeigen').click();
+    await f.whenStable();
+    expect(el.querySelector('[data-ordner="Klasse 7"] .freigabe__ordner bdi')?.textContent).toBe('Klasse 7');
   });
 
   it('klappt die Liste auf, nach Ordner gruppiert', async () => {

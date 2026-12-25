@@ -2,7 +2,9 @@
  *  das Repository heißt sichtbar edu-sharing. */
 export const TEXTE = {
   de: {
-    ueberschrift: (t: string) => (t ? `Unterthemen von ${t}` : 'Unterthemen'),
+    ueberschrift: 'Unterthemen',
+    // der Name folgt in <bdi>
+    ueberschriftVon: 'Unterthemen von',
     // U2: Herkunft im Kopf und die Brücke zum Entwurf.
     marke: 'Aus edu-sharing',
     themen: (n: number, mehr: boolean) => `${mehr ? 'Mehr als ' : ''}${n === 1 ? '1 Thema' : `${n.toLocaleString('de-DE')} Themen`}`,
@@ -32,7 +34,8 @@ export const TEXTE = {
     nichtLesbar: (t: string) => `Die Unterthemen von ${t} sind nicht zugänglich.`,
   },
   en: {
-    ueberschrift: (t: string) => (t ? `Subtopics of ${t}` : 'Subtopics'),
+    ueberschrift: 'Subtopics',
+    ueberschriftVon: 'Subtopics of',
     marke: 'From edu-sharing',
     themen: (n: number, mehr: boolean) => `${mehr ? 'More than ' : ''}${n === 1 ? '1 topic' : `${n.toLocaleString('en-GB')} topics`}`,
     alsEntwurf: 'Edit as draft',

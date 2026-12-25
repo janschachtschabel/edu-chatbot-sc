@@ -34,7 +34,7 @@ _ENTWURF = kurzform(_KURZ)
 _BAUM = {"parent": SAMMLUNG,         # Review U4, Befund 1: die Kennung als Text (MCP)
          "results": [
              {"nodeId": "a1", "title": "Licht & Schatten", "fileCount": 42, "children": [
-                 {"nodeId": "a11", "title": "Schatten und Halbschatten", "contentsCount": 7},
+                 {"nodeId": "a11", "title": "Schatten und Halbschatten", "fileCount": 7},
                  {"nodeId": "a12", "title": "Farbenlehre"}]},
              {"nodeId": "a2", "title": "Reflexion am Spiegel", "fileCount": 5},
              {"nodeId": "a3", "title": "Mechanik", "fileCount": 120, "url": "javascript:x"},
@@ -501,3 +501,25 @@ def test_die_quittung_spricht_bei_einem_ungewissen_knoten_in_der_einzahl(ungewis
     daten = {"sammlung": {"titel": "Physik"}, "zeilen": zeilen, "gekuerzt": True,
              "zahlen": {"vorhanden": 1, "aehnlich": 0, "neu": ungewiss, "nur_in_wlo": 4}}
     assert satz in d.quittung(daten)
+
+
+def test_die_zahl_zaehlt_nur_direkt_liegendes() -> None:
+    """``contentsCount`` zählt Unterthemen mit (gemessen 25.12.2026: Akustik 8 direkt, 70
+    insgesamt) — als Ersatz stünde eine falsche Zahl neben direkt gezählten."""
+    from boerdi.domain.strukturabgleich import _anzahl
+
+    assert _anzahl({"fileCount": 8, "contentsCount": 70}) == 8
+    assert _anzahl({"contentCount": 0}) == 0
+    assert _anzahl({"contentsCount": 70}) is None
+
+
+def test_unbekannte_zahl_der_sammlung_ist_keine_luecke(monkeypatch):
+    """Review 25.12.: nennt der Server nur die Gesamtzahl (``contentsCount``), ist die direkte
+    Zahl unbekannt, nicht 0 — eine gefüllte Sammlung darf dann nicht als Lücke dastehen."""
+    monkeypatch.setitem(_BAUM["results"][0], "contentsCount", 70)
+    monkeypatch.delitem(_BAUM["results"][0], "fileCount")
+    monkeypatch.setattr(client, "call_mcp_tool_antwort", _ZweiServer(_zaehle({"k1": 0})))
+    erg = asyncio.run(asynchron(MODUL, {"sammlung": SAMMLUNG, "abdeckung": True},
+                                Umgebung(teile=_teile(_ENTWURF), verfuegbar=_MIT_ZAEHLUNG)))
+    k1 = next(z for z in erg.block.daten["zeilen"] if z["id"] == "k1")
+    assert "anzahl" not in k1["wlo"] and k1["abdeckung"] == {"total": 0, "luecke": False}

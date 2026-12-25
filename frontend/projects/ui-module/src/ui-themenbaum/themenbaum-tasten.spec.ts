@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { tastenAktion } from '../_baum/baum-tasten';
-import { ebenen, type Eintrag, flach } from './themenbaum-zweige';
+import { ebenen, type Eintrag, flach, lies } from './themenbaum-zweige';
 
 /**
  * Tastatur des Themenbaums als reine Regel (Review U1 gesamt, Befund 8 — aus der Komponente
@@ -9,16 +9,17 @@ import { ebenen, type Eintrag, flach } from './themenbaum-zweige';
  * liegt die Regel im gemeinsamen Baum-Kern (`_baum/baum-tasten.ts`); diese Spec prüft sie weiter
  * mit den Einträgen des Bestands.
  */
-const KNOTEN = [
-  { id: 'a', titel: 'Algebra', kinder: [{ id: 'a1', titel: 'Gleichungen' }, { id: 'a2', titel: 'Terme' }] },
-  { id: 'g', titel: 'Geometrie' },
-];
+const PUNKTE = lies({ collection: [
+  { key: 'k1', title: 'Algebra', nodeId: 'a', subcollections: [
+    { key: 'k1-1', title: 'Gleichungen', nodeId: 'a1' }, { key: 'k1-2', title: 'Terme', nodeId: 'a2' }] },
+  { key: 'k2', title: 'Geometrie', nodeId: 'g' },
+] }).punkte!;
 
 function liste(offen: string[] = []): Eintrag[] {
-  return flach(ebenen(KNOTEN, new Set(offen), new Map()));
+  return flach(ebenen(PUNKTE, new Set(offen), new Map()));
 }
 
-const istOffenIn = (offen: string[]) => (e: Eintrag) => offen.includes(e.knoten.id);
+const istOffenIn = (offen: string[]) => (e: Eintrag) => offen.includes(e.knoten.nodeId);
 
 describe('tastenAktion', () => {
   it('↑ ↓ Pos1 Ende wechseln den Fokus; am Rand bleibt die Taste verbraucht', () => {

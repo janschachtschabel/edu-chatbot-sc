@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { EntwurfDaten } from '@boerdi/ui-module/_baum/baum-format';
+
 import { VorschauModulHost } from './ui-modul-vorschau-host';
 
 /**
@@ -20,6 +22,20 @@ describe('VorschauModulHost.hochladen', () => {
     expect([a['rolle'], b['rolle']]).toEqual(['inhalt', 'struktur']);
     expect(a['angaben']).toBeTruthy();
     expect(b['angaben']).toBeUndefined();
+  });
+});
+
+// Plan 2026-12-25, EF-C: der Beispielzweig hat die Form der Block-Daten (Baum v2)
+describe('VorschauModulHost.zweig', () => {
+  it('sagt das Nachladen an und liefert zwei Beispiel-Unterthemen als Baum v2', async () => {
+    const melde = vi.fn();
+    const daten = await new VorschauModulHost(melde, (t) => t, () => ({}) as never).zweig('aaaa-1111') as unknown as EntwurfDaten;
+    expect(melde).toHaveBeenCalledWith('uiModule.vorschau.zweig', { knoten: 'aaaa-1111' });
+    expect(daten.metadata.title).toBe('');
+    expect(daten.collection).toEqual([
+      { key: 'k1', title: 'Beispiel-Unterthema 1', nodeId: 'vorschau-aaaa-1111-1' },
+      { key: 'k2', title: 'Beispiel-Unterthema 2', nodeId: 'vorschau-aaaa-1111-2' },
+    ]);
   });
 });
 

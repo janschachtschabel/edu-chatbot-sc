@@ -207,7 +207,7 @@ def _nur_namen(wert: dict[str, Any], struktur: Any) -> dict[Any, dict[str, Any]]
 
 def ohne_uploads(wert: Any, weg: set[str], struktur: Any = None) -> dict[str, Any] | None:
     """Review Paket U (19.11.), MAJOR 2 (Datenschutz): ist ein hier im Chat gelesener Inhalt weg
-    (gelöscht, ersetzt, abgelaufen), fällt sein Eintrag auf „nur Name“ zurück — ``lesbar: false``,
+    (gelöscht, abgelaufen), fällt sein Eintrag auf „nur Name“ zurück — ``lesbar: false``,
     ohne die Kurzangaben des LLM und ohne ``upload_id``; Titel und Ordnerpfad aus der Auswahl
     (Teil ``struktur`` desselben Felds), sonst „Datei n“. ``None``, wenn kein Eintrag betroffen
     ist. Rein — das Speichern übernimmt ``vorgaenge``."""

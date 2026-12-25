@@ -148,9 +148,10 @@ describe('ChatShellComponent — Module rendern nach Sprachwechsel und neuen ver
       daten: { titel: 'Plan', art: 'lernpfad', markdown: `[Partner](${PARTNER})` }, text: '' },
     { block_id: 'b0000052', modul: 'ui_linkbox', version: 1, art: 'anzeigen', status: 'nur_anzeige',
       daten: { links: [{ titel: 'Partner', url: PARTNER }] }, text: '' },
-    { block_id: 'b0000053', modul: 'ui_themenbaum', version: 1, art: 'anzeigen', status: 'nur_anzeige',
-      daten: { titel: 'Mathe', wurzel_id: 'aaaa-1111', wurzel_url: PARTNER, wurzel_mehr: true,
-               knoten: [{ id: 'bbbb-2222', titel: 'Algebra' }] }, text: '' },
+    { block_id: 'b0000053', modul: 'ui_themenbaum', version: 2, art: 'anzeigen', status: 'nur_anzeige',
+      daten: { metadata: { title: 'Mathe', generation: { boerdi: { quelle: 'wlo', wurzel_wlo_id: 'aaaa-1111',
+                 wurzel_url: PARTNER, wurzel_mehr: true } } },
+               collection: [{ key: 'k1', title: 'Algebra', nodeId: 'bbbb-2222' }] }, text: '' },
   ];
   // Je Modul die Titel aller Vorkommen: dieselben Daten in zwei Antworten — das zweite Modul trifft
   // beim ersten Zeichnen den Markdown-Cache und liest dabei kein Signal (der eigentliche Fehlerfall).
@@ -169,6 +170,18 @@ describe('ChatShellComponent — Module rendern nach Sprachwechsel und neuen ver
     store(c).addBotMessage('Antwort', false, [], undefined, { ui_bloecke: BLOECKE });
     store(c).addBotMessage('Noch einmal', false, [], undefined, { ui_bloecke: BLOECKE });
   };
+
+  it('EF-C: ein Themenbaum der Version 1 aus einem alten Verlauf zeigt seine Textfassung, nicht das Modul', () => {
+    const { c, f, el } = make();
+    store(c).addBotMessage('Antwort', false, [], undefined, { ui_bloecke: [{
+      block_id: 'b0000054', modul: 'ui_themenbaum', version: 1, art: 'anzeigen', status: 'nur_anzeige',
+      daten: { titel: 'Mathe', wurzel_id: 'aaaa-1111', knoten: [{ id: 'bbbb-2222', titel: 'Algebra', anzahl: 70 }] },
+      text: 'Themen in Mathe: Algebra',
+    }] });
+    f.detectChanges();
+    expect(el.querySelector('ui-themenbaum')).toBeNull();
+    expect(el.querySelector('.ui-block')?.textContent).toContain('Themen in Mathe: Algebra');
+  });
 
   it('neue vertraute Seiten: Inhaltsrahmen, Linkbox und Themenbaum ohne Fremd-Warnung', () => {
     const { c, f, el } = make();
@@ -434,6 +447,16 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
     expect(warn).toHaveBeenCalled();
   });
 
+  it('ein bearbeiteter, aber zu großer Stand zählt bei der Übernahme als Änderung; eine Rücknahme nicht', () => {
+    const { c } = make();
+    const shell = c as unknown as { modulVormerken: (a: object) => void; _themenbaum: { geaendert: () => void } };
+    const geaendert = vi.spyOn(shell._themenbaum, 'geaendert');
+    shell.modulVormerken({ nachrichtId: 'm1', blockId: 'b1', daten: null });
+    expect(geaendert).not.toHaveBeenCalled();
+    shell.modulVormerken({ nachrichtId: 'm1', blockId: 'b1', daten: null, zuGross: { collection: [] } });
+    expect(geaendert).toHaveBeenCalledExactlyOnceWith('b1', { collection: [] });
+  });
+
   it('meldet dem Backend die Module seines Registers (Review U1-d1, Befund 8)', () => {
     const { c } = make();
     const env = (c as unknown as { _api: { buildEnvironment: () => Record<string, unknown> } })._api.buildEnvironment();
@@ -465,10 +488,102 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
     await f.whenStable();
 
     expect(c.messages().some((m) => m.sender === 'bot' && m.content === DE['error.generic'])).toBe(true);
-    // Die ältere bleibt veraltet (jeder Zug der Person schließt sie); die beantwortete ist wieder offen.
-    expect(status(c)).toEqual([['b0000025', 'veraltet'], ['b0000026', 'offen']]);
+    // Beide sind wieder offen: ein Netzfehler auf beiden Wegen gilt als „nie angekommen“ (`frageNochOffen`). Blieb es
+    // ungewiss (Frist, 5xx …), öffnete nur die eigene Antwort — siehe „ungewiss“ unten.
+    expect(status(c)).toEqual([['b0000025', 'offen'], ['b0000026', 'offen']]);
     const block = c.messages().flatMap((m) => m.ui?.ui_bloecke ?? []).find((b) => b.block_id === 'b0000026');
     expect(block?.antwort ?? null).toBeNull();
+  });
+
+  it('Server beschäftigt (session_busy nach connected): alle Fragen sind wieder offen, die Antwort lässt sich neu senden', async () => {
+    const { c, f, el } = make();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const stream = vi.fn((_s: string, _m: string, onEvent: (e: unknown) => void) => {
+      onEvent({ event: 'connected', data: { history: true, after_id: 3 } });
+      return Promise.reject(Object.assign(new Error('x'), { name: 'StreamServerError', code: 'session_busy' }));
+    });
+    api(c).stream = stream;
+    store(c).addBotMessage('Zu', false, [], undefined, { ui_bloecke: [{ ...frage('b0000050'), status: 'veraltet' }] });
+    store(c).addBotMessage('Alt', false, [], undefined, { ui_bloecke: [frage('b0000051')] });
+    store(c).addBotMessage('F', false, [], undefined, { ui_bloecke: [frage('b0000052')] });
+
+    antworten(c, 'b0000052');
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+    await f.whenStable();
+    f.detectChanges();
+
+    // nur, was dieser Zug schloss: der schon vorher veraltete Block bleibt es
+    expect(status(c)).toEqual([['b0000050', 'veraltet'], ['b0000051', 'offen'], ['b0000052', 'offen']]);
+    expect(el.querySelectorAll('ui-entscheidung button[type="submit"]')).toHaveLength(2);
+    antworten(c, 'b0000052');
+    expect(stream).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+  });
+
+  it('abgewiesener Zug (`ui.frage_wieder_offen`): genau diese Frage ist wieder offen', async () => {
+    const { c } = make();
+    api(c).stream = vi.fn(() => Promise.resolve({
+      session_id: 's', content: 'Versuch es gleich noch einmal.', ui: { frage_wieder_offen: 'b0000055' } }));
+    store(c).addBotMessage('Alt', false, [], undefined, { ui_bloecke: [frage('b0000054')] });
+    store(c).addBotMessage('F', false, [], undefined, { ui_bloecke: [frage('b0000055')] });
+    antworten(c, 'b0000055');
+    expect(status(c)).toEqual([['b0000054', 'veraltet'], ['b0000055', 'beantwortet']]);
+    await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+    expect(status(c)).toEqual([['b0000054', 'veraltet'], ['b0000055', 'offen']]);
+  });
+
+  it('getippte Nachricht, die nie ankam: die offene Frage ist wieder offen', async () => {
+    const { c, f } = make();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    api(c).stream = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
+    api(c).post = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
+    store(c).addBotMessage('F', false, [], undefined, { ui_bloecke: [frage('b0000053')] });
+    const zug = c.sendMessage('etwas anderes');
+    expect(status(c)).toEqual([['b0000053', 'veraltet']]);
+    await zug;
+    await f.whenStable();
+    expect(status(c)).toEqual([['b0000053', 'offen']]);
+  });
+
+  describe('ungewiss, ob der Server den Zug hat', () => {
+    const fehler = (mehr: object) => () => Object.assign(new Error('x'), mehr);
+    const netz = () => new TypeError('Failed to fetch');
+    const frist = fehler({ name: 'StreamStaleError' });
+    for (const [name, strom, post] of [
+      ['Strom 502, POST 504', fehler({ status: 502 }), fehler({ status: 504 })],
+      ['Strom Netz, POST Frist', netz, frist],
+      ['Strom Netz, POST 409 (der erste Versuch kann laufen)', netz, fehler({ status: 409 })],
+      ['Strom Frist ohne `connected`', frist, netz],
+    ] as const) {
+      it(`${name}: die übrigen Fragen bleiben zu, die eigene Antwort lässt sich noch einmal senden`, async () => {
+        const { c, f } = make();
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        api(c).stream = vi.fn(() => Promise.reject(strom()));
+        api(c).post = vi.fn(() => Promise.reject(post()));
+        store(c).addBotMessage('Alt', false, [], undefined, { ui_bloecke: [frage('b0000061')] });
+        store(c).addBotMessage('F', false, [], undefined, { ui_bloecke: [frage('b0000062')] });
+        antworten(c, 'b0000062');
+        await vi.waitFor(() => expect(c.isLoading()).toBe(false));
+        await f.whenStable();
+        expect(status(c)).toEqual([['b0000061', 'veraltet'], ['b0000062', 'offen']]);
+        await c.sendMessage('etwas anderes');
+        await f.whenStable();
+        expect(status(c)).toEqual([['b0000061', 'veraltet'], ['b0000062', 'veraltet']]);
+      });
+    }
+  });
+
+  it('nach einem Sitzungswechsel öffnet der alte Zug nichts mehr', async () => {
+    const { c, f } = make();
+    let scheitern: (e: unknown) => void = () => undefined;
+    api(c).stream = vi.fn(() => new Promise((_r, ab) => { scheitern = ab; }));
+    store(c).addBotMessage('F', false, [], undefined, { ui_bloecke: [frage('b0000054')] });
+    const zug = c.sendMessage('etwas anderes');
+    c.sessionId = 'bb-andere';
+    scheitern(new TypeError('Failed to fetch'));
+    await zug;
+    await f.whenStable();
+    expect(status(c)).toEqual([['b0000054', 'veraltet']]);
   });
 
   it('hatte der Server den Zug (connected), bleibt die Antwort stehen — auch wenn er danach scheitert', async () => {
@@ -558,6 +673,25 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
       });
     }
 
+    // Der Server führt die Frage noch offen, wenn er den POST sicher nicht verarbeitet hat.
+    const mitStatus = (s: number) => Object.assign(new Error('x'), { status: s });
+    for (const [was, fehler, danach] of [
+      ['409', mitStatus(409), 'offen'], ['429', mitStatus(429), 'offen'],
+      ['Netzfehler', new TypeError('Failed to fetch'), 'offen'],
+      ['504', mitStatus(504), 'veraltet'], ['408', mitStatus(408), 'veraltet'],
+      ['Frist', Object.assign(new Error('x'), { name: 'StreamStaleError' }), 'veraltet'],
+    ] as const) {
+      it(`Karten-Aktion scheitert (${was}) → ${danach}`, async () => {
+        const { c } = mitFrage('b0000037');
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        api(c).post = vi.fn(() => Promise.reject(fehler));
+        const zug = c.browseCollection('c1', 'Mathe');
+        expect(status(c)).toEqual([['b0000037', 'veraltet']]);
+        await zug;
+        expect(status(c)).toEqual([['b0000037', danach]]);
+      });
+    }
+
     it('„Inhalte anzeigen“ im Themenbaum (Karten-Aktion sammlung) → veraltet', async () => {
       const { c } = mitFrage('b0000032');
       (c as unknown as { modulTreffer: { sammlung: (id: string, t: string) => void } }).modulTreffer.sammlung('c1', 'Mathe');
@@ -606,7 +740,7 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
 
     it('Unterthemen nachladen (zweig) ist kein Zug → bleibt offen', async () => {
       const { c } = mitFrage('b0000036');
-      const zweig = vi.fn(() => Promise.resolve({ knoten: [] }));
+      const zweig = vi.fn(() => Promise.resolve({ collection: [] }));
       (c as unknown as { _api: { themenbaumZweig: unknown } })._api.themenbaumZweig = zweig;
       await (c as unknown as { modulTreffer: { zweig: (id: string) => Promise<unknown> } }).modulTreffer.zweig('aaaa-1111');
       expect(zweig).toHaveBeenCalled();
@@ -626,11 +760,11 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
     const knopf = (el: HTMLElement, name: string) =>
       [...el.querySelectorAll<HTMLButtonElement>('ui-freigabe-liste button')].find((b) => b.textContent?.trim() === name);
 
-    for (const [was, fehler, satz] of [
-      ['kam sicher nicht an (409)', Object.assign(new Error('x'), { status: 409 }), 'error.auftragFreigabe'],
-      ['unklar (504)', Object.assign(new Error('x'), { status: 504 }), 'error.auftragFreigabeUnklar'],
+    for (const [was, fehler, satz, uebrige] of [
+      ['kam sicher nicht an (409)', Object.assign(new Error('x'), { status: 409 }), 'error.auftragFreigabe', ['offen', 'nur_anzeige']],
+      ['unklar (504)', Object.assign(new Error('x'), { status: 504 }), 'error.auftragFreigabeUnklar', ['veraltet', 'veraltet']],
     ] as const) {
-      it(`${was}: genau diese Box ist wieder offen, der zweite Klick trägt dieselbe Kennung`, async () => {
+      it(`${was}: diese Box ist wieder offen (die übrigen nur, wenn sicher nichts ankam), der zweite Klick trägt dieselbe Kennung`, async () => {
         const { c, f, el } = make();
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         const post = vi.fn().mockRejectedValueOnce(fehler).mockResolvedValue(ANTWORT);
@@ -644,7 +778,7 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
         await vi.waitFor(() => expect(c.isLoading()).toBe(false));
         await f.whenStable();
 
-        expect(status(c)).toEqual([['b0000041', 'veraltet'], ['b0000042', 'veraltet'], ['b0000043', 'nur_anzeige']]);
+        expect(status(c)).toEqual([['b0000041', uebrige[0]], ['b0000042', uebrige[1]], ['b0000043', 'nur_anzeige']]);
         expect(c.messages().filter((m) => m.content === DE[satz])).toHaveLength(1);
         await vi.waitFor(() => { f.detectChanges(); expect(knopf(letzte(), 'Freigeben')?.disabled).toBe(false); });
         knopf(letzte(), 'Freigeben')!.click();

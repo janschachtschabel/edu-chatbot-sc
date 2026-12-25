@@ -22,6 +22,9 @@ from boerdi.themenbaum_v2 import baum as b
 
 #: Zeichen der Kompaktfassung (≈ 1500 Token): reicht für ~250 kurze Titel.
 KOMPAKT_ZEICHEN: Final = 6000
+#: So viele Fächer, Stufen und Zielgruppen nennt die Kopfzeile je Feld — mehr nähme den Punkten den
+#: Platz (bis zu 250 Werte je Feld sind erlaubt).
+KOPF_WERTE: Final = 20
 _KOPF: Final = {"ki": "Entwurf (KI)", "wlo": "Entwurf (aus edu-sharing)",
                  "ordner": "Entwurf (aus Ordnern)", "dokument": "Entwurf (aus Dokument)"}
 
@@ -45,9 +48,14 @@ def textfassung(daten: dict[str, Any]) -> str:
     return "\n".join(zeilen)
 
 
+def _werte(alle: list[str]) -> list[str]:
+    rest = len(alle) - KOPF_WERTE
+    return alle[:KOPF_WERTE] + ([f"… und {rest} weitere"] if rest > 0 else [])
+
+
 def _zeilen(baum: dict[str, Any]) -> list[tuple[str | None, str]]:
-    # MS-E1: alle Fächer, Stufen und Zielgruppen
-    angaben = [a for feld in b.PROPERTY for a in b.angaben(baum, feld)]
+    # MS-E1: Fächer, Stufen und Zielgruppen
+    angaben = [a for feld in b.PROPERTY for a in _werte(b.angaben(baum, feld))]
     zeilen: list[tuple[str | None, str]] = [
         (None, f"{b.titel(baum)}{' (' + ', '.join(angaben) + ')' if angaben else ''}")]
     for p in b.punkte(baum):

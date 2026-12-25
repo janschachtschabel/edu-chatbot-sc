@@ -61,6 +61,14 @@ export function sicherAbgelehnt(err: unknown): boolean {
   return typeof status === 'number' && status >= 400 && status < 500 && status !== 408;
 }
 
+/** Führt der Server eine offene Frage nach diesem Fehler noch offen? Ja, wenn er den Zug abgelehnt hat oder er
+ *  am Netz scheiterte (`fetch` wirft dann einen `TypeError` ohne Status). Anders als bei `sicherAbgelehnt` reicht
+ *  hier der Netzfehler: kam der Zug doch an, wertet der Server die späte Antwort als getippten Text. */
+export function frageNochOffen(err: unknown): boolean {
+  const e = err as { name?: unknown; status?: unknown } | null;
+  return sicherAbgelehnt(err) || (e?.status === undefined && e?.name === 'TypeError');
+}
+
 /** Der Satz für „zu viele Anfragen“ (429), mit Wartezeit, wenn sie mitkam — sonst `null`, und
  *  der Aufrufer zeigt seinen eigenen Fehler. */
 export function drosselHinweis(t: TranslateFn, err: unknown): string | null {

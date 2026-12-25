@@ -5,11 +5,11 @@
  * Auswahl per Knopf oder Ablegen (`upload-eingabe.ts`, `upload-erfassen.ts`), Rollen je Datei oder
  * Ordner (`upload-rollen.ts`); der Befund geht als Vormerkung mit einer getippten Nachricht mit — nie
  * Inhalte. Plan 2026-11-17, Paket U4 — ein Weg: die Frage „Was soll mit den Dateien passieren?“
- * (`upload-orte*.ts`), dann **ein** Knopf „Hochladen“: „Hier im Chat“ (`upload-chat*.ts`,
- * `host.hochladen` mit Rolle) oder „Lesen und erschließen“ (`upload-uebertragen*.ts`,
- * `host.ablegen`, Vorschau mit „In edu-sharing ablegen (und erschließen)“); daneben „Nur Namen lesen“.
- * Plan 2026-11-20, P2: der Hauptknopf heißt je Ort („Dateien lesen“, „Zur Vorschau“); unter WLO das
- * Häkchen „Metadaten erzeugen“ — sein Stand geht mit `vorbereiten` als `erschliessen`.
+ * (`upload-orte*.ts`), dann **ein** Hauptknopf je Ort: „Nur lesen“ → „Dateien lesen“ (`upload-chat*.ts`,
+ * `host.hochladen` mit Rolle) oder „Lesen und erschließen“ → „Zur Vorschau“ (`upload-uebertragen*.ts`,
+ * `host.ablegen`, dort „In edu-sharing ablegen (und erschließen)“); daneben „Nur Namen lesen“.
+ * Bei „Lesen und erschließen“ das Häkchen „Metadaten erzeugen“ — sein Stand geht mit `vorbereiten` als
+ * `erschliessen` (Plan 2026-11-20, P2).
  * Jede Antwort ist `aktion: "bereitgestellt"` mit `ort`. Darstellung in `upload-ansicht.ts`; hier
  * bleiben Zustand, Ereignisse und Fokus.
  */

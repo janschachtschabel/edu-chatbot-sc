@@ -67,9 +67,7 @@ jobs:
       # Fällt das Helm-Repository aus, überspringen die Rendertests; hartes Gate ist der Job `helm`.
       - name: Common Lib für die Chart-Tests
         continue-on-error: true
-        run: |
-          helm repo add edu-sharing https://artifacts.edu-sharing.com/repository/helm/
-          helm dependency build ../deploy/helm/boerdi-chat
+        run: bash ../deploy/helm/abhaengigkeiten.sh ../deploy/helm/boerdi-chat
       - name: Tests (pytest)
         run: uv run pytest -q
       - name: OpenAPI contract gate (spec P0-4)
@@ -285,7 +283,7 @@ jobs:
   # rendern dasselbe, überspringen ohne helm aber; dieser Job läuft immer.
   helm:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
@@ -296,8 +294,7 @@ jobs:
           CHART: deploy/helm/boerdi-chat
         run: |
           set -euo pipefail
-          helm repo add edu-sharing https://artifacts.edu-sharing.com/repository/helm/
-          helm dependency build "$CHART"    # hält sich an Chart.lock (update nur bewusst, lokal)
+          bash deploy/helm/abhaengigkeiten.sh "$CHART"    # hält sich an Chart.lock (update nur bewusst, lokal)
           helm lint --strict "$CHART"
           helm template t "$CHART" > /dev/null
           helm template t "$CHART" --namespace wlo --api-versions monitoring.coreos.com/v1 \

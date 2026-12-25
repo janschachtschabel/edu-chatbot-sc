@@ -79,7 +79,7 @@ describe('<boerdi-ui-upload> (U3-1a)', () => {
     expect(vorgemerkt).toMatchObject({ aktion: 'erfasst', zahlen: { inhalte: 2, ignoriert: 1 } });
     // Plan 2026-11-16, TG-3a: die Dateinamen gehen mit, die Systemdatei nicht; nie Binärdaten
     expect(vorgemerkt.struktur.kinder[0].dateiliste).toEqual([
-      { i: 1, name: 'hebel.pdf', endung: 'pdf', groesse: expect.any(Number), rolle: 'inhalt' }]);
+      { i: 0, name: 'hebel.pdf', endung: 'pdf', groesse: expect.any(Number), rolle: 'inhalt' }]);
     expect(JSON.stringify(vorgemerkt)).not.toContain('DS_Store');
   });
 
@@ -677,9 +677,28 @@ describe('<boerdi-ui-upload> Hier im Chat (Paket U4)', () => {
     expect(weiter.disabled).toBe(true);
     expect(weiter.getAttribute('aria-label')).toBe('Weiter: gelesene Dateien an den Chat');
     el.beschaeftigt = false;
+    // „Weiter“ ist frei — dann nicht mehr „Bitte warten“
+    expect(wurzel.querySelector('[data-fokus="s:chat"]')?.textContent).toBe('Gelesen: 2 Dateien. Mit „Weiter“ schickst du sie ab.');
     knopf(wurzel, 'Weiter')!.click();
     expect(h.antworten).toHaveBeenCalledTimes(1);
     expect(h.hochladen).toHaveBeenCalledTimes(2);
+  });
+
+  it('wird das Modul während des Lesens nur lesend, geht keine weitere Datei hoch; wieder offen geht es weiter', async () => {
+    const h = host();
+    let fertig: (b: unknown) => void = () => undefined;
+    h.hochladen.mockImplementationOnce(() => new Promise((ok) => { fertig = ok; })).mockResolvedValue(befundVon(2));
+    const { el, wurzel } = await bereit(h);
+    knopf(wurzel, 'Dateien lesen')!.click();
+    el.kontext = { ...KONTEXT, nurLesen: true };
+    fertig(befundVon(1, 'struktur'));
+    await warte();
+    await warte();
+    expect(h.hochladen).toHaveBeenCalledTimes(1);
+    expect(h.antworten).not.toHaveBeenCalled();
+    el.kontext = KONTEXT;
+    knopf(wurzel, 'Mit den gelesenen weiter')!.click();
+    expect(h.antworten.mock.calls[0][0]).toMatchObject({ ort: 'chat', dateien: [{ rolle: 'struktur' }] });
   });
 
   it('ein unbrauchbarer Befund gilt als Fehler; 413 ohne Code heißt „zu groß“ ohne neuen Versuch', async () => {

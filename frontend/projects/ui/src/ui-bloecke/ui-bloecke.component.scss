@@ -7,7 +7,6 @@
   margin-block: 8px;
 }
 
-// `display: flex` oben überstimmte sonst das `hidden`-Attribut eines leeren Platzes.
 // Unten bringen die Module ihren Abstand selbst mit (`.result-groups`: 8 px oben) — wie die
 // bisherigen Trefferboxen; ein zweiter Rand verdoppelte ihn.
 :host(.ui-bloecke--unten) {
@@ -15,6 +14,7 @@
   gap: 0;
 }
 
+// `display: flex` oben überstimmte sonst das `hidden`-Attribut eines leeren Platzes.
 :host([hidden]) {
   display: none;
 }

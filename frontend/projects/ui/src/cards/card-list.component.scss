@@ -51,12 +51,12 @@
 // `--boerdi-primary` hängt (Token-Brücke in `widget.component.scss`) — deshalb
 // steht hier kein einziger Farbwert mehr.
 .card-btn-m3 {
-  --mat-button-outlined-container-height: 30px;
+  --mat-button-outlined-container-height: max(30px, 1.875rem);
   --mat-button-outlined-horizontal-padding: 11px;
   --mat-button-outlined-label-text-size: 0.72rem;
   --mat-button-outlined-label-text-weight: 600;
   --mat-button-outlined-icon-spacing: 4px;
-  --mat-button-tonal-container-height: 30px;
+  --mat-button-tonal-container-height: max(30px, 1.875rem);
   --mat-button-tonal-horizontal-padding: 11px;
   --mat-button-tonal-label-text-size: 0.72rem;
   --mat-button-tonal-label-text-weight: 600;
@@ -67,7 +67,7 @@
   .bb-icon {
     display: inline-flex;
     align-items: center;
-    font-size: 15px;
+    font-size: .9375rem;
     line-height: 0;
     margin-inline-end: 5px;
   }
@@ -86,8 +86,8 @@
 }
 
 .tp-toggle {
-  --mat-icon-button-state-layer-size: 30px;
-  --mat-icon-button-icon-size: 18px;
+  --mat-icon-button-state-layer-size: max(30px, 1.875rem);
+  --mat-icon-button-icon-size: 1.125rem;
 }
 
 .tp-dropdown-wrap {

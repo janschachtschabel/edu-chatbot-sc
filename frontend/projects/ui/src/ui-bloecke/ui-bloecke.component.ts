@@ -108,11 +108,19 @@ export class UiBloeckeComponent {
   /** Anzeigen, die ein Vorleser schon bekommen hat. */
   protected readonly still = signal<ReadonlySet<string>>(new Set());
   private readonly wartend = new Map<string, ReturnType<typeof setTimeout>>();
+  /** Die Anzeige, die je Block zuletzt dastand. */
+  private readonly letzte = new Map<string, string>();
 
   constructor() {
     effect(() => {
       // Ein nachgeladenes Modul ist erst da, wenn es sich meldet (`gezeichnet`).
-      for (const d of this.darstellungen()) if (!d.nachgeladen) this.stillNachAnsage(d.anzeige);
+      for (const d of this.darstellungen()) {
+        if (d.nachgeladen) continue;
+        // Kehrt ein Stand wieder (eine Frage ist wieder offen), ist er für Vorleser neu.
+        if (this.letzte.get(d.block.block_id) !== d.anzeige) this.wiederLaut(d.anzeige);
+        this.letzte.set(d.block.block_id, d.anzeige);
+        this.stillNachAnsage(d.anzeige);
+      }
     });
     inject(DestroyRef).onDestroy(() => this.wartend.forEach((uhr) => clearTimeout(uhr)));
   }
@@ -120,6 +128,12 @@ export class UiBloeckeComponent {
   private stillNachAnsage(anzeige: string): void {
     if (this.wartend.has(anzeige)) return;
     this.wartend.set(anzeige, setTimeout(() => this.still.update((s) => new Set(s).add(anzeige)), ANSAGE_MS));
+  }
+
+  private wiederLaut(anzeige: string): void {
+    clearTimeout(this.wartend.get(anzeige));
+    if (!this.wartend.delete(anzeige)) return;
+    this.still.update((s) => new Set([...s].filter((a) => a !== anzeige)));
   }
 
   /** Der Injector eines Blocks — einmal je Kennung und Modul angelegt. */

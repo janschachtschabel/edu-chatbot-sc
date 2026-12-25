@@ -59,12 +59,14 @@ export function chatTeile(a: ChatAnsicht): Node[] {
     return [...teile, balken, fokussierbar(a.knoten('p', 'u__hinweis', satz)), ...lange, ...a.satz, leiste];
   }
   if (lauf.phase === 'fertig') {
-    // Nur sichtbar, solange ein Zug läuft: dieselbe Antwort, die sonst gleich ginge
+    // Sichtbar, wenn beim Fertigwerden ein Zug lief: dieselbe Antwort, die sonst gleich ging
     const weiter = a.knopf(t.weiterNachLesen, { chat: 'weiter' }, true, a.beschaeftigt);
     weiter.setAttribute('aria-label', t.weiterNachLesenName);
     const leiste = a.knoten('div', 'u__knoepfe');
     leiste.append(weiter);
-    return [...teile, fokussierbar(a.knoten('p', 'u__befund', t.gelesenWartet(lauf.antwort.dateien?.length ?? 0))), ...a.satz, leiste];
+    const n = lauf.antwort.dateien?.length ?? 0;
+    const satz = a.beschaeftigt ? t.gelesenWartet(n) : t.gelesenBereit(n);
+    return [...teile, fokussierbar(a.knoten('p', 'u__befund', satz)), ...a.satz, leiste];
   }
   const gelesen = lauf.bisher.length;
   const frist = gelesen ? [a.knoten('p', 'u__hinweis', t.bleibenHier(a.aufbewahrungH))] : [];

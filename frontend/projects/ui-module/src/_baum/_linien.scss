@@ -28,7 +28,7 @@ $senkrecht: calc(#{$pfeil-mitte} - .5px - #{$einzug});
 // plus 2 px Polster oben (`_baum.scss`), also 16 px, mit größerem Text 2 px + eine halbe Zeilenhöhe
 $ast-mitte: max(16px, calc(2px + .5lh));
 // Wo die Spitze endet: vor dem sichtbaren Zeichen (1em breit, mittig im Pfeil). Das Zeichen ⌄ reicht
-// ±.25em um die Mitte, das Zeichen › beginnt erst .17em vor ihr (Pfad in `entwurf-symbole.ts`).
+// ±.25em um die Mitte, das Zeichen › beginnt erst .17em vor ihr (Pfad in `_baum/pfeil.ts`).
 $ziel-offen: calc(#{$pfeil-mitte} - .25em - #{$luecke});
 $ziel-zu: calc(#{$pfeil-mitte} - .17em - #{$luecke});
 $ziel-blatt: calc(#{$titel-anfang} - #{$luecke});

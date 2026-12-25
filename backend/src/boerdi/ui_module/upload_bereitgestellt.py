@@ -24,6 +24,7 @@ from typing import Any, Final
 
 from boerdi.domain.dokument_art import ENDUNG as _LESBAR
 from boerdi.services.config_loader.upload import load_upload_config
+from boerdi.services.dokumente.aufnahme import sauberer_name
 from boerdi.ui_module.rollen import ist_gliederung, ist_material
 
 AKTION: Final = "bereitgestellt"
@@ -91,7 +92,9 @@ def grund(daten: dict[str, Any], auswahl: list[dict[str, Any]]) -> str | None:
 
 
 def _dubletten_grund(dateien: list[dict[str, Any]], auswahl: list[dict[str, Any]]) -> str | None:
-    je_datei = {d.get("i"): (d.get("name"), d.get("groesse"), d.get("rolle")) for d in auswahl}
+    # Namen wie in der Ablage (``ablage.speichern`` bekommt sie so) — ohne unsichtbare Zeichen
+    je_datei = {d.get("i"): (sauberer_name(str(d.get("name") or "")), d.get("groesse"),
+                             d.get("rolle")) for d in auswahl}
     gleich: dict[str, set[Any]] = {}
     for d in dateien:
         if "upload_id" in d:

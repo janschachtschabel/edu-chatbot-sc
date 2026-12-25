@@ -23,8 +23,6 @@ from boerdi.themenbaum_v2 import vokabular
 from boerdi.themenbaum_v2.pruefung import KURZTITEL_ZEICHEN, SCHLUESSEL, VOKABULAR_WERTE
 from boerdi.ui_module import strukturentwurf as se
 
-#: Eine edu-sharing-Kennung (``nodeId``).
-
 
 def kurztitel(titel: str) -> str:
     """Der Kurztitel aus dem Titel: ganze Wörter bis 20 Zeichen, sonst hart gekürzt."""

@@ -57,7 +57,7 @@ export function ablaufStartPruefen(
   return zahl ? { ablauf, start } : { ablauf };
 }
 import { UiBloeckeComponent } from '../ui-bloecke/ui-bloecke.component';
-import { alsBeantwortet, offeneFragenSchliessen, wiederOffen } from '../ui-bloecke/fragen-status';
+import { alsBeantwortet, FragenSchluss, frageWiederOffen, wiederOffen } from '../ui-bloecke/fragen-status';
 import { Vormerkungen } from '../ui-bloecke/vormerkungen';
 import type { ShellGrosseAnsicht } from '../ui-bloecke/widget-modul-host';
 import { CollectionTreeBruecke, type CollectionTreeErgebnis, neuerOffenerEntwurf } from '../host-events/collection-tree';
@@ -134,7 +134,7 @@ import {
 import { dispatchHostEvent, HOST_EVENTS } from '../host-events/event-names';
 import { antwortAusVerlaufHolen } from './antwort-aus-verlauf';
 import { fokusZurueckholen } from './fokus-nach-dem-zug';
-import { SendMessageContext, direktStartKnopf, runSendMessage } from './send-message';
+import { SendMessageContext, ZugErgebnis, direktStartKnopf, runSendMessage } from './send-message';
 import { ControllerContexts, ShellHost, buildControllerContexts } from './shell-contexts';
 import { LifecycleContext, ShellLifecycle } from './lifecycle';
 import { fehlerKurz } from '../obs/fehler-kurz';
@@ -165,16 +165,10 @@ import { FUEHRUNG_ABLAUF, fuehrungsStartChip } from './fuehrung-start';
  * fields; der Verlauf lebt im `MessageStore` (8-4S-f0) statt in privaten
  * Component-Methoden — Bodies + Gates dort verbatim aus ALT :1273-1321.
  *
- * GRÖSSE: ~573 Z. — dokumentierte Ausnahme der ≤300-Invariante. Der Integrator
- * enthält KEINE Business-Logik (die liegt in Modulen), sondern nur: 4 deklarative
- * Wiring-Seam-Literale (`_host`/`_sendCtx`/`_routingCtx`/`_lifecycleCtx`, ~85 Z.),
- * die Template-Sicht (Sub-Komponenten-Imports + Flag-Getter + Delegates, ~90 Z.),
- * die Sammlungs-Aktions-Delegates (8-2i, ~30 Z.) und dünne Angular-Hooks/
- * Public-API-Delegates. Er liest top-to-bottom kohärent
- * und hat EINE Änderungs-Ursache: „die Verdrahtung der Shell ändert sich" (§3:
- * "split by responsibility, not line count"). Vor diesem Slice wurde der
- * State-Core planmäßig nach `message-store.ts` ausgelagert (8-4S-f0), damit das
- * Template nicht auf eine schon große Datei draufsattelt.
+ * GRÖSSE: rund 2200 Z. — Ausnahme der ≤300-Invariante. Außer den vier Seam-Literalen
+ * (`_host`/`_sendCtx`/`_routingCtx`/`_lifecycleCtx`), der Template-Sicht und den Delegates
+ * liegen hier inzwischen auch Anmeldung, wartende Aufträge der Gastseite und Chips.
+ * Neue Logik gehört in ein eigenes Modul, nicht hierher.
  */
 @Component({
   selector: 'boerdi-chat-shell',
@@ -484,7 +478,8 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
    *  Nutzerblase, `ui_antwort` geht mit. Der Block ist danach beantwortet; jede andere offene
    *  Frage wird mit dem Zug veraltet (`addUserMessage`). Während eines Zugs nimmt die Shell keine
    *  Antwort an (das Modul sperrt seinen Knopf dann ohnehin). Kam der Zug nie beim Server an
-   *  (kein `connected`, keine Antwort), ist die Frage wieder offen (Review U1-d1, Befund 7). */
+   *  (kein `connected`, keine Antwort) oder wies er ihn als beschäftigt ab, ist die Frage wieder offen
+   *  (Review U1-d1, Befund 7). */
   protected readonly modulAntworten: ShellAntworten = ({ nachrichtId, blockId, daten, text }) => {
     const blase = text.trim();
     if (this.isLoading() || !blase) {
@@ -498,9 +493,10 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
       return;
     }
     this._store.update((msgs) => alsBeantwortet(msgs, nachrichtId, blockId, daten));
-    // `runSendMessage` direkt statt `sendMessage`: nur es sagt, ob der Server den Zug angenommen hat.
-    void runSendMessage(blase, undefined, undefined, this._sendCtx, { block_id: blockId, daten }).then((angenommen) => {
-      if (!angenommen) this._store.update((msgs) => wiederOffen(msgs, nachrichtId, blockId));
+    // `_zugSenden` direkt statt `sendMessage`: nur es sagt, was der Server mit dem Zug tat. Die eigene Antwort öffnet
+    // auch, wenn das ungewiss ist — die Person soll ihre Eingaben noch einmal schicken können.
+    void this._zugSenden(blase, undefined, undefined, { block_id: blockId, daten }).then((ergebnis) => {
+      if (ergebnis !== 'angenommen') this._store.update((msgs) => wiederOffen(msgs, nachrichtId, blockId));
     });
   };
 
@@ -515,6 +511,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   protected readonly modulVormerken: ShellVormerken = (auftrag) => {
     this._vormerkungen.setzen(auftrag);
     this._themenbaum.melden(auftrag.nachrichtId, auftrag.blockId, auftrag.daten, 'update');
+    if (auftrag.zuGross) this._themenbaum.geaendert(auftrag.blockId, auftrag.zuGross);
   };
   /** Plan 2026-12-15 (TE-2/TE-3): Themenbaum ↔ Bearbeitungsansicht der Gastseite. */
   private readonly _themenbaum = new CollectionTreeBruecke({
@@ -614,6 +611,9 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   /** Vorlese-Automatik an? Liest die Widget-Kopfzeile für den Icon-Wechsel. */
   get autoSpeak(): boolean { return this._speech.autoSpeak; }
 
+  /** Offene Fragen schließen und nach einem Zug, der nie ankam, wieder öffnen. */
+  private readonly _fragen = new FragenSchluss((u) => this._store.update(u), () => this.sessionId);
+
   /** Live-Accessor-Seam für die Controller-Contexts (8-4S-d1). Objekt-Literal
    *  deferred Arrows (Muster ALT `_collectionActionsCtx`): jeder Zugriff geht
    *  LIVE gegen den aktuellen Shell-Zustand. */
@@ -626,6 +626,8 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     ungefragt: () => this._ungefragt(),
     messages: () => this.messages(),
     updateMessages: (u) => this._store.update(u),
+    fragenSchliessen: () => this._fragen.schliessen(),
+    anmeldungAuswerten: (resp) => this._antwortAuswerten(resp),
     addBotMessage: (...args) => this._store.addBotMessage(...args),
     removeMessage: (id) => this._store.removeMessage(id),
     setScrollTarget: (id) => { this._scroll.setScrollTarget(id); },
@@ -765,7 +767,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     },
     // Jeder Zug der Person schließt offene Fragen (U1-d1) — wie im Backend (`services/ui_antwort`).
     addUserMessage: (content) => {
-      this._store.update(offeneFragenSchliessen);
+      this._fragenOeffnen = this._fragen.schliessen();
       this._store.addUserMessage(content, this._hostTurn);
     },
     addBotMessage: (...args) => this._store.addBotMessage(...args),
@@ -860,6 +862,23 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
   private _chip = false;
 
   // ── Turn-Ausführung (8-4S-d2a) ──────────────────────────────────
+  /** Öffnet, was der gerade entstehende Zug schloss — gesetzt in `_sendCtx.addUserMessage`. */
+  private _fragenOeffnen: (() => void) | null = null;
+
+  /** Einen Zug senden; lehnte der Server ihn sicher ab, sind die Fragen, die er schloss, wieder offen — bleibt es
+   *  ungewiss, nicht: er kann sie geschlossen haben. Der Merker
+   *  steht gleich nach dem Aufruf: die Blase entsteht vor dem ersten `await` (wie bei `_hostTurn`). */
+  private async _zugSenden(
+    text?: string, action?: string, actionParams?: Record<string, any>, uiAntwort?: UiAntwortAnfrage,
+  ): Promise<ZugErgebnis> {
+    const zug = runSendMessage(text, action, actionParams, this._sendCtx, uiAntwort);
+    const oeffnen = this._fragenOeffnen;
+    this._fragenOeffnen = null;
+    const ergebnis = await zug;
+    if (ergebnis === 'abgelehnt') oeffnen?.();
+    return ergebnis;
+  }
+
   /** Einen Chat-Turn senden. `text` leer → Eingabefeld; optionale Direct-
    *  Action (Card-Buttons/Action-Pills). Delegiert an den Orchestrator (8-4S-c),
    *  der Stream/Fallback/Fehler abwickelt und `_onResult` als Erfolgs-Hook ruft.
@@ -868,17 +887,17 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     text?: string, action?: string, actionParams?: Record<string, any>, uiAntwort?: UiAntwortAnfrage,
   ): Promise<void> {
     // U2 (T-10): eine getippte Nachricht (Eingabefeld, Schnellantwort) nimmt den vorgemerkten
-    // Stand eines offenen Blocks mit — der Block wird beantwortet statt veraltet. Kam der Zug nie an,
+    // Stand eines offenen Blocks mit — der Block wird beantwortet statt veraltet. Ist nicht sicher, dass der Zug ankam,
     // ist er wieder offen (wie `modulAntworten`). Ein Auftrag des Gastgebers (`startTask`) ist keine
     // Nachricht der Person und nimmt nichts mit (Review U2, Befund 5).
     const getippt = !action && !uiAntwort && !this._hostTurn && !this.isLoading()
       && !!(text ?? this.userInput()).trim();
     const mit = getippt ? this._vormerkungen.fuerZug(this.messages()) : null;
-    if (!mit) return runSendMessage(text, action, actionParams, this._sendCtx, uiAntwort).then(() => undefined);
+    if (!mit) return this._zugSenden(text, action, actionParams, uiAntwort).then(() => undefined);
     this._store.update((msgs) => alsBeantwortet(msgs, mit.nachrichtId, mit.blockId, mit.daten));
-    return runSendMessage(text, undefined, undefined, this._sendCtx, { block_id: mit.blockId, daten: mit.daten })
-      .then((angenommen) => {
-        if (!angenommen) this._store.update((msgs) => wiederOffen(msgs, mit.nachrichtId, mit.blockId));
+    return this._zugSenden(text, undefined, undefined, { block_id: mit.blockId, daten: mit.daten })
+      .then((ergebnis) => {
+        if (ergebnis !== 'angenommen') this._store.update((msgs) => wiederOffen(msgs, mit.nachrichtId, mit.blockId));
       });
   }
 
@@ -994,16 +1013,28 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     if (naechster) void naechster.starte().then(naechster.fertig);
   }
 
-  /** Erfolgs-Seiteneffekte eines Turns — ALT `sendMessage`-Tail (522-560):
-   *  Debug-Panel füttern, query-meta broadcasten, page_action
-   *  weiterreichen, Host-Events (Lotsen-Navigate/Suggestion/Routing) feuern und
-   *  bei aktivem autoSpeak die Antwort vorlesen. */
   /** Debug-Panel füttern — Debug-Block und `ui` der jüngsten Antwort zusammen. */
   private _setzeLetzte(debug: DebugInfo | null | undefined, ui?: UiInfo | null): void {
     this.latestDebug.set(debug ?? null);
     this.latestUi.set(ui ?? null);
   }
 
+  /** Was eine Antwort über die Anmeldung und eine wieder offene Frage sagt — nach getippten Zügen wie nach
+   *  Karten-Aktionen. */
+  private _antwortAuswerten(resp: ChatResponse): void {
+    const offen = resp.ui?.frage_wieder_offen;
+    if (offen) this._store.update((msgs) => frageWiederOffen(msgs, offen));
+    if (resp.auth_invalid) this._zugAbgewiesen();
+    else {
+      this._frist.planen(resp.auth_expires_at);
+      this._nameUebernehmen(resp.auth_display_name);
+    }
+  }
+
+  /** Erfolgs-Seiteneffekte eines Turns — ALT `sendMessage`-Tail (522-560):
+   *  Debug-Panel füttern, query-meta broadcasten, page_action
+   *  weiterreichen, Host-Events (Lotsen-Navigate/Suggestion/Routing) feuern und
+   *  bei aktivem autoSpeak die Antwort vorlesen. */
   private _onResult(resp: ChatResponse, userMessage: string): void {
     this._setzeLetzte(resp.debug, resp.ui);
     // Paket 19 (Audit 2026-10-31 N-33): erst, was der Zug selbst verlangt —
@@ -1011,11 +1042,7 @@ export class ChatShellComponent implements OnInit, OnChanges, AfterViewChecked, 
     // Ereignisse der Gastseite. Ein werfender Rückruf nahm sonst alles danach mit.
     this.eingabeGesperrt.set(resp.eingabe_gesperrt === true);
     if (resp.prepared_write) this._executePreparedWrite(resp.prepared_write);
-    if (resp.auth_invalid) this._zugAbgewiesen();
-    else {
-      this._frist.planen(resp.auth_expires_at);
-      this._nameUebernehmen(resp.auth_display_name);
-    }
+    this._antwortAuswerten(resp);
     if (this._speech.autoSpeak && resp.content) {
       this._speech.autoSpeakText(resp.content);
     }

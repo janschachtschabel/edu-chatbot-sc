@@ -367,3 +367,42 @@ def test_review_nit9_fest_bleibt_fest_wenn_beide_fest_sind(test_db) -> None:
 
 
 FESTER_TEXT_KEY_NAME = "_fester_text"
+
+
+def test_eine_abgewiesene_frage_wird_frisch_zurueckgeschrieben(test_db) -> None:
+    """Review 25.12.2026: nur die Frage kommt zurück — was ein Endpunkt inzwischen schrieb, bleibt;
+    die Antwort der abgewiesenen Nachricht ist als abgewiesen vermerkt, ältere nicht."""
+    from boerdi.api.schemas import ChatRequest
+    from boerdi.db.session import make_session_factory
+    from boerdi.services.db_sessions import (
+        get_messages,
+        get_or_create_session,
+        save_message,
+        sitzung_entities,
+        update_session,
+    )
+    from boerdi.services.ui_antwort import frage_wieder_oeffnen
+    from boerdi.ui_module.antwort import DEBUG_KEY, OFFENE_FRAGE
+
+    frage = {"block_id": "b0000001", "modul": "ui_entscheidung", "frage": "?"}
+
+    async def scenario(session):
+        await get_or_create_session(session, "bb-1")
+        roh = {"block_id": "b0000001", "daten": {"gewaehlt": ["a"]}}
+        for _ in range(2):
+            await save_message(session, "bb-1", "user", "Klasse", debug={DEBUG_KEY: roh})
+        await update_session(session, "bb-1", entities={"thema": "alt"})
+        zug_stand = {"entities": {"thema": "alt"}}
+        # ein anderer Weg (Ablage) schreibt, während der Zug läuft
+        async with make_session_factory(session.bind)() as andere:
+            await update_session(andere, "bb-1", entities={"thema": "neu", "_vorgang": {"id": "v"}})
+        ui = await frage_wieder_oeffnen(
+            session, ChatRequest(session_id="bb-1", message="x"), zug_stand, frage)
+        async with make_session_factory(session.bind)() as frisch:
+            return (ui, await sitzung_entities(frisch, "bb-1"),
+                    await get_messages(frisch, "bb-1"))
+
+    ui, entities, nachrichten = _run(scenario)
+    assert ui.frage_wieder_offen == "b0000001"
+    assert entities == {"thema": "neu", "_vorgang": {"id": "v"}, OFFENE_FRAGE: frage}
+    assert [n["debug"][DEBUG_KEY].get("abgewiesen") for n in nachrichten] == [None, True]

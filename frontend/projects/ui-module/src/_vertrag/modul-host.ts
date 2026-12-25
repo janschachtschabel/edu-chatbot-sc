@@ -47,14 +47,17 @@ export interface ModulHost {
    *  Fähigkeit `antworten`): solange der Block offen ist, hängt die Shell `daten` als `ui_antwort`
    *  an einen Zug aus Eingabefeld oder Schnellantwort und setzt den Block `beantwortet` statt
    *  `veraltet` — so geht der bearbeitete Strukturentwurf nie verloren. `null` nimmt die
-   *  Vormerkung zurück. Karten- und Direktaktionen nehmen nichts mit. */
-  vormerken(daten: Record<string, unknown> | null): void;
+   *  Vormerkung zurück. Karten- und Direktaktionen nehmen nichts mit. `zuGross`: der Stand, den die Person bearbeitet
+   *  hat, der aber über dem Deckel liegt und darum nicht mitgeht (`daten: null`) — er zählt nur als Änderung. Ohne
+   *  ihn heißt `null` „zurückgenommen“ (ausgehängt, nur lesend), keine Bearbeitung. */
+  vormerken(daten: Record<string, unknown> | null, zuGross?: Record<string, unknown>): void;
   /** Die Unterthemen eines Knotens im Themenbaum nachladen (U1-h, Fähigkeit `nachladen`): ohne
    *  Zug und ohne KI, nichts wird gespeichert. Löst mit Daten in der Form der Block-Daten von
-   *  `ui_themenbaum` auf (`knoten`, `gekuerzt?`, `wurzel_mehr?`, …; ohne Überschrift); lehnt ab
+   *  `ui_themenbaum` auf (Baum v2: `collection`, Angaben unter `metadata.generation.boerdi`, darin
+   *  `wurzel_mehr?`, …; ohne Überschrift; die `key` gelten nur in dieser Antwort); lehnt ab
    *  mit einem Fehler, dessen `status` (HTTP) sagt, ob ein neuer Versuch hilft (403: nein). Gibt
-   *  das Repository den Zweig nicht heraus, löst es mit `{ knoten: [], nicht_lesbar: "gesperrt" }`
-   *  auf (N5) — kein Fehler, aber auch kein neuer Versuch. */
+   *  das Repository den Zweig nicht heraus, löst es mit leerer `collection` und
+   *  `boerdi.nicht_lesbar: "gesperrt"` auf (N5) — kein Fehler, aber auch kein neuer Versuch. */
   zweig(nodeId: string): Promise<Record<string, unknown>>;
   /** Ein Dokument lesen lassen (U3-2c, Fähigkeit `hochladen`): ohne Zug und ohne KI liest das Backend
    *  es, legt den Text an der Sitzung ab und löst mit dem Befund auf (`upload_id`, `name`, `format`,

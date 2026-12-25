@@ -9,82 +9,12 @@
  * `metadata.generation.boerdi` (NV-2). Das JSON trägt den Dokumenttyp `wlo.themenbaum@2` — wie der
  * Vorgangsteil `draft` (`services/ablauf/typen.py`) und die Anzeige-Art im Studio.
  */
-import type { Baum, EntwurfKnoten, EntwurfRest, Rahmen } from './entwurf-regeln';
+import type { Baum, BoerdiAngaben, EntwurfDaten, EntwurfKnoten, EntwurfMetadaten } from '../_baum/baum-format';
 
-/** Je Punkt, was nur der Chatbot braucht (`boerdi.knoten[key]`). */
-export interface PunktAngaben {
-  /** Fundstelle im Dokument (Anzeige), etwa „S. 3“. */
-  readonly fundstelle?: string;
-  readonly abschnitte?: readonly string[];
-  /** Fach als Freitext ohne Vokabular-URI (nur Anzeige). */
-  readonly fach?: string;
-}
-
-/** Was nur der Chatbot braucht (`metadata.generation.boerdi`, NV-2). */
-export interface BoerdiAngaben {
-  readonly quelle?: 'ki' | 'wlo' | 'ordner' | 'dokument';
-  /** Nachprüfung TG-3d–f, MINOR 2: die block_id der Auswahl (`quelle: ordner`). */
-  readonly quelle_block?: string;
-  readonly thema?: string;
-  readonly wurzel_wlo_id?: string;
-  readonly gekuerzt?: boolean;
-  /** Fach, Bildungsstufe und Zielgruppe als Freitext (ohne Vokabular-URI) — seit MS-2 auch als Liste. */
-  readonly fach?: string | readonly string[];
-  readonly bildungsstufe?: string | readonly string[];
-  readonly zielgruppe?: string | readonly string[];
-  /** Paket N3: Name je Material-Nummer (`contents[].id`, `unassigned[].id`). */
-  readonly inhalte?: Readonly<Record<string, string>>;
-  readonly knoten?: Readonly<Record<string, PunktAngaben>>;
-  readonly ohne_texte?: boolean;
-  /** Plan 2026-11-19, A6: was der Entwurf aus dem Dokument gelesen hat — nur Anzeige, nie in Antwort
-   *  oder Download. */
-  readonly gelesen?: readonly EntwurfGelesen[];
-  /** Plan 2026-12-15 (TE-3/TE-4): nur das System — der Stand kam aus der Bearbeitungsansicht der
-   *  Redaktion. Steigt `zaehler`, übernimmt das Modul ihn. Nie in Antwort oder Download. */
-  readonly uebernahme?: EntwurfUebernahme;
-}
-
-export interface EntwurfGeneration {
-  readonly frame?: Rahmen;
-  readonly boerdi?: BoerdiAngaben;
-}
-
-export interface EntwurfMetadaten {
-  readonly title: string;
-  readonly description?: string;
-  readonly target_audience?: string;
-  readonly created_at?: string;
-  readonly author?: string;
-  readonly schema_version?: string;
-  readonly version?: string;
-  readonly based_on?: string | null;
-  /** URI → Label für alle genutzten URIs. */
-  readonly vocab_labels?: Readonly<Record<string, string>>;
-  readonly generation?: EntwurfGeneration;
-}
-
-/** Die Blockdaten: ein Baum v2. */
-export interface EntwurfDaten {
-  readonly metadata: EntwurfMetadaten;
-  readonly collection: Baum;
-  /** Paket N3: Materialien, die keinem Punkt zugeordnet sind. */
-  readonly unassigned?: readonly EntwurfRest[];
-}
-
-export interface EntwurfUebernahme {
-  readonly quelle: 'redaktion';
-  readonly zaehler: number;
-  readonly hinweise?: readonly string[];
-}
-
-/** Plan 2026-11-19, A6: je Dokument Name, Zeichen, Weg, Anfang und Abschnittstitel (Manifest). */
-export interface EntwurfGelesen {
-  readonly name: string;
-  readonly zeichen: number;
-  readonly weg: 'ganz' | 'gekuerzt' | 'gliederung';
-  readonly anfang: string;
-  readonly abschnitte: readonly string[];
-}
+// EF-C (Plan 2026-12-25): das Format beschreibt `_baum/baum-format.ts`, für beide Themenbaum-Module.
+export type {
+  BoerdiAngaben, EntwurfDaten, EntwurfGelesen, EntwurfMetadaten, PunktAngaben,
+} from '../_baum/baum-format';
 
 export const DOKUMENTTYP = 'wlo.themenbaum@2';
 
