@@ -30,10 +30,18 @@ Person den Entwurf übernimmt oder dazu schreibt.
 - **Angeboten** nur, wenn das Widget das Modul meldet und `browse_collection_tree` im Zug verfügbar
   ist (Studio-Schalter, Sperren der Sicherheit, Modus der Einbettung). Im Muster-Modus zusätzlich
   nur, wenn das Muster das Modul in `tools:` nennt (U-F4).
-- **Eingabe (Block-Daten):** `titel?` (≤ 160), `wurzel_id?`, `wurzel_url?` (die Sammlung in edu-sharing),
-  `gekuerzt?` (ein Zweig gekürzt), `wurzel_mehr?` (oben gekürzt), `knoten[]` (≤ 30) mit
-  `id`, `titel` (≤ 200), `url?` (nur http/https; Themenseite vor Sammlung), `anzahl?`, `mehr?`,
-  `kinder[]` (≤ 10, eine Ebene). Beschreibungen und übrige Felder des Servers bleiben draußen.
+- **Eingabe (Block-Daten):** ein Baum v2 (`wlo.themenbaum@2`) wie beim Entwurf, nur mit dem, was die
+  Anzeige braucht (Plan `docs/plans/2026-12-25-themenbaum-ein-format.md`; Typen in `../_baum/baum-format.ts`):
+  - `metadata.title` (Überschrift, darf leer sein) und `metadata.generation.boerdi`: `wurzel_wlo_id?`,
+    `wurzel_url?` (die Sammlung in edu-sharing), `gekuerzt?` (ein Zweig gekürzt), `wurzel_mehr?` (oben
+    gekürzt), `entwurf_moeglich?`, `knoten{key → {…}}`
+  - `collection[]` (≤ 30) mit `key`, `title` (≤ 200), `nodeId`, `subcollections[]` (≤ 10, eine Ebene)
+  - Angaben je Punkt unter `boerdi.knoten[key]`: `inhalte_anzahl?`, `url?` (nur http/https; Themenseite vor
+    Sammlung), `mehr?`, `nicht_lesbar?`
+
+  Ein `key` gilt nur in seiner Antwort (jeder Zweig beginnt wieder bei `k1`): Das Modul bindet die Angaben
+  beim Lesen an den Punkt, sein Zustand gilt je `nodeId`. Beschreibungen und übrige Felder des Servers
+  bleiben draußen. Blöcke der Version 1 (alte Form) aus einem alten Verlauf zeigen ihre Textfassung.
 - **Bedienung (WAI-ARIA Tree View):** `tree`/`treeitem`/`group`, Ebene, Position, `aria-expanded`,
   wandernder `tabindex`, die Auswahl folgt dem Fokus (`aria-selected` = der Knoten, für den die
   Aktionsleiste gilt — eine Antwort ist das nicht); ↑ ↓ wechseln, → öffnet bzw. springt ins erste Kind, ← schließt bzw.
@@ -95,7 +103,7 @@ zeigen weiter Karten.
 
 ## Nicht lesbare Zweige (N5, 2026-11-14)
 
-Ein Knoten kann `nicht_lesbar` tragen:
+Ein Knoten kann `nicht_lesbar` tragen (`boerdi.knoten[key]`):
 
 - `ausfall`: Der Server konnte die Unterthemen gerade nicht lesen. Am Eintrag steht „Unterthemen
   gerade nicht lesbar – Aufklappen lädt neu“; er ist aufklappbar, und das Aufklappen lädt neu.
@@ -105,6 +113,6 @@ Ein Knoten kann `nicht_lesbar` tragen:
 
 Auf der tiefsten Ebene (8) steht kein Hinweis: Dort zeigt der Baum keine Unterthemen.
 
-Meldet erst das Aufklappen die Ablehnung, antwortet der Endpunkt mit
-`{ "knoten": [], "nicht_lesbar": "gesperrt" }`. Der Eintrag zeigt dann denselben Hinweis, ohne
+Meldet erst das Aufklappen die Ablehnung, antwortet der Endpunkt mit leerer
+`collection` und `boerdi.nicht_lesbar: "gesperrt"`. Der Eintrag zeigt dann denselben Hinweis, ohne
 „Erneut laden“. Die Regeln stehen in `themenbaum-zweige.ts`.

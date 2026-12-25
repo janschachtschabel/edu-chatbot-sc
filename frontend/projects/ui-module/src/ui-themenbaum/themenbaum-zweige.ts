@@ -2,6 +2,10 @@
  * Regeln des Themenbaums für Kinder und Nachladen (Paket U1-h, Plan §18 H-11) — ohne Angular,
  * damit die Komponente nur Darstellung und Bedienung trägt.
  *
+ * **Format (Plan 2026-12-25, EF-C):** Block-Daten und Zweige sind Bäume v2 (`_baum/baum-format.ts`).
+ * {@link lies} bindet die Angaben (`boerdi.knoten[key]`) gleich an ihren Punkt: ein `key` gilt nur in
+ * SEINER Antwort, jeder Zweig beginnt wieder bei `k1`. Der Zustand gilt deshalb je `nodeId`.
+ *
  * **Bekannt oder unbekannt.** Der Server holt je Abruf zwei Ebenen (`depth: 2`): Ein Knoten, der
  * als Knoten einer Antwort kam (erste Ebene des Blocks oder eines nachgeladenen Zweigs), bringt
  * seine Kinder mit — fehlen sie, hat er keine. Ein Kind dieser Knoten (zweite Ebene) kam ohne
@@ -18,7 +22,7 @@
  * lädt das Aufklappen neu — auch auf der ersten Ebene, deren Kinder sonst als bekannt gelten.
  * Abgelehnt bleibt abgelehnt: kein Auf/Zu, kein Abruf — bis ein neuer Baum kommt, auch nach einem
  * Wechsel der Anmeldung. Dasselbe gilt, wenn erst das Aufklappen die Ablehnung meldet
- * (`{ knoten: [], nicht_lesbar: "gesperrt" }`). Auf der tiefsten Ebene steht kein Hinweis: dort
+ * (leere `collection`, `boerdi.nicht_lesbar: "gesperrt"`). Auf der tiefsten Ebene steht kein Hinweis: dort
  * zeigt der Baum ohnehin keine Unterthemen.
  *
  * **Kreise:** Kommt in einem nachgeladenen Zweig ein Vorfahr wieder vor (Sammlungen können sich
@@ -26,20 +30,15 @@
  * Ende, weil der Zustand je Kennung gilt (Review U1-h, Befund 4).
  */
 
-/** Ein Knoten laut manifest.json (`$defs.blatt`); erste Ebene mit `kinder` (`$defs.knoten`). */
-export interface ThemenbaumBlatt {
-  readonly id: string;
-  readonly titel: string;
-  readonly url?: string;
-  readonly anzahl?: number;
-  readonly mehr?: boolean;
-  /** N5: die Unterthemen ließen sich gerade nicht lesen (`ausfall`) bzw. das Repository gibt sie
-   *  nicht heraus (`gesperrt`). */
-  readonly nicht_lesbar?: 'ausfall' | 'gesperrt';
-}
+import type { BoerdiAngaben, EntwurfDaten, PunktAngaben } from '../_baum/baum-format';
 
-export interface ThemenbaumKnoten extends ThemenbaumBlatt {
-  readonly kinder?: readonly ThemenbaumBlatt[];
+/** Ein gelesener Punkt: Kennung und Titel aus dem Baum v2, dazu die Angaben zu seinem `key`. */
+export interface ThemenbaumPunkt {
+  readonly nodeId: string;
+  readonly title: string;
+  readonly angaben: PunktAngaben;
+  /** Nur mitgelieferte Unterthemen (erste Ebene einer Antwort). */
+  readonly subcollections?: readonly ThemenbaumPunkt[];
 }
 
 /** Tiefste sichtbare Ebene; bis zu ihr wird nachgeladen. */
@@ -52,12 +51,12 @@ export type ZweigZustand =
   | { readonly status: 'laedt' }
   | { readonly status: 'gesperrt' }
   | { readonly status: 'fehler'; readonly nochmal: boolean; readonly gedrosselt?: boolean }
-  | { readonly status: 'fertig'; readonly knoten: readonly ThemenbaumKnoten[]; readonly mehr: boolean };
+  | { readonly status: 'fertig'; readonly knoten: readonly ThemenbaumPunkt[]; readonly mehr: boolean };
 
 /** Ein sichtbarer Eintrag. `pfad` = Positionen ab der Wurzel (`"0"`, `"0-1"`, `"0-1-2"` …). */
 export interface Eintrag {
   readonly pfad: string;
-  readonly knoten: ThemenbaumBlatt;
+  readonly knoten: ThemenbaumPunkt;
   readonly ebene: number;
   readonly eltern: string | null;
   readonly posinset: number;
@@ -77,10 +76,10 @@ export interface Eintrag {
 /** Die Kinder eines Knotens: nachgeladen, mitgeliefert (nur bei bekannten) oder keine; dazu,
  *  ob deren eigene Kinder bekannt sind. */
 export function kinderVon(
-  knoten: ThemenbaumKnoten, bekannt: boolean, zweig: ZweigZustand | undefined,
-): { readonly liste: readonly ThemenbaumKnoten[]; readonly bekannt: boolean } {
+  knoten: ThemenbaumPunkt, bekannt: boolean, zweig: ZweigZustand | undefined,
+): { readonly liste: readonly ThemenbaumPunkt[]; readonly bekannt: boolean } {
   if (zweig?.status === 'fertig') return { liste: zweig.knoten, bekannt: true };
-  return { liste: bekannt ? knoten.kinder ?? [] : [], bekannt: false };
+  return { liste: bekannt ? knoten.subcollections ?? [] : [], bekannt: false };
 }
 
 /** Wo eine Liste im Baum steht: Ebene, Pfad des Elternknotens, ob die Kinder ihrer Knoten
@@ -95,7 +94,7 @@ interface Ort {
 const WURZEL: Ort = { ebene: 1, eltern: null, bekannt: true, vorfahren: new Set() };
 
 function zustandVon(
-  zweig: ZweigZustand | undefined, leer: boolean, knoten: ThemenbaumBlatt, tiefer: boolean,
+  zweig: ZweigZustand | undefined, leer: boolean, knoten: ThemenbaumPunkt, tiefer: boolean,
 ): Eintrag['zustand'] {
   if (zweig?.status === 'laedt') return 'laedt';
   if (zweig?.status === 'fehler') return zweig.gedrosselt ? 'gedrosselt' : 'fehler';
@@ -104,33 +103,34 @@ function zustandVon(
   // Noch nichts nachgeladen: es gilt, was der Server am Knoten gemeldet hat (N5) — nur, wo der
   // Baum Unterthemen zeigen könnte („Aufklappen lädt neu“ wäre auf der tiefsten Ebene falsch).
   if (!tiefer) return null;
-  if (knoten.nicht_lesbar === 'gesperrt') return 'gesperrt';
-  return knoten.nicht_lesbar === 'ausfall' ? 'ungelesen' : null;
+  const { nicht_lesbar } = knoten.angaben;
+  if (nicht_lesbar === 'gesperrt') return 'gesperrt';
+  return nicht_lesbar === 'ausfall' ? 'ungelesen' : null;
 }
 
 /** Der sichtbare Baum ab einer Liste. */
 export function ebenen(
-  liste: readonly ThemenbaumKnoten[], offen: ReadonlySet<string>, zweige: ReadonlyMap<string, ZweigZustand>,
+  liste: readonly ThemenbaumPunkt[], offen: ReadonlySet<string>, zweige: ReadonlyMap<string, ZweigZustand>,
   ort: Ort = WURZEL,
 ): Eintrag[] {
   const { ebene, eltern, bekannt, vorfahren } = ort;
   return liste.map((knoten, i) => {
     const pfad = eltern === null ? `${i}` : `${eltern}-${i}`;
     const lage = { pfad, knoten, ebene, eltern, posinset: i + 1, setsize: liste.length };
-    if (vorfahren.has(knoten.id)) {
+    if (vorfahren.has(knoten.nodeId)) {
       // Ein Vorfahr im eigenen Zweig: ein Blatt, sonst klappte er sich selbst endlos auf.
       return { ...lage, aufklappbar: false, ladbar: false, zustand: null, nochmal: false, mehr: false, kinder: [] };
     }
-    const zweig = zweige.get(knoten.id);
+    const zweig = zweige.get(knoten.nodeId);
     const geladen = zweig?.status === 'fertig' ? zweig : null;
     const kinder = kinderVon(knoten, bekannt, zweig);
-    const mehr = geladen ? geladen.mehr : knoten.mehr === true;
+    const mehr = geladen ? geladen.mehr : knoten.angaben.mehr === true;
     // Kein Abruf: hier nicht angeboten (403 u. a.) oder nicht zugänglich (N5).
     const gesperrt = (zweig?.status === 'fehler' && !zweig.nochmal) || zweig?.status === 'gesperrt'
-      || (!zweig && knoten.nicht_lesbar === 'gesperrt');
+      || (!zweig && knoten.angaben.nicht_lesbar === 'gesperrt');
     const tiefer = ebene < HOECHSTE_EBENE;
     // N5: nach einem Ausfall lohnt ein neuer Versuch, auch wenn die Kinder sonst als bekannt gelten.
-    const kannLaden = !geladen && !gesperrt && tiefer && (!bekannt || mehr || knoten.nicht_lesbar === 'ausfall');
+    const kannLaden = !geladen && !gesperrt && tiefer && (!bekannt || mehr || knoten.angaben.nicht_lesbar === 'ausfall');
     const aufklappbar = tiefer && (kinder.liste.length > 0 || kannLaden);
     return {
       ...lage,
@@ -139,9 +139,9 @@ export function ebenen(
       zustand: zustandVon(zweig, !kinder.liste.length, knoten, tiefer),
       nochmal: zweig?.status === 'fehler' && zweig.nochmal,
       mehr,
-      kinder: aufklappbar && offen.has(knoten.id)
+      kinder: aufklappbar && offen.has(knoten.nodeId)
         ? ebenen(kinder.liste, offen, zweige, {
-          ebene: ebene + 1, eltern: pfad, bekannt: kinder.bekannt, vorfahren: new Set(vorfahren).add(knoten.id),
+          ebene: ebene + 1, eltern: pfad, bekannt: kinder.bekannt, vorfahren: new Set(vorfahren).add(knoten.nodeId),
         })
         : [],
     };
@@ -151,18 +151,19 @@ export function ebenen(
 /** Alle sichtbaren Einträge in Lesereihenfolge — seit U2 aus dem gemeinsamen Baum-Kern. */
 export { flach } from '../_baum/baum-tasten';
 
-function istBlatt(wert: unknown): wert is ThemenbaumBlatt {
-  const k = wert as Partial<ThemenbaumBlatt> | null;
-  return !!k && typeof k === 'object' && typeof k.id === 'string' && typeof k.titel === 'string';
-}
-
-/** Die Knoten eines nachgeladenen Zweigs (Form der Block-Daten) — `null`, wenn die Antwort keine
- *  Liste trägt. Unbrauchbare Einträge fallen weg, Kinder ebenso. */
-export function zweigKnoten(roh: Record<string, unknown>): ThemenbaumKnoten[] | null {
-  const liste = roh['knoten'];
-  if (!Array.isArray(liste)) return null;
-  return liste.filter(istBlatt).map((k: ThemenbaumKnoten) => {
-    const { kinder, ...rest } = k;
-    return Array.isArray(kinder) ? { ...rest, kinder: kinder.filter(istBlatt) } : rest;
+/** Block-Daten oder ein nachgeladener Zweig: die Angaben im Kopf (`boerdi`) und die Punkte mit ihren
+ *  Angaben — `punkte: null`, wenn die Antwort keine Liste trägt. Unbrauchbare Einträge fallen weg,
+ *  Unterthemen ebenso. */
+export function lies(roh: object): { readonly kopf: BoerdiAngaben; readonly punkte: ThemenbaumPunkt[] | null } {
+  const { metadata, collection } = roh as Partial<EntwurfDaten>;
+  const kopf = metadata?.generation?.boerdi ?? {};
+  const punkte = (liste: readonly unknown[]): ThemenbaumPunkt[] => liste.flatMap((wert) => {
+    const { key, title, nodeId, subcollections } = (wert ?? {}) as Partial<EntwurfDaten['collection'][number]>;
+    if (typeof key !== 'string' || typeof title !== 'string' || typeof nodeId !== 'string') return [];
+    return [{
+      nodeId, title, angaben: kopf.knoten?.[key] ?? {},
+      ...(Array.isArray(subcollections) ? { subcollections: punkte(subcollections) } : {}),
+    }];
   });
+  return { kopf, punkte: Array.isArray(collection) ? punkte(collection) : null };
 }

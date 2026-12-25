@@ -749,6 +749,72 @@ describe('ui_strukturentwurf: Inhalte am Punkt (TG-3f)', () => {
   });
 });
 
+// ── Plan 2026-12-25, EF-C: Zahl der Inhalte in edu-sharing (`boerdi.knoten[key].inhalte_anzahl`) ──
+
+describe('ui_strukturentwurf: Zahl der Inhalte in edu-sharing (EF-C)', () => {
+  const BESTAND = v2('Mathematik', [
+    { id: 'k1', titel: 'Algebra', nodeId: NODE }, { id: 'k2', titel: 'Geometrie' }, { id: 'k3', titel: 'Stochastik' },
+    { id: 'k4', titel: 'Analysis' },
+  ], { quelle: 'wlo', knoten: { k1: { inhalte_anzahl: 70, url: 'https://x.test/algebra', mehr: true },
+    k2: { inhalte_anzahl: 1 }, k3: { inhalte_anzahl: 0 } } });
+  /** Je Titel die Texte hinter `aria-describedby`; sie stehen auch sichtbar in der Zeile. */
+  const zahlen = (el: ShadowRoot) => Object.fromEntries(items(el).map((i) => {
+    const teile = (i.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean)
+      .map((id) => el.querySelector(`#${id}`)?.textContent ?? '');
+    expect(i.firstElementChild?.textContent).toBe([name(el, i), ...teile].join(''));
+    return [name(el, i), teile];
+  }));
+
+  it('steht am Punkt und beschreibt ihn: 70, 1, 0 — ohne Angabe nichts', async () => {
+    const { el } = await render(BESTAND);
+    expect(zahlen(el)).toEqual({ Algebra: ['70 Inhalte'], Geometrie: ['1 Inhalt'], Stochastik: ['0 Inhalte'], Analysis: [] });
+    expect(items(el)[3].hasAttribute('aria-describedby')).toBe(false);
+    const en = await render(BESTAND, { sprache: 'en' });
+    expect(zahlen(en.el)).toEqual({ Algebra: ['70 items'], Geometrie: ['1 item'], Stochastik: ['0 items'], Analysis: [] });
+  });
+
+  it('getrennt von der Zahl der Dateien: beide stehen am Punkt', async () => {
+    const { el } = await render(mitAngaben(AUS_ORDNERN, { knoten: { k1: { inhalte_anzahl: 12 } } }));
+    expect(zahlen(el)).toEqual({ Mechanik: ['12 Inhalte', '3 Dateien'], Optik: ['1 Datei'], Akustik: [] });
+    // ohne Ordner hießen sonst beide Zahlen „Inhalte“
+    const wlo = await render(mitAngaben(AUS_ORDNERN, { quelle: 'wlo', knoten: { k1: { inhalte_anzahl: 12 } } }));
+    expect(zahlen(wlo.el)).toEqual({ Mechanik: ['12 Inhalte', '3 zugeordnet'], Optik: ['1 Inhalt'], Akustik: [] });
+  });
+
+  it('bleibt beim Umbenennen, Verschieben und nach Rückgängig am Punkt; ein neuer Punkt hat keine', async () => {
+    const { f, el } = await render(BESTAND);
+    const [algebra] = items(el);
+    algebra.focus();
+    const feld = el.querySelector<HTMLInputElement>('#se-b0000001-titel')!;
+    feld.value = 'Rechnen';
+    feld.dispatchEvent(new Event('input'));
+    await taste(f, items(el)[0], 'ArrowDown', { altKey: true, shiftKey: true });
+    knopf(el, 'Knoten danach').click();
+    expect(zahlen(el)).toEqual({ Geometrie: ['1 Inhalt'], Rechnen: ['70 Inhalte'], 'Neuer Knoten': [],
+      Stochastik: ['0 Inhalte'], Analysis: [] });
+    items(el)[1].focus();
+    await taste(f, items(el)[1], 'Delete');
+    expect(zahlen(el)['Rechnen']).toBeUndefined();
+    knopf(el, 'Rückgängig').click();
+    expect(zahlen(el)['Rechnen']).toEqual(['70 Inhalte']);
+  });
+
+  it('geht mit Antwort und Download zurück; Angaben gelöschter Punkte fallen weg', async () => {
+    const { f, el } = await render(BESTAND);
+    items(el)[1].focus();
+    await taste(f, items(el)[1], 'Delete');
+    knopf(el, 'Als JSON herunterladen').click();
+    knopf(el, 'Übernehmen').click();
+    const soll = { k1: { inhalte_anzahl: 70, url: 'https://x.test/algebra', mehr: true }, k3: { inhalte_anzahl: 0 } };
+    const [antwort] = h.antworten.mock.calls[0];
+    expect(angaben(antwort).knoten).toEqual(soll);
+    expect(angaben(JSON.parse(h.herunterladen.mock.calls[0][2])).knoten).toEqual(soll);
+    // nach der Antwort zeigt das Modul den Stand der Person — mit ihren Zahlen
+    const danach = await render(BESTAND, { nurLesen: true, antwort });
+    expect(zahlen(danach.el)).toEqual({ Algebra: ['70 Inhalte'], Stochastik: ['0 Inhalte'], Analysis: [] });
+  });
+});
+
 describe('ui_strukturentwurf: Auswahl des Entwurfs (Nachprüfung TG-3d–f, MINOR 2)', () => {
   it('`quelle_block` geht mit der Antwort unverändert zurück', async () => {
     const { el } = await render(mitAngaben(AUS_ORDNERN, { quelle_block: 'bauswahl1' }));

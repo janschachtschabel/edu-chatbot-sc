@@ -15,71 +15,17 @@
  * (Nutzer 15.12.). Jede Feldänderung an einem Punkt aus dem Bestand oder einem Vorschlag macht ihn
  * `changed`, ein bewegter unveränderter Punkt wird `moved` (TE-4, RE-13a).
  */
+import type { Baum, EntwurfInhalt, EntwurfKnoten, EntwurfRest, Rahmen } from '../_baum/baum-format';
 import { kuerze } from '../_vertrag/kuerzen';
 import { kennt, normalisiert, nurBekannte, PROPERTY, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
+
+// EF-C (Plan 2026-12-25): das Format beschreibt `_baum/baum-format.ts`, für beide Themenbaum-Module.
+export type { Baum, EntwurfKnoten, EntwurfRest, Rahmen } from '../_baum/baum-format';
 
 export const TITEL_PROP = 'cm:title';
 export const KURZTITEL_PROP = 'ccm:collectionshorttitle';
 export const BESCHREIBUNG_PROP = 'cm:description';
 export const SCHLAGWORTE_PROP = 'cclom:general_keyword';
-
-/** Ein Verweis auf ein Material (`contents[]` v2): `id` ist seine feste Nummer in der Auswahl, der
- *  Name steht unter `metadata.generation.boerdi.inhalte[id]`; `nodeId` setzt nur der Server.
- *  Bearbeitet wird er hier nicht — er geht mit seinem Punkt mit. */
-export interface EntwurfInhalt {
-  readonly id: string;
-  readonly nodeId?: string;
-  /** Konfidenz der Zuordnung (fehlt: 1) — nur mitgetragen. */
-  readonly confidence?: number;
-}
-
-/** Ein Material ohne Punkt (`unassigned[]` v2). */
-export interface EntwurfRest {
-  readonly id: string;
-  readonly nodeId?: string;
-  readonly reason?: 'off_topic' | 'low_confidence' | 'no_matching_node' | 'excluded';
-}
-
-/** Änderungsstand wie `status` im Format v2. */
-export type PunktStatus = 'new' | 'unchanged' | 'changed' | 'moved' | 'suggested';
-
-/** Herkunft wie `origin` im Format v2 (Fundstelle: `section`, `page`) — nur mitgetragen. */
-export interface EntwurfHerkunft {
-  readonly type: 'topic' | 'document' | 'folder' | 'cluster' | 'feedback';
-  readonly id?: string;
-  readonly section?: string;
-  readonly page?: number;
-  readonly path?: string;
-}
-
-export type Properties = Readonly<Record<string, readonly string[]>>;
-
-/** Der Rahmen (`metadata.generation.frame`): Vorgaben für alle Punkte ohne eigenen Wert. */
-export interface Rahmen {
-  readonly discipline_uri?: readonly string[];
-  readonly educational_context_uri?: readonly string[];
-  readonly intended_end_user_role_uri?: readonly string[];
-}
-
-/** Ein Punkt im Format v2. */
-export interface EntwurfKnoten {
-  readonly key: string;
-  readonly title: string;
-  /** Kurztitel (höchstens {@link KURZTITEL_ZEICHEN}); leer oder gleich {@link kurztitelAus}: abgeleitet. */
-  readonly shorttitle?: string;
-  readonly nodeId?: string;
-  readonly status?: PunktStatus;
-  readonly origin?: EntwurfHerkunft;
-  /** Konfidenz eines Vorschlags (`status: suggested`). */
-  readonly confidence?: number;
-  readonly properties?: Properties;
-  /** TG-3f/N3: die Inhalte des Punkts. Alle Regeln hier übernehmen sie mit dem Punkt (`...rest`);
-   *  beim Löschen gehen sie nach `unassigned` ({@link verwaisteInhalte}, Review N3). */
-  readonly contents?: readonly EntwurfInhalt[];
-  readonly subcollections?: readonly EntwurfKnoten[];
-}
-
-export type Baum = readonly EntwurfKnoten[];
 
 export const HOECHSTE_TIEFE = 4;
 export const HOECHSTENS_OBEN = 30;

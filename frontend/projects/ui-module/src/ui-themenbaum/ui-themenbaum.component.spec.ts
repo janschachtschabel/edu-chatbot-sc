@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MODUL_HOST, type ModulHost } from '../_vertrag/modul-host';
+import type { BoerdiAngaben, PunktAngaben } from '../_baum/baum-format';
 import type { ModulKontext } from '../_vertrag/ui-block';
 import manifest from './manifest.json';
 import { TEXTE } from './themenbaum-texte';
@@ -59,6 +60,22 @@ async function render(daten: UiThemenbaumDaten, sprache: 'de' | 'en' = 'de', nur
 }
 
 const BAUM = manifest.beispiele[0].daten as UiThemenbaumDaten;
+const boerdi = (d: UiThemenbaumDaten): BoerdiAngaben => d.metadata.generation?.boerdi ?? {};
+
+/** Testdaten in Kurzform: Kennung, Titel, Angaben, Unterthemen. */
+type Kurz = readonly [nodeId: string, titel: string, angaben?: PunktAngaben, unterthemen?: readonly Kurz[]];
+
+/** Ein Baum v2 wie vom Backend — Block-Daten oder nachgeladener Zweig. Die Schlüssel beginnen in JEDER Antwort
+ *  bei `k1`: gälten sie über eine Antwort hinaus, träfen die Angaben den falschen Punkt. */
+function v2(punkte: readonly Kurz[], kopf: BoerdiAngaben = {}, title = ''): UiThemenbaumDaten & Record<string, unknown> {
+  const knoten: Record<string, PunktAngaben> = {};
+  const punkt = ([nodeId, titel, angaben, kinder]: Kurz, key: string): UiThemenbaumDaten['collection'][number] => {
+    if (angaben && Object.keys(angaben).length) knoten[key] = angaben;
+    return { key, title: titel, nodeId, ...(kinder ? { subcollections: kinder.map((k, i) => punkt(k, `${key}-${i + 1}`)) } : {}) };
+  };
+  const collection = punkte.map((k, i) => punkt(k, `k${i + 1}`));
+  return { metadata: { title, generation: { boerdi: { quelle: 'wlo', ...kopf, knoten } } }, collection };
+}
 
 function items(el: HTMLElement): HTMLElement[] {
   return [...el.querySelectorAll<HTMLElement>('[role="treeitem"]')];
@@ -97,7 +114,7 @@ describe('UiThemenbaum', () => {
       const daten = beispiel.daten as UiThemenbaumDaten;
       const { el } = await render(daten);
       expect(el.textContent?.trim()).not.toBe('');
-      expect(items(el).length).toBe(daten.knoten.length);   // zugeklappt: nur die erste Ebene
+      expect(items(el).length).toBe(daten.collection.length);   // zugeklappt: nur die erste Ebene
     });
   }
 
@@ -258,7 +275,7 @@ describe('UiThemenbaum', () => {
   });
 
   it('ohne Unterthemen und ohne Kennung: keine Aktionsleiste', async () => {
-    const { el } = await render({ knoten: [] });
+    const { el } = await render(v2([]));
     expect(el.querySelector('.ui-themenbaum__aktionen')).toBeNull();
   });
 
@@ -272,7 +289,7 @@ describe('UiThemenbaum', () => {
     expect(hinweis.textContent).toContain('Es gibt mehr Unterthemen, als hier stehen.');
     const link = hinweis.querySelector('a') as HTMLAnchorElement;
     expect(link.textContent?.trim()).toBe('Alle in edu-sharing ansehen');
-    expect(link.getAttribute('href')).toBe(`${MEHR_OBEN.wurzel_url}?bsid=s1`);
+    expect(link.getAttribute('href')).toBe(`${boerdi(MEHR_OBEN).wurzel_url}?bsid=s1`);
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
     // Ohne Kürzung oben kein solcher Hinweis.
     TestBed.resetTestingModule();
@@ -281,16 +298,16 @@ describe('UiThemenbaum', () => {
   });
 
   it('mehr Themen oben, ohne Adresse: Hinweis ohne Link; englisch', async () => {
-    const { el } = await render({ ...MEHR_OBEN, wurzel_url: undefined }, 'en');
+    const { el } = await render(v2([['jjjj-0001', 'Mechanik']], { ...boerdi(MEHR_OBEN), wurzel_url: undefined }), 'en');
     const hinweis = el.querySelector('.ui-themenbaum__hinweis--wurzel') as HTMLElement;
     expect(hinweis.textContent).toContain('There are more subtopics than shown here.');
     expect(hinweis.querySelector('a')).toBeNull();
   });
 
   it('leerer Baum mit Adresse der Wurzel: „In edu-sharing öffnen“ für die Sammlung selbst', async () => {
-    const { el } = await render({ ...MEHR_OBEN, wurzel_mehr: undefined, knoten: [] });
+    const { el } = await render(v2([], { ...boerdi(MEHR_OBEN), wurzel_mehr: undefined }, 'Physik'));
     const link = el.querySelector('.ui-themenbaum__aktionen a') as HTMLAnchorElement;
-    expect(link.getAttribute('href')).toBe(`${MEHR_OBEN.wurzel_url}?bsid=s1`);
+    expect(link.getAttribute('href')).toBe(`${boerdi(MEHR_OBEN).wurzel_url}?bsid=s1`);
   });
 
   it('Anzahl und „weitere“ gehören zur Beschreibung des Eintrags (Befund 4)', async () => {
@@ -389,12 +406,10 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
     return el.querySelector('[aria-live="polite"]')?.textContent?.trim() ?? '';
   }
 
-  const ZWEIG = {
-    knoten: [
-      { id: 'x1', titel: 'Klammern', kinder: [{ id: 'x2', titel: 'Ausmultiplizieren' }] },
-      { id: 'x3', titel: 'Faktorisieren', anzahl: 4 },
-    ],
-  };
+  const ZWEIG = v2([
+    ['x1', 'Klammern', {}, [['x2', 'Ausmultiplizieren']]],
+    ['x3', 'Faktorisieren', { inhalte_anzahl: 4 }],
+  ]);
 
   it('ein Knoten der zweiten Ebene ist aufklappbar; Aufklappen lädt über den Host, ohne Zug', async () => {
     const { f, el } = await termeAktiv();
@@ -450,7 +465,7 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
   it('ohne Unterthemen wird der Knoten ein Blatt: Hinweis, Ansage, Enter zeigt dann die Inhalte', async () => {
     const { f, el } = await termeAktiv();
     await taste(f, el, 'ArrowRight');
-    await offene.at(-1)!.aufloesen({ knoten: [] });
+    await offene.at(-1)!.aufloesen(v2([]));
     await f.whenStable();
 
     const terme = eintrag(el, 'Terme');
@@ -541,15 +556,15 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
   // Review U1-h, Befund 4: ein Zweig, der einen Vorfahren wieder enthält, endet als Blatt.
   it('ein Kreis im Repositorium (Vorfahr im nachgeladenen Zweig) wird ein Blatt, kein Endlos-Baum', async () => {
     const { f, el } = await termeAktiv();
-    await offene.find((o) => o.nodeId === 'bbbb-2222')!.aufloesen({ knoten: [
-      { id: 'dddd-4444', titel: 'Terme', mehr: true },
-    ] });
+    await offene.find((o) => o.nodeId === 'bbbb-2222')!.aufloesen(v2([
+      ['dddd-4444', 'Terme', { mehr: true }],
+    ]));
     await f.whenStable();
     eintrag(el, 'Terme').focus();
     await taste(f, el, 'ArrowRight');                       // Terme lädt
-    await offene.find((o) => o.nodeId === 'dddd-4444')!.aufloesen({ knoten: [
-      { id: 'bbbb-2222', titel: 'Algebra', kinder: [{ id: 'dddd-4444', titel: 'Terme' }] },
-    ] });
+    await offene.find((o) => o.nodeId === 'dddd-4444')!.aufloesen(v2([
+      ['bbbb-2222', 'Algebra', {}, [['dddd-4444', 'Terme']]],
+    ]));
     await f.whenStable();
 
     const wiederholt = items(el).filter((i) => name(i) === 'Algebra');
@@ -646,10 +661,10 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
     expect(eintrag(el, 'Algebra').getAttribute('aria-busy')).toBe('true');
     expect(aktiv()).toBe('Terme');
 
-    await offene.find((o) => o.nodeId === 'bbbb-2222')!.aufloesen({ knoten: [
-      { id: 'zz-1', titel: 'Bruchterme' }, { id: 'cccc-3333', titel: 'Gleichungen', anzahl: 12 },
-      { id: 'dddd-4444', titel: 'Terme' },
-    ] });
+    await offene.find((o) => o.nodeId === 'bbbb-2222')!.aufloesen(v2([
+      ['zz-1', 'Bruchterme'], ['cccc-3333', 'Gleichungen', { inhalte_anzahl: 12 }],
+      ['dddd-4444', 'Terme'],
+    ]));
     await f.whenStable();
 
     const algebra = eintrag(el, 'Algebra');
@@ -665,11 +680,11 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
 
   // Review UE-E, Befund 5: eine Sammlung kann unter zwei Themen hängen — die Auswahl sprang zur ersten
   it('dieselbe Sammlung zweimal im Baum: nach dem Nachladen bleibt die gewählte Stelle', async () => {
-    const doppelt = { id: 'eeee-5555', titel: 'Brüche' };
-    const { f, el } = await render({ ...BAUM, knoten: [
-      { id: 'aaaa-0001', titel: 'Zahlen', kinder: [doppelt] },
-      { id: 'aaaa-0002', titel: 'Rechnen', kinder: [{ id: 'aaaa-0003', titel: 'Runden' }, doppelt] },
-    ] });
+    const doppelt: Kurz = ['eeee-5555', 'Brüche'];
+    const { f, el } = await render(v2([
+      ['aaaa-0001', 'Zahlen', {}, [doppelt]],
+      ['aaaa-0002', 'Rechnen', {}, [['aaaa-0003', 'Runden'], doppelt]],
+    ], boerdi(BAUM), 'Mathematik'));
     items(el)[0].focus();
     await taste(f, el, 'ArrowRight');                        // Zahlen auf
     await taste(f, el, 'End');
@@ -678,7 +693,7 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
     const gewaehlt = () => items(el).findIndex((i) => i.getAttribute('aria-selected') === 'true');
     expect(gewaehlt()).toBe(4);
     await taste(f, el, 'ArrowRight');                        // lädt
-    await offene.at(-1)!.aufloesen({ knoten: [] });
+    await offene.at(-1)!.aufloesen(v2([]));
     await f.whenStable();
     expect(gewaehlt()).toBe(4);
     expect(document.activeElement).toBe(items(el)[4]);
@@ -686,9 +701,7 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
 
   it('bleibt ein Zweig nach dem Laden gekürzt, bleibt „weitere“ — ohne neuen Abruf', async () => {
     const { f, el } = await termeAktiv();
-    await offene.find((o) => o.nodeId === 'bbbb-2222')!.aufloesen({
-      knoten: [{ id: 'cccc-3333', titel: 'Gleichungen' }], wurzel_mehr: true,
-    });
+    await offene.find((o) => o.nodeId === 'bbbb-2222')!.aufloesen(v2([['cccc-3333', 'Gleichungen']], { wurzel_mehr: true }));
     await f.whenStable();
     const algebra = eintrag(el, 'Algebra');
     expect(beschreibung(algebra)).toContain('weitere');
@@ -705,7 +718,7 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
     async function naechsteEbene() {
       n += 1;
       await taste(f, el, 'ArrowRight');                    // aufklappen → lädt
-      await offene.at(-1)!.aufloesen({ knoten: [{ id: `t${n}`, titel: `T${n}`, kinder: [{ id: `u${n}`, titel: `U${n}` }] }] });
+      await offene.at(-1)!.aufloesen(v2([[`t${n}`, `T${n}`, {}, [[`u${n}`, `U${n}`]]]]));
       await f.whenStable();
       await taste(f, el, 'ArrowRight');                    // in T
       await taste(f, el, 'ArrowRight');                    // T auf (bekannt)
@@ -731,7 +744,7 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
     async function naechsteEbene(zweig?: Record<string, unknown>) {
       n += 1;
       await taste(f, el, 'ArrowRight');                    // aufklappen → lädt
-      await offene.at(-1)!.aufloesen(zweig ?? { knoten: [{ id: `t${n}`, titel: `T${n}`, kinder: [{ id: `u${n}`, titel: `U${n}` }] }] });
+      await offene.at(-1)!.aufloesen(zweig ?? v2([[`t${n}`, `T${n}`, {}, [[`u${n}`, `U${n}`]]]]));
       await f.whenStable();
       await taste(f, el, 'ArrowRight');                    // in T
     }
@@ -741,11 +754,11 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
     await naechsteEbene();                                  // T2 (5)
     await taste(f, el, 'ArrowRight');
     await taste(f, el, 'ArrowRight');                       // U2 (6)
-    await naechsteEbene({ knoten: [{ id: 't3', titel: 'T3', mehr: true, kinder: [{ id: 'u3', titel: 'U3' }] }] });
+    await naechsteEbene(v2([['t3', 'T3', { mehr: true }, [['u3', 'U3']]]]));
     expect(aktiv()).toBe('T3');                             // Ebene 7, gekürzt
     await taste(f, el, 'ArrowRight');                       // auf: lädt die volle Liste
     expect(h.zweig).toHaveBeenLastCalledWith('t3');
-    await offene.at(-1)!.aufloesen({ knoten: [{ id: 'v', titel: 'V', kinder: [{ id: 'w', titel: 'W' }] }] });
+    await offene.at(-1)!.aufloesen(v2([['v', 'V', {}, [['w', 'W']]]]));
     await f.whenStable();
 
     const v = eintrag(el, 'V');
@@ -777,7 +790,7 @@ describe('UiThemenbaum — Nachladen im Baum (U1-h)', () => {
     await f.whenStable();
     expect(ansage(el)).toBe('The subtopics of Terme could not be loaded.');
     knopf(el, 'Retry loading')!.click();
-    await offene.at(-1)!.aufloesen({ knoten: [{ id: 'x1', titel: 'Klammern' }] });
+    await offene.at(-1)!.aufloesen(v2([['x1', 'Klammern']]));
     await f.whenStable();
     expect(ansage(el)).toBe('1 subtopic of Terme loaded.');
   });
@@ -818,7 +831,7 @@ describe('UiThemenbaum — Bestand und Entwurf (Paket U2)', () => {
     expect(knopf(ohne.el, 'Als Entwurf bearbeiten')).toBeUndefined();
     // Review U2, Befund 9: ohne Erlaubnis des Backends (Entwurf im Studio aus) kein Knopf.
     TestBed.resetTestingModule();
-    const aus = await render({ ...BAUM, entwurf_moeglich: false });
+    const aus = await render(v2([['bbbb-2222', 'Algebra']], { ...boerdi(BAUM), entwurf_moeglich: false }, 'Mathematik'));
     expect(knopf(aus.el, 'Als Entwurf bearbeiten')).toBeUndefined();
     TestBed.resetTestingModule();
     beschaeftigt.set(true);
@@ -828,6 +841,58 @@ describe('UiThemenbaum — Bestand und Entwurf (Paket U2)', () => {
     b.click();
     expect(h.aktion).not.toHaveBeenCalled();
   });
+});
+
+// Plan 2026-12-25, EF-C: Block-Daten und Zweige sind Bäume v2
+describe('UiThemenbaum — Format v2 (EF-C)', () => {
+  const texte = (el: HTMLElement) => Object.fromEntries(items(el).map((i) => [name(i),
+    (i.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).map((id) => document.getElementById(id)?.textContent?.trim())]));
+  const algebraAuf = async () => {
+    const r = await render(v2([
+      ['w1', 'Algebra', { inhalte_anzahl: 70, mehr: true }], ['w2', 'Geometrie', { inhalte_anzahl: 0, mehr: true }],
+    ], {}, 'Mathematik'));
+    r.el.querySelector<HTMLElement>('[role="treeitem"]')!.click();
+    await r.f.whenStable();
+    return r;
+  };
+
+  it('Angaben gelten je Antwort: jeder Zweig beginnt wieder bei k1 und trifft nur seine eigenen Punkte', async () => {
+    const { f, el } = await algebraAuf();
+    await offene.at(-1)!.aufloesen(v2([['z1', 'Terme', { inhalte_anzahl: 12 }], ['z2', 'Gleichungen']]));
+    await f.whenStable();
+    items(el).at(-1)!.click();                              // Geometrie: zweiter Zweig, wieder k1 und k2
+    await f.whenStable();
+    await offene.at(-1)!.aufloesen(v2([['z3', 'Dreiecke'], ['z4', 'Kreise', { nicht_lesbar: 'gesperrt', url: 'https://x.test/kreise' }]]));
+    await f.whenStable();
+    expect(texte(el)).toEqual({
+      Algebra: ['70 Inhalte'], Terme: ['12 Inhalte'], Gleichungen: [],
+      Geometrie: ['0 Inhalte'], Dreiecke: [], Kreise: ['Unterthemen nicht zugänglich'],
+    });
+    items(el).at(-1)!.click();
+    await f.whenStable();
+    expect(el.querySelector('.ui-themenbaum__aktionen a')?.getAttribute('href')).toBe('https://x.test/kreise?bsid=s1');
+  });
+
+  it('unbrauchbare Einträge eines Zweigs fallen weg, auch auf der zweiten Ebene', async () => {
+    const { f, el } = await algebraAuf();
+    const gut = { key: 'k1', title: 'Terme', nodeId: 'z1' };
+    await offene.at(-1)!.aufloesen({ collection: [null, 'x', { key: 'k2', title: 'Ohne Kennung' }, { key: 'k3', title: 3, nodeId: 'z3' },
+      { ...gut, subcollections: [null, { key: 'k1-1', title: 'Brüche', nodeId: 'z4' }, { title: 'Ohne Schlüssel', nodeId: 'z5' }] }] });
+    await f.whenStable();
+    items(el).find((i) => name(i) === 'Terme')!.click();
+    await f.whenStable();
+    expect(items(el).map(name)).toEqual(['Algebra', 'Terme', 'Brüche', 'Geometrie']);
+  });
+
+  for (const [was, antwort] of [['ohne Liste', { metadata: { title: '' } }], ['in der alten Form', { knoten: [{ id: 'z1', titel: 'Terme' }] }]] as const) {
+    it(`eine Antwort ${was} ist ein Ladefehler, kein leerer Zweig`, async () => {
+      const { f, el } = await algebraAuf();
+      await offene.at(-1)!.aufloesen(antwort);
+      await f.whenStable();
+      expect(texte(el)['Algebra']).toContain('nicht geladen');
+      expect(knopf(el, 'Erneut laden')).toBeDefined();
+    });
+  }
 });
 
 describe('UiThemenbaum — nicht lesbare Zweige (N5)', () => {
@@ -855,7 +920,7 @@ describe('UiThemenbaum — nicht lesbare Zweige (N5)', () => {
     chemie.focus();
     await taste(f, el, 'ArrowRight');
     expect(h.zweig).toHaveBeenCalledWith('mmmm-0004');
-    await offene.at(-1)!.aufloesen({ knoten: [{ id: 'p1', titel: 'Alkane' }] });
+    await offene.at(-1)!.aufloesen(v2([['p1', 'Alkane']]));
     await f.whenStable();
     expect(eintrag(el, 'Alkane')).toBeDefined();
     expect(beschreibung(eintrag(el, 'Organische Chemie'))).not.toContain('Unterthemen gerade nicht lesbar – Aufklappen lädt neu');
@@ -887,7 +952,7 @@ describe('UiThemenbaum — nicht lesbare Zweige (N5)', () => {
     await taste(f, el, 'ArrowRight');                       // Gleichungen
     await taste(f, el, 'ArrowDown');                        // Terme
     await taste(f, el, 'ArrowRight');                       // lädt
-    await offene.at(-1)!.aufloesen({ knoten: [], nicht_lesbar: 'gesperrt' });
+    await offene.at(-1)!.aufloesen(v2([], { nicht_lesbar: 'gesperrt' }));
     await f.whenStable();
 
     const terme = eintrag(el, 'Terme');
@@ -914,7 +979,7 @@ describe('UiThemenbaum — nicht lesbare Zweige (N5)', () => {
 
     await taste(f, el, 'ArrowRight');
     expect(h.zweig.mock.calls.filter(([id]) => id === 'mmmm-0004').length).toBe(2);
-    await offene.at(-1)!.aufloesen({ knoten: [{ id: 'p1', titel: 'Alkane' }] });
+    await offene.at(-1)!.aufloesen(v2([['p1', 'Alkane']]));
     await f.whenStable();
     expect(eintrag(el, 'Alkane')).toBeDefined();
   });
@@ -937,19 +1002,17 @@ describe('UiThemenbaum — nicht lesbare Zweige (N5)', () => {
     await taste(f, el, 'ArrowRight');                       // Gleichungen
     await taste(f, el, 'ArrowDown');                        // Terme
     await taste(f, el, 'ArrowRight');                       // lädt
-    await offene.at(-1)!.aufloesen({ nicht_lesbar: 'gesperrt' });
+    await offene.at(-1)!.aufloesen({ metadata: v2([], { nicht_lesbar: 'gesperrt' }).metadata });
     await f.whenStable();
     expect(beschreibung(eintrag(el, 'Terme'))).toContain('Unterthemen nicht zugänglich');
     expect(knopf(el, 'Erneut laden')).toBeUndefined();
   });
 
   it('Kennzeichen auf der zweiten Ebene und in einem nachgeladenen Zweig', async () => {
-    const zweiEbenen: UiThemenbaumDaten = {
-      titel: 'Chemie', knoten: [{ id: 'q1', titel: 'Stoffe', kinder: [
-        { id: 'q2', titel: 'Metalle', nicht_lesbar: 'ausfall' },
-        { id: 'q3', titel: 'Salze', nicht_lesbar: 'gesperrt' },
-      ] }],
-    };
+    const zweiEbenen = v2([['q1', 'Stoffe', {}, [
+      ['q2', 'Metalle', { nicht_lesbar: 'ausfall' }],
+      ['q3', 'Salze', { nicht_lesbar: 'gesperrt' }],
+    ]]], {}, 'Chemie');
     const { f, el } = await render(zweiEbenen);
     items(el)[0].focus();
     await taste(f, el, 'ArrowRight');                       // Stoffe auf
@@ -960,7 +1023,7 @@ describe('UiThemenbaum — nicht lesbare Zweige (N5)', () => {
     await taste(f, el, 'ArrowRight');                       // Metalle
     await taste(f, el, 'ArrowRight');                       // lädt neu
     expect(h.zweig).toHaveBeenCalledWith('q2');
-    await offene.at(-1)!.aufloesen({ knoten: [{ id: 'q4', titel: 'Edelmetalle', nicht_lesbar: 'gesperrt' }] });
+    await offene.at(-1)!.aufloesen(v2([['q4', 'Edelmetalle', { nicht_lesbar: 'gesperrt' }]]));
     await f.whenStable();
     expect(beschreibung(eintrag(el, 'Edelmetalle'))).toContain('Unterthemen nicht zugänglich');
   });
@@ -974,10 +1037,10 @@ describe('UiThemenbaum — nicht lesbare Zweige (N5)', () => {
 
 // Plan 2026-12-24, UE-B: dieselbe Optik wie der Themenbaum-Entwurf, das Repository heißt edu-sharing
 describe('UiThemenbaum — wie der Entwurf (UE-B)', () => {
-  const PORTAL: UiThemenbaumDaten = {
-    titel: 'Physik', wurzel_id: 'aaaa-1111', wurzel_url: 'https://wirlernenonline.de/physik', entwurf_moeglich: true,
-    knoten: [{ id: 'm', titel: 'Mechanik', anzahl: 3 }, { id: 'o', titel: 'Optik' }],
-  };
+  const PUNKTE: Kurz[] = [['m', 'Mechanik', { inhalte_anzahl: 3 }], ['o', 'Optik']];
+  const portal = (kopf: BoerdiAngaben = {}, punkte = PUNKTE) => v2(punkte, {
+    wurzel_wlo_id: 'aaaa-1111', wurzel_url: 'https://wirlernenonline.de/physik', entwurf_moeglich: true, ...kopf,
+  }, 'Physik');
   const angaben = (el: HTMLElement) => el.querySelector('.ui-themenbaum__angaben')?.textContent?.trim();
   const hinweise = (el: HTMLElement) => [...el.querySelectorAll('.ui-themenbaum__hinweis')]
     .map((p) => p.textContent?.replace(/\s+/g, ' ').trim());
@@ -1000,12 +1063,12 @@ describe('UiThemenbaum — wie der Entwurf (UE-B)', () => {
   });
 
   it('unter dem Kopf steht die Zahl der gezeigten Themen — gibt es oben mehr, sagt sie es', async () => {
-    const faelle: [Partial<UiThemenbaumDaten>, 'de' | 'en', string | undefined][] = [
-      [{}, 'de', '2 Themen'], [{ knoten: PORTAL.knoten.slice(1) }, 'de', '1 Thema'], [{ wurzel_mehr: true }, 'de', 'Mehr als 2 Themen'],
-      [{}, 'en', '2 topics'], [{ wurzel_mehr: true }, 'en', 'More than 2 topics'], [{ knoten: [] }, 'de', undefined],
+    const faelle: [UiThemenbaumDaten, 'de' | 'en', string | undefined][] = [
+      [portal(), 'de', '2 Themen'], [portal({}, PUNKTE.slice(1)), 'de', '1 Thema'], [portal({ wurzel_mehr: true }), 'de', 'Mehr als 2 Themen'],
+      [portal(), 'en', '2 topics'], [portal({ wurzel_mehr: true }), 'en', 'More than 2 topics'], [portal({}, []), 'de', undefined],
     ];
-    for (const [mehr, sprache, soll] of faelle) {
-      const { el } = await render({ ...PORTAL, ...mehr }, sprache);
+    for (const [daten, sprache, soll] of faelle) {
+      const { el } = await render(daten, sprache);
       expect(angaben(el)).toBe(soll);
       TestBed.resetTestingModule();
       el.remove();
@@ -1013,7 +1076,7 @@ describe('UiThemenbaum — wie der Entwurf (UE-B)', () => {
   });
 
   it('Reihenfolge: Baum, Aktionen zum gewählten Thema, Hinweis, zuletzt „Als Entwurf bearbeiten“', async () => {
-    const { el } = await render({ ...PORTAL, wurzel_mehr: true });
+    const { el } = await render(portal({ wurzel_mehr: true }));
     const teile = ['.ui-themenbaum__kopf', '.ui-themenbaum__angaben', '[role="tree"]', '.ui-themenbaum__aktionen',
       '.ui-themenbaum__hinweis', '.ui-themenbaum__leise'].map((s) => el.querySelector(s)!);
     for (let i = 1; i < teile.length; i += 1) {
@@ -1024,7 +1087,7 @@ describe('UiThemenbaum — wie der Entwurf (UE-B)', () => {
 
   it('höchstens EIN Hinweis; der Link zu allen Themen steht auch bei gekürzten Zweigen', async () => {
     const LINK = 'Alle in edu-sharing ansehen';
-    const faelle: [Partial<UiThemenbaumDaten>, string[]][] = [
+    const faelle: [BoerdiAngaben, string[]][] = [
       [{}, []],
       [{ wurzel_mehr: true }, [`Es gibt mehr Unterthemen, als hier stehen. ${LINK}`]],
       [{ gekuerzt: true }, [`Nicht alle Unterthemen passen in diese Übersicht. Zweige mit „weitere“ laden beim Aufklappen mehr. ${LINK}`]],
@@ -1032,7 +1095,7 @@ describe('UiThemenbaum — wie der Entwurf (UE-B)', () => {
       [{ gekuerzt: true, wurzel_url: undefined }, ['Nicht alle Unterthemen passen in diese Übersicht. Zweige mit „weitere“ laden beim Aufklappen mehr.']],
     ];
     for (const [mehr, soll] of faelle) {
-      const { el } = await render({ ...PORTAL, ...mehr });
+      const { el } = await render(portal(mehr));
       expect(hinweise(el)).toEqual(soll);
       TestBed.resetTestingModule();
       el.remove();
@@ -1040,7 +1103,7 @@ describe('UiThemenbaum — wie der Entwurf (UE-B)', () => {
   });
 
   it('nur lesen: kein „Als Entwurf bearbeiten“, der Baum bleibt bedienbar', async () => {
-    const { el } = await render(PORTAL, 'de', true);
+    const { el } = await render(portal(), 'de', true);
     expect(el.querySelector('.ui-themenbaum__leise')).toBeNull();
     expect(items(el)).toHaveLength(2);
   });
@@ -1068,7 +1131,7 @@ describe('UiThemenbaum — wie der Entwurf (UE-B)', () => {
     const gerollt = vi.fn();
     HTMLElement.prototype.scrollIntoView = gerollt;
     try {
-      await offene.at(-1)!.aufloesen({ knoten: [{ id: 'cccc-3333', titel: 'Gleichungen' }] });
+      await offene.at(-1)!.aufloesen(v2([['cccc-3333', 'Gleichungen']]));
       await f.whenStable();
       expect(aktiv()).toBe('Algebra');
       expect(gerollt).not.toHaveBeenCalled();

@@ -12,6 +12,7 @@ import { boxkante, luecke, textkante, TOLERANZ_PX } from './fixtures/abstaende';
 import { chatResponse } from './fixtures/backend-payloads';
 import { bericht, textkontraste, verstoesse } from './fixtures/contrast';
 import { API, mount } from './fixtures/harness';
+import { baumV2 } from './fixtures/themenbaum';
 
 /** Zweige je Knoten (Antwort des Endpunkts) oder ein HTTP-Status für einen Fehler. */
 type Zweige = Record<string, Record<string, unknown> | number>;
@@ -32,15 +33,12 @@ async function zweigeMocken(page: import('@playwright/test').Page, zweige: Zweig
 
 function baumBlock(blockId = 'b7c6d5e4f3a21009') {
   return {
-    block_id: blockId, modul: 'ui_themenbaum', version: 1, art: 'anzeigen', status: 'nur_anzeige',
-    daten: {
-      titel: 'Mathematik', wurzel_id: 'aaaa-1111', gekuerzt: true,
-      knoten: [
-        { id: 'bbbb-2222', titel: 'Algebra', url: 'https://wirlernenonline.de/sammlung/algebra', mehr: true,
-          kinder: [{ id: 'cccc-3333', titel: 'Gleichungen', anzahl: 12 }, { id: 'dddd-4444', titel: 'Terme' }] },
-        { id: 'eeee-5555', titel: 'Geometrie', anzahl: 7 },
-      ],
-    },
+    block_id: blockId, modul: 'ui_themenbaum', version: 2, art: 'anzeigen', status: 'nur_anzeige',
+    daten: baumV2([
+      ['bbbb-2222', 'Algebra', { url: 'https://wirlernenonline.de/sammlung/algebra', mehr: true },
+        [['cccc-3333', 'Gleichungen', { inhalte_anzahl: 12 }], ['dddd-4444', 'Terme']]],
+      ['eeee-5555', 'Geometrie', { inhalte_anzahl: 7 }],
+    ], 'Mathematik', { wurzel_wlo_id: 'aaaa-1111', gekuerzt: true }),
     text: '**Mathematik**\n\n- Algebra\n  - Gleichungen\n  - Terme\n- Geometrie',
     antwort: null,
   };
@@ -92,9 +90,9 @@ test('per Tastatur: Tab in den Baum, Pfeile wandern, → öffnet, ← geht zurü
 test('Aufklappen lädt die Unterthemen in denselben Baum — ohne Zug, Fokus bleibt', async ({ page }) => {
   const { w, anfragen } = await baumZeigen(page, {
     // Die volle Liste unter Algebra; Terme ist darin gekürzt („weitere“) und lädt beim Aufklappen.
-    'bbbb-2222': { knoten: [{ id: 'cccc-3333', titel: 'Gleichungen' },
-      { id: 'dddd-4444', titel: 'Terme', mehr: true, kinder: [{ id: 'x1', titel: 'Klammern' }] }] },
-    'dddd-4444': { knoten: [{ id: 'x1', titel: 'Klammern', kinder: [{ id: 'x2', titel: 'Ausmultiplizieren' }] }, { id: 'x3', titel: 'Faktorisieren' }] },
+    'bbbb-2222': baumV2([['cccc-3333', 'Gleichungen'],
+      ['dddd-4444', 'Terme', { mehr: true }, [['x1', 'Klammern']]]]),
+    'dddd-4444': baumV2([['x1', 'Klammern', {}, [['x2', 'Ausmultiplizieren']]], ['x3', 'Faktorisieren']]),
   });
   const baum = page.getByRole('tree');
   await expect(page.locator('.chat-input')).toBeFocused();
@@ -129,7 +127,7 @@ test('ein Fehler steht am Knoten, „Erneut laden“ versucht es noch einmal', a
   await expect(algebra.getByText('nicht geladen')).toBeVisible();
   // Die mitgelieferten Kinder bleiben sichtbar.
   await expect(page.getByRole('treeitem', { name: 'Gleichungen' })).toBeVisible();
-  zweige['bbbb-2222'] = { knoten: [{ id: 'zz-1', titel: 'Bruchterme' }] };
+  zweige['bbbb-2222'] = baumV2([['zz-1', 'Bruchterme']]);
   await page.getByRole('group', { name: 'Aktionen für Algebra' }).getByRole('button', { name: 'Erneut laden' }).click();
   await expect(page.getByRole('treeitem', { name: 'Bruchterme' })).toBeVisible();
   await expect(algebra).toBeFocused();
@@ -151,7 +149,7 @@ test('bei 320 px passt auch ein tief aufgeklappter Zweig (Ebene 8, lange Titel)'
   await page.setViewportSize({ width: 320, height: 640 });
   const lang = (n: number) => `Ebene ${n}: Gleichungssysteme mit mehreren Unbekannten und Parametern`;
   // Jeder Abruf bringt einen Knoten mit einem Kind (zwei Ebenen); das Kind lädt beim Aufklappen.
-  const zweig = (n: number) => ({ knoten: [{ id: `x${n}`, titel: lang(n), kinder: [{ id: `x${n + 1}`, titel: lang(n + 1) }] }] });
+  const zweig = (n: number) => baumV2([[`x${n}`, lang(n), {}, [[`x${n + 1}`, lang(n + 1)]]]]);
   await baumZeigen(page, { 'bbbb-2222': zweig(2), 'x3': zweig(4), 'x5': zweig(6), 'x7': zweig(8) });
   const baum = page.getByRole('tree');
   await baum.getByRole('treeitem', { name: 'Algebra', exact: true }).click();
@@ -180,7 +178,7 @@ for (const breite of [1280, 320]) {
   test(`Rhythmus (${breite} px): Kopf → erster Eintrag wie Eintrag → Eintrag, Leiste gleich hoch`, async ({ page }) => {
     await page.setViewportSize({ width: breite, height: 800 });
     await baumZeigen(page, {
-      'bbbb-2222': { knoten: [{ id: 'cccc-3333', titel: 'Gleichungen', anzahl: 12 }, { id: 'dddd-4444', titel: 'Terme' }] },
+      'bbbb-2222': baumV2([['cccc-3333', 'Gleichungen', { inhalte_anzahl: 12 }], ['dddd-4444', 'Terme']]),
     });
     const box = page.locator('ui-themenbaum');
     const titel = box.locator('.ui-themenbaum__titel');
@@ -230,14 +228,11 @@ async function nichtLesbarZeigen(
   const w = await mount(page, theme ? { attrs: { theme } } : undefined);
   const anfragen = await zweigeMocken(page, zweige);
   const block = baumBlock();
-  block.daten = {
-    titel: 'Chemie', wurzel_id: 'aaaa-1111', gekuerzt: false,
-    knoten: [
-      { id: 'mmmm-0004', titel: 'Organische Chemie', nicht_lesbar: 'ausfall' },
-      { id: 'nnnn-0005', titel: 'Redaktion intern', nicht_lesbar: 'gesperrt' },
-      { id: 'oooo-0006', titel: 'Säuren und Basen' },
-    ],
-  } as unknown as typeof block.daten;
+  block.daten = baumV2([
+    ['mmmm-0004', 'Organische Chemie', { nicht_lesbar: 'ausfall' }],
+    ['nnnn-0005', 'Redaktion intern', { nicht_lesbar: 'gesperrt' }],
+    ['oooo-0006', 'Säuren und Basen'],
+  ], 'Chemie', { wurzel_wlo_id: 'aaaa-1111' });
   w.enqueue(chatResponse({ content: 'Hier die Themen in Chemie.', ui: { ui_bloecke: [block] } }));
   await w.open();
   await page.locator('.chat-input').fill('Welche Themen gibt es in Chemie?');
@@ -248,7 +243,7 @@ async function nichtLesbarZeigen(
 
 test('N5: ein nicht lesbarer Zweig sagt es am Thema; nach einem Ausfall lädt das Aufklappen neu', async ({ page }) => {
   const { anfragen } = await nichtLesbarZeigen(page, {
-    'mmmm-0004': { knoten: [{ id: 'pppp-0007', titel: 'Alkane' }] },
+    'mmmm-0004': baumV2([['pppp-0007', 'Alkane']]),
   });
   const baum = page.getByRole('tree', { name: 'Unterthemen von Chemie' });
   const ausfall = baum.getByRole('treeitem', { name: 'Organische Chemie', exact: true });

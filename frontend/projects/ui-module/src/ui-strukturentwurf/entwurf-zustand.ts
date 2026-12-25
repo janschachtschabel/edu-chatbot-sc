@@ -29,6 +29,10 @@ import {
 import { TEXTE } from './entwurf-texte';
 import { FRAME, label as vokabularLabel, optionen, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 
+/** Die bekannten Angaben je Punkt (`boerdi.knoten`) — sie gehen mit Antwort und Download zurück (EF-C). */
+const ANGABEN = ['fundstelle', 'abschnitte', 'fach', 'inhalte_anzahl', 'url', 'mehr', 'nicht_lesbar'] as const satisfies
+  readonly (keyof PunktAngaben)[];
+
 /** So viele Schritte nimmt „Rückgängig“ zurück. */
 const RUECK_HOECHSTENS = 20;
 
@@ -294,12 +298,8 @@ export class EntwurfZustand {
       if (!da.has(key)) continue;
       // TV-7: nur die bekannten Angaben (ein alter Merker wie `ausstehend` fiele sonst in der Antwort
       // durch die Schema-Prüfung)
-      const { fundstelle, abschnitte, fach } = eintrag;
-      const neu: PunktAngaben = {
-        ...(fundstelle !== undefined ? { fundstelle } : {}), ...(abschnitte !== undefined ? { abschnitte } : {}),
-        ...(fach !== undefined ? { fach } : {}),
-      };
-      if (Object.keys(neu).length) jeKnoten[key] = neu;
+      const neu = ANGABEN.flatMap((f) => (eintrag[f] === undefined ? [] : [[f, eintrag[f]]]));
+      if (neu.length) jeKnoten[key] = Object.fromEntries(neu);
     }
     const labels: Record<string, string> = { ...(meta.vocab_labels ?? {}) };
     const merke = (feld: VokabularFeld, uris: readonly string[]): void => {

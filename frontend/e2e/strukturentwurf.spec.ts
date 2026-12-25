@@ -9,6 +9,7 @@ import { expect, test } from '@playwright/test';
 
 import { chatResponse } from './fixtures/backend-payloads';
 import { mount, verlaufRuht } from './fixtures/harness';
+import { baumV2 } from './fixtures/themenbaum';
 
 // Plan 2026-12-15, TV-5: der Entwurf ist der Baum v2 (`wlo.themenbaum@2`, Manifest-Version 2)
 const ENTWURF = {
@@ -141,8 +142,8 @@ test('aus dem Bestand: „Als Entwurf bearbeiten“ schickt die Direktaktion', a
   const wurzel = 'aaaa1111-0000-4000-8000-000000000000';
   w.enqueue(
     chatResponse({ content: 'Hier sind die Themen.', ui: { ui_bloecke: [{
-      block_id: 'a0a0a0a0a0a0a0a0', modul: 'ui_themenbaum', version: 1, art: 'anzeigen', status: 'nur_anzeige',
-      daten: { titel: 'Mathematik', wurzel_id: wurzel, entwurf_moeglich: true, knoten: [{ id: 'bbbb-1', titel: 'Algebra' }] },
+      block_id: 'a0a0a0a0a0a0a0a0', modul: 'ui_themenbaum', version: 2, art: 'anzeigen', status: 'nur_anzeige',
+      daten: baumV2([['bbbb-1', 'Algebra']], 'Mathematik', { wurzel_wlo_id: wurzel, entwurf_moeglich: true }),
       text: '- Algebra', antwort: null,
     }] } }),
     chatResponse({ content: 'Die Gliederung als Entwurf.', ui: { ui_bloecke: [entwurfBlock('f1f2f3f4f5f6f7f8')] } }),
@@ -158,6 +159,17 @@ test('aus dem Bestand: „Als Entwurf bearbeiten“ schickt die Direktaktion', a
   expect(zug.action).toBe('edit_collection_as_draft');
   expect(zug.action_params).toEqual({ collection_id: wurzel, title: 'Mathematik' });
   await expect(page.locator('.ui-strukturentwurf__marke')).toHaveText('Entwurf (KI)');
+});
+
+test('Zahl der Inhalte in edu-sharing: neben dem Titel, getrennt von den Dateien, auch bei 320 px (EF-C)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await entwurfZeigen(page, baumV2([['n-1', 'Ausbreitung des Lichts', { inhalte_anzahl: 1204 }], ['n-2', 'Reflexion']], 'Optik'));
+  const licht = page.getByRole('treeitem', { name: 'Ausbreitung des Lichts', exact: true });
+  await expect(licht).toHaveAccessibleDescription('1.204 Inhalte');
+  await expect(licht.getByText('1.204 Inhalte')).toBeVisible();
+  await expect(page.getByRole('treeitem', { name: 'Reflexion' })).toHaveAccessibleDescription('');
+  const ueber = await page.locator('.ui-strukturentwurf').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(ueber).toBeLessThanOrEqual(1);
 });
 
 test('320 px: kein waagerechtes Scrollen, Felder und Knöpfe bleiben erreichbar', async ({ page }) => {

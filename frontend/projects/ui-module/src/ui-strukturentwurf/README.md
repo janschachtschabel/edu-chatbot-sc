@@ -34,7 +34,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   `metadata.generation.boerdi` (NV-2): `quelle` (`ki`/`wlo`/`ordner`/`dokument`),
   `quelle_block?`, `thema?`, `wurzel_wlo_id?`, `gekuerzt?`, `fach?`/`bildungsstufe?` (Freitext des
   Auftrags), `inhalte{id → Name}` (Namen der Dateien/Materialien), `knoten{key → {fundstelle?,
-  abschnitte?, fach?}}`, `ohne_texte?`, dazu die Systemfelder `gelesen` und
+  abschnitte?, fach?, inhalte_anzahl?, url?, mehr?, nicht_lesbar?}}`, `ohne_texte?`, dazu die Systemfelder `gelesen` und
   `uebernahme` (`x-nur-system`). Alte Blöcke (`wlo.sammlungsstruktur@1`, Version 1) verarbeitet das
   Modul nicht: im Verlauf zeigt das Widget nur ihre Textfassung (Nutzer 15.12.).
   Dateien und Materialien eines Knotens stehen in `contents` (höchstens 500 im Entwurf); der Baum
@@ -43,6 +43,10 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   n Inhalte“, `unassigned`) — ein Inhalt ohne Namen heißt nach seiner Nummer. Bearbeitet
   werden sie nicht; sie bleiben beim Umbenennen und Verschieben am Knoten, Löschen schiebt sie nach
   `unassigned` (`reason: no_matching_node`, „Rückgängig“ holt sie zurück).
+  Plan 2026-12-25: `inhalte_anzahl` (Inhalte des Knotens in edu-sharing) steht als „70 Inhalte“ neben dem
+  Titel und in der Beschreibung des Eintrags, getrennt von der Zahl aus `contents`; `0` steht da, ohne
+  Angabe nichts. Sie bleibt am Knoten, geht mit Antwort und Download zurück und fällt mit ihm weg. Das
+  Format beschreibt `../_baum/baum-format.ts`, gemeinsam mit `ui_themenbaum`.
   Plan 2026-11-19, A6: mit `quelle: dokument` steht unter `boerdi.gelesen[]` (höchstens 10) je
   Dokument `name`, `zeichen`, `weg` (`ganz`/`gliederung`), `anfang` (≤ 2000) und `abschnitte`
   (≤ 30 Titel). Nur Anzeige (`entwurf-gelesen.ts`): je Dokument ein eingeklapptes `<details>` unter

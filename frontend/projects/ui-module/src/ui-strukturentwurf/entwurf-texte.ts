@@ -40,6 +40,8 @@ export const TEXTE = {
     // Paket N3: aus Materialien (nicht aus Ordnern) zählt der Baum Materialien; aufklappbar die
     // Titel — beim gewählten Punkt und die ohne Punkt; was in edu-sharing liegt, heißt „Inhalt“ (UE-E)
     materialien: (n: number) => zahl(n, 'Inhalt', 'Inhalte', 'de-DE'),
+    // neben der Zahl aus edu-sharing: zwei Zahlen, zwei Namen (EF-6)
+    zugeordnet: (n: number) => `${n} zugeordnet`,
     // zweites Review, NIT 6: aus Ordnern heißen sie „Dateien“ (wie im Baum)
     inhalteTitel: (n: number, dateien = false) =>
       `An diesem Knoten: ${dateien ? zahl(n, 'Datei', 'Dateien', 'de-DE') : zahl(n, 'Inhalt', 'Inhalte', 'de-DE')}`,
@@ -170,6 +172,7 @@ export const TEXTE = {
     leer: 'The draft is empty.',
     dateien: (n: number) => zahl(n, 'file', 'files', 'en'),
     materialien: (n: number) => zahl(n, 'item', 'items', 'en'),
+    zugeordnet: (n: number) => `${n} assigned`,
     inhalteTitel: (n: number, dateien = false) =>
       `At this node: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'item', 'items', 'en')}`,
     nichtZugeordnet: (n: number, dateien = false) =>

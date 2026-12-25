@@ -23,7 +23,7 @@ function fakeHost(): {
     post: (...a: any[]) => { calls.post.push(a); return Promise.resolve({ content: 'ok' }); },
     transcribe: (...a: any[]) => { calls.transcribe.push(a); return Promise.resolve('txt'); },
     synthesize: (...a: any[]) => { calls.synthesize.push(a); return Promise.resolve(new Blob()); },
-    themenbaumZweig: (...a: any[]) => { (calls['zweig'] ??= []).push(a); return Promise.resolve({ knoten: [] }); },
+    themenbaumZweig: (...a: any[]) => { (calls['zweig'] ??= []).push(a); return Promise.resolve({ collection: [] }); },
   } as unknown as ChatApiClient;
   let sid = 'sess-1';
   let sprache = 'de';
@@ -131,7 +131,7 @@ describe('buildControllerContexts', () => {
     const { host, calls, setSid } = fakeHost();
     const { collectionActions } = buildControllerContexts(host);
     setSid('sess-2');
-    await expect(collectionActions.ladeZweig('bbbb-2222')).resolves.toEqual({ knoten: [] });
+    await expect(collectionActions.ladeZweig('bbbb-2222')).resolves.toEqual({ collection: [] });
     expect(calls['zweig']).toEqual([['sess-2', 'bbbb-2222', undefined]]);
   });
 

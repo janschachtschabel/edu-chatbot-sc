@@ -500,6 +500,9 @@ export function abschluss(z: EntwurfZustand, beschaeftigt: boolean, k: Kennung, 
   return teile;
 }
 
+/** Zahlen neben dem Titel: Vorsatz der Element-Kennung und Text (leer: steht nicht da). */
+type Zahlen = readonly (readonly [art: string, text: string])[];
+
 /** Gleicht den Baum mit der Ansicht ab: Einträge bleiben dieselben Elemente je Punkt. */
 export class BaumZeichner {
   private readonly eintraege = new Map<string, HTMLLIElement>();
@@ -545,16 +548,20 @@ export class BaumZeichner {
       li.dataset['id'] = id;
       this.eintraege.set(id, li);
     }
-    // TG-3f: die Zahl der Dateien beschreibt den Punkt
-    const dateien = e.knoten.contents?.length ?? 0;
+    const { quelle, knoten } = angabenVon(z.daten);
+    // Zahlen, die den Punkt beschreiben: Inhalte in edu-sharing (EF-C, auch 0), eigene Dateien (TG-3f)
+    const anzahl = knoten?.[id]?.inhalte_anzahl;
+    const dateien = e.knoten.contents?.length;
     const offen = e.aufklappbar && z.istOffen(e);
-    const dateienText = !dateien ? ''
-      : angabenVon(z.daten).quelle === 'ordner' ? z.texte.dateien(dateien) : z.texte.materialien(dateien);
+    const zahlen: Zahlen = [
+      ['a', anzahl === undefined ? '' : z.texte.materialien(anzahl)],
+      ['d', dateien ? z.texte[quelle === 'ordner' ? 'dateien' : anzahl === undefined ? 'materialien' : 'zugeordnet'](dateien) : ''],
+    ];
     const inhalt = JSON.stringify([k(`k-${id}`), e.knoten.title, e.ebene, e.setsize, e.posinset, e.aufklappbar, offen,
-      dateienText]);
+      zahlen]);
     if (this.gezeigt.get(li) !== inhalt) {
       this.gezeigt.set(li, inhalt);
-      this.zeile(li, e, k, offen, dateienText);
+      this.zeile(li, e, k, offen, zahlen);
     }
     // die Markierung setzt auch `markiere` — sie gehört nicht zum gemerkten Inhalt
     const tab = id === aktiv ? 0 : -1;
@@ -575,13 +582,10 @@ export class BaumZeichner {
     return li;
   }
 
-  private zeile(li: HTMLLIElement, e: EntwurfEintrag, k: Kennung, offen: boolean, dateienText: string): void {
+  private zeile(li: HTMLLIElement, e: EntwurfEintrag, k: Kennung, offen: boolean, zahlen: Zahlen): void {
     const id = e.knoten.key;
     li.id = k(`k-${id}`);
     li.setAttribute('aria-labelledby', k(`n-${id}`));
-    const dateien = !!dateienText;
-    if (dateien) li.setAttribute('aria-describedby', k(`d-${id}`));
-    else li.removeAttribute('aria-describedby');
     li.setAttribute('aria-level', String(e.ebene));
     li.setAttribute('aria-setsize', String(e.setsize));
     li.setAttribute('aria-posinset', String(e.posinset));
@@ -594,12 +598,15 @@ export class BaumZeichner {
     const titel = fremd('span', `${P}__titel`, e.knoten.title);
     titel.id = k(`n-${id}`);
     zeile.append(pfeil, titel);
-    if (dateien) {
-      // Plan 2026-11-16, TG-3f: nur die Zahl; die Namen zeigt der gewählte Punkt aufklappbar (N3)
-      const zahl = el('span', `${P}__neben ${P}__dateien`, dateienText);
-      zahl.id = k(`d-${id}`);
-      zeile.append(zahl);
-    }
+    // Plan 2026-11-16, TG-3f: nur die Zahl; die Namen zeigt der gewählte Punkt aufklappbar (N3)
+    const neben = zahlen.filter(([, text]) => text).map(([art, text]) => {
+      const zahl = el('span', `${P}__neben`, text);
+      zahl.id = k(`${art}-${id}`);
+      return zahl;
+    });
+    zeile.append(...neben);
+    if (neben.length) li.setAttribute('aria-describedby', neben.map((n) => n.id).join(' '));
+    else li.removeAttribute('aria-describedby');
     const alt = li.firstElementChild;
     if (alt && alt.tagName !== 'UL') li.replaceChild(zeile, alt);
     else li.prepend(zeile);

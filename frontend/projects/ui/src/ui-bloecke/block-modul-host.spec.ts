@@ -18,7 +18,7 @@ function basis() {
     treffer: vi.fn(() => ({ kontext: null, kacheln: false, beschaeftigt: true })),
     beschaeftigt: vi.fn(() => true),
     aktion: vi.fn(), antwortSenden: vi.fn(), vormerken: vi.fn(),
-    zweig: vi.fn(async (nodeId: string) => ({ knoten: [{ id: `${nodeId}-1`, titel: 'Kind' }] })),
+    zweig: vi.fn(async (nodeId: string) => ({ collection: [{ key: 'k1', title: 'Kind', nodeId: `${nodeId}-1` }] })),
     ablegen: vi.fn(async () => ({ stand: 'stored' })),
     auftrag: vi.fn(async () => ({ stand: 'laeuft' })),
   };
@@ -50,19 +50,19 @@ describe('BlockModulHost', () => {
   it('U2: vormerken gehört zur Fähigkeit `antworten` und trägt die Block-Kennung', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const mit = host(['antworten']);
-    mit.h.vormerken({ knoten: [] });
+    mit.h.vormerken({ collection: [] });
     mit.h.vormerken(null);
-    expect(mit.b.vormerken).toHaveBeenNthCalledWith(1, 'b0000007', { knoten: [] });
+    expect(mit.b.vormerken).toHaveBeenNthCalledWith(1, 'b0000007', { collection: [] });
     expect(mit.b.vormerken).toHaveBeenNthCalledWith(2, 'b0000007', null);
     const ohne = host(['herunterladen']);
-    ohne.h.vormerken({ knoten: [] });
+    ohne.h.vormerken({ collection: [] });
     expect(ohne.b.vormerken).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith('boerdi: Modul-Fähigkeit fehlt', 'antworten', 'b0000007');
   });
 
   it('U1-h: mit Fähigkeit `nachladen` geht `zweig` an den Widget-Host und kommt mit Daten zurück', async () => {
     const { b, h } = host(['nachladen']);
-    await expect(h.zweig('n3')).resolves.toEqual({ knoten: [{ id: 'n3-1', titel: 'Kind' }] });
+    await expect(h.zweig('n3')).resolves.toEqual({ collection: [{ key: 'k1', title: 'Kind', nodeId: 'n3-1' }] });
     expect(b.zweig).toHaveBeenCalledWith('n3');
   });
 

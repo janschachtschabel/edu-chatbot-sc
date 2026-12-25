@@ -14,6 +14,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { chatResponse } from './fixtures/backend-payloads';
 import { type Harness, mount } from './fixtures/harness';
+import { baumV2, type Kurz } from './fixtures/themenbaum';
 
 interface Gehoert { verlauf: string[]; status: string[] }
 type MitProtokoll = Window & { __gehoert: Gehoert };
@@ -133,9 +134,10 @@ test('Upload: Dateien wählen und eine Rolle abwählen liest nicht das ganze Mod
 });
 
 test('Themen: Aufklappen', async ({ page }) => {
-  const kinder = ['Hebel', 'Kräfte', 'Reibung'].map((titel, i) => ({ id: `h${i}`, titel, anzahl: 3 }));
-  const { kasten } = await zeige(page, block('ui_themenbaum', { titel: 'Physik', wurzel_id: 'w', wurzel_url: 'https://x.test/',
-    knoten: ['Mechanik', 'Optik'].map((titel, i) => ({ id: `t${i}`, titel, anzahl: 5, kinder })) }));
+  const kinder = ['Hebel', 'Kräfte', 'Reibung'].map((titel, i): Kurz => [`h${i}`, titel, { inhalte_anzahl: 3 }]);
+  const { kasten } = await zeige(page, block('ui_themenbaum', baumV2(
+    ['Mechanik', 'Optik'].map((titel, i): Kurz => [`t${i}`, titel, { inhalte_anzahl: 5 }, kinder]), 'Physik',
+    { wurzel_wlo_id: 'w', wurzel_url: 'https://x.test/' }), { version: 2 }));
   await abJetzt(page, kasten);
   await kasten.getByRole('treeitem', { name: 'Mechanik' }).click();
   await expect(kasten.getByRole('treeitem', { name: 'Hebel' })).toBeVisible();

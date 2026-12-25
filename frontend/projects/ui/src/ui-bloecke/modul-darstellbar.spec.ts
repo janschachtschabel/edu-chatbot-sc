@@ -23,3 +23,20 @@ describe('modul-darstellbar — alter Strukturentwurf im Verlauf', () => {
     expect(blockDarstellbar(neu as UiBlock, MODUL_REGISTER)).toBe(true);
   });
 });
+
+/** Plan 2026-12-25, EF-C: dasselbe für den Bestand — `ui_themenbaum` liest nur noch den Baum v2. */
+describe('modul-darstellbar — alter Themenbaum im Verlauf', () => {
+  const alt = {
+    block_id: 'e0000002', modul: 'ui_themenbaum', version: 1, art: 'anzeigen', status: 'nur_anzeige',
+    daten: { titel: 'Optik', wurzel_id: 'aaaa-1111', knoten: [{ id: 'bbbb-2222', titel: 'Licht', anzahl: 3 }] },
+    text: 'Themenbaum „Optik“',
+  } as unknown as UiBlock;
+
+  it('ein Block der Version 1 zeigt die Textfassung, einer der Version 2 das Modul', () => {
+    expect(MODUL_REGISTER['ui_themenbaum'].manifest.version).toBe(2);
+    expect(blockDarstellbar(alt, MODUL_REGISTER)).toBe(false);
+    const neu = { ...alt, version: 2,
+      daten: { metadata: { title: 'Optik' }, collection: [{ key: 'k1', title: 'Licht', nodeId: 'bbbb-2222' }] } };
+    expect(blockDarstellbar(neu as UiBlock, MODUL_REGISTER)).toBe(true);
+  });
+});

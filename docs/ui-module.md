@@ -438,6 +438,16 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
 | [`ui_strukturabgleich`](../frontend/projects/ui-module/src/ui-strukturabgleich/README.md) | anzeigen, **nachgeladen** | Modul-Werkzeug mit **Dienst** `strukturabgleich` (ohne LLM; liest den Teil `draft`); mit `abdeckung: true` Lücken in ganz edu-sharing; seit UE-C (Plan 2026-12-24) als Baum mit einer Zeile je Punkt, groß zugeklappt mit Summe | `browse_collection_tree` im Dienst (`depth: 2`, mit Inhaltszahlen; `dienst.braucht`); führt der Server `list_collection_tree`, liest der Dienst damit bis Ebene 4 (SW-4); `count_wlo_content_matches` nur, wenn im Zug angeboten | oeffnen | oben | U4, U5 |
 | [`ui_fortschritt`](../frontend/projects/ui-module/src/ui-fortschritt/README.md) | anzeigen, **nachgeladen** | nur der Ablauf-Treiber, wenn ein `auftrag`-Schritt startet (`agent: false`) | — | auftrag | oben | K1b, K2b (Abbrechen) |
 
+**Ein Datenformat für beide Themenbäume (Plan 2026-12-25):** `ui_themenbaum` und `ui_strukturentwurf`
+tragen einen Baum v2 (`wlo.themenbaum@2`: `metadata`, `collection[]` mit `key`, `title`, `nodeId`,
+`subcollections`), ebenso die nachgeladenen Zweige. Was nur der Chatbot braucht, steht je Punkt unter
+`metadata.generation.boerdi.knoten[key]`, alles optional: `inhalte_anzahl` (Inhalte **einschließlich
+Unterthemen**, aus `contentsCount`, ohne Zusatzabruf), `url`, `mehr`, `nicht_lesbar`. Beide Module zeigen
+die Anzahl neben dem Titel; sie gilt nur, solange der Punkt dieselbe `nodeId` trägt. Ein `key` gilt nur
+in seiner Antwort. Die Typen stehen in `_baum/baum-format.ts`. Der Strukturabgleich zählt dagegen, was
+**direkt** in einer Sammlung liegt. Das frühere Anzeigeformat (`titel`, `knoten`, `kinder`) ist
+entfernt; Blöcke `ui_themenbaum` Version 1 in alten Chats zeigen ihre Textfassung mit Links.
+
 **Zwei Anwendungsfälle, zwei Module (U2):** `ui_themenbaum` zeigt **nur Bestand** („Aus edu-sharing“) —
 die Knoten laufen nie durchs Modell. `ui_strukturentwurf` ist eine **neue** Gliederung („Entwurf
 (KI)“ bzw. „Entwurf (aus edu-sharing)“), bearbeitbar, herunterladbar, übernehmbar; ihr Stand geht kompakt

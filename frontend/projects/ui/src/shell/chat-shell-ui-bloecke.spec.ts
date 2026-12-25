@@ -148,9 +148,10 @@ describe('ChatShellComponent — Module rendern nach Sprachwechsel und neuen ver
       daten: { titel: 'Plan', art: 'lernpfad', markdown: `[Partner](${PARTNER})` }, text: '' },
     { block_id: 'b0000052', modul: 'ui_linkbox', version: 1, art: 'anzeigen', status: 'nur_anzeige',
       daten: { links: [{ titel: 'Partner', url: PARTNER }] }, text: '' },
-    { block_id: 'b0000053', modul: 'ui_themenbaum', version: 1, art: 'anzeigen', status: 'nur_anzeige',
-      daten: { titel: 'Mathe', wurzel_id: 'aaaa-1111', wurzel_url: PARTNER, wurzel_mehr: true,
-               knoten: [{ id: 'bbbb-2222', titel: 'Algebra' }] }, text: '' },
+    { block_id: 'b0000053', modul: 'ui_themenbaum', version: 2, art: 'anzeigen', status: 'nur_anzeige',
+      daten: { metadata: { title: 'Mathe', generation: { boerdi: { quelle: 'wlo', wurzel_wlo_id: 'aaaa-1111',
+                 wurzel_url: PARTNER, wurzel_mehr: true } } },
+               collection: [{ key: 'k1', title: 'Algebra', nodeId: 'bbbb-2222' }] }, text: '' },
   ];
   // Je Modul die Titel aller Vorkommen: dieselben Daten in zwei Antworten — das zweite Modul trifft
   // beim ersten Zeichnen den Markdown-Cache und liest dabei kein Signal (der eigentliche Fehlerfall).
@@ -169,6 +170,18 @@ describe('ChatShellComponent — Module rendern nach Sprachwechsel und neuen ver
     store(c).addBotMessage('Antwort', false, [], undefined, { ui_bloecke: BLOECKE });
     store(c).addBotMessage('Noch einmal', false, [], undefined, { ui_bloecke: BLOECKE });
   };
+
+  it('EF-C: ein Themenbaum der Version 1 aus einem alten Verlauf zeigt seine Textfassung, nicht das Modul', () => {
+    const { c, f, el } = make();
+    store(c).addBotMessage('Antwort', false, [], undefined, { ui_bloecke: [{
+      block_id: 'b0000054', modul: 'ui_themenbaum', version: 1, art: 'anzeigen', status: 'nur_anzeige',
+      daten: { titel: 'Mathe', wurzel_id: 'aaaa-1111', knoten: [{ id: 'bbbb-2222', titel: 'Algebra', anzahl: 70 }] },
+      text: 'Themen in Mathe: Algebra',
+    }] });
+    f.detectChanges();
+    expect(el.querySelector('ui-themenbaum')).toBeNull();
+    expect(el.querySelector('.ui-block')?.textContent).toContain('Themen in Mathe: Algebra');
+  });
 
   it('neue vertraute Seiten: Inhaltsrahmen, Linkbox und Themenbaum ohne Fremd-Warnung', () => {
     const { c, f, el } = make();
@@ -606,7 +619,7 @@ describe('ChatShellComponent — Entscheidung (U1-d1)', () => {
 
     it('Unterthemen nachladen (zweig) ist kein Zug → bleibt offen', async () => {
       const { c } = mitFrage('b0000036');
-      const zweig = vi.fn(() => Promise.resolve({ knoten: [] }));
+      const zweig = vi.fn(() => Promise.resolve({ collection: [] }));
       (c as unknown as { _api: { themenbaumZweig: unknown } })._api.themenbaumZweig = zweig;
       await (c as unknown as { modulTreffer: { zweig: (id: string) => Promise<unknown> } }).modulTreffer.zweig('aaaa-1111');
       expect(zweig).toHaveBeenCalled();

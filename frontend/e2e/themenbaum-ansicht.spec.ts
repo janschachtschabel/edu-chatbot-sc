@@ -9,6 +9,7 @@ import { expect, type Locator, test } from '@playwright/test';
 
 import { chatResponse } from './fixtures/backend-payloads';
 import { mount, verlaufRuht } from './fixtures/harness';
+import { baumV2, type Kurz } from './fixtures/themenbaum';
 
 const TITEL = ['Mechanik', 'Optik', 'Wärmelehre', 'Elektrizität und Magnetismus', 'Akustik', 'Atom- und Kernphysik',
   'Schwingungen und Wellen', 'Astronomie und Astrophysik', 'Relativitätstheorie', 'Quantenphysik',
@@ -25,15 +26,13 @@ async function aufklappen(modul: Locator, name: string) {
 async function portalZeigen(page: import('@playwright/test').Page, bloecke = 1) {
   await page.clock.install();
   const w = await mount(page);
-  const daten = {
-    titel: 'Physik', wurzel_id: 'aaaa-1111', wurzel_url: 'https://wirlernenonline.de/physik', wurzel_mehr: true, gekuerzt: true,
-    entwurf_moeglich: true,
-    knoten: TITEL.map((titel, i) => ({ id: `t${i}`, titel, anzahl: 1204, url: 'https://wirlernenonline.de/t',
-      kinder: ['Grundlagen', 'Kräfte und ihre Wirkungen', 'Gleichförmige und beschleunigte Bewegungen', 'Hebel', 'Energieerhaltung', 'Reibung']
-        .map((u, j) => ({ id: `t${i}-${j}`, titel: u, anzahl: 10 * j })) })),
-  };
+  const daten = baumV2(TITEL.map((titel, i): Kurz => [`t${i}`, titel, { inhalte_anzahl: 1204, url: 'https://wirlernenonline.de/t' },
+    ['Grundlagen', 'Kräfte und ihre Wirkungen', 'Gleichförmige und beschleunigte Bewegungen', 'Hebel', 'Energieerhaltung', 'Reibung']
+      .map((u, j): Kurz => [`t${i}-${j}`, u, { inhalte_anzahl: 10 * j }])]), 'Physik', {
+    wurzel_wlo_id: 'aaaa-1111', wurzel_url: 'https://wirlernenonline.de/physik', wurzel_mehr: true, gekuerzt: true, entwurf_moeglich: true,
+  });
   w.enqueue(chatResponse({ content: 'Hier die Themen in Physik.', ui: { ui_bloecke: Array.from({ length: bloecke }, (_, i) => (
-    { block_id: `b7c6d5e4f3a2100${i}`, modul: 'ui_themenbaum', version: 1, art: 'anzeigen', status: 'nur_anzeige',
+    { block_id: `b7c6d5e4f3a2100${i}`, modul: 'ui_themenbaum', version: 2, art: 'anzeigen', status: 'nur_anzeige',
       daten, text: '**Physik**', antwort: null })) } }));
   await w.open();
   await page.locator('.chat-input').fill('Welche Themen gibt es in Physik?');

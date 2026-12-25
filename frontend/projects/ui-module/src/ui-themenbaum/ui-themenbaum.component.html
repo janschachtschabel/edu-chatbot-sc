@@ -3,10 +3,10 @@
     <span class="bb-icon" aria-hidden="true" [innerHTML]="symbol | safeSvg"></span>
     <!-- U2 (T-2): die Herkunft — der Bestand sieht nie aus wie ein Entwurf. -->
     <span class="ui-themenbaum__marke">{{ texte().marke }}</span>
-    <span>{{ texte().ueberschrift(daten().titel ?? '') }}</span>
+    <span>{{ texte().ueberschrift(titel()) }}</span>
   </h3>
-  @if (daten().knoten.length) {
-    <p class="ui-themenbaum__neben ui-themenbaum__angaben">{{ texte().themen(daten().knoten.length, !!daten().wurzel_mehr) }}</p>
+  @if (themen().length) {
+    <p class="ui-themenbaum__neben ui-themenbaum__angaben">{{ texte().themen(themen().length, !!kopf().wurzel_mehr) }}</p>
     <ul class="ui-themenbaum__baum ui-themenbaum__rollt" role="tree" [attr.aria-labelledby]="kennung('kopf')">
       <ng-container *ngTemplateOutlet="ebene; context: { $implicit: baum() }" />
     </ul>
@@ -28,16 +28,16 @@
       }
     </div>
   }
-  @if (daten().knoten.length && (daten().wurzel_mehr || daten().gekuerzt)) {
-    <p class="ui-themenbaum__hinweis" [class.ui-themenbaum__hinweis--wurzel]="daten().wurzel_mehr">
-      {{ texte().hinweis(!!daten().wurzel_mehr, !!daten().gekuerzt) }}
+  @if (themen().length && (kopf().wurzel_mehr || kopf().gekuerzt)) {
+    <p class="ui-themenbaum__hinweis" [class.ui-themenbaum__hinweis--wurzel]="kopf().wurzel_mehr">
+      {{ texte().hinweis(!!kopf().wurzel_mehr, !!kopf().gekuerzt) }}
       @if (wurzelLink(); as l) {
         <a class="ui-themenbaum__hinweis-link" [href]="l.href" target="_blank" rel="noopener noreferrer"
            [attr.title]="l.hinweis || null">{{ texte().alleAnsehen }}</a>
       }
     </p>
   }
-  @if (daten().wurzel_id && daten().entwurf_moeglich && !kontext().nurLesen) {
+  @if (kopf().wurzel_wlo_id && kopf().entwurf_moeglich && !kontext().nurLesen) {
     <!-- U2 (T-13): die Brücke zum Entwurf — für die Wurzel des Baums; seit UE-B ein leiser Weg am Ende. -->
     <button type="button" class="ui-themenbaum__leise" [attr.aria-disabled]="beschaeftigt() ? 'true' : null"
             (click)="alsEntwurf()">{{ texte().alsEntwurf }}</button>
@@ -59,9 +59,9 @@
         </span>
         <!-- UE-B: Titel und Angaben in einer Spalte — die Zahl rutscht nie unter den Pfeil. -->
         <span class="ui-themenbaum__text">
-          <span class="ui-themenbaum__titel" [id]="kennung('k' + e.pfad + '-name')">{{ e.knoten.titel }}</span>
-          @if (e.knoten.anzahl !== undefined) {
-            <span class="ui-themenbaum__neben" [id]="kennung('k' + e.pfad + '-anzahl')">{{ texte().anzahl(e.knoten.anzahl) }}</span>
+          <span class="ui-themenbaum__titel" [id]="kennung('k' + e.pfad + '-name')">{{ e.knoten.title }}</span>
+          @if (e.knoten.angaben.inhalte_anzahl !== undefined) {
+            <span class="ui-themenbaum__neben" [id]="kennung('k' + e.pfad + '-anzahl')">{{ texte().anzahl(e.knoten.angaben.inhalte_anzahl) }}</span>
           }
           @if (e.mehr) {
             <span class="ui-themenbaum__neben ui-themenbaum__mehr" [id]="kennung('k' + e.pfad + '-mehr')">{{ texte().mehr }}</span>

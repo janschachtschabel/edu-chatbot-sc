@@ -26,11 +26,11 @@ afterEach(() => clearAccessBlock());
 describe('ChatApiClient.themenbaumZweig', () => {
   it('schickt Sitzung, Knoten und Modus und gibt die Daten zurück', async () => {
     const gesehen: Gesehen[] = [];
-    const api = new ChatApiClient({ fetchImpl: antwortFetch(gesehen, { ok: true, status: 200, json: { daten: { knoten: [] } } }) });
+    const api = new ChatApiClient({ fetchImpl: antwortFetch(gesehen, { ok: true, status: 200, json: { daten: { collection: [] } } }) });
     api.setBaseUrl('https://boerdi.example');
     api.setToolMode('read-only');
 
-    await expect(api.themenbaumZweig('bb-1', 'bbbb-2222')).resolves.toEqual({ knoten: [] });
+    await expect(api.themenbaumZweig('bb-1', 'bbbb-2222')).resolves.toEqual({ collection: [] });
 
     const [{ url, init }] = gesehen;
     expect(url).toBe('https://boerdi.example/api/ui/themenbaum/zweig');
@@ -42,7 +42,7 @@ describe('ChatApiClient.themenbaumZweig', () => {
     const block = `wlo2.${'A'.repeat(40)}`;
     expect(writeAccessBlock(block)).toBe(true);
     const gesehen: Gesehen[] = [];
-    const api = new ChatApiClient({ fetchImpl: antwortFetch(gesehen, { ok: true, status: 200, json: { daten: { knoten: [] } } }) });
+    const api = new ChatApiClient({ fetchImpl: antwortFetch(gesehen, { ok: true, status: 200, json: { daten: { collection: [] } } }) });
     await api.themenbaumZweig('bb-1', 'bbbb-2222');
     expect(JSON.parse(String(gesehen[0].init.body))).toEqual({ session_id: 'bb-1', node_id: 'bbbb-2222' });
     const koepfe = gesehen[0].init.headers as Record<string, string>;
