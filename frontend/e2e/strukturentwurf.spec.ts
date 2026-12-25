@@ -9,6 +9,7 @@ import { expect, test } from '@playwright/test';
 
 import { chatResponse } from './fixtures/backend-payloads';
 import { mount, verlaufRuht } from './fixtures/harness';
+import { baumV2 } from './fixtures/themenbaum';
 
 // Plan 2026-12-15, TV-5: der Entwurf ist der Baum v2 (`wlo.themenbaum@2`, Manifest-Version 2)
 const ENTWURF = {
@@ -141,8 +142,8 @@ test('aus dem Bestand: „Als Entwurf bearbeiten“ schickt die Direktaktion', a
   const wurzel = 'aaaa1111-0000-4000-8000-000000000000';
   w.enqueue(
     chatResponse({ content: 'Hier sind die Themen.', ui: { ui_bloecke: [{
-      block_id: 'a0a0a0a0a0a0a0a0', modul: 'ui_themenbaum', version: 1, art: 'anzeigen', status: 'nur_anzeige',
-      daten: { titel: 'Mathematik', wurzel_id: wurzel, entwurf_moeglich: true, knoten: [{ id: 'bbbb-1', titel: 'Algebra' }] },
+      block_id: 'a0a0a0a0a0a0a0a0', modul: 'ui_themenbaum', version: 2, art: 'anzeigen', status: 'nur_anzeige',
+      daten: baumV2([['bbbb-1', 'Algebra']], 'Mathematik', { wurzel_wlo_id: wurzel, entwurf_moeglich: true }),
       text: '- Algebra', antwort: null,
     }] } }),
     chatResponse({ content: 'Die Gliederung als Entwurf.', ui: { ui_bloecke: [entwurfBlock('f1f2f3f4f5f6f7f8')] } }),
@@ -158,6 +159,17 @@ test('aus dem Bestand: „Als Entwurf bearbeiten“ schickt die Direktaktion', a
   expect(zug.action).toBe('edit_collection_as_draft');
   expect(zug.action_params).toEqual({ collection_id: wurzel, title: 'Mathematik' });
   await expect(page.locator('.ui-strukturentwurf__marke')).toHaveText('Entwurf (KI)');
+});
+
+test('Zahl der Inhalte in edu-sharing: neben dem Titel, getrennt von den Dateien, auch bei 320 px (EF-C)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await entwurfZeigen(page, baumV2([['n-1', 'Ausbreitung des Lichts', { inhalte_anzahl: 1204 }], ['n-2', 'Reflexion']], 'Optik'));
+  const licht = page.getByRole('treeitem', { name: 'Ausbreitung des Lichts', exact: true });
+  await expect(licht).toHaveAccessibleDescription('1.204 Inhalte');
+  await expect(licht.getByText('1.204 Inhalte')).toBeVisible();
+  await expect(page.getByRole('treeitem', { name: 'Reflexion' })).toHaveAccessibleDescription('');
+  const ueber = await page.locator('.ui-strukturentwurf').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(ueber).toBeLessThanOrEqual(1);
 });
 
 test('320 px: kein waagerechtes Scrollen, Felder und Knöpfe bleiben erreichbar', async ({ page }) => {
@@ -224,13 +236,13 @@ for (const richtung of ['ltr', 'rtl'] as const) {
     await expect(liste).toBeHidden();
     await expect(page.locator('.chat-input')).toBeVisible();
 
-    // am Punkt: „wie oben“, eigene Wahl, „Wie die Vorgaben“
+    // am Punkt: „wie Vorgabe“, eigene Wahl, „Wie die Vorgaben“
     await aufklappen(page, BEARBEITEN);
     await aufklappen(page, VOKABULAR);
     const angaben = page.getByRole('group', { name: 'Angaben zu Ausbreitung des Lichts' });
     const rolle = angaben.locator('summary', { hasText: /^Zielgruppe:/ });
-    await expect(rolle).toHaveText('Zielgruppe: wie oben (keine Vorgabe)');
-    await expect(angaben.locator('summary', { hasText: /^Fach:/ })).toHaveText('Fach: wie oben (Chemie, Biologie)');
+    await expect(rolle).toHaveText('Zielgruppe: wie Vorgabe (keine)');
+    await expect(angaben.locator('summary', { hasText: /^Fach:/ })).toHaveText('Fach: wie Vorgabe (Chemie, Biologie)');
     await rolle.focus();
     await page.keyboard.press('Space');
     const rollen = angaben.getByRole('group', { name: 'Zielgruppe' });
@@ -241,7 +253,7 @@ for (const richtung of ['ltr', 'rtl'] as const) {
     const zurueck = rollen.getByRole('button', { name: 'Wie die Vorgaben' });
     await zurueck.focus();
     await page.keyboard.press('Enter');
-    await expect(rolle).toHaveText('Zielgruppe: wie oben (keine Vorgabe)');
+    await expect(rolle).toHaveText('Zielgruppe: wie Vorgabe (keine)');
     await rollen.getByRole('checkbox', { name: 'Lehrer/in' }).focus();
     await page.keyboard.press('Space');
 
@@ -872,4 +884,108 @@ test('Review: breiter Hinzufügen-Knopf (mit Wort, ohne Hinweis) — Esc geht an
   await page.keyboard.press('Escape');
   await expect.poll(() => page.evaluate(() => (window as unknown as { __esc?: boolean }).__esc)).toBe(true);
   await expect(kind).not.toHaveAttribute('data-still', '');
+});
+
+// Plan 2026-12-25 (EF-10): der Entwurf stellt den Baum dar wie der Sammlungsbaum — er rollt in sich, Titel und
+// Zahl teilen sich eine Spalte neben dem Pfeil.
+const LANG = {
+  metadata: { title: 'Physik', generation: { boerdi: { quelle: 'wlo',
+    knoten: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`k${i + 1}`, { inhalte_anzahl: 1204 }])) } } },
+  collection: Array.from({ length: 20 }, (_, i) => ({ key: `k${i + 1}`,
+    title: i === 1 ? 'Experimentieren im Physikunterricht der Oberstufe' : `Thema ${i + 1}` })),
+};
+const zeileSichtbar = (punkt: import('@playwright/test').Locator) => punkt.evaluate((li) => {
+  const z = li.firstElementChild!.getBoundingClientRect();
+  const b = li.closest('[role="tree"]')!.getBoundingClientRect();
+  return z.top >= b.top - 1 && z.bottom <= b.bottom + 1;
+});
+
+for (const breite of [460, 320]) {
+  test(`EF-10 (${breite} px): der Baum rollt in sich wie der Sammlungsbaum, nichts steht unter dem Pfeil`, async ({ page }) => {
+    await page.setViewportSize({ width: breite, height: 900 });
+    await entwurfZeigen(page, LANG);
+    const baum = page.locator('.ui-strukturentwurf').getByRole('tree');
+    await expect(baum.getByRole('treeitem')).toHaveCount(20);
+    const m = await baum.evaluate((e) => ({ sicht: e.clientHeight, inhalt: e.scrollHeight, ueber: e.scrollWidth - e.clientWidth }));
+    expect(m.sicht).toBeLessThanOrEqual(320);
+    expect(m.inhalt).toBeGreaterThan(m.sicht);
+    expect(m.ueber).toBeLessThanOrEqual(0);
+    const links = await baum.locator('.ui-strukturentwurf__zeile').evaluateAll((zs) => zs.map((z) =>
+      Math.min(...[...z.querySelectorAll('.ui-strukturentwurf__titel, .ui-strukturentwurf__neben')]
+        .map((t) => t.getBoundingClientRect().left)) - z.querySelector('.ui-strukturentwurf__pfeil')!.getBoundingClientRect().right));
+    expect(links.filter((l) => l < 0)).toEqual([]);
+  });
+}
+
+test('EF-10: der gewählte Punkt bleibt im rollenden Baum sichtbar — Tasten, Leiste, neuer Punkt', async ({ page }) => {
+  await page.setViewportSize({ width: 460, height: 900 });
+  await entwurfZeigen(page, LANG);
+  const modul = page.locator('.ui-strukturentwurf');
+  const punkt = (name: string) => modul.getByRole('treeitem', { name, exact: true });
+  await punkt('Thema 1').focus();
+  await page.keyboard.press('End');
+  await expect(punkt('Thema 20')).toBeFocused();
+  expect(await zeileSichtbar(punkt('Thema 20'))).toBe(true);
+  await page.keyboard.press('Home');
+  await expect(punkt('Thema 1')).toBeFocused();
+  expect(await zeileSichtbar(punkt('Thema 1'))).toBe(true);
+  // verschieben über die Leiste: der Fokus bleibt am Knopf, der Baum folgt dem Punkt
+  for (let i = 0; i < 14; i += 1) await modul.locator('[data-tat="runter"]').click();
+  await expect(punkt('Thema 1')).toHaveAttribute('aria-posinset', '15');
+  expect(await zeileSichtbar(punkt('Thema 1'))).toBe(true);
+  // neuer Punkt: der Fokus geht ins Titelfeld, der Baum zeigt ihn
+  await punkt('Thema 1').focus();
+  await page.keyboard.press('End');
+  await modul.getByRole('button', { name: 'Knoten danach' }).click();
+  await expect(modul.getByRole('treeitem')).toHaveCount(21);
+  expect(await zeileSichtbar(modul.getByRole('treeitem').nth(20))).toBe(true);
+});
+
+test('Review 25.12.: nach dem Wechsel per Taste rollt der Baum beim Tippen im Titelfeld nicht zurück', async ({ page }) => {
+  await page.setViewportSize({ width: 460, height: 900 });
+  await entwurfZeigen(page, LANG);
+  await expect(page.locator('.chat-input')).toBeFocused();
+  const modul = page.locator('.ui-strukturentwurf');
+  const baum = modul.getByRole('tree');
+  await modul.getByRole('treeitem', { name: 'Thema 1', exact: true }).focus();
+  await page.keyboard.press('End');
+  await expect(modul.getByRole('treeitem', { name: 'Thema 20', exact: true })).toBeFocused();
+  await page.keyboard.press('F2');
+  await expect(page.getByRole('textbox', { name: 'Titel', exact: true })).toBeFocused();
+  await baum.evaluate((e) => { e.scrollTop = 0; });
+  await page.keyboard.type('Neu');
+  await expect(modul.getByRole('treeitem', { name: 'Neu', exact: true })).toHaveCount(1);
+  expect(await baum.evaluate((e) => e.scrollTop)).toBe(0);
+});
+
+test('Review 25.12.: „Alles auf-/zuklappen“ lässt den gewählten Knoten im Bild', async ({ page }) => {
+  await page.setViewportSize({ width: 460, height: 900 });
+  await entwurfZeigen(page, { ...LANG, collection: LANG.collection.map((k) => ({ ...k,
+    subcollections: [1, 2, 3].map((n) => ({ key: `${k.key}-${n}`, title: `${k.title}, Teil ${n}` })) })) });
+  await expect(page.locator('.chat-input')).toBeFocused();
+  const modul = page.locator('.ui-strukturentwurf');
+  const punkt = modul.getByRole('treeitem', { name: 'Thema 8', exact: true });
+  await punkt.focus();
+  await modul.getByRole('button', { name: 'Alles aufklappen' }).click();
+  await expect(modul.getByRole('treeitem')).toHaveCount(80);
+  expect(await zeileSichtbar(punkt)).toBe(true);
+  await modul.getByRole('button', { name: 'Alles zuklappen' }).click();
+  await expect(modul.getByRole('treeitem')).toHaveCount(20);
+  expect(await zeileSichtbar(punkt)).toBe(true);
+});
+
+test('Review 25.12.: nach dem Löschen des letzten Knotens holt „Rückgängig“ ihn zurück', async ({ page }) => {
+  await entwurfZeigen(page);
+  await expect(page.locator('.chat-input')).toBeFocused();
+  const modul = page.locator('.ui-strukturentwurf');
+  for (const uebrig of [2, 1, 0]) {
+    await modul.getByRole('button', { name: 'Löschen' }).click();
+    await expect(modul.getByRole('treeitem')).toHaveCount(uebrig);
+  }
+  await expect(modul.getByRole('button', { name: 'Knoten hinzufügen' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(modul.getByRole('button', { name: 'Rückgängig' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(modul.getByRole('treeitem')).toHaveCount(1);
+  await expect(modul.getByRole('button', { name: 'Rückgängig' })).toBeFocused();
 });

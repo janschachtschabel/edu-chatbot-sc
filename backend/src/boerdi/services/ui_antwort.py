@@ -12,10 +12,14 @@ Wege nach dem Vorlauf über ``persist`` (Direkt-Aktionen, Tour).
 **Ein Hintergrund-Zug** (Kontext-Ping, Tour-Tick; ``domain/hintergrund_zug``) schickt das Widget
 von sich aus; er ist keine Antwort der Person. Er lässt die Frage stehen und trägt nie eine
 Antwort.
+
+**Ein abgewiesener Zug** (Drosselung, ausgefallene Moderation) bittet die Person, es noch einmal
+zu versuchen — die Knoten dafür öffnen die Frage wieder (:func:`frage_wieder_oeffnen`).
 """
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from dataclasses import dataclass
 from typing import Any
@@ -23,7 +27,12 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from boerdi.api.schemas import ChatRequest
-from boerdi.services.db_sessions import update_session
+from boerdi.api.schemas_ui import UiInfo
+from boerdi.services.db_sessions import (
+    antwort_abgewiesen_merken,
+    sitzung_entities_frisch,
+    update_session,
+)
 from boerdi.ui_module.antwort import OFFENE_FRAGE, antwort_pruefen
 
 logger = logging.getLogger(__name__)
@@ -70,3 +79,30 @@ async def offene_frage_schliessen(
     if offen is not None:
         await update_session(session, req.session_id, entities=entities)
     return FrageSchluss(antwort=geprueft, frage=offen if isinstance(offen, dict) else None)
+
+
+async def frage_wieder_oeffnen(session: AsyncSession | None, req: ChatRequest, session_state: dict,
+                               frage: dict[str, Any] | None) -> UiInfo:
+    """Die von diesem Zug geschlossene Frage (``ctx.geschlossene_frage``) zurückschreiben, weil er
+    mit „versuch es noch einmal“ endet. Zurück kommt ``ui`` der Antwort, mit
+    ``frage_wieder_offen`` = Kennung des Blocks — leer, wenn der Zug keine Frage geschlossen hat
+    oder das Schreiben scheitert (die Absage geht trotzdem hinaus). Nie bei hohem Risiko rufen."""
+    if frage is None:
+        return UiInfo()
+    block_id = frage.get("block_id")
+    try:
+        # Nur die Frage, auf einem FRISCH gelesenen Stand unter Sperre (wie der Verweis in
+        # ``api/ui_ablage``): was ein Endpunkt außerhalb des Zugs inzwischen schrieb, bleibt
+        frisch = await sitzung_entities_frisch(session, req.session_id)
+        if frisch is None:
+            await session.rollback()
+            return UiInfo()
+        await antwort_abgewiesen_merken(session, req.session_id, block_id)
+        await update_session(session, req.session_id, entities={**frisch, OFFENE_FRAGE: frage})
+    except Exception as fehler:  # noqa: BLE001 — wie das Speichern der Absage
+        logger.warning("Offene Frage nicht zurückgeschrieben (%s)", type(fehler).__name__)
+        with contextlib.suppress(Exception):
+            await session.rollback()
+        return UiInfo()
+    session_state.setdefault("entities", {})[OFFENE_FRAGE] = frage
+    return UiInfo(frage_wieder_offen=block_id)

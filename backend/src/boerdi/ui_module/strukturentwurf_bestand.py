@@ -1,22 +1,25 @@
 """Bestand → Entwurf (Paket U2, Plan 2026-11-04 T-13): eine WLO-Sammlung als Strukturentwurf.
 
 Aus dem Ergebnis von ``browse_collection_tree`` (zwei Ebenen, Vorgaben des Themenbaums) wird ein
-bearbeitbarer Entwurf — ohne LLM. Anders als der Themenbaum (``ui_module/themenbaum``, nur fünf
-Felder) übernimmt er Beschreibung und Schlagworte und merkt sich je Punkt die Kennung der
-WLO-Sammlung (``wlo_id``), damit eine spätere Übergabe weiß, was es schon gibt.
+bearbeitbarer Entwurf — ohne LLM. Anders als der Themenbaum (``ui_module/themenbaum``) übernimmt
+er Beschreibung und Schlagworte; wie dort trägt jeder Punkt die Kennung seiner WLO-Sammlung
+(``nodeId``), damit eine spätere Übergabe weiß, was es schon gibt. Unter ``boerdi.knoten[key]``
+stehen die Anzahl der Inhalte, wo der Server sie nennt (``inhalte_anzahl``, Plan 2026-12-25), und
+``nicht_lesbar``, wo er die Unterthemen nicht lesen konnte oder durfte — ohne das sähe der Punkt
+aus wie einer ohne Unterthemen.
 
 Gedeckelt wie jeder Entwurf (``ui_module/strukturentwurf``); wo der Bestand mehr hat, steht
 ``gekuerzt``.
 
 Dazu (Paket AS-Dd) die Brücke zum Anlegen: :func:`baum_aus_entwurf` macht aus dem Entwurf den Baum
 für ``wlo_create_collection_tree``, :func:`mit_kennungen` trägt danach je Punkt die Kennung seiner
-Sammlung ein — dasselbe Feld ``wlo_id``.
+Sammlung ein — dasselbe Feld ``nodeId``.
 
 TV-3 (Plan 2026-12-15, NV-10): Entwürfe sind Bäume v2. Die Kennung einer Sammlung steht als
 ``nodeId`` am Punkt, die der Wurzel unter ``boerdi.wurzel_wlo_id``. :func:`baum_aus_entwurf` liest
-Titel, Beschreibung, Schlagworte und Fach/Stufe aus den ``properties`` (Labels der ersten URI) —
-dieselben Aufruf-Argumente wie vorher für denselben Baum: Kurztitel, Zielgruppe und ``nodeId``
-nimmt ``wlo_create_collection_tree`` (noch) nicht an (sein Argumentmodell weist fremde Felder ab).
+Titel, Beschreibung, Schlagworte und Fach/Stufe aus den ``properties`` (seit TV-8 die Labels aller
+URIs). Kurztitel, Zielgruppe und ``nodeId`` nimmt ``wlo_create_collection_tree`` (noch) nicht an
+(sein Argumentmodell weist fremde Felder ab).
 """
 
 from __future__ import annotations
@@ -59,6 +62,16 @@ def aus_bestand(payload: Any, titel: str, *, ersatz_titel: str = "Gliederung aus
     # bleiben, wo keine unterscheidet, nach Titel.
     payload = themenbaum.geordnet(payload)
     vergeben: set[str] = set()
+    extras: dict[str, dict[str, Any]] = {}
+
+    def merke_angaben(punkt: dict[str, Any], roh: dict[str, Any]) -> None:
+        # EF-7: Zahl und Lesbarkeit gehören zur Sammlung — nur mit ``nodeId``
+        if punkt.get("nodeId"):
+            werte = {"inhalte_anzahl": themenbaum.inhalte_anzahl(roh),
+                     "nicht_lesbar": themenbaum.nicht_lesbar(roh)}
+            if eigene := {k: w for k, w in werte.items() if w is not None}:
+                extras[punkt["key"]] = eigene
+
     zahl = 0
     gekuerzt = payload.get("truncated") is True or len(payload["results"]) > se.HOECHSTENS_OBEN
     knoten: list[dict[str, Any]] = []
@@ -68,6 +81,7 @@ def aus_bestand(payload: Any, titel: str, *, ersatz_titel: str = "Gliederung aus
             break
         if (k := _punkt(roh, None, vergeben)) is None:
             continue
+        merke_angaben(k, roh)
         zahl += 1
         kinder_roh = roh.get("children") if isinstance(roh.get("children"), list) else []
         gekuerzt = gekuerzt or roh.get("hasMoreChildren") is True
@@ -78,6 +92,7 @@ def aus_bestand(payload: Any, titel: str, *, ersatz_titel: str = "Gliederung aus
                 break
             if kind := _punkt(kind_roh, k["key"], vergeben):
                 k["subcollections"].append(kind)
+                merke_angaben(kind, kind_roh)
                 zahl += 1
         knoten.append(k)
     if not knoten:
@@ -88,6 +103,8 @@ def aus_bestand(payload: Any, titel: str, *, ersatz_titel: str = "Gliederung aus
         angaben["wurzel_wlo_id"] = wurzel
     if gekuerzt:
         angaben["gekuerzt"] = True
+    if extras:
+        angaben["knoten"] = extras
     return baum_bau.neuer_baum(ueberschrift or ersatz_titel, knoten, quelle="wlo",
                                angaben=angaben)
 
@@ -137,14 +154,20 @@ def mit_kennungen(entwurf: Any, angelegt: Any) -> dict[str, Any] | None:
     status}]}``) oder dessen Liste ``nodes``. Zugeordnet wird über den Titelpfad (Titel mit „/“
     verbunden, unter der Elternsammlung, ``collection-tree.ts``). Nur Kennungen in UUID-Form;
     mehrdeutige Pfade bekommen keine. Alte Kennungen (``nodeId``, ``wurzel_wlo_id``, etwa aus
-    einem Entwurf aus dem Bestand) fallen weg — sie zeigten auf die Quellsammlung (Befund 2)."""
+    einem Entwurf aus dem Bestand) fallen weg — sie zeigten auf die Quellsammlung (Befund 2) —,
+    und mit ihnen, was von dort stammt (Anzahl, Adresse, „es gibt mehr“; Plan 2026-12-25, EF-7)."""
     nodes = angelegt.get("nodes") if isinstance(angelegt, dict) else angelegt
     baum = b.lesen(entwurf)
     if baum is None or not isinstance(nodes, list):
         return None
     kennungen = _kennungen(nodes)
     neu = copy.deepcopy(baum)
-    b.boerdi_schreiben(neu).pop("wurzel_wlo_id", None)
+    for feld in ("wurzel_wlo_id", "wurzel_url", "wurzel_mehr"):
+        b.boerdi_schreiben(neu).pop(feld, None)
+    for p in b.punkte(neu):
+        for feld in b.BESTAND_FELDER:
+            if feld in p.extras:
+                baum_bau.knoten_extra(neu, p.key, feld, None)
     punkte = _punkte(neu)
     je_pfad: dict[str, int] = {}
     for _k, pfad in punkte:
@@ -226,7 +249,7 @@ def baum_aus_entwurf(
     SW-2: Bildungsstufe und Schlagworte reisen mit, das Fach nur, wenn es in ``faecher`` steht —
     der Aufrufer nennt dort die Fächer des Entwurfs, die das Vokabular kennt (der Server lehnt mit
     einem unbekannten den GANZEN Baum ab; Review SW-2, Befund 2). TV-3 (NV-10): Fach und Stufe
-    sind die Labels der ersten URI in ``properties`` (jeder Punkt trägt die wirksamen Werte,
+    sind die Labels der URIs in ``properties`` (jeder Punkt trägt die wirksamen Werte,
     sonst gilt der Rahmen bzw. das Freitext-Fach alter Entwürfe). Ein Server, der die Felder nicht
     kennt, bekommt sie nicht (``services/mcp/baum_metadaten.fuer_den_server``).
 

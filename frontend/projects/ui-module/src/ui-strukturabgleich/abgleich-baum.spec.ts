@@ -78,6 +78,20 @@ describe('ui_strukturabgleich — Baum (UE-C)', () => {
     expect(text(erzeuge(GROSS, 'en').w.querySelector('.a__summe'))).toBe('below: 1 new, 1 not found, 1 similar');
   });
 
+  it('„Alles aufklappen“ holt den gewählten Eintrag ins Bild des rollenden Baums', () => {
+    const { w, eintrag } = erzeuge(GROSS);
+    eintrag('C').focus();
+    let gerollt = 0;
+    Object.defineProperty(w.querySelector('[role="tree"]')!, 'scrollTop', { get: () => 0, set: () => { gerollt += 1; } });
+    // jsdom misst nicht: der Baum ist 100 px hoch, jede Zeile liegt darunter
+    const masse = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return (this.getAttribute('role') === 'tree' ? { top: 0, bottom: 100 } : { top: 200, bottom: 228 }) as DOMRect;
+    });
+    w.querySelector<HTMLButtonElement>('.a__alles')!.click();
+    expect(gerollt).toBe(1);
+    masse.mockRestore();
+  });
+
   it('„Alles aufklappen“ und zurück; ohne Unterpunkte kein Knopf', () => {
     const { w, eintrag } = erzeuge(GROSS);
     const knopf = w.querySelector<HTMLButtonElement>('.a__alles')!;

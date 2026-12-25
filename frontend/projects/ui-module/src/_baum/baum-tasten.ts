@@ -1,7 +1,7 @@
 /**
  * Gemeinsamer Baum-Kern (Paket U2, Plan 2026-11-04 T-1): Tastatur nach dem WAI-ARIA-Muster
- * „Tree View“ — als reine Regel ohne Angular, für Bestand (`ui-themenbaum`) und Entwurf
- * (`ui-strukturentwurf`). Seit U2 hier statt in `ui-themenbaum/themenbaum-tasten.ts` (Verhalten
+ * „Tree View“ — als reine Regel ohne Angular, für Bestand (`ui-themenbaum`), Entwurf
+ * (`ui-strukturentwurf`) und Abgleich (`ui-strukturabgleich`). Seit U2 hier statt in `ui-themenbaum/themenbaum-tasten.ts` (Verhalten
  * unverändert). Die Komponente führt die Aktion aus und verbraucht die Taste (`preventDefault`),
  * außer bei `null`.
  *

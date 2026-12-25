@@ -95,6 +95,7 @@ from boerdi.services.strukturentwurf_redaktion import AKTION as REDAKTION_AKTION
 from boerdi.services.strukturentwurf_redaktion import handle_apply_collection_tree
 from boerdi.services.themenbaum_aktion import handle_show_collection_tree
 from boerdi.services.turn_quality import log_turn_quality
+from boerdi.services.ui_antwort import frage_wieder_oeffnen
 from boerdi.services.write_approval import chip_kennung, redeem_write_approval
 from boerdi.ui_module.antwort import protokoll_text, sicherheits_teile
 
@@ -180,6 +181,8 @@ async def preflight(ctx: TurnContext, session: AsyncSession) -> TurnContext:
             session_id=req.session_id,
             content=verdict.blocked_message,
             quick_replies=[],
+            ui=await frage_wieder_oeffnen(session, req, ctx.session_state,
+                                          ctx.geschlossene_frage),
         )
         return ctx
 
@@ -349,6 +352,9 @@ async def preflight(ctx: TurnContext, session: AsyncSession) -> TurnContext:
             debug=err_debug,
         )
         if ohne_pruefung:
+            # „Versuch es noch einmal“ — dann muss die Frage noch offen sein (nie bei hohem Risiko)
+            ctx.early_response.ui = await frage_wieder_oeffnen(
+                session, req, ctx.session_state, ctx.geschlossene_frage)
             # Kein Sicherheitsereignis (geprüft hat niemand) — also die Auswertung.
             await _log_early_quality(ctx, session)
         return ctx

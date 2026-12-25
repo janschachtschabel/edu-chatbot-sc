@@ -17,6 +17,7 @@ from boerdi.graph.nodes.preflight import preflight
 from boerdi.obs.usage import bind_turn_usage, new_accumulator
 from boerdi.services import agent_tool_overview as ov
 from boerdi.services import agent_tools, themenbaum_aktion
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import datenquelle, katalog, themenbaum
 from tests.test_agent_loop import _lauf, _resp_text, _resp_tools, _tool_call
 from tests.test_preflight_node import (
@@ -133,21 +134,22 @@ def test_die_vorgabe_holt_einen_knoten_mehr_als_der_baum_zeigt():
 
 def test_31_knoten_oben_werden_30_und_eine_marke():
     daten = themenbaum.daten_aus(_payload(results=_oben(31), truncated=False), titel="Mathe")
-    assert len(daten["knoten"]) == 30
-    assert daten["wurzel_mehr"] is True
-    assert "gekuerzt" not in daten                    # kein Zweig gekürzt
+    assert len(b.oben(daten)) == 30
+    assert b.boerdi(daten)["wurzel_mehr"] is True
+    assert "gekuerzt" not in b.boerdi(daten)                  # kein Zweig gekürzt
     assert not katalog.daten_fehler(katalog.katalog()[THEMENBAUM], daten)
 
 
 def test_30_knoten_oben_sind_vollstaendig():
     daten = themenbaum.daten_aus(_payload(results=_oben(30), truncated=False))
-    assert len(daten["knoten"]) == 30 and "wurzel_mehr" not in daten
+    assert len(b.oben(daten)) == 30 and "wurzel_mehr" not in b.boerdi(daten)
 
 
 def test_die_wurzel_bekommt_eine_adresse_in_wlo():
     daten = themenbaum.daten_aus(_payload(results=_oben(31)))
-    assert daten["wurzel_url"].startswith(("https://", "http://"))
-    assert daten["wurzel_url"].endswith("/edu-sharing/components/collections?id=aaaa-1111")
+    url = b.boerdi(daten)["wurzel_url"]
+    assert url.startswith(("https://", "http://"))
+    assert url.endswith("/edu-sharing/components/collections?id=aaaa-1111")
 
 
 def test_quittung_und_textfassung_nennen_die_kuerzung_oben():
@@ -307,5 +309,5 @@ def test_der_begleitsatz_wiederholt_die_ueberschrift_des_blocks_nicht(monkeypatc
     monkeypatch.setattr(datenquelle, "_rufen", _Rufer())
     resp = _laufen(_req(collection_id=KNOTEN, title="Algebra"))
     [block] = resp.ui.ui_bloecke
-    assert block.daten["titel"] == "Algebra"          # der Block beschreibt sich selbst
+    assert b.titel(block.daten) == "Algebra"          # der Block beschreibt sich selbst
     assert "Algebra" not in resp.content

@@ -240,10 +240,9 @@ def test_querschnitt_mit_dem_dokument_geht_sein_teil_im_vorgang(db_url):
     assert "document" not in nach_verfall and "draft" in nach_verfall and reste == 0
 
 
-def test_ein_ersetztes_dokument_nimmt_seinen_teil_mit(db_url):
-    """Review Q3, Befund 7: ein ersetztes Dokument der Sitzung nimmt Name und Befund im Teil
-    ``document`` mit. Seit Paket U1 verdrängt nichts mehr über der Grenze — ersetzt wird nur beim
-    erneuten Hochladen desselben Dokuments (altes Soll: das älteste über der Grenze)."""
+def test_erneutes_hochladen_laesst_den_teil_im_vorgang_gueltig(db_url):
+    """Review der UI-Module 25.12.2026, Punkt 2: dasselbe Dokument noch einmal behält Zeile und
+    Kennung — der Teil ``document``, der darauf zeigt, bleibt (altes Soll: ersetzt, Teil weg)."""
     from boerdi.services.dokumente import ablage
 
     async def ablauf(sitzungen):
@@ -252,12 +251,13 @@ def test_ein_ersetztes_dokument_nimmt_seinen_teil_mit(db_url):
             alt = await _neu(s)
             v = await _vorgang_mit_dokument(s, alt)
             await s.commit()
-            await _neu(s)                                   # dasselbe Dokument noch einmal
+            wieder = await _neu(s)                          # dasselbe Dokument noch einmal
             await s.commit()
-            return (await _teile(s, v.id)).scalar_one()
+            return alt, wieder, (await _teile(s, v.id)).scalar_one()
 
-    teile = _lauf(db_url, ablauf)
-    assert "document" not in teile and "draft" in teile
+    alt, wieder, teile = _lauf(db_url, ablauf)
+    assert wieder == alt
+    assert teile["document"]["wert"]["ref"] == f"dokument:{alt}" and "draft" in teile
 
 
 def test_ein_inzwischen_neues_dokument_bleibt_beim_entfernen(db_url):

@@ -213,7 +213,7 @@ def schuetzen(anfrage: dict[str, Any], vorlage: dict[str, Any]) -> Vorbereitet:
     tree = anfrage["current_tree"]
     vorbereiten(tree["collection"], st.sichtbare_ids(angeglichen), vor)
     # die Beschreibung des Entwurfs und frühere Erzeugungsangaben sind Text der Person bzw. ohne
-    # Nutzen; ``_als_entwurf`` holt die Beschreibung aus der Basis zurück
+    # Nutzen; ``als_entwurf`` holt die Beschreibung aus der Basis zurück
     tree.pop("description", None)
     tree.pop("generation", None)
     feedback = anfrage.get("feedback")

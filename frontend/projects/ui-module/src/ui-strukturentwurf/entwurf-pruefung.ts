@@ -41,16 +41,20 @@ function tiefe(baum: Baum): number {
 }
 
 function zweige(baum: Baum, hinweise: Hinweis[]): void {
-  const gesehen = new Set<string>();
+  const gesehen = new Map<string, number>();
   for (const k of baum) {
     const titel = k.title.trim();
-    const schluessel = titel.toLocaleLowerCase('de');
-    if (gesehen.has(schluessel)) hinweise.push({ code: 'doppelt', titel });
-    gesehen.add(schluessel);
-    if (QUER.test(titel)) hinweise.push({ code: 'name', titel });
     const kinder = k.subcollections ?? [];
-    if (kinder.length === 1) hinweise.push({ code: 'einzelkind', titel });
-    if (kinder.length > KINDER_MAX) hinweise.push({ code: 'breit', titel, anzahl: kinder.length });
+    // ohne Titel kein Hinweis: der Satz nennte „“, und der Feldfehler sagt es schon
+    if (titel) {
+      const schluessel = titel.toLocaleLowerCase('de');
+      const mal = (gesehen.get(schluessel) ?? 0) + 1;
+      gesehen.set(schluessel, mal);
+      if (mal === 2) hinweise.push({ code: 'doppelt', titel });         // auch dreifach nur einmal
+      if (QUER.test(titel)) hinweise.push({ code: 'name', titel });
+      if (kinder.length === 1) hinweise.push({ code: 'einzelkind', titel });
+      if (kinder.length > KINDER_MAX) hinweise.push({ code: 'breit', titel, anzahl: kinder.length });
+    }
     zweige(kinder, hinweise);
   }
 }

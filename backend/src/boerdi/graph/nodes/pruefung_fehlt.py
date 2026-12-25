@@ -24,6 +24,7 @@ from boerdi.i18n import bot_text, resolve_locale
 from boerdi.services.db_sessions import save_message
 from boerdi.services.safety.service import sperrt_ohne_moderation
 from boerdi.services.turn_quality import log_turn_quality
+from boerdi.services.ui_antwort import frage_wieder_oeffnen
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -49,6 +50,10 @@ async def pruefung_fehlt(ctx: TurnContext, session: AsyncSession) -> TurnContext
         logger.warning("persisting the moderation refusal failed", exc_info=True)
     ctx.early_response = ChatResponse(
         session_id=ctx.req.session_id, content=absage, quick_replies=[], debug=debug)
+    if ctx.safety.risk_level != "high":
+        # „Versuch es noch einmal“ — dann muss die Frage noch offen sein
+        ctx.early_response.ui = await frage_wieder_oeffnen(
+            session, ctx.req, ctx.session_state, ctx.geschlossene_frage)
     # Der Zug endet vor ``persist`` — ohne diese Zeile fehlten die Abgewiesenen in der
     # Auswertung (Review 18). Ein Sicherheitsereignis ist es nicht: geprüft hat niemand.
     await log_turn_quality(

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { UI_MODUL_REGISTER } from '@boerdi/ui-module';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { erzeugeLader, modulApiBasis, type NachladeIndex, zuruecksetzenFuerTests } from './nachladen';
+import { elementVon, erzeugeLader, modulApiBasis, type NachladeIndex, zuruecksetzenFuerTests } from './nachladen';
 
 const INDEX: NachladeIndex = {
   ui_probe: { datei: 'ui-probe.0123abcd.js', integritaet: 'sha384-AAAA' },
@@ -10,6 +12,9 @@ const INDEX: NachladeIndex = {
 function skripte(): HTMLScriptElement[] {
   return [...document.head.querySelectorAll('script[data-boerdi-modul]')] as HTMLScriptElement[];
 }
+
+// was das Bündel `ui_probe` täte
+beforeAll(() => customElements.define('boerdi-ui-probe', class extends HTMLElement {}));
 
 afterEach(() => {
   zuruecksetzenFuerTests();
@@ -59,6 +64,26 @@ describe('erzeugeLader (U3-0)', () => {
     expect(skripte()).toHaveLength(0);
     void laden('ui_probe').catch(() => {});
     expect(skripte()).toHaveLength(1);
+  });
+
+  it('lehnt ab, wenn das Skript lief, das Element aber nicht definiert ist — ein neuer Versuch lädt neu', async () => {
+    const laden = erzeugeLader(() => '/api', { ui_leer: { datei: 'ui-leer.0123abcd.js', integritaet: 'sha384-L' } });
+    const erster = laden('ui_leer');
+    skripte()[0].dispatchEvent(new Event('load'));
+    await expect(erster).rejects.toThrow(/ui_leer/);
+    expect(skripte()).toHaveLength(0);
+    const zweiter = laden('ui_leer');
+    expect(skripte()).toHaveLength(1);
+    customElements.define('boerdi-ui-leer', class extends HTMLElement {});
+    skripte()[0].dispatchEvent(new Event('load'));
+    await expect(zweiter).resolves.toBeUndefined();
+  });
+
+  it('jedes nachgeladene Modul heißt als Element, wie der Lader es erwartet', () => {
+    const nachgeladen = Object.entries(TestBed.inject(UI_MODUL_REGISTER)).filter(([, m]) => m.element);
+    expect(nachgeladen.length).toBeGreaterThan(0);
+    for (const [name, m] of nachgeladen) expect(elementVon(name)).toBe(m.element);
+    expect(elementVon('ui_debug_panel')).toBe('boerdi-ui-debug-panel');
   });
 
   it('gibt nach der Frist auf', async () => {

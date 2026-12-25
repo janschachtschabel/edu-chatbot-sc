@@ -33,10 +33,21 @@ ENTWURF_FRAME_END: Final = "[ENDE ENTWURF]"
 LETZTER_FRAME_START: Final = (
     "[DEIN LETZTER ENTWURF — die Person hat ihn nicht mitgeschickt; ihre Nachricht darunter kann "
     "sich darauf beziehen. Seinen Stand kennst du nicht.]")
+
+
 def merken(block_id: str, modul: str, daten: dict[str, Any]) -> dict[str, Any]:
     baum = b.lesen(daten) or {}
+    # Review 25.12.2026: ``redaktion`` — der Block kam aus der Bearbeitungsansicht. Gemerkt aus den
+    # Daten des Servers: die Antwort trägt das Systemfeld ``uebernahme`` nie
     return {"block_id": block_id, "modul": modul,
-            "frage": f"Entwurf „{b.titel(baum)}“", "anzahl": b.anzahl(baum)}
+            "frage": f"Entwurf „{b.titel(baum)}“", "anzahl": b.anzahl(baum),
+            **({"redaktion": True} if b.boerdi(baum).get("uebernahme") else {})}
+
+
+def aus_offener_frage(offen: dict[str, Any]) -> dict[str, Any]:
+    """Was die geprüfte Antwort von der offenen Frage übernimmt (:func:`merken`) — für den Satz an
+    die KI (:func:`zeilen`). Die Sicherheitsprüfung hängt nicht daran (``antwort_formen``)."""
+    return {"redaktion": True} if offen.get("redaktion") is True else {}
 
 
 def grund(daten: dict[str, Any]) -> str | None:
@@ -51,8 +62,11 @@ def zeilen(geprueft: dict[str, Any]) -> tuple[str, list[str]]:
     """Kopf und Zeilen des Rahmens für eine geprüfte Antwort."""
     daten = geprueft.get("daten") or {}
     wie = "übernommen" if daten.get("uebernommen") is True else "mit ihrer Nachricht mitgeschickt"
-    bearbeitet = ("Sie hat ihn bearbeitet." if daten.get("bearbeitet") is True
-                  else "Sie hat ihn nicht verändert.")
+    geaendert = daten.get("bearbeitet") is True
+    bearbeitet = "Sie hat ihn bearbeitet." if geaendert else "Sie hat ihn nicht verändert."
+    if geprueft.get("redaktion"):
+        bearbeitet = ("Die Fassung kam aus der Bearbeitungsansicht der Redaktion; hier hat die "
+                      f"Person {'sie weiter bearbeitet' if geaendert else 'nichts mehr geändert'}.")
     return ENTWURF_FRAME_START.format(wie=wie), [bearbeitet, st.kompakt(daten)]
 
 

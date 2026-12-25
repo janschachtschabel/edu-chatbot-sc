@@ -25,7 +25,7 @@ weiter darunter (ohne JavaScript, Modul aus, Bündel nicht ladbar).
   Höchstwert, und ein neuer Stand wird über die `aria-live`-Zeile angesagt. Ohne (gültige) Zahlen bleibt die
   Anzeige wie bisher — maßgeblich ist immer die letzte Antwort.
 - **Fehler nach Status**: 409/404/400/422 → „abgeschlossen“ (etwa ein alter Block im Verlauf);
-  401/403 → Hinweis auf die Anmeldung, 403 `abgewiesen` (die B-API weist den Schlüssel ab, R1-e) → eigener Satz; sonst (503, Netz) → Hinweis und weiter mit dem nächsten Abstand.
+  401/403 → Hinweis auf die Anmeldung mit „Jetzt prüfen“ (fragt neu und dann weiter), 403 `abgewiesen` (die B-API weist den Schlüssel ab, R1-e) → eigener Satz; sonst (503, Netz) → Hinweis und weiter mit dem nächsten Abstand.
 - **Darstellung** (`ui-fortschritt.element.scss`, `fortschritt-texte.ts`): Gerüst einmal gebaut, `zeichne()` setzt
   nur Texte und `hidden` — der Fokus bleibt stehen; verschwindet ein fokussierter Knopf, geht er auf den
   Rahmen. „Jetzt prüfen“ ist während einer Frage `aria-disabled` (nicht `disabled`, sonst fiele der Fokus

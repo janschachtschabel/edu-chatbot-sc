@@ -9,27 +9,17 @@ import { SafeSvgPipe } from '@boerdi/ui/icons/safe-svg.pipe';
 
 import { BaumAnsage } from '../_baum/baum-ansage';
 import { fokussiereEintrag } from '../_baum/baum-fokus';
+import type { EntwurfDaten } from '../_baum/baum-format';
 import { tastenAktion } from '../_baum/baum-tasten';
 import { MODUL_HOST } from '../_vertrag/modul-host';
 import type { ModulKontext } from '../_vertrag/ui-block';
 import { TEXTE } from './themenbaum-texte';
 import {
-  type Eintrag, ebenen, flach, type ThemenbaumBlatt, type ThemenbaumKnoten, type ZweigZustand, zweigKnoten,
+  type Eintrag, ebenen, flach, lies, type ThemenbaumPunkt, type ZweigZustand,
 } from './themenbaum-zweige';
 
-export type { ThemenbaumBlatt, ThemenbaumKnoten } from './themenbaum-zweige';
-
-/** Eingabe laut manifest.json (`eingabe`). */
-export interface UiThemenbaumDaten {
-  readonly titel?: string;
-  readonly wurzel_id?: string;
-  readonly wurzel_url?: string;
-  readonly gekuerzt?: boolean;
-  readonly wurzel_mehr?: boolean;
-  /** U2 (Review, Befund 9): das Backend erlaubt „Als Entwurf bearbeiten“ (Entwurf im Studio aktiv). */
-  readonly entwurf_moeglich?: boolean;
-  readonly knoten: readonly ThemenbaumKnoten[];
-}
+/** Eingabe laut manifest.json (`eingabe`): ein Baum v2 wie beim Entwurf, nur mit dem, was die Anzeige braucht. */
+export type UiThemenbaumDaten = Pick<EntwurfDaten, 'metadata' | 'collection'>;
 
 /** Wofür die Aktionsleiste gilt. */
 interface Ziel {
@@ -102,18 +92,24 @@ export class UiThemenbaum {
 
   protected readonly beschaeftigt = computed(() => this.host.beschaeftigt());
 
+  /** Die Block-Daten, gelesen: Angaben im Kopf, Titel der Wurzel und die Themen der ersten Ebene. */
+  private readonly gelesen = computed(() => lies(this.daten()));
+  protected readonly kopf = computed(() => this.gelesen().kopf);
+  protected readonly titel = computed(() => this.daten().metadata?.title ?? '');
+  protected readonly themen = computed(() => this.gelesen().punkte ?? []);
+
   /** Der sichtbare Baum (nur offene Einträge tragen Kinder). */
-  protected readonly baum = computed(() => ebenen(this.daten().knoten, this.offen(), this.zweige()));
+  protected readonly baum = computed(() => ebenen(this.themen(), this.offen(), this.zweige()));
   /** Die sichtbaren Einträge in Lesereihenfolge — Grundlage der Pfeiltasten. */
   private readonly sichtbar = computed(() => flach(this.baum()));
 
   /** Wofür die Aktionsleiste gilt: der aktive Knoten, ohne Unterthemen die Sammlung selbst. */
   protected readonly ziel = computed<Ziel | null>(() => {
-    const d = this.daten();
+    const { wurzel_wlo_id, wurzel_url } = this.kopf();
     const eintrag = this.sichtbar().find((s) => s.pfad === this.aktiv()) ?? this.sichtbar()[0];
     if (!eintrag) {
-      return d.wurzel_id
-        ? this.zielAus({ id: d.wurzel_id, titel: d.titel || this.texte().ueberschrift(''), url: d.wurzel_url }, null)
+      return wurzel_wlo_id
+        ? this.zielAus({ nodeId: wurzel_wlo_id, title: this.wurzelTitel(), angaben: { url: wurzel_url } }, null)
         : null;
     }
     return this.zielAus(eintrag.knoten, eintrag.nochmal ? eintrag : null);
@@ -121,15 +117,19 @@ export class UiThemenbaum {
 
   /** Die Sammlung der Wurzel in edu-sharing — für den Hinweis unter dem Baum (Review U1-e). */
   protected readonly wurzelLink = computed(() => {
-    const url = this.daten().wurzel_url;
+    const url = this.kopf().wurzel_url;
     const link = url ? this.host.link(url) : null;
     // Ohne http(s)-Adresse kein Link (Review 2026-11-07) — wie beim Ziel eines Knotens.
     return link?.href ? link : null;
   });
 
-  private zielAus(knoten: ThemenbaumBlatt, erneut: Eintrag | null): Ziel {
-    const link = knoten.url ? this.host.link(knoten.url) : { href: '', hinweis: '' };
-    return { id: knoten.id, titel: knoten.titel, href: link.href, hinweis: link.hinweis, erneut };
+  private wurzelTitel(): string {
+    return this.titel() || this.texte().ueberschrift;
+  }
+
+  private zielAus({ nodeId, title, angaben: { url } }: ThemenbaumPunkt, erneut: Eintrag | null): Ziel {
+    const link = url ? this.host.link(url) : { href: '', hinweis: '' };
+    return { id: nodeId, titel: title, href: link.href, hinweis: link.hinweis, erneut };
   }
 
   /** Eine Element-Kennung im Block (Block-Kennungen sind `[a-z0-9]`, Pfade Ziffern). */
@@ -140,7 +140,7 @@ export class UiThemenbaum {
   /** Anzahl, „weitere“ und Ladezustand als Beschreibung des Eintrags: der Name bleibt der Titel. */
   protected beschreibung(e: Eintrag): string | null {
     const ids = [
-      e.knoten.anzahl !== undefined ? this.kennung(`k${e.pfad}-anzahl`) : '',
+      e.knoten.angaben.inhalte_anzahl !== undefined ? this.kennung(`k${e.pfad}-anzahl`) : '',
       e.mehr ? this.kennung(`k${e.pfad}-mehr`) : '',
       e.zustand ? this.kennung(`k${e.pfad}-zustand`) : '',
     ].filter(Boolean);
@@ -152,7 +152,7 @@ export class UiThemenbaum {
   }
 
   protected istOffen(e: Eintrag): boolean {
-    return this.offen().has(e.knoten.id);
+    return this.offen().has(e.knoten.nodeId);
   }
 
   private setzeOffen(id: string, auf: boolean): void {
@@ -166,12 +166,12 @@ export class UiThemenbaum {
 
   /** Aufklappen; fehlen die Unterthemen noch, lädt es sie (U1-h). */
   private aufklappen(e: Eintrag): void {
-    this.setzeOffen(e.knoten.id, true);
+    this.setzeOffen(e.knoten.nodeId, true);
     if (e.ladbar) void this.laden(e.knoten);
   }
 
   private umschalten(e: Eintrag): void {
-    if (this.istOffen(e)) this.setzeOffen(e.knoten.id, false);
+    if (this.istOffen(e)) this.setzeOffen(e.knoten.nodeId, false);
     else this.aufklappen(e);
   }
 
@@ -180,50 +180,47 @@ export class UiThemenbaum {
   }
 
   /** Die Unterthemen eines Knotens über den Host holen und einhängen. */
-  private async laden(knoten: ThemenbaumBlatt): Promise<void> {
-    this.setzeZweig(knoten.id, { status: 'laedt' });
-    let liste: ThemenbaumKnoten[] | null = null;
-    let mehr = false;
+  private async laden(knoten: ThemenbaumPunkt): Promise<void> {
+    this.setzeZweig(knoten.nodeId, { status: 'laedt' });
+    let antwort: ReturnType<typeof lies> | null = null;
     let status: unknown;
-    let roh: Record<string, unknown> | null = null;
     try {
-      roh = await this.host.zweig(knoten.id);
-      liste = zweigKnoten(roh);
-      mehr = roh['wurzel_mehr'] === true;
+      antwort = lies(await this.host.zweig(knoten.nodeId));
     } catch (err) {
       status = (err as { status?: unknown } | null)?.status;
     }
     const t = this.texte();
-    if (roh?.['nicht_lesbar'] === 'gesperrt') {
+    if (antwort?.kopf.nicht_lesbar === 'gesperrt') {
       // N5: das Repository gibt den Zweig nicht heraus — kein neuer Versuch. Vor der Prüfung der
       // Liste: die Antwort gilt auch, wenn sie keine brauchbaren Knoten trägt.
-      this.setzeZweig(knoten.id, { status: 'gesperrt' });
-      if (!this.sichtbar().find((s) => s.knoten.id === knoten.id)?.kinder.length) this.setzeOffen(knoten.id, false);
-      this.ansage.sagen(t.nichtLesbar(knoten.titel));
+      this.setzeZweig(knoten.nodeId, { status: 'gesperrt' });
+      if (!this.sichtbar().find((s) => s.knoten.nodeId === knoten.nodeId)?.kinder.length) this.setzeOffen(knoten.nodeId, false);
+      this.ansage.sagen(t.nichtLesbar(knoten.title));
       return;
     }
+    const liste = antwort?.punkte;
     if (!liste) {
       // 403: hier nicht angeboten oder abgeschaltet — ein neuer Versuch hülfe nicht; R3-d: ebenso
       // 404 (Sitzung weg) und 422 (keine gültige Kennung). 429: zu viele Anfragen — eigener Text;
       // neu versucht wird nur auf Wunsch der Person (Review U1-h, 10).
       const gedrosselt = status === 429;
       const nochmal = status !== 403 && status !== 404 && status !== 422;
-      this.setzeZweig(knoten.id, { status: 'fehler', nochmal, gedrosselt });
+      this.setzeZweig(knoten.nodeId, { status: 'fehler', nochmal, gedrosselt });
       // Review U1-h, Befund 2: ohne bekannte Kinder wieder zu — sonst stünde „offen“ ohne Gruppe
       // da, und →/Enter/Klick klappten zu statt neu zu laden.
-      if (!this.sichtbar().find((s) => s.knoten.id === knoten.id)?.kinder.length) this.setzeOffen(knoten.id, false);
-      this.ansage.sagen(gedrosselt ? t.gedrosselt(knoten.titel) : t.fehler(knoten.titel));
+      if (!this.sichtbar().find((s) => s.knoten.nodeId === knoten.nodeId)?.kinder.length) this.setzeOffen(knoten.nodeId, false);
+      this.ansage.sagen(gedrosselt ? t.gedrosselt(knoten.title) : t.fehler(knoten.title));
       return;
     }
     const fokusImBaum = this.fokusImBaum();
-    const aktiveId = this.sichtbar().find((s) => s.pfad === this.aktiv())?.knoten.id;
-    this.setzeZweig(knoten.id, { status: 'fertig', knoten: liste, mehr });
-    this.ansage.sagen(liste.length ? t.geladen(liste.length, knoten.titel) : t.keine(knoten.titel));
+    const aktiveId = this.sichtbar().find((s) => s.pfad === this.aktiv())?.knoten.nodeId;
+    this.setzeZweig(knoten.nodeId, { status: 'fertig', knoten: liste, mehr: antwort?.kopf.wurzel_mehr === true });
+    this.ansage.sagen(liste.length ? t.geladen(liste.length, knoten.title) : t.keine(knoten.title));
     // Wurde eine gekürzte Liste ersetzt, folgt die Auswahl dem Thema (die Pfade verschieben sich). Zuerst die
     // alte Stelle: eine Sammlung kann zweimal im Baum stehen (Review UE-E, Befund 5).
     const neu = this.sichtbar();
-    const ziel = neu.find((s) => s.pfad === this.aktiv() && s.knoten.id === aktiveId)
-      ?? neu.find((s) => s.knoten.id === aktiveId) ?? neu.find((s) => s.knoten.id === knoten.id);
+    const ziel = neu.find((s) => s.pfad === this.aktiv() && s.knoten.nodeId === aktiveId)
+      ?? neu.find((s) => s.knoten.nodeId === aktiveId) ?? neu.find((s) => s.knoten.nodeId === knoten.nodeId);
     if (ziel) this.aktiv.set(ziel.pfad);
     if (fokusImBaum) afterNextRender(() => this.fokus(this.aktiv(), true /* nur der Baum rollt */), { injector: this.injector });
   }
@@ -266,7 +263,7 @@ export class UiThemenbaum {
     switch (aktion.art) {
       case 'fokus': this.fokus(aktion.pfad); break;
       case 'aufklappen': this.aufklappen(aktion.eintrag); break;
-      case 'zuklappen': this.setzeOffen(aktion.eintrag.knoten.id, false); break;
+      case 'zuklappen': this.setzeOffen(aktion.eintrag.knoten.nodeId, false); break;
       case 'umschalten': this.umschalten(aktion.eintrag); break;
       case 'inhalte': this.inhalteDesAktiven(); break;
       case 'nichts': break;
@@ -290,14 +287,14 @@ export class UiThemenbaum {
   /** U2 (T-13): „Als Entwurf bearbeiten“ — die Sammlung der Wurzel als neuer Zug ohne KI
    *  (Direktaktion `edit_collection_as_draft`); gesperrt während eines Zugs wie „Inhalte anzeigen“. */
   protected alsEntwurf(): void {
-    const d = this.daten();
-    if (this.beschaeftigt() || !d.wurzel_id || !d.entwurf_moeglich) return;
-    this.host.aktion('alsEntwurf', { nodeId: d.wurzel_id, title: d.titel || this.texte().ueberschrift('') });
+    const { wurzel_wlo_id, entwurf_moeglich } = this.kopf();
+    if (this.beschaeftigt() || !wurzel_wlo_id || !entwurf_moeglich) return;
+    this.host.aktion('alsEntwurf', { nodeId: wurzel_wlo_id, title: this.wurzelTitel() });
   }
 
   /** „Erneut laden“: der Knopf verschwindet beim Laden — der Fokus geht an den Eintrag zurück. */
   protected erneut(e: Eintrag): void {
-    this.setzeOffen(e.knoten.id, true);
+    this.setzeOffen(e.knoten.nodeId, true);
     void this.laden(e.knoten);
     this.fokus(e.pfad);
   }

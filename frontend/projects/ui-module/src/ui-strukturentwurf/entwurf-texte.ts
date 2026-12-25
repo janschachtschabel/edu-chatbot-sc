@@ -14,12 +14,12 @@ export const TEXTE = {
     hinweiseTitel: (n: number) => `Hinweise zur Struktur (${n.toLocaleString('de-DE')})`,
     strukturHinweis: (h: Hinweis): string => {
       switch (h.code) {
-        case 'oben': return `Oben stehen ${h.anzahl} Knoten – üblich sind ${OBEN_MIN} bis ${OBEN_MAX}.`;
+        case 'oben': return `Oben ${h.anzahl === 1 ? 'steht' : 'stehen'} ${h.anzahl} Knoten – üblich sind ${OBEN_MIN} bis ${OBEN_MAX}.`;
         case 'tief': return `Der Baum geht ${h.anzahl} Ebenen tief – flacher ist übersichtlicher.`;
         case 'einzelkind': return `„${h.titel}“ hat genau einen Unterknoten – fasse ihn mit dem übergeordneten Knoten zusammen oder ergänze weitere.`;
         case 'breit': return `„${h.titel}“ hat ${h.anzahl} Unterknoten – üblich sind höchstens ${KINDER_MAX}.`;
         case 'name': return `„${h.titel}“: Jahreszahl, Klasse, Format oder Sammelbegriff im Namen – das beschreibt Inhalte, ist aber kein Thema.`;
-        case 'doppelt': return `„${h.titel}“ steht zweimal auf derselben Ebene.`;
+        case 'doppelt': return `„${h.titel}“ steht mehrfach auf derselben Ebene.`;
         case 'weitere': return `… und ${h.anzahl} weitere.`;
       }
     },
@@ -40,6 +40,8 @@ export const TEXTE = {
     // Paket N3: aus Materialien (nicht aus Ordnern) zählt der Baum Materialien; aufklappbar die
     // Titel — beim gewählten Punkt und die ohne Punkt; was in edu-sharing liegt, heißt „Inhalt“ (UE-E)
     materialien: (n: number) => zahl(n, 'Inhalt', 'Inhalte', 'de-DE'),
+    // neben der Zahl aus edu-sharing: zwei Zahlen, zwei Namen (EF-6)
+    zugeordnet: (n: number) => `${n} zugeordnet`,
     // zweites Review, NIT 6: aus Ordnern heißen sie „Dateien“ (wie im Baum)
     inhalteTitel: (n: number, dateien = false) =>
       `An diesem Knoten: ${dateien ? zahl(n, 'Datei', 'Dateien', 'de-DE') : zahl(n, 'Inhalt', 'Inhalte', 'de-DE')}`,
@@ -77,9 +79,9 @@ export const TEXTE = {
     vokabular: { fach: 'Fach', stufe: 'Bildungsstufe', rolle: 'Zielgruppe' },
     vorgaben: 'Vorgaben für alle Knoten',
     keineVorgabe: 'keine Vorgabe',
-    wieOben: 'wie oben',
-    wieObenMit: (l: string) => `wie oben (${l})`,
-    // MS-1: Mehrfachauswahl je Feld; am Punkt „wie oben“ = ohne eigene Wahl
+    wieOben: 'wie Vorgabe',
+    wieObenMit: (l: string) => `wie Vorgabe (${l})`,
+    // MS-1: Mehrfachauswahl je Feld; am Punkt „wie Vorgabe“ = ohne eigene Wahl
     wieDieVorgaben: 'Wie die Vorgaben',
     wieObenHinweis: 'Ohne eigene Wahl gilt die Vorgabe.',
     filter: (f: string) => `${f} filtern`,
@@ -149,12 +151,12 @@ export const TEXTE = {
     hinweiseTitel: (n: number) => `Notes on the structure (${n.toLocaleString('en-GB')})`,
     strukturHinweis: (h: Hinweis): string => {
       switch (h.code) {
-        case 'oben': return `There are ${h.anzahl} nodes at the top – ${OBEN_MIN} to ${OBEN_MAX} is usual.`;
+        case 'oben': return `There ${h.anzahl === 1 ? 'is 1 node' : `are ${h.anzahl} nodes`} at the top – ${OBEN_MIN} to ${OBEN_MAX} is usual.`;
         case 'tief': return `The tree is ${h.anzahl} levels deep – flatter is clearer.`;
         case 'einzelkind': return `“${h.titel}” has exactly one child node – merge it with its parent or add more.`;
         case 'breit': return `“${h.titel}” has ${h.anzahl} child nodes – at most ${KINDER_MAX} is usual.`;
         case 'name': return `“${h.titel}”: year, grade, format or catch-all in the name – that describes content, not a topic.`;
-        case 'doppelt': return `“${h.titel}” appears twice on the same level.`;
+        case 'doppelt': return `“${h.titel}” appears more than once on the same level.`;
         case 'weitere': return `… and ${h.anzahl} more.`;
       }
     },
@@ -170,6 +172,7 @@ export const TEXTE = {
     leer: 'The draft is empty.',
     dateien: (n: number) => zahl(n, 'file', 'files', 'en'),
     materialien: (n: number) => zahl(n, 'item', 'items', 'en'),
+    zugeordnet: (n: number) => `${n} assigned`,
     inhalteTitel: (n: number, dateien = false) =>
       `At this node: ${dateien ? zahl(n, 'file', 'files', 'en') : zahl(n, 'item', 'items', 'en')}`,
     nichtZugeordnet: (n: number, dateien = false) =>
@@ -202,8 +205,8 @@ export const TEXTE = {
     vokabular: { fach: 'Subject', stufe: 'Educational level', rolle: 'Target group' },
     vorgaben: 'Defaults for all nodes',
     keineVorgabe: 'no default',
-    wieOben: 'as above',
-    wieObenMit: (l: string) => `as above (${l})`,
+    wieOben: 'as default',
+    wieObenMit: (l: string) => `as default (${l})`,
     wieDieVorgaben: 'Same as defaults',
     wieObenHinweis: 'Without a choice of its own, the default applies.',
     filter: (f: string) => `Filter: ${f}`,

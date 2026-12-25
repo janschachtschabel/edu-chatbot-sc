@@ -34,7 +34,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   `metadata.generation.boerdi` (NV-2): `quelle` (`ki`/`wlo`/`ordner`/`dokument`),
   `quelle_block?`, `thema?`, `wurzel_wlo_id?`, `gekuerzt?`, `fach?`/`bildungsstufe?` (Freitext des
   Auftrags), `inhalte{id → Name}` (Namen der Dateien/Materialien), `knoten{key → {fundstelle?,
-  abschnitte?, fach?}}`, `ohne_texte?`, dazu die Systemfelder `gelesen` und
+  abschnitte?, fach?, inhalte_anzahl?, url?, mehr?, nicht_lesbar?}}`, `ohne_texte?`, dazu die Systemfelder `gelesen` und
   `uebernahme` (`x-nur-system`). Alte Blöcke (`wlo.sammlungsstruktur@1`, Version 1) verarbeitet das
   Modul nicht: im Verlauf zeigt das Widget nur ihre Textfassung (Nutzer 15.12.).
   Dateien und Materialien eines Knotens stehen in `contents` (höchstens 500 im Entwurf); der Baum
@@ -43,8 +43,12 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   n Inhalte“, `unassigned`) — ein Inhalt ohne Namen heißt nach seiner Nummer. Bearbeitet
   werden sie nicht; sie bleiben beim Umbenennen und Verschieben am Knoten, Löschen schiebt sie nach
   `unassigned` (`reason: no_matching_node`, „Rückgängig“ holt sie zurück).
+  Plan 2026-12-25: `inhalte_anzahl` (Inhalte des Knotens in edu-sharing) steht als „70 Inhalte“ neben dem
+  Titel und in der Beschreibung des Eintrags, getrennt von der Zahl aus `contents`; `0` steht da, ohne
+  Angabe nichts. Sie bleibt am Knoten, geht mit Antwort und Download zurück und fällt mit ihm weg. Das
+  Format beschreibt `../_baum/baum-format.ts`, gemeinsam mit `ui_themenbaum`.
   Plan 2026-11-19, A6: mit `quelle: dokument` steht unter `boerdi.gelesen[]` (höchstens 10) je
-  Dokument `name`, `zeichen`, `weg` (`ganz`/`gliederung`), `anfang` (≤ 2000) und `abschnitte`
+  Dokument `name`, `zeichen`, `weg` (`ganz`/`gekuerzt`/`gliederung`), `anfang` (≤ 2000) und `abschnitte`
   (≤ 30 Titel). Nur Anzeige (`entwurf-gelesen.ts`): je Dokument ein eingeklapptes `<details>` unter
   dem Kopf, „Gelesener Text (Name, n Zeichen)“ (Name in `<bdi>`), aufgeklappt Weg, Abschnitte und
   Anfang (benannter, rollbarer Bereich `role="region"`, `tabindex=0`); Fokus und Aufgeklappt-Zustand
@@ -64,7 +68,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Esc geht es an das Widget. Gruppenname der Leiste „Umbauen: <Titel>“; Strg+Z wirkt auch in der Leiste. Größe 24–32 px je nach Breite (Container-Abfrage auf die Leiste), Ein-/Ausrücken,
   Unterknoten und Rückgängig von rechts nach links gespiegelt; erst unter 8 × 24 px bricht die Leiste um.
   „Knoten bearbeiten“ enthält Titel, Kurztitel, Beschreibung, Schlagworte (durch Komma), darunter
-  zugeklappt „Fach, Bildungsstufe, Zielgruppe: wie oben“ bzw. „… eigene Wahl bei …“ und die Inhalte des
+  zugeklappt „Fach, Bildungsstufe, Zielgruppe: wie Vorgabe“ bzw. „… eigene Wahl bei …“ und die Inhalte des
   Knotens. Nach „Unterknoten“/„Knoten danach“ und mit F2 klappt der Bereich auf, der Fokus geht ins
   Titelfeld. Keine Eingabefelder im Baumeintrag. Tasten im Baum: F2 oder Enter (Blatt) → Titelfeld, Enter/Esc dort → zurück
   (Esc schließt nicht das Chat-Fenster), Entf oder Rücktaste löschen, Alt+Umschalt+↑/↓
@@ -74,7 +78,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Statuszeile. Scheitert der Zug, bleibt der bearbeitete Stand.
 - **Vokabular (Plan 2026-12-15, TE-4/TV-5):** Knoten tragen ihre wirksamen Werte in `properties`
   (`ccm:taxonid`, `ccm:educationalcontext`, `ccm:educationalintendedenduserrole`); ein Wert gleich
-  dem Rahmen (als Menge, Reihenfolge egal) heißt „wie oben“. Kurztitel, `nodeId`, Rolle und alle Properties gehen unverändert mit
+  dem Rahmen (als Menge, Reihenfolge egal) heißt „wie Vorgabe“. Kurztitel, `nodeId`, Rolle und alle Properties gehen unverändert mit
   Antwort, Vormerkung und Download (Nutzer 15.12.). In `properties` und `frame` stehen nur URIs aus
   der Vokabular-Kopie — Freitext oder fremde URIs fallen beim Bereinigen weg (Modul) bzw. beim
   Prüfen (Backend `baum_bau.normalisiert`). **Mehrfachauswahl (MS-1, Plan 2026-12-16):** Fach,
@@ -87,9 +91,9 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   `rahmen.*_uri` = die gewählte Liste (leer = „keine Vorgabe“); Knoten ohne Wert oder mit genau dem
   alten Rahmen folgen dem neuen, Knoten `unchanged`/`suggested` werden dabei `changed` (wie bei jeder
   Feldänderung; `moved` bleibt). **Detailfeld** („Knoten bearbeiten“): Kurztitel (Platzhalter = abgeleiteter Kurztitel) und
-  je Vokabular eine Mehrfachauswahl: ohne eigene Wahl „wie oben (…)“ — die Vorgaben sind gewählt und
-  tragen „(wie oben)“, ein Hinweis am Feld (`aria-describedby`) sagt es; wer die einzige Vorgabe abwählt,
-  ändert nichts (kein Schritt) und hört den Grund („… ist die Vorgabe. Ohne eigene Wahl gilt sie; wähle andere Werte …“); mit eigener Wahl setzt „Wie die Vorgaben“ zurück (leere Liste = „wie oben“). Die
+  je Vokabular eine Mehrfachauswahl: ohne eigene Wahl „wie Vorgabe (…)“ — die Vorgaben sind gewählt und
+  tragen „(wie Vorgabe)“, ein Hinweis am Feld (`aria-describedby`) sagt es; wer die einzige Vorgabe abwählt,
+  ändert nichts (kein Schritt) und hört den Grund („… ist die Vorgabe. Ohne eigene Wahl gilt sie; wähle andere Werte …“); mit eigener Wahl setzt „Wie die Vorgaben“ zurück (leere Liste = „wie Vorgabe“). Die
   Optionen kommen aus `entwurf-vokabular.generated.ts` (`node scripts/entwurf-vokabular.mjs`, in CI mit
   `--pruefen`) — nur Werte aus der Liste; ein gewähltes Hochschulfach des Schnappschusses steht als
   eigener Eintrag und bleibt wählbar, auch abgewählt. Leseansicht, Markdown (Rahmen im Kopf, eigene Werte am Knoten) und
@@ -98,14 +102,17 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Spec gegen das Manifest geprüft); Feldänderung an `unchanged`/`suggested` → `changed`
   (Vorschlag ohne `confidence`; `moved` bleibt `moved`), Bewegen eines `unchanged` → `moved`, neue Knoten `new`.
   **Übernahme aus der Redaktion:** steigt `boerdi.uebernahme.zaehler` (Systemfeld), gilt der neue Stand als
-  Bearbeitung (Rückgängig-Schritt, Ansage, Hinweise als Liste bis zur nächsten Bearbeitung) und wird
-  vorgemerkt; `uebernahme` und `gelesen` gehen nie hinaus. **„In großer Ansicht bearbeiten“** nur,
+  Bearbeitung (Rückgängig-Schritt samt Angaben je Knoten, Ansage, Hinweise als Liste bis zur nächsten
+  Bearbeitung) und wird vorgemerkt; auch zurückgenommen gilt der Stand als `bearbeitet`. `uebernahme` und
+  `gelesen` gehen nie hinaus. **„In großer Ansicht bearbeiten“** nur,
   wenn `host.grosseAnsichtMoeglich()` — gibt den Stand an `host.grosseAnsicht`.
 - **Antwort:** „Übernehmen“ → `host.antworten({…Stand, uebernommen: true, bearbeitet})`, Blase
   „Entwurf „…“ übernommen (N Knoten).“ Außerdem merkt das Modul den Stand bei jeder Änderung vor
   (`host.vormerken`): tippt die Person eine Nachricht, solange der Entwurf offen ist, geht er mit
   (`uebernommen: false`) und der Block wird `beantwortet` statt `veraltet`. Leere Titel werden vor
-  der Vormerkung „Neuer Knoten“ (das Schema verlangt einen); „Übernehmen“ sperren sie (TE-4).
+  der Vormerkung „Neuer Knoten“ (das Schema verlangt einen); „Übernehmen“ sperren sie (TE-4). Über
+  1 000 000 Bytes ist „Übernehmen“ ebenso gesperrt (Grund sichtbar), und es gibt keine Vormerkung;
+  Herunterladen geht weiter.
 - **An die KI:** im Zug, der den Entwurf zeigt, nur eine Quittung (Zahlen und erste Ebene); im
   Folgezug der mitgeschickte Stand **kompakt** (Titel und Einrückung, ≤ 6000 Zeichen), gerahmt
   `[ENTWURF DER PERSON …]`; genau diese Kompaktfassung liest auch die Sicherheitsprüfung, vor der Nachricht. Beschreibungen und Schlagworte der Person gehen an kein Modell (beim Vertiefen nur Titel aus dem sichtbaren Teil).
@@ -118,6 +125,10 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   (Vertiefen geht weiter).
 - **Herunterladen:** JSON (`{"typ": "wlo.themenbaum@2", metadata, collection, unassigned}`, ohne
   `uebernahme`/`gelesen`) und Markdown — auch nur lesend.
+- **Aussehen des Baums** (EF-10, 2026-12-25) wie bei `ui_themenbaum`: Er rollt in sich (`rollt`, höchstens
+  19rem, schmal 16rem, und höchstens 60 % des Verlaufs), Titel und Zahlen stehen in einer Spalte neben dem
+  Pfeil (`textspalte`). Er rollt nach, wenn der gewählte Knoten wechselt oder wandert, bei einem Klick und bei
+  „Alles auf-/zuklappen“ — nicht beim Tippen.
 - **Baumlinien** (TV-5, NV-11; 2026-12-17): wie in einem Dateibaum — Senkrechte unter der Mitte des
   Eltern-Pfeils, je Knoten ein Ast bis knapp vor Zeichen bzw. Titel mit Pfeilspitze, └ beim letzten;
   nur Zeichnung (Pseudo-Elemente, `--mat-sys-outline`, keine Box verschiebt sich; Maß-Test in

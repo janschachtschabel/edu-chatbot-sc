@@ -13,6 +13,7 @@ import pytest
 
 from boerdi.services import response_tool_selection as rts
 from boerdi.services.tool_loop_module import MODUL_BLOECKE_KEY
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import datenquelle
 from boerdi.ui_module.namen import UI_WERKZEUGE_KEY
 from tests.test_tool_loop import _resp_text, _resp_tools, _run_loop
@@ -58,7 +59,7 @@ def test_die_vorrunde_holt_den_baum_und_quittiert_ohne_knoten(monkeypatch):
     assert text == "Hier die Themen."
     assert rufer.calls == [(WERKZEUG, {"subject": "Mathe", "depth": 2, "maxResults": 31})]
     [block] = st["session_state"][MODUL_BLOECKE_KEY]
-    assert block.modul == THEMENBAUM and len(block.daten["knoten"]) == 2
+    assert block.modul == THEMENBAUM and len(b.oben(block.daten)) == 2
     assert gerufen == [THEMENBAUM]             # protokolliert (Review U1-e, Befund 6), keine Karten
     an_das_modell = json.dumps(st["messages"], ensure_ascii=False, default=str)
     for teil in ALLE_KNOTEN:

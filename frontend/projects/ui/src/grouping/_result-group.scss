@@ -83,13 +83,14 @@ $text-muted: var(--mat-sys-on-surface-variant);
     flex-shrink: 0;
     // 28px: über dem WCAG-2.2-Minimum von 24px (SC 2.5.8) und schmal genug,
     // dass die Zeilenhöhe der Box erhalten bleibt. Materials Vorgabe wären 40px.
-    --mat-icon-button-state-layer-size: 28px;
-    --mat-icon-button-icon-size: 16px;
+    // `rem`: bei größerer Schrift wachsen Symbol und Fläche mit.
+    --mat-icon-button-state-layer-size: max(28px, 1.75rem);
+    --mat-icon-button-icon-size: 1rem;
     color: $text-muted;
 
     .bb-icon {
       display: inline-flex;
-      font-size: 16px;
+      font-size: 1rem;
       line-height: 0;
     }
 

@@ -112,6 +112,8 @@ def lage(monkeypatch) -> _Lage:
     monkeypatch.setattr(ablage, "loeschen", loeschen)
     # Paket U1: die Vorab-Prüfung der Grenzen fragt sonst die Datenbank
     monkeypatch.setattr(ablage, "grenze_vorab", nichts)
+    # ohne Kurzangaben schaut der Endpunkt in die Zeile (frühere eines gleichen Dokuments)
+    monkeypatch.setattr(ablage, "lesen", nichts)
     return lg
 
 
@@ -277,3 +279,26 @@ def test_review_u4_hier_im_chat_nur_wenn_der_ablauf_es_erlaubt(client, lage):
     assert lage.aufbereitet == []
     lage.entities = {OFFENE_FRAGE: {"block_id": _BLOCK, "modul": UPLOAD, "orte": ["chat", "namen"]}}
     assert _post(client).status_code == 200
+
+
+# ── Review der UI-Module 25.12.2026: die Zeile behält die Kurzangaben, die Antwort nennt sie ──────
+
+
+def test_ohne_neue_kurzangaben_nennt_die_antwort_die_der_zeile(client, lage, monkeypatch):
+    """Erneutes Hochladen, das LLM fiel diesmal aus: ``speichern`` behält die alten Angaben."""
+    from types import SimpleNamespace
+
+    alt = {"titel": "Linsen", "beschreibung": "", "schlagworte": ["Optik"]}
+
+    async def keine(*_a, **_k):
+        return None
+
+    async def lesen(s, session_id, upload_id, aufrufer):
+        assert (session_id, upload_id, aufrufer) == (_SITZUNG, _KENNUNG, "person-a")
+        return SimpleNamespace(befund={"rolle": "inhalt", "angaben": alt})
+
+    monkeypatch.setattr(api, "inhalt_angaben_ermitteln", keine)
+    monkeypatch.setattr(api, "record_turn_usage", keine)
+    monkeypatch.setattr(ablage, "lesen", lesen)
+    r = _post(client, rolle="inhalt")
+    assert r.status_code == 200 and r.json()["angaben"] == alt

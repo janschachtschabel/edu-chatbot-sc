@@ -95,7 +95,7 @@ const FILTER_AB = 20;
  *  gewählter Wert außerhalb der Liste (ein Hochschulfach) steht als eigener Eintrag vorn (TV-8, Review
  *  MINOR 4) und bleibt es auch abgewählt (der Zustand merkt ihn). Ob sie offen ist und was im Filter
  *  steht, merkt sich der Zustand (das Element zeichnet neu); Esc klappt sie zu und schließt nicht das
- *  Chat-Fenster. `hinweis`: am Punkt ohne eigene Wahl die Kennung des Hinweises „wie oben“ — die
+ *  Chat-Fenster. `hinweis`: am Punkt ohne eigene Wahl die Kennung des Hinweises „wie Vorgabe“ — die
  *  gewählten Kästchen sind die Vorgabe und sagen es. */
 function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: VokabularFeld, werte: readonly string[],
                   kurz: string, hinweis = '', ...zusatz: Node[]): HTMLDetailsElement {
@@ -171,6 +171,7 @@ function mehrfach(z: EntwurfZustand, art: 'vorgabe' | 'vokabular', feld: Vokabul
   auf.append(kopf, gruppe);
   auf.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !auf.open) return;
+    if (e.isComposing || e.keyCode === 229) return e.stopPropagation(); // gehört der Eingabemethode
     e.preventDefault();
     e.stopPropagation();
     auf.open = false;
@@ -340,6 +341,7 @@ export function nachDemBaum(z: EntwurfZustand, k: Kennung): Node[] {
     const erster = knopf(t.ersterPunkt, 'erster');
     erster.id = k('erster');
     leiste.append(erster);
+    if (z.kannZurueck) leiste.append(knopf(t.rueckgaengig, 'rueckgaengig'));
     teile.push(leiste);
   } else if (a) {
     const lesen = el('div', `${P}__details ${P}__details--lesen`);
@@ -401,7 +403,7 @@ export function details(z: EntwurfZustand, k: Kennung): Node[] {
   const hinweis = el('span', `${P}__neben`, t.kwHinweis);
   hinweis.id = k('kw-hinweis');
   // TE-4 (RE-13a): Titelfehler am Feld; Kurztitel nach den Schlagworten (der Platzhalter zeigt den
-  // abgeleiteten), dann je Vokabular „wie oben“ oder ein eigener Wert
+  // abgeleiteten), dann je Vokabular „wie Vorgabe“ oder ein eigener Wert
   const fehler = el('span', `${P}__fehler`, t.titelFehlt);
   fehler.id = k('titel-fehler');
   const kurz = el('input');
@@ -414,13 +416,13 @@ export function details(z: EntwurfZustand, k: Kennung): Node[] {
   kurz.dataset['fokus'] = 'kurztitel';
   const kurzHinweis = el('span', `${P}__neben`, t.kurztitelHinweis);
   kurzHinweis.id = k('kurztitel-hinweis');
-  // MS-1: „wie oben“ (keine eigene Wahl) zeigt die Vorgaben gewählt und sagt es; eigene Werte setzt
+  // MS-1: „wie Vorgabe“ (keine eigene Wahl) zeigt die Vorgaben gewählt und sagt es; eigene Werte setzt
   // „Wie die Vorgaben“ zurück
   const vokabular = VOKABULAR_FELDER.map((f) => {
     const oben = rahmenWerte(z.wurzel, f);
     const eigene = eigeneWerte(a.knoten, z.wurzel, f);
     const kurz = eigene.length ? z.labels(f, eigene).join(', ')
-      : t.wieObenMit(oben.length ? z.labels(f, oben).join(', ') : t.keineVorgabe);
+      : t.wieObenMit(oben.length ? z.labels(f, oben).join(', ') : t.vorgabenKeine);
     const hinweis = eigene.length ? '' : k(`wie-oben-${f}`);
     let zusatz: HTMLElement = el('p', `${P}__neben`, t.wieObenHinweis);
     zusatz.id = hinweis;
@@ -476,9 +478,9 @@ export function abschluss(z: EntwurfZustand, beschaeftigt: boolean, k: Kennung, 
   const ende = el('div', `${P}__abschluss`);
   if (!z.nurLesen) {
     const haupt = knopf(t.uebernehmen, 'uebernehmen', `${P}__knopf ${P}__knopf--haupt`);
-    // RE-13a: gesperrt mit sichtbarem Grund (Punkte ohne Titel)
+    // RE-13a: gesperrt mit sichtbarem Grund (Punkte ohne Titel, zu groß)
     const leer = z.leereTitel.length;
-    if (beschaeftigt || leer) haupt.setAttribute('aria-disabled', 'true');
+    if (beschaeftigt || z.gesperrt) haupt.setAttribute('aria-disabled', 'true');
     if (leer) {
       const grund = el('p', `${P}__fehler`, t.gesperrt(leer));
       grund.id = k('gesperrt');
@@ -499,6 +501,9 @@ export function abschluss(z: EntwurfZustand, beschaeftigt: boolean, k: Kennung, 
   teile.push(ende);
   return teile;
 }
+
+/** Zahlen neben dem Titel: Vorsatz der Element-Kennung und Text (leer: steht nicht da). */
+type Zahlen = readonly (readonly [art: string, text: string])[];
 
 /** Gleicht den Baum mit der Ansicht ab: Einträge bleiben dieselben Elemente je Punkt. */
 export class BaumZeichner {
@@ -545,16 +550,20 @@ export class BaumZeichner {
       li.dataset['id'] = id;
       this.eintraege.set(id, li);
     }
-    // TG-3f: die Zahl der Dateien beschreibt den Punkt
-    const dateien = e.knoten.contents?.length ?? 0;
+    const { quelle } = angabenVon(z.daten);
+    // Zahlen, die den Punkt beschreiben: Inhalte in edu-sharing (EF-C, auch 0), eigene Dateien (TG-3f)
+    const anzahl = z.knoten[id]?.inhalte_anzahl;
+    const dateien = e.knoten.contents?.length;
     const offen = e.aufklappbar && z.istOffen(e);
-    const dateienText = !dateien ? ''
-      : angabenVon(z.daten).quelle === 'ordner' ? z.texte.dateien(dateien) : z.texte.materialien(dateien);
+    const zahlen: Zahlen = [
+      ['a', anzahl === undefined ? '' : z.texte.materialien(anzahl)],
+      ['d', dateien ? z.texte[quelle === 'ordner' ? 'dateien' : anzahl === undefined ? 'materialien' : 'zugeordnet'](dateien) : ''],
+    ];
     const inhalt = JSON.stringify([k(`k-${id}`), e.knoten.title, e.ebene, e.setsize, e.posinset, e.aufklappbar, offen,
-      dateienText]);
+      zahlen]);
     if (this.gezeigt.get(li) !== inhalt) {
       this.gezeigt.set(li, inhalt);
-      this.zeile(li, e, k, offen, dateienText);
+      this.zeile(li, e, k, offen, zahlen);
     }
     // die Markierung setzt auch `markiere` — sie gehört nicht zum gemerkten Inhalt
     const tab = id === aktiv ? 0 : -1;
@@ -575,13 +584,10 @@ export class BaumZeichner {
     return li;
   }
 
-  private zeile(li: HTMLLIElement, e: EntwurfEintrag, k: Kennung, offen: boolean, dateienText: string): void {
+  private zeile(li: HTMLLIElement, e: EntwurfEintrag, k: Kennung, offen: boolean, zahlen: Zahlen): void {
     const id = e.knoten.key;
     li.id = k(`k-${id}`);
     li.setAttribute('aria-labelledby', k(`n-${id}`));
-    const dateien = !!dateienText;
-    if (dateien) li.setAttribute('aria-describedby', k(`d-${id}`));
-    else li.removeAttribute('aria-describedby');
     li.setAttribute('aria-level', String(e.ebene));
     li.setAttribute('aria-setsize', String(e.setsize));
     li.setAttribute('aria-posinset', String(e.posinset));
@@ -593,13 +599,18 @@ export class BaumZeichner {
     if (e.aufklappbar) pfeil.append(symbol(PFEIL));
     const titel = fremd('span', `${P}__titel`, e.knoten.title);
     titel.id = k(`n-${id}`);
-    zeile.append(pfeil, titel);
-    if (dateien) {
-      // Plan 2026-11-16, TG-3f: nur die Zahl; die Namen zeigt der gewählte Punkt aufklappbar (N3)
-      const zahl = el('span', `${P}__neben ${P}__dateien`, dateienText);
-      zahl.id = k(`d-${id}`);
-      zeile.append(zahl);
-    }
+    const text = el('span', `${P}__text`);
+    text.append(titel);
+    zeile.append(pfeil, text);
+    // Plan 2026-11-16, TG-3f: nur die Zahl; die Namen zeigt der gewählte Punkt aufklappbar (N3)
+    const neben = zahlen.filter(([, text]) => text).map(([art, text]) => {
+      const zahl = el('span', `${P}__neben`, text);
+      zahl.id = k(`${art}-${id}`);
+      return zahl;
+    });
+    text.append(...neben);
+    if (neben.length) li.setAttribute('aria-describedby', neben.map((n) => n.id).join(' '));
+    else li.removeAttribute('aria-describedby');
     const alt = li.firstElementChild;
     if (alt && alt.tagName !== 'UL') li.replaceChild(zeile, alt);
     else li.prepend(zeile);

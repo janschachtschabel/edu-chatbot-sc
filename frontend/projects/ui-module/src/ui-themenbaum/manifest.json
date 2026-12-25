@@ -1,6 +1,6 @@
 {
   "name": "ui_themenbaum",
-  "version": 1,
+  "version": 2,
   "art": "anzeigen",
   "titel": {
     "de": "Themenbaum",
@@ -23,132 +23,189 @@
     "type": "object",
     "additionalProperties": false,
     "required": [
-      "knoten"
+      "metadata",
+      "collection"
     ],
+    "description": "Ein Baum v2 (wlo.themenbaum@2) wie beim Strukturentwurf, nur mit dem, was die Anzeige braucht.",
     "properties": {
-      "titel": {
-        "type": "string",
-        "maxLength": 160,
-        "description": "Ueberschrift: Fach oder Sammlung, deren Unterthemen der Baum zeigt; leer, wenn unbekannt."
+      "metadata": {
+        "$ref": "#/$defs/metadata"
       },
-      "wurzel_id": {
-        "type": "string",
-        "pattern": "^[A-Za-z0-9-]{1,80}$",
-        "description": "Kennung der Sammlung, deren Unterthemen der Baum zeigt."
-      },
-      "wurzel_url": {
-        "type": "string",
-        "pattern": "^https?://",
-        "maxLength": 2000,
-        "description": "Die Sammlung der Wurzel in WLO (nur http und https); setzt das System."
-      },
-      "gekuerzt": {
-        "type": "boolean",
-        "description": "Mindestens ein Zweig hat mehr Unterthemen, als der Baum zeigt."
-      },
-      "wurzel_mehr": {
-        "type": "boolean",
-        "description": "Die erste Ebene hat mehr Unterthemen, als der Baum zeigt."
-      },
-      "entwurf_moeglich": {
-        "type": "boolean",
-        "description": "Setzt das System: der Baum darf als Strukturentwurf geoeffnet werden (Knopf 'Als Entwurf bearbeiten')."
-      },
-      "knoten": {
+      "collection": {
         "type": "array",
         "maxItems": 30,
         "description": "Die Unterthemen der ersten Ebene - in gesetzter Reihenfolge, wo WLO eine fuehrt, sonst alphabetisch; leer, wenn es keine gibt.",
         "items": {
-          "$ref": "#/$defs/knoten"
+          "$ref": "#/$defs/ebene1"
         }
       }
     },
     "$defs": {
-      "knoten": {
+      "wlo_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9-]{1,80}$",
+        "description": "Kennung der Sammlung in edu-sharing."
+      },
+      "metadata": {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "id",
-          "titel"
+          "title",
+          "generation"
         ],
         "properties": {
-          "id": {
+          "title": {
             "type": "string",
-            "pattern": "^[A-Za-z0-9-]{1,80}$",
-            "description": "Kennung der Sammlung."
+            "maxLength": 160,
+            "description": "Fach oder Sammlung, deren Unterthemen der Baum zeigt; leer, wenn unbekannt."
           },
-          "titel": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200,
-            "description": "Name des Themas."
-          },
-          "url": {
-            "type": "string",
-            "pattern": "^https?://",
-            "maxLength": 2000,
-            "description": "Themenseite oder Sammlung auf WLO (nur http und https)."
-          },
-          "anzahl": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Zahl der Inhalte, wenn der Server sie mitschickt."
-          },
-          "mehr": {
-            "type": "boolean",
-            "description": "Es gibt mehr Unterthemen, als hier stehen."
-          },
-          "nicht_lesbar": {
-            "enum": ["ausfall", "gesperrt"],
-            "description": "Setzt das System: die Unterthemen liessen sich gerade nicht lesen (ausfall) oder sind nicht zugänglich (gesperrt)."
-          },
-          "kinder": {
-            "type": "array",
-            "maxItems": 10,
-            "description": "Unterthemen der zweiten Ebene.",
-            "items": {
-              "$ref": "#/$defs/blatt"
+          "generation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "boerdi"
+            ],
+            "properties": {
+              "boerdi": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "quelle"
+                ],
+                "properties": {
+                  "quelle": {
+                    "enum": [
+                      "wlo"
+                    ],
+                    "description": "Immer Bestand aus edu-sharing."
+                  },
+                  "wurzel_wlo_id": {
+                    "$ref": "#/$defs/wlo_id"
+                  },
+                  "gekuerzt": {
+                    "type": "boolean",
+                    "description": "Mindestens ein Zweig hat mehr Unterthemen, als der Baum zeigt."
+                  },
+                  "wurzel_url": {
+                    "type": "string",
+                    "pattern": "^https?://",
+                    "maxLength": 2000,
+                    "description": "Die Sammlung der Wurzel in edu-sharing (nur http und https)."
+                  },
+                  "wurzel_mehr": {
+                    "type": "boolean",
+                    "description": "Die erste Ebene hat in edu-sharing mehr Unterthemen, als hier stehen."
+                  },
+                  "entwurf_moeglich": {
+                    "type": "boolean",
+                    "description": "Der Baum darf als Strukturentwurf geoeffnet werden (Knopf 'Als Entwurf bearbeiten')."
+                  },
+                  "nicht_lesbar": {
+                    "enum": [
+                      "gesperrt"
+                    ],
+                    "description": "Nur am nachgeladenen Zweig: das Repository gibt ihn nicht heraus."
+                  },
+                  "knoten": {
+                    "type": "object",
+                    "maxProperties": 330,
+                    "propertyNames": {
+                      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/knoten_angaben"
+                    },
+                    "description": "Schluessel eines Punkts → Angaben, die nur der Chatbot braucht."
+                  }
+                }
+              }
             }
           }
         }
       },
-      "blatt": {
+      "knoten_angaben": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "id",
-          "titel"
-        ],
         "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9-]{1,80}$",
-            "description": "Kennung der Sammlung."
-          },
-          "titel": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200,
-            "description": "Name des Themas."
+          "inhalte_anzahl": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Zahl der Inhalte in edu-sharing einschliesslich der Unterthemen; fehlt, wenn unbekannt."
           },
           "url": {
             "type": "string",
             "pattern": "^https?://",
             "maxLength": 2000,
-            "description": "Themenseite oder Sammlung auf WLO (nur http und https)."
-          },
-          "anzahl": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Zahl der Inhalte, wenn der Server sie mitschickt."
+            "description": "Themenseite oder Sammlung in edu-sharing (nur http und https)."
           },
           "mehr": {
             "type": "boolean",
-            "description": "Es gibt mehr Unterthemen, als hier stehen."
+            "description": "In edu-sharing gibt es mehr Unterthemen, als hier stehen."
           },
           "nicht_lesbar": {
-            "enum": ["ausfall", "gesperrt"],
-            "description": "Setzt das System: die Unterthemen liessen sich gerade nicht lesen (ausfall) oder sind nicht zugänglich (gesperrt)."
+            "enum": [
+              "ausfall",
+              "gesperrt"
+            ],
+            "description": "Die Unterthemen liessen sich gerade nicht lesen (ausfall) oder sind nicht zugaenglich (gesperrt)."
+          }
+        }
+      },
+      "ebene2": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "title",
+          "nodeId"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "Schluessel des Punkts, eindeutig in diesem Baum."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Name des Themas."
+          },
+          "nodeId": {
+            "$ref": "#/$defs/wlo_id"
+          }
+        }
+      },
+      "ebene1": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "title",
+          "nodeId"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "Schluessel des Punkts, eindeutig in diesem Baum."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Name des Themas."
+          },
+          "nodeId": {
+            "$ref": "#/$defs/wlo_id"
+          },
+          "subcollections": {
+            "type": "array",
+            "maxItems": 10,
+            "description": "Unterthemen der zweiten Ebene.",
+            "items": {
+              "$ref": "#/$defs/ebene2"
+            }
           }
         }
       }
@@ -173,7 +230,7 @@
   ],
   "textfassung": {
     "vorlage": "link_liste",
-    "feld": "knoten"
+    "feld": "collection"
   },
   "darstellung": {
     "breit": false,
@@ -183,34 +240,53 @@
     {
       "titel": "Fachportal mit zwei Ebenen",
       "daten": {
-        "titel": "Mathematik",
-        "wurzel_id": "aaaa-1111",
-        "gekuerzt": true,
-        "entwurf_moeglich": true,
-        "knoten": [
+        "metadata": {
+          "title": "Mathematik",
+          "generation": {
+            "boerdi": {
+              "quelle": "wlo",
+              "wurzel_wlo_id": "aaaa-1111",
+              "gekuerzt": true,
+              "entwurf_moeglich": true,
+              "knoten": {
+                "k1": {
+                  "url": "https://wirlernenonline.de/sammlung/algebra",
+                  "mehr": true
+                },
+                "k1-1": {
+                  "inhalte_anzahl": 12,
+                  "url": "https://wirlernenonline.de/sammlung/gleichungen"
+                },
+                "k2": {
+                  "inhalte_anzahl": 7,
+                  "url": "https://wirlernenonline.de/geometrie/"
+                }
+              }
+            }
+          }
+        },
+        "collection": [
           {
-            "id": "bbbb-2222",
-            "titel": "Algebra",
-            "url": "https://wirlernenonline.de/sammlung/algebra",
-            "mehr": true,
-            "kinder": [
+            "key": "k1",
+            "title": "Algebra",
+            "nodeId": "bbbb-2222",
+            "subcollections": [
               {
-                "id": "cccc-3333",
-                "titel": "Gleichungen",
-                "url": "https://wirlernenonline.de/sammlung/gleichungen",
-                "anzahl": 12
+                "key": "k1-1",
+                "title": "Gleichungen",
+                "nodeId": "cccc-3333"
               },
               {
-                "id": "dddd-4444",
-                "titel": "Terme"
+                "key": "k1-2",
+                "title": "Terme",
+                "nodeId": "dddd-4444"
               }
             ]
           },
           {
-            "id": "eeee-5555",
-            "titel": "Geometrie",
-            "url": "https://wirlernenonline.de/geometrie/",
-            "anzahl": 7
+            "key": "k2",
+            "title": "Geometrie",
+            "nodeId": "eeee-5555"
           }
         ]
       }
@@ -218,14 +294,24 @@
     {
       "titel": "Ohne Ueberschrift, nur eine Ebene",
       "daten": {
-        "knoten": [
+        "metadata": {
+          "title": "",
+          "generation": {
+            "boerdi": {
+              "quelle": "wlo"
+            }
+          }
+        },
+        "collection": [
           {
-            "id": "ffff-6666",
-            "titel": "Bruchrechnung"
+            "key": "k1",
+            "title": "Bruchrechnung",
+            "nodeId": "ffff-6666"
           },
           {
-            "id": "gggg-7777",
-            "titel": "Prozentrechnung"
+            "key": "k2",
+            "title": "Prozentrechnung",
+            "nodeId": "gggg-7777"
           }
         ]
       }
@@ -233,28 +319,44 @@
     {
       "titel": "Keine Unterthemen",
       "daten": {
-        "titel": "Optik",
-        "wurzel_id": "hhhh-8888",
-        "entwurf_moeglich": true,
-        "knoten": []
+        "metadata": {
+          "title": "Optik",
+          "generation": {
+            "boerdi": {
+              "quelle": "wlo",
+              "wurzel_wlo_id": "hhhh-8888",
+              "entwurf_moeglich": true
+            }
+          }
+        },
+        "collection": []
       }
     },
     {
       "titel": "Mehr Themen, als der Baum zeigt",
       "daten": {
-        "titel": "Physik",
-        "wurzel_id": "iiii-9999",
-        "wurzel_url": "https://redaktion.example.org/edu-sharing/components/collections?id=iiii-9999",
-        "wurzel_mehr": true,
-        "entwurf_moeglich": true,
-        "knoten": [
+        "metadata": {
+          "title": "Physik",
+          "generation": {
+            "boerdi": {
+              "quelle": "wlo",
+              "wurzel_wlo_id": "iiii-9999",
+              "wurzel_url": "https://redaktion.example.org/edu-sharing/components/collections?id=iiii-9999",
+              "wurzel_mehr": true,
+              "entwurf_moeglich": true
+            }
+          }
+        },
+        "collection": [
           {
-            "id": "jjjj-0001",
-            "titel": "Mechanik"
+            "key": "k1",
+            "title": "Mechanik",
+            "nodeId": "jjjj-0001"
           },
           {
-            "id": "kkkk-0002",
-            "titel": "Optik"
+            "key": "k2",
+            "title": "Optik",
+            "nodeId": "kkkk-0002"
           }
         ]
       }
@@ -262,22 +364,38 @@
     {
       "titel": "Unterthemen nicht lesbar",
       "daten": {
-        "titel": "Chemie",
-        "wurzel_id": "llll-0003",
-        "knoten": [
+        "metadata": {
+          "title": "Chemie",
+          "generation": {
+            "boerdi": {
+              "quelle": "wlo",
+              "wurzel_wlo_id": "llll-0003",
+              "knoten": {
+                "k1": {
+                  "nicht_lesbar": "ausfall"
+                },
+                "k2": {
+                  "nicht_lesbar": "gesperrt"
+                }
+              }
+            }
+          }
+        },
+        "collection": [
           {
-            "id": "mmmm-0004",
-            "titel": "Organische Chemie",
-            "nicht_lesbar": "ausfall"
+            "key": "k1",
+            "title": "Organische Chemie",
+            "nodeId": "mmmm-0004"
           },
           {
-            "id": "nnnn-0005",
-            "titel": "Redaktion intern",
-            "nicht_lesbar": "gesperrt"
+            "key": "k2",
+            "title": "Redaktion intern",
+            "nodeId": "nnnn-0005"
           },
           {
-            "id": "oooo-0006",
-            "titel": "Säuren und Basen"
+            "key": "k3",
+            "title": "Säuren und Basen",
+            "nodeId": "oooo-0006"
           }
         ]
       }

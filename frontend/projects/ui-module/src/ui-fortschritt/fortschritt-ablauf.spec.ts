@@ -112,6 +112,19 @@ describe('FortschrittAblauf', () => {
     expect(auftrag).toHaveBeenCalledTimes(1);
   });
 
+  it('Halt: „Jetzt prüfen“ fragt neu; nach dem Anmelden geht das Nachfragen von selbst weiter', async () => {
+    const { ablauf, auftrag } = lage([fehler(401), fehler(403), { stand: 'laeuft' }]);
+    ablauf.verbinden();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await ablauf.pruefen();
+    expect(ablauf.phase).toBe('halt');
+    await ablauf.pruefen();
+    expect(ablauf.phase).toBe('wartet');
+    expect(auftrag).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(auftrag.mock.calls.length).toBeGreaterThan(3);
+  });
+
   it('R1-e: 403 `abgewiesen` (die B-API weist den Schlüssel ab) → eigener Halt', async () => {
     const { ablauf, auftrag } = lage([Object.assign(fehler(403), { code: 'abgewiesen' })]);
     ablauf.verbinden();

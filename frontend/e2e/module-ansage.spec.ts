@@ -14,6 +14,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { chatResponse } from './fixtures/backend-payloads';
 import { type Harness, mount } from './fixtures/harness';
+import { baumV2, type Kurz } from './fixtures/themenbaum';
 
 interface Gehoert { verlauf: string[]; status: string[] }
 type MitProtokoll = Window & { __gehoert: Gehoert };
@@ -133,9 +134,10 @@ test('Upload: Dateien wählen und eine Rolle abwählen liest nicht das ganze Mod
 });
 
 test('Themen: Aufklappen', async ({ page }) => {
-  const kinder = ['Hebel', 'Kräfte', 'Reibung'].map((titel, i) => ({ id: `h${i}`, titel, anzahl: 3 }));
-  const { kasten } = await zeige(page, block('ui_themenbaum', { titel: 'Physik', wurzel_id: 'w', wurzel_url: 'https://x.test/',
-    knoten: ['Mechanik', 'Optik'].map((titel, i) => ({ id: `t${i}`, titel, anzahl: 5, kinder })) }));
+  const kinder = ['Hebel', 'Kräfte', 'Reibung'].map((titel, i): Kurz => [`h${i}`, titel, { inhalte_anzahl: 3 }]);
+  const { kasten } = await zeige(page, block('ui_themenbaum', baumV2(
+    ['Mechanik', 'Optik'].map((titel, i): Kurz => [`t${i}`, titel, { inhalte_anzahl: 5 }, kinder]), 'Physik',
+    { wurzel_wlo_id: 'w', wurzel_url: 'https://x.test/' }), { version: 2 }));
   await abJetzt(page, kasten);
   await kasten.getByRole('treeitem', { name: 'Mechanik' }).click();
   await expect(kasten.getByRole('treeitem', { name: 'Hebel' })).toBeVisible();
@@ -234,6 +236,16 @@ for (const [ordner, daten, satz] of [
     await einmal(page, satz, titel);
   });
 }
+
+test('Entwurf: kam die Antwort nicht an, sagt genau ein Satz, dass die Frage wieder offen ist', async ({ page }) => {
+  const { kasten } = await zeige(page, block('ui_strukturentwurf', manifest('ui-strukturentwurf').beispiele[0].daten,
+    { version: manifest('ui-strukturentwurf').version, art: 'abfragen', status: 'offen' }));
+  const titel = await kasten.getByRole('heading', { level: 3 }).first().innerText();
+  await abJetzt(page, kasten);
+  await page.route('**/api/chat**', (r) => r.abort('failed'));
+  await kasten.locator('[data-tat="uebernehmen"]').click();
+  await einmal(page, 'Die Frage ist wieder offen.', titel);
+});
 
 test('Fortschritt: fertig und abgeholt wird je genau einmal angesagt', async ({ page }) => {
   const { w, kasten } = await zeige(page, block('ui_fortschritt', { ablauf: 'lesen', kuerzel: '0123456789ab', text: 'Ich lese.' }));

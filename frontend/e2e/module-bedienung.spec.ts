@@ -9,6 +9,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { chatResponse } from './fixtures/backend-payloads';
 import { mount } from './fixtures/harness';
+import { baumV2, type Kurz } from './fixtures/themenbaum';
 
 const manifest = (ordner: string) => JSON.parse(readFileSync(
   resolve(process.cwd(), `projects/ui-module/src/${ordner}/manifest.json`), 'utf8')) as
@@ -22,8 +23,9 @@ const FREIGABE = {
 };
 const LINKS = { links: [1, 2, 3].map((n) => ({ titel: `Seite ${n}`, url: `https://wirlernenonline.de/${n}` })) };
 const FRAGE = { frage: 'Welche Stufe?', optionen: [{ id: 'a', label: 'Grundschule' }, { id: 'b', label: 'Sekundarstufe I' }] };
-const VIELE = { titel: 'Physik', wurzel_id: 'w', wurzel_url: 'https://wirlernenonline.de/', wurzel_mehr: false, gekuerzt: false,
-  knoten: Array.from({ length: 30 }, (_, i) => ({ id: `t${i}`, titel: `Thema ${i + 1}`, url: '', anzahl: i })) };
+const viele = (titel: string) => baumV2(
+  Array.from({ length: 30 }, (_, i): Kurz => [`t${i}`, `Thema ${i + 1}`, { url: '', inhalte_anzahl: i }]), titel,
+  { wurzel_wlo_id: 'w', wurzel_url: 'https://wirlernenonline.de/', wurzel_mehr: false, gekuerzt: false });
 const FO = { ablauf: 'lesen', kuerzel: '0123456789ab', text: 'Ich lasse das Dokument lesen.' };
 
 type Fall = [modul: string, element: string, daten: Record<string, unknown>, offen?: boolean];
@@ -31,7 +33,7 @@ const FAELLE: Fall[] = [
   ['ui_entscheidung', '.ui-entscheidung', FRAGE, true],
   ['ui_inhaltsrahmen', '.inline-document', FREIGABE],
   ['ui_linkbox', '.result-group', LINKS],
-  ['ui_themenbaum', '.ui-themenbaum', VIELE],
+  ['ui_themenbaum', '.ui-themenbaum', viele('Physik')],
   ['ui_fortschritt', '.f', FO],
   ['ui_strukturabgleich', '.a', beispiel('ui-strukturabgleich', 1)],
   ['ui_strukturentwurf', '.ui-strukturentwurf', beispiel('ui-strukturentwurf'), true],
@@ -95,7 +97,7 @@ for (const hoehe of [900, 420]) {
 
 test('Kopf bei großer Schrift: der Titel steht unter der Marke, nichts läuft über', async ({ page }) => {
   await page.addInitScript(() => addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '32px'; }));
-  const kasten = await zeige(page, ['ui_themenbaum', '.ui-themenbaum', { ...VIELE, titel: 'Naturwissenschaften und Technik' }]);
+  const kasten = await zeige(page, ['ui_themenbaum', '.ui-themenbaum', viele('Naturwissenschaften und Technik')]);
   const kopf = kasten.locator('.ui-themenbaum__kopf');
   const lage = await kopf.evaluate((k) => {
     const [, marke, titel] = [...k.children].map((e) => e.getBoundingClientRect());
@@ -152,4 +154,16 @@ test('Laden und Ladefehler stehen im selben Kasten wie das Modul', async ({ page
   const fehler = page.locator('.nachladen__text');
   await expect(fehler).toContainText('Ich lasse das Dokument lesen.');
   expect(await stil(fehler)).toEqual(['1px', '10px']);
+  // „Erneut versuchen“: scheitert noch einmal, dann ist der Server wieder da
+  const nochmal = page.getByRole('button', { name: 'Erneut versuchen' });
+  await expect(page.locator('.chat-input')).toBeFocused();
+  await nochmal.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.nachladen__fehler [role="status"]')).toContainText('Lade die Seite neu');
+  await expect(nochmal).toBeFocused();
+  await page.unroute('**/widget/module/**');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('boerdi-ui-fortschritt')).toBeVisible();
+  await expect(fehler).toHaveCount(0);
+  await expect(page.locator('.nachladen__ort')).toBeFocused();
 });

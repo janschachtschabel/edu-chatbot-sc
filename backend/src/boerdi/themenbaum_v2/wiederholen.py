@@ -1,8 +1,7 @@
 """Vorübergehende Fehler des Anbieters: einmal wiederholen (Plan 2026-12-15, TV-1, NV-9).
 
-Aus ``services/strukturentwurf_wiederholen`` hierher verlegt (Plan 2026-11-19, A1, E3), damit das
-Verfahren v2 dieselbe Regel nutzt, wenn das alte Verfahren entfällt (TV-6). Der alte Modulname
-bleibt bis dahin als Hülle; die Texterkennung (``services/dokumente/ocr``) nutzt jetzt diese.
+Eine Regel (Plan 2026-11-19, A1, E3) für das Verfahren v2 und die Texterkennung
+(``services/dokumente/ocr``).
 
 Befund S1: ein 503 beim Aufruf wurde zum Sammelgrund ``fehler`` — dessen Text schickt die KI in
 die Sackgasse („antworte ohne Entwurf“). ``gpt-6-luna`` läuft über die Responses-Brücke, dort

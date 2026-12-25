@@ -115,10 +115,24 @@ describe('<boerdi-ui-fortschritt> (K1b)', () => {
     expect([...wurzel.querySelectorAll('button')].every((b) => b.hidden)).toBe(true);
   });
 
-  it('403 → Hinweis auf die Anmeldung', async () => {
-    const { wurzel } = erzeuge(host([Object.assign(new Error('x'), { status: 403 })]));
+  it('403 → Hinweis auf die Anmeldung mit „Jetzt prüfen“; ein erneuter Halt wird wieder angesagt', async () => {
+    const verboten = () => Object.assign(new Error('x'), { status: 403 });
+    const { wurzel, h } = erzeuge(host([verboten(), verboten(), { stand: 'laeuft' }]));
+    const satz = 'Den Stand sehe ich nur, solange du angemeldet bist. Melde dich an und prüfe dann erneut.';
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(stand(wurzel)).toBe('Den Stand sehe ich nur, solange du angemeldet bist.');
+    expect(stand(wurzel)).toBe(satz);
+    expect(ansage(wurzel)).toBe(satz);
+    const jetzt = knopf(wurzel, 'Jetzt prüfen') as HTMLButtonElement;
+    jetzt.focus();
+    jetzt.click();
+    expect(ansage(wurzel)).toBe('Der Stand wird geprüft …');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ansage(wurzel)).toBe(satz);
+    expect(wurzel.activeElement).toBe(jetzt);
+    jetzt.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(stand(wurzel)).toBe('Läuft noch …');
+    expect(h.auftrag).toHaveBeenCalledTimes(3);
   });
 
   it('R1-e: 403 abgewiesen → eigener Satz, nicht „nur angemeldet“', async () => {

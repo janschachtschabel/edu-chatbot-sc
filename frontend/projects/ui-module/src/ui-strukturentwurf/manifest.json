@@ -192,6 +192,10 @@
                     "type": "boolean",
                     "description": "Die Quelle hatte mehr Punkte oder Inhalte, als der Entwurf uebernommen hat."
                   },
+                  "wurzel_url": {"type": "string", "pattern": "^https?://", "maxLength": 2000, "description": "Die Sammlung der Wurzel in edu-sharing (nur http und https)."},
+                  "wurzel_mehr": {"type": "boolean", "description": "Die erste Ebene hat in edu-sharing mehr Unterthemen, als hier stehen."},
+                  "entwurf_moeglich": {"type": "boolean", "description": "Der Baum darf als Strukturentwurf geoeffnet werden (Knopf 'Als Entwurf bearbeiten')."},
+                  "nicht_lesbar": {"enum": ["gesperrt"], "description": "Nur am nachgeladenen Zweig: das Repository gibt ihn nicht heraus."},
                   "fach": {
                     "anyOf": [
                       {"type": "string", "minLength": 1, "maxLength": 60},
@@ -293,7 +297,11 @@
             "items": {"type": "string", "pattern": "^(a[1-9][0-9]{0,2}|d[1-9][0-9]?(-a[1-9][0-9]{0,2})?)$"},
             "description": "Kennungen der Abschnitte im Dokument."
           },
-          "fach": {"type": "string", "minLength": 1, "maxLength": 60, "description": "Fach als Freitext ohne Vokabular-URI."}
+          "fach": {"type": "string", "minLength": 1, "maxLength": 60, "description": "Fach als Freitext ohne Vokabular-URI."},
+          "inhalte_anzahl": {"type": "integer", "minimum": 0, "description": "Zahl der Inhalte in edu-sharing einschliesslich der Unterthemen; fehlt, wenn unbekannt."},
+          "url": {"type": "string", "pattern": "^https?://", "maxLength": 2000, "description": "Themenseite oder Sammlung in edu-sharing (nur http und https)."},
+          "mehr": {"type": "boolean", "description": "In edu-sharing gibt es mehr Unterthemen, als hier stehen."},
+          "nicht_lesbar": {"enum": ["ausfall", "gesperrt"], "description": "Die Unterthemen liessen sich gerade nicht lesen (ausfall) oder sind nicht zugaenglich (gesperrt)."}
         }
       },
       "verweis": {
@@ -512,6 +520,10 @@
                     "type": "boolean",
                     "description": "Die Quelle hatte mehr Punkte oder Inhalte, als der Entwurf uebernommen hat."
                   },
+                  "wurzel_url": {"type": "string", "pattern": "^https?://", "maxLength": 2000, "description": "Die Sammlung der Wurzel in edu-sharing (nur http und https)."},
+                  "wurzel_mehr": {"type": "boolean", "description": "Die erste Ebene hat in edu-sharing mehr Unterthemen, als hier stehen."},
+                  "entwurf_moeglich": {"type": "boolean", "description": "Der Baum darf als Strukturentwurf geoeffnet werden (Knopf 'Als Entwurf bearbeiten')."},
+                  "nicht_lesbar": {"enum": ["gesperrt"], "description": "Nur am nachgeladenen Zweig: das Repository gibt ihn nicht heraus."},
                   "fach": {
                     "anyOf": [
                       {"type": "string", "minLength": 1, "maxLength": 60},
@@ -571,7 +583,11 @@
             "items": {"type": "string", "pattern": "^(a[1-9][0-9]{0,2}|d[1-9][0-9]?(-a[1-9][0-9]{0,2})?)$"},
             "description": "Kennungen der Abschnitte im Dokument."
           },
-          "fach": {"type": "string", "minLength": 1, "maxLength": 60, "description": "Fach als Freitext ohne Vokabular-URI."}
+          "fach": {"type": "string", "minLength": 1, "maxLength": 60, "description": "Fach als Freitext ohne Vokabular-URI."},
+          "inhalte_anzahl": {"type": "integer", "minimum": 0, "description": "Zahl der Inhalte in edu-sharing einschliesslich der Unterthemen; fehlt, wenn unbekannt."},
+          "url": {"type": "string", "pattern": "^https?://", "maxLength": 2000, "description": "Themenseite oder Sammlung in edu-sharing (nur http und https)."},
+          "mehr": {"type": "boolean", "description": "In edu-sharing gibt es mehr Unterthemen, als hier stehen."},
+          "nicht_lesbar": {"enum": ["ausfall", "gesperrt"], "description": "Die Unterthemen liessen sich gerade nicht lesen (ausfall) oder sind nicht zugaenglich (gesperrt)."}
         }
       },
       "verweis": {

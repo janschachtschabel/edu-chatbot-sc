@@ -153,17 +153,21 @@ def test_ein_grosser_teil_in_der_ablage_wird_ebenso_bereinigt(db_url):
     assert wert["inhalte"][0]["lesbar"] is False and _GEHEIM not in str(wert)
 
 
-def test_ersetzen_raeumt_die_angaben_des_alten_dokuments(db_url):
+def test_erneutes_hochladen_laesst_die_angaben_im_vorgang(db_url):
+    """Review der UI-Module 25.12.2026, Punkt 2: dieselbe Zeile, dieselbe Kennung — der Eintrag im
+    Teil ``metadaten`` bleibt gelesen (altes Soll: ersetzt, zurück auf „nur Name“)."""
     async def ablauf(sitzungen):
         async with sitzungen() as s:
             alt = await _inhalt(s)
             v = await _vorgang(s, alt)
             await s.commit()
-            await _inhalt(s)                                  # dasselbe Dokument noch einmal
+            wieder = await _inhalt(s)                         # dasselbe Dokument noch einmal
             await s.commit()
-            return await _metadaten_wert(s, v.id)
+            return alt, wieder, await _metadaten_wert(s, v.id)
 
-    _nur_name(*_lauf(db_url, ablauf))
+    alt, wieder, (eintrag, wert) = _lauf(db_url, ablauf)
+    assert wieder == alt and eintrag["version"] == 1
+    assert wert["inhalte"][0]["upload_id"] == alt and wert["inhalte"][0]["lesbar"] is True
 
 
 def test_der_aufbewahrungslauf_raeumt_abgelaufene_und_verwaiste(db_url):

@@ -201,6 +201,60 @@ def test_eine_nicht_zugaengliche_sammlung_bekommt_keinen_wiederholen_knopf(monke
     assert OFFENE_FRAGE not in state.get("entities", {})
 
 
+# ── Review der UI-Module (25.12.2026) ─────────────────────────────────────
+
+
+@pytest.mark.parametrize("sprache, satz", [("de", "hat keine Unterthemen"),
+                                           ("en", "has no subtopics")])
+def test_ohne_unterthemen_ein_eigener_satz_ohne_wiederholen_knopf(monkeypatch, db, sprache, satz):
+    """Punkt 3: „ließ sich gerade nicht laden“ samt „Nochmal versuchen“ war falsch — die Sammlung
+    ist gelesen, sie hat nur keine Unterthemen."""
+    leer = {"parent": WURZEL, "depth": 2, "total": 0, "results": [], "truncated": False}
+    monkeypatch.setattr(datenquelle, "_rufen", _Rufer(json.dumps(leer)))
+    req = _req(collection_id=WURZEL, title="Mathematik")
+    req.environment.locale = sprache
+    resp, state = _laufen(req)
+    assert satz in resp.content and "Mathematik" in resp.content
+    assert resp.quick_replies == [] and not resp.ui.ui_bloecke
+    assert OFFENE_FRAGE not in state.get("entities", {})
+
+
+def test_unbrauchbare_punkte_bleiben_ein_ladefehler(monkeypatch, db):
+    kaputt = {"parent": WURZEL, "results": [{"nodeId": _uuid(1)}]}       # ohne Titel
+    monkeypatch.setattr(datenquelle, "_rufen", _Rufer(json.dumps(kaputt)))
+    resp, _ = _laufen(_req(collection_id=WURZEL, title="Mathematik"))
+    assert "keine Unterthemen" not in resp.content and resp.quick_replies
+
+
+def test_die_bruecke_steht_nur_an_einem_baum_mit_punkten():
+    from boerdi.ui_module import themenbaum
+
+    leer = themenbaum.daten_aus({"parent": WURZEL, "results": []}, "Mathematik")
+    assert "entwurf_moeglich" not in b.boerdi(leer)
+
+
+@pytest.mark.parametrize("marke, grund, satz", [
+    ("childrenUnread", "ausfall", "gerade nicht lesen"),
+    ("childrenRefused", "gesperrt", "nicht zugänglich")])
+def test_nicht_gelesene_zweige_nennt_die_blase(monkeypatch, db, marke, grund, satz):
+    """Punkt 4: der Entwurf zeigte ein Thema ohne Unterthemen, als gäbe es dort keine."""
+    payload = {"parent": WURZEL, "results": [_knoten(1, "Algebra", **{marke: True}),
+                                             _knoten(4, "Geometrie")]}
+    monkeypatch.setattr(datenquelle, "_rufen", _Rufer(json.dumps(payload)))
+    resp, _ = _laufen(_req(collection_id=WURZEL, title="Mathematik"))
+    [block] = resp.ui.ui_bloecke
+    assert [p.extras.get("nicht_lesbar") for p in b.punkte(gueltig(block.daten))] == [grund, None]
+    assert satz in resp.content and "Algebra" not in resp.content
+
+
+def test_ohne_nicht_gelesene_zweige_kein_zusatz(monkeypatch, db):
+    from boerdi.i18n import bot_text
+
+    monkeypatch.setattr(datenquelle, "_rufen", _Rufer())
+    resp, _ = _laufen(_req(collection_id=WURZEL, title="Mathematik"))
+    assert resp.content == bot_text("de", "action.draft.header", title="Mathematik")
+
+
 # ── Verteiler (preflight) ─────────────────────────────────────────────────
 
 
@@ -229,10 +283,10 @@ def test_der_bestandsbaum_sagt_ob_die_bruecke_geht(monkeypatch):
 
     payload = {"parent": WURZEL, "results": [_knoten(1, "Algebra")]}
     daten = themenbaum.daten_aus(payload, "Mathematik")
-    assert daten["entwurf_moeglich"] is True
+    assert b.boerdi(daten)["entwurf_moeglich"] is True
     assert katalog.daten_fehler(katalog.katalog()[THEMENBAUM], daten) == []
     monkeypatch.setattr(schalter, "aktiv", lambda name: name != STRUKTURENTWURF)
-    assert "entwurf_moeglich" not in themenbaum.daten_aus(payload, "Mathematik")
+    assert "entwurf_moeglich" not in b.boerdi(themenbaum.daten_aus(payload, "Mathematik"))
 
 
 

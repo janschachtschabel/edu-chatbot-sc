@@ -143,6 +143,9 @@ export interface UiInfo {
   /** Plan 2026-11-10, TB-E3: nur live — dieser Knopf aus `quick_replies` startet einen Ablauf,
    *  den die KI direkt startet; das Widget drückt ihn nach dem Zug. */
   direkt_start?: string | null;
+  /** Nur live — der Zug wurde abgewiesen (Drosselung, Prüfung ausgefallen); die Frage dieses Blocks
+   *  (`block_id`), die er geschlossen hatte, ist wieder offen. */
+  frage_wieder_offen?: string | null;
   /** Paket R2-c: nur im Verlauf — der Stand eines persönlichen Laufs blieb unbestimmt (die
    *  Anmeldung kam nicht rechtzeitig); das Widget pingt dann einmal. */
   ablauf_unbestimmt?: boolean;

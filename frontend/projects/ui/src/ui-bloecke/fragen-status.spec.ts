@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { UiBlock } from '@boerdi/ui-module';
 
 import type { ChatMessage } from '../grouping/message-types';
-import { alsBeantwortet, freigabeWiederOffen, offeneFragenSchliessen, wiederOffen } from './fragen-status';
+import { alsBeantwortet, FragenSchluss, freigabeWiederOffen, offeneFragenSchliessen, wiederOffen } from './fragen-status';
 
 /**
  * Paket U1-d1: der Zustand abfragender Blöcke im Widget. Der Server schließt die offene Frage mit
@@ -81,6 +81,39 @@ describe('offeneFragenSchliessen', () => {
   it('ohne offene Frage bleibt die Liste dieselbe', () => {
     const msgs = [bot('m1', [ANZEIGE])];
     expect(offeneFragenSchliessen(msgs)).toBe(msgs);
+  });
+});
+
+describe('FragenSchluss — was ein Zug schloss, der nie ankam', () => {
+  function aufbau(...bloecke: UiBlock[]) {
+    const s = { msgs: [bot('m1', bloecke)], sitzung: 's1' };
+    const schluss = new FragenSchluss((u) => { s.msgs = u(s.msgs); }, () => s.sitzung);
+    return { s, schluss, status: () => s.msgs[0].ui!.ui_bloecke!.map((b) => b.status) };
+  }
+
+  it('öffnet genau die Blöcke wieder, die dieser Zug schloss — mit ihrem Stand davor', () => {
+    const freigabe = { ...ANZEIGE, block_id: 'f1', modul: 'ui_inhaltsrahmen', daten: { freigabe: { id: 'x' } } };
+    const { schluss, status } = aufbau(frage('a'), frage('b', 'veraltet'), freigabe);
+    const oeffnen = schluss.schliessen();
+    expect(status()).toEqual(['veraltet', 'veraltet', 'veraltet']);
+    oeffnen();
+    expect(status()).toEqual(['offen', 'veraltet', 'nur_anzeige']);
+  });
+
+  it('öffnet nichts mehr, wenn inzwischen ein späterer Zug lief', () => {
+    const { schluss, status } = aufbau(frage('a'));
+    const oeffnen = schluss.schliessen();
+    schluss.schliessen();
+    oeffnen();
+    expect(status()).toEqual(['veraltet']);
+  });
+
+  it('öffnet nichts in einer anderen Sitzung', () => {
+    const { s, schluss, status } = aufbau(frage('a'));
+    const oeffnen = schluss.schliessen();
+    s.sitzung = 's2';
+    oeffnen();
+    expect(status()).toEqual(['veraltet']);
   });
 });
 

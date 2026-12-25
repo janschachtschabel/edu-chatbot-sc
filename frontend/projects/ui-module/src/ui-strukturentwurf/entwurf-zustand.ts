@@ -29,16 +29,25 @@ import {
 import { TEXTE } from './entwurf-texte';
 import { FRAME, label as vokabularLabel, optionen, VOKABULAR_FELDER, type VokabularFeld } from './entwurf-vokabular';
 
+/** Die bekannten Angaben je Punkt (`boerdi.knoten`) — sie gehen mit Antwort und Download zurück (EF-C). */
+const ANGABEN = ['fundstelle', 'abschnitte', 'fach', 'inhalte_anzahl', 'url', 'mehr', 'nicht_lesbar'] as const satisfies
+  readonly (keyof PunktAngaben)[];
+
 /** So viele Schritte nimmt „Rückgängig“ zurück. */
 const RUECK_HOECHSTENS = 20;
 
 export type Bewegung = 'hoch' | 'runter' | 'ein' | 'aus';
 export type Feld = 'titel' | 'kurztitel' | 'beschreibung' | 'keywords';
 
-/** Ein Rückgängig-Schritt: Baum und Wurzelangaben (TE-4: der Vorgaben-Kopf ändert die Wurzel). */
+/** Angaben je Knoten (`boerdi.knoten`: Zahl der Inhalte, Adresse …), nach Kennung. */
+type KnotenAngaben = Readonly<Record<string, PunktAngaben>>;
+
+/** Ein Rückgängig-Schritt: Baum, Wurzelangaben (TE-4: der Vorgaben-Kopf ändert die Wurzel) und die Angaben
+ *  je Knoten (eine Übernahme bringt eigene mit). */
 interface Stand {
   readonly struktur: Baum;
   readonly wurzel: Wurzel;
+  readonly knoten: KnotenAngaben;
 }
 
 /** Die bearbeitbaren Wurzelangaben eines Entwurfs. */
@@ -85,6 +94,8 @@ export class EntwurfZustand {
   struktur: Baum = [];
   /** TE-4: Titel, Beschreibung, Fach/Bildungsstufe und Rahmen der Wurzel — Stand der Person. */
   wurzel: Wurzel = wurzelAus(LEER);
+  /** Die Angaben je Knoten zum Stand der Person. */
+  knoten: KnotenAngaben = {};
   /** TE-4: die Hinweise der letzten Übernahme aus der Redaktion — bis zur nächsten Bearbeitung. */
   uebernahmeHinweise: readonly string[] = [];
   offen: ReadonlySet<string> = new Set();
@@ -115,10 +126,11 @@ export class EntwurfZustand {
   private rueck: readonly Stand[] = [];
   /** Der zuletzt gesehene `uebernahme.zaehler`. */
   private uebernahmeZaehler = 0;
-  /** Hat die Person etwas geändert? Rückgängig bis zum Anfang macht ihn wieder falsch — außer
-   *  ältere Schritte fielen schon aus dem Stapel (`abgeschnitten`). */
+  /** Hat die Person etwas geändert? Rückgängig bis zum Anfang macht ihn wieder falsch — außer der Anfang
+   *  ist nicht mehr der Stand des Blocks (`bleibtGeaendert`): ältere Schritte fielen aus dem Stapel, oder
+   *  die Redaktion ersetzte die Daten. */
   private geaendert = false;
-  private abgeschnitten = false;
+  private bleibtGeaendert = false;
   private vorFeld: Stand | null = null;
   private kwGekuerzt = false;
   /** TV-8 (Review 2, MINOR 2): war der Kurztitel beim Betreten des Titelfelds abgeleitet? Gilt für die
@@ -144,10 +156,6 @@ export class EntwurfZustand {
     return this._ungueltig && !istV2(this.kontext?.antwort);
   }
 
-  get bearbeitet(): boolean {
-    return this.geaendert;
-  }
-
   /** Veraltet, aber von der Person bearbeitet: gezeigt wird ihr Stand, nicht die Quelle. */
   private get eigenerStand(): boolean {
     return this.geaendert && !this._ungueltig && this.kontext?.nurLesen === true && !this.kontext.antwort;
@@ -169,11 +177,12 @@ export class EntwurfZustand {
       const q = this.quelle();
       this.struktur = q.collection;
       this.wurzel = wurzelAus(q);
+      this.knoten = angaben(q).knoten ?? {};
     } else if (neueUebernahme) {
       this.uebernehmeRedaktion();
     }
     const q = this.quelle();
-    this.fremdeFaecher = fremdeFaecher([{ struktur: q.collection, wurzel: wurzelAus(q) }, this.stand()]);
+    this.fremdeFaecher = fremdeFaecher([{ struktur: q.collection, wurzel: wurzelAus(q), knoten: {} }, this.stand()]);
     this.bereit = true;
   }
 
@@ -181,8 +190,10 @@ export class EntwurfZustand {
    *  Rückgängig-Schritt, `bearbeitet`); der aktive Punkt bleibt, wenn es ihn noch gibt. */
   private uebernehmeRedaktion(): void {
     this.merkeSchritt(this.stand());
+    this.bleibtGeaendert = true;
     this.struktur = this.daten.collection;
     this.wurzel = wurzelAus(this.daten);
+    this.knoten = angaben(this.daten).knoten ?? {};
     // Review TE, NIT: ein offenes Feld beginnt beim übernommenen Stand — sonst legte das nächste
     // Tippen den Stand vor der Übernahme ein zweites Mal ab, und Rückgängig übersprünge ihn
     if (this.vorFeld) this.vorFeld = this.stand();
@@ -193,7 +204,7 @@ export class EntwurfZustand {
   }
 
   private stand(): Stand {
-    return { struktur: this.struktur, wurzel: this.wurzel };
+    return { struktur: this.struktur, wurzel: this.wurzel, knoten: this.knoten };
   }
 
   private quelle(): EntwurfDaten {
@@ -287,19 +298,15 @@ export class EntwurfZustand {
   private metadaten(struktur: Baum): EntwurfMetadaten {
     const meta = this.daten.metadata;
     const gen = meta.generation ?? {};
-    const { uebernahme: _u, gelesen: _g, knoten, ...boerdi } = gen.boerdi ?? {};
+    const { uebernahme: _u, gelesen: _g, knoten: _k, ...boerdi } = gen.boerdi ?? {};
     const da = kennungen(struktur);
     const jeKnoten: Record<string, PunktAngaben> = {};
-    for (const [key, eintrag] of Object.entries(knoten ?? {})) {
+    for (const [key, eintrag] of Object.entries(this.knoten)) {
       if (!da.has(key)) continue;
       // TV-7: nur die bekannten Angaben (ein alter Merker wie `ausstehend` fiele sonst in der Antwort
       // durch die Schema-Prüfung)
-      const { fundstelle, abschnitte, fach } = eintrag;
-      const neu: PunktAngaben = {
-        ...(fundstelle !== undefined ? { fundstelle } : {}), ...(abschnitte !== undefined ? { abschnitte } : {}),
-        ...(fach !== undefined ? { fach } : {}),
-      };
-      if (Object.keys(neu).length) jeKnoten[key] = neu;
+      const neu = ANGABEN.flatMap((f) => (eintrag[f] === undefined ? [] : [[f, eintrag[f]]]));
+      if (neu.length) jeKnoten[key] = Object.fromEntries(neu);
     }
     const labels: Record<string, string> = { ...(meta.vocab_labels ?? {}) };
     const merke = (feld: VokabularFeld, uris: readonly string[]): void => {
@@ -353,6 +360,15 @@ export class EntwurfZustand {
     return uris.map((u) => vokabularLabel(feld, u) ?? (typeof mit[u] === 'string' && mit[u] ? mit[u] : u));
   }
 
+  /** „Übernehmen“ ist gesperrt: ein Titel fehlt, oder der Entwurf ist zu groß für den Chat. */
+  get gesperrt(): boolean {
+    return this.zuGross || this.leereTitel.length > 0;
+  }
+
+  get kannZurueck(): boolean {
+    return this.rueck.length > 0;
+  }
+
   /** Review N3, MINOR 9: die nicht zugeordneten Inhalte — dazu die gelöschter Punkte. */
   get reste(): readonly EntwurfRest[] {
     const ausgang = this.quelle();
@@ -374,7 +390,7 @@ export class EntwurfZustand {
   }
 
   private merkeSchritt(vorher: Stand): void {
-    if (this.rueck.length >= RUECK_HOECHSTENS) this.abgeschnitten = true;
+    if (this.rueck.length >= RUECK_HOECHSTENS) this.bleibtGeaendert = true;
     this.rueck = [...this.rueck, vorher].slice(-RUECK_HOECHSTENS);
     this.geaendert = true;
     // gelten bis zur nächsten Bearbeitung; dieselbe leere Liste bleibt (das Element zeichnet sonst neu)
@@ -400,7 +416,7 @@ export class EntwurfZustand {
       : t.getan.vorgabeLeer(t.vokabular[feld]));
   }
 
-  /** TE-4, MS-1: die eigenen Werte des aktiven Punkts setzen (leer = „wie oben“). Bleiben die Werte des
+  /** TE-4, MS-1: die eigenen Werte des aktiven Punkts setzen (leer = „wie Vorgabe“). Bleiben die Werte des
    *  Punkts gleich, ist es kein Schritt (der Status bliebe sonst grundlos `changed`). */
   vokabularSetzen(feld: VokabularFeld, uris: readonly string[]): void {
     const a = this.aktiv;
@@ -410,7 +426,7 @@ export class EntwurfZustand {
     const k = 'grund' in neu ? null : finde(neu, a.knoten.key)?.knoten;
     const eigen = k ? eigeneWerte(k, this.wurzel, feld) : [];
     const meldung = t.getan.vokabular(a.knoten.title, t.vokabular[feld], eigen.length ? this.labels(feld, eigen).join(', ') : t.wieOben);
-    // MS-Fix (Review MINOR 2/3): verglichen wird, was gilt — [] und der Rahmen sind dasselbe „wie oben“
+    // MS-Fix (Review MINOR 2/3): verglichen wird, was gilt — [] und der Rahmen sind dasselbe „wie Vorgabe“
     if (k && gleich(wirksameWerte(k, this.wurzel, feld), wirksameWerte(a.knoten, this.wurzel, feld))) {
       return this.sagen(t.getan.vorgabeGilt(this.labels(feld, rahmenWerte(this.wurzel, feld)).join(', ')));
     }
@@ -467,16 +483,17 @@ export class EntwurfZustand {
       return null;
     }
     const jetzt = this.struktur;
-    const { struktur: alt, wurzel } = r[r.length - 1];
+    const { struktur: alt, wurzel, knoten } = r[r.length - 1];
     const id = this.aktiv?.knoten.key ?? null;
     const fund = id ? finde(jetzt, id) : null;
     const kandidaten = [id, fund?.geschwister[fund.index - 1]?.key, fund?.geschwister[fund.index + 1]?.key, fund?.eltern];
     const ziel = kandidaten.find((k): k is string => !!k && !!finde(alt, k)) ?? alt[0]?.key ?? null;
     this.struktur = alt;
     this.wurzel = wurzel;
+    this.knoten = knoten;
     this.uebernahmeHinweise = [];
     this.rueck = r.slice(0, -1);
-    this.geaendert = r.length > 1 || this.abgeschnitten;
+    this.geaendert = r.length > 1 || this.bleibtGeaendert;
     this.aktivId = ziel;
     if (ziel) this.setzeOffen(vorfahren(alt, ziel) ?? [], true);
     this.sagen(this.texte.getan.rueckgaengig);

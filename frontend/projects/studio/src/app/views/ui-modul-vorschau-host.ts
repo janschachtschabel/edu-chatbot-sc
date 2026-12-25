@@ -57,7 +57,10 @@ export class VorschauModulHost implements ModulHost {
   zweig(nodeId: string): Promise<Record<string, unknown>> {
     this.melde('uiModule.vorschau.zweig', { knoten: nodeId });
     return Promise.resolve({
-      knoten: [1, 2].map((n) => ({ id: `vorschau-${nodeId}-${n}`.slice(0, 80), titel: `Beispiel-Unterthema ${n}` })),
+      metadata: { title: '', generation: { boerdi: { quelle: 'wlo' } } },
+      collection: [1, 2].map((n) => ({
+        key: `k${n}`, title: `Beispiel-Unterthema ${n}`, nodeId: `vorschau-${nodeId}-${n}`.slice(0, 80),
+      })),
     });
   }
 

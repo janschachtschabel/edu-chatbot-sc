@@ -60,6 +60,7 @@ from boerdi.services.mcp.anmeldung import bestaetige_anmeldung
 from boerdi.services.session_admin import db_stats as get_db_stats
 from boerdi.services.session_admin import list_sessions_admin, optimize_database
 from boerdi.services.session_origin import MIN_OEFFENTLICHE_KENNUNG
+from boerdi.ui_module.antwort import OFFENE_FRAGE
 
 logger = logging.getLogger(__name__)
 
@@ -315,9 +316,23 @@ async def get_session_messages(
         # Paket 19 (N-9): wie eine unbekannte Sitzung — kein Raten kurzer Kennungen. Das Studio
         # (``intern``) liest auch alte kurze Kennungen weiter.
         return []
-    verlauf = verlauf_fuer(await get_messages(session, session_id, limit, zugakte=intern), intern)
+    nachrichten = await get_messages(session, session_id, limit, zugakte=intern)
     stand, unbestimmt = await _ablauf_stand(session, session_id, request)
+    verlauf = verlauf_fuer(nachrichten, intern,
+                           offene_frage=await _offene_frage(session, session_id))
     return mit_ablauf_stand(verlauf, stand, unbestimmt=unbestimmt)
+
+
+async def _offene_frage(session: AsyncSession, session_id: str) -> str | None:
+    """Review 25.12.2026: die ``block_id`` der Frage, die in der Sitzung offen ist — nach einem
+    abgewiesenen Zug steht im Verlauf schon eine Nachricht dahinter. Wirft nie (wie
+    :func:`_ablauf_stand`): ohne sie gilt der aus den Nachrichten abgeleitete Status."""
+    try:
+        frage = (await sitzung_entities(session, session_id) or {}).get(OFFENE_FRAGE)
+    except Exception as fehler:  # noqa: BLE001 — eine Anzeige, nie ein Fehler des Verlaufs
+        logger.warning("Offene Frage im Verlauf nicht bestimmbar (%s)", type(fehler).__name__)
+        return None
+    return frage.get("block_id") if isinstance(frage, dict) else None
 
 
 #: Zweites Review, Z-6: so lange wartet der Verlauf höchstens auf die Bestätigung der Anmeldung.

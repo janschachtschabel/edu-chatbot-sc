@@ -47,11 +47,13 @@ export interface ModulAntwortAuftrag {
 
 export type ShellAntworten = (auftrag: ModulAntwortAuftrag) => void;
 
-/** U2: Vormerkung einer Antwort für die nächste getippte Nachricht (`daten: null` = zurück). */
+/** U2: Vormerkung einer Antwort für die nächste getippte Nachricht (`daten: null` = zurück; mit `zuGross`: bearbeitet,
+ *  aber über dem Deckel). */
 export type ShellVormerken = (auftrag: {
   readonly nachrichtId: string;
   readonly blockId: string;
   readonly daten: Record<string, unknown> | null;
+  readonly zuGross?: Record<string, unknown>;
 }) => void;
 
 const KARTEN_AKTIONEN: ReadonlySet<string> = new Set<KartenAktion>(['volltext', 'sammlung', 'lernpfad', 'alsEntwurf']);
@@ -140,8 +142,8 @@ export class WidgetModulHost implements Omit<ModulHost, 'antworten' | 'vormerken
     this.seams.antworten()({ nachrichtId: this.seams.nachrichtId(), blockId, daten, text });
   }
 
-  vormerken(blockId: string, daten: Record<string, unknown> | null): void {
-    this.seams.vormerken()?.({ nachrichtId: this.seams.nachrichtId(), blockId, daten });
+  vormerken(blockId: string, daten: Record<string, unknown> | null, zuGross?: Record<string, unknown>): void {
+    this.seams.vormerken()?.({ nachrichtId: this.seams.nachrichtId(), blockId, daten, ...(zuGross ? { zuGross } : {}) });
   }
 
   grosseAnsichtMoeglich(): boolean {

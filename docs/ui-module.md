@@ -2,7 +2,7 @@
 
 Entwicklerdoku für die UI-Module des Widgets (Paket U1). Sie erklärt, wie ein Modul gebaut ist,
 wie ein Block in eine Antwort kommt, was beim Ergänzen von selbst geschieht und was Handarbeit
-bleibt. Stand 2026-11-04 (U1-a … U1-h, U2 Themenbaum: Bestand und KI-Entwurf); alle Aussagen
+bleibt. Stand 2026-12-25 (Themenbaum und Entwurf im selben Format v2); alle Aussagen
 sind am Quelltext geprüft.
 
 | Vertiefung | Dokument |
@@ -120,7 +120,7 @@ export class UiBeispiel {
 | `link(url)` | `oeffnen` | `{href, hinweis}` mit Sitzungs-Kennung bzw. Warnung; nur `http(s)`, sonst wie ohne Fähigkeit leer |
 | `aktion(name, …)` | `oeffnen` | `volltext`, `sammlung`, `lernpfad`, `alsEntwurf` (U2), `mehrLaden` der Shell |
 | `antworten(daten, text)` | `antworten` | nächster Zug mit `ui_antwort` |
-| `vormerken(daten \| null)` (U2) | `antworten` | die nächste **getippte** Nachricht nimmt `daten` als `ui_antwort` mit, solange der Block offen ist (Block wird `beantwortet` statt `veraltet`) |
+| `vormerken(daten \| null)` (U2) | `antworten` | die nächste **getippte** Nachricht nimmt `daten` als `ui_antwort` mit, solange der Block offen ist (Block wird `beantwortet` statt `veraltet`); über dem Deckel `vormerken(null, zuGross)`: der Stand geht nicht mit, zählt aber als Änderung |
 | `zweig(nodeId)` | `nachladen` | Daten ohne Zug nachladen (heute nur Themenbaum); ohne Fähigkeit Ablehnung mit `status: 403` |
 | `hochladen(datei, onFortschritt?, rolle?)` | `hochladen` | Eine Datei ohne Zug „Nur lesen“ (U3-2c, Paket U: `POST /api/ui/dokumente`, `rolle` = `inhalt` \| `struktur` \| `beides` als Formularfeld, nur wenn angegeben); löst mit dem Befund auf, lehnt mit `status` und `code` ab |
 | `ablegen(schritt)` | `hochladen` | Ein Schritt der Ablage im persönlichen Bereich (U3-3b, `POST /api/ui/ablage/*`), ohne Zug; `vorbereiten` bringt seit M6 die eigenen letzten Ablagen mit (`letzte`) |
@@ -207,7 +207,7 @@ Selten gebrauchte oder große Module kommen deshalb **nicht** ins Haupt-Bündel,
   `scripts/build-widget-huelle.mjs` das Haupt-Bündel in eine Hülle (der Angular-Builder schreibt es ohne;
   Prüfung `npm run check:huelle`, auch für die Module). Budget: je Modul ≤ 30 kB gzip, für alle gleich (Nutzer-Entscheid
   16.12.2026; vorher 20 kB mit den Ausnahmen `ui-upload` 26 kB und `ui-strukturentwurf` 22 kB),
-  zusammen ≤ 70 kB (vorher 60; `scripts/check-module-budget.mjs`, auch in CI).
+  zusammen ≤ 75 kB (vorher 70; `scripts/check-module-budget.mjs`, auch in CI).
 - **Laden:** `ui/ui-bloecke/nachladen.ts` hängt beim ersten Block ein `<script>` mit `integrity` und
   `crossorigin="anonymous"` an; Adresse = API-Basis ohne `/api` + `/widget/module/<datei>`, jede Adresse
   **je Seite** einmal (auch bei zwei Widgets), Frist 10 s, nach einem Fehler darf ein späterer Block neu
@@ -272,9 +272,19 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
    verworfen, der Text zählt wie getippt. Bei offener Schreib-Abnahme zählt sie als NEIN.
 3. Die geprüfte Antwort steht gerahmt vor der Nachricht an die KI; ohne Antwort die
    übergangene Frage selbst. Gespeichert als `_ui_antwort` an der Nutzernachricht.
+   Für die Sicherheitsprüfung sind Titel eines nicht bearbeiteten Entwurfs Namen, auch wenn er aus
+   der Redaktion kam: Moderation, dazu ein Krisenwort als Hinweis mit Hilfsnummern, keine Sperre
+   („Suizid-Prävention“ ist ein Thema). Erst was die Person hier bearbeitet, gilt als ihr Text.
+   Weist der Server den Zug ab (Drosselung, Moderation ausgefallen), öffnet er die Frage wieder
+   (`ui.frage_wieder_offen`); der Verlauf zeigt sie dann als `offen`.
 4. Im Verlauf wird der Block `beantwortet` (mit Antwort) oder `veraltet`. Jeder andere Zug der
    Person macht offene Fragen im Widget sofort `veraltet` — auch Karten-Aktionen, „Weitere laden“
    und der Tour-Start; nicht Kontext-Ping, Tour-Tick und das Nachladen im Themenbaum (kein Zug).
+   Lehnte der Server den Zug sicher ab (`frageNochOffen`: „beschäftigt“, 4xx außer 408, oder ein
+   Netzfehler auf jedem versuchten Weg), öffnet das Widget genau die Fragen wieder, die dieser Zug
+   schloss — nicht nach einem späteren Zug und nicht in einer anderen Sitzung. Ist es ungewiss (Frist,
+   5xx, 408, oder „beschäftigt“ erst beim zweiten Versuch nach einem Netzfehler), bleiben sie zu; nur
+   die eigene Modul-Antwort öffnet auch dann, damit die Person ihre Eingaben noch einmal senden kann.
 
 **Datenquelle** (`ui_module/datenquelle.py`)
 
@@ -299,7 +309,9 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
 - Asynchron wie die Datenquelle: die Schleifen fragen `werkzeuge.ist_asynchron` und rufen
   `aufruf.asynchron(name, args, Umgebung)`. Die `Umgebung` trägt den Token-Zähler des Zugs, das
   Fristende des Laufs und den mitgeschickten Entwurf der Person (`vorlage`).
-- Heute ein Dienst: `strukturentwurf` — **nur über das Verfahren v2** (Plan 2026-12-15, TV-4;
+- Heute drei Dienste (`dienst._DIENSTE`): `upload_angebot` (Grenzen und Orte für `ui_upload`),
+  `strukturabgleich` (Entwurf gegen eine Sammlung, ohne LLM) und `strukturentwurf` — **nur über
+  das Verfahren v2** (Plan 2026-12-15, TV-4;
   Nachbau des Themenbaum-Generators, `services/strukturentwurf_v2.py`, Treiber
   `TOPIC_TREE_DRIVER` = `local` (Vorgabe) oder `generator`; ein alter Wert `classic` gilt als
   `local`, mit Warnung im Log). Jeder Fall — Thema, Dokument, Materialien, Ordner, beides,
@@ -394,7 +406,7 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
 | Modul mit Datenquelle | Umformer in `datenquelle._UMFORMER` (Ergebnis → Block-Daten, Textfassung, Quittung) wie `ui_module/themenbaum.py`; das Werkzeug muss in `services/mcp/tool_defs.py` stehen. Ohne Umformer wird das Modul nicht angeboten |
 | Nachladen ohne Zug für ein anderes Modul | eigener Endpunkt wie `api/ui_themenbaum.py` und eigene Host-Kette; `zweig` ist auf den Themenbaum zugeschnitten |
 | Neue Fähigkeit oder Host-Aktion | Schema-Enum, `ModulFaehigkeit`, `ModulHost`, `BlockModulHost` (Freigabe), `WidgetModulHost` und Shell-Naht, `VorschauModulHost` im Studio, Studio-Text `uiModule.faehigkeit.<name>` |
-| Abfragendes Modul mit anderer Antwortform | eine Datei wie `ui_module/strukturentwurf_antwort.py` und die Weichen in `antwort.merke_frage`, `_grund`, `antwort_block`, `frage_block`, `sicherheits_text`, `frage_satz` (U2); Gold-Zug `ui_antwort` in `evals/run_golden.py` kennt `ui_entscheidung` (`waehle`) und `ui_strukturentwurf` (`uebernehmen`) |
+| Abfragendes Modul mit anderer Antwortform | eine Datei wie `ui_module/strukturentwurf_antwort.py` und ein Eintrag (`Form`) in `antwort_formen.FORMEN`; `ui_module/antwort.py` bleibt unverändert; Gold-Zug `ui_antwort` in `evals/run_golden.py` kennt `ui_entscheidung` (`waehle`) und `ui_strukturentwurf` (`uebernehmen`) |
 | Modul mit Dienst (U2) | Dienst in `ui_module/dienst._DIENSTE` eintragen (Auftrag prüfen, erzeugen, Block, Quittung); ohne Eintrag wird das Modul nicht angeboten. Ruft der Dienst MCP-Werkzeuge, nennt das Manifest sie unter `dienst.braucht` (U4) — sonst umginge das Modul deren Sperre. Ein Werkzeug, das der Dienst nur nebenbei nutzt, prüft er selbst gegen `Umgebung.verfuegbar` (die im Zug angebotenen Werkzeuge; U5). Im Muster-Weg sind das nur die `tools:` des Musters |
 | Vom System gesetztes Modul | Code an der Stelle, die den Block baut (wie `turn_persist` oder `themenbaum_aktion`) |
 | Textfassung `link_liste` oder `zusammenfassung` | eigene Textfassung bauen; der allgemeine Weg kennt nur `markdown` (Text-Feld) und `nummerierte_liste` |
@@ -437,6 +449,16 @@ Drei Wege führen zu einem Block. Alle enden in `ui.ui_bloecke` der Antwort und 
 | [`ui_upload`](../frontend/projects/ui-module/src/ui-upload/README.md) | abfragen, **nachgeladen** (`laden: bei_bedarf`) | Modul-Werkzeug mit **Dienst** `upload_angebot` | — | antworten, hochladen, oeffnen | oben | U3-1, U3-2, U3-3, U (ein Upload-Weg) |
 | [`ui_strukturabgleich`](../frontend/projects/ui-module/src/ui-strukturabgleich/README.md) | anzeigen, **nachgeladen** | Modul-Werkzeug mit **Dienst** `strukturabgleich` (ohne LLM; liest den Teil `draft`); mit `abdeckung: true` Lücken in ganz edu-sharing; seit UE-C (Plan 2026-12-24) als Baum mit einer Zeile je Punkt, groß zugeklappt mit Summe | `browse_collection_tree` im Dienst (`depth: 2`, mit Inhaltszahlen; `dienst.braucht`); führt der Server `list_collection_tree`, liest der Dienst damit bis Ebene 4 (SW-4); `count_wlo_content_matches` nur, wenn im Zug angeboten | oeffnen | oben | U4, U5 |
 | [`ui_fortschritt`](../frontend/projects/ui-module/src/ui-fortschritt/README.md) | anzeigen, **nachgeladen** | nur der Ablauf-Treiber, wenn ein `auftrag`-Schritt startet (`agent: false`) | — | auftrag | oben | K1b, K2b (Abbrechen) |
+
+**Ein Datenformat für beide Themenbäume (Plan 2026-12-25):** `ui_themenbaum` und `ui_strukturentwurf`
+tragen einen Baum v2 (`wlo.themenbaum@2`: `metadata`, `collection[]` mit `key`, `title`, `nodeId`,
+`subcollections`), ebenso die nachgeladenen Zweige. Was nur der Chatbot braucht, steht je Punkt unter
+`metadata.generation.boerdi.knoten[key]`, alles optional: `inhalte_anzahl` (Inhalte **einschließlich
+Unterthemen**, aus `contentsCount`, ohne Zusatzabruf), `url`, `mehr`, `nicht_lesbar`. Beide Module zeigen
+die Anzahl neben dem Titel; sie gilt nur, solange der Punkt dieselbe `nodeId` trägt. Ein `key` gilt nur
+in seiner Antwort. Die Typen stehen in `_baum/baum-format.ts`. Der Strukturabgleich zählt dagegen, was
+**direkt** in einer Sammlung liegt. Das frühere Anzeigeformat (`titel`, `knoten`, `kinder`) ist
+entfernt; Blöcke `ui_themenbaum` Version 1 in alten Chats zeigen ihre Textfassung mit Links.
 
 **Zwei Anwendungsfälle, zwei Module (U2):** `ui_themenbaum` zeigt **nur Bestand** („Aus edu-sharing“) —
 die Knoten laufen nie durchs Modell. `ui_strukturentwurf` ist eine **neue** Gliederung („Entwurf
@@ -775,10 +797,10 @@ Evaluation (`ui_any`/`ui_none`, Modul-Nutzung); CI-Wächter.
 | Ableitung ist Code je Modul (`abgeleitet.py`) | jede Quelle (Karten, Links) hat eigene Regeln | bei neuen abgeleiteten Modulen bewusst ergänzen |
 | Inhaltsrahmen fest, eigener Werkzeugweg | trägt Systemarten; Schreib-Vorschau muss vor einer Freigabe sichtbar sein | bleibt so (F-4) |
 | Datenquelle kennt nur `browse_collection_tree`; Fehlertexte und Zählung sind auf den Baum zugeschnitten | erste und einzige Datenquelle | beim zweiten Fall verallgemeinern |
-| Dienst-Verzeichnis kennt nur `strukturentwurf` (Auftrag, Fehlertexte, Frist im Dienst selbst) | erster Dienst | bei Kestra/B-API-Jobs eine zweite Umsetzung derselben Schnittstelle |
+| Dienst-Verzeichnis (`dienst._DIENSTE`) ist fest im Code: `strukturentwurf`, `strukturabgleich`, `upload_angebot` (Auftrag, Fehlertexte, Frist im Dienst selbst) | drei eigene Dienste | bei Kestra/B-API-Jobs eine zweite Umsetzung derselben Schnittstelle |
 | Nachladen (`zweig`) und Endpunkt `/api/ui/themenbaum/zweig` nur für den Themenbaum | kleinste öffentliche Fläche ohne LLM (H-1) | allgemeiner Endpunkt erst bei Bedarf |
 | Nachgeladene Unterthemen gelten nur bis zum Neuladen | Speichern hieße die Nachricht ohne Zug ändern (H-8) | Entscheid Nutzer offen |
-| Antwortweg abfragender Module: eine Weiche je Modul in `ui_module/antwort.py` (U2: Entscheidung, Strukturentwurf) | zwei Antwortformen | beim dritten abfragenden Modul ein Verzeichnis der Formen |
+| Antwortformen abfragender Module stehen im Code (`antwort_formen.FORMEN`: Strukturentwurf, Upload; ohne Eintrag gilt die Wahl aus Kennungen) | jede Form prüft und rahmt anders | bleibt so |
 | Allgemeine Textfassung nur für `markdown` und `nummerierte_liste` | Themenbaum und abgeleitete bauen ihre eigene | bei Bedarf weitere Vorlagen umsetzen |
 | `darstellung.breit` wird nirgends ausgewertet | Vertrag vorbereitet, Größer-Knopf nicht angebunden | anbinden, sobald ein Modul es braucht |
 | ~~Alle Module statisch im Haupt-Bündel~~ | erledigt: Nachladen seit U3-0 (§2.5), Widget-Teile ohne Manifest seit BU-3 | — |

@@ -18,6 +18,7 @@ from boerdi.api.schemas import ChatRequest, ChatResponse, Environment, SafetyDec
 from boerdi.graph.nodes import preflight as pf_mod
 from boerdi.graph.nodes.preflight import preflight
 from boerdi.services import themenbaum_aktion
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.ui_module import datenquelle
 from tests.test_preflight_node import (
     _SESSION,
@@ -68,7 +69,7 @@ def test_die_aktion_liefert_einen_neuen_baum_ab_dem_knoten(monkeypatch, save):
 
     assert rufer.calls == [(WERKZEUG, {"nodeId": KNOTEN, "depth": 2, "maxResults": 31})]
     [block] = resp.ui.ui_bloecke
-    assert block.modul == THEMENBAUM and block.daten["titel"] == "Algebra"
+    assert block.modul == THEMENBAUM and b.titel(block.daten) == "Algebra"
     assert resp.content == "Hier sind die Unterthemen:"   # Titel im Block (Review U1-e, 11)
     assert resp.debug.pattern == "ACTION: show_collection_tree"
     assert resp.debug.tools_called == [THEMENBAUM]   # Review U1 gesamt, Befund 11
@@ -82,7 +83,7 @@ def test_der_block_steht_im_verlauf_der_text_ohne_knoten(monkeypatch, save):
     [block] = resp.ui.ui_bloecke
     assert gespeichert["role"] == "assistant"
     wieder = ui_aus_gespeichert(gespeichert["debug"]).ui_bloecke
-    assert [(b.block_id, b.modul, b.daten) for b in wieder] == [
+    assert [(w.block_id, w.modul, w.daten) for w in wieder] == [
         (block.block_id, block.modul, block.daten)]
     # Der Text der Nachricht ist das, was ein Folgezug als Verlauf liest.
     for teil in ALLE_KNOTEN[1:]:          # „Algebra“ ist der Titel der Aktion selbst
@@ -126,7 +127,7 @@ def test_englisch_und_ohne_titel(monkeypatch, save):
     monkeypatch.setattr(datenquelle, "_rufen", _Rufer(json.dumps(_payload(results=[]))))
     resp = _laufen(_req(locale="en", collection_id=KNOTEN))
     [block] = resp.ui.ui_bloecke
-    assert "titel" not in block.daten or block.daten["titel"]
+    assert b.titel(block.daten) == ""      # ohne Titel leer — das Modul zeigt seine Überschrift
     assert resp.content == "Here are the subtopics:"
 
 

@@ -9,10 +9,9 @@
   Debug-Panel (422-607). Die HOST-FLAG-Gates bleiben hier beim Elternteil, die
   Daten-Gates leben in den Komponenten.
 
-  NICHT hier (Slice 8-2i): die flachen Card-Tiles + `.card-actions` +
-  `.pagination-bar` (ALT 240-378) — sie hängen an Shell-State (visibleCardCount,
-  openTopicDropdown, loadMore/showMoreCards) und bekommen ihren eigenen Slice.
-  Der Chat-Header (ALT: schon nach widget.component hochgezogen) ist 8-5.
+  Die flachen Kacheln samt Aktions- und Seitenleiste (ALT 240-378) bringt `boerdi-card-list`
+  mit; ihre Aktionen führt die Shell aus.
+  NICHT hier: der Chat-Header (ALT: schon nach widget.component hochgezogen) ist 8-5.
 -->
 <div class="chat-wrapper">
   <!-- Paket AS-8b: Probe der Studio-Vorschau — steht in jeder Einbettungsart (auch rahmenlos),

@@ -108,8 +108,8 @@ export class BlockModulHost implements ModulHost {
   }
 
   /** U2: wie `antworten` an die Fähigkeit gebunden — eine Vormerkung ist eine Antwort auf Abruf. */
-  vormerken(daten: Record<string, unknown> | null): void {
-    if (this.darf('antworten')) this.basis.vormerken(this.blockId, daten);
+  vormerken(daten: Record<string, unknown> | null, zuGross?: Record<string, unknown>): void {
+    if (this.darf('antworten')) this.basis.vormerken(this.blockId, daten, zuGross);
   }
 
   /** Plan 2026-12-15 (TE-2): die große Ansicht gehört zur Fähigkeit `antworten` — sie gibt den

@@ -9,7 +9,7 @@
  * Plan 2026-11-16, TG-3a (Datenmodell, G-E1): jeder Ordner trägt seine Dateien (`dateiliste`) — je
  * Datei die feste Nummer `i` (Stelle in `Erfassung.dateien`, stabil über die ganze Auswahl; dieselbe
  * Nummer schickt die Übertragung nach WLO mit, TG-3b), Name, Endung, Größe und Rolle. Binärdaten
- * nie. Systemdateien (`.DS_Store` …) fehlen wie im Baum der Ansicht; ihre Nummern bleiben frei. Ein
+ * nie. Systemdateien (`.DS_Store` …) fehlen wie im Baum der Ansicht; ihre Nummern liegen hinter allen anderen. Ein
  * gekürzter Name (über 120 Zeichen) meldet `namen_gekuerzt` — keine stille Kürzung. Höchstens 500
  * Dateien kappt schon `erfasse` (`zu_viele`).
  */

@@ -137,6 +137,15 @@ BOT_TEXT: Final[Catalogue] = {
         "action.draft.loadFailed": (
             'Die Gliederung von "{title}" ließ sich gerade nicht als Entwurf laden.'
         ),
+        "action.draft.empty": '"{title}" hat keine Unterthemen, es gibt nichts zu bearbeiten.',
+        "action.draft.unread": (
+            "Bei einem Teil der Themen ließen sich die Unterthemen gerade nicht lesen; sie fehlen "
+            "im Entwurf."
+        ),
+        "action.draft.refused": (
+            "Bei einem Teil der Themen sind die Unterthemen nicht zugänglich; ob es dort welche "
+            "gibt, kann ich nicht sagen."
+        ),
         "action.draft.ohneTitel": "Gliederung aus edu-sharing",
         "action.draft.inactive": (
             'Entwürfe sind hier abgeschaltet — die Gliederung von "{title}" kann ich nicht als '
@@ -1125,6 +1134,15 @@ BOT_TEXT: Final[Catalogue] = {
         ),
         "action.draft.loadFailed": (
             'Could not load the structure of "{title}" as a draft right now.'
+        ),
+        "action.draft.empty": '"{title}" has no subtopics, so there is nothing to edit.',
+        "action.draft.unread": (
+            "For some of the topics the subtopics could not be read right now; they are missing "
+            "from the draft."
+        ),
+        "action.draft.refused": (
+            "For some of the topics the subtopics are not accessible; I cannot tell whether there "
+            "are any."
         ),
         "action.draft.ohneTitel": "Structure from edu-sharing",
         "action.draft.inactive": (

@@ -30,6 +30,7 @@ from boerdi.i18n import bot_text, resolve_locale
 from boerdi.services.agent_tools import angebotene_mcp_werkzeuge
 from boerdi.services.db_sessions import save_message, update_session
 from boerdi.services.direct_actions import _wiederholen_chip
+from boerdi.themenbaum_v2 import baum as b
 from boerdi.themenbaum_v2 import baum_bau
 from boerdi.ui_module import datenquelle, katalog, schalter
 from boerdi.ui_module import strukturentwurf_merken as entwurf_merken
@@ -54,6 +55,15 @@ def _antwort(req: ChatRequest, text: str, debug: DebugInfo, *, chip: bool = Fals
     lang = resolve_locale(req.environment.locale)
     return ChatResponse(session_id=req.session_id, content=text, debug=debug,
                         quick_replies=[_wiederholen_chip(req, lang)] if chip else [])
+
+
+def _nicht_gelesen(daten: dict, lang: str) -> str:
+    """Der Zusatz zur Blase, wenn Unterthemen fehlen, weil sie nicht lesbar waren — ohne Namen
+    (T-13); das Modul zeigt es (noch) nicht am Punkt."""
+    gruende = {p.extras.get("nicht_lesbar") for p in b.punkte(daten)}
+    return "".join(" " + bot_text(lang, schluessel) for grund, schluessel in (
+        ("ausfall", "action.draft.unread"), ("gesperrt", "action.draft.refused"))
+        if grund in gruende)
 
 
 async def handle_edit_collection_as_draft(session: AsyncSession, req: ChatRequest,
@@ -82,11 +92,13 @@ async def handle_edit_collection_as_draft(session: AsyncSession, req: ChatReques
     angeboten = angebotene_mcp_werkzeuge(allow_curation=False, blocked_tools=list(blocked_tools),
                                          tool_mode=req.environment.tool_mode)
     daten = None
-    abgelehnt = False
+    abgelehnt = leer = False
     if werkzeug in angeboten:
         geladen = await datenquelle.laden(THEMENBAUM, {"nodeId": kennung})
         # N5 (Review, Befund 6): nicht zugänglich — eigener Satz, kein „Erneut versuchen“.
         abgelehnt = geladen.art == datenquelle.ABGELEHNT
+        # gelesen, aber ohne Unterthemen: kein Ladefehler, ein zweiter Versuch hülfe nicht
+        leer = isinstance(geladen.payload, dict) and geladen.payload.get("results") == []
         daten = aus_bestand(geladen.payload, titel,
                             ersatz_titel=bot_text(lang, "action.draft.ohneTitel")
                             ) if geladen.payload is not None else None
@@ -99,9 +111,10 @@ async def handle_edit_collection_as_draft(session: AsyncSession, req: ChatReques
         logger.info("%s: %s in diesem Zug nicht angeboten", AKTION, werkzeug)
     if daten is None:
         text = bot_text(lang, "action.tree.notReadable" if abgelehnt
+                        else "action.draft.empty" if leer
                         else "action.draft.loadFailed", title=anzeige)
         await save_message(session, req.session_id, "assistant", text, debug=debug.model_dump())
-        return _antwort(req, text, debug, chip=werkzeug in angeboten and not abgelehnt)
+        return _antwort(req, text, debug, chip=werkzeug in angeboten and not (abgelehnt or leer))
 
     manifest = katalog.katalog()[STRUKTURENTWURF]
     block = neuer_block(STRUKTURENTWURF, manifest["version"], manifest["art"], daten,
@@ -113,7 +126,7 @@ async def handle_edit_collection_as_draft(session: AsyncSession, req: ChatReques
     entities.pop(entwurf_merken.KEY, None)
     await update_session(session, req.session_id, entities=entities)
     debug.tools_called = [STRUKTURENTWURF]
-    text = bot_text(lang, "action.draft.header", title=anzeige)
+    text = bot_text(lang, "action.draft.header", title=anzeige) + _nicht_gelesen(daten, lang)
     await save_message(session, req.session_id, "assistant", text,
                        debug={**debug.model_dump(), DEBUG_KEY: fuer_den_debug_block([block])})
     return ChatResponse(session_id=req.session_id, content=text, debug=debug, quick_replies=[],

@@ -268,6 +268,10 @@ def _neu_satz(daten: dict[str, Any]) -> tuple[str, int]:
     return neu + (f", {ungewiss} nicht gefunden" if ungewiss else ""), ungewiss
 
 
+def _hoechstens_20(zeilen: list[str]) -> list[str]:
+    return zeilen[:20] + ([f"- … und {len(zeilen) - 20} weitere"] if len(zeilen) > 20 else [])
+
+
 def textfassung(daten: dict[str, Any]) -> str:
     """Für Widgets ohne das Modul: die Zahlen und die neuen Punkte (Titel entschärft). Was nur
     „nicht gefunden“ ist (``ungewiss``), steht getrennt von „neu“ — wie im Modul."""
@@ -276,8 +280,8 @@ def textfassung(daten: dict[str, Any]) -> str:
             f"{z['vorhanden']} vorhanden, {z['aehnlich']} ähnlich, {_neu_satz(daten)[0]}, "
             f"{z['nur_in_wlo']} nur in edu-sharing.")
     neue = [zl for zl in daten["zeilen"] if zl["art"] == "neu"]
-    neu = [f"- {_md(zl['titel'])}" for zl in neue if not zl.get("ungewiss")][:20]
-    offen = [f"- {_md(zl['titel'])}" for zl in neue if zl.get("ungewiss")][:20]
+    neu = _hoechstens_20([f"- {_md(zl['titel'])}" for zl in neue if not zl.get("ungewiss")])
+    offen = _hoechstens_20([f"- {_md(zl['titel'])}" for zl in neue if zl.get("ungewiss")])
     warum = ("Die Sammlung wurde nicht vollständig gelesen" if daten.get("unvollstaendig")
              else "Die Sammlung ist größer als gezeigt")
     nicht_gefunden = ("\n\nNicht gefunden (nicht sicher neu):\n" + "\n".join(offen)
@@ -295,7 +299,7 @@ def textfassung(daten: dict[str, Any]) -> str:
     alle = [f"- {_md(eltern[i]) + ' › ' if i in eltern else ''}{_md(zl['titel'])} "
             f"({zl['abdeckung']['total']} Treffer in edu-sharing)"
             for i, zl in enumerate(daten["zeilen"]) if (zl.get("abdeckung") or {}).get("luecke")]
-    luecken = alle[:20] + ([f"- … und {len(alle) - 20} weitere"] if len(alle) > 20 else [])
+    luecken = _hoechstens_20(alle)
     ab = daten.get("abdeckung") if isinstance(daten.get("abdeckung"), dict) else None
     ohne = ("\n\nTreffer in edu-sharing ließen sich nicht zählen."
             if ab and not ab["gezaehlt"] else "")
@@ -361,9 +365,12 @@ def _abdeckung_eintragen(z: Any, zeilen: list[dict[str, Any]], *, grund: str | N
                                                  if z is not None else "nicht_gezaehlt")
             continue
         # Review U5, Befund 2: die Sammlung hat schon mehr — dann ist es keine Lücke, auch wenn
-        # die Volltextsuche weniger findet
-        in_sammlung = (zeile.get("wlo") or {}).get("anzahl", 0) if zeile["art"] != "neu" else 0
-        luecke = abdeckung.ist_luecke(t) and not in_sammlung > abdeckung.LUECKE_BIS
+        # die Volltextsuche weniger findet. Ist ihre Zahl unbekannt, ist sie nicht leer: keine
+        # Lücke behaupten (Review 25.12.2026)
+        wlo = zeile.get("wlo") if zeile["art"] != "neu" else None
+        in_sammlung = wlo.get("anzahl") if wlo else 0
+        luecke = (abdeckung.ist_luecke(t) and in_sammlung is not None
+                  and in_sammlung <= abdeckung.LUECKE_BIS)
         zeile["abdeckung"] = {"total": t["total"], "luecke": luecke,
                               **({"top": t["top"]} if t["top"] else {}),
                               **({"geraten": t["geraten"]} if t.get("geraten") else {})}
@@ -462,7 +469,9 @@ async def _abgleich(manifest: Manifest, args: dict[str, Any], umgebung: Umgebung
         latenz_ms = int((time.monotonic() - t0) * 1000)
         if isinstance(baum, str):
             return _fehlschlag(modul, baum, latenz_ms)
-        erg = sa.abgleichen(entwurf, sa.wlo_aus(baum), gekuerzt=baum.get("truncated") is True)
+        sammlungen = sa.wlo_aus(baum)
+        unvollstaendig = any(w.get("ungelesen") for w in sammlungen)
+        erg = sa.abgleichen(entwurf, sammlungen, gekuerzt=sa.oben_gekuerzt(baum, sammlungen))
         # Review U4, Befund 1: ``parent`` ist die Kennung (ein Text). Hat der Client sie geändert
         # (Selbstheilung über das Fach), gilt die, die der Server gelesen hat (Befund 10).
         gelesen = baum.get("parent")
