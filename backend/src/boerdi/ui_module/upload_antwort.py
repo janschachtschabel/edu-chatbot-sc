@@ -169,8 +169,11 @@ def grund(daten: dict[str, Any]) -> str | None:
     if (liste := daten.get("dokumente")) is not None:
         if daten.get("aktion") != "dokument" or not isinstance(liste, list) or not liste:
             return "Dokumente nur mit aktion dokument"
+        # Review 25.12.2026: dieselbe Datei zweimal gewählt hat eine Kennung (``ablage.speichern``)
+        # — unter einer Kennung aber nie zwei verschiedene Dokumente
         kennungen = [d.get("upload_id") for d in liste if isinstance(d, dict)]
-        if len(set(kennungen)) != len(liste):
+        namen = {(d.get("upload_id"), d.get("name")) for d in liste if isinstance(d, dict)}
+        if len(kennungen) != len(liste) or len(namen) != len(set(kennungen)):
             return "Dokument doppelt"
         if (daten.get("dokument") or {}).get("upload_id") != kennungen[0]:
             return "Dokument ist nicht das erste der Dokumente"
@@ -216,9 +219,14 @@ def _dokument_normal(dok: dict[str, Any]) -> dict[str, Any]:
 
 def gelesene(daten: dict[str, Any]) -> list[dict[str, Any]]:
     """TG-3e: die gelesenen Dokumente einer Antwort in Lesereihenfolge — ``dokumente`` oder das
-    eine ``dokument`` (Antwort mit einem Dokument, Widget vor TG-3e)."""
+    eine ``dokument`` (Antwort mit einem Dokument, Widget vor TG-3e). Dieselbe Datei zweimal
+    (gleiche ``upload_id``) ist ein Dokument."""
     if isinstance(liste := daten.get("dokumente"), list) and liste:
-        return [d for d in liste if isinstance(d, dict)]
+        je_kennung: dict[Any, dict[str, Any]] = {}
+        for d in liste:
+            if isinstance(d, dict):
+                je_kennung.setdefault(d.get("upload_id"), d)
+        return list(je_kennung.values())
     return [dok] if isinstance(dok := daten.get("dokument"), dict) else []
 
 

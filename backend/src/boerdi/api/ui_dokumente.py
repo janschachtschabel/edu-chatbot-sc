@@ -202,7 +202,7 @@ async def dokument_hochladen(
     name = sauberer_name(datei.filename or "")
     # Paket U1: über den Grenzen der Sitzung erst gar nicht umwandeln (verbindlich in ``speichern``)
     if code := await ablage.grenze_vorab(session, session_id, block_id=block_id, name=name,
-                                         groesse=len(rumpf)):
+                                         groesse=len(rumpf), rolle=rolle):
         raise HTTPException(status_code=_GRENZE_STATUS[code], detail=code)
     await verbindung_freigeben(session)
     erg = await aufbereiten(rumpf, datei.filename or "", max_seiten=cfg.max_seiten,

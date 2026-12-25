@@ -6,7 +6,7 @@ Unterknoten in einer Transaktion unter ``{collection}`` an. Die Wurzel ist der B
 (``metadata.title``), seine Punkte sind ihre Kinder; die Reihenfolge ist die der Liste
 (``order=true`` beim Aufruf).
 
-Nur die Abbildung — aufgerufen wird sie hier nicht. Geschrieben wird später über den MCP.
+Nur die Abbildung, für das spätere Schreiben über den MCP — bis dahin ruft sie nur ihr Test.
 Rein und ohne I/O.
 """
 

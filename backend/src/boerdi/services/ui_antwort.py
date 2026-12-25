@@ -12,6 +12,9 @@ Wege nach dem Vorlauf über ``persist`` (Direkt-Aktionen, Tour).
 **Ein Hintergrund-Zug** (Kontext-Ping, Tour-Tick; ``domain/hintergrund_zug``) schickt das Widget
 von sich aus; er ist keine Antwort der Person. Er lässt die Frage stehen und trägt nie eine
 Antwort.
+
+**Ein abgewiesener Zug** (Drosselung, ausgefallene Moderation) bittet die Person, es noch einmal
+zu versuchen — die Knoten dafür öffnen die Frage wieder (:func:`frage_wieder_oeffnen`).
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from boerdi.api.schemas import ChatRequest
+from boerdi.api.schemas_ui import UiInfo
 from boerdi.services.db_sessions import update_session
 from boerdi.ui_module.antwort import OFFENE_FRAGE, antwort_pruefen
 
@@ -70,3 +74,22 @@ async def offene_frage_schliessen(
     if offen is not None:
         await update_session(session, req.session_id, entities=entities)
     return FrageSchluss(antwort=geprueft, frage=offen if isinstance(offen, dict) else None)
+
+
+async def frage_wieder_oeffnen(session: AsyncSession | None, req: ChatRequest, session_state: dict,
+                               frage: dict[str, Any] | None) -> UiInfo:
+    """Die von diesem Zug geschlossene Frage (``ctx.geschlossene_frage``) zurückschreiben, weil er
+    mit „versuch es noch einmal“ endet. Zurück kommt ``ui`` der Antwort, mit
+    ``frage_wieder_offen`` = Kennung des Blocks — leer, wenn der Zug keine Frage geschlossen hat
+    oder das Schreiben scheitert (die Absage geht trotzdem hinaus). Nie bei hohem Risiko rufen."""
+    if frage is None:
+        return UiInfo()
+    entities = session_state.setdefault("entities", {})
+    entities[OFFENE_FRAGE] = frage
+    try:
+        await update_session(session, req.session_id, entities=entities)
+    except Exception as fehler:  # noqa: BLE001 — wie das Speichern der Absage
+        logger.warning("Offene Frage nicht zurückgeschrieben (%s)", type(fehler).__name__)
+        entities.pop(OFFENE_FRAGE, None)
+        return UiInfo()
+    return UiInfo(frage_wieder_offen=frage.get("block_id"))

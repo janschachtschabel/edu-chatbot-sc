@@ -120,13 +120,30 @@ def test_eine_antwort_mit_einem_dokument_bleibt_wie_vorher():
     assert upload.gelesene(daten) == [daten["dokument"]]
 
 
+def test_dieselbe_datei_zweimal_gewaehlt_ist_ein_dokument():
+    """Review der UI-Module 25.12.2026, Punkt 2: die Ablage gibt für dieselbe Datei dieselbe
+    Kennung zurück — die Antwort gilt (vorher „Dokument doppelt“), KI und Vorgang sehen eines."""
+    a, b = _dok(_A, "Lehrplan.pdf"), _dok(_B, "Anhang.pdf")
+    geprueft = _pruefe(_daten(a, dict(a)))
+    assert geprueft is not None and upload.gelesene(geprueft["daten"]) == [a]
+    teile = {t[0]: t[2] for t in arbeitsstand_teile.teile_aus_antwort(geprueft)}
+    assert teile["document"]["upload_id"] == _A
+    assert teile["strukturdokument"] == {"dokumente": [sd.chatbot(_A, "Lehrplan.pdf")]}
+
+    drei = _daten(a, b, dict(a))
+    drei["zahlen"]["strukturdokumente"] = 3
+    geprueft = _pruefe(drei)
+    assert geprueft is not None
+    assert [d["upload_id"] for d in upload.gelesene(geprueft["daten"])] == [_A, _B]
+
+
 def test_unstimmige_dokumente_werden_abgewiesen():
     a, b = _dok(_A, "Lehrplan A.pdf"), _dok(_B, "Lehrplan B.pdf")
     falsch_vorne = _daten(a, b)
     falsch_vorne["dokument"] = b
     assert _pruefe(falsch_vorne) is None
     doppelt = _daten(a, b)
-    doppelt["dokumente"] = [a, dict(a)]
+    doppelt["dokumente"] = [a, {**b, "upload_id": _A}]       # eine Kennung, zwei Dokumente
     assert _pruefe(doppelt) is None
     mehr_als_markiert = _daten(a, b)
     mehr_als_markiert["zahlen"] = {**mehr_als_markiert["zahlen"], "strukturdokumente": 1}

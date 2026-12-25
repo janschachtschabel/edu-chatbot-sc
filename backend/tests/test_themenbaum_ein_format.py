@@ -139,7 +139,9 @@ def test_die_ki_sieht_die_anzahl_nicht_und_die_kompaktfassung_waechst_nicht():
         for x in (k, *k["children"]):
             del x["contentsCount"]
     a, o = aus_bestand(mit, "Physik"), aus_bestand(ohne, "Physik")
-    assert "knoten" in b.boerdi(a) and "knoten" not in b.boerdi(o)
+    # ohne Zahlen bleibt nur ``nicht_lesbar`` (Review 25.12.2026) — auch das sieht die KI nicht
+    assert b.boerdi(a)["knoten"]["k1"] == {"inhalte_anzahl": 0}
+    assert all(set(x) == {"nicht_lesbar"} for x in b.boerdi(o)["knoten"].values())
     for fassung in (st.kompakt, st.textfassung, st.quittung):
         assert fassung(a) == fassung(o)
 

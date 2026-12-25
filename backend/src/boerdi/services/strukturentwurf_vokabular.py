@@ -43,7 +43,6 @@ _NAME: Final = se.NAME
 #: Feld des Entwurfs → Feld des Vokabulars (``themenbaum_v2.vokabular``).
 _VOKABULAR: Final = se.RAHMEN_FELDER
 _HINWEIS: Final = "{name} „{wert}“ ist nicht im WLO-Vokabular – deshalb leer."
-#: MS-Fix BE, Befund 11: mehr Werte, als der Rahmen trägt.
 
 
 @dataclass(frozen=True, slots=True)

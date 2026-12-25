@@ -142,3 +142,6 @@ class UiInfo(BaseModel):
     # Plan 2026-11-10, TB-E3: nur live — dieser Knopf aus ``quick_replies`` startet einen Ablauf,
     # den die KI direkt startet; das Widget drückt ihn nach dem Zug (nie aus dem Verlauf).
     direkt_start: str | None = None
+    # Review 25.12.2026: nur live — der Zug wurde abgewiesen (Drosselung, Moderation ausgefallen);
+    # die Frage dieses Blocks (``block_id``), die er geschlossen hatte, ist wieder offen.
+    frage_wieder_offen: str | None = None

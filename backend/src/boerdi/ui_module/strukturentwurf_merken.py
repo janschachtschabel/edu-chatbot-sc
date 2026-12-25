@@ -84,7 +84,7 @@ def aus_bloecken(entities: dict[str, Any], bloecke: list[UiBlock]) -> None:
 
 
 def vorlage(entities: dict[str, Any]) -> dict[str, Any] | None:
-    """Der gemerkte Entwurf als Baum v2 (ein alter gemerkter Stand wird gewandelt)."""
+    """Der gemerkte Entwurf als Baum v2 (ein Stand im alten Format gilt als keiner)."""
     gemerkt = entities.get(KEY)
     return b.lesen(gemerkt.get("daten") if isinstance(gemerkt, dict) else None)
 

@@ -95,7 +95,8 @@ def _grund(offen: Any, antwort: UiAntwort) -> str | None:
 
 
 def antwort_pruefen(offen: Any, antwort: UiAntwort) -> dict[str, Any] | None:
-    """Die geprüfte Antwort ``{block_id, modul, frage, daten, labels}`` — oder ``None``."""
+    """Die geprüfte Antwort ``{block_id, modul, frage, daten, labels}`` — oder ``None``. Dazu, was
+    die Form von der offenen Frage übernimmt (``aus_offener_frage``)."""
     # Plan 2026-11-16, TG-2: eine alte Antwortform aus einem offenen Verlauf erst anheben, dann
     # gegen das neue Schema prüfen — so geht alles Weitere nur mit der neuen Form um.
     vorher = form(offen.get("modul")) if isinstance(offen, dict) else None
@@ -111,7 +112,8 @@ def antwort_pruefen(offen: Any, antwort: UiAntwort) -> dict[str, Any] | None:
     daten = f.normalisiert(antwort.daten) if f else dict(antwort.daten)
     return {"block_id": antwort.block_id, "modul": offen["modul"], "frage": offen["frage"],
             "daten": daten,
-            "labels": [labels[k] for k in antwort.daten.get("gewaehlt") or [] if k in labels]}
+            "labels": [labels[k] for k in antwort.daten.get("gewaehlt") or [] if k in labels],
+            **(f.aus_offener_frage(offen) if f and f.aus_offener_frage else {})}
 
 
 def _freitext(daten: dict[str, Any]) -> str:
@@ -192,10 +194,10 @@ class PruefText:
 
 def sicherheits_teile(message: str, geprueft: dict[str, Any] | None) -> PruefText:
     """Wie :func:`sicherheits_text`, getrennt in freien Text und Namen (R3-1)."""
-    daten = (geprueft or {}).get("daten") or {}
-    if ((f := form((geprueft or {}).get("modul"))) and f.sicherheit_nur_namen is not None
-            and f.sicherheit_nur_namen(daten)):
-        namen = f.sicherheit(daten)
+    geprueft = geprueft or {}
+    if ((f := form(geprueft.get("modul"))) and f.sicherheit_nur_namen is not None
+            and f.sicherheit_nur_namen(geprueft)):
+        namen = f.sicherheit(geprueft.get("daten") or {})
         return PruefText(frei=bekannte_namen_neutral(message, namen), namen=namen)
     return PruefText(frei=sicherheits_text(message, geprueft))
 
@@ -280,7 +282,8 @@ def status_ableiten(nachrichten: list[dict[str, Any]], uis: list[dict[str, Any]]
     Gespeichert ist jeder abfragende Block ``offen``. Antwortet eine spätere Nutzernachricht auf
     ihn (``_ui_antwort`` mit seiner Kennung), ist er ``beantwortet`` samt Antwort; folgt eine
     Nutzernachricht ohne diese Antwort, ist er ``veraltet`` — jeder Vordergrund-Zug schließt die
-    Frage. Sonst bleibt er ``offen``.
+    Frage. Sonst bleibt er ``offen``. Mehrere Antworten auf einen Block gibt es nur nach einem
+    abgewiesenen Zug (``services/ui_antwort.frage_wieder_oeffnen``) — es gilt die letzte.
     """
     antworten: list[tuple[int, str | None, dict[str, Any] | None]] = []
     for i, n in enumerate(nachrichten):
@@ -301,7 +304,7 @@ def status_ableiten(nachrichten: list[dict[str, Any]], uis: list[dict[str, Any]]
             if block.get("art") != "abfragen" or block.get("status") != "offen":
                 continue
             spaeter = [(kennung, daten) for j, kennung, daten in antworten if j > i]
-            treffer = next((daten for kennung, daten in spaeter
+            treffer = next((daten for kennung, daten in reversed(spaeter)
                             if kennung == block.get("block_id")), None)
             if treffer is not None:
                 block.update(status="beantwortet", antwort=treffer)

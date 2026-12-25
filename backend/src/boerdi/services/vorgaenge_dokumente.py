@@ -1,7 +1,7 @@
 """Vorgänge: Teile aufräumen, wenn ein Sitzungsdokument geht (aus ``vorgaenge`` gelöst, zweites
 Review Paket U, MINOR 6 — verhaltensgleich verschoben).
 
-Geht ein hier gelesenes Dokument (Löschen, Ersetzen, Ablauf der Frist, „Arbeitsstand löschen“,
+Geht ein hier gelesenes Dokument (Löschen, Ablauf der Frist, „Arbeitsstand löschen“,
 Kaskade der Sitzung), gehen seine Spuren in jedem Vorgang mit: der Teil ``document``, der Eintrag im
 Teil ``strukturdokument`` (TG-3d) und die Kurzangaben im Teil ``metadaten`` (Review U, MAJOR 2).
 Gesperrt gelesen und unter der Sperre noch einmal geprüft (Review Q3); der Aufrufer schreibt fest.

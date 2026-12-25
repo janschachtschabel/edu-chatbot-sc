@@ -3,9 +3,10 @@
 Tabelle ``dokument_uploads``. Plan 2026-11-16, TG-3e (Nutzer: „aus einem oder mehreren
 Strukturdokumenten“): mehrere lesbare Dokumente je Sitzung (seit Paket U bis
 :func:`max_je_sitzung`, siehe unten; vorher: ein Dokument je Sitzung, ein neues ersetzte das alte).
-Review TG-3d–f, MINOR 5: vorher gehen die abgelaufenen der Sitzung und ein
-Dokument desselben Aufrufers mit gleichem Namen und gleicher Größe (erneutes Hochladen). Gelesen
-wird je Kennung oder alle zusammen (:func:`alle_fuer_aufrufer`), nur in derselben Sitzung und — bei
+Review TG-3d–f, MINOR 5: vorher gehen die abgelaufenen der Sitzung; dasselbe Dokument in
+derselben Rolle noch einmal (erneutes Hochladen, dieselbe Datei zweimal in einer Auswahl) behält
+seine Zeile und Kennung (Review 25.12.2026). Gelesen wird je Kennung oder alle zusammen
+(:func:`alle_fuer_aufrufer`), nur in derselben Sitzung und — bei
 angemeldeten Personen — unter demselben Kennzeichen; anonym gelesene Dokumente übernimmt die
 Person, die sich in derselben Sitzung anmeldet (:func:`zuschreiben`, TB-E1). Eine abgelaufene
 Zeile (``verfaellt_am`` vorbei) ist sofort unlesbar; physisch weg ist sie nach dem
@@ -88,29 +89,50 @@ async def speichern(s: AsyncSession, *, session_id: str, block_id: str, aufrufer
                     rolle: str = ROLLE_STRUKTUR, angaben: dict[str, Any] | None = None) -> str:
     """Speichert ein Dokument der Sitzung; gibt die Kennung zurück. Paket U1: über den Grenzen
     der Sitzung (:func:`max_je_sitzung`, :func:`max_bytes_je_sitzung`) wirft es
-    :class:`GrenzeErreicht` (der Aufrufer rollt zurück). Was abgelaufen ist oder erneut hochgeladen
-    wird, geht vorher — samt seinem Teil in Vorgängen (Review Q3, Befund 7). Der Aufrufer schreibt
-    die Transaktion fest."""
+    :class:`GrenzeErreicht` (der Aufrufer rollt zurück). Was abgelaufen ist, geht vorher — samt
+    seinem Teil in Vorgängen (Review Q3, Befund 7). Liegt dasselbe Dokument in derselben Rolle schon
+    da, wird seine Zeile aufgefrischt und ihre Kennung zurückgegeben. Der Aufrufer schreibt die
+    Transaktion fest."""
     # TG-3e: zwei Uploads derselben Sitzung zugleich zählen nacheinander — sonst blieben sechs
     # liegen (die Eindeutigkeit der Sitzung, die das vorher regelte, ist weg; Migration 0023).
     await s.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"dokumente:{session_id}"))))
     jetzt = _jetzt()
-    # Review TG-3d–f, MINOR 5: was ohnehin weg ist oder ersetzt wird, verdrängt nichts — erst die
-    # abgelaufenen der Sitzung, dann dasselbe Dokument noch einmal (erneutes Hochladen nach einem
-    # Netzfehler, dessen Antwort verloren ging): derselbe Aufrufer, dasselbe Feld, gleicher Name,
-    # gleiche Größe und — Nachprüfung, MINOR 3 — gleicher Text (zwei verschiedene Dokumente
-    # gleichen Namens und gleicher Größe bleiben beide)
+    # Review TG-3d–f, MINOR 5: was ohnehin weg ist, verdrängt nichts
     weg = list((await s.execute(
-        delete(DokumentUpload).where(
-            DokumentUpload.session_id == session_id,
-            (DokumentUpload.verfaellt_am <= jetzt) | (
-                _gleicher_aufrufer(aufrufer) & (DokumentUpload.block_id == block_id)
-                & (DokumentUpload.name == name) & (DokumentUpload.groesse == groesse)
-                & (func.md5(DokumentUpload.markdown)
-                   == hashlib.md5(markdown.encode(), usedforsecurity=False).hexdigest())))
+        delete(DokumentUpload).where(DokumentUpload.session_id == session_id,
+                                     DokumentUpload.verfaellt_am <= jetzt)
         .returning(DokumentUpload.id))).scalars())
+    befund = {**befund, "rolle": _gespeicherte_rolle(rolle)}
+    if angaben is not None:
+        befund["angaben"] = angaben
+    verfaellt_am = jetzt + timedelta(hours=ttl_h)
+    # Dasselbe Dokument noch einmal (erneutes Hochladen nach einem Netzfehler, dessen Antwort
+    # verloren ging, oder dieselbe Datei zweimal in einer Auswahl): derselbe Aufrufer, dasselbe
+    # Feld, gleicher Name, gleiche Größe, gleiche Rolle und — Nachprüfung, MINOR 3 — gleicher Text.
+    # Review 25.12.2026: die Zeile bleibt. Löschen und neu Anlegen machte ihre Kennung tot, auf die
+    # die Antwort des Widgets und Teile in Vorgängen schon zeigen. Gesperrt gelesen: ein
+    # gleichzeitiges ``loeschen`` (ohne die Sperre der Sitzung) ist danach vorbei — dann neu.
+    vorhanden = (await s.execute(
+        select(DokumentUpload)
+        .where(DokumentUpload.session_id == session_id, _gleicher_aufrufer(aufrufer),
+               _gleiche_datei(block_id, name, groesse, rolle),
+               func.md5(DokumentUpload.markdown)
+               == hashlib.md5(markdown.encode(), usedforsecurity=False).hexdigest())
+        .order_by(DokumentUpload.erstellt, DokumentUpload.id).limit(1)
+        .with_for_update().execution_options(populate_existing=True))).scalar_one_or_none()
+    # Erst nach der Sperre auf der Zeile: jeder Weg sperrt Dokumente vor Vorgängen (Verklemmung)
     if weg:
         await vorgaenge_dokumente.dokument_teile_entfernen(s, weg)
+    if vorhanden is not None:
+        # Kamen diesmal keine Kurzangaben zustande, gelten die des gleichen Textes weiter
+        if "angaben" not in befund and "angaben" in vorhanden.befund:
+            befund["angaben"] = vorhanden.befund["angaben"]
+        vorhanden.befund = befund
+        vorhanden.gliederung = gliederung
+        vorhanden.genutzt = jetzt
+        vorhanden.verfaellt_am = verfaellt_am
+        await s.flush()
+        return vorhanden.id
     # Paket U1: gezählt wird die ganze Sitzung (beide Rollen, jeder Aufrufer), unter der Sperre
     anzahl, belegt = (await s.execute(
         select(func.count(), func.coalesce(func.sum(DokumentUpload.groesse), 0))
@@ -119,25 +141,22 @@ async def speichern(s: AsyncSession, *, session_id: str, block_id: str, aufrufer
         raise GrenzeErreicht("grenze_anzahl")
     if int(belegt) + groesse > max_bytes_je_sitzung():
         raise GrenzeErreicht("grenze_gesamt")
-    befund = {**befund, "rolle": _gespeicherte_rolle(rolle)}
-    if angaben is not None:
-        befund["angaben"] = angaben
     kennung = str(uuid.uuid4())
     s.add(DokumentUpload(id=kennung, session_id=session_id, block_id=block_id, aufrufer=aufrufer,
                          name=name, format=format, groesse=groesse, befund=befund,
                          gliederung=gliederung, markdown=markdown, erstellt=jetzt, genutzt=jetzt,
-                         verfaellt_am=jetzt + timedelta(hours=ttl_h)))
+                         verfaellt_am=verfaellt_am))
     await s.flush()
     return kennung
 
 
 async def grenze_vorab(s: AsyncSession, session_id: str, *, block_id: str, name: str,
-                       groesse: int) -> str | None:
+                       groesse: int, rolle: str = ROLLE_STRUKTUR) -> str | None:
     """Paket U1: die Grenzen der Sitzung VOR Umwandlung und LLM prüfen (ohne Sperre, spart Arbeit)
     — der Code oder ``None``. Verbindlich prüft :func:`speichern` unter der Sperre. Ein Dokument
-    gleichen Felds, Namens und gleicher Größe zählt nicht (erneutes Hochladen ersetzt es)."""
-    gleich = ((DokumentUpload.block_id == block_id) & (DokumentUpload.name == name)
-              & (DokumentUpload.groesse == groesse))
+    gleichen Felds, Namens, gleicher Größe und Rolle zählt nicht (erneutes Hochladen behält seine
+    Zeile)."""
+    gleich = _gleiche_datei(block_id, name, groesse, rolle)
     anzahl, belegt = (await s.execute(
         select(func.count(), func.coalesce(func.sum(DokumentUpload.groesse), 0))
         .where(DokumentUpload.session_id == session_id, DokumentUpload.verfaellt_am > _jetzt(),
@@ -173,6 +192,20 @@ def _gleicher_aufrufer(aufrufer: str | None):  # noqa: ANN202 — SQLAlchemy-Aus
     return DokumentUpload.aufrufer == aufrufer
 
 
+def _rolle_der_zeile():  # noqa: ANN202 — SQLAlchemy-Ausdruck
+    """Wie :func:`rolle`: ohne Rolle im Befund ein Strukturdokument (Zeilen von vor U)."""
+    return func.coalesce(DokumentUpload.befund["rolle"].astext, ROLLE_STRUKTUR)
+
+
+def _gleiche_datei(block_id: str, name: str, groesse: int,  # noqa: ANN202 — SQLAlchemy-Ausdruck
+                   rolle: str):
+    """Dasselbe Feld, gleicher Name, gleiche Größe, gleiche Rolle — als Gliederung und als Material
+    gewählt sind es zwei Zeilen (Review 25.12.2026)."""
+    return ((DokumentUpload.block_id == block_id) & (DokumentUpload.name == name)
+            & (DokumentUpload.groesse == groesse)
+            & (_rolle_der_zeile() == _gespeicherte_rolle(rolle)))
+
+
 def _lesbar(session_id: str, aufrufer: str | None,  # noqa: ANN202 — SQLAlchemy-Ausdruck
             rolle: str | None = None):
     bedingung = (DokumentUpload.session_id == session_id) & (DokumentUpload.verfaellt_am > _jetzt())
@@ -181,11 +214,10 @@ def _lesbar(session_id: str, aufrufer: str | None,  # noqa: ANN202 — SQLAlchem
     else:
         bedingung &= DokumentUpload.aufrufer.is_(None)
     if rolle is not None:
-        # Paket U: ohne Rolle im Befund ein Strukturdokument (Zeilen von vor U). P1: ``beides``
-        # gehört zu beiden Lesewegen — gefragt wird nach Strukturdokumenten bzw. Inhalten
+        # P1: ``beides`` gehört zu beiden Lesewegen — gefragt wird nach Strukturdokumenten bzw.
+        # Inhalten
         werte = {ROLLE_STRUKTUR: GLIEDERUNG, ROLLE_INHALT: MATERIAL}.get(rolle, frozenset({rolle}))
-        bedingung &= func.coalesce(DokumentUpload.befund["rolle"].astext,
-                                   ROLLE_STRUKTUR).in_(sorted(werte))
+        bedingung &= _rolle_der_zeile().in_(sorted(werte))
     return bedingung
 
 

@@ -101,18 +101,32 @@ def _wlo_knoten(roh: Any, ebene: int, eltern: dict[str, Any] | None) -> dict[str
 
 def wlo_aus(baum: Any) -> list[dict[str, Any]]:
     """Die Sammlungen der Ebenen 1 und 2 aus der Antwort von ``browse_collection_tree``
-    (``{results: [{nodeId, title, fileCount?, hasMoreChildren?, children}]}``)."""
+    (``{results: [{nodeId, title, fileCount?, hasMoreChildren?, children}]}``).
+
+    Ein Zweig, den der Server nicht lesen konnte (``childrenUnread``) oder nicht lesen durfte
+    (``childrenRefused``), ist nicht leer: ``mehr``, dazu ``ungelesen`` für die Begründung."""
     ergebnisse = baum.get("results") if isinstance(baum, dict) else None
     aus: list[dict[str, Any]] = []
     for roh in (ergebnisse if isinstance(ergebnisse, list) else [])[:WLO_OBEN]:
         if (oben := _wlo_knoten(roh, 1, None)) is None:
             continue
+        if roh.get("childrenUnread") is True or roh.get("childrenRefused") is True:
+            oben |= {"mehr": True, "ungelesen": True}
         aus.append(oben)
         kinder = roh.get("children") if isinstance(roh.get("children"), list) else []
         for kind in kinder[:WLO_KINDER]:
             if (k := _wlo_knoten(kind, 2, oben)) is not None:
                 aus.append(k)
     return aus
+
+
+def oben_gekuerzt(baum: dict[str, Any], wlo: list[dict[str, Any]]) -> bool:
+    """Kann auf Ebene 1 etwas fehlen? ``truncated`` ist auch wahr, wenn nur ein Unterzweig gekürzt
+    ist. Der Server nennt die erste gekürzte Stelle (``truncatedAt``) und prüft Ebene 1 zuerst —
+    ist es ein Zweig, der hier als gekürzt steht, ist Ebene 1 vollständig. Sonst vorsichtig."""
+    ort = baum.get("truncatedAt")
+    return baum.get("truncated") is True and not any(
+        w["nodeId"] == ort and w["mehr"] for w in wlo)
 
 
 def wlo_aus_liste(liste: Any) -> list[dict[str, Any]]:

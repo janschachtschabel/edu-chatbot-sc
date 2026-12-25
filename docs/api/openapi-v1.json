@@ -4983,6 +4983,17 @@
             "title": "Fester Text",
             "type": "boolean"
           },
+          "frage_wieder_offen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frage Wieder Offen"
+          },
           "from_host": {
             "default": false,
             "title": "From Host",

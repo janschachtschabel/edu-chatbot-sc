@@ -37,7 +37,7 @@ class Form:
     #: Review TG-3a–c, R3-1: liest ``sicherheit`` für diese Antwort nur **Namen** (Ordner, Dateien,
     #: Überschriften eines Dokuments, ungeänderte Titel) — keine Äußerung der Person? Dann gehen sie
     #: nur an die Moderation, nicht an die Krisen- und Drohungsmuster: „Suizid-Prävention.pdf“ ist
-    #: ein Thema, kein Hilferuf.
+    #: ein Thema, kein Hilferuf. Bekommt die geprüfte Antwort (nicht nur ihre ``daten``).
     sicherheit_nur_namen: Callable[[_Daten], bool] | None = None
     #: Text-Schlüssel des festen Satzes unter der Frage (``i18n/bot_text``).
     satz: str = "agent.frage"
@@ -52,6 +52,9 @@ class Form:
     #: Review Paket U (19.11.), MINOR 4: was über das Schema hinaus auch von der offenen Frage
     #: abhängt (``ui_upload``: der Ort, den der Ablauf zulässt) — Antwort, offene Frage.
     grund_mit_frage: Callable[[_Daten, _Daten], str | None] | None = None
+    #: Review 25.12.2026: was die geprüfte Antwort von der offenen Frage übernimmt — Angaben des
+    #: Servers, nie des Clients (Strukturentwurf: ``redaktion``).
+    aus_offener_frage: Callable[[_Daten], _Daten] | None = None
 
 
 FORMEN: Final[dict[str, Form]] = {
@@ -60,9 +63,7 @@ FORMEN: Final[dict[str, Form]] = {
         zeilen=entwurf.zeilen, ende=entwurf.ENTWURF_FRAME_END,
         frage_start=entwurf.LETZTER_FRAME_START, frage_zeilen=entwurf.frage_zeilen,
         sicherheit=entwurf.sicherheit, satz="agent.entwurf", letzter_entwurf=True,
-        # R3-1: unbearbeitet trägt der Entwurf nur Titel aus Ordnern, WLO oder der KI — keine
-        # Äußerung der Person; hat sie ihn bearbeitet, kann ein Titel ihr eigener Satz sein
-        sicherheit_nur_namen=lambda d: d.get("bearbeitet") is False),
+        sicherheit_nur_namen=entwurf.nur_namen, aus_offener_frage=entwurf.aus_offener_frage),
     UPLOAD: Form(
         merken=upload.merken, grund=upload.grund, normalisiert=upload.normalisiert,
         zeilen=upload_rahmen.zeilen, ende=upload_rahmen.ORDNER_FRAME_END,

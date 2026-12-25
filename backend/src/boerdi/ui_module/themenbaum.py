@@ -16,10 +16,11 @@ Adressen nur http/https, Kennungen nur in der Form, die das Manifest erlaubt: di
 aus dem Repositorium und landen in Links und Element-Kennungen des Widgets.
 
 **Oben gekürzt** (Review U1-e, Befund 2): Der Server liefert höchstens ``maxResults`` Knoten der
-ersten Ebene und sagt nicht, ob es mehr gibt — ``truncated`` meint nur gekürzte Zweige
-(``collection-traversal.ts:239-314``). Die Vorgabe holt deshalb einen Knoten mehr, als der Baum
-zeigt (``maxResults`` = :data:`HOECHSTENS_OBEN` + 1); kommt er, steht ``wurzel_mehr`` in den
-Daten. Die Wurzel bekommt ihre Adresse in WLO (``wurzel_url``), damit die Person dort alles sieht.
+ersten Ebene. ``truncated`` meint inzwischen auch sie, sagt aber nur mit ``truncatedAt``, wo gekürzt
+wurde (``collection-traversal.ts``, ``level1Cut``); ältere Server nennen sie gar nicht. Die Vorgabe
+holt deshalb einen Knoten mehr, als der Baum zeigt (``maxResults`` = :data:`HOECHSTENS_OBEN` + 1);
+kommt er, steht ``wurzel_mehr`` in den Daten. Die Wurzel bekommt ihre Adresse in WLO
+(``wurzel_url``), damit die Person dort alles sieht.
 
 **Nicht lesbar** (N5, 2026-11-14): Der Server kennzeichnet einen Knoten, dessen Unterthemen er
 nicht lesen konnte (``childrenUnread``, ein Ausfall) oder nicht lesen durfte (``childrenRefused``,
@@ -113,6 +114,11 @@ def inhalte_anzahl(roh: dict[str, Any]) -> int | None:
     return wert if type(wert) is int and wert >= 0 else None
 
 
+def nicht_lesbar(roh: dict[str, Any]) -> str | None:
+    """``gesperrt``/``ausfall``, wenn der Server die Unterthemen nicht lesen durfte oder konnte."""
+    return next((wert for feld, wert in _NICHT_LESBAR if roh.get(feld) is True), None)
+
+
 def _brauchbar(roh: Any) -> bool:
     """Mit Kennung und Titel — alles andere fällt weg."""
     return (isinstance(roh, dict) and _kennung(roh.get("nodeId")) is not None
@@ -133,7 +139,7 @@ def _punkt(roh: dict[str, Any], eltern: str | None, vergeben: set[str],
     if url := next((u for f in ("topicPageUrl", "url") if (u := http_url(_text(roh.get(f))))),
                    None):
         eigene["url"] = url
-    if grund := next((wert for feld, wert in _NICHT_LESBAR if roh.get(feld) is True), None):
+    if grund := nicht_lesbar(roh):
         eigene["nicht_lesbar"] = grund
     mehr = roh.get("hasMoreChildren") is True
     if eltern is None and isinstance(roh.get("children"), list):
@@ -186,7 +192,7 @@ def daten_aus(payload: Any, titel: str = "") -> dict[str, Any] | None:
     # Gezählt wird, was der Server schickte: auch ein unbrauchbarer Knoten fehlt im Baum.
     if len(payload["results"]) > HOECHSTENS_OBEN:
         angaben["wurzel_mehr"] = True
-    if _entwurf_moeglich():
+    if collection and _entwurf_moeglich():           # ohne Punkte gibt es nichts zu bearbeiten
         angaben["entwurf_moeglich"] = True
     if knoten:
         angaben["knoten"] = knoten

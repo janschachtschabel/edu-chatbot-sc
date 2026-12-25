@@ -97,7 +97,8 @@ def antwort_fuer(resp: ChatResponse, intern: bool) -> ChatResponse:
     resp.ui = ui.model_copy(update={"type_focus": resp.ui.type_focus, "ui_bloecke": bloecke,
                                     "ablauf": resp.ui.ablauf,
                                     "fester_text": resp.ui.fester_text or ui.fester_text,
-                                    "direkt_start": resp.ui.direkt_start})
+                                    "direkt_start": resp.ui.direkt_start,
+                                    "frage_wieder_offen": resp.ui.frage_wieder_offen})
     # Review TB-E3, Befund 4: nach der Nachbearbeitung für das Widget (Deckel, Muster-Politik)
     # gilt der Direktstart nur, wenn sein Knopf noch dasteht — auch für andere Clients
     if resp.ui.direkt_start and resp.ui.direkt_start not in (resp.quick_replies or []):

@@ -180,3 +180,129 @@ def test_p1_beides_steht_in_beiden_lesewegen(db_url, grenzen):
     assert inhalte == [inhalt, beides]
     assert juengstes is not None and juengstes.id == beides
     assert ablage.rolle(zeile) == "beides" and ablage.angaben(zeile) == {"titel": "Plan"}
+
+
+# ── Review der UI-Module 25.12.2026, Punkt 2: dieselbe Datei zweimal in einer Auswahl ─────────────
+
+
+def test_dieselbe_datei_in_derselben_rolle_behaelt_zeile_und_kennung(db_url, grenzen):
+    """Vorher löschte das zweite Hochladen die erste Zeile; die Antwort des Widgets nannte beide
+    Kennungen, die erste war tot."""
+    from boerdi.db.models import DokumentUpload
+    from boerdi.services.dokumente import ablage
+
+    angaben = {"titel": "Linsen", "schlagworte": ["Optik"]}
+
+    async def ablauf(sitzungen):
+        async with sitzungen() as s:
+            erst = await _neu(s, "Linsen.pdf", rolle="inhalt", angaben=angaben)
+            await s.commit()
+            vorher = await ablage.lesen(s, _SID, erst, None)
+            frist, erstellt = vorher.verfaellt_am, vorher.erstellt
+        async with sitzungen() as s:
+            # diesmal ohne Kurzangaben (das LLM fiel aus): die des gleichen Textes bleiben
+            zweit = await _neu(s, "Linsen.pdf", rolle="inhalt")
+            await s.commit()
+        async with sitzungen() as s:
+            neue = {"titel": "Neu"}
+            dritt = await _neu(s, "Linsen.pdf", rolle="inhalt", angaben=neue)
+            zwischen = ablage.angaben(await s.get(DokumentUpload, dritt))
+            await s.rollback()                       # zurückgerollt gilt der Stand davor
+        async with sitzungen() as s:
+            alle = await ablage.alle_lesbaren(s, _SID, None, rolle=None)
+        return erst, zweit, dritt, zwischen, frist, erstellt, alle
+
+    erst, zweit, dritt, zwischen, frist, erstellt, alle = _lauf(db_url, ablauf)
+    assert erst == zweit == dritt
+    assert zwischen == {"titel": "Neu"}
+    assert [z.id for z in alle] == [erst]
+    assert ablage.rolle(alle[0]) == "inhalt" and ablage.angaben(alle[0]) == angaben
+    assert alle[0].verfaellt_am > frist and alle[0].erstellt == erstellt
+
+
+def test_dieselbe_datei_in_zwei_rollen_sind_zwei_zeilen(db_url, grenzen):
+    from boerdi.services.dokumente import ablage
+
+    async def ablauf(sitzungen):
+        async with sitzungen() as s:
+            ids = [await _neu(s, "Plan.pdf", rolle=r) for r in ("struktur", "inhalt", "beides")]
+            await s.commit()
+            wieder = [await _neu(s, "Plan.pdf", rolle=r) for r in ("struktur", "inhalt", "beides")]
+            await s.commit()
+            strukturen = [z.id for z in await ablage.alle_lesbaren(s, _SID, None)]
+            inhalte = [z.id for z in await ablage.alle_lesbaren(s, _SID, None, rolle="inhalt")]
+        return ids, wieder, strukturen, inhalte
+
+    ids, wieder, strukturen, inhalte = _lauf(db_url, ablauf)
+    assert len(set(ids)) == 3 and wieder == ids
+    assert strukturen == [ids[0], ids[2]] and inhalte == [ids[1], ids[2]]
+
+
+def test_eine_zeile_ohne_rolle_gilt_als_strukturdokument(db_url, grenzen):
+    """Zeilen von vor Paket U tragen keine Rolle im Befund."""
+    async def ablauf(sitzungen):
+        async with sitzungen() as s:
+            alt = await _neu(s, "Plan.pdf")
+            await s.execute(text("UPDATE dokument_uploads SET befund = befund - 'rolle' "
+                                 "WHERE id = :k"), {"k": alt})
+            await s.commit()
+        async with sitzungen() as s:
+            als_inhalt = await _neu(s, "Plan.pdf", rolle="inhalt")
+            als_struktur = await _neu(s, "Plan.pdf")
+            await s.commit()
+        return alt, als_inhalt, als_struktur
+
+    alt, als_inhalt, als_struktur = _lauf(db_url, ablauf)
+    assert als_struktur == alt and als_inhalt != alt
+
+
+def test_die_vorab_pruefung_kennt_die_rolle(db_url, grenzen):
+    from boerdi.services.dokumente import ablage
+
+    grenzen(dateien=1)
+
+    async def ablauf(sitzungen):
+        async with sitzungen() as s:
+            await _neu(s, "Plan.pdf")
+            await s.commit()
+            return [await ablage.grenze_vorab(s, _SID, block_id="b0000001", name="Plan.pdf",
+                                              groesse=10, rolle=r) for r in ("struktur", "inhalt")]
+
+    assert _lauf(db_url, ablauf) == [None, "grenze_anzahl"]
+
+
+def test_eine_abgelaufene_zeile_geht_auch_bei_derselben_datei_vorher_weg(db_url, grenzen):
+    from boerdi.services.dokumente import ablage
+
+    async def ablauf(sitzungen):
+        async with sitzungen() as s:
+            alt = await _neu(s, "Plan.pdf")
+            await s.execute(text("UPDATE dokument_uploads SET verfaellt_am = now() - "
+                                 "interval '1 h' WHERE id = :k"), {"k": alt})
+            await s.commit()
+            neu = await _neu(s, "Plan.pdf")
+            await s.commit()
+            return alt, neu, [z.id for z in await ablage.alle_lesbaren(s, _SID, None)]
+
+    alt, neu, ids = _lauf(db_url, ablauf)
+    assert neu != alt and ids == [neu]
+
+
+def test_zwei_gleichzeitige_uploads_derselben_datei_ergeben_eine_zeile(db_url, grenzen):
+    """Das Widget lädt mehrere Dateien zugleich hoch — die Sperre der Sitzung reiht sie auf."""
+    from boerdi.services.dokumente import ablage
+
+    async def ablauf(sitzungen):
+        async def einer():
+            async with sitzungen() as s:
+                kennung = await _neu(s, "Plan.pdf")
+                await asyncio.sleep(0.05)            # die Sperre hält bis zum Festschreiben
+                await s.commit()
+                return kennung
+
+        kennungen = await asyncio.gather(einer(), einer())
+        async with sitzungen() as s:
+            return kennungen, [z.id for z in await ablage.alle_lesbaren(s, _SID, None)]
+
+    kennungen, ids = _lauf(db_url, ablauf)
+    assert kennungen[0] == kennungen[1] and ids == [kennungen[0]]
