@@ -181,3 +181,51 @@ for (const { was, antwort, satz, hinweis } of [
     await expect(box.getByRole('button')).toHaveCount(0);
   });
 }
+
+// Nutzermeldung 2026-12-26: im Chat fehlten die Kästchen, im Druck standen Punkt und Klammern
+for (const breite of [1280, 320]) {
+  test(`Kästchen (${breite} px): im Chat ankreuzbar, bleiben bis zum nächsten Zug, im Druck gleich`, async ({ page }) => {
+    await page.setViewportSize({ width: breite, height: 800 });
+    const markdown = '### Frage 1: Licht\nWie weit kommt Licht in einer Sekunde?\n\n- [ ] A. 30.000 km\n- [ ] B. 300.000 km\n'
+      + '- [ ] C. Das hängt davon ab, wo es unterwegs ist und wie lange man insgesamt zuschaut, sagt der Text\n\n'
+      + '1. [ ] Erst lesen, und zwar den ganzen Text samt Überschriften, Bildunterschriften und Fußnoten bis zum Schluss\n2. [ ] Dann rechnen\n\n'
+      + '| Aufgabe | Erledigt |\n|---|:---:|\n| Lesen | [ ] |\n';
+    const w = await mount(page);
+    w.enqueue(chatResponse({ content: 'Dein Quiz.', ui: { ui_bloecke: [{ ...rahmenBlock(), daten: { titel: 'Quiz', art: 'quiz', markdown } }] } }));
+    w.enqueue(chatResponse({ content: 'Gern.' }));
+    await w.open();
+    await frage(page, w, 1);
+
+    const box = page.locator('ui-inhaltsrahmen .inline-document__body');
+    await expect(box.getByRole('checkbox')).toHaveCount(6);
+    expect(await box.locator('ol > li').evaluateAll((els) => els.map((e) => getComputedStyle(e).listStyleType))).toEqual(['decimal', 'decimal']);
+    expect(await box.locator('ul > li').first().evaluate((e) => getComputedStyle(e).listStyleType)).toBe('none');
+    const b = box.getByRole('checkbox', { name: 'B. 300.000 km' });
+    await box.getByText('B. 300.000 km').click();
+    await expect(b).toBeChecked();
+    const c = box.getByRole('checkbox', { name: /^C\./ });
+    await c.focus();
+    await page.keyboard.press('Space');
+    await expect(c).toBeChecked();
+    for (const zeile of await box.locator('label').all()) {
+      expect((await zeile.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+    }
+    const m = await box.evaluate((el) => ({ innen: el.scrollWidth, platz: el.clientWidth }));
+    expect(m.innen).toBeLessThanOrEqual(m.platz);
+
+    await frage(page, w, 2);
+    await expect(b).toBeChecked();
+
+    const [fenster] = await Promise.all([
+      page.waitForEvent('popup'),
+      page.getByRole('button', { name: 'Als PDF drucken / speichern' }).click(),
+    ]);
+    await expect(fenster.getByRole('checkbox')).toHaveCount(6);
+    const nr = (await fenster.locator('.ol .n').first().boundingBox())!;
+    const kasten = (await fenster.locator('.ol input').first().boundingBox())!;
+    expect(Math.abs(nr.y + nr.height / 2 - (kasten.y + kasten.height / 2)), 'Nummer und Kästchen auf einer Zeile').toBeLessThanOrEqual(6);
+    await expect(fenster.getByRole('checkbox', { name: 'Lesen – Erledigt' })).toBeVisible();
+    await expect(fenster.locator('body')).not.toContainText('[ ]');
+    await fenster.close();
+  });
+}

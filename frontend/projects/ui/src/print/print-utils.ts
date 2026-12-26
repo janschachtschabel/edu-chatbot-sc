@@ -28,6 +28,7 @@ import { ChatMessage } from '../grouping/message-types';
 import { BOERDI_LOGO_DATA_URL } from '../branding/boerdi-logo';
 import type { TranslateFn } from '../i18n/i18n';
 import { formelnEinsetzen, formelnHerausnehmen, formelNonce } from '../markdown/formel';
+import { kastenName } from '../markdown/kaestchen';
 import { stripLatex } from '../markdown/latex';
 import { druckeNachDemLaden, verdrahteDruckknopf } from './print-fenster';
 
@@ -115,10 +116,14 @@ export function printMdToHtml(
     if (line.includes('|') && trenn.includes('|') && _TRENNZEILE.test(trenn)) {
       const ausrichtung = _zellen(lines[i + 1]).map(z =>
         z.startsWith(':') && z.endsWith(':') ? ' class="ac"' : z.endsWith(':') ? ' class="ar"' : '');
-      const zeile = (roh: string, tag: string) => '<tr>' + ausrichtung.map((a, k) =>
-        `<${tag}${a}>${_inline(_zellen(roh)[k] ?? '')}</${tag}>`).join('') + '</tr>';
+      const kopf = _zellen(line);
+      const zeile = (roh: string, tag: string, nummer = 0) => {
+        const zellen = _zellen(roh);
+        return '<tr>' + ausrichtung.map((a, k) =>
+          `<${tag}${a}>${tag === 'td' ? _zelle(zellen, k, kopf, nummer) : _inline(zellen[k] ?? '')}</${tag}>`).join('') + '</tr>';
+      };
       const rumpf: string[] = [];
-      for (i += 2; i < lines.length && lines[i].trim().includes('|'); i++) rumpf.push(zeile(lines[i], 'td'));
+      for (i += 2; i < lines.length && lines[i].trim().includes('|'); i++) rumpf.push(zeile(lines[i], 'td', rumpf.length + 1));
       i--;
       out.push(`<table><thead>${zeile(line, 'th')}</thead><tbody>${rumpf.join('')}</tbody></table>`);
       continue;
@@ -135,12 +140,34 @@ export function printMdToHtml(
       if (bq) { out.push(`<blockquote>${_inline(bq[1])}</blockquote>`); continue; }
     }
     const ol = line.match(/^(\d+)\.\s+(.*)$/);
-    if (ol) { out.push(`<div class="ol"><span class="n">${ol[1]}.</span> ${_inline(ol[2])}</div>`); continue; }
+    if (ol) { out.push(`<div class="ol"><span class="n">${ol[1]}.</span> ${_kastenZeile(ol[2]) ?? _inline(ol[2])}</div>`); continue; }
     const li = line.match(/^(?:[-•]|\*(?!\*))\s+(.*)/);
-    if (li) { out.push(`<div class="li"><span class="b">•</span> ${_inline(li[1])}</div>`); continue; }
+    if (li) {
+      out.push(`<div class="li">${_kastenZeile(li[1]) ?? `<span class="b">•</span> ${_inline(li[1])}`}</div>`);
+      continue;
+    }
     if (line) out.push(`<p>${_inline(line)}</p>`);
   }
   return formelnEinsetzen(out.join('\n'), formeln, nonce);
+}
+
+const _kasten = (zeichen: string, name = ''): string =>
+  `<input type="checkbox"${zeichen === ' ' ? '' : ' checked'}${name ? ` aria-label="${name}"` : ''}>`;
+
+/** `[ ] Text` am Anfang eines Listenpunkts → Kästchen mit Beschriftung (wie im Chat, `kaestchen.ts`);
+ *  sonst `null`. */
+function _kastenZeile(roh: string): string | null {
+  const m = roh.match(/^\[([ xX])\]\s+(.*)$/);
+  return m && `<label class="k">${_kasten(m[1])}<span>${_inline(m[2])}</span></label>`;
+}
+
+/** Tabellenzelle: nur `[ ]`/`[x]` → Kästchen, benannt wie im Chat (`kastenName`). */
+function _zelle(zellen: string[], k: number, kopf: string[], nummer: number): string {
+  const m = (zellen[k] ?? '').match(/^\[([ xX])\]$/);
+  if (!m) return _inline(zellen[k] ?? '');
+  // Klartext statt Markdown: Auszeichnung weg, von Links bleibt der Text
+  const klar = (s: string) => s.replace(/\[(.+?)\]\([^)]*\)/g, '$1').replace(/[*`]/g, '');
+  return _kasten(m[1], kastenName(zellen.map(klar), kopf.map(klar), k, nummer).replace(/"/g, '&quot;'));
 }
 
 /** GFM-Trennzeile unter dem Tabellenkopf: `|:---|---:|` (mindestens ein Strich je Zelle). */
@@ -186,6 +213,8 @@ export const PRINT_MD_CSS = 'table{border-collapse:collapse;width:100%;margin:.6
   + 'hr{border:0;border-top:1px solid #d0d5dd;margin:1em 0}'
   + 'pre{background:#f6f8fb;border:1px solid #e5e7eb;padding:8px 10px;white-space:pre-wrap;font-size:.9em;break-inside:avoid}'
   + 'code{font-family:Consolas,Menlo,monospace;font-size:.92em}'
+  + '.k{display:inline-flex;gap:.5em;align-items:baseline;min-width:0}.ol:has(>.k){display:flex;align-items:baseline}.ol:has(>.k) .n{flex:none}'
+  + '.k input,td input{flex:none;width:1em;height:1em;margin:0;transform:translateY(.15em)}'
   + 'math:has(mfrac){margin-block:.4em}';
 
 /** Markdown-Druck des Inhaltsrahmens (``WidgetModulHost.drucken``)

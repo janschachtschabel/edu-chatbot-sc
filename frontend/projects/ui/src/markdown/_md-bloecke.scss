@@ -46,3 +46,32 @@
     margin-block: 0.4em;
   }
 }
+
+// Kästchen zum Ankreuzen (`kaestchen.ts`): in Punktlisten ersetzt das Kästchen den Punkt, in
+// nummerierten bleibt die Nummer davor. In Listen ist die ganze Zeile Klickfläche, mindestens 24 px
+// hoch (WCAG 2.5.8); in Tabellen gilt die Abstandsausnahme.
+@mixin kaestchen {
+  ul > li.bb-kasten-punkt {
+    list-style: none;
+    margin-inline-start: -1.2em;
+  }
+  .bb-kasten {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5em;
+    min-block-size: 24px;
+    cursor: pointer;
+  }
+  .bb-kasten > span { min-inline-size: 0; }
+  .bb-kasten > input,
+  .bb-kasten-zelle {
+    flex: none;
+    inline-size: 1.1em;
+    block-size: 1.1em;
+    margin: 0;
+    accent-color: var(--mat-sys-primary);
+    cursor: pointer;
+  }
+  .bb-kasten > input { transform: translateY(0.15em); }
+  .bb-kasten-zelle { margin: 4px; }
+}

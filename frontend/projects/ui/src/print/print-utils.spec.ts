@@ -275,3 +275,29 @@ describe('Druckfenster: Titel nicht doppelt (Druck-Fix 2026-12-07)', () => {
     expect(html.join('')).toMatch(/thead\{display:table-header-group\}/);
   });
 });
+
+describe('printMdToHtml — Kästchen zum Ankreuzen (Nutzermeldung 2026-12-26)', () => {
+  it('macht aus `- [ ]` ein Kästchen statt Punkt und Klammern', () => {
+    const out = printMdToHtml('- [ ] A. **30.000** km\n- [x] B\n- C');
+    expect(out).toContain('<div class="li"><label class="k"><input type="checkbox"><span>A. <strong>30.000</strong> km</span></label></div>');
+    expect(out).toContain('<input type="checkbox" checked><span>B</span>');
+    expect(out).toContain('<span class="b">•</span> C');
+    expect(out).not.toContain('[ ]');
+  });
+
+  it('setzt Kästchen in Tabellenzellen und benennt sie, auch mit Anführungszeichen', () => {
+    const out = printMdToHtml('| Aufgabe | Erledigt "ja" |\n|---|---|\n| Lesen | [ ] |');
+    expect(out).toContain('<td><input type="checkbox" aria-label="Lesen – Erledigt &quot;ja&quot;"></td>');
+  });
+
+  it('benennt Kästchen im Klartext, auch in der ersten Spalte', () => {
+    const out = printMdToHtml('| Kreuz | Aussage |\n|---|---|\n| [ ] | **A** [q](https://x.example) |\n| [ ] | [ ] |');
+    for (const name of ['A q – Kreuz', 'Kreuz – 2', 'Aussage – 2']) expect(out).toContain(`aria-label="${name}"`);
+  });
+
+  it('lässt Klammern im Text, in Links und im Code stehen', () => {
+    expect(printMdToHtml('Kreuze [ ] an')).toBe('<p>Kreuze [ ] an</p>');
+    expect(printMdToHtml('- [x](https://a.example/)')).toContain('<a href="https://a.example/"');
+    expect(printMdToHtml('```\n- [ ] roh\n```')).toContain('- [ ] roh');
+  });
+});
