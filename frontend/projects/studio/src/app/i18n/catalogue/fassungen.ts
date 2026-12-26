@@ -11,10 +11,10 @@ export const FASSUNGEN: CataloguePart = {
   de: {
     'fassungen.title': 'Werk und eigene Fassung',
     'fassungen.lead':
-      'Die Werksfassung kommt mit jeder Version aus dem Repository. Bereiche, die du nicht '
-      + 'angepasst hast, folgen ihr beim nächsten Start von selbst; angepasste behalten deine '
-      + 'Fassung. Je Bereich kannst du wechseln — die andere Fassung bleibt erhalten und lässt '
-      + 'sich zurückholen.',
+      'Fast jeder Bereich hat eine Werksfassung (sie kommt mit jeder neuen Version) und, sobald Sie '
+      + 'etwas ändern, eine eigene Fassung. Hier sehen Sie, welche gerade gilt, und können '
+      + 'wechseln. Unveränderte Bereiche übernehmen eine neue Werksfassung beim nächsten Start von '
+      + 'selbst, Ihre eigenen Fassungen bleiben, wie sie sind.',
     'fassungen.unavailable':
       'Dieses Abbild bringt keine Werksfassung mit (CONFIG_SEED_DIR zeigt auf kein Verzeichnis).',
     'fassungen.summary':
@@ -30,62 +30,73 @@ export const FASSUNGEN: CataloguePart = {
     'fassungen.status.werk-veraltet': 'Werk · neue Fassung kommt beim nächsten Start',
     'fassungen.status.eigen': 'Angepasst',
     'fassungen.status.eigen-neues-werk': 'Angepasst · neue Werksfassung verfügbar',
-    'fassungen.status.nur-eigen': 'Nur eigen (kein Werksbereich)',
-    'fassungen.status.werk-entfernt': 'Werksbereich gelöscht',
-    'fassungen.status.werk-fehlt': 'Werksbereich fehlt',
-    'fassungen.eigeneLiegt': 'Eine eigene Fassung liegt still.',
-    'fassungen.aktiv': 'Aktiv:',
+    'fassungen.status.nur-eigen': 'Nur eigene Fassung (keine Werksfassung vorhanden)',
+    'fassungen.status.werk-entfernt': 'Im Studio gelöscht',
+    'fassungen.status.werk-fehlt': 'Fehlt noch',
+    'fassungen.eigeneLiegt': 'Ihre eigene Fassung ist abgelegt.',
+    'fassungen.zweiteLiegt': 'Eine zweite eigene Fassung ist abgelegt.',
+    'fassungen.aktiv': 'Gilt jetzt:',
     'fassungen.wahl.werk': 'Werksfassung',
     'fassungen.wahl.eigen': 'Eigene Fassung',
     'fassungen.schalterHint':
-      'Umschalten verliert nichts: die andere Fassung bleibt erhalten und lässt sich mit demselben '
-      + 'Schalter zurückholen.',
+      'Mit Haken: Diese Fassung benutzt der Chatbot gerade. Beim Wechsel wird die andere abgelegt, '
+      + 'nicht gelöscht – Sie können jederzeit zurück.',
     'fassungen.ohneEigene':
-      'Noch keine eigene Fassung — sie entsteht, wenn du den Bereich im Editor änderst.',
+      'Noch keine eigene Fassung — sie entsteht, sobald Sie den Bereich im Editor ändern.',
     'fassungen.aktualisieren': 'Jetzt aktualisieren',
-    'fassungen.keinWerk': 'Für diesen Bereich gibt es keine Werksfassung — er entstand im Studio.',
+    'fassungen.keinWerk': 'Für diesen Bereich gibt es keine Werksfassung.',
     'fassungen.zweiEigene':
-      'Werksfassung erst nach dem Tausch — sonst ginge eine der beiden eigenen Fassungen '
-      + 'verloren.',
-    'fassungen.tauschen': 'Mit stillgelegter tauschen',
+      'Hier gibt es zwei eigene Fassungen: Eine gilt, eine ist abgelegt. Abgelegt werden kann nur '
+      + 'eine. Für den Wechsel zur Werksfassung löschen Sie zuerst die abgelegte. Möchten Sie lieber '
+      + 'die abgelegte behalten, tauschen Sie die beiden vorher.',
+    'fassungen.tauschen': 'Die beiden eigenen Fassungen tauschen',
+    'fassungen.verwerfen': 'Abgelegte Fassung löschen',
+    'fassungen.verwerfenFrage':
+      'Abgelegte Fassung von {area} endgültig löschen? Die Fassung, die gerade gilt, bleibt.',
+    'fassungen.verwerfenJa': 'Endgültig löschen',
+    'fassungen.verwerfenNein': 'Behalten',
+    'fassungen.verworfen':
+      '{area}: abgelegte Fassung gelöscht. Sie können jetzt zur Werksfassung wechseln.',
+    'fassungen.verworfenNurEigen': '{area}: abgelegte Fassung gelöscht.',
+    'fassungen.verwerfenLaeuft': 'Wird gelöscht …',
     'fassungen.imEditor': 'Im Editor öffnen',
     'fassungen.felderCaption.gelebt': 'Unterschiede je Feld',
-    'fassungen.felderCaption.eigene': 'Stillgelegte Fassung je Feld',
+    'fassungen.felderCaption.eigene': 'Abgelegte Fassung je Feld',
     'fassungen.felderRegion.gelebt': 'Unterschiede je Feld für {area}',
-    'fassungen.felderRegion.eigene': 'Stillgelegte Fassung von {area} je Feld',
+    'fassungen.felderRegion.eigene': 'Abgelegte Fassung von {area} je Feld',
     'fassungen.spalte.feld': 'Feld',
     'fassungen.spalte.werk': 'Werksfassung',
     'fassungen.spalte.gelebt': 'Eigene Fassung',
-    'fassungen.spalte.eigene': 'Stillgelegt',
+    'fassungen.spalte.eigene': 'Abgelegt',
     'fassungen.feldFehlt': '— fehlt',
     'fassungen.felderWeitere.one': '{count} weiteres Feld weicht ab — siehe Rohansicht.',
     'fassungen.felderWeitere.other': '{count} weitere Felder weichen ab — siehe Rohansicht.',
     'fassungen.rohansicht.gelebt': 'Rohansicht (Zeilen-Vergleich)',
-    'fassungen.rohansicht.eigene': 'Rohansicht der stillgelegten Fassung',
+    'fassungen.rohansicht.eigene': 'Rohansicht der abgelegten Fassung',
     'fassungen.restore': 'Werksfassung wiederherstellen',
     'fassungen.diffShow': 'Unterschied zeigen',
     'fassungen.diffHide': 'Unterschied ausblenden',
-    'fassungen.diffLegend': '− Werksfassung · + gelebte Fassung',
+    'fassungen.diffLegend': '− Werksfassung · + geltende Fassung',
     'fassungen.diffNone': 'Kein Unterschied.',
     'fassungen.diffRegion': 'Unterschied für {area}',
-    'fassungen.diffEigeneLegend': 'Stillgelegte Fassung gegen die Werksfassung (− Werksfassung · + stillgelegt)',
-    'fassungen.diffEigeneRegion': 'Stillgelegte Fassung von {area}',
+    'fassungen.diffEigeneLegend': 'Abgelegte Fassung gegen die Werksfassung (− Werksfassung · + abgelegt)',
+    'fassungen.diffEigeneRegion': 'Abgelegte Fassung von {area}',
     'fassungen.switching': 'Wird umgeschaltet …',
-    'fassungen.switchedWerk': '{area}: Werksfassung aktiv, deine Fassung liegt still.',
+    'fassungen.switchedWerk': '{area}: Die Werksfassung gilt jetzt, Ihre eigene Fassung ist abgelegt.',
     'fassungen.updatedWerk': '{area}: auf die aktuelle Werksfassung aktualisiert.',
     'fassungen.switchedGeprueft':
-      '{area}: deine Fassung bleibt, die aktuelle Werksfassung gilt als gesehen.',
+      '{area}: Ihre Fassung bleibt, die aktuelle Werksfassung gilt als gesehen.',
     'fassungen.markGeprueft': 'Als geprüft markieren',
     'fassungen.geprueftHint':
-      '„Als geprüft markieren“ behält deine Fassung und merkt die aktuelle Werksfassung als gesehen — bis zur nächsten neuen.',
-    'fassungen.switchedEigen': '{area}: deine Fassung ist wieder aktiv.',
+      '„Als geprüft markieren“ behält Ihre Fassung und merkt die aktuelle Werksfassung als gesehen — bis zur nächsten neuen.',
+    'fassungen.switchedEigen': '{area}: Ihre eigene Fassung gilt wieder.',
     'fassungen.restored': '{area}: Werksfassung wiederhergestellt.',
     'fassungen.abgleich': 'Werksabgleich starten',
     'fassungen.abgleichRunning': 'Werksabgleich läuft …',
     'fassungen.abgleichHint':
-      'Läuft auch bei jedem Start von selbst. Legt Fehlendes an, hebt Unberührtes auf die '
-      + 'neue Werksfassung, entfernt Unberührtes, das nicht mehr zum Werk gehört, und fasst '
-      + 'Angepasstes und Gelöschtes nicht an.',
+      'Geschieht auch bei jedem Start von selbst: Fehlende Bereiche kommen dazu, unveränderte '
+      + 'übernehmen die neue Werksfassung, unveränderte ohne Werksfassung fallen weg. Angepasste '
+      + 'und gelöschte Bereiche bleiben, wie sie sind.',
     'fassungen.abgleichDone':
       'Werksabgleich: {neu} neu, {aktualisiert} aktualisiert, {neues_werk} angepasst mit '
       + 'neuer Werksfassung.',
@@ -96,14 +107,15 @@ export const FASSUNGEN: CataloguePart = {
       + '{konflikt} nicht angelegt, weil ihre Kennung nicht verwendbar ist (schon vergeben '
       + 'oder ungültig).',
     'fassungen.backupHinweis':
-      'Sicherungen und Snapshots enthalten die gelebte Fassung, nicht die stillgelegte eigene.',
+      'Sicherungen und Snapshots enthalten nur die Fassung, die gerade gilt, nicht die abgelegte.',
   },
   en: {
     'fassungen.title': 'Factory and own version',
     'fassungen.lead':
-      'The factory version ships with every release from the repository. Areas you have not '
-      + 'customized follow it on the next start; customized ones keep your version. You can '
-      + 'switch per area — the other version is kept and can be brought back.',
+      'Almost every area has a factory version (it ships with each release) and, once you change '
+      + 'something, an own version. Here you see which one is in use and can switch. Unchanged '
+      + 'areas take over a new factory version on the next start; your own versions stay as they '
+      + 'are.',
     'fassungen.unavailable':
       'This image ships no factory version (CONFIG_SEED_DIR points to no directory).',
     'fassungen.summary':
@@ -120,23 +132,35 @@ export const FASSUNGEN: CataloguePart = {
     'fassungen.status.werk-veraltet': 'Factory · new version arrives on the next start',
     'fassungen.status.eigen': 'Customized',
     'fassungen.status.eigen-neues-werk': 'Customized · new factory version available',
-    'fassungen.status.nur-eigen': 'Own only (no factory area)',
-    'fassungen.status.werk-entfernt': 'Factory area deleted',
-    'fassungen.status.werk-fehlt': 'Factory area missing',
-    'fassungen.eigeneLiegt': 'An own version is set aside.',
-    'fassungen.aktiv': 'Active:',
+    'fassungen.status.nur-eigen': 'Own version only (no factory version)',
+    'fassungen.status.werk-entfernt': 'Deleted in the studio',
+    'fassungen.status.werk-fehlt': 'Not there yet',
+    'fassungen.eigeneLiegt': 'Your own version is set aside.',
+    'fassungen.zweiteLiegt': 'A second own version is set aside.',
+    'fassungen.aktiv': 'In use:',
     'fassungen.wahl.werk': 'Factory version',
     'fassungen.wahl.eigen': 'Own version',
     'fassungen.schalterHint':
-      'Switching loses nothing: the other version is kept and comes back with the same switch.',
+      'With a check mark: the chatbot is using this version. Switching sets the other one aside, it '
+      + 'is not deleted – you can go back at any time.',
     'fassungen.ohneEigene':
       'No own version yet — it appears once you change the area in the editor.',
     'fassungen.aktualisieren': 'Update now',
-    'fassungen.keinWerk': 'There is no factory version of this area — it was created in the studio.',
+    'fassungen.keinWerk': 'There is no factory version of this area.',
     'fassungen.zweiEigene':
-      'Factory version only after the swap — otherwise one of the two own versions would be '
-      + 'lost.',
-    'fassungen.tauschen': 'Swap with the one set aside',
+      'There are two own versions here: one is in use, one is set aside. Only one can be set aside. '
+      + 'To switch to the factory version, delete the one set aside first. If you would rather keep '
+      + 'that one, swap the two before.',
+    'fassungen.tauschen': 'Swap the two own versions',
+    'fassungen.verwerfen': 'Delete the version set aside',
+    'fassungen.verwerfenFrage':
+      'Permanently delete the version of {area} set aside? The version in use stays.',
+    'fassungen.verwerfenJa': 'Delete permanently',
+    'fassungen.verwerfenNein': 'Keep it',
+    'fassungen.verworfen':
+      '{area}: version set aside deleted. You can now switch to the factory version.',
+    'fassungen.verworfenNurEigen': '{area}: version set aside deleted.',
+    'fassungen.verwerfenLaeuft': 'Deleting …',
     'fassungen.imEditor': 'Open in editor',
     'fassungen.felderCaption.gelebt': 'Differences per field',
     'fassungen.felderCaption.eigene': 'Version set aside, per field',
@@ -154,27 +178,27 @@ export const FASSUNGEN: CataloguePart = {
     'fassungen.restore': 'Restore factory version',
     'fassungen.diffShow': 'Show differences',
     'fassungen.diffHide': 'Hide differences',
-    'fassungen.diffLegend': '− factory version · + live version',
+    'fassungen.diffLegend': '− factory version · + version in use',
     'fassungen.diffNone': 'No differences.',
     'fassungen.diffRegion': 'Differences for {area}',
     'fassungen.diffEigeneLegend': 'Version set aside against the factory version (− factory · + set aside)',
     'fassungen.diffEigeneRegion': 'Version of {area} set aside',
     'fassungen.switching': 'Switching …',
-    'fassungen.switchedWerk': '{area}: factory version active, your version is set aside.',
+    'fassungen.switchedWerk': '{area}: the factory version is in use now, your own version is set aside.',
     'fassungen.updatedWerk': '{area}: updated to the current factory version.',
     'fassungen.switchedGeprueft':
       '{area}: your version stays, the current factory version counts as seen.',
     'fassungen.markGeprueft': 'Mark as reviewed',
     'fassungen.geprueftHint':
       '“Mark as reviewed” keeps your version and records the current factory version as seen — until the next new one.',
-    'fassungen.switchedEigen': '{area}: your version is active again.',
+    'fassungen.switchedEigen': '{area}: your own version is in use again.',
     'fassungen.restored': '{area}: factory version restored.',
     'fassungen.abgleich': 'Run factory sync',
     'fassungen.abgleichRunning': 'Factory sync running …',
     'fassungen.abgleichHint':
-      'Also runs on every start. Creates what is missing, lifts untouched areas to the new '
-      + 'factory version, removes untouched ones that are no longer part of it and leaves '
-      + 'customized and deleted ones alone.',
+      'Also happens on every start: missing areas are added, unchanged ones take over the new '
+      + 'factory version, unchanged ones without a factory version are dropped. Customized and '
+      + 'deleted areas stay as they are.',
     'fassungen.abgleichDone':
       'Factory sync: {neu} new, {aktualisiert} updated, {neues_werk} customized with a new '
       + 'factory version.',
@@ -185,6 +209,6 @@ export const FASSUNGEN: CataloguePart = {
       '{uebersprungen} skipped (changed meanwhile — the next sync sees them again), {konflikt} '
       + 'not created because their id cannot be used (already taken or invalid).',
     'fassungen.backupHinweis':
-      'Backups and snapshots hold the live version, not the own version set aside.',
+      'Backups and snapshots hold only the version in use, not the one set aside.',
   },
 };

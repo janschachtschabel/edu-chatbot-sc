@@ -96,7 +96,7 @@ async def test_ohne_lauffrist_gilt_die_gesamtfrist_des_dienstes(erzeugt):
                                                            abs=1)
 
 
-@pytest.mark.parametrize("args", [{}, {"thema": "x"}, {"thema": "Optik", "tiefe": 4},
+@pytest.mark.parametrize("args", [{}, {"thema": "x"}, {"thema": "Optik", "tiefe": 5},
                                   {"thema": "Optik", "anzahl_oben": 30}, "kaputt"])
 async def test_ein_falscher_auftrag_geht_als_fehler_an_die_ki(erzeugt, args):
     erg = await aufruf.asynchron(STRUKTURENTWURF, args, _umgebung())

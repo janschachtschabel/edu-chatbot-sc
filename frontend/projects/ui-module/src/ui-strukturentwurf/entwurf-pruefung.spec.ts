@@ -32,9 +32,9 @@ describe('strukturHinweise', () => {
     ]);
   });
 
-  it('mehr als drei Ebenen', () => {
-    const baum = [...oben(5), k('Tief', [k('a', [k('b', [k('c')]), k('b2')]), k('a2')])];
-    expect(codes(baum)).toContain('tief');
+  it('vier Ebenen sind erlaubt und kein Hinweis (Auswahl „Sehr ausführlich“, 26.12.)', () => {
+    const baum = [...oben(5), k('Tief', [k('a', [k('b', [k('c'), k('c2')]), k('b2')]), k('a2')])];
+    expect(codes(baum)).toEqual([]);
   });
 
   it('Jahreszahl, Klassenstufe, Format oder Sammelpunkt im Namen', () => {

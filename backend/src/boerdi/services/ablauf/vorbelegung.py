@@ -6,8 +6,8 @@ Bis TG-5 erreichten die Antworten auf die Leitfragen den Generator nur über die
 an, wenn die KI sie weitergab. Jetzt belegt ein KI-Schritt mit ``agent.vorbelegen: true`` die
 Argumente von ``ui_strukturentwurf`` selbst vor:
 
-- ``umfang`` → ``tiefe`` (1/2/3) und ``anzahl_oben`` (6/10/12) — aus dem Label der Option (immer
-  das deutsche, ``treiber.wahl_wert``) bzw. getipptem Text mit einem der Schlüsselwörter (ein
+- ``umfang`` → ``tiefe`` (1/2/3/4) und ``anzahl_oben`` (6/10/12/6) — aus dem Label der Option
+  (immer das deutsche, ``treiber.wahl_wert``) bzw. getipptem Text mit einem der Schlüsselwörter (ein
   verneintes zählt nicht); ein anderer Text geht als Zeile „Umfang: …“ in die Hinweise;
 - ``stufe`` → ``bildungsstufe`` (die Labels des Ablaufs als WLO-Label, getippter Text wie er ist;
   „allgemein“ bzw. „für alle“ setzt nichts). MS-3 (Plan 2026-12-16): eine Mehrfachauswahl (Liste)
@@ -54,10 +54,20 @@ UMFANG: Final[dict[tuple[int, int], tuple[str, ...]]] = {
     (2, 10): ("mittel", "medium"),
     (3, 12): ("ausfuhrlich", "ausfuehrlich", "detailliert", "detailed", "fein"),
 }
+#: „Sehr ausführlich“ (Nutzer 26.12.): vier Ebenen, oben weniger — mit je 2–3
+#: Unterpunkten (``anfrage_bau``) höchstens 240 Knoten, der Deckel liegt bei 250.
+_SEHR: Final = frozenset({"sehr", "very"})
+_AUSFUEHRLICH: Final = (3, 12)
+_SEHR_AUSFUEHRLICH: Final = (4, 6)
+#: Eine genannte Ebenenzahl („ausführlich, 4 Ebenen“) geht vor dem Schlüsselwort.
+_EBENEN: Final = {
+    "1": (1, 6), "eine": (1, 6), "one": (1, 6), "2": (2, 10), "zwei": (2, 10), "two": (2, 10),
+    "3": _AUSFUEHRLICH, "drei": _AUSFUEHRLICH, "three": _AUSFUEHRLICH,
+    "4": _SEHR_AUSFUEHRLICH, "vier": _SEHR_AUSFUEHRLICH, "four": _SEHR_AUSFUEHRLICH}
 #: Review TG-4–6, NIT 16: ein Schlüsselwort hinter einer Verneinung gilt nicht („nicht zu fein,
-#: eher grob“ ist kompakt). Geprüft wird das Wort davor, bei „zu“/„so“ das davor.
+#: eher grob“ ist kompakt). Geprüft wird das Wort vor allen Verstärkern („zu“, „so“, „sehr“).
 _VERNEINUNG: Final = frozenset({"nicht", "kein", "keine", "nie", "not", "no", "never"})
-_VERSTAERKER: Final = frozenset({"zu", "so", "allzu", "too"})
+_VERSTAERKER: Final = frozenset({"zu", "so", "allzu", "too"}) | _SEHR
 _WORT: Final = re.compile(r"\w+")
 #: Die Stufen-Labels der Abläufe als WLO-Label (Beschreibung von ``bildungsstufe`` im Manifest).
 #: ``None``: bewusst keine Stufe (für alle).
@@ -127,19 +137,31 @@ def _flach(text: str) -> str:
     return " ".join("".join(z for z in zerlegt if not unicodedata.combining(z)).split())
 
 
+def _verneint(woerter: list[str], n: int) -> bool:
+    """Steht vor Wort ``n`` — hinter allen Verstärkern — eine Verneinung?"""
+    n -= 1
+    while n >= 0 and woerter[n] in _VERSTAERKER:
+        n -= 1
+    return n >= 0 and woerter[n] in _VERNEINUNG
+
+
 def umfang(text: str) -> tuple[int, int] | None:
     """(``tiefe``, ``anzahl_oben``) für eine Antwort auf „Wie fein?“ — ``None`` ohne Schlüsselwort.
     Bei zwei Treffern (etwa „mittel bis ausführlich“) gilt der erste im Text; ein verneinter
     („nicht zu fein“) zählt nicht (NIT 16)."""
     woerter = _WORT.findall(_flach(text))
+    for n, wort in enumerate(woerter[1:], start=1):
+        if (wort.startswith(("ebene", "level")) and woerter[n - 1] in _EBENEN
+                and not _verneint(woerter, n - 1)):
+            return _EBENEN[woerter[n - 1]]
     for n, wort in enumerate(woerter):
-        davor = woerter[n - 1] if n else ""
-        vorvor = woerter[n - 2] if n > 1 else ""
-        if davor in _VERNEINUNG or (davor in _VERSTAERKER and vorvor in _VERNEINUNG):
+        if _verneint(woerter, n):
             continue
+        davor = woerter[n - 1] if n else ""
         for werte, schluessel in UMFANG.items():
             if any(wort.startswith(k) for k in schluessel):
-                return werte
+                return (_SEHR_AUSFUEHRLICH if werte == _AUSFUEHRLICH and davor in _SEHR
+                        else werte)
     return None
 
 

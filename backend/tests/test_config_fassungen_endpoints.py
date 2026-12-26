@@ -197,6 +197,17 @@ def test_nach_dem_umschalten_weiter_bearbeitet_geht_nichts_verloren(studio):
     assert fassung["data"]["welcome"]["greeting"] == "C"
     assert fassung["eigene_fassung"]["welcome"]["greeting"] == "W-strich"
 
+    # Nutzer 25.12.: zwei eigene Fassungen — nach dem Löschen der abgelegten geht der Weg zum Werk.
+    version = _liste(client)[_GRUSS]["version"]
+    assert _umschalten(client, _GRUSS, "werk", version).status_code == 400
+    assert _umschalten(client, _GRUSS, "verwerfen", version - 1).status_code == 409
+    assert _umschalten(client, _GRUSS, "verwerfen", version).status_code == 200
+    fassung = asyncio.run(store.fassung(_GRUSS))
+    assert fassung["data"]["welcome"]["greeting"] == "C" and fassung["eigene_fassung"] is None
+    version = _liste(client)[_GRUSS]["version"]
+    assert _umschalten(client, _GRUSS, "verwerfen", version).status_code == 400
+    assert _umschalten(client, _GRUSS, "werk", version).status_code == 200
+
 
 def test_werksabgleich_ueberspringt_eine_vergebene_kennung(studio):
     """Review #6: das Studio hat M77 unter anderem Schlüssel — der Abgleich legt kein zweites an."""

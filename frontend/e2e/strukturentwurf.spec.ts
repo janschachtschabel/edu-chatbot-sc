@@ -102,7 +102,7 @@ test('bearbeiten per Tastatur, dann übernehmen: der Stand geht als ui_antwort m
     .toEqual(['Reflexion', 'Licht und Schatten', 'Brechung']);
   expect(w.turnRequests()[0].environment.ui_module).toContain('ui_strukturentwurf');
 
-  await expect(page.locator('.ui-strukturentwurf__status')).toHaveText('Übernommen.');
+  await expect(page.locator('.ui-strukturentwurf__status')).toHaveText('Entwurf übernommen. Er lässt sich hier nicht mehr ändern.');
   await expect(page.getByRole('button', { name: 'Übernehmen' })).toHaveCount(0);
   // Review U2, Befund 4, im echten Browser (Review BU-2, Befund 5): der Knopf verschwindet, die
   // Statuszeile bekommt den Fokus — er fällt nicht ins Leere. Danach darf ihn die Antwort ins
@@ -371,7 +371,7 @@ async function masse(page: import('@playwright/test').Page) {
 
 /** Plan 2026-12-17 (Themenbaum-Linien): Lage der Linien je Punkt einer Gruppe, waagerecht in der
  *  Leserichtung gemessen (rtl: von rechts) — Senkrechte unter der Mitte des Eltern-Pfeils, Ast von dort
- *  bis knapp vor den Inhalt (Pfeil-Zeichen bzw. Titel bei Blättern), Pfeilspitze am Ende, └ beim letzten. */
+ *  bis knapp vor das Auf/Zu-Zeichen, bei Blättern gleich weit; Pfeilspitze am Ende, └ beim letzten. */
 async function linienLage(page: import('@playwright/test').Page) {
   const lage = await page.locator('.ui-strukturentwurf__gruppe > .ui-strukturentwurf__eintrag').evaluateAll((lis) => {
     const rtl = getComputedStyle(lis[0]!).direction === 'rtl';
@@ -396,11 +396,14 @@ async function linienLage(page: import('@playwright/test').Page) {
       const zeile = li.querySelector(':scope > .ui-strukturentwurf__zeile')!;
       const pfad = zeile.querySelector('.ui-strukturentwurf__pfeil path');
       const ziel = (pfad ?? zeile.querySelector('.ui-strukturentwurf__titel')!).getBoundingClientRect();
+      const platz = zeile.querySelector('.ui-strukturentwurf__pfeil')!.getBoundingClientRect();
       const senk = pseudo(li, li, '::before');
       const ast = pseudo(li, li, '::after');
       const spitze = pseudo(zeile, li, '::before');
       return {
         name: zeile.querySelector('.ui-strukturentwurf__titel')!.textContent,
+        blatt: !pfad,
+        pfeilMitte: x((platz.left + platz.right) / 2),
         letzter: !li.nextElementSibling,
         senkrechtMitte: (senk.von + senk.bis) / 2,
         elternPfeilMitte: x((ep.left + ep.right) / 2),
@@ -428,7 +431,9 @@ async function linienLage(page: import('@playwright/test').Page) {
     expect(l.astBis, `${wo}: Ast ragt nicht über die Spitze`).toBeLessThanOrEqual(l.spitzeBis + .5);
     const luecke = l.inhalt - l.spitzeBis;
     expect(luecke, `${wo}: Spitze vor dem Inhalt`).toBeGreaterThanOrEqual(0);
-    expect(luecke, `${wo}: Spitze höchstens 2 px vor dem Inhalt`).toBeLessThanOrEqual(2);
+    if (!l.blatt) expect(luecke, `${wo}: Spitze höchstens 3 px vor dem Zeichen`).toBeLessThanOrEqual(3);
+    // alle Pfeile enden gleich weit vor der Mitte des Zeichens, ob aufklappbar oder nicht
+    expect(Math.abs((l.pfeilMitte - l.spitzeBis) - (lage[0]!.pfeilMitte - lage[0]!.spitzeBis)), `${wo}: gleich lang`).toBeLessThanOrEqual(.5);
     if (l.letzter) expect(Math.abs(l.senkrechtEnde - l.astUnten), `${wo}: └ endet am Ast`).toBeLessThanOrEqual(1);
   }
   return lage;
@@ -489,7 +494,7 @@ test('Baumlinien: 200 % Zoom — kein Platzverlust, Ebene 3 steht wie ohne Linie
   }
 });
 
-// Plan 2026-12-17: zugeklappt steht das Zeichen › schmaler als ⌄ — die Spitze folgt ihm
+// Plan 2026-12-17: zugeklappt steht das Zeichen › schmaler als ⌄ — die Spitze endet trotzdem knapp davor
 test('Baumlinien: zugeklappter Punkt — die Spitze steht knapp vor dem Zeichen ›', async ({ page }) => {
   await page.setViewportSize({ width: 520, height: 720 });
   await entwurfZeigen(page, TIEF);
@@ -671,8 +676,8 @@ for (const [name, breite, rahmenlos] of [['460', 460, true], ['660', 660, true],
 }
 
 // Gestaltung 2026-12-17 (Nutzer-Entscheide A–E): Kopf → Baum → Umbau-Leiste → zugeklappte Bereiche. Die
-// Leiste ist EINE Zeile (bei 320 px, in der 460-px-Seitenleiste, bei 200 % Zoom, von rechts nach links);
-// Symbolknöpfe haben einen Namen und zeigen ihn bei Hover und Tastaturfokus.
+// Symbole sind EINE Zeile (bei 320 px, in der 460-px-Seitenleiste, bei 200 % Zoom, von rechts nach links), davor
+// die beiden Hinzufügen-Knöpfe mit Wort (Nutzer 25.12.); Symbolknöpfe haben einen Namen und zeigen ihn bei Hover und Tastaturfokus.
 async function leisteMessen(page: import('@playwright/test').Page) {
   return page.locator('.ui-strukturentwurf__aktionen').evaluate((leiste) => {
     const box = leiste.closest('.ui-strukturentwurf')!;
@@ -680,7 +685,8 @@ async function leisteMessen(page: import('@playwright/test').Page) {
       const r = b.getBoundingClientRect();
       const wort = b.querySelector('.ui-strukturentwurf__wort')?.getBoundingClientRect();
       return { tat: b.dataset['tat'], oben: r.top, links: r.left, rechts: r.right, breite: r.width, hoehe: r.height,
-        wort: wort ? wort.width : -1 };
+        wort: wort ? wort.width : -1,
+        passt: !wort || (wort.top >= r.top - .5 && wort.bottom <= r.bottom + .5 && wort.left >= r.left && wort.right <= r.right) };
     });
     const l = leiste.getBoundingClientRect();
     return { knoepfe, links: l.left, rechts: l.right, ueber: box.scrollWidth - box.clientWidth,
@@ -691,7 +697,11 @@ async function leisteMessen(page: import('@playwright/test').Page) {
 function einzeilig(m: Awaited<ReturnType<typeof leisteMessen>>) {
   expect(m.knoepfe.map((k) => k.tat)).toEqual(['kind', 'danach', 'hoch', 'runter', 'ein', 'aus', 'loeschen', 'rueckgaengig']);
   for (const k of m.knoepfe) {
-    expect(Math.abs(k.oben - m.knoepfe[0]!.oben), `${k.tat}: in einer Zeile`).toBeLessThanOrEqual(1);
+    if (k.wort < 0) expect(Math.abs(k.oben - m.knoepfe[2]!.oben), `${k.tat}: in einer Zeile`).toBeLessThanOrEqual(1);
+    else {
+      expect(k.wort, `${k.tat}: das Wort ist zu sehen`).toBeGreaterThan(20);
+      expect(k.passt, `${k.tat}: das Wort passt in den Knopf`).toBe(true);
+    }
     expect(k.breite, `${k.tat}: mindestens 24 px breit`).toBeGreaterThanOrEqual(24);
     expect(k.hoehe, `${k.tat}: mindestens 24 px hoch`).toBeGreaterThanOrEqual(24);
     expect(k.links, `${k.tat}: in der Leiste`).toBeGreaterThanOrEqual(m.links - .5);
@@ -731,21 +741,12 @@ test('Gestaltung: Reihenfolge Kopf, Baum, Leiste, Bearbeiten, Vorgaben — beide
   await expect(page.getByRole('textbox', { name: 'Titel', exact: true })).toHaveValue('Reflexion');
 });
 
-for (const [name, breite, rahmenlos, woerter] of [['320', 320, false, false], ['460', 460, true, false], ['1100', 1100, true, true]] as const) {
-  test(`Gestaltung: Umbau-Leiste einzeilig (${name} px)${woerter ? ', Hinzufügen mit Wort' : ', nur Symbole'}`, async ({ page }) => {
+for (const [name, breite, rahmenlos] of [['320', 320, false], ['460', 460, true], ['1100', 1100, true]] as const) {
+  test(`Gestaltung: Umbau-Leiste (${name} px), Hinzufügen immer mit Wort`, async ({ page }) => {
     await entwurfIn(page, breite, rahmenlos);
     const m = await leisteMessen(page);
     einzeilig(m);
-    const [kind, danach] = m.knoepfe;
-    if (woerter) {
-      expect(kind!.wort).toBeGreaterThan(20);
-      expect(danach!.wort).toBeGreaterThan(20);
-    } else {
-      expect(kind!.wort, 'Wort nur für Vorleser').toBeLessThanOrEqual(1);
-      expect(kind!.breite).toBeLessThanOrEqual(40);
-    }
-    // die Namen bleiben (auch wenn das Wort nur für Vorleser steht)
-    for (const n of ['Unterknoten', 'Knoten danach', 'Hoch', 'Runter', 'Einrücken', 'Ausrücken', 'Löschen', 'Rückgängig']) {
+    for (const n of ['Unterknoten', 'Auf gleicher Ebene', 'Hoch', 'Runter', 'Einrücken', 'Ausrücken', 'Löschen', 'Rückgängig']) {
       await expect(page.getByRole('group', { name: /^Umbauen:/ }).getByRole('button', { name: n, exact: true })).toBeVisible();
     }
   });
@@ -805,7 +806,7 @@ test('Gestaltung: Symbolknopf zeigt seinen Namen bei Tastaturfokus und Hover, im
   expect((await hinweis('hoch')).sichtbar).toBe(false);
   await expect(page.locator('.chat-input')).toBeVisible();
   // die Hinweise am Rand bleiben im Modul (kein Überstand, kein waagerechtes Scrollen)
-  for (const tat of ['kind', 'rueckgaengig']) {
+  for (const tat of ['runter', 'rueckgaengig']) {
     await page.locator(`.ui-strukturentwurf__aktionen [data-tat="${tat}"]`).hover();
     const r = await hinweis(tat);
     expect(r.sichtbar, `${tat}: Hinweis bei Hover`).toBe(true);
@@ -867,6 +868,59 @@ test('Review: Hover-Hinweis bei Fokus im Eingabefeld — Esc blendet ihn aus, da
   await expect(fensterOffen(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(fensterOffen(page)).toBeHidden();
+});
+
+// Nutzer 25.12.: „+“ für „Unterknoten“ und „Übernehmen“ für den Abschluss am Knoten gehalten
+test('Knoten bearbeiten endet mit „Fertig“; der ganze Entwurf bleibt offen, ein Hindernis ist zu sehen', async ({ page }, info) => {
+  const w = await entwurfIn(page, 460, true);
+  const modul = page.locator('.ui-strukturentwurf');
+  const titel = page.getByRole('textbox', { name: 'Titel', exact: true });
+  await page.getByRole('treeitem', { name: 'Reflexion' }).click();
+  for (const [i, name] of ['Zwei', 'Drei', 'Vier'].entries()) {
+    await page.getByRole('button', { name: 'Unterknoten', exact: true }).click();
+    await titel.fill(name);
+    if (name === 'Vier') await modul.screenshot({ path: info.outputPath('bearbeiten.png') });
+    await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+    const punkt = page.getByRole('treeitem', { name, exact: true });
+    await expect(punkt).toBeFocused();
+    await expect(punkt).toHaveAttribute('aria-level', String(i + 2));
+    await expect(titel).toBeHidden();
+  }
+  await page.getByRole('button', { name: 'Unterknoten', exact: true }).click();
+  const grund = modul.locator('.ui-strukturentwurf__umbau').getByText('Tiefer als vier Ebenen geht nicht.');
+  await expect(grund).toBeVisible();
+  await modul.screenshot({ path: info.outputPath('leiste.png') });
+  await page.getByRole('button', { name: 'Auf gleicher Ebene' }).click();       // der Schritt allein löscht ihn
+  await expect(grund).toHaveCount(0);
+  expect(w.turnRequests()).toHaveLength(1);                     // nichts übernommen
+  await expect(page.getByRole('button', { name: 'Ganzen Entwurf übernehmen' })).toBeVisible();
+});
+
+// Review 25.12.: der Hinweis der unteren Zeile lag auf den Hinzufügen-Knöpfen — ein Klick dort löschte den Knoten
+test('Von „Löschen“ hinauf zu „Auf gleicher Ebene“: der Klick trifft den Knopf, nicht den Hinweis', async ({ page }) => {
+  await entwurfIn(page, 460, true);
+  const mitte = async (tat: string) => {
+    const b = (await page.locator(`.ui-strukturentwurf__aktionen [data-tat="${tat}"]`).boundingBox())!;
+    return [b.x + b.width / 2, b.y + b.height / 2] as const;
+  };
+  await page.locator('.ui-strukturentwurf__aktionen [data-tat="loeschen"]').scrollIntoViewIfNeeded();
+  for (const [von, nach] of [['loeschen', 'danach'], ['rueckgaengig', 'danach'], ['hoch', 'kind'], ['ein', 'kind']] as const) {
+    for (const steps of [1, 3, 5]) {
+      await page.mouse.move(...await mitte(von));
+      const ziel = await mitte(nach);
+      await page.mouse.move(...ziel, { steps });
+      const trifft = await page.locator('.ui-strukturentwurf__aktionen').evaluate((l, [x, y]) =>
+        (l.getRootNode() as ShadowRoot).elementFromPoint(x!, y!)?.closest<HTMLElement>('[data-tat]')?.dataset['tat'], [...ziel]);
+      expect(trifft, `${von} → ${nach}, ${steps} Schritte`).toBe(nach);
+    }
+  }
+});
+
+test('Große Schrift (200 %): die Wörter der Hinzufügen-Knöpfe bleiben im Knopf', async ({ page }) => {
+  await entwurfIn(page, 320, false);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const m = await leisteMessen(page);
+  expect(m.knoepfe.filter((k) => !k.passt)).toEqual([]);
 });
 
 test('Review: breiter Hinzufügen-Knopf (mit Wort, ohne Hinweis) — Esc geht an das Widget', async ({ page }) => {
@@ -936,7 +990,7 @@ test('EF-10: der gewählte Punkt bleibt im rollenden Baum sichtbar — Tasten, L
   // neuer Punkt: der Fokus geht ins Titelfeld, der Baum zeigt ihn
   await punkt('Thema 1').focus();
   await page.keyboard.press('End');
-  await modul.getByRole('button', { name: 'Knoten danach' }).click();
+  await modul.getByRole('button', { name: 'Auf gleicher Ebene' }).click();
   await expect(modul.getByRole('treeitem')).toHaveCount(21);
   expect(await zeileSichtbar(modul.getByRole('treeitem').nth(20))).toBe(true);
 });

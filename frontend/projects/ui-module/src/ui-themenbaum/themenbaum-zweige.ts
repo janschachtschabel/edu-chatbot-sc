@@ -14,9 +14,9 @@
  *
  * **Erst prüfen, dann zeichnen (Nutzer 25.12.2026).** Mitgelieferte Kinder sagen nicht, ob sie selbst Kinder
  * haben. Alle bekamen deshalb ein Auf/Zu-Zeichen, und ein Blatt verriet sich erst beim Anklicken: das Zeichen
- * verschwand, der Pfeil wurde länger. Jetzt lädt auch ein Knoten mit bekannten Kindern beim Aufklappen still
- * seinen Zweig (`prueft`). Die Kinder stehen sofort da und sind bedienbar; Ast, Pfeil und Zeichen fehlen
- * ihnen (`ungewiss`), bis feststeht, welche Form stimmt. Dauert das zu lange (`zeigen`) oder scheitert es
+ * verschwand. Jetzt lädt auch ein Knoten mit bekannten Kindern beim Aufklappen still
+ * seinen Zweig (`prueft`). Die Kinder stehen samt Linien sofort da und sind bedienbar; nur das Zeichen
+ * fehlt ihnen (`ungewiss`), bis feststeht, wer eines trägt. Dauert das zu lange (`zeigen`) oder scheitert es
  * (`ungeprueft`, ohne Meldung: es fehlt ja nichts), gelten alle als aufklappbar.
  *
  * **Grenze:** bis {@link HOECHSTE_EBENE}; tiefer lädt und zeigt der Baum nichts (Einrückung bei
@@ -81,7 +81,7 @@ export interface Eintrag {
   readonly nochmal: boolean;
   /** „weitere“: der Zweig ist gekürzt. */
   readonly mehr: boolean;
-  /** Ob er selbst Unterthemen hat, wird gerade geprüft — noch ohne Ast, Pfeil und Zeichen zeichnen. */
+  /** Ob er selbst Unterthemen hat, wird gerade geprüft — noch ohne Auf/Zu-Zeichen. */
   readonly ungewiss: boolean;
   /** Nur bei offenen Einträgen gefüllt. */
   readonly kinder: readonly Eintrag[];

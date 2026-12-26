@@ -74,8 +74,8 @@ Person den Entwurf übernimmt oder dazu schreibt.
   `themenbaum-zweige.ts`, Texte in `themenbaum-texte.ts`.
 - **Stilles Prüfen (25.12.2026):** Mitgelieferte Unterthemen sagen nicht, ob sie selbst Unterthemen haben. Beim
   Aufklappen lädt der Baum deshalb still den Zweig des Knotens (ein Abruf, ohne „lädt …“). Die Titel stehen
-  sofort da; Ast, Pfeil und Auf/Zu-Zeichen kommen, sobald die Form feststeht — ein Klick ändert sie dann nicht
-  mehr. Scheitert die Prüfung oder dauert sie über 4 s, gelten alle als aufklappbar wie zuvor.
+  samt Linien und Pfeilen sofort da; nur das Auf/Zu-Zeichen kommt, sobald feststeht, wer eines trägt — ein Klick
+  ändert es dann nicht mehr. Scheitert die Prüfung oder dauert sie über 4 s, gelten alle als aufklappbar wie zuvor.
 - **Fähigkeiten:** `oeffnen`, `nachladen`.
 - **Zustände:** leer („Hier gibt es keine Unterthemen.“, Aktionen dann für die Sammlung selbst),
   gekürzt („weitere“ am Zweig — Aufklappen lädt mehr), oben gekürzt („Mehr als 30 Themen“ im Kopf).

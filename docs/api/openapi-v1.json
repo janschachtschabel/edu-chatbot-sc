@@ -5103,7 +5103,8 @@
             "enum": [
               "werk",
               "eigen",
-              "geprueft"
+              "geprueft",
+              "verwerfen"
             ],
             "title": "Ziel",
             "type": "string"

@@ -18,7 +18,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
 
 - **Art:** abfragend (`antworten`, `herunterladen`). Erstes Modul mit **Dienst**
   (`dienst: {name: strukturentwurf, parameter}`): die KI nennt nur den Auftrag — `thema`, `fach?`,
-  `bildungsstufe?`, `anzahl_oben` (5–20, sonst 10), `tiefe` (1–3, sonst 2), `hinweise?`,
+  `bildungsstufe?`, `anzahl_oben` (5–20, sonst 10), `tiefe` (1–4, sonst 2), `hinweise?`,
   `vorlage?`, `vertiefen?`, `erneut_zeigen?` —, das Backend erzeugt den Baum über das Verfahren v2
   (`backend/src/boerdi/services/strukturentwurf_v2.py`, Anfrage aus
   `backend/src/boerdi/themenbaum_v2/anfrage_bau.py`; seit TV-6 gibt es kein anderes Verfahren).
@@ -60,16 +60,18 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   einmal aufgeklappt bleiben sie es (je Entwurf, auch beim Wechsel der Auswahl — „Knoten bearbeiten“
   folgt dem markierten Knoten). Nur lesend gibt es weder Leiste noch Bereiche.
 - **Bearbeiten:** Baum nach APG „Tree View“ wie der Bestand; die Umbau-Leiste gilt dem markierten Knoten
-  und ist EINE Zeile: „Unterknoten“ und „Knoten danach“ (Symbol und Wort, das Wort erst ab rund 520 px
-  Modulbreite — schmaler nur für Vorleser), dann Hoch, Runter, Einrücken, Ausrücken, Löschen, Rückgängig
+  und ist breit EINE Zeile, sonst zwei Gruppen untereinander: „Unterknoten“ und „Auf gleicher Ebene“ immer mit Symbol und Wort
+  (Nutzer 25.12.: das „+“ allein wurde für „Unterknoten“ gehalten), dann Hoch, Runter, Einrücken, Ausrücken, Löschen, Rückgängig
   (20 Schritte) als Symbolknöpfe. Jeder Knopf trägt seinen Namen als `aria-label` und zeigt ihn als
   Hinweis bei Hover und Tastaturfokus (`data-hinweis`, CSS `::after`). Esc blendet nur einen sichtbaren
   Hinweis aus (auch einen Hover-Hinweis bei Fokus anderswo; ein Feld hat Vorrang), sonst und beim zweiten
   Esc geht es an das Widget. Gruppenname der Leiste „Umbauen: <Titel>“; Strg+Z wirkt auch in der Leiste. Größe 24–32 px je nach Breite (Container-Abfrage auf die Leiste), Ein-/Ausrücken,
-  Unterknoten und Rückgängig von rechts nach links gespiegelt; erst unter 8 × 24 px bricht die Leiste um.
+  Unterknoten und Rückgängig von rechts nach links gespiegelt; erst wenn sechs Knöpfe zu 24 px nicht mehr passen, brechen die Symbole um.
+  Geht ein Schritt nicht (etwa eine fünfte Ebene), steht der Grund sichtbar unter der Leiste.
   „Knoten bearbeiten“ enthält Titel, Kurztitel, Beschreibung, Schlagworte (durch Komma), darunter
   zugeklappt „Fach, Bildungsstufe, Zielgruppe: wie Vorgabe“ bzw. „… eigene Wahl bei …“ und die Inhalte des
-  Knotens. Nach „Unterknoten“/„Knoten danach“ und mit F2 klappt der Bereich auf, der Fokus geht ins
+  Knotens; am Ende führt „Fertig“ zurück in den Baum und klappt den Bereich zu — gespeichert wird dabei nichts, jede
+  Eingabe gilt sofort. Nach „Unterknoten“/„Auf gleicher Ebene“ und mit F2 klappt der Bereich auf, der Fokus geht ins
   Titelfeld. Keine Eingabefelder im Baumeintrag. Tasten im Baum: F2 oder Enter (Blatt) → Titelfeld, Enter/Esc dort → zurück
   (Esc schließt nicht das Chat-Fenster), Entf oder Rücktaste löschen, Alt+Umschalt+↑/↓
   verschieben, Alt+Umschalt+→/← ein-/ausrücken, Strg+Z rückgängig. Jede Aktion sagt die
@@ -106,7 +108,7 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Bearbeitung) und wird vorgemerkt; auch zurückgenommen gilt der Stand als `bearbeitet`. `uebernahme` und
   `gelesen` gehen nie hinaus. **„In großer Ansicht bearbeiten“** nur,
   wenn `host.grosseAnsichtMoeglich()` — gibt den Stand an `host.grosseAnsicht`.
-- **Antwort:** „Übernehmen“ → `host.antworten({…Stand, uebernommen: true, bearbeitet})`, Blase
+- **Antwort:** „Ganzen Entwurf übernehmen“ (kurz „Übernehmen“) → `host.antworten({…Stand, uebernommen: true, bearbeitet})`, Blase
   „Entwurf „…“ übernommen (N Knoten).“ Außerdem merkt das Modul den Stand bei jeder Änderung vor
   (`host.vormerken`): tippt die Person eine Nachricht, solange der Entwurf offen ist, geht er mit
   (`uebernommen: false`) und der Block wird `beantwortet` statt `veraltet`. Leere Titel werden vor
@@ -130,11 +132,11 @@ die Spec der Komponente gilt am Element weiter (`ui-strukturentwurf.element.spec
   Pfeil (`textspalte`). Er rollt nach, wenn der gewählte Knoten wechselt oder wandert, bei einem Klick und bei
   „Alles auf-/zuklappen“ — nicht beim Tippen.
 - **Baumlinien** (TV-5, NV-11; 2026-12-17): wie in einem Dateibaum — Senkrechte unter der Mitte des
-  Eltern-Pfeils, je Knoten ein Ast bis knapp vor Zeichen bzw. Titel mit Pfeilspitze, └ beim letzten;
+  Eltern-Pfeils, je Knoten ein gleich langer Ast mit Pfeilspitze (Auf/Zu-Zeichen dahinter nur, wo es Unterknoten gibt), └ beim letzten;
   nur Zeichnung (Pseudo-Elemente, `--mat-sys-outline`, keine Box verschiebt sich; Maß-Test in
   `e2e/strukturentwurf.spec.ts`).
 - **Nur lesend** (`beantwortet`/`veraltet`): zeigt die Antwort der Person bzw. den ursprünglichen
-  Entwurf mit „Übernommen.“, „Mit deiner Nachricht gesendet.“ oder „nicht mehr offen“. Wird ein
+  Entwurf mit „Entwurf übernommen. Er lässt sich hier nicht mehr ändern.“, „Mit deiner Nachricht gesendet.“ oder „nicht mehr offen“. Wird ein
   **bearbeiteter** Entwurf veraltet (etwa durch „Inhalte anzeigen“ an einer Karte), bleibt der Stand der
   Person stehen, nur lesend und herunterladbar („Du siehst deinen bearbeiteten Stand.“). Er geht nicht mit
   (T-10); nach dem Neuladen gilt wieder der ursprüngliche Entwurf.

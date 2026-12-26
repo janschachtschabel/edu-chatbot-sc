@@ -13,13 +13,11 @@ import type { Baum } from './entwurf-regeln';
 export const OBEN_MIN = 5;
 export const OBEN_MAX = 15;
 export const KINDER_MAX = 12;
-export const TIEFE_MAX = 3;
 /** So viele Hinweise stehen höchstens da — der Rest als Zahl (`weitere`). */
 export const HOECHSTENS = 10;
 
 export type Hinweis =
   | { readonly code: 'oben'; readonly anzahl: number }
-  | { readonly code: 'tief'; readonly anzahl: number }
   | { readonly code: 'einzelkind' | 'name' | 'doppelt'; readonly titel: string }
   | { readonly code: 'breit'; readonly titel: string; readonly anzahl: number }
   | { readonly code: 'weitere'; readonly anzahl: number };
@@ -35,10 +33,6 @@ const QUER = new RegExp([
   '\\b(arbeitsbl[aä]tt(er)?|videos?|pdfs?|pr[aä]sentation(en)?|folien|quiz(ze)?|tafelbilder?)\\b',
   '^(sonstiges|sonstige|weiteres|weitere|allgemeines|verschiedenes|diverses)$',
 ].join('|'), 'i');
-
-function tiefe(baum: Baum): number {
-  return baum.reduce((max, k) => Math.max(max, 1 + tiefe(k.subcollections ?? [])), 0);
-}
 
 function zweige(baum: Baum, hinweise: Hinweis[]): void {
   const gesehen = new Map<string, number>();
@@ -65,8 +59,6 @@ export function strukturHinweise(baum: Baum): Hinweis[] {
   if (baum.length && (baum.length < OBEN_MIN || baum.length > OBEN_MAX)) {
     hinweise.push({ code: 'oben', anzahl: baum.length });
   }
-  const t = tiefe(baum);
-  if (t > TIEFE_MAX) hinweise.push({ code: 'tief', anzahl: t });
   zweige(baum, hinweise);
   if (hinweise.length <= HOECHSTENS) return hinweise;
   return [...hinweise.slice(0, HOECHSTENS), { code: 'weitere', anzahl: hinweise.length - HOECHSTENS }];

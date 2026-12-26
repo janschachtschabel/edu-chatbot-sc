@@ -75,7 +75,7 @@
                 {{ t('fassungen.status.' + z.status) }}
               </span>
               @if (z.hat_eigene_fassung) {
-                <span class="fs-note">{{ t('fassungen.eigeneLiegt') }}</span>
+                <span class="fs-note">{{ t(aktiv(z) === 'eigen' ? 'fassungen.zweiteLiegt' : 'fassungen.eigeneLiegt') }}</span>
               }
             </div>
 
@@ -150,6 +150,15 @@
                     {{ action.isRunning('eigen:' + z.area)
                        ? t('fassungen.switching') : t('fassungen.tauschen') }}
                   </button>
+                  <button
+                    type="button"
+                    class="op-btn fs-verwerfen"
+                    [attr.aria-describedby]="'fs-area-' + $index"
+                    [attr.aria-expanded]="nachfrage() === z.area"
+                    [disabled]="action.busy()"
+                    (click)="verwerfenFragen(z)"
+                  >{{ action.isRunning('verwerfen:' + z.area)
+                      ? t('fassungen.verwerfenLaeuft') : t('fassungen.verwerfen') }}</button>
                 }
               }
               @if (z.status === 'eigen-neues-werk') {
@@ -185,6 +194,20 @@
                 >{{ t('fassungen.imEditor') }}</a>
               }
             </div>
+
+            @if (nachfrage() === z.area) {
+              <div class="fs-nachfrage" role="group" [attr.aria-labelledby]="'fs-frage-' + $index">
+                <p [id]="'fs-frage-' + $index">{{ t('fassungen.verwerfenFrage', { area: z.area }) }}</p>
+                <div class="op-actions">
+                  <button type="button" class="op-btn fs-verwerfen-nein"
+                    [attr.aria-describedby]="'fs-frage-' + $index"
+                    (click)="verwerfenAbbrechen(z)">{{ t('fassungen.verwerfenNein') }}</button>
+                  <button type="button" class="op-btn op-btn--danger" [disabled]="action.busy()"
+                    [attr.aria-describedby]="'fs-frage-' + $index"
+                    (click)="umschalten(z, 'verwerfen')">{{ t('fassungen.verwerfenJa') }}</button>
+                </div>
+              </div>
+            }
 
             @if (istOffen(z.area)) {
               <studio-fassung-vergleich class="fs-diff" [id]="'fs-diff-' + $index" [area]="z.area" />

@@ -5,7 +5,7 @@
  * der KI erzeugt, aus WLO, aus Ordnern oder aus einem Dokument —, die die Person hier bearbeitet.
  * Der Kopf sagt „Entwurf (…)“: ein Entwurf sieht nie aus wie der Bestand (`ui-themenbaum`).
  *
- * Bedienung nach APG „Tree View“ wie der Bestand; darunter die Umbau-Leiste (eine Zeile Symbolknöpfe)
+ * Bedienung nach APG „Tree View“ wie der Bestand; darunter die Umbau-Leiste (Hinzufügen mit Wort, Symbolknöpfe)
  * und zugeklappt „Knoten bearbeiten“ (Detailfeld des aktiven Punkts) und die Vorgaben (Gestaltung
  * 2026-12-17). Tasten im Baum: F2/Enter → Titelfeld, Entf/Rücktaste löschen, Alt+Umschalt+↑/↓
  * verschieben, Alt+Umschalt+→/← ein-/ausrücken, Strg+Z rückgängig. Jede Aktion sagt die
@@ -377,6 +377,9 @@ export class UiStrukturentwurfElement extends HTMLElement implements NachladeEle
       case 'hoch': case 'runter': case 'ein': case 'aus': return this.zeichne(z.bewegen(tat, true));
       case 'loeschen': return this.zeichne(z.loeschen(true));
       case 'rueckgaengig': return this.zeichne(z.rueckgaengig(this.fokusInBaum()));
+      case 'fertig':
+        z.bearbeitenOffen = false;
+        return this.zeichne('baum');
       case 'uebernehmen': return this.uebernehmen();
       case 'gross':
         this.merkeVorJetzt();

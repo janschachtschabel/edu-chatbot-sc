@@ -69,6 +69,7 @@ STYLE = """
                                  border-block-end: 1px solid #e5e7eb; vertical-align: top; }
   @media (prefers-color-scheme: dark) {
     body { background: #131517; color: #e5e7eb; }
+    h1, h2 { color: #a8c7fa; }
     .lead { background: #1b1e21; border-color: #33373b; }
     code { background: #23272b; }
     .varianten th, .varianten td { border-block-end-color: #33373b; }

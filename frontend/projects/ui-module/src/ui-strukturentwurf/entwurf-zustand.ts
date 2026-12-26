@@ -22,7 +22,7 @@ import type { ModulKontext } from '../_vertrag/ui-block';
 import { alleMitKindern, ansicht, type EntwurfEintrag, schlagworte, vorfahren } from './entwurf-ansicht';
 import { angaben, type EntwurfDaten, type EntwurfMetadaten, type PunktAngaben } from './entwurf-export';
 import {
-  type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, eigeneWerte, eigenerKurztitel, einruecken, type EntwurfRest,
+  type Ablehnung, anzahl, ausruecken, type Baum, bereinigt, eigeneWerte, eigenerKurztitel, einruecken, type EntwurfRest, type Grund,
   finde, gleich, hinzufuegen, KEYWORD_ZEICHEN, KEYWORDS, kinder, leereTitel, loeschen, neueKennung, neuerPunkt, punktWerte, rahmenWerte,
   schlagwortListe, setzeFelder, setzeRahmen, setzeVokabular, verschieben, verwaisteInhalte, wirksameWerte, type Wurzel,
 } from './entwurf-regeln';
@@ -122,6 +122,8 @@ export class EntwurfZustand {
   kwText: string | null = null;
   /** TV-8 (Review 2, MINOR 5): liegt die Antwort über dem Deckel (1 000 000 Bytes)? Misst das Element. */
   zuGross = false;
+  /** Nutzer 25.12.: warum der letzte Schritt nicht ging, und an welchem Knoten ({@link ablehnung}). */
+  private abgelehnt: { readonly grund: Grund | 'nichts'; readonly key: string | null } | null = null;
   private aktivId: string | null = null;
   private rueck: readonly Stand[] = [];
   /** Der zuletzt gesehene `uebernahme.zaehler`. */
@@ -147,6 +149,13 @@ export class EntwurfZustand {
     return TEXTE[this.kontext?.sprache === 'en' ? 'en' : 'de'];
   }
 
+  /** Der Grund zum Zeigen unter der Leiste („Tiefer als vier Ebenen …“) — nur solange sein Knoten der aktive
+   *  ist, bis zum nächsten Schritt oder zur nächsten Auswahl. */
+  get ablehnung(): string {
+    const a = this.abgelehnt;
+    return a && !this.nurLesen && a.key === (this.aktiv?.knoten.key ?? null) ? this.grundText(a.grund) : '';
+  }
+
   get nurLesen(): boolean {
     return this.kontext?.nurLesen === true || this._ungueltig;
   }
@@ -170,6 +179,7 @@ export class EntwurfZustand {
     this._ungueltig = !istV2(daten);
     this.daten = this._ungueltig ? LEER : (daten as unknown as EntwurfDaten);
     this.kontext = kontext;
+    if (this.nurLesen) this.abgelehnt = null;
     const zaehler = angaben(this.daten).uebernahme?.zaehler;
     const neueUebernahme = typeof zaehler === 'number' && zaehler > this.uebernahmeZaehler;
     if (typeof zaehler === 'number') this.uebernahmeZaehler = Math.max(this.uebernahmeZaehler, zaehler);
@@ -201,6 +211,16 @@ export class EntwurfZustand {
     if (this.aktivId && !finde(this.struktur, this.aktivId)) this.aktivId = null;
     this.uebernahmeHinweise = [...(angaben(this.daten).uebernahme?.hinweise ?? [])];
     this.sagen(this.texte.getan.uebernahmeRedaktion);
+  }
+
+  private grundText(grund: Grund | 'nichts'): string {
+    return grund === 'nichts' ? this.texte.getan.nichtsZuruecknehmen : this.texte.grund[grund];
+  }
+
+  /** Ein Schritt geht nicht: den Grund merken (sichtbar) und ansagen. */
+  private ablehnen(grund: Grund | 'nichts'): void {
+    this.abgelehnt = { grund, key: this.aktiv?.knoten.key ?? null };
+    this.sagen(this.grundText(grund));
   }
 
   private stand(): Stand {
@@ -284,6 +304,7 @@ export class EntwurfZustand {
   }
 
   aktivieren(id: string): void {
+    this.abgelehnt = null;
     this.aktivId = id;
   }
 
@@ -380,7 +401,7 @@ export class EntwurfZustand {
   /** Einen neuen Stand übernehmen (mit Rückgängig-Schritt) oder den Grund der Ablehnung ansagen. */
   private uebernehmeStand(neu: Baum | Ablehnung, meldung: string): boolean {
     if ('grund' in neu) {
-      this.sagen(this.texte.grund[neu.grund]);
+      this.ablehnen(neu.grund);
       return false;
     }
     this.merkeSchritt(this.stand());
@@ -393,6 +414,7 @@ export class EntwurfZustand {
     if (this.rueck.length >= RUECK_HOECHSTENS) this.bleibtGeaendert = true;
     this.rueck = [...this.rueck, vorher].slice(-RUECK_HOECHSTENS);
     this.geaendert = true;
+    this.abgelehnt = null;
     // gelten bis zur nächsten Bearbeitung; dieselbe leere Liste bleibt (das Element zeichnet sonst neu)
     if (this.uebernahmeHinweise.length) this.uebernahmeHinweise = [];
   }
@@ -403,7 +425,7 @@ export class EntwurfZustand {
     if (this.nurLesen) return;
     const r = setzeRahmen(this.struktur, this.wurzel, feld, uris);
     if ('grund' in r) {
-      this.sagen(this.texte.grund[r.grund]);
+      this.ablehnen(r.grund);
       return;
     }
     const neu = rahmenWerte(r.wurzel, feld);
@@ -479,7 +501,7 @@ export class EntwurfZustand {
     if (this.nurLesen) return null;
     const r = this.rueck;
     if (!r.length) {
-      this.sagen(this.texte.getan.nichtsZuruecknehmen);
+      this.ablehnen('nichts');
       return null;
     }
     const jetzt = this.struktur;
@@ -492,6 +514,7 @@ export class EntwurfZustand {
     this.wurzel = wurzel;
     this.knoten = knoten;
     this.uebernahmeHinweise = [];
+    this.abgelehnt = null;
     this.rueck = r.slice(0, -1);
     this.geaendert = r.length > 1 || this.bleibtGeaendert;
     this.aktivId = ziel;

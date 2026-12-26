@@ -5,7 +5,8 @@
  * eigene Fassung hat), je Zeile ein Kennzeichen als Text und der Schalter „Aktiv: Werksfassung ·
  * Eigene Fassung“ (Paket 16 — vorher je Lage ein anders beschrifteter Knopf, der Rundgang fand
  * nicht, was gerade gilt). Umschalten fragt nicht nach — es verliert nichts: die andere Fassung
- * liegt still, der Schalter führt zurück. Den Status rechnet der Server
+ * liegt still, der Schalter führt zurück. Nur bei zwei eigenen Fassungen führt der Weg zur
+ * Werksfassung über das Löschen der stillgelegten — das fragt nach. Den Status rechnet der Server
  * (`services/werkfassung.py`), hier wird nur angezeigt und gefiltert.
  */
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -72,8 +73,25 @@ export class FassungenPanelComponent {
   /** Bereiche mit aufgeklapptem Vergleich — der lädt selbst (`studio-fassung-vergleich`). */
   private readonly offen = signal<ReadonlySet<string>>(new Set());
 
+  /** Der Bereich, für den gerade nachgefragt wird, ob die stillgelegte Fassung weg soll. */
+  readonly nachfrage = signal<string | null>(null);
+
   constructor() {
     void this.liste.reload();
+  }
+
+  verwerfenFragen(z: FassungZeile): void {
+    if (this.nachfrage() === z.area) {
+      this.verwerfenAbbrechen(z);
+      return;
+    }
+    this.nachfrage.set(z.area);
+    this.focus(`${zeile(z.area)} .fs-verwerfen-nein`);
+  }
+
+  verwerfenAbbrechen(z: FassungZeile): void {
+    this.nachfrage.set(null);
+    this.focus(`${zeile(z.area)} .fs-verwerfen`);
   }
 
   setFilter(f: FassungFilter): void {
@@ -149,6 +167,7 @@ export class FassungenPanelComponent {
   }
 
   async umschalten(z: FassungZeile, ziel: FassungZiel): Promise<void> {
+    this.nachfrage.set(null);
     const ok = await this.action.run(`${ziel}:${z.area}`, async () => {
       await this.api.umschalten(z.area, ziel, z.version);
       return this.t(meldung(z, ziel), { area: z.area });
@@ -157,6 +176,8 @@ export class FassungenPanelComponent {
     await this.liste.reload();
     // Nach dem Umschalten zum jetzt gedrückten Schalter derselben Zeile, sonst zur Überschrift.
     if (ok) this.focus(`${zeile(z.area)} .fs-wahl[aria-pressed="true"]`, '#fs-title');
+    // Der gedrückte Knopf verschwand mit der Rückfrage — auch nach einem Fehler ein Ziel.
+    else if (ziel === 'verwerfen') this.focus(`${zeile(z.area)} .fs-verwerfen`, '#fs-title');
   }
 
   vergleichUmschalten(z: FassungZeile): void {
@@ -192,6 +213,9 @@ export class FassungenPanelComponent {
 function meldung(z: FassungZeile, ziel: FassungZiel): string {
   if (ziel === 'geprueft') return 'fassungen.switchedGeprueft';
   if (ziel === 'eigen') return 'fassungen.switchedEigen';
+  if (ziel === 'verwerfen') {
+    return z.status === 'nur-eigen' ? 'fassungen.verworfenNurEigen' : 'fassungen.verworfen';
+  }
   if (z.version === null) return 'fassungen.restored';
   return z.status === 'werk-veraltet' ? 'fassungen.updatedWerk' : 'fassungen.switchedWerk';
 }

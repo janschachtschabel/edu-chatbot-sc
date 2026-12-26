@@ -79,6 +79,7 @@ export const SHARED: CataloguePart = {
     'conflict.via.import': 'Import',
     'conflict.via.werksabgleich': 'Werksabgleich',
     'conflict.via.werkfassung': 'Werksfassung verwenden',
+    'conflict.via.verworfen': 'Abgelegte Fassung gelöscht',
     'conflict.via.geprueft': 'Als geprüft markieren',
     'conflict.via.eigeneFassung': 'eigene Fassung verwenden',
     'conflict.choice':
@@ -171,6 +172,7 @@ export const SHARED: CataloguePart = {
     'conflict.via.import': 'import',
     'conflict.via.werksabgleich': 'factory sync',
     'conflict.via.werkfassung': 'use factory version',
+    'conflict.via.verworfen': 'version set aside deleted',
     'conflict.via.geprueft': 'mark as reviewed',
     'conflict.via.eigeneFassung': 'use own version',
     'conflict.choice':

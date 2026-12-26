@@ -290,8 +290,7 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-// Nutzer 25.12.: ein Unterthema ohne Unterthemen trug erst das Auf/Zu-Zeichen mit kurzem Pfeil; beim Anklicken
-// verschwand das Zeichen, der Pfeil wurde länger und blieb es. Der Entwurf zeichnet Blätter gleich richtig.
+// Nutzer 25.12.: alle Pfeile gleich lang und sofort da; nur was aufklappbar ist, trägt zusätzlich das Auf/Zu-Zeichen.
 test('ein Klick auf ein Thema ohne Unterthemen ändert seinen Pfeil nicht', async ({ page }, info) => {
   await mount(page).then(async (w) => {
     w.enqueue(chatResponse({ content: 'Hier die Themen.', ui: { ui_bloecke: [{ ...baumBlock(), daten: baumV2([
@@ -320,16 +319,16 @@ test('ein Klick auf ein Thema ohne Unterthemen ändert seinen Pfeil nicht', asyn
         zeichen: !!li.querySelector('.ui-themenbaum__pfeil .bb-icon') && getComputedStyle(li.querySelector('.ui-themenbaum__pfeil')!).visibility,
         titel: Math.round(li.querySelector('.ui-themenbaum__titel')!.getBoundingClientRect().left) };
     });
-    // Solange geprüft wird: Titel da, noch kein Ast und kein Zeichen.
+    // Solange geprüft wird: Titel, Ast und Spitze da, nur das Zeichen noch nicht.
     const offenes = await bild(blatt);
-    expect(offenes).toMatchObject({ ast: 0, spitze: 'hidden', zeichen: 'hidden' });
+    expect(offenes).toMatchObject({ spitze: 'visible', zeichen: 'hidden' });
+    expect(offenes.ast).toBeGreaterThan(0);
     frei();
     await expect(blatt).not.toHaveAttribute('aria-expanded');
     const vorher = await bild(blatt);
     const nebenan = await bild(zweig);
-    expect(vorher).toMatchObject({ spitze: 'visible', zeichen: false, titel: offenes.titel });
-    expect(nebenan).toMatchObject({ spitze: 'visible', zeichen: 'visible', titel: offenes.titel });
-    expect(vorher.ast).toBeGreaterThan(nebenan.ast);                 // Blatt: der Ast reicht bis zum Titel
+    expect(vorher).toMatchObject({ spitze: 'visible', zeichen: false, titel: offenes.titel, ast: offenes.ast });
+    expect(nebenan).toMatchObject({ spitze: 'visible', zeichen: 'visible', titel: offenes.titel, ast: offenes.ast });
     await blatt.click();
     await expect(blatt).toHaveAttribute('aria-selected', 'true');
     expect(await bild(blatt)).toEqual(vorher);

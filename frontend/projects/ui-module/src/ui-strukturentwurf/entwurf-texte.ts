@@ -15,7 +15,6 @@ export const TEXTE = {
     strukturHinweis: (h: Hinweis): string => {
       switch (h.code) {
         case 'oben': return `Oben ${h.anzahl === 1 ? 'steht' : 'stehen'} ${h.anzahl} Knoten – üblich sind ${OBEN_MIN} bis ${OBEN_MAX}.`;
-        case 'tief': return `Der Baum geht ${h.anzahl} Ebenen tief – flacher ist übersichtlicher.`;
         case 'einzelkind': return `„${h.titel}“ hat genau einen Unterknoten – fasse ihn mit dem übergeordneten Knoten zusammen oder ergänze weitere.`;
         case 'breit': return `„${h.titel}“ hat ${h.anzahl} Unterknoten – üblich sind höchstens ${KINDER_MAX}.`;
         case 'name': return `„${h.titel}“: Jahreszahl, Klasse, Format oder Sammelbegriff im Namen – das beschreibt Inhalte, ist aber kein Thema.`;
@@ -56,11 +55,13 @@ export const TEXTE = {
     bearbeiten: (t: string) => `Umbauen: ${t}`,
     // Gestaltung 2026-12-17: die zugeklappten Bereiche unter dem Baum (der Titel folgt als eigener Text)
     knotenBearbeiten: 'Knoten bearbeiten: ',
+    fertig: 'Fertig',
+    giltSofort: 'Deine Änderungen am Knoten gelten sofort.',
     vorgabenKeine: 'keine',
     vokabularGruppe: 'Fach, Bildungsstufe, Zielgruppe',
     eigeneWahl: (felder: string) => `eigene Wahl bei ${felder}`,
     unterpunkt: 'Unterknoten',
-    danach: 'Knoten danach',
+    danach: 'Auf gleicher Ebene',
     ersterPunkt: 'Knoten hinzufügen',
     hoch: 'Hoch',
     runter: 'Runter',
@@ -99,15 +100,15 @@ export const TEXTE = {
     uebernahmeHinweise: 'Hinweise zur Übernahme',
     keineBeschreibung: 'Keine Beschreibung.',
     neuerPunkt: 'Neuer Knoten',
-    uebernehmen: 'Übernehmen',
+    uebernehmen: 'Ganzen Entwurf übernehmen',
     json: 'Als JSON herunterladen',
     markdown: 'Als Markdown herunterladen',
-    hinweis: 'Ändere den Entwurf hier; mit „Übernehmen“ oder deiner nächsten Nachricht geht dein Stand an den Chat. Tasten im Baum: F2 umbenennen, Entf löschen, Alt+Umschalt+Pfeile verschieben und einrücken, Strg+Z rückgängig.',
+    hinweis: 'Ändere den Entwurf hier. Mit „Ganzen Entwurf übernehmen“ oder deiner nächsten Nachricht geht er an den Chat – danach lässt er sich hier nicht mehr ändern. Tasten im Baum: F2 umbenennen, Entf löschen, Alt+Umschalt+Pfeile verschieben und einrücken, Strg+Z rückgängig.',
     kwHinweis: 'Höchstens 8 Schlagworte, je bis 40 Zeichen.',
     kwGekuerzt: 'Höchstens 8 Schlagworte, je bis 40 Zeichen — der Rest fällt weg.',
     uebernommenText: (t: string, n: number) => `Entwurf „${t}“ übernommen (${zahl(n, 'Knoten', 'Knoten', 'de-DE')}).`,
     status: {
-      uebernommen: 'Übernommen.',
+      uebernommen: 'Entwurf übernommen. Er lässt sich hier nicht mehr ändern.',
       mitgeschickt: 'Mit deiner Nachricht gesendet.',
       veraltet: 'Dieser Entwurf ist nicht mehr offen.',
       eigener: ' Du siehst deinen bearbeiteten Stand.',
@@ -152,7 +153,6 @@ export const TEXTE = {
     strukturHinweis: (h: Hinweis): string => {
       switch (h.code) {
         case 'oben': return `There ${h.anzahl === 1 ? 'is 1 node' : `are ${h.anzahl} nodes`} at the top – ${OBEN_MIN} to ${OBEN_MAX} is usual.`;
-        case 'tief': return `The tree is ${h.anzahl} levels deep – flatter is clearer.`;
         case 'einzelkind': return `“${h.titel}” has exactly one child node – merge it with its parent or add more.`;
         case 'breit': return `“${h.titel}” has ${h.anzahl} child nodes – at most ${KINDER_MAX} is usual.`;
         case 'name': return `“${h.titel}”: year, grade, format or catch-all in the name – that describes content, not a topic.`;
@@ -183,11 +183,13 @@ export const TEXTE = {
     allesZu: 'Collapse all',
     bearbeiten: (t: string) => `Restructure: ${t}`,
     knotenBearbeiten: 'Edit node: ',
+    fertig: 'Done',
+    giltSofort: 'Your changes to the node apply at once.',
     vorgabenKeine: 'none',
     vokabularGruppe: 'Subject, educational level, target group',
     eigeneWahl: (felder: string) => `own choice for ${felder}`,
     unterpunkt: 'Child node',
-    danach: 'Node after',
+    danach: 'On the same level',
     ersterPunkt: 'Add node',
     hoch: 'Up',
     runter: 'Down',
@@ -223,15 +225,15 @@ export const TEXTE = {
     uebernahmeHinweise: 'Notes on the transfer',
     keineBeschreibung: 'No description.',
     neuerPunkt: 'New node',
-    uebernehmen: 'Accept',
+    uebernehmen: 'Accept whole draft',
     json: 'Download as JSON',
     markdown: 'Download as Markdown',
-    hinweis: 'Edit the draft here; “Accept” or your next message sends your version to the chat. Keys in the tree: F2 rename, Delete remove, Alt+Shift+arrows move and indent, Ctrl+Z undo.',
+    hinweis: 'Edit the draft here. “Accept whole draft” or your next message sends it to the chat – after that it can no longer be edited here. Keys in the tree: F2 rename, Delete remove, Alt+Shift+arrows move and indent, Ctrl+Z undo.',
     kwHinweis: 'At most 8 keywords, up to 40 characters each.',
     kwGekuerzt: 'At most 8 keywords, up to 40 characters each — the rest is dropped.',
     uebernommenText: (t: string, n: number) => `Draft “${t}” accepted (${zahl(n, 'node', 'nodes', 'en-GB')}).`,
     status: {
-      uebernommen: 'Accepted.',
+      uebernommen: 'Draft accepted. It can no longer be edited here.',
       mitgeschickt: 'Sent with your message.',
       veraltet: 'This draft is no longer open.',
       eigener: ' You see your edited version.',

@@ -467,6 +467,7 @@ schritte:
       - {id: kompakt, label: {de: "Kompakt (1 Ebene, etwa 6 Knoten)", en: "Compact (1 level, about 6 nodes)"}, ziel: hinweise}
       - {id: mittel, label: {de: "Mittel (2 Ebenen, etwa 10 oben)", en: "Medium (2 levels, about 10 at the top)"}, ziel: hinweise}
       - {id: ausfuehrlich, label: {de: "Ausführlich (3 Ebenen, etwa 12 oben)", en: "Detailed (3 levels, about 12 at the top)"}, ziel: hinweise}
+      - {id: sehr_ausfuehrlich, label: {de: "Sehr ausführlich (4 Ebenen, etwa 6 oben)", en: "Very detailed (4 levels, about 6 at the top)"}, ziel: hinweise}
     freitext: {ziel: hinweise, schreibt: umfang}
   - id: hinweise
     typ: nachricht
@@ -919,7 +920,7 @@ tests:
       - {bei: grundlage, text: "Optik (Physik)"}
       - {bei: wofuer, option: unterricht}
       - {bei: stufe, optionen: [sek1, sek2]}
-      - {bei: umfang, option: ausfuehrlich}
+      - {bei: umfang, option: sehr_ausfuehrlich}
       - {bei: hinweise, option: keine}
       - bei: entwurf_thema
         teile: {draft: {metadata: {title: Optik, generation: {boerdi: {quelle: ki}}}, collection: [{key: k1, title: Linsen}, {key: k2, title: Spiegel}]}}

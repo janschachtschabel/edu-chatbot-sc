@@ -173,6 +173,8 @@ def umschalten(ziel: str, vorher: Fassung, *, werk: dict[str, Any] | None) -> Fa
     veraltet). Läge dann schon eine andere eigene Fassung still, ginge eine verloren →
     ``fassung.zweiEigene``. Ein gelöschter Bereich (``data is None``) kommt einfach zurück.
     ``eigen``: tauscht — die stillgelegte wird gelebt, eine abweichende gelebte wird stillgelegt.
+    ``verwerfen``: die stillgelegte wird gelöscht — der einzige Weg, auf dem eine Fassung verloren
+    geht; das Studio fragt vorher nach (Nutzer 25.12.: mit zwei eigenen gab es keinen Weg zum Werk).
     ``geprueft``: nur die Basis wird die aktuelle Werksfassung (eigene Fassung bleibt gelebt).
     Jede Fassung reist mit ihrer Basis, damit „neue Werksfassung verfügbar“ erhalten bleibt.
     """
@@ -197,6 +199,8 @@ def umschalten(ziel: str, vorher: Fassung, *, werk: dict[str, Any] | None) -> Fa
         return Fassung(vorher.data, pruefsumme(werk), vorher.eigene, vorher.eigene_basis)
     if vorher.data is None or vorher.eigene is None:
         raise UmschaltEinwand("fassung.keineEigene")
+    if ziel == "verwerfen":
+        return Fassung(vorher.data, vorher.werk_hash, None, None)
     stand = status(data=vorher.data, werk_hash=vorher.werk_hash, werk=werk, entfernt=False)
     if stand in (WERK, WERK_VERALTET):
         return Fassung(vorher.eigene, vorher.eigene_basis, None, None)

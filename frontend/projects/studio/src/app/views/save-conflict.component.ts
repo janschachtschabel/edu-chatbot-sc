@@ -40,6 +40,7 @@ const WEG: Readonly<Record<string, string>> = {
   werkfassung: 'conflict.via.werkfassung',
   'werk-geprueft': 'conflict.via.geprueft',
   'eigene-fassung': 'conflict.via.eigeneFassung',
+  'fassung-verworfen': 'conflict.via.verworfen',
 };
 
 let zaehler = 0;
