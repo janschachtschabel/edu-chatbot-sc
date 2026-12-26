@@ -39,6 +39,10 @@ import { StudioLanguageService } from '../i18n/studio-language.service';
       border-radius: var(--st-radius);
       background: var(--st-surface-variant);
     }
+    /* Kästchen wie im Widget (ui/src/markdown/_md-bloecke.scss); ::ng-deep, weil [innerHTML] */
+    .mv ::ng-deep ul > li.bb-kasten-punkt { list-style: none; margin-inline-start: -1.2em; }
+    .mv ::ng-deep .bb-kasten { display: flex; align-items: baseline; gap: var(--st-2); }
+    .mv ::ng-deep .bb-kasten > input { flex: none; margin: 0; }
     .mv-leer { margin: 0; color: var(--st-text-muted); }
   `,
 })

@@ -147,6 +147,7 @@ $text-muted: var(--mat-sys-on-surface-variant);
     // Tabellen und Brüche wie in der Chat-Blase (`ui/src/markdown/_md-bloecke.scss`).
     @include md-bloecke.tabelle($border, color-mix(in srgb, #{$border} 50%, transparent));
     @include md-bloecke.formel-abstand;
+    @include md-bloecke.kaestchen;
 
     // Erste Heading-Zeile direkt unterm Box-Header braucht keinen margin-top.
     > :first-child {

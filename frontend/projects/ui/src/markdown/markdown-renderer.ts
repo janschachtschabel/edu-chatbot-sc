@@ -23,6 +23,7 @@ import type { TranslateFn } from '../i18n/i18n';
 import { ausserhalbVonCode } from './code-bereiche';
 import { formelnEinsetzen, formelnHerausnehmen, formelNonce } from './formel';
 import { alsCodeWennLeer, markiereExtern, ohneFremdeMarker } from './markdown-nachbearbeitung';
+import { kaestchenEinsetzen, kaestchenRenderer } from './kaestchen';
 import { stripLatex } from './latex';
 
 /** Mapping vom ``@@ICON:NAME@@``-Sentinel auf den Katalog-Schlüssel des
@@ -49,8 +50,8 @@ const NACHLADENDE_ATTRIBUTE = ['style', 'background', 'poster', 'srcset'];
  *  funktionierendes Phishing-Formular im Chatfenster, und Absenden navigierte die
  *  Gastseite weg. Weder Seeds noch Backend erzeugen Formularelemente (geprüft:
  *  Formulare gibt es nur auf den Demo-Seiten des Backends, die nicht durch diesen
- *  Renderer laufen). Preis: die Kästchen einer GFM-Aufgabenliste (`- [ ]`)
- *  entfallen, ihr Text bleibt. */
+ *  Renderer laufen). Die Kästchen einer GFM-Aufgabenliste (`- [ ]`) setzt `kaestchen.ts`
+ *  NACH der Bereinigung selbst ein. */
 const FORMULAR_TAGS = ['form', 'input', 'button', 'select', 'option', 'textarea', 'fieldset', 'label'];
 const FORMULAR_ATTRIBUTE = ['action', 'formaction'];
 /** SVG-Links (Review zu N-35): `xlink:href` liest die Link-Nachbearbeitung nicht
@@ -183,7 +184,9 @@ export class MarkdownRenderer {
     if (sender === 'user') {
       html = marked.parseInline(withIcons, { async: false, gfm: true, breaks: true }) as string;
     } else {
-      html = marked.parse(withIcons, { async: false, gfm: true, breaks: true }) as string;
+      html = marked.parse(withIcons, {
+        async: false, gfm: true, breaks: true, renderer: kaestchenRenderer(nonce),
+      }) as string;
     }
     // Inline-SVG-Icons aus Backend-Sentinels müssen die DOMPurify-Sanitization
     // überleben — das ``svg``-Profile erlaubt die nötigen Tags + Attribute.
@@ -290,6 +293,7 @@ export class MarkdownRenderer {
         final = tmp.innerHTML;
       } catch { /* fall back to unprocessed clean */ }
     }
+    if (alsCode === null) final = kaestchenEinsetzen(final, nonce);
     const safe = this.ctx.bypassSecurityTrustHtml(final);
     if (!cache) return safe;
     // FIFO-Cap — die Map wuchs sonst unbegrenzt (ein Eintrag pro einzigartiger

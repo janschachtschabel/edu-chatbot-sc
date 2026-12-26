@@ -39,6 +39,7 @@
   ::ng-deep {
     @include md-bloecke.tabelle(rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.08));
     @include md-bloecke.formel-abstand;
+    @include md-bloecke.kaestchen;
   }
 
   // Material-Symbol-Icon vor Inline-Treffer-Links (Lotsen/Inline-Modus).
